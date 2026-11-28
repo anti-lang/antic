@@ -1,6 +1,7 @@
 # tests/runners/run_test_areas.cmake refuses a test without an area, an
 # area outside the map, a test that lacks the area of what its command
-# names and a wrong line of the map, and accepts the rest. Run with cmake
+# names, a test of packaging with another area of a change of code and a
+# wrong line of the map, and accepts the rest. Run with cmake
 # -P and these values:
 #   RUNNER  tests/runners/run_test_areas.cmake
 #   WORK    a directory for the files
@@ -119,6 +120,23 @@ areas_case(unsourced "a_guard names src/antic and lacks the areas compiler"
            "${good_map}" "${unsourced}")
 areas_case(std_source "a_guard names src/std and lacks the areas std"
            "${good_map}" "${std_source}")
+# A test of packaging carries packaging alone, whatever its command
+# names, by answer 2 of "Answers of 2026-11-28" in docs/decisions.md.
+set(packaging_map "areas: compiler runtime std tool packaging repo unit\ndocs/ none\nREADME.md none\ntools/*-pin all\nsrc/antic/ compiler\n")
+test_entry(packaged a_package packaging "/bin/cmake" "-DANTIC=${antic}"
+           "-DANTI=${anti}" "${runtime}/lib" "-DFILES=${root}/src/antic")
+test_entry(packaged_guard a_package_guard "packaging,repo" "/bin/cmake"
+           "-DANTI=${anti}")
+test_entry(packaged_more a_package "packaging,compiler,runtime,std"
+           "/bin/cmake" "-DANTIC=${antic}")
+test_entry(packaged_tool a_package "packaging,tool" "/bin/cmake")
+areas_case(packaged accept "${packaging_map}" "${unit}" "${packaged}"
+           "${packaged_guard}")
+areas_case(packaged_more
+           "a_package carries packaging beside compiler runtime std"
+           "${packaging_map}" "${packaged_more}")
+areas_case(packaged_tool "a_package carries packaging beside tool"
+           "${packaging_map}" "${packaged_tool}")
 areas_case(no_test "lists no test" "${good_map}")
 areas_case(no_areas "holds 0 lines that start with areas:"
            "docs/ none\n" "${unit}")

@@ -120,11 +120,12 @@ foreach(target IN LISTS ANTIC_TARGETS)
 endforeach()
 
 # The areas of the tests of this directory, by answer 2 of "Answers of
-# 2026-11-25" in docs/decisions.md. A test here builds a native library,
-# links a program of antic against it or reads a pin.
+# 2026-11-25" and answer 2 of "Answers of 2026-11-28" in
+# docs/decisions.md. A test here builds a native library, links a program
+# of antic against it or reads a pin, and carries packaging alone.
 include("${PROJECT_SOURCE_DIR}/tests/test_areas.cmake")
 antic_test_areas_read()
-antic_test_area(runtime compiler std packaging)
+antic_test_area(packaging)
 
 include(pcre2.cmake)
 include(sqlite.cmake)

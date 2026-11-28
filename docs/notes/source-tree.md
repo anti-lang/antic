@@ -851,7 +851,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_sysroot_links.cmake` | Checks that the sysroot script turns an absolute link relative. |
 | `tests/runners/run_target_lists.cmake` | Refuses the six targets spelled outside `tools/cpu-levels`. |
 | `tests/runners/run_target_triples.cmake` | Refuses a triple of the C of a target outside `antic_target_triple` of `tools/target-compile.cmake`. |
-| `tests/runners/run_test_areas.cmake` | Refuses a test without an area of `tests/test-areas.txt`, an area outside it, a test without the area of what its command names and a line of the map that names nothing. |
+| `tests/runners/run_test_areas.cmake` | Refuses a test without an area of `tests/test-areas.txt`, an area outside it, a test without the area of what its command names, a test of `packaging` with an area of code beside it and a line of the map that names nothing. |
 | `tests/runners/run_test_areas_self.cmake` | Tests `run_test_areas.cmake` on made-up lists of tests and maps. |
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |

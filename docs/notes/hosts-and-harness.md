@@ -273,6 +273,9 @@ the set, and each area has one rule:
   command of each test: one that names antic lacks no area of `compiler`, `runtime` and
   `std`, and one that names anti lacks no area of those and `tool`. A program name
   counts only before `,` or the end of its word, so `antic_unit_tests` is no antic.
+- A test of `packaging` carries `packaging` alone, and `repo` or `unit` when it is one,
+  by answer 2 of "Answers of 2026-11-28". The names of its command ask for no area, and
+  `test_areas` refuses one that carries `compiler`, `runtime`, `std` or `tool`.
 - The same test refuses a line of the map whose path names nothing. It also refuses a
   script of `-DSCRIPTS` that does not spell the path of the map. `tools/compile.sh` is
   that script.

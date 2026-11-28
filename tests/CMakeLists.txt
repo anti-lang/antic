@@ -8459,7 +8459,7 @@ add_test(NAME native_frames
         -P "${ANTIC_RUNNERS}/run_native_frames.cmake")
 set_tests_properties(native_frames PROPERTIES SKIP_REGULAR_EXPRESSION "SKIP: ")
 
-antic_test_area(packaging compiler runtime std tool)
+antic_test_area(packaging)
 
 # bin/ of the runtime archive is built by the root CMakeLists.txt from
 # the directory of the pinned LLVM tools, and by no file of tests/.
@@ -8599,7 +8599,7 @@ if(ANTIC_FAULTS)
         "ANTI_FAULT=open:1:EIO,open:2:EIO,open:3:EIO,open:4:EIO,open:5:EIO,open:6:EIO,open:7:EIO,open:8:EIO,open:9:EIO")
 endif()
 
-antic_test_area(packaging runtime std)
+antic_test_area(packaging)
 add_test(NAME release_pins
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${CMAKE_SOURCE_DIR}"
             -P "${ANTIC_RUNNERS}/run_release_pins.cmake")
@@ -8682,7 +8682,7 @@ if(ANTIC_HOST_OS STREQUAL "macos")
                 -P "${ANTIC_RUNNERS}/run_coverage_report.cmake")
 endif()
 
-antic_test_area(packaging compiler runtime std tool)
+antic_test_area(packaging)
 
 # A Linux program of a release names no glibc symbol above the pinned
 # 2.35, which tools/pack-anti.cmake reads before it writes a package

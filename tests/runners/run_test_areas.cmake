@@ -2,8 +2,9 @@
 # label, by answer 2 of "Answers of 2026-11-25" in docs/decisions.md, and
 # every line of the map names a path of the repository. The test refuses
 # a test without a label, a label outside the areas of the map, a test
-# whose command names a program or a directory of an area it lacks, a line
-# of the map whose words are wrong and a line whose path names nothing.
+# whose command names a program or a directory of an area it lacks, a test
+# of packaging that carries an area of code beside it, a line of the map
+# whose words are wrong and a line whose path names nothing.
 # Run with cmake -P and these values:
 #   CTEST      the ctest executable
 #   TREE       the build tree
@@ -24,6 +25,12 @@
 # archive carries runtime and std, and one that names src/antic, src/anti,
 # src/rt, src/native or src/std carries the area of that directory. So a
 # change selects at least every test that can see it through those names.
+#
+# DESIGN: answer 2 of "Answers of 2026-11-28" in docs/decisions.md. A test
+# of packaging carries packaging, and repo or unit when it is one, and no
+# area of compiler, runtime, std or tool, whatever its command names. It
+# runs before a commit when a path that selects packaging changes, and in
+# the full suite of every push.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -193,6 +200,20 @@ foreach(line IN LISTS lines)
                         "  ${name} carries ${label}, which is no area\n")
                 endif()
             endforeach()
+            set(beside "")
+            if("packaging" IN_LIST labels)
+                foreach(area compiler runtime std tool)
+                    if(area IN_LIST labels)
+                        list(APPEND beside "${area}")
+                    endif()
+                endforeach()
+                set(needed "")
+            endif()
+            if(NOT beside STREQUAL "")
+                list(JOIN beside " " beside)
+                string(APPEND wrong
+                    "  ${name} carries packaging beside ${beside}\n")
+            endif()
             set(missing "")
             list(REMOVE_DUPLICATES needed)
             foreach(area IN LISTS needed)
