@@ -1216,9 +1216,17 @@ not re-open a settled decision without asking Eddie.
   commit of coverage. It ran each sanitizer suite in the six parts of
   `asan`, the last up to test 8579: `asan` 250 s, 185 s, 275 s, 170 s,
   110 s and 684 s, `ubsan` 254 s, 182 s, 275 s, 167 s, 116 s and 726 s.
-  `./c test changed` ran 8553 tests in 1056 s for a change of
-  `src/antic/` alone, 1182 tests in 263 s for one of `src/anti/` alone,
-  and no test in 0.1 s for one of `docs/` alone.
+  The second step of the selection of tests measured `host` in the same
+  three parts, up to test 8582: 406 s, 295 s and 423 s before the push. It
+  ran each sanitizer suite in the six parts of `asan`, the last up to test
+  8580: `asan` 256 s, 190 s, 277 s, 169 s, 112 s and 667 s, `ubsan` 255 s,
+  185 s, 277 s, 168 s, 121 s and 706 s.
+  `./c test changed` ran 128 tests in 37 s for a change of `src/antic/`
+  alone, by answer 1 of "Answers of 2026-11-28", 603 in 58 s for the same
+  with a new refusal of `tests/errors/` and its case, and 1138 tests in
+  83 s for one of `src/anti/` alone. The removal of a line of
+  `tests/known-failures.txt` selects 129 tests, and one of `docs/` alone
+  no test in 0.1 s.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1846,12 +1854,12 @@ reports what it finished.
   `trace.start` installs the one the runtime key `trace` names. See "Hooks
   and tracing" in `docs/decisions.md`, `docs/notes/hooks.md` and
   `docs/notes/trace-handlers.md`.
-- 8581 ctest tests pass on the development Mac, and two of them, the
+- 8582 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138, which
   carry `host=windows`, and the line of T432, which fails as its finding
   says.
-  The ASan and the UBSan builds run 8579 each
+  The ASan and the UBSan builds run 8580 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
