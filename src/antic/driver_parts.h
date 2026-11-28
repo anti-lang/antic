@@ -161,6 +161,11 @@ bool driver_windows_link_paths(struct windows_link *w, struct link_inputs *in,
 void driver_windows_link_free(struct windows_link *w);
 bool driver_run_link(const struct windows_link *w,
                      const struct link_command *c);
+/* Whether the native libraries of the bundled modules the program holds
+   link at the level of o, or false with the message of native_level. A
+   static library for C asks before it writes its archive, and
+   driver_native_inputs before a link. */
+bool driver_natives_fit(const struct options *o, const struct extras *extras);
 bool driver_native_inputs(const struct options *o, const struct extras *extras,
                           struct native_inputs *natives, const char ***out,
                           size_t *count);

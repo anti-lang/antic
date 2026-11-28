@@ -249,6 +249,11 @@ anti_message(library_static_below_the_level_of_its_natives
     ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
          --lib static -o libexp.a exp.anti
     ERR "antic: anti.regex is built for ${ANTIC_CPU_LEVEL_macos-arm64}, this program targets armv8.0")
+anti_message(library_shared_below_the_level_of_its_natives
+    FILES exp.anti "${pattern_library}"
+    ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
+         --lib shared -o libexp.dylib exp.anti
+    ERR "antic: anti.regex is built for ${ANTIC_CPU_LEVEL_macos-arm64}, this program targets armv8.0")
 
 # A build that links, without the runtime archive.
 anti_message(lib_without_runtime

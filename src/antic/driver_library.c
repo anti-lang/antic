@@ -349,7 +349,12 @@ static bool build_static(const struct options *o, const char *object,
                  LIBRARY_PACKAGE_SUFFIX);
     llvm_ar = o->llvm_ar != NULL ? o->llvm_ar
                                  : driver_archive_tool(o, "llvm-ar", &found_ar);
-    ok = llvm_ar != NULL && assemble_package(o, &extras->package, &package) &&
+    /* A static library of a bundled module below the default level is
+       refused as a shared library is, T447 of
+       docs/audit/tests-findings.md: its line would name the native
+       libraries of the default level. */
+    ok = driver_natives_fit(o, extras) && llvm_ar != NULL &&
+         assemble_package(o, &extras->package, &package) &&
          bundle(o, extras, object, base, &arena, &members);
     if (ok) {
         driver_add_path(&members, text_cstr(&package));

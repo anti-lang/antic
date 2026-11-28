@@ -536,6 +536,12 @@ static bool native_level(const struct options *o, const char *module)
     return true;
 }
 
+bool driver_natives_fit(const struct options *o, const struct extras *extras)
+{
+    return (!extras->regex || native_level(o, REGEX_MODULE)) &&
+           (!extras->raylib || native_level(o, RAYLIB_MODULE));
+}
+
 /* Add the native library name of lib/<target>/ to natives. */
 static void native_library(const struct options *o,
                            struct native_inputs *natives, const char *name)
@@ -568,8 +574,7 @@ bool driver_native_inputs(const struct options *o, const struct extras *extras,
     }
     *out = list;
     *count = o->object_count;
-    if ((extras->regex && !native_level(o, REGEX_MODULE)) ||
-        (extras->raylib && !native_level(o, RAYLIB_MODULE))) {
+    if (!driver_natives_fit(o, extras)) {
         return false;
     }
     if (extras->regex) {
