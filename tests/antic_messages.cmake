@@ -233,6 +233,16 @@ anti_message(library_soname_version_of_four_numbers
     ARGS ${tools} --target macos-arm64 --lib shared --soname
          --package-version 1.2.3.4 -o libexp.dylib exp.anti
     ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2.3.4")
+anti_message(library_soname_version_with_a_suffix
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --lib shared --soname
+         --package-version 1.2-rc -o libexp.dylib exp.anti
+    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2-rc")
+anti_message(library_soname_version_without_a_number
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --lib shared --soname
+         --package-version 1..2 -o libexp.dylib exp.anti
+    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1..2")
 anti_message(library_soname_version_at_the_bound_of_macos STATUS 0
     FILES exp.anti "${exporting}"
     ARGS ${tools} --target macos-arm64 --lib shared --soname
@@ -254,6 +264,13 @@ anti_message(library_shared_below_the_level_of_its_natives
     ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
          --lib shared -o libexp.dylib exp.anti
     ERR "antic: anti.regex is built for ${ANTIC_CPU_LEVEL_macos-arm64}, this program targets armv8.0")
+# T446: the line of a static library for macOS names each framework once,
+# in the order of the command line.
+anti_message(library_static_frameworks_once STATUS 0
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --framework IOKit --framework Cocoa
+         --framework IOKit --lib static -o libexp.a exp.anti
+    OUT "cc main.c libexp.a ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/libanti_rt.a -framework IOKit -framework Cocoa")
 # The files a library for C writes beside it, driver_build_c_library and
 # write_exports of driver_library.c: the header, and on macOS the list of
 # the exported names. A directory of the same name stands in the way.
