@@ -236,8 +236,8 @@ anti_message(library_soname_version_of_four_numbers
 anti_message(library_soname_version_with_a_suffix
     FILES exp.anti "${exporting}"
     ARGS ${tools} --target macos-arm64 --lib shared --soname
-         --package-version 1.2-rc -o libexp.dylib exp.anti
-    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2-rc")
+         --package-version 1.2rc -o libexp.dylib exp.anti
+    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2rc")
 anti_message(library_soname_version_without_a_number
     FILES exp.anti "${exporting}"
     ARGS ${tools} --target macos-arm64 --lib shared --soname
