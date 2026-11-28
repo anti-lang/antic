@@ -2121,6 +2121,19 @@ line numbers are those of the sources after the batch.
 | `separates` of `src/antic/modpath.c`, line 31 | A separator other than `/`. | `platform_separator` gives `/` on macOS, which the first test takes. |
 | `normal_file` of `src/antic/modpath.c`, line 87 | An empty absolute path. | `platform_absolute_path` gives a path that starts with `/`, or fails, and a failure skips the test. |
 
+## The sides of batch 3be
+
+Batch 3be of the third phase read the libraries for C in
+`src/antic/driver_library.c` and the link of a program in
+`src/antic/driver_link.c`. It found T445 to T447 and fixed all three.
+The line numbers are those of the sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `add_marker` of `src/antic/driver_library.c`, line 123 | A marker member of a bundled Mach-O archive that opt or llc does not compile. | opt and llc compiled the module and the copy of the package header before it. A fault of the run of the marker alone reaches it, and the number of that run moves with each member of the runtime. |
+| `extract_runtime` of `src/antic/driver_library.c`, line 177 | An empty line in the listing of `llvm-ar t`. | llvm-ar writes the name of each member on a line of its own and no empty line. |
+| `dsym_has_lines` of `src/antic/driver_link.c`, line 820 | A row of the line table of the dSYM whose file the table of the files lacks. | dsymutil writes the file of every row it copies into the table. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
@@ -2277,3 +2290,5 @@ line numbers are those of the sources after the batch.
   blanks before a value.
 - The sides of a condition in `src/anti/deps.c` and `src/anti/main.c`
   that the report of batch 3z did not sort.
+- The sides of a condition in `driver_library.c` and `driver_link.c`
+  that the report of batch 3be did not sort.
