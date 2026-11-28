@@ -9347,6 +9347,16 @@ add_test(NAME test_areas_runner
         "-DRUNNER=${ANTIC_RUNNERS}/run_test_areas.cmake"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/test-areas"
         -P "${ANTIC_RUNNERS}/run_test_areas_self.cmake")
+# tests/test_areas.cmake run as a script gives `./c test changed` the
+# words of each changed path and the tests of the changed lines of
+# tests/known-failures.txt and tests/CMakeLists.txt, by "Answers of
+# 2026-11-28" in docs/decisions.md.
+add_test(NAME test_areas_selection
+    COMMAND "${CMAKE_COMMAND}"
+        "-DAREAS=${CMAKE_CURRENT_SOURCE_DIR}/test_areas.cmake"
+        "-DMAP=${ANTIC_TEST_AREAS_MAP}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/test-areas-selection"
+        -P "${ANTIC_RUNNERS}/run_test_areas_selection.cmake")
 
 # antic allocates through src/antic/alloc.c alone, and the front end
 # includes no header of the IR for its memory. The programs of tests/ that

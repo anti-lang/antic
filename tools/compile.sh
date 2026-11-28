@@ -50,6 +50,9 @@
 # of it selects. changed prints the areas and the number of tests it
 # picked and runs them, the unit tests and the guards of the repository
 # among them, by answer 2 of "Answers of 2026-11-25" in docs/decisions.md.
+# tests/test_areas.cmake reads the map and the changed lines of
+# tests/known-failures.txt and tests/CMakeLists.txt, by "Answers of
+# 2026-11-28".
 set -eu
 
 root=$(cd "$(dirname "$0")" && pwd)
@@ -83,7 +86,7 @@ for arg in "$@"; do
         fresh) fresh=1 ;;
         part) after=part ;;
         report) report=1 ;;
-        -h|--help) sed -n '2,52p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,55p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "c: unknown argument $arg" >&2; exit 64 ;;
     esac
 done
@@ -121,31 +124,10 @@ jobs=$(sysctl -n hw.ncpu 2>/dev/null || nproc 2>/dev/null || echo 4)
 tree="build/$preset"
 
 # The map of the areas, which tests/test_areas.cmake names as well and
-# the test test_areas holds to this spelling.
+# the test test_areas holds to this spelling, and the script that reads
+# it and the changed lines of a list of tests.
 map=tests/test-areas.txt
-
-# Print the number of / in $1.
-slashes() {
-    printf '%s' "$1" | tr -cd / | wc -c | tr -d ' '
-}
-
-# Print the words of the first line of the map that names the path $1,
-# and all when no line names it. A * of a file line stands for any
-# characters but /, so the line and the path hold as many / each.
-map_words() {
-    depth=$(slashes "$1")
-    while read -r pattern words; do
-        case "$pattern" in
-            ''|'#'*|areas:) continue ;;
-            */) case "$1" in "$pattern"*) echo "$words"; return ;; esac ;;
-            *)
-                if [ "$(slashes "$pattern")" = "$depth" ]; then
-                    case "$1" in $pattern) echo "$words"; return ;; esac
-                fi ;;
-        esac
-    done < "$map"
-    echo all
-}
+areas_script=tests/test_areas.cmake
 
 # Print the files of the tests of the tree, by the subdirs() line of each.
 test_files() {
@@ -191,21 +173,27 @@ if [ "$changed" = 1 ]; then
         git -c core.quotepath=false diff --name-only --no-renames "$base"
         git -c core.quotepath=false ls-files --others --exclude-standard
     } | grep -v '^build/' | sort -u > "$paths"
+    words="$tree/changed-words.txt"
+    cmake -DSELECT=words -DMAP="$map" -DPATHS="$paths" -DOUT="$words" \
+        -P "$areas_script"
     areas=
     named="$tree/changed-named.txt"
     : > "$named"
+    tied="$tree/changed-tied.txt"
+    : > "$tied"
     everything=0
-    while IFS= read -r path; do
-        words=$(map_words "$path")
-        case "$words" in
+    while read -r path word; do
+        case "$word" in
             all) everything=1 ;;
             none) ;;
             named) echo "$path" >> "$named" ;;
-            *) areas="$areas $words" ;;
+            lines|cases) echo "$path $word" >> "$tied" ;;
+            *) areas="$areas $word" ;;
         esac
-    done < "$paths"
+    done < "$words"
     echo "c: $(wc -l < "$paths" | tr -d ' ') changed paths since $base"
-    if [ "$everything" = 0 ] && [ -z "$areas" ] && [ ! -s "$named" ]; then
+    if [ "$everything" = 0 ] && [ -z "$areas" ] && [ ! -s "$named" ] &&
+       [ ! -s "$tied" ]; then
         echo "c: the changes select no test"
         exit 0
     fi
@@ -307,6 +295,37 @@ if [ "$changed" = 1 ]; then
         fi
         echo "$names" >> "$extra"
     done < "$named"
+    # The tests of the lines a change of a list of tests adds or removes,
+    # and those of the loops whose lists of cases a change of
+    # tests/CMakeLists.txt changes. A line that ties to no test selects
+    # every test.
+    while [ "$everything" = 0 ] && read -r path word; do
+        diff="$tree/changed-$word.diff"
+        tests="$tree/changed-$word.txt"
+        git -c core.quotepath=false diff -U0 --no-renames "$base" -- "$path" \
+            > "$diff"
+        if [ "$word" = lines ]; then
+            ctest --preset host -N |
+                sed -n 's/^ *Test *#[0-9]*: //p' > "$tree/changed-names.txt"
+            cmake -DSELECT=lines -DDIFF="$diff" \
+                -DNAMES="$tree/changed-names.txt" -DOUT="$tests" \
+                -P "$areas_script"
+        elif git show "$base:$path" > "$tree/changed-old.txt" 2>/dev/null; then
+            ctest --preset host --show-only=json-v1 > "$tree/changed-tests.json"
+            cmake -DSELECT=cases -DDIFF="$diff" -DOLD="$tree/changed-old.txt" \
+                -DNEW="$source/$path" -DJSON="$tree/changed-tests.json" \
+                -DOUT="$tests" -P "$areas_script"
+        else
+            echo all > "$tests"
+        fi
+        if [ "$(head -1 "$tests")" = all ]; then
+            echo "c: a changed line of $path ties to no test, so it selects every test"
+            everything=1
+            break
+        fi
+        echo "c: the changed lines of $path select $(wc -l < "$tests" | tr -d ' ') tests"
+        cat "$tests" >> "$extra"
+    done < "$tied"
     if [ "$everything" = 1 ]; then
         total=$(ctest --preset host -N | sed -n 's/^Total Tests: //p')
         echo "c: areas: all, $total tests"
@@ -319,7 +338,7 @@ if [ "$changed" = 1 ]; then
     count=$(wc -l < "$listed" | tr -d ' ')
     more=$(wc -l < "$extra" | tr -d ' ')
     echo "c: areas: $areas, $count tests"
-    echo "c: tests that name a changed file of tests/: $more more"
+    echo "c: tests that the changed files of tests/ name or register: $more more"
     ctest --preset host -j "$jobs" -L "$expression" || status=$?
     if [ "$more" != 0 ]; then
         ctest --preset host -j "$jobs" --tests-from-file "$extra" || status=$?

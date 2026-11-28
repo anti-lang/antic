@@ -285,13 +285,33 @@ the set, and each area has one rule:
 - The first line of the map that names a path decides for it. `none` selects nothing,
   `all` every test, and a path no line names selects every test. Every change that
   selects a test adds `unit` and `repo`.
+- A change of `src/antic/`, `src/rt/` or `src/std/` selects `unit` and `repo` alone, by
+  answer 1 of "Answers of 2026-11-28", and the full suites of the push run the rest. The
+  areas `compiler`, `runtime` and `std` stay labels that `ctest -L` reads by hand:
+  `tools/fuzz/` selects `compiler`, `src/native/`, `LICENSES/` and `LICENSE` select
+  `runtime`, and no path selects `std`.
 - `named` selects the tests whose line in a `CTestTestfile.cmake` of the tree names the
   file, a file of its stem beside it or a directory of `tests/` that holds it. A path
   that no test names in any of the three ways selects every test. A program of
   `tests/matrix/` is three tests, and every refusal of the matrix runs in that directory.
+- `lines`, the word of `tests/known-failures.txt`, reads `git diff -U0` of the file. Each
+  line the change adds or removes names a test by its first word, and the change selects
+  those tests. An empty line, a comment or a name that is no test of the tree selects
+  every test.
+- `cases`, the word of `tests/CMakeLists.txt`, reads `git diff -U0` of the file, the file
+  at the base and the list of `ctest --show-only=json-v1`. A list of cases is the
+  arguments of a `foreach(case ...)` after its first line, or of a `set(<name>_cases ...)`
+  that a `foreach(case IN LISTS <name>_cases)` reads. When every changed line stands in
+  such a list, the change selects the tests whose registration the list of ctest places
+  in the body of the loop. A line that is empty or a comment alone, outside a text that
+  spans lines, selects no test. A hunk that removes cases and adds none, any other line
+  and a loop that registers no test select every test.
+- `tests/test_areas.cmake` run with `cmake -P` and `SELECT=words`, `lines` or `cases`
+  does the reading for `./c test changed`, and the test `test_areas_selection` holds the
+  three on the map of the tree and on made-up files.
 - The word prints the number of changed paths, the areas and the number of tests. It
-  runs `ctest -j<cores> -L` on the areas, then `--tests-from-file` on the named tests
-  outside them. ctest adds the fixtures a selected test needs, such as
+  runs `ctest -j<cores> -L` on the areas, then `--tests-from-file` on the tests outside
+  them that `named`, `lines` and `cases` select. ctest adds the fixtures a selected test needs, such as
   `dev_object_<module>`, beyond the count.
 
 ## Reusing a coverage run

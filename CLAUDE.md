@@ -69,7 +69,11 @@ not re-open a settled decision without asking Eddie.
 - A commit that changes anything else runs a fast set on the host first, by
   answer 1 of "Answers of 2026-11-25": the C unit tests, the tests it adds
   or changes and the tests of the areas it touches, which `./c test
-  changed` selects. A push that includes such a commit runs the full host
+  changed` selects. A change of `src/antic/`, `src/rt/` or `src/std/`
+  touches no area, by answer 1 of "Answers of 2026-11-28", so its fast set
+  is the unit tests, the guards and the tests it adds or changes. A test of
+  `packaging` runs only for a path that selects `packaging`, by answer 2.
+  A push that includes such a commit runs the full host
   suite, in its three parts, and both sanitizer suites first, once per push
   and not once per commit. `cmake --preset asan` and `cmake --preset
   ubsan`, each with the full suite. Build and test the asan tree with
@@ -1328,6 +1332,10 @@ The target stands under "Binary distribution" in `docs/decisions.md`.
 the untracked files outside `build/`, and `./c test changed origin/main`
 adds every commit since `origin/main`. It prints the areas of
 `tests/test-areas.txt` it picked and the number of tests, then runs them.
+A change of `tests/known-failures.txt` selects the tests of the lines it
+adds or removes, and one of `tests/CMakeLists.txt` the tests of the loops
+whose lists of cases it changes, or every test for a line it cannot tie
+to a test.
 "Choosing the tests of a change" in `docs/notes/hosts-and-harness.md`
 holds the rules, and the test `test_areas` refuses a test without an area.
 
