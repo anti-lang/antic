@@ -292,6 +292,44 @@ static bool assemble_package(const struct options *o, const struct text *bytes,
     return ok;
 }
 
+/* Append the n bytes of name and a line feed to the lines of out, unless
+   a line of out holds name already. */
+static void add_line_once(struct text *out, const char *name, size_t n)
+{
+    const char *p = text_cstr(out);
+
+    while (*p != '\0') {
+        size_t m = strcspn(p, "\n");
+        if (m == n && memcmp(p, name, n) == 0) {
+            return;
+        }
+        p += m + (p[m] == '\n');
+    }
+    text_appendf(out, "%.*s\n", (int)n, name);
+}
+
+/* DESIGN: a framework is a library of the system, which no archive holds,
+   so the line of a static library names each framework of --framework and
+   of the library files, once and in that order, as the link of a program
+   takes them. The line named those of anti.raylib alone, T446 of
+   docs/audit/tests-findings.md. */
+/* The frameworks of the line of a static library, one per line. */
+static void line_frameworks(const struct options *o,
+                            const struct extras *extras, struct text *out)
+{
+    const char *p = text_cstr(&extras->frameworks);
+    size_t i;
+
+    for (i = 0; i < o->framework_count; i++) {
+        add_line_once(out, o->frameworks[i], strlen(o->frameworks[i]));
+    }
+    while (*p != '\0') {
+        size_t n = strcspn(p, "\n");
+        add_line_once(out, p, n);
+        p += n + (p[n] == '\n');
+    }
+}
+
 /* Write the static archive at path from object, its bundled runtime and
    the copy of the package header, and print the line that links a C
    program with it. */
@@ -323,6 +361,8 @@ static bool build_static(const struct options *o, const char *object,
     }
     if (ok) {
         struct text line = {0};
+        struct text frameworks = {0};
+        line_frameworks(o, extras, &frameworks);
         link_line(&line, o->target, path, o->runtime, o->cpu,
                   o->bundle_runtime, extras->regex);
         /* raylib calls no function of the runtime, so its libraries
@@ -331,10 +371,13 @@ static bool build_static(const struct options *o, const char *object,
         if (extras->raylib) {
             link_line_raylib(&line, o->target, o->runtime,
                              text_cstr(&extras->linux_libraries),
-                             text_cstr(&extras->frameworks));
+                             text_cstr(&frameworks));
+        } else {
+            link_line_frameworks(&line, o->target, text_cstr(&frameworks));
         }
         printf("%s\n", text_cstr(&line));
         text_free(&line);
+        text_free(&frameworks);
     }
     free((void *)members.items);
     arena_free(&arena);

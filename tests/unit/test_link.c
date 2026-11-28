@@ -586,6 +586,14 @@ static void libraries(void)
               "C:/rt/lib/windows-x86_64/miniaudio.lib gdi32.lib user32.lib "
               "shell32.lib winmm.lib");
     text_free(&line);
+    /* A library of any other module names its frameworks after the line
+       on macOS, by T446, and another target takes none. */
+    link_line_frameworks(&line, TARGET_MACOS_ARM64, "CoreFoundation\nIOKit\n");
+    CHECK_STR(text_cstr(&line), " -framework CoreFoundation -framework IOKit");
+    text_free(&line);
+    link_line_frameworks(&line, TARGET_LINUX_X86_64, "CoreFoundation\n");
+    CHECK_STR(text_cstr(&line), "");
+    text_free(&line);
 }
 
 /* A macOS program that names no framework links against the stubs of the

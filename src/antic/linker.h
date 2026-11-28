@@ -163,6 +163,12 @@ void link_runtime_bitcode(struct text *out, const char *runtime, enum target t,
 extern const char *const link_raylib_windows[];
 #define LINK_RAYLIB_WINDOWS_COUNT 4
 
+/* Append the frameworks, a list of names one per line, to the line of
+   link_line for a macOS target, each as -framework <name> after a space.
+   Another target takes none. */
+void link_line_frameworks(struct text *out, enum target t,
+                          const char *frameworks);
+
 /* Append what the line of link_line names after it for a library that
    holds anti.raylib: raylib and miniaudio of the runtime archive, then
    the frameworks on macOS and the linux libraries on Linux, each a list

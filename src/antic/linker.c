@@ -1237,6 +1237,14 @@ static void name_lines(struct text *out, const char *prefix,
     }
 }
 
+void link_line_frameworks(struct text *out, enum target t,
+                          const char *frameworks)
+{
+    if (target_info(t)->os == OS_MACOS) {
+        name_lines(out, "-framework ", frameworks);
+    }
+}
+
 void link_line_raylib(struct text *out, enum target t, const char *runtime,
                       const char *linux_libraries, const char *frameworks)
 {
@@ -1248,7 +1256,7 @@ void link_line_raylib(struct text *out, enum target t, const char *runtime,
     link_native_library(out, runtime, t, NATIVE_MINIAUDIO);
     switch (target_info(t)->os) {
     case OS_LINUX: name_lines(out, "-l", linux_libraries); break;
-    case OS_MACOS: name_lines(out, "-framework ", frameworks); break;
+    case OS_MACOS: link_line_frameworks(out, t, frameworks); break;
     case OS_WINDOWS:
         for (i = 0; i < LINK_RAYLIB_WINDOWS_COUNT; i++) {
             text_appendf(out, " %s.lib", link_raylib_windows[i]);
