@@ -60,6 +60,9 @@
 #                         plugin by its file name, and the .def file of
 #                         the host names the program alone
 #   linker_lld            --linker lld beside the default
+#   framework_static      --framework beside --lib static for macOS: the
+#                         line that links a C program names the framework
+#                         after the runtime
 #   windows_library_reproducible
 #                         two links of one Windows library write the same
 #                         bytes
@@ -378,6 +381,21 @@ if(CASE STREQUAL "bundle_static")
           "the line of the build without --bundle-runtime")
     lacks("${bundle_said}" "${runtime_file}"
           "the line of the build with --bundle-runtime")
+    return()
+endif()
+
+# A framework is a library of the system, which no archive holds, so the
+# line of a static library names it as the link of a program does, T446
+# of docs/audit/tests-findings.md.
+if(CASE STREQUAL "framework_static")
+    antic_output(plain_said --lib static --target macos-arm64 ${tools}
+                 -o "${WORK}/plain.a" "${library_source}")
+    antic_output(framework_said --lib static --target macos-arm64
+                 --framework CoreFoundation ${tools}
+                 -o "${WORK}/framework.a" "${library_source}")
+    lacks("${plain_said}" "-framework" "the line without --framework")
+    holds("${framework_said}" "libanti_rt.a -framework CoreFoundation\n"
+          "the line of --framework")
     return()
 endif()
 

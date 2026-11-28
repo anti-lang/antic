@@ -220,6 +220,26 @@ anti_message(library_shared_in_dev_mode STATUS 2
     ARGS ${tools} --lib shared --dev -I "${PROJECT}" -o libone.so
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: --lib shared builds in release mode, without --dev")
+# T445 of docs/audit/tests-findings.md: a library of macOS holds its
+# version as a version of Mach-O, three numbers of at most 65535, 255 and
+# 255, so --soname refuses a version past them before the link.
+anti_message(library_soname_version_past_macos
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --lib shared --soname
+         --package-version 1.300.0 -o libexp.dylib exp.anti
+    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.300.0")
+# T447: the native libraries are built for the default level of the target
+# alone, so a static library of anti.regex below it is refused, as a
+# shared library and a program are, by "CPU levels" of
+# docs/anti-language-additions.md.
+include("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels.cmake")
+antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels")
+set(pattern_library "//! A library for C.\n\nimport anti.regex;\n\nexport fn has_b() -> c_int\n{\n\tif \"abc\".matches(re\"b\") {\n\t\treturn 1;\n\t}\n\treturn 0;\n}\n")
+anti_message(library_static_below_the_level_of_its_natives
+    FILES exp.anti "${pattern_library}"
+    ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
+         --lib static -o libexp.a exp.anti
+    ERR "antic: anti.regex is built for ${ANTIC_CPU_LEVEL_macos-arm64}, this program targets armv8.0")
 
 # A build that links, without the runtime archive.
 anti_message(lib_without_runtime
