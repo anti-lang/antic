@@ -343,6 +343,44 @@ static bool build_static(const struct options *o, const char *object,
     return ok;
 }
 
+/* DESIGN: a version of Mach-O is three numbers packed into 16, 8 and 8
+   bits, and ld64.lld refuses any other value of -current_version. The
+   grammar of anti.toml takes up to nine digits a part, so --soname of a
+   library of macOS refuses a version past 65535.255.255 before the link,
+   T445 of docs/audit/tests-findings.md. */
+
+/* Whether version is one to three numbers of at most 65535, 255 and 255,
+   joined by dots. */
+static bool macho_version(const char *version)
+{
+    static const unsigned long limits[] = {65535, 255, 255};
+    const char *p = version;
+    size_t part;
+
+    for (part = 0; part < sizeof limits / sizeof limits[0]; part++) {
+        const char *start = p;
+        unsigned long value = 0;
+        while (*p >= '0' && *p <= '9') {
+            value = value * 10 + (unsigned long)(*p - '0');
+            if (value > limits[part]) {
+                return false;
+            }
+            p++;
+        }
+        if (p == start) {
+            return false;
+        }
+        if (*p == '\0') {
+            return true;
+        }
+        if (*p != '.') {
+            return false;
+        }
+        p++;
+    }
+    return false;
+}
+
 /* With --soname, put the major version and the full one of a shared
    library at path in s, and on Linux name the versioned file the link
    writes in versioned. */
@@ -357,6 +395,12 @@ static bool soname_parts(const struct options *o, const char *path,
     }
     if (version == NULL) {
         say_antic("--soname needs --package-version\n");
+        return false;
+    }
+    if (target_info(o->target)->os == OS_MACOS && !macho_version(version)) {
+        say_antic("--soname on macOS takes a version of one to three "
+                  "numbers up to 65535.255.255, not %s\n",
+                  version);
         return false;
     }
     text_appendf(major, "%.*s", (int)strcspn(version, "."), version);

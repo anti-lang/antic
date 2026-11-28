@@ -228,6 +228,15 @@ anti_message(library_soname_version_past_macos
     ARGS ${tools} --target macos-arm64 --lib shared --soname
          --package-version 1.300.0 -o libexp.dylib exp.anti
     ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.300.0")
+anti_message(library_soname_version_of_four_numbers
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --lib shared --soname
+         --package-version 1.2.3.4 -o libexp.dylib exp.anti
+    ERR "antic: --soname on macOS takes a version of one to three numbers up to 65535.255.255, not 1.2.3.4")
+anti_message(library_soname_version_at_the_bound_of_macos STATUS 0
+    FILES exp.anti "${exporting}"
+    ARGS ${tools} --target macos-arm64 --lib shared --soname
+         --package-version 65535.255.255 -o libexp.dylib exp.anti)
 # T447: the native libraries are built for the default level of the target
 # alone, so a static library of anti.regex below it is refused, as a
 # shared library and a program are, by "CPU levels" of
