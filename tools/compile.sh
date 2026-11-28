@@ -341,7 +341,9 @@ if [ "$changed" = 1 ]; then
     echo "c: tests that the changed files of tests/ name or register: $more more"
     ctest --preset host -j "$jobs" -L "$expression" || status=$?
     if [ "$more" != 0 ]; then
-        ctest --preset host -j "$jobs" --tests-from-file "$extra" || status=$?
+        # ctest reads the file from the build tree, so its path is whole.
+        ctest --preset host -j "$jobs" --tests-from-file "$root/$extra" ||
+            status=$?
     fi
     echo "c: $preset build in $tree"
     exit "$status"
