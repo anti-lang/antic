@@ -60,6 +60,10 @@
 #                         plugin by its file name, and the .def file of
 #                         the host names the program alone
 #   linker_lld            --linker lld beside the default
+#   bundle_package_name   --package-name beside --bundle-runtime for
+#                         macOS: the marker of the archive names the
+#                         package, with `_` for each byte that is no
+#                         letter and no digit
 #   framework_static      --framework beside --lib static for macOS: the
 #                         line that links a C program names the framework
 #                         after the runtime
@@ -381,6 +385,23 @@ if(CASE STREQUAL "bundle_static")
           "the line of the build without --bundle-runtime")
     lacks("${bundle_said}" "${runtime_file}"
           "the line of the build with --bundle-runtime")
+    return()
+endif()
+
+# A bundled archive of Mach-O holds a marker member that defines
+# anti_rt_bundle_<package>, driver_bundle_marker of driver_library.c.
+if(CASE STREQUAL "bundle_package_name")
+    antic_output(plain_said --lib static --bundle-runtime --target macos-arm64
+                 ${tools} -o "${WORK}/plain.a" "${library_source}")
+    antic_output(named_said --lib static --bundle-runtime --target macos-arm64
+                 --package-name "Geo2.x~y" ${tools} -o "${WORK}/named.a"
+                 "${library_source}")
+    defined_symbols(plain "${WORK}/plain.a")
+    defined_symbols(named "${WORK}/named.a")
+    lacks("${plain}" "\nanti_rt_bundle_Geo2_x_y\n"
+          "the archive without --package-name")
+    holds("${named}" "\nanti_rt_bundle_Geo2_x_y\n"
+          "the archive of --package-name")
     return()
 endif()
 

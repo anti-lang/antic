@@ -254,6 +254,55 @@ anti_message(library_shared_below_the_level_of_its_natives
     ARGS ${tools} -I "${RUNTIME}/std" --target macos-arm64 --cpu armv8.0
          --lib shared -o libexp.dylib exp.anti
     ERR "antic: anti.regex is built for ${ANTIC_CPU_LEVEL_macos-arm64}, this program targets armv8.0")
+# The files a library for C writes beside it, driver_build_c_library and
+# write_exports of driver_library.c: the header, and on macOS the list of
+# the exported names. A directory of the same name stands in the way.
+anti_message(library_header_not_written
+    FILES exp.anti "${exporting}"
+    DIRECTORIES exp.h
+    ARGS ${tools} --target macos-arm64 --lib static -o libexp.a exp.anti
+    ERR "antic: cannot create exp.h")
+anti_message(library_exports_not_written
+    FILES exp.anti "${exporting}"
+    DIRECTORIES exp.exported
+    ARGS ${tools} --target macos-arm64 --lib shared -o libexp.dylib exp.anti
+    ERR "antic: cannot create exp.exported")
+# A shared library takes the inputs of a link as a program does, so an
+# archive without the lld of the target refuses it by the path of the
+# tool. The stand-in archive links every part of the real one but bin/,
+# whose tools it links one by one without ld64.lld.
+set(no_lld "${WORK}/no-lld")
+function(stand_in_without_ld64)
+    file(MAKE_DIRECTORY "${no_lld}/bin")
+    file(GLOB parts RELATIVE "${RUNTIME}" "${RUNTIME}/*")
+    foreach(part IN LISTS parts)
+        if(NOT part STREQUAL "bin")
+            file(CREATE_LINK "${RUNTIME}/${part}" "${no_lld}/${part}"
+                 SYMBOLIC)
+        endif()
+    endforeach()
+    file(GLOB tools RELATIVE "${RUNTIME}/bin" "${RUNTIME}/bin/*")
+    foreach(tool IN LISTS tools)
+        if(NOT tool MATCHES "^ld64\\.lld")
+            file(CREATE_LINK "${RUNTIME}/bin/${tool}" "${no_lld}/bin/${tool}"
+                 SYMBOLIC)
+        endif()
+    endforeach()
+endfunction()
+anti_message(library_shared_without_the_linker
+    FILES exp.anti "${exporting}"
+    SETUP stand_in_without_ld64
+    ARGS --runtime "${no_lld}" --target macos-arm64 --lib shared
+         -o libexp.dylib exp.anti
+    ERR "antic: ${no_lld}/bin/ld64.lld is missing. The package holds it in bin/ beside antic.")
+# The copy of the package header is compiled third, after opt and llc of
+# the module, assemble_package of driver_library.c.
+anti_message(fault_library_package_not_compiled
+    FILES exp.anti "${exporting}"
+    FAULT run:3:EACCES
+    ARGS ${tools} --target macos-arm64 --lib static -o libexp.a exp.anti
+    ERR "antic: cannot run ${RUNTIME}/bin/opt: Permission denied"
+        "antic: opt failed")
 
 # A build that links, without the runtime archive.
 anti_message(lib_without_runtime
