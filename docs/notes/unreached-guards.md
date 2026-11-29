@@ -2236,6 +2236,23 @@ it. The line numbers are those of the sources after the batch.
 | `list_add` of `src/anti/jsontree.c`, lines 89 and 90 | A room whose double does not fit a `size_t` in bytes. | It takes more than 2^59 values in one array or object, which no file in memory holds. |
 | `json_member_true` of `src/anti/jsontree.c`, line 337 | A member of a node of clang that is no `bool`, and one that is `false`. | The callers read `isBitfield`, `completeDefinition`, `inline` and `isImplicit`, which the JSON dump of clang writes as `true` alone, and only where they hold. |
 
+## The sides of batch 3bk
+
+Batch 3bk of the third phase read the parts of a declaration in
+`src/antic/parser_decl.c` and the C side of `anti.fs` in `src/rt/fs.c`.
+It found T456 in `src/antic/parser_decl.c` and fixed it. The line numbers
+are those of the sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `member_level` of `src/antic/parser_decl.c`, line 358 | `internal` before a member of a body. | `parser_starts_member` takes no `internal`, so a class body reads the word as no member, and `parser_members_of` refuses it before it calls `parser_member`. |
+| `decimal_number` of `src/antic/parser_decl.c`, line 497 | A version that starts with no number, or a part after a dot that is no integer. | The class body calls `parser_compatible_line` only where an integer or a float follows `compatible`, and the loop reads a part only where an integer follows the dot. |
+| `parser_members_of` of `src/antic/parser_decl.c`, lines 683, 687 and 688 | `inherits` in a class body and a type nested in it. | `parser_item.c` calls the function for the body of an enum alone, with no list of nested types. |
+| `native_path` of `src/rt/fs.c`, line 44 | A path of a length below zero or above half of `INT_MAX`. | A `str` has no length below zero, and a path above a gigabyte takes more memory than a test may use. |
+| `anti_rt_fs_read` of `src/rt/fs.c`, line 134 | A file whose size does not fit a `size_t` with its NUL. | The size is an `int64_t`, which stays below `SIZE_MAX`. |
+| `anti_rt_fs_read` of `src/rt/fs.c`, line 145 | A short read that sets no error. | The seam of fault injection sets an error for every read it fails, and a real short read takes a file that another process cuts between the seek of its size and the read. |
+| `add_name` of `src/rt/fs.c`, lines 171 and 176 | A name of `INT64_MAX` bytes or more, and a listing whose size with it does not fit an `int64_t`. | The system gives names of at most a few hundred bytes. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
