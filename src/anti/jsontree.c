@@ -240,6 +240,9 @@ static const struct json_value *read_value(struct builder *b, int depth)
     }
     if (!anti_rt_json_number(&b->scan, &start, &length) ||
         !anti_rt_json_valid_number(start, length)) {
+        /* The scan has passed the bytes of the number, and the message
+           names its first byte, as it does for every other value. */
+        b->scan.at = start;
         fail(b, "no JSON value");
         return NULL;
     }
