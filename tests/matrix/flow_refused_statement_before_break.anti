@@ -1,0 +1,11 @@
+//! A statement that the parser refuses ends at the `break` after it, so the
+//! mistake of the `break` gets a message of its own.
+
+fn main() -> int
+{
+	while true do {
+		let a = 1 +
+			break);
+	}
+	return 0;
+}

@@ -5570,6 +5570,13 @@ add_expect_test(warning_dropped_module_note STATUS 0
     EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped_module_note.err"
     COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
             dropped_module_note.anti)
+# A `///` comment of its marker alone is dropped with the same message, and
+# the marker it names is its three bytes, marker_length of parser.c.
+add_expect_test(warning_dropped_empty_doc STATUS 0
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped_empty_doc.err"
+    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
+            dropped_empty_doc.anti)
 # The note of a variant case and the comments of the fields of a case are
 # checked as every other comment is.
 add_expect_test(warning_variant_case_comments STATUS 0

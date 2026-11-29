@@ -1,0 +1,9 @@
+//! A statement that the parser refuses ends at the `const` after it, so the
+//! mistake of the `const` gets a message of its own.
+
+fn main() -> int
+{
+	let a = 1 +
+		const b: int =);
+	return 0;
+}

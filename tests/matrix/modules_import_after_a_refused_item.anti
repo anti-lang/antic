@@ -1,0 +1,11 @@
+//! The `import` lines come first in a file, and an `import` after an item that
+//! the parser refuses gets its message as well.
+
+const = 1;
+
+import anti.text;
+
+fn main() -> int
+{
+	return 0;
+}

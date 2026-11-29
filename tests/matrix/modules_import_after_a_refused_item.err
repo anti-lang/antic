@@ -1,0 +1,2 @@
+modules_import_after_a_refused_item.anti:4:7: error: expected identifier
+modules_import_after_a_refused_item.anti:6:1: error: expected an item
