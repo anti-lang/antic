@@ -1009,6 +1009,22 @@ if(NOT CMAKE_HOST_WIN32)
         SETUP runtime_sysroot_unread
         ARGS build --runtime "${level_stand_in}"
         ERR "anti: cannot read ${level_stand_in}/sysroot/${HOST}/usr/lib")
+    # An archive of the target that cannot be read stops the build, and
+    # the file of the digests keeps the archives read before it alone,
+    # known_write of cache.c.
+    function(runtime_archive_unread)
+        link_entries("" lib)
+        link_entries(lib "${HOST}")
+        link_entries("lib/${HOST}" "")
+        file(WRITE "${level_stand_in}/lib/${HOST}/zz_unread.a" "")
+        file(CHMOD "${level_stand_in}/lib/${HOST}/zz_unread.a"
+             PERMISSIONS OWNER_WRITE)
+    endfunction()
+    anti_message(runtime_archive_unread
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        SETUP runtime_archive_unread
+        ARGS build --runtime "${level_stand_in}"
+        ERR "anti: cannot read ${level_stand_in}/lib/${HOST}/zz_unread.a")
 endif()
 
 # Fault injection: each case makes one call of the system fail in
