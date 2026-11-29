@@ -1,0 +1,8 @@
+//! A `for` whose step after `by` does not parse is refused at the step.
+
+fn main() -> int
+{
+	for i in 0..10 by) {
+	}
+	return 0;
+}

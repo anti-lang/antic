@@ -1,0 +1,87 @@
+//! A failing call in parentheses takes its `catch` after the closing
+//! parenthesis, as the call takes it after its own, in a `let`, in a `let` that
+//! takes a tuple apart, in an assignment, as a statement and as the body of an
+//! arm of a `switch`.
+
+import anti.io;
+import anti.text;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+/// The half of an even n and n, and a failure for an odd one.
+fn halves(n: int) -> (int, int) may fail
+{
+	let h = try half(n);
+	return (h, n);
+}
+
+/// Nothing for an even n, and a failure for an odd one.
+fn even(n: int) may fail
+{
+	try half(n);
+}
+
+fn in_a_let()
+{
+	let a = (half(3)) catch e {
+		yield 7;
+	};
+	let s = f"let {a}";
+	io.println(s);
+	free(s.ptr);
+}
+
+fn in_a_destructuring_let()
+{
+	let (a, b) = (halves(3)) catch e {
+		yield (8, 9);
+	};
+	let s = f"destructuring let {a} {b}";
+	io.println(s);
+	free(s.ptr);
+}
+
+fn in_an_assignment()
+{
+	let a = 0;
+	a = (half(3)) catch e {
+		yield 10;
+	};
+	let s = f"assignment {a}";
+	io.println(s);
+	free(s.ptr);
+}
+
+fn as_a_statement()
+{
+	(even(3)) catch e {
+		io.println("statement caught");
+	};
+}
+
+fn in_an_arm(n: int)
+{
+	switch n {
+		3 => (even(n)) catch e {
+			io.println("arm caught");
+		},
+		else => { },
+	}
+}
+
+fn main() -> int
+{
+	in_a_let();
+	in_a_destructuring_let();
+	in_an_assignment();
+	as_a_statement();
+	in_an_arm(3);
+	return 0;
+}

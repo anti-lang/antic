@@ -1,0 +1,6 @@
+exit 0
+let 7
+destructuring let 8 9
+assignment 10
+statement caught
+arm caught
