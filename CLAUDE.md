@@ -1238,6 +1238,16 @@ not re-open a settled decision without asking Eddie.
   1074 s for the commit of the tests of the sides, again through
   `tests/runners/`, and 304 in 42 s for each of the two commits of the
   tests of the sides of the fixes.
+  The third step of the selection of tests measured `host` in the same
+  three parts, up to test 8596: 387 s, 285 s and 429 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8594: `asan` 251 s, 185 s, 274 s, 168 s, 112 s and 671 s, `ubsan`
+  251 s, 183 s, 275 s, 168 s, 117 s and 694 s. `./c test changed` ran
+  8596 tests in 1123 s for the commit of the selection, whose change of
+  `tests/runners/` selects every test. It ran 129 tests in 52 s for a new
+  `add_test` appended to `tests/CMakeLists.txt`, 129 in 52 s for a new
+  call of `add_expect_test` appended likewise, and 8596 in 1127 s for one
+  changed `add_test` line.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
