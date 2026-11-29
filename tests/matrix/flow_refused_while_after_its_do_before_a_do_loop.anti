@@ -1,0 +1,11 @@
+//! A `while` that the parser refuses after its `do` ends at the next `do`,
+//! which starts a `do` loop whose mistake gets a message of its own.
+
+fn main() -> int
+{
+	while true do)
+		do {
+		let b =);
+	} while false
+		return 0;
+}
