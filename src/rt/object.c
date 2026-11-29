@@ -1018,9 +1018,21 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
     }
     case ANTI_TYPE_SLICE: {
         struct anti_text s;
+        size_t one = anti_rt_pointee_size(type, d);
         memcpy(&s, bytes, sizeof s);
-        if (anti_rt_pointee_size(type, d) == 0) {
+        if (one == 0) {
             put(b, "?");
+        } else if (ANTI_TYPE_ELEMENT(type) == ANTI_TYPE_ARRAY) {
+            /* Each element is an array of the levels that d holds, which
+               its type id does not give, so each stands as a pointer to
+               one writes it, and the stride is the size of d. */
+            put(b, "[");
+            for (i = 0; i < s.len; i++) {
+                put(b, i == 0 ? "" : ", ");
+                show_value(b, (char *)s.ptr + (size_t)i * one,
+                           anti_rt_pointee_type(type, d), d, 0);
+            }
+            put(b, "]");
         } else {
             show_row(b, (char *)s.ptr, s.len, anti_rt_pointee_type(type, d), d);
         }
