@@ -2283,6 +2283,22 @@ sources after the batch.
 | `put_value` of `src/rt/object.c`, line 739 | An array whose type id holds no element. | The checker refuses an array length below 1, so the type id of every array holds a count of at least 1. |
 | `show_row` of `src/rt/object.c`, line 953 | An element of no size. | Each caller checks the size of the element first: the slice case by `anti_rt_pointee_size`, which gives the same size for any element that is no array, and the array case by `anti_rt_element_size`. |
 
+## The sides of batch 3bm
+
+Batch 3bm of the third phase read the run of `anti test` in
+`src/anti/test.c` and the SDK of the Command Line Tools in
+`src/antic/applesdk.c`. It found T459 in `src/anti/test.c` and left it
+open. The line numbers are those of the sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `test_options_key` of `src/anti/test.c`, line 71 | A run over a project without a package name. | The key is written only for a run over a project, and `test_command` of `src/anti/main.c` passes the package of the build there, which names a project without one after its root module. |
+| `base_options` of `src/anti/test.c`, line 108, and `test_run`, line 616 | A host that `target_host` does not know. | anti is built for a host of the table of targets alone. |
+| `compile_imports` of `src/anti/test.c`, lines 340 and 341 | A library file of the graph that stands on the command line of an import outside a project. | `test_command` passes the library files of the graph only to a run over a project, which takes the object of an import from `build_object`. |
+| `compile_imports` of `src/anti/test.c`, line 355 | An import whose object links. | The input of the compile is a library file, and antic stops a dev build of a library file at its object. |
+| `consider` of `src/antic/applesdk.c`, lines 64 and 65 | An SDK above the newest major that ld64.lld reads, one below the best so far and one of the same major that is no newer. | The function reads the names of `/Library/Developer/CommandLineTools/SDKs`, which the system fills and lists in its own order, and no test writes there. |
+| `apple_clt_sdk` of `src/antic/applesdk.c`, lines 77 and 79 | A host that `target_host` does not know, a directory that cannot be listed and one without an SDK that ld64.lld reads. | antic is built for a host of the table of targets alone, and the directory is the system's, as for lines 64 and 65. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
