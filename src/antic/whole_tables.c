@@ -595,7 +595,7 @@ static uint32_t write_trampoline(struct ir_module *m, const char *text,
     fail = ir_block_add(f);
     ir_ret(f, fail, IR_I8, ir_int_op(IR_I8, 0));
     /* The count first, then the kind of each Value, its field 0. */
-    test = ir_binary(f, b, IR_NE, IR_I64, bad, ir_int_op(IR_I64, params));
+    test = ir_binary(f, b, IR_NE, IR_I8, bad, ir_int_op(IR_I64, params));
     bad = ir_temp_op(f, test);
     for (k = 0; k < params; k++) {
         struct ir_block *check = ir_block_add(f);
