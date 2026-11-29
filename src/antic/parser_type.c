@@ -102,6 +102,36 @@ static bool scan_types(const struct parser *p, struct angle_scan *s)
     return true;
 }
 
+/* The `[` at the scan and the length of an array after it, up to the `]`
+   that closes it. The length is a constant expression, as type_level reads
+   it, so the scan passes over its tokens and counts the brackets inside
+   it, by T453 of docs/audit/tests-findings.md. The end before that `]`
+   reads no type. */
+static bool scan_length(const struct parser *p, struct angle_scan *s)
+{
+    int open = 0;
+
+    for (;;) {
+        s->at++;
+        switch (parser_peek_at(p, s->at)->kind) {
+        case TOKEN_LBRACKET:
+            open++;
+            break;
+        case TOKEN_RBRACKET:
+            if (open == 0) {
+                s->at++;
+                return true;
+            }
+            open--;
+            break;
+        case TOKEN_EOF:
+            return false;
+        default:
+            break;
+        }
+    }
+}
+
 static bool scan_type_level(const struct parser *p, struct angle_scan *s)
 {
     enum token_kind k = parser_peek_at(p, s->at)->kind;
@@ -126,16 +156,7 @@ static bool scan_type_level(const struct parser *p, struct angle_scan *s)
         }
         return parser_peek_at(p, s->at)->kind != TOKEN_LT || scan_list(p, s);
     case TOKEN_LBRACKET:
-        s->at++;
-        k = parser_peek_at(p, s->at)->kind;
-        if (k == TOKEN_INT || k == TOKEN_IDENT) {
-            s->at++;
-        }
-        if (parser_peek_at(p, s->at)->kind != TOKEN_RBRACKET) {
-            return false;
-        }
-        s->at++;
-        return scan_type(p, s);
+        return scan_length(p, s) && scan_type(p, s);
     case TOKEN_LPAREN:
         return scan_types(p, s);
     case TOKEN_FN:

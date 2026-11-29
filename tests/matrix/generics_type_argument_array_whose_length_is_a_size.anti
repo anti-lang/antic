@@ -1,0 +1,14 @@
+//! The length of an array in a type argument of an expression holds a bracket
+//! of its own, `[size_of([2]int)]byte`. The scan of the rule of C# reads it to
+//! the `]` that closes it, so `<` opens the list, and the checker refuses the
+//! length from `size_of` outside a field.
+
+fn size<T>() -> int
+{
+	return size_of(T) as int;
+}
+
+fn main() -> int
+{
+	return size<[size_of([2]int)]byte>();
+}

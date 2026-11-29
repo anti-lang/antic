@@ -245,6 +245,7 @@ static void truncated(void)
         "fn f() -> bool { return a<b<(",
         "fn f() -> bool { return a<b.",
         "fn f() -> int { return a<fn(",
+        "fn f() -> bool { return a<[n",
         "fn f() -> str { return f\"{a<}\"; }",
         "fn f() -> str { return f\"{a<b.c<}\"; }",
         "fn f() -> str { return f\"{fn() { assert() }}\"; }",

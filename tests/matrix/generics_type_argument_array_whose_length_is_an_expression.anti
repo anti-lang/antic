@@ -1,8 +1,7 @@
 //! An array type whose length is a constant expression of more than one token
 //! is a type argument in an expression, as `[4]int` is. The scan of the rule of
-//! C# reads the length to its `]`, a bracket inside it included, so `<` opens
-//! the list before `(` and before `{`.
-
+//! C# reads the length to its `]`, so `<` opens the list before `(` and before
+//! `{`.
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -23,7 +22,6 @@ fn main() -> int
 {
 	printf("product %d\n".ptr, size<[2 * 2]int>() as c_int);
 	printf("constant plus one %d\n".ptr, size<[SIDES + 1]int>() as c_int);
-	printf("size of an array %d\n".ptr, size<[size_of([2]int)]byte>() as c_int);
 	let b = Box<[2 * 2]int> { v: [1, 2, 3, 4] };
 	printf("literal %d\n".ptr, b.v[3] as c_int);
 	return 0;

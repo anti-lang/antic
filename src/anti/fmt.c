@@ -533,6 +533,34 @@ static bool angle_types(struct angles *a, size_t *at)
     return true;
 }
 
+/* The `[` at *at and the length of an array after it, up to the `]` that
+   closes it, as scan_length of src/antic/parser_type.c reads it, by T453
+   of docs/audit/tests-findings.md. */
+static bool angle_length(const struct angles *a, size_t *at)
+{
+    int open = 0;
+
+    for (;;) {
+        (*at)++;
+        switch (angle_kind(a, *at)) {
+        case TOKEN_LBRACKET:
+            open++;
+            break;
+        case TOKEN_RBRACKET:
+            if (open == 0) {
+                (*at)++;
+                return true;
+            }
+            open--;
+            break;
+        case TOKEN_EOF:
+            return false;
+        default:
+            break;
+        }
+    }
+}
+
 static bool angle_type_at(struct angles *a, size_t *at)
 {
     enum token_kind k = angle_kind(a, *at);
@@ -556,16 +584,7 @@ static bool angle_type_at(struct angles *a, size_t *at)
         }
         return angle_kind(a, *at) != TOKEN_LT || angle_list(a, at, false);
     case TOKEN_LBRACKET:
-        (*at)++;
-        if (angle_kind(a, *at) == TOKEN_INT ||
-            angle_kind(a, *at) == TOKEN_IDENT) {
-            (*at)++;
-        }
-        if (angle_kind(a, *at) != TOKEN_RBRACKET) {
-            return false;
-        }
-        (*at)++;
-        return angle_type(a, at);
+        return angle_length(a, at) && angle_type(a, at);
     case TOKEN_LPAREN:
         return angle_types(a, at);
     case TOKEN_FN:

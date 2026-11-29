@@ -126,6 +126,9 @@ static void odd_sources(void)
          "fn main()\n{\n\tf < fn int > (x);\n}\n"},
         /* A file that ends after a `<`. */
         {"fn main()\n{\n\tf<", "fn main()\n{\n\tf <\n"},
+        /* A file that ends inside the length of an array after a `<`, so
+           the scan of the length finds no `]`. */
+        {"fn main()\n{\n\tf<[n", "fn main()\n{\n\tf < [n\n"},
         /* A comment in the module path of a direct import, which the
            list follows all the same. */
         {"import /* c */ a.b.{y, x};\n", "import /* c */ a.b.{x, y};\n"},
