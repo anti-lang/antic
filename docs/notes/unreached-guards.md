@@ -2155,6 +2155,25 @@ names of `llvm_emit.c` that no C name spells are taken by
 | `roots` of `src/antic/llvm_emit.c`, line 657 | The notice of a program beside the marker of a bundle. | The marker stands in a static library of Mach-O alone, and `driver.c` writes no notice into a static library. |
 | `roots` of `src/antic/llvm_emit.c`, line 679 | A C function that the program reaches by name. | `memcheck.c` marks by name the hook of the options of AddressSanitizer alone, which it defines. |
 
+## The sides of batch 3bg
+
+Batch 3bg of the third phase read the statements of the parser in
+`src/antic/parser_stmt.c`. It found T448 and T450 there and T449 in
+`src/antic/parser_expr.c`, and fixed all three. The fix of T450 reads every
+`catch` after a call in `postfix_links` of `src/antic/parser_expr.c`, so
+the statements no longer read one onto a call, and their sides that did
+are gone. The line numbers are those of the sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `parser_read_handler` of `src/antic/parser_stmt.c`, line 307 | A handler that may be left out and has no `catch`. | Every caller that passes `false` reads the handler after `parser_check` saw `catch`: `postfix_links` of `src/antic/parser_expr.c` and the two `catch` forms of `let_or_const`. The `try` block passes `true`. |
+| `parser_read_handler` of `src/antic/parser_stmt.c`, line 339 | A name after `catch` that is no name. | The name is read only where `parser_peek` gave `TOKEN_IDENT`, which `parser_expect_name` of `src/antic/parser.c` takes. |
+| `for_statement` of `src/antic/parser_stmt.c`, line 403 | A loop variable that is no name. | The names are read only where `bound` or `tuple_pattern` saw `TOKEN_IDENT` at each place. |
+| `for_statement` of `src/antic/parser_stmt.c`, line 437 | A walked expression of no bytes. | The text is kept only for an expression that parsed, which holds a token, so its end lies past its start. |
+| `for_statement` of `src/antic/parser_stmt.c`, line 449 | A loop with neither a walked expression nor the end of a range, after no error. | Each of the two stays `NULL` only where `parser_expression` failed, and every failure of the parser sets `panic`, which the same condition tests first. |
+| `statement_level` of `src/antic/parser_stmt.c`, line 665 | An `assert` at the first token of the source. | The `assert` and its `(` stand before the condition, so the position is past 0. |
+| `statement_level` of `src/antic/parser_stmt.c`, line 668 | An asserted condition of no bytes. | The text is kept only for a condition that parsed, which holds a token. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
