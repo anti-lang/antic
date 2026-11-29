@@ -1,0 +1,22 @@
+//! A module that declares `main` and a `tests` block. The runner of `anti test`
+//! is the program, so the object of the module links into it as the object of
+//! any other module does.
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn main() -> int
+{
+	return twice(0);
+}
+
+tests
+{
+	fn twice_doubles()
+	{
+		let got = twice(2);
+		assert(got == 4);
+	}
+}

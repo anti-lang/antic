@@ -7432,6 +7432,17 @@ add_test(NAME anti_test_media
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-media"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
+# A module that declares `main` beside its `tests` block. The runner is
+# the program, and the object of the module links into it in dev mode.
+add_test(NAME anti_test_program
+    COMMAND "${CMAKE_COMMAND}"
+        "-DANTI=$<TARGET_FILE:anti>"
+        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        "-DMODULES=${CMAKE_CURRENT_SOURCE_DIR}/anti-test"
+        "-DMODULE=com/example/program"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-program"
+        -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
+
 # The constructs of the values area in a `tests` block and in a `fixtures`
 # block, as anti_test_flow holds those of the flow area.
 add_test(NAME anti_test_values
