@@ -1,0 +1,9 @@
+//! A `while` whose condition the parser refuses gets one message. Its `do` and
+//! its block belong to it and start no `do` loop.
+
+fn main() -> int
+{
+	while 1 + do {
+	}
+	return 0;
+}
