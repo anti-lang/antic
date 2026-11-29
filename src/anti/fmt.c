@@ -571,6 +571,7 @@ static bool angle_type_at(struct angles *a, size_t *at)
     }
     switch (k) {
     case TOKEN_QUESTION:
+    case TOKEN_QUESTION_QUESTION:
     case TOKEN_STAR:
     case TOKEN_QUESTION_STAR:
     case TOKEN_CHAN:
@@ -1029,6 +1030,11 @@ static bool prefix_operator(const struct emitter *e, enum token_kind kind)
     case TOKEN_STAR:
         /* The `*` of `[]*Object` points, and the `]` before it closed a
            type rather than an index. */
+        return e->type_bracket || last_opens_value(e);
+    case TOKEN_QUESTION_QUESTION:
+        /* `??int` is `?` twice where a type stands, after the `]` of a
+           type as well, and `p ?? q` takes the value before it, by T454
+           of docs/audit/tests-findings.md. */
         return e->type_bracket || last_opens_value(e);
     case TOKEN_PLUS:
     case TOKEN_MINUS:
