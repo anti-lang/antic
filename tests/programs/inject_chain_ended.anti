@@ -1,0 +1,65 @@
+//! The provider of `Logger` builds a `Console`, which injects a `Clock`, so the
+//! provider of one interface needs the other. `Console` injects `Clock` before
+//! `Service` injects `Logger`, so the search for a cycle has walked from
+//! `Clock` when it walks from `Logger` and finds the walk of `Clock` ended. The
+//! link takes both providers.
+import anti.io;
+import anti.text;
+
+abstract class Clock
+{
+	abstract fn now(self) -> int;
+
+	/// The provider the link takes where the build names none.
+	pub fn default() -> *Clock
+	{
+		return Watch.get();
+	}
+}
+
+abstract class Logger
+{
+	abstract fn say(self) -> int;
+
+	/// The provider the link takes where the build names none.
+	pub fn default() -> *Logger
+	{
+		return Console.get();
+	}
+}
+
+singleton class Watch inherits Clock
+{
+	concrete fn now(self) -> int
+	{
+		return 7;
+	}
+}
+
+singleton class Console inherits Logger
+{
+	inject time: *Clock,
+
+	concrete fn say(self) -> int
+	{
+		return self.time.now() + 1;
+	}
+}
+
+class Service
+{
+	inject log: *Logger,
+
+	pub fn run(self)
+	{
+		io.println(f"{self.log.say()}");
+	}
+}
+
+fn main() -> int
+{
+	let s = alloc Service { };
+	s.run();
+	delete(s);
+	return 0;
+}
