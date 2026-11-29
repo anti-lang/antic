@@ -54,6 +54,14 @@ static struct binding *bindings(struct parser *p, size_t *count)
     return parser_list_finish(p, &names, count);
 }
 
+/* Whether e is a call that a `catch` after it may still handle. A call
+   takes one handler, so a call in parentheses that carries one takes no
+   second, and the `catch` after it is the `catch` of the statement. */
+static bool takes_handler(const struct expr *e)
+{
+    return e->kind == EXPR_CALL && e->as.call.handler.kind == HANDLE_NONE;
+}
+
 static struct stmt *let_or_const(struct parser *p)
 {
     const struct token *t = parser_next(p);
@@ -73,7 +81,7 @@ static struct stmt *let_or_const(struct parser *p)
             return NULL;
         }
         if (parser_check(p, TOKEN_CATCH) &&
-            !parser_read_handler(p, s->as.let.value->kind == EXPR_CALL
+            !parser_read_handler(p, takes_handler(s->as.let.value)
                                         ? &s->as.let.value->as.call.handler
                                         : &s->as.let.guard,
                                  false)) {
@@ -117,8 +125,8 @@ static struct stmt *let_or_const(struct parser *p)
            alike. A call that cannot fail is a guard as well, and the
            checker decides which of the two it holds. */
         if (!parser_read_handler(p,
-                                 v->kind == EXPR_CALL ? &v->as.call.handler
-                                                      : &s->as.let.guard,
+                                 takes_handler(v) ? &v->as.call.handler
+                                                  : &s->as.let.guard,
                                  false)) {
             return NULL;
         }
@@ -172,7 +180,7 @@ static struct stmt *arm_body(struct parser *p, const char *refusal)
         s->as.assign.target = e;
         return (s->as.assign.value = parser_expression(p)) == NULL ? NULL : s;
     }
-    if (e->kind == EXPR_CALL && parser_check(p, TOKEN_CATCH) &&
+    if (takes_handler(e) && parser_check(p, TOKEN_CATCH) &&
         !parser_read_handler(p, &e->as.call.handler, false)) {
         return NULL;
     }
@@ -613,7 +621,7 @@ static struct stmt *expression_statement(struct parser *p,
            has no name for. */
         if (parser_check(p, TOKEN_CATCH)) {
             struct expr *v = s->as.assign.value;
-            if (v->kind != EXPR_CALL) {
+            if (!takes_handler(v)) {
                 parser_error_here(p, "`catch` stands after a call here, "
                                      "and a `catch` that guards a pointer "
                                      "stands in a `let`");
@@ -625,7 +633,7 @@ static struct stmt *expression_statement(struct parser *p,
         }
     } else {
         /* A call that can fail carries its handler here. */
-        if (e->kind == EXPR_CALL && parser_check(p, TOKEN_CATCH) &&
+        if (takes_handler(e) && parser_check(p, TOKEN_CATCH) &&
             !parser_read_handler(p, &e->as.call.handler, false)) {
             return NULL;
         }
