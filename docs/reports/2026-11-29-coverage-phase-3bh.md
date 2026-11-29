@@ -63,9 +63,8 @@ three, so the phase goes on.
 - The new cases of `run_anti_reuse.cmake` run for a dev build of `anti
   build` alone, since the sides they take are the same in every mode.
 - The fifteen sides that stay unreached have their rows in the new
-  section of `docs/notes/unreached-guards.md`. The link of a Linux target
-  in the mode of glibc, line 416 of `cache.c`, serves no macOS target and
-  has none.
+  section of `docs/notes/unreached-guards.md`. Line 416 of `cache.c`
+  serves no macOS target and has none.
 
 ## Fuzzer
 

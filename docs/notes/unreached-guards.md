@@ -2179,9 +2179,8 @@ are gone. The line numbers are those of the sources after the batch.
 Batch 3bh of the third phase read the keys of the cache in
 `src/anti/cache.c` and the helpers of the parser in `src/antic/parser.c`.
 It found T451 and T452 in `src/antic/parser.c` and fixed both. The line
-numbers are those of the sources after the batch. The link of a Linux
-target in the mode of glibc, line 416 of `src/anti/cache.c`, serves no
-macOS target and has no row.
+numbers are those of the sources after the batch. Line 416 of
+`src/anti/cache.c` serves no macOS target and has no row.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
