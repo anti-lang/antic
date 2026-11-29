@@ -2174,6 +2174,29 @@ are gone. The line numbers are those of the sources after the batch.
 | `statement_level` of `src/antic/parser_stmt.c`, line 665 | An `assert` at the first token of the source. | The `assert` and its `(` stand before the condition, so the position is past 0. |
 | `statement_level` of `src/antic/parser_stmt.c`, line 668 | An asserted condition of no bytes. | The text is kept only for a condition that parsed, which holds a token. |
 
+## The sides of batch 3bh
+
+Batch 3bh of the third phase read the keys of the cache in
+`src/anti/cache.c` and the helpers of the parser in `src/antic/parser.c`.
+It found T451 and T452 in `src/antic/parser.c` and fixed both. The line
+numbers are those of the sources after the batch. The link of a Linux
+target in the mode of glibc, line 416 of `src/anti/cache.c`, serves no
+macOS target and has no row.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `cache_key` of `src/anti/cache.c`, line 37 | An input that cannot be read. | Each caller keys a file read before it: `units.c` of `src/anti/` reads every source and refuses one it cannot read, and the library files and the source with `main` are among them or written by the build. |
+| `write_quietly` of `src/anti/cache.c`, line 266 | A file of digests of no bytes. | `known_write` writes only when a digest changed, and a changed digest writes its line. |
+| `write_quietly` of `src/anti/cache.c`, lines 267 and 268 | A write or a close of the file of digests that fails. | The file is beside its place in a directory that `known_write` made, and `cache_runtime` holds the faults of `src/rt/fault.h` while it runs, so no fault test reaches the calls. |
+| `archive_digest` of `src/anti/cache.c`, line 333 | An archive whose identity cannot be read. | Every path comes from the walk of the runtime archive, which listed it as a file a moment before. |
+| `cache_runtime` of `src/anti/cache.c`, line 407 | A link without a runtime archive. | `anti build` and `anti test` always name the runtime archive they found or that `--runtime` gave. |
+| `parser_next` of `src/antic/parser.c`, line 63 | A step past the end of the tokens. | Each call takes a token whose kind its caller tested first: the dispatch of a statement, an item, a type or an operator, or a loop of the recovery that stops at the end before it. |
+| `too_deep` of `src/antic/parser.c`, line 102 | The depth limit met after an error and before its recovery. | Each rule returns at its first error, up to the loop of a block or of the module, whose recovery clears the error before the next level. The misplaced `inherits` of `src/antic/parser_decl.c` clears it itself. |
+| `parser_sync_statement` of `src/antic/parser.c`, line 378 | A `}` of the refused statement without its `{`. | A statement takes a `}` only after the `{` it closes. |
+| `parser_sync_statement` of `src/antic/parser.c`, lines 387 to 389 | A statement refused before it took a token at the end, at a `}` or at a `{`. | `parser_block` reads a statement only at a token that is neither `}` nor the end, and a statement that starts with `{` is a block, which takes the `{` first. At the depth limit `skip_block` of `src/antic/parser_stmt.c` passes the block instead. |
+| `message_here` of `src/antic/parser.c`, line 531 | An item that failed with no message before it. | The loop of the module clears the error before each item, so the first failure of an item writes its message. |
+| `import_names` of `src/antic/parser.c`, line 621 | A `.` after the path of an import with no `{` after it. | `module_path` reads a `.` that no `{` follows as a part of the path. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
