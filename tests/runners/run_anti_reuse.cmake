@@ -47,6 +47,11 @@
 #              hashed again, archive_digest of src/anti/cache.c
 #   other_file every line names another file and the digest of zeros, as
 #              other_device does
+#   damaged    the library file of the tests of shapes.geometry holds
+#              bytes of no library file. The check of its imports fails
+#              without a message, so the second run of `anti test`
+#              writes that file and its key again and keeps every other,
+#              find_libraries of src/antic/driver_search.c
 #
 # A file counts as written when its time of change moved. The run waits
 # more than a second before the second run, since CMake reads the time in
@@ -300,6 +305,12 @@ elseif(CASE STREQUAL "other_device" OR CASE STREQUAL "other_file")
         string(APPEND text "${line}\n")
     endforeach()
     file(WRITE "${digests}" "${text}")
+elseif(CASE STREQUAL "damaged")
+    set(damaged "${mode_dir}/obj/shapes/geometry.tests.antl")
+    if(NOT EXISTS "${damaged}")
+        message(FATAL_ERROR "the first run wrote no ${damaged}")
+    endif()
+    file(WRITE "${damaged}" "damaged")
 elseif(NOT CASE STREQUAL "unchanged")
     message(FATAL_ERROR "no case ${CASE}")
 endif()
@@ -312,6 +323,12 @@ if(CASE MATCHES "^(unchanged|unreadable|other_device|other_file)$")
         message(FATAL_ERROR "the second run wrote ${written}")
     endif()
     expect_modules("${written}" OFF tuning geometry area main)
+elseif(CASE STREQUAL "damaged")
+    set(rewritten "obj/shapes/geometry.tests.antl"
+        "obj/shapes/geometry.tests.antl.key")
+    if(NOT written STREQUAL rewritten)
+        message(FATAL_ERROR "the second run wrote ${written}")
+    endif()
 elseif(CASE STREQUAL "source")
     expect_modules("${written}" OFF tuning geometry)
     expect_modules("${written}" ON area)

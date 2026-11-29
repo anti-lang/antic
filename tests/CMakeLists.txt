@@ -5031,6 +5031,19 @@ add_expect_test(error_modules_import_cycle STATUS 1
             com/example/two.anti)
 set_tests_properties(error_modules_import_cycle PROPERTIES
     FIXTURES_REQUIRED cycle_one)
+# The same cycle from a source whose imports before the one that closes it
+# name modules that no root holds, one of another length and one of the
+# length of `com.example.one`, so the message passes them and stands at
+# the import of the cycle, cycle of src/antic/driver_search.c.
+add_expect_test(error_modules_import_cycle_after_other_imports STATUS 1
+    DIRECTORY "${MODULES}/cycle/after"
+    EXPECTED "${MODULES}/cycle/after/two.err"
+    COMMAND "$<TARGET_FILE:antic>" -c -I "${MODULES}/cycle/after"
+            -I "${LIBS}/cycle/second"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/cycle_after_two.antl"
+            com/example/two.anti)
+set_tests_properties(error_modules_import_cycle_after_other_imports
+    PROPERTIES FIXTURES_REQUIRED cycle_one)
 
 # The internal level: a module of the same package sees an internal item
 # of a library, and a module of another package does not.
@@ -5189,6 +5202,19 @@ add_expect_test(error_missing_library STATUS 1
             "${LIBS}/com/example/twice.antl")
 set_tests_properties(error_missing_library PROPERTIES
     FIXTURES_REQUIRED twice_antl)
+# The library file that lacks its import stands after two that loaded,
+# each with an import of its own, so the report passes over them and
+# names the import that no file provides, report_blocked of
+# src/antic/driver_search.c.
+add_expect_test(error_missing_library_after_loaded_libraries STATUS 1
+    PATTERN "twice\\.antl needs module `com\\.example\\.scale`"
+    COMMAND "$<TARGET_FILE:antic>" --runtime "${ANTIC_RUNTIME_DIR}"
+            --dump-ir "${MODULES}/main.anti"
+            "${LIBS}/diamond/com/example/right.antl"
+            "${LIBS}/diamond/com/example/base.antl"
+            "${LIBS}/com/example/twice.antl")
+set_tests_properties(error_missing_library_after_loaded_libraries PROPERTIES
+    FIXTURES_REQUIRED "twice_antl;diamond_antl")
 
 add_expect_test(error_library_cycle STATUS 1
     PATTERN "twice\\.antl depends on `com\\.example\\.scale`, so the import forms a cycle"
@@ -7349,6 +7375,19 @@ foreach(case no_key other_device other_file)
             "-DHOST=${ANTIC_HOST_TARGET}"
             -P "${ANTIC_RUNNERS}/run_anti_reuse.cmake")
 endforeach()
+# A library file of the tests that cannot be read, for `anti test` in dev
+# mode, driver_search.c.
+add_test(NAME anti_reuse_test_dev_damaged
+    COMMAND "${CMAKE_COMMAND}"
+        "-DANTI=$<TARGET_FILE:anti>"
+        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        "-DPROJECT=${CMAKE_CURRENT_SOURCE_DIR}/anti-test/project"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-reuse-test-dev-damaged"
+        "-DTOOL=test"
+        "-DMODE=dev"
+        "-DCASE=damaged"
+        "-DHOST=${ANTIC_HOST_TARGET}"
+        -P "${ANTIC_RUNNERS}/run_anti_reuse.cmake")
 
 # The constructs of the flow area in a `tests` block and in a `fixtures`
 # block, which no program of tests/matrix reaches: every build but

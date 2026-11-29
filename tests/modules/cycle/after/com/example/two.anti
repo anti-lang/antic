@@ -1,0 +1,13 @@
+//! The second module of a cycle, whose imports before the one that closes it
+//! name modules that no root holds: one whose path has another length, and one
+//! whose path has the length of `com.example.one`. The message stands at the
+//! import of `com.example.one`.
+
+import com.lib;
+import com.example.abc;
+import com.example.one;
+
+pub fn two() -> int
+{
+	return 2;
+}
