@@ -5941,6 +5941,8 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "dump_opt_without_a_provider|--dump-opt,dump_opt_without_a_provider.anti"
         "inject_wrong|-S,--inject,inject_wrong.Clock=inject_wrong.Console.get,-o,${LISTINGS}/inject_wrong.s,inject_wrong.anti"
         "inject_provider|-S,--inject,inject_provider.Logger=inject_provider.nowhere,--inject,inject_provider.Clock=inject_provider.ticks,-o,${LISTINGS}/inject_provider.s,inject_provider.anti"
+        "inject_no_pointer|-S,--inject,inject_no_pointer.Clock=inject_no_pointer.ticks,-o,${LISTINGS}/inject_no_pointer.s,inject_no_pointer.anti"
+        "inject_prefix|-S,--inject,inject_prefix.Logger=inject_prefix.Console.get,-o,${LISTINGS}/inject_prefix.s,inject_prefix.anti"
         "inject_cycle|-S,--inject,inject_cycle.Logger=inject_cycle.Console.get,--inject,inject_cycle.Clock=inject_cycle.Watch.get,-o,${LISTINGS}/inject_cycle.s,inject_cycle.anti"
         "inject_cycle_outside|-S,--inject,inject_cycle_outside.Store=inject_cycle_outside.Disk.get,--inject,inject_cycle_outside.Logger=inject_cycle_outside.Console.get,--inject,inject_cycle_outside.Clock=inject_cycle_outside.Watch.get,-o,${LISTINGS}/inject_cycle_outside.s,inject_cycle_outside.anti"
         "inject_plugin_empty|-S,--inject,inject_plugin_empty.Logger=plugin:,-o,${LISTINGS}/inject_plugin_empty.s,inject_plugin_empty.anti"

@@ -1,0 +1,50 @@
+//! `reflect.call` of public functions whose parameters are enums with names
+//! that start with the names of other types. The path of this module starts
+//! with `str`, the name of a type, and `Mode` is the start of `Modes`. The
+//! trampoline reads each name of a signature whole, so each function checks the
+//! numbers its own enum declares.
+import anti.lang;
+import anti.reflect;
+
+extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+enum Mode: u8 { Off, On = 3 }
+
+enum Modes: u8 { None, Some = 5 }
+
+class Box
+{
+	pub fn one(self, m: Mode) -> int
+	{
+		return m as int;
+	}
+
+	pub fn many(self, m: Modes) -> int
+	{
+		return m as int + 100;
+	}
+}
+
+/// Call the function at index of `o` with v, and print its result or the code
+/// of the error.
+fn call(o: *Object, index: int, v: uint)
+{
+	let args = [reflect.of_uint(v)];
+	let r = reflect.call(o, index, args[0..1]) catch e {
+		printf("%lld %llu: refused %d\n".ptr, index, v, e.code as c_int);
+		return;
+	};
+	printf("%lld %llu: gives %lld\n".ptr, index, v, r.data.i);
+}
+
+fn main() -> int
+{
+	let b = alloc Box { };
+	let o: *Object = b;
+	call(o, 16, 3);
+	call(o, 16, 5);
+	call(o, 17, 5);
+	call(o, 17, 3);
+	delete(b);
+	return 0;
+}

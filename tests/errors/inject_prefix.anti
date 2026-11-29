@@ -1,0 +1,43 @@
+//! The build names a provider for `Logger` alone. The name `Log` of the other
+//! interface is the start of that name, and the entry is no entry of `Log`, so
+//! `Log` has no provider.
+abstract class Log
+{
+	abstract fn add(self) -> int;
+}
+
+abstract class Logger
+{
+	abstract fn say(self) -> int;
+}
+
+singleton class Journal
+{
+	implements lg: Log,
+
+	concrete fn add(self) -> int { return 0; }
+}
+
+singleton class Console
+{
+	implements lg: Logger,
+
+	concrete fn say(self) -> int { return 0; }
+}
+
+class Service
+{
+	inject log: *Log,
+	inject logger: *Logger,
+
+	pub fn run(self) -> int
+	{
+		return self.log.add() + self.logger.say();
+	}
+}
+
+fn main() -> int
+{
+	let s = Service { };
+	return s.run();
+}

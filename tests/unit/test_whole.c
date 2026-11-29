@@ -891,7 +891,11 @@ enum damage {
     LENGTH_FLOAT,           /* the length of the chain is a float. */
     VERSIONS_INTEGER,       /* the record of the versions is an integer. */
     VERSION_INTEGER,        /* the version of the package is no text. */
-    NO_INIT                 /* the class that provides has no init. */
+    NO_INIT,                /* the class that provides has no init. */
+    VERSION_LENGTH_FLOAT,   /* the length of the version is a float. */
+    VERSION_NO_BYTES,       /* the text of the version has no bytes. */
+    RECORD_SHORT,           /* the record of the versions lacks a length. */
+    CHAIN_SCALAR            /* the chain is one integer, no array. */
 };
 
 /* The global named name that holds a constant. */
@@ -1010,6 +1014,20 @@ static void provides_from_library(enum damage damage)
     case VERSION_INTEGER:
         descriptor->value->items[RT_DESCRIPTOR_VERSION].kind = IR_CONST_INT;
         break;
+    case VERSION_LENGTH_FLOAT:
+        descriptor->value->items[RT_DESCRIPTOR_VERSION_LENGTH].kind =
+            IR_CONST_FLOAT;
+        break;
+    case VERSION_NO_BYTES:
+        p.ir.globals[descriptor->value->items[RT_DESCRIPTOR_VERSION].global]
+            ->bytes = NULL;
+        break;
+    case RECORD_SHORT:
+        record->item_count = RT_VERSIONS_CHAIN_LENGTH;
+        break;
+    case CHAIN_SCALAR:
+        chain->kind = IR_CONST_INT;
+        break;
     case NO_INIT:
         for (i = 0; i < p.ir.class_count; i++) {
             if (strcmp(p.ir.classes[i]->name, "Fancy") == 0) {
@@ -1030,6 +1048,8 @@ static void provides_from_library(enum damage damage)
         break;
     case VERSIONS_INTEGER:
     case VERSION_INTEGER:
+    case VERSION_NO_BYTES:
+    case RECORD_SHORT:
         expected = "`fancy.Fancy` provides `greet.Greeter`, and this build "
                    "reads no version of it\n"
                    "a plugin has at least one `provides` line\n";
@@ -1065,6 +1085,10 @@ static void checks_provided_interfaces(void)
     provides_from_library(VERSIONS_INTEGER);
     provides_from_library(VERSION_INTEGER);
     provides_from_library(NO_INIT);
+    provides_from_library(VERSION_LENGTH_FLOAT);
+    provides_from_library(VERSION_NO_BYTES);
+    provides_from_library(RECORD_SHORT);
+    provides_from_library(CHAIN_SCALAR);
 }
 
 /* Whether the program holds a global of that name without a module. */

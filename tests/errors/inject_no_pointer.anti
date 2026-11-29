@@ -1,0 +1,34 @@
+//! A provider that takes no arguments and gives no pointer is refused, as one
+//! that takes arguments is.
+abstract class Clock
+{
+	abstract fn now(self) -> int;
+}
+
+singleton class Watch
+{
+	implements ck: Clock,
+
+	concrete fn now(self) -> int { return 0; }
+}
+
+fn ticks() -> int
+{
+	return 0;
+}
+
+class Service
+{
+	inject time: *Clock,
+
+	pub fn run(self) -> int
+	{
+		return self.time.now();
+	}
+}
+
+fn main() -> int
+{
+	let s = Service { };
+	return s.run();
+}
