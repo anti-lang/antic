@@ -1,10 +1,12 @@
-//! A program that names no framework and reaches one through a binding.
+//! A program that names no framework and reaches one through two bindings that
+//! both name it.
 
 import com.example.cf;
+import com.example.ticks;
 
 fn main() -> int
 {
-	if cf.CFAbsoluteTimeGetCurrent() > 0.0 {
+	if ticks.after(cf.CFAbsoluteTimeGetCurrent()) {
 		return 0;
 	}
 	return 1;
