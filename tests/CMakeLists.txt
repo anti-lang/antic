@@ -5244,6 +5244,16 @@ add_expect_test(error_duplicate_library STATUS 1
             "${LIBS}/com/example/scale.antl" "${LIBS}/com/example/scale.antl")
 set_tests_properties(error_duplicate_library PROPERTIES
     FIXTURES_REQUIRED scale_antl)
+# The second file of the module stands third, so the check of the pairs
+# stops at the first file before it reaches the second,
+# driver_load_libraries of src/antic/driver_search.c.
+add_expect_test(error_duplicate_library_after_another STATUS 1
+    PATTERN "scale\\.antl and .*scale\\.antl both hold module `com\\.example\\.scale`"
+    COMMAND "$<TARGET_FILE:antic>" --dump-ir "${MODULES}/main.anti"
+            "${LIBS}/com/example/scale.antl" "${LIBS}/com/example/twice.antl"
+            "${LIBS}/com/example/scale.antl")
+set_tests_properties(error_duplicate_library_after_another PROPERTIES
+    FIXTURES_REQUIRED "scale_antl;twice_antl")
 
 # The messages of antic: its refusals, its warnings, its usage and its
 # options.
