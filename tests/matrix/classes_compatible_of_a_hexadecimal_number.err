@@ -1,0 +1,1 @@
+classes_compatible_of_a_hexadecimal_number.anti:6:13: error: `compatible` names a version, as `compatible 1.1;`

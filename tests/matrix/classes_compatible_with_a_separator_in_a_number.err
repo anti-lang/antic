@@ -1,0 +1,1 @@
+classes_compatible_with_a_separator_in_a_number.anti:6:13: error: `compatible` names a version, as `compatible 1.1;`

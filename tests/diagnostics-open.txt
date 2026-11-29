@@ -23,10 +23,6 @@
 # src/antic/parser.c
 
 # src/antic/parser_decl.c
-# Stays: no program reaches it. parser_item.c reads a `compatible` line
-# only where an integer or a float follows the word, and that token is the
-# one the message tests.
-`compatible` names a version, as `compatible 1.1;`
 
 # src/antic/parser_expr.c
 
