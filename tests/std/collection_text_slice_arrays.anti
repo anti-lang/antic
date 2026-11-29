@@ -1,0 +1,23 @@
+//! The text of a collection whose element is a slice of arrays, and of one
+//! whose element is a struct with such a slice. A slice is a list, and each
+//! array in it is a list of its elements, as a pointer to an array writes it.
+
+import anti.collection.list.{List};
+import anti.io;
+
+struct Rows
+{
+	rows: [][2]i32,
+}
+
+fn main() -> int
+{
+	let cells: [2][2]i32 = [[1, 2], [3, 4]];
+	let a = List<[][2]i32>.new();
+	a.push(cells[0..2]);
+	io.println(a.to_text());
+	let b = List<Rows>.new();
+	b.push(Rows { rows: cells[0..2] });
+	io.println(b.to_text());
+	return 0;
+}
