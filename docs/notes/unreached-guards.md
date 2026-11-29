@@ -2299,6 +2299,24 @@ open. The line numbers are those of the sources after the batch.
 | `consider` of `src/antic/applesdk.c`, lines 64 and 65 | An SDK below the best so far, and one of the same major that is no newer. | The function reads the names of `/Library/Developer/CommandLineTools/SDKs`, which the system fills and lists in its own order, and no test writes there. |
 | `apple_clt_sdk` of `src/antic/applesdk.c`, lines 77 and 79 | A host that `target_host` does not know, a directory that cannot be listed and one without an SDK that ld64.lld reads. | antic is built for a host of the table of targets alone, and the directory is the system's, as for lines 64 and 65. |
 
+## The sides of batch 3bn
+
+Batch 3bn of the third phase read the licence text of the runtime in
+`src/rt/license.c` and the debug metadata of the LLVM text in
+`src/antic/llvm_debug.c`. It found T460, which `src/rt/license.c` shows,
+and left it open. The line numbers are those of the sources after the
+batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `anti_rt_license_text` of `src/rt/license.c`, lines 23, 26, 27 and 32 | A notice without its begin marker, without the line of its build id, with a build line that no line feed ends, and without its end marker. | `src/antic/driver.c` writes every notice it links with the begin marker, the build line and the end marker. A bundled library takes the stub in place of the file, and a C program of a static library without the bundle does not link, by T460. |
+| `anti_rt_runtime_version` of `src/rt/license.c`, lines 43, 44, 47 and 48 | A notice without the line of the package `anti.rt`. | The notice of a binary that links the runtime names the runtime first, and the stub stands in a bundled library. A C program of a static library without the bundle does not link, by T460. |
+| `unit_file` of `src/antic/llvm_debug.c`, lines 62 and 63 | A function with a body and a file and without a module, and a text of no module. | Every function that lowering, the pass over the whole program or the memory checks add names its module, and the reader of a library file refuses a function with a body and without one as damaged. The driver hands the emitter the module it compiles. |
+| `reader_name` of `src/antic/llvm_debug.c`, line 152 | A function with a body and without a module. | The same as line 62. |
+| `llvm_debug_at` of `src/antic/llvm_debug.c`, line 233 | An instruction with a line in a function without a file. | Lowering gives every function of the module it lowers a file, a copy of a generic among them. A function without one is written by the pass over the whole program or the memory checks, outside any statement, so its instructions carry line 0. |
+| `llvm_debug_at` of `src/antic/llvm_debug.c`, lines 248 and 259 | The text of an instruction whose last line no line feed ends. | Every translation of an instruction in `src/antic/llvm_emit_function.c` and `src/antic/llvm_emit_call.c` ends each line it writes with a line feed. |
+| `llvm_debug_at` of `src/antic/llvm_debug.c`, line 249 | A line that one space alone starts. | The emitter starts an instruction with two spaces and a label at the start of its line. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
