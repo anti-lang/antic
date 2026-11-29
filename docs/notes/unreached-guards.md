@@ -2196,6 +2196,23 @@ numbers are those of the sources after the batch. Line 416 of
 | `message_here` of `src/antic/parser.c`, line 531 | An item that failed with no message before it. | The loop of the module clears the error before each item, so the first failure of an item writes its message. |
 | `import_names` of `src/antic/parser.c`, line 621 | A `.` after the path of an import with no `{` after it. | `module_path` reads a `.` that no `{` follows as a part of the path. |
 
+## The sides of batch 3bi
+
+Batch 3bi of the third phase read the scan of type arguments in
+`src/antic/parser_type.c` and the search of library files in
+`src/antic/driver_search.c`. It found T453 in both scans of the rule of
+C#, the one of `src/antic/parser_type.c` and the one of
+`src/anti/fmt.c`, and T454 in `src/anti/fmt.c`, and fixed both. The line
+numbers are those of the sources after the batch. The rows of batch 3w
+for `scan_list` and `type_level` and of batch 3k for `link_names` and
+`driver_load_libraries` keep theirs.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `scan_types` of `src/antic/parser_type.c`, line 90 | A `>>` that closed a type before the marks of the next parameter. | The loop goes on only after a `,`, and the test after each type returns before it reads one where a `>>` set the half. |
+| `cycle` of `src/antic/driver_search.c`, line 279 | A cycle reported without the tree of the source. | `driver_load_libraries` takes no tree only for a run that compiles no module, whose module is the empty path, and no library file imports that path. |
+| `driver_load_libraries` of `src/antic/driver_search.c`, line 355 | A library file that cannot be read before the last. | `find_libraries` reads every library file and its header first, and the driver refuses one that does not read there. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE

@@ -1279,6 +1279,20 @@ not re-open a settled decision without asking Eddie.
   51 s for the commit of the test of a `while` that took its `do`, 128
   in 42 s for that of an `import` on the line of a refused body and 459
   in 60 s for that of an archive that cannot be read.
+  Batch 3bi of the third phase of coverage measured `host` in the same
+  three parts, up to test 8652: 377 s, 283 s and 412 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8650: `asan` 245 s, 185 s, 276 s, 168 s, 113 s and 675 s, `ubsan`
+  252 s, 186 s, 279 s, 167 s, 119 s and 706 s. `./c test changed` ran
+  8642 tests in 1068 s for the commits of the tests of `parser_type.c`
+  and `driver_search.c` together, whose change of `tests/runners/`
+  selects every test, 8643 in 1060 s for that of a duplicate library
+  file, whose new case it tied to no test, 8648 in 1079 s for the commit
+  of T453 and T454, 8649 in 1076 s for the fix of T453 and 8649 in
+  1074 s for that of T454, each through the skip list of
+  `run_fmt_canonical.cmake`, 2472 in 53 s for the test of `??` in a type
+  argument and 226 in 52 s for that of a framework two library files
+  name.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1907,12 +1921,12 @@ reports what it finished.
   `trace.start` installs the one the runtime key `trace` names. See "Hooks
   and tracing" in `docs/decisions.md`, `docs/notes/hooks.md` and
   `docs/notes/trace-handlers.md`.
-- 8633 ctest tests pass on the development Mac, and two of them, the
+- 8652 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138, which
   carry `host=windows`, and the line of T432, which fails as its finding
   says.
-  The ASan and the UBSan builds run 8631 each
+  The ASan and the UBSan builds run 8650 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
