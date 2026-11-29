@@ -2134,6 +2134,27 @@ The line numbers are those of the sources after the batch.
 | `extract_runtime` of `src/antic/driver_library.c`, line 177 | An empty line in the listing of `llvm-ar t`. | llvm-ar writes the name of each member on a line of its own and no empty line. |
 | `dsym_has_lines` of `src/antic/driver_link.c`, line 820 | A row of the line table of the dSYM whose file the table of the files lacks. | dsymutil writes the file of every row it copies into the table. |
 
+## The sides of batch 3bf
+
+Batch 3bf of the third phase read the module of the LLVM text in
+`src/antic/llvm_emit.c` and the module of the IR in `src/antic/ir.c`.
+It found no defect. The line numbers are those of the sources after the
+batch, which it did not change. The sides of `ir.c` that no input
+reaches, among them a missing constant, the address of a function and a
+function of no module, are taken by `unit_ir`. A global of no bytes and the
+names of `llvm_emit.c` that no C name spells are taken by
+`unit_llvm_emit`. The caps of
+`ir_index`, `ir_temp` and `ir_const_agg` keep their row in the section of
+`ir.c` above.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `plain_name` of `src/antic/llvm_emit.c`, line 27 | An empty name. | Each name the text writes holds a byte: the symbol of a function or a global, which `target_c_symbol` or `target_mangle` of `src/antic/target.c` writes from a name of the IR, the constructor `anti_rt_init` and the marker of a bundle, which `driver_bundle_marker` of `src/antic/driver_library.c` starts with its prefix. |
+| `text_symbol` of `src/antic/llvm_emit.c`, line 73 | A symbol of Mach-O without its leading `_`. | `target_c_symbol` and `target_mangle` of `src/antic/target.c` write `_` before every symbol of Mach-O. |
+| `declaration` of `src/antic/llvm_emit.c`, line 447 | A declaration whose signature fails. | `llvm_emit_signature` of `src/antic/llvm_emit_call.c` fails after a failure of the frame alone. A declaration lays out no frame, and the loop of the functions stops at the first failure before it. |
+| `roots` of `src/antic/llvm_emit.c`, line 657 | The notice of a program beside the marker of a bundle. | The marker stands in a static library of Mach-O alone, and `driver.c` writes no notice into a static library. |
+| `roots` of `src/antic/llvm_emit.c`, line 679 | A C function that the program reaches by name. | `memcheck.c` marks by name the hook of the options of AddressSanitizer alone, which it defines. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
@@ -2292,3 +2313,5 @@ The line numbers are those of the sources after the batch.
   that the report of batch 3z did not sort.
 - The sides of a condition in `driver_library.c` and `driver_link.c`
   that the report of batch 3be did not sort.
+- The sides of a condition in `llvm_emit.c` and `ir.c` that the report
+  of batch 3bf did not sort.

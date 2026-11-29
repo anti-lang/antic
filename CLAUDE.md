@@ -1248,6 +1248,14 @@ not re-open a settled decision without asking Eddie.
   `add_test` appended to `tests/CMakeLists.txt`, 129 in 52 s for a new
   call of `add_expect_test` appended likewise, and 8596 in 1127 s for one
   changed `add_test` line.
+  Batch 3bf of the third phase of coverage measured `host` in the same
+  three parts, up to test 8601: 374 s, 278 s and 408 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8599: `asan` 244 s, 182 s, 275 s, 168 s, 112 s and 670 s, `ubsan`
+  250 s, 185 s, 274 s, 169 s, 118 s and 713 s. `./c test changed` ran
+  650 tests in 60 s for the commit of the tests of `llvm_emit.c`, the
+  loops of the cases it adds to among them, and 219 in 55 s for that of
+  the tests of `ir.c`.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1876,12 +1884,12 @@ reports what it finished.
   `trace.start` installs the one the runtime key `trace` names. See "Hooks
   and tracing" in `docs/decisions.md`, `docs/notes/hooks.md` and
   `docs/notes/trace-handlers.md`.
-- 8596 ctest tests pass on the development Mac, and two of them, the
+- 8601 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138, which
   carry `host=windows`, and the line of T432, which fails as its finding
   says.
-  The ASan and the UBSan builds run 8594 each
+  The ASan and the UBSan builds run 8599 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
