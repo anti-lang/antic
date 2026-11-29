@@ -1,0 +1,15 @@
+//! A frame of 2^31 bytes or more is a compile error under -g as well. The slot
+//! of the result of the call passes the limit, and the call writes no line.
+
+export struct Big
+{
+	bytes: [2147483648]u8,
+}
+
+extern fn make_big() -> Big;
+
+fn main() -> int
+{
+	make_big();
+	return 0;
+}

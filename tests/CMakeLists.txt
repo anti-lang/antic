@@ -5869,6 +5869,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "frame_limit_twice|-S,--runtime,${ANTIC_RUNTIME_DIR},--target,macos-arm64,-o,${LISTINGS}/frame_limit_twice.s,frame_limit_twice.anti"
         "frame_limit_align|-S,--runtime,${ANTIC_RUNTIME_DIR},--target,macos-arm64,-o,${LISTINGS}/frame_limit_align.s,frame_limit_align.anti"
         "frame_limit_first|-S,--runtime,${ANTIC_RUNTIME_DIR},--target,macos-arm64,-o,${LISTINGS}/frame_limit_first.s,frame_limit_first.anti"
+        "frame_limit_lines|-S,-g,--runtime,${ANTIC_RUNTIME_DIR},--target,macos-arm64,-o,${LISTINGS}/frame_limit_lines.s,frame_limit_lines.anti"
         "sizeof|-S,-o,${LISTINGS}/sizeof.s,sizeof.anti"
         "modifiers|-S,-o,${LISTINGS}/modifiers.s,modifiers.anti"
         "geo|-S,-o,${LISTINGS}/geo.s,geo.anti"
