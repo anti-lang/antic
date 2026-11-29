@@ -942,7 +942,8 @@ enum damage {
     VERSION_LENGTH_FLOAT,   /* the length of the version is a float. */
     VERSION_NO_BYTES,       /* the text of the version has no bytes. */
     RECORD_SHORT,           /* the record of the versions lacks a length. */
-    CHAIN_SCALAR            /* the chain is one integer, no array. */
+    CHAIN_SCALAR,           /* the chain is one integer, no array. */
+    DESCRIPTOR_SHORT        /* the descriptor ends before its size. */
 };
 
 /* The global named name that holds a constant. */
@@ -1075,6 +1076,9 @@ static void provides_from_library(enum damage damage)
     case CHAIN_SCALAR:
         chain->kind = IR_CONST_INT;
         break;
+    case DESCRIPTOR_SHORT:
+        descriptor->value->item_count = RT_DESCRIPTOR_SIZE;
+        break;
     case NO_INIT:
         for (i = 0; i < p.ir.class_count; i++) {
             if (strcmp(p.ir.classes[i]->name, "Fancy") == 0) {
@@ -1097,6 +1101,7 @@ static void provides_from_library(enum damage damage)
     case VERSION_INTEGER:
     case VERSION_NO_BYTES:
     case RECORD_SHORT:
+    case DESCRIPTOR_SHORT:
         expected = "`fancy.Fancy` provides `greet.Greeter`, and this build "
                    "reads no version of it\n"
                    "a plugin has at least one `provides` line\n";
@@ -1136,6 +1141,7 @@ static void checks_provided_interfaces(void)
     provides_from_library(VERSION_NO_BYTES);
     provides_from_library(RECORD_SHORT);
     provides_from_library(CHAIN_SCALAR);
+    provides_from_library(DESCRIPTOR_SHORT);
 }
 
 /* Whether the program holds a global of that name without a module. */
@@ -1583,6 +1589,155 @@ static void rewrite_text(struct ir_module *m, const char *from,
     fprintf(stderr, "no global holds the text %s\n", from);
 }
 
+/* How damaged_signature damages the record of `odd` of the class Odd, or
+   the descriptor of Odd, before the pass. */
+enum signature_damage {
+    SIGNATURE_INTACT,
+    SIGNATURE_NO_BYTES,     /* the text of the signature has no bytes. */
+    SIGNATURE_EMPTY,        /* the text of the signature is empty. */
+    SIGNATURE_NO_NUL,       /* the text of the signature ends in no NUL. */
+    SIGNATURE_RECORD_SCALAR, /* the record of the function is an integer. */
+    SIGNATURE_RECORD_SHORT, /* the record of the function lacks the text. */
+    SIGNATURE_NOT_ADDRESS,  /* the text of the signature is an integer. */
+    FUNCTIONS_NOT_ADDRESS,  /* the function list of Odd is an integer. */
+    FUNCTIONS_SHORT         /* the descriptor of Odd lacks its list. */
+};
+
+/* The record of the public function of Odd whose signature is text, in
+   the function list of its descriptor. */
+static struct ir_const *odd_record(struct ir_module *m, const char *text)
+{
+    size_t i;
+    size_t k;
+
+    for (i = 0; i < m->class_count; i++) {
+        const struct ir_class *c = m->classes[i];
+        struct ir_const *list;
+        if (strcmp(c->name, "Odd") != 0) {
+            continue;
+        }
+        list = m->globals[m->globals[c->descriptor]
+                              ->value->items[RT_DESCRIPTOR_FUNCTIONS]
+                              .global]
+                   ->value;
+        for (k = 0; k < list->item_count; k++) {
+            struct ir_global *g =
+                m->globals[list->items[k].items[RT_FUNCTION_SIGNATURE].global];
+            if (g->bytes != NULL && strcmp((const char *)g->bytes, text) == 0) {
+                return &list->items[k];
+            }
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no record of Odd with the signature %s\n", text);
+    return NULL;
+}
+
+/* The function list of a descriptor may come from a library file written
+   by hand, so a record or a text that the pass cannot read names no
+   signature, and the pass writes no trampoline for it. The signature of
+   `odd` is the one no other function of the program has. */
+static void damaged_signature(enum signature_damage damage)
+{
+    static const char odd[] =
+        "import anti.reflect;\n"
+        "pub class Odd\n"
+        "{\n"
+        "    pub fn odd(self, a: f32, b: f32) -> f64\n"
+        "    {\n"
+        "        return (a + b) as f64;\n"
+        "    }\n"
+        "}\n"
+        "fn main() -> int\n"
+        "{\n"
+        "    let o = alloc Odd { };\n"
+        "    let v = reflect.Value { kind: reflect.ValueKind.None,"
+        " data: reflect.Payload { i: 0 } };\n"
+        "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
+        "    reflect.call(o, 16, no_args, &v);\n"
+        "    return 0;\n"
+        "}\n";
+    struct program p;
+    struct text errors = {0};
+    struct text out = {0};
+    struct whole_options options;
+    struct ir_const *record;
+    struct ir_global *text;
+    struct ir_const *descriptor = NULL;
+    size_t i;
+
+    open_program(&p);
+    load_library(&p, "anti.reflect", reflect_module);
+    compile(&p, "main", odd, &p.ir);
+    record = odd_record(&p.ir, "f64.f32.f32");
+    for (i = 0; i < p.ir.class_count; i++) {
+        if (strcmp(p.ir.classes[i]->name, "Odd") == 0) {
+            descriptor = p.ir.globals[p.ir.classes[i]->descriptor]->value;
+        }
+    }
+    if (record == NULL || descriptor == NULL) {
+        close_program(&p);
+        return;
+    }
+    text = p.ir.globals[record->items[RT_FUNCTION_SIGNATURE].global];
+    switch (damage) {
+    case SIGNATURE_INTACT:
+        break;
+    case SIGNATURE_NO_BYTES:
+        text->bytes = NULL;
+        text->size = 0;
+        break;
+    case SIGNATURE_EMPTY:
+        text->size = 0;
+        break;
+    case SIGNATURE_NO_NUL:
+        text->bytes[text->size - 1] = 'x';
+        break;
+    case SIGNATURE_RECORD_SCALAR:
+        record->kind = IR_CONST_INT;
+        break;
+    case SIGNATURE_RECORD_SHORT:
+        record->item_count = RT_FUNCTION_SIGNATURE;
+        break;
+    case SIGNATURE_NOT_ADDRESS:
+        record->items[RT_FUNCTION_SIGNATURE].kind = IR_CONST_INT;
+        break;
+    case FUNCTIONS_NOT_ADDRESS:
+        descriptor->items[RT_DESCRIPTOR_FUNCTIONS].kind = IR_CONST_INT;
+        break;
+    case FUNCTIONS_SHORT:
+        descriptor->item_count = RT_DESCRIPTOR_FUNCTIONS;
+        break;
+    }
+    memset(&options, 0, sizeof options);
+    options.entry = "main";
+    options.reflect = true;
+    CHECK(whole_program(&p.ir, &options, &errors));
+    CHECK_STR(text_cstr(&errors), "");
+    print_lines(&out, &p.ir, "fn anti.rt.trampoline.f64");
+    CHECK_STR(text_cstr(&out),
+              damage == SIGNATURE_INTACT
+                  ? "fn anti.rt.trampoline.f64.f32.f32(%0: ptr, %1: ptr, "
+                    "%2: ptr, %3: i64, %4: ptr) -> i8 {\n"
+                  : "");
+    text_free(&errors);
+    text_free(&out);
+    close_program(&p);
+}
+
+static void skips_damaged_signatures(void)
+{
+    damaged_signature(SIGNATURE_INTACT);
+    damaged_signature(SIGNATURE_NO_BYTES);
+    damaged_signature(SIGNATURE_EMPTY);
+    damaged_signature(SIGNATURE_NO_NUL);
+    damaged_signature(SIGNATURE_RECORD_SCALAR);
+    damaged_signature(SIGNATURE_RECORD_SHORT);
+    damaged_signature(SIGNATURE_NOT_ADDRESS);
+    damaged_signature(FUNCTIONS_NOT_ADDRESS);
+    damaged_signature(FUNCTIONS_SHORT);
+}
+
 /* DESIGN: a signature that a reflect.Value cannot carry has no text, and
    reflect.call refuses its function. The pass writes no trampoline for a
    text that names more than the result and 63 parameters, or a name that
@@ -1870,6 +2025,7 @@ void test_whole(void)
     merges_copies();
     keeps_unlike_copies();
     skips_signatures();
+    skips_damaged_signatures();
     adds_a_missing_slot();
     defaults_backtraces_for_a_provider();
     takes_a_copy_as_provider();

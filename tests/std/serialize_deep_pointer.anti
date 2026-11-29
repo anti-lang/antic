@@ -1,0 +1,22 @@
+//! `serialize` of an `own` pointer to an array of 17 levels. A walk writes at
+//! most 16 levels as nested arrays, and a deeper array is `null`, through a
+//! pointer as in a field.
+import anti.io;
+import anti.text;
+
+class Deep
+{
+	pub own deep: ?*[1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1]i32 = none,
+	pub n: int = 3,
+}
+
+fn main() -> int
+{
+	let k = alloc Deep { };
+	k.deep = alloc([1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1][1]i32, 1);
+	let b = text.Builder.new();
+	k.serialize(&b);
+	io.println(b.text());
+	delete(k);
+	return 0;
+}

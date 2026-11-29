@@ -1,0 +1,41 @@
+//! `reflect.call` of a public function whose parameter is an enum over `i64`.
+//! The trampoline compares the number at the width of the base, with no
+//! widening before, so a number that only the bits above 32 tell apart from a
+//! declared one is refused.
+import anti.lang;
+import anti.reflect;
+
+extern fn printf(fmt: ?*byte, ...) -> c_int;
+
+enum Big: i64 { Low = -5000000000, High = 7 }
+
+class Box
+{
+	pub fn number(self, b: Big) -> int
+	{
+		return b as int;
+	}
+}
+
+/// Call `number` of `o` with v, and print its result or the code of the error.
+fn call(o: *Object, v: int)
+{
+	let args = [reflect.of_int(v)];
+	let r = reflect.call(o, 16, args[0..1]) catch e {
+		printf("%lld: refused %d\n".ptr, v, e.code as c_int);
+		return;
+	};
+	printf("%lld: gives %lld\n".ptr, v, r.data.i);
+}
+
+fn main() -> int
+{
+	let b = alloc Box { };
+	let o: *Object = b;
+	call(o, -5000000000);
+	call(o, 7);
+	call(o, 4294967303);
+	call(o, -705032704);
+	delete(b);
+	return 0;
+}

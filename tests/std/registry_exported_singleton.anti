@@ -1,0 +1,34 @@
+//! The registry leaves out a singleton, which its `get` alone makes, so
+//! `reflect.new` gives `none` for it. An exported singleton has the function
+//! that prepares an object, which C calls, and the registry leaves it out as
+//! well. An exported class that is no singleton stands in it.
+import anti.io;
+import anti.reflect;
+
+export singleton class Settings
+{
+	pub level: int = 3,
+}
+
+export class Plain
+{
+	pub level: int = 4,
+}
+
+fn show(o: ?*Object)
+{
+	if let made = o {
+		io.println(made.type_name());
+		delete(made);
+	} else {
+		io.println("none");
+	}
+}
+
+fn main() -> int
+{
+	let s = Settings.get();
+	show(reflect.new("Settings"));
+	show(reflect.new("Plain"));
+	return s.level as int - 3;
+}
