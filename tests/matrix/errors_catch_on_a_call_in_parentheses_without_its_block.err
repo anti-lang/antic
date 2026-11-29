@@ -1,0 +1,1 @@
+errors_catch_on_a_call_in_parentheses_without_its_block.anti:17:28: error: expected `{`

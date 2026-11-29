@@ -1,0 +1,19 @@
+//! A `catch` after a failing call in parentheses that names its error and no
+//! block is refused where the block belongs.
+
+import anti.lang;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn main() -> int
+{
+	let a = (half(3)) catch e 7;
+	return a;
+}
