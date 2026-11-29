@@ -1,0 +1,10 @@
+//! A library for C that declares the constructor of the runtime itself, as an
+//! `extern fn` of the runtime, and calls it. The list of the constructors names
+//! it, and the text declares it once.
+
+extern fn anti_rt_init();
+
+export fn start()
+{
+	anti_rt_init();
+}

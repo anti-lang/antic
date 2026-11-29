@@ -679,8 +679,10 @@ static void declarations(void)
 
 /* A C name that is no LLVM identifier stands in quotes: one that starts
    with a digit, and one that holds a byte LLVM does not take bare, which
-   is written as a backslash and its two hexadecimal digits. No Anti item
-   has such a name, since a C name is an identifier of the source. */
+   is written as a backslash and its two hexadecimal digits. A name that
+   starts with `$` and one that holds `-` stay bare, and a byte past `z`
+   takes the quotes. No Anti item has such a name, since a C name is an
+   identifier of the source. */
 static void quoted_names(void)
 {
     struct fixture x;
@@ -689,9 +691,15 @@ static void quoted_names(void)
     returns(&x, "f", IR_VOID, ir_int_op(IR_VOID, 0));
     ir_extern_add(&x.m, "9lives", IR_VOID, false);
     ir_extern_add(&x.m, "a b\"c\\\x7f\x01", IR_VOID, false);
+    ir_extern_add(&x.m, "$start", IR_VOID, false);
+    ir_extern_add(&x.m, "a-b", IR_VOID, false);
+    ir_extern_add(&x.m, "a~b", IR_VOID, false);
     CHECK(run(&x, TARGET_LINUX_X86_64));
     CHECK(holds(&x, "declare void @\"9lives\"() #1\n"));
     CHECK(holds(&x, "declare void @\"a b\\22c\\5C\\7F\\01\"() #1\n"));
+    CHECK(holds(&x, "declare void @$start() #1\n"));
+    CHECK(holds(&x, "declare void @a-b() #1\n"));
+    CHECK(holds(&x, "declare void @\"a~b\"() #1\n"));
     end(&x);
 }
 
@@ -953,7 +961,9 @@ static void entry(void)
 
 /* A global is a packed struct of its bytes, constant unless the program
    writes it, with the linkage of a function. A global of zeros is
-   zeroinitializer. */
+   zeroinitializer. A global of no bytes is one empty member, and the
+   alignment 0 is written as 1. No global of a program is empty, since a
+   text holds its NUL, a type holds a byte and an array an element. */
 static void globals(void)
 {
     static const uint8_t bytes[3] = {1, 0x22, 0xff};
@@ -968,13 +978,16 @@ static void globals(void)
     g->mutable = true;
     g = ir_global_add(&x.m, NULL, "anti_rt_slots", zeros, sizeof zeros, 8);
     g->exported = true;
+    ir_global_add(&x.m, "main", "empty", NULL, 0, 0);
     CHECK(run(&x, TARGET_MACOS_ARM64));
     CHECK(holds(&x, "@main.bytes = internal constant <{ [3 x i8] }> "
                     "<{ [3 x i8] c\"\\01\\22\\FF\" }>, align 1\n"
                     "@main.count = internal global <{ [8 x i8] }> "
                     "zeroinitializer, align 8\n"
                     "@anti_rt_slots = dso_local constant <{ [24 x i8] }> "
-                    "zeroinitializer, align 8\n\n"));
+                    "zeroinitializer, align 8\n"
+                    "@main.empty = internal constant <{ [0 x i8] }> "
+                    "zeroinitializer, align 1\n\n"));
     CHECK(run_with(&x, TARGET_LINUX_X86_64, true, false));
     CHECK(holds(&x, "@main.bytes = hidden constant <{ [3 x i8] }> "));
     end(&x);

@@ -1,0 +1,14 @@
+//! Two functions whose frames pass the limit give one message, for the first:
+//! the back end stops at the first frame it cannot lay out.
+
+fn first(i: int) -> int
+{
+	let a: [2147483648]u8 = [0; 2147483648];
+	return a[i] as int;
+}
+
+fn main() -> int
+{
+	let b: [2147483648]u8 = [0; 2147483648];
+	return first(0) + b[1] as int;
+}
