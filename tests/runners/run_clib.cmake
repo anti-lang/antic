@@ -13,7 +13,8 @@
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
-#             levels, copy_header, created or created_no_hooks
+#             levels, copy_header, created, created_no_hooks or
+#             notice_static
 #   CC        the C compiler of the build, with its options
 #   HOST_LINK the options of a link of a program of this host
 #   CXX       the same compiler for C++, which checks the headers
@@ -740,6 +741,17 @@ elseif(CASE STREQUAL "bundle")
     if(NOT CROSS)
         expect_printed("0\n" "${dir}/notice/notice${EXE}")
     endif()
+elseif(CASE STREQUAL "notice_static")
+    # A library that reads the notice links with the line antic prints for
+    # it, without the runtime bundled, and reports an empty notice as a
+    # bundled one does.
+    library(notice static "${dir}")
+    string(STRIP "${tool_stdout}" line)
+    string(REPLACE "${LEAD}" "" inputs "${line}")
+    separate_arguments(inputs UNIX_COMMAND "${inputs}")
+    program("${dir}/notice${EXE}" OPTIONS -I "${dir}"
+            SOURCES "${SOURCES}/notice.c" INPUTS ${inputs})
+    expect_printed("0\n" "${dir}/notice${EXE}")
 elseif(CASE STREQUAL "twice")
     # Two bundled libraries of a macOS target in one C program. A Mach-O
     # bundle is an archive: the library object, the members of the runtime
