@@ -2296,7 +2296,7 @@ open. The line numbers are those of the sources after the batch.
 | `base_options` of `src/anti/test.c`, line 108, and `test_run`, line 616 | A host that `target_host` does not know. | anti is built for a host of the table of targets alone. |
 | `compile_imports` of `src/anti/test.c`, lines 340 and 341 | A library file of the graph that stands on the command line of an import outside a project. | `test_command` passes the library files of the graph only to a run over a project, which takes the object of an import from `build_object`. |
 | `compile_imports` of `src/anti/test.c`, line 355 | An import whose object links. | The input of the compile is a library file, and antic stops a dev build of a library file at its object. |
-| `consider` of `src/antic/applesdk.c`, lines 64 and 65 | An SDK above the newest major that ld64.lld reads, one below the best so far and one of the same major that is no newer. | The function reads the names of `/Library/Developer/CommandLineTools/SDKs`, which the system fills and lists in its own order, and no test writes there. |
+| `consider` of `src/antic/applesdk.c`, lines 64 and 65 | An SDK below the best so far, and one of the same major that is no newer. | The function reads the names of `/Library/Developer/CommandLineTools/SDKs`, which the system fills and lists in its own order, and no test writes there. |
 | `apple_clt_sdk` of `src/antic/applesdk.c`, lines 77 and 79 | A host that `target_host` does not know, a directory that cannot be listed and one without an SDK that ld64.lld reads. | antic is built for a host of the table of targets alone, and the directory is the system's, as for lines 64 and 65. |
 
 ## Not in this note
