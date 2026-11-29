@@ -905,7 +905,10 @@ static struct expr *unary_level(struct parser *p)
         call = e->kind == EXPR_ALLOC && e->as.alloc.value != NULL
                    ? e->as.alloc.value
                    : e;
-        if (call->kind != EXPR_CALL) {
+        /* A call takes one handler, so `try` before a call that carries
+           a `catch` is refused as `try` before a value is. */
+        if (call->kind != EXPR_CALL ||
+            call->as.call.handler.kind != HANDLE_NONE) {
             e->tried = parser_pos_of(t);
             e->tried_after = parser_pos_of(parser_peek(p));
             return e;
