@@ -2253,6 +2253,36 @@ are those of the sources after the batch.
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 145 | A short read that sets no error. | The seam of fault injection sets an error for every read it fails, and a real short read takes a file that another process cuts between the seek of its size and the read. |
 | `add_name` of `src/rt/fs.c`, lines 171 and 176 | A name of `INT64_MAX` bytes or more, and a listing whose size with it does not fit an `int64_t`. | The system gives names of at most a few hundred bytes. |
 
+## The sides of batch 3bl
+
+Batch 3bl of the third phase read the tables of the runtime in
+`src/antic/whole_tables.c` and the walks of the runtime in
+`src/rt/object.c`. It found T457 in `src/antic/whole_tables.c` and T458
+in `src/rt/object.c`, and fixed both. The line numbers are those of the
+sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `base_of` of `src/antic/whole_tables.c`, line 259 | The base of an enum that no integer type of the table names. | `lower_desc.c` writes the record of every value of an enum with the type id of its base, an integer type, and the table holds every integer type of Anti and of C. |
+| `program_enums` of `src/antic/whole_tables.c`, lines 308 and 309 | A list of values that holds no constant or no record. | `lower_desc.c` writes the list of an enum only where the enum declares a value, and an enum without values gets a descriptor with no list. |
+| `function_list` of `src/antic/whole_tables.c`, line 691 | The descriptor of a class record that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. Only a library file written by hand reaches it, and the unit test of the pass damages the items after it. |
+| `add_signatures` of `src/antic/whole_tables.c`, line 716 | A list of texts that is full. | The room holds the count of the records of every function list of the program, one text per record at most. |
+| `whole_write_trampolines` of `src/antic/whole_tables.c`, line 759 | A program that holds `anti.reflect.Value` and no aggregate `str`. | The payload of a `Value` holds a `str`, so the aggregate stands in every program that holds the `Value`. |
+| `mark_calls` of `src/antic/whole_tables.c`, line 845 | A call through a table whose class the pass does not know. | Lowering names the descriptor of a class of the program, or of `Object`, in every call through a table, and `whole_record_of` knows both. |
+| `whole_write_slots` of `src/antic/whole_tables.c`, line 941 | A program whose calls reach no slot and that writes no table. | Both callers in `src/antic/whole.c` pass `force`, since the loader of every program reads the table. |
+| `function_named` of `src/antic/whole_tables.c`, lines 1092 and 1093 | A third function that a provider names, and one function that two splits of the path name. | A function has one module, so one split names it. A third needs a nested type of a class of module `a` whose symbol is that of a class of module `a.b`, and the reader of the library file of `a.b` refuses that program as damaged. |
+| `class_of_function` of `src/antic/whole_tables.c`, line 1111 | A provider without a module. | `function_named` takes a function of a module alone. |
+| `descriptor_item` of `src/antic/whole_tables.c`, line 1620 | The descriptor of an interface that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. |
+| `chain_of` of `src/antic/whole_tables.c`, line 1644 | A record of the versions that is no aggregate or lacks its length. | `provided_versions` refuses a record of fewer items before it calls the function, and a constant that is no aggregate holds no item. |
+| `provided_versions` of `src/antic/whole_tables.c`, line 1707 | A version that names a global past the globals of the program. | The reader bounds every address of a library file, and lowering names globals of the program. |
+| `provided_versions` of `src/antic/whole_tables.c`, line 1714 | A descriptor that holds the record of the versions and lacks its field count, its size or the length of its version. | The three stand before the record of the versions in a descriptor, so a descriptor that holds the record holds them. |
+| `provided_record` of `src/antic/whole_tables.c`, line 1767 | A class of a `provides` line that is no such interface. | `sema_declare.c` refuses a `provides` line whose class neither inherits the interface nor implements it. |
+| `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | `src/rt/registry.c` passes no class alone for an object it prepared, whose table is set. |
+| `anti_rt_pointee_type` of `src/rt/object.c`, line 479 | An array of levels whose record carries no descriptor or one of no level. | `lower_desc.c` writes the descriptor of every array of levels, one record per level, by T338. |
+| `anti_rt_pointee_size` of `src/rt/object.c`, line 496 | An array of levels whose record carries no descriptor. | The same as line 479. |
+| `put_value` of `src/rt/object.c`, line 739 | An array whose type id holds no element. | The checker refuses an array length below 1, so the type id of every array holds a count of at least 1. |
+| `show_row` of `src/rt/object.c`, line 953 | An element of no size. | Each caller checks the size of the element first: the slice case by `anti_rt_pointee_size`, which gives the same size for any element that is no array, and the array case by `anti_rt_element_size`. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
