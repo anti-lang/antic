@@ -1,7 +1,10 @@
 /* anti_rt_fs_read of src/rt/fs.c, the one reader of a whole file that the
-   configuration, discovery and the trace of the runtime share. */
+   configuration, discovery and the trace of the runtime share, and
+   anti_rt_fs_list, the listing of a directory of anti.fs. */
 
 #include <errno.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,7 +12,10 @@
 #include "../../src/antic/platform.h"
 #include "../binary_stdio.h"
 #include "check.h"
+#include "files.h"
 #include "std.h"
+
+#define LISTED "unit-fs-list"
 
 static void write_bytes(const char *name, const char *bytes, size_t n)
 {
@@ -20,6 +26,55 @@ static void write_bytes(const char *name, const char *bytes, size_t n)
         CHECK(fwrite(bytes, 1, n, f) == n);
         CHECK(fclose(f) == 0);
     }
+}
+
+/* Whether the n texts at names hold name. */
+static bool holds(const struct anti_text *names, int64_t n, const char *name)
+{
+    size_t length = strlen(name);
+    int64_t i;
+
+    for (i = 0; i < n; i++) {
+        if ((size_t)names[i].len == length &&
+            memcmp(names[i].ptr, name, length) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The listing passes over `.` and `..` alone. A name of one byte that is
+   no dot, a name of two bytes that starts with no dot and one of a dot
+   and another byte are entries. */
+static void list_short_names(void)
+{
+    static const char *const names[] = {"a", "ab", ".a"};
+    struct anti_text *listed;
+    int64_t count = -1;
+    size_t i;
+
+    CHECK(files_make_dirs(LISTED));
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        char path[64];
+        snprintf(path, sizeof path, "%s/%s", LISTED, names[i]);
+        write_bytes(path, "x", 1);
+    }
+    listed = anti_rt_fs_list((const unsigned char *)LISTED,
+                             (int64_t)strlen(LISTED), &count);
+    CHECK(listed != NULL);
+    if (listed != NULL) {
+        CHECK(count == 3);
+        for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+            CHECK(holds(listed, count, names[i]));
+        }
+        free(listed);
+    }
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        char path[64];
+        snprintf(path, sizeof path, "%s/%s", LISTED, names[i]);
+        CHECK(remove(path) == 0);
+    }
+    CHECK(remove(LISTED) == 0);
 }
 
 void test_fs(void)
@@ -58,4 +113,5 @@ void test_fs(void)
 #if !defined(_WIN32)
     CHECK(errno == EISDIR);
 #endif
+    list_short_names();
 }
