@@ -14,6 +14,7 @@ foreach(case
         "deep|${deep}|values nested too deep at line 1, column 1026"
         "end|{\"functions\": |the end of the input where a value belongs at line 1, column 15"
         "value|{\"functions\": ?}|no JSON value at line 1, column 15"
+        "number|{\"functions\": [01]}|no JSON value at line 1, column 16"
         "after|{\"functions\": []} x|bytes after the value at line 1, column 19")
     string(REGEX MATCH "^([^|]*)[|](.*)[|]([^|]*)$" parts "${case}")
     anti_message(json_${CMAKE_MATCH_1}
