@@ -727,6 +727,15 @@ void test_parser(void)
             {1, 16, "a destructuring names two elements or more"}};
         errors("fn f() { let (a) = t; }\n", e, 1);
     }
+    /* An `import` on the line of a body the parser refused gets its own
+       message, since the message of the body stands at another column,
+       by T452 of docs/audit/tests-findings.md. The canonical form of
+       `anti fmt` puts the two on two lines, so the case stands here. */
+    {
+        static const struct expected_error e[] = {
+            {1, 19, "expected `}`"}, {1, 23, "expected an item"}};
+        errors("struct S { x: int ) } import anti.text;\n", e, 2);
+    }
     /* `x in lo..hi` binds as the comparisons do, and each bound takes
        the operators that bind tighter. `in` stays a word a program may
        name a variable with. */
