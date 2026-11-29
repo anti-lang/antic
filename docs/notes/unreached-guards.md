@@ -2213,6 +2213,29 @@ for `scan_list` and `type_level` and of batch 3k for `link_names` and
 | `cycle` of `src/antic/driver_search.c`, line 279 | A cycle reported without the tree of the source. | `driver_load_libraries` takes no tree only for a run that compiles no module, whose module is the empty path, and no library file imports that path. |
 | `driver_load_libraries` of `src/antic/driver_search.c`, line 355 | A library file that cannot be read before the last. | `find_libraries` reads every library file and its header first, and the driver refuses one that does not read there. |
 
+## The sides of batch 3bj
+
+Batch 3bj of the third phase read the default `==` in
+`src/antic/lower_eq.c` and the tree of a JSON document in
+`src/anti/jsontree.c`. It found T455 in `src/anti/jsontree.c` and fixed
+it. The line numbers are those of the sources after the batch.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `class_equals` of `src/antic/lower_eq.c`, line 65 | A base of a class that is no class. | The checker refuses an `inherits` that names anything but a class, so every level of the chain is a class. |
+| `is_lock` of `src/antic/lower_eq.c`, line 93 | A part whose type is the hidden lock of a synchronized class. | The hidden lock stands in the fields of a synchronized class alone, as a `transient` field that `lower_member_of` passes over before it asks, and no source names its type. |
+| `lower_part_of` of `src/antic/lower_eq.c`, line 141 | A part of a kind the switch does not name. | The checker gives the default `==` and the default hash to no part of another kind. |
+| `lower_member_of` of `src/antic/lower_eq.c`, line 178 | An `own` field that is no pointer, slice or function. | `check_own_field` of `src/antic/sema_declare.c` refuses `own` on any other type. |
+| `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the sixteen functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
+| `compare_at` of `src/antic/lower_eq.c`, lines 377 and 379 | A part of no kind, and a part that `lower_part_of` gives no comparison. | `lower_part_of` gives one of the kinds of the switch. A lock stands as a field alone, which `compare_fields` and `lower_member_of` pass over before they compare it, and a part of no other kind reaches the switch. |
+| `compare_member` of `src/antic/lower_eq.c`, line 570 | A field of no kind. | `lower_member_of` gives one of the kinds of the switch. |
+| `fail` of `src/anti/jsontree.c`, line 37 | A buffer that the check of the fortified `snprintf` of the SDK finds too small. | Each caller passes the size of its own buffer. |
+| `fail` of `src/anti/jsontree.c`, line 41 | A message that `snprintf` cannot write. | The format holds one `%s` and two `%lld`, which write for every value. |
+| `fail` of `src/anti/jsontree.c`, line 42 | A buffer of fewer than four bytes. | `src/anti/bindapi.c` and `src/anti/bindclang.c` pass 160 bytes and `src/anti/sdk.c` 256. |
+| `read_string` of `src/anti/jsontree.c`, line 60 | A string that the copy refuses after the count took it. | The count reads the same bytes from a copy of the same scan. |
+| `list_add` of `src/anti/jsontree.c`, lines 89 and 90 | A room whose double does not fit a `size_t` in bytes. | It takes more than 2^59 values in one array or object, which no file in memory holds. |
+| `json_member_true` of `src/anti/jsontree.c`, line 337 | A member of a node of clang that is no `bool`, and one that is `false`. | The callers read `isBitfield`, `completeDefinition`, `inline` and `isImplicit`, which the JSON dump of clang writes as `true` alone, and only where they hold. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
