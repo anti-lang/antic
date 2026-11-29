@@ -859,6 +859,53 @@ static void writes_trampolines(void)
                   "{ i64 0, ptr 0 }\n");
 }
 
+/* The trampolines that the pass writes pass the verifier of the IR, as
+   every function that lowering writes does: a comparison gives an i8,
+   and a branch tests one. The optimizer and `--dump-opt` read the IR
+   after the pass. The signatures of Gear hold a number, a text and an
+   enum, whose trampoline checks the values it declares. */
+static void trampolines_pass_the_verifier(void)
+{
+    static const char gears[] =
+        "import anti.reflect;\n"
+        "pub enum Speed: u8 { Off, Low = 4, High = 9 }\n"
+        "pub class Gear\n"
+        "{\n"
+        "    pub fn level(self, s: Speed) -> int\n"
+        "    {\n"
+        "        return s as int;\n"
+        "    }\n"
+        "    pub fn named(self, s: str) -> str\n"
+        "    {\n"
+        "        return s;\n"
+        "    }\n"
+        "}\n"
+        "fn main() -> int\n"
+        "{\n"
+        "    let g = alloc Gear { };\n"
+        "    let v = reflect.Value { kind: reflect.ValueKind.None,"
+        " data: reflect.Payload { i: 0 } };\n"
+        "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
+        "    reflect.call(g, 16, no_args, &v);\n"
+        "    return 0;\n"
+        "}\n";
+    struct program p;
+    struct text errors = {0};
+    struct whole_options options;
+
+    open_program(&p);
+    load_library(&p, "anti.reflect", reflect_module);
+    compile(&p, "main", gears, &p.ir);
+    memset(&options, 0, sizeof options);
+    options.entry = "main";
+    options.reflect = true;
+    CHECK(whole_program(&p.ir, &options, &errors));
+    CHECK(ir_verify(&p.ir, &errors));
+    CHECK_STR(text_cstr(&errors), "");
+    text_free(&errors);
+    close_program(&p);
+}
+
 /* DESIGN: a call through reflection may reach any slot of any interface,
    because it takes the slot at run time. The bitmaps hold the slots the
    program's own calls reach, and the flag `reflect` of the table says
@@ -1817,6 +1864,7 @@ void test_whole(void)
     checks_singletons();
     records_slots();
     writes_trampolines();
+    trampolines_pass_the_verifier();
     reflection_marks_the_table();
     checks_provided_interfaces();
     merges_copies();
