@@ -8239,6 +8239,24 @@ add_expect_test(fmt_value_ends STATUS 0
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/value_ends.anti")
 
+# A type argument in an expression whose array type has a length of more
+# than one token. The source is in the canonical form, and fmt_canonical
+# passes over it until `anti fmt` agrees: finding T453 of
+# docs/audit/tests-findings.md.
+add_expect_test(fmt_array_length_in_a_type_argument STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/array_length_in_a_type_argument.anti")
+
+# The type `??int` in a declaration and in a type argument of an
+# expression. The source is in the canonical form, and fmt_canonical
+# passes over it until `anti fmt` agrees: finding T454 of
+# docs/audit/tests-findings.md.
+add_expect_test(fmt_optional_of_an_optional STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/optional_of_an_optional.anti")
+
 # Every source of the standard library and of the tests stands in the
 # canonical form, so that `anti fmt` over the checkout writes nothing.
 add_test(NAME fmt_canonical

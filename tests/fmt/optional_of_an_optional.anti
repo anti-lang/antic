@@ -1,0 +1,20 @@
+//! The type `??int` is `?` twice, so nothing follows the `??`, after `:`, after
+//! `*`, after the `]` of a slice type and inside the angle brackets of a type
+//! argument in an expression, as nothing follows a `?`. Between two values `??`
+//! keeps its spaces.
+
+fn size<T>() -> int
+{
+	return size_of(T) as int;
+}
+
+fn main() -> int
+{
+	let v: ??int = none;
+	let p: *??int = &v;
+	let s: [] ??int = [];
+	let n = size<??int>();
+	let q: ?*int = none;
+	let r = q ?? &n;
+	return n;
+}

@@ -1,0 +1,13 @@
+//! A type argument in an expression whose array type has a length of more than
+//! one token stands without spaces inside its angle brackets, as
+//! `size<[4]int>()` does.
+
+fn size<T>() -> int
+{
+	return size_of(T) as int;
+}
+
+fn main() -> int
+{
+	return size<[2 * 2]int>() + size<[size_of([2]int)]byte>();
+}
