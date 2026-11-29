@@ -486,6 +486,33 @@ struct item *parser_member(struct parser *p, const struct item *owner)
     return m;
 }
 
+/* Whether the token t is a number written in decimal digits, with the dot
+   of a float, as each part of a version is. The load of a plugin reads
+   the digits of a part alone, so `0x2`, `1_0` and `1.5e3` would name
+   another floor than the number, T456 of docs/audit/tests-findings.md. */
+static bool decimal_number(const struct parser *p, const struct token *t)
+{
+    size_t i;
+
+    if (t->kind != TOKEN_INT && t->kind != TOKEN_FLOAT) {
+        return false;
+    }
+    for (i = 0; i < t->length; i++) {
+        char c = p->source[t->offset + i];
+        if ((c < '0' || c > '9') && c != '.') {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Refuse the token at the parser as the version of a `compatible` line. */
+static bool no_version(struct parser *p)
+{
+    parser_error_here(p, "`compatible` names a version, as `compatible 1.1;`");
+    return false;
+}
+
 /* DESIGN: `compatible 1.1;` in the body of an abstract class names the
    lowest version a plugin may have been built for. `compatible` is a
    contextual word in that position alone, so a field may still carry
@@ -504,16 +531,17 @@ bool parser_compatible_line(struct parser *p, struct item *it)
     }
     it->compatible_pos = parser_pos_of(parser_peek(p));
     start = parser_peek(p);
-    if (start->kind != TOKEN_INT && start->kind != TOKEN_FLOAT) {
-        parser_error_here(p,
-                          "`compatible` names a version, as `compatible 1.1;`");
-        return false;
+    if (!decimal_number(p, start)) {
+        return no_version(p);
     }
     parser_next(p);
     end = start->offset + start->length;
     while (parser_check(p, TOKEN_DOT) &&
            parser_peek_at(p, 1)->kind == TOKEN_INT) {
         parser_next(p);
+        if (!decimal_number(p, parser_peek(p))) {
+            return no_version(p);
+        }
         end = parser_peek(p)->offset + parser_peek(p)->length;
         parser_next(p);
     }
