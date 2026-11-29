@@ -69,6 +69,18 @@ anti_message(api_enum_value STATUS 0
     OUT "bind: anti.api from api.json, 0 functions, 1 warning"
     ARGS bind api.json -o "${WORK}/out"
     ERR "anti: api.json: warning: a value of the enum `Mode` is no integer")
+# A number that is no integer and a value without its number are no
+# integer either.
+anti_message(api_enum_value_a_fraction STATUS 0
+    FILES api.json "{\"functions\": [], \"enums\": [{\"name\": \"Mode\", \"values\": [{\"name\": \"MODE_A\", \"value\": 1.5}, {\"name\": \"MODE_B\", \"value\": 1}]}]}"
+    OUT "bind: anti.api from api.json, 0 functions, 1 warning"
+    ARGS bind api.json -o "${WORK}/out"
+    ERR "anti: api.json: warning: a value of the enum `Mode` is no integer")
+anti_message(api_enum_value_without_its_number STATUS 0
+    FILES api.json "{\"functions\": [], \"enums\": [{\"name\": \"Mode\", \"values\": [{\"name\": \"MODE_A\"}, {\"name\": \"MODE_B\", \"value\": 1}]}]}"
+    OUT "bind: anti.api from api.json, 0 functions, 1 warning"
+    ARGS bind api.json -o "${WORK}/out"
+    ERR "anti: api.json: warning: a value of the enum `Mode` is no integer")
 # Item 17 of "Answers of 2026-11-19": an enum that `anti bind` leaves out
 # and a value of an enum without its name give a warning each, as R171
 # gives one for a struct without its name.
