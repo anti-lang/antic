@@ -3,6 +3,7 @@
 //! of another call, as the left operand of `+` and after `return`.
 
 import anti.io;
+import anti.lang;
 
 /// The half of an even n, and a failure for an odd one.
 fn half(n: int) -> int may fail

@@ -810,6 +810,14 @@ static struct expr *postfix_links(struct parser *p)
 {
     struct expr *e = primary(p);
 
+    /* A call in parentheses takes the `catch` after the closing
+       parenthesis, as a call takes the one after its own, and one that
+       carries a handler takes no second. */
+    if (e != NULL && e->kind == EXPR_CALL &&
+        e->as.call.handler.kind == HANDLE_NONE &&
+        parser_check(p, TOKEN_CATCH)) {
+        return parser_read_handler(p, &e->as.call.handler, false) ? e : NULL;
+    }
     while (e != NULL) {
         const struct token *t = parser_peek(p);
         struct expr *outer;

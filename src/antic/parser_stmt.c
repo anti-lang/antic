@@ -54,14 +54,6 @@ static struct binding *bindings(struct parser *p, size_t *count)
     return parser_list_finish(p, &names, count);
 }
 
-/* Whether e is a call that a `catch` after it may still handle. A call
-   takes one handler, so a call in parentheses that carries one takes no
-   second, and the `catch` after it is the `catch` of the statement. */
-static bool takes_handler(const struct expr *e)
-{
-    return e->kind == EXPR_CALL && e->as.call.handler.kind == HANDLE_NONE;
-}
-
 static struct stmt *let_or_const(struct parser *p)
 {
     const struct token *t = parser_next(p);
@@ -81,10 +73,7 @@ static struct stmt *let_or_const(struct parser *p)
             return NULL;
         }
         if (parser_check(p, TOKEN_CATCH) &&
-            !parser_read_handler(p, takes_handler(s->as.let.value)
-                                        ? &s->as.let.value->as.call.handler
-                                        : &s->as.let.guard,
-                                 false)) {
+            !parser_read_handler(p, &s->as.let.guard, false)) {
             return NULL;
         }
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
@@ -113,23 +102,14 @@ static struct stmt *let_or_const(struct parser *p)
         return NULL;
     }
     /* `let n = f(args) catch e { ... };` handles the error of the call
-       that gives n its value. `alloc T(args)` carries the handler of the
-       `construct` it runs. */
-    if (parser_check(p, TOKEN_CATCH)) {
-        struct expr *v = s->as.let.value;
-        if (v->kind == EXPR_ALLOC && v->as.alloc.value != NULL) {
-            v = v->as.alloc.value;
-        }
-        /* A `catch` on anything but a call guards a `?*T`, and the
-           checker refuses a value that is neither. The two forms read
-           alike. A call that cannot fail is a guard as well, and the
-           checker decides which of the two it holds. */
-        if (!parser_read_handler(p,
-                                 takes_handler(v) ? &v->as.call.handler
-                                                  : &s->as.let.guard,
-                                 false)) {
-            return NULL;
-        }
+       that gives n its value. The call reads that `catch` itself, in
+       parentheses as well, and the checker takes it over as a guard where
+       the call cannot fail. `alloc T(args)` carries the handler of the
+       `construct` it runs. A `catch` here stands after anything else and
+       guards a `?*T`, and the checker refuses a value that is neither. */
+    if (parser_check(p, TOKEN_CATCH) &&
+        !parser_read_handler(p, &s->as.let.guard, false)) {
+        return NULL;
     }
     /* `let m = p else { }` binds m as `*T` and runs the block when p is
        `none`. The block leaves the block the `let` stands in, so the
@@ -179,10 +159,6 @@ static struct stmt *arm_body(struct parser *p, const char *refusal)
         s->as.assign.op = parser_next(p)->kind;
         s->as.assign.target = e;
         return (s->as.assign.value = parser_expression(p)) == NULL ? NULL : s;
-    }
-    if (takes_handler(e) && parser_check(p, TOKEN_CATCH) &&
-        !parser_read_handler(p, &e->as.call.handler, false)) {
-        return NULL;
     }
     if (!is_call_statement(e)) {
         parser_error_here(p, "%s", refusal);
@@ -614,29 +590,18 @@ static struct stmt *expression_statement(struct parser *p,
         }
         /* `*p = f(args) catch e { ... };` handles the error of the
            call that fills the place, as the `let` of the same call
-           does. The two forms of a failing call stand wherever the
-           call stands, so neither `try` nor `catch` has a statement
-           it is missing from. A `catch` on anything else guards a
-           pointer and binds the one it proved, which an assignment
-           has no name for. */
+           does, and the call reads that `catch` itself. The two forms
+           of a failing call stand wherever the call stands, so neither
+           `try` nor `catch` has a statement it is missing from. A
+           `catch` after anything else guards a pointer and binds the
+           one it proved, which an assignment has no name for. */
         if (parser_check(p, TOKEN_CATCH)) {
-            struct expr *v = s->as.assign.value;
-            if (!takes_handler(v)) {
-                parser_error_here(p, "`catch` stands after a call here, "
-                                     "and a `catch` that guards a pointer "
-                                     "stands in a `let`");
-                return NULL;
-            }
-            if (!parser_read_handler(p, &v->as.call.handler, false)) {
-                return NULL;
-            }
-        }
-    } else {
-        /* A call that can fail carries its handler here. */
-        if (takes_handler(e) && parser_check(p, TOKEN_CATCH) &&
-            !parser_read_handler(p, &e->as.call.handler, false)) {
+            parser_error_here(p, "`catch` stands after a call here, "
+                                 "and a `catch` that guards a pointer "
+                                 "stands in a `let`");
             return NULL;
         }
+    } else {
         if (!parser_check(p, TOKEN_SEMICOLON)) {
             parser_expect(p, TOKEN_SEMICOLON);
             return NULL;
