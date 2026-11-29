@@ -655,6 +655,15 @@ anti_message(digests_temporary_is_a_directory STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     SETUP make_digests_temporary
     ARGS build ${tools})
+# A directory where the file of the digests belongs takes no file in its
+# place, known_write of cache.c, and the build goes on without one.
+function(make_digests_directory)
+    file(MAKE_DIRECTORY "${USER_CACHE}/archive-digests.txt")
+endfunction()
+anti_message(digests_file_is_a_directory STATUS 0
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    SETUP make_digests_directory
+    ARGS build ${tools})
 # R164 of "Rules of 2026-10-13" in docs/decisions.md: the manifest reader
 # refuses a dependency whose name is no package name, by a repository and
 # by a path alike.
@@ -975,6 +984,31 @@ if(NOT CMAKE_HOST_WIN32)
         SETUP runtime_level_unread
         ARGS build --cpu ${unread_level} --runtime "${level_stand_in}"
         ERR "anti: cannot read ${level_stand_in}/lib/${HOST}/${unread_level}")
+    # The directory of the target that cannot be read stops the build
+    # there as well, and so does the directory of the libraries of the
+    # sysroot of the target, target_archives of cache.c.
+    function(runtime_target_unread)
+        link_entries("" lib)
+        link_entries(lib "${HOST}")
+        file(WRITE "${level_stand_in}/lib/${HOST}" "")
+    endfunction()
+    anti_message(runtime_target_unread
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        SETUP runtime_target_unread
+        ARGS build --runtime "${level_stand_in}"
+        ERR "anti: cannot read ${level_stand_in}/lib/${HOST}")
+    function(runtime_sysroot_unread)
+        link_entries("" sysroot)
+        link_entries(sysroot "${HOST}")
+        link_entries("sysroot/${HOST}" usr)
+        link_entries("sysroot/${HOST}/usr" lib)
+        file(WRITE "${level_stand_in}/sysroot/${HOST}/usr/lib" "")
+    endfunction()
+    anti_message(runtime_sysroot_unread
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        SETUP runtime_sysroot_unread
+        ARGS build --runtime "${level_stand_in}"
+        ERR "anti: cannot read ${level_stand_in}/sysroot/${HOST}/usr/lib")
 endif()
 
 # Fault injection: each case makes one call of the system fail in

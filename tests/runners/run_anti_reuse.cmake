@@ -37,6 +37,16 @@
 #              takes the digest the first run kept for a library whose
 #              size, time and identity did not change. Not on Windows,
 #              which keeps no permission bits
+#   no_key     every key of the build directory is removed. Every file is
+#              written again, since a key that cannot be read holds
+#              nothing, cache_holds of src/anti/cache.c
+#   other_device
+#              every line of the file of the digests of the archives names
+#              another device and the digest of zeros. The second run
+#              writes no file, since an archive whose device differs is
+#              hashed again, archive_digest of src/anti/cache.c
+#   other_file every line names another file and the digest of zeros, as
+#              other_device does
 #
 # A file counts as written when its time of change moved. The run waits
 # more than a second before the second run, since CMake reads the time in
@@ -260,6 +270,36 @@ elseif(CASE STREQUAL "same_size")
     endif()
 elseif(CASE STREQUAL "unreadable")
     file(CHMOD "${native}" PERMISSIONS OWNER_WRITE)
+elseif(CASE STREQUAL "no_key")
+    file(GLOB_RECURSE keys "${mode_dir}/*.key")
+    if(NOT keys)
+        message(FATAL_ERROR "the first run wrote no key")
+    endif()
+    file(REMOVE ${keys})
+elseif(CASE STREQUAL "other_device" OR CASE STREQUAL "other_file")
+    # A line holds the size, the time of change, the device, the file, the
+    # digest and the path of one archive.
+    set(digests "${WORK}/cache/anti/archive-digests.txt")
+    if(CMAKE_HOST_WIN32)
+        set(digests "${WORK}/cache/anti/cache/archive-digests.txt")
+    endif()
+    file(STRINGS "${digests}" lines)
+    if(NOT lines)
+        message(FATAL_ERROR "the first run kept no digest")
+    endif()
+    string(REPEAT "0" 64 zeros)
+    set(text "")
+    foreach(line IN LISTS lines)
+        if(CASE STREQUAL "other_device")
+            string(REGEX REPLACE "^([0-9]+ -?[0-9]+) [0-9]+ ([0-9]+) [0-9a-f]+ "
+                   "\\1 0 \\2 ${zeros} " line "${line}")
+        else()
+            string(REGEX REPLACE "^([0-9]+ -?[0-9]+ [0-9]+) [0-9]+ [0-9a-f]+ "
+                   "\\1 0 ${zeros} " line "${line}")
+        endif()
+        string(APPEND text "${line}\n")
+    endforeach()
+    file(WRITE "${digests}" "${text}")
 elseif(NOT CASE STREQUAL "unchanged")
     message(FATAL_ERROR "no case ${CASE}")
 endif()
@@ -267,7 +307,7 @@ run("the second run")
 snapshot(after)
 compare("${before}" "${after}" written)
 
-if(CASE STREQUAL "unchanged" OR CASE STREQUAL "unreadable")
+if(CASE MATCHES "^(unchanged|unreadable|other_device|other_file)$")
     if(written)
         message(FATAL_ERROR "the second run wrote ${written}")
     endif()
@@ -308,7 +348,7 @@ if(TOOL STREQUAL "build")
         message(FATAL_ERROR "the build wrote no ${program}")
     endif()
     set(kept OFF)
-    if(CASE STREQUAL "unchanged" OR CASE STREQUAL "unreadable")
+    if(CASE MATCHES "^(unchanged|unreadable|other_device|other_file)$")
         set(kept ON)
     endif()
     if(kept AND program IN_LIST written)

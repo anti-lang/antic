@@ -7327,6 +7327,21 @@ foreach(command build test)
         endforeach()
     endforeach()
 endforeach()
+# The key that cannot be read and the identity of an archive that the file
+# of digests holds, for `anti build` in dev mode, cache.c.
+foreach(case no_key other_device other_file)
+    add_test(NAME anti_reuse_build_dev_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DPROJECT=${CMAKE_CURRENT_SOURCE_DIR}/anti-test/project"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-reuse-build-dev-${case}"
+            "-DTOOL=build"
+            "-DMODE=dev"
+            "-DCASE=${case}"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            -P "${ANTIC_RUNNERS}/run_anti_reuse.cmake")
+endforeach()
 
 # The constructs of the flow area in a `tests` block and in a `fixtures`
 # block, which no program of tests/matrix reaches: every build but
