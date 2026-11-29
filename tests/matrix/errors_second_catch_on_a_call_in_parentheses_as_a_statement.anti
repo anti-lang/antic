@@ -1,0 +1,27 @@
+//! A call takes one handler. A call in parentheses that carries one takes no
+//! second, so the `catch` after it as a statement is refused where the
+//! statement ends.
+
+import anti.lang;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+/// Nothing for an even n, and a failure for an odd one.
+fn even(n: int) may fail
+{
+	try half(n);
+}
+
+fn main() -> int
+{
+	(even(3) catch fatal) catch e {
+	};
+	return 0;
+}

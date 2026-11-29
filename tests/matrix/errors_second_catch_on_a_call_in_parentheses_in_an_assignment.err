@@ -1,0 +1,1 @@
+errors_second_catch_on_a_call_in_parentheses_in_an_assignment.anti:19:28: error: `catch` stands after a call here, and a `catch` that guards a pointer stands in a `let`

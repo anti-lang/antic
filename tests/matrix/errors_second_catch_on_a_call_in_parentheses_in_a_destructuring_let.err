@@ -1,0 +1,1 @@
+errors_second_catch_on_a_call_in_parentheses_in_a_destructuring_let.anti:25:45: error: `catch` here guards a `?*T`, found `(int, int)`

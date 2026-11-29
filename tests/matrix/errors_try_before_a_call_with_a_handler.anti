@@ -1,0 +1,26 @@
+//! A call takes one handler. `try` before a call that carries a `catch` gives
+//! it no second, and is refused as `try` before a value is.
+
+import anti.lang;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn outer() -> int may fail
+{
+	let a = try half(3) catch e {
+		yield 7;
+	};
+	return a;
+}
+
+fn main() -> int
+{
+	return outer() catch fatal;
+}

@@ -1,0 +1,37 @@
+//! A failing call in parentheses takes its `catch` after the closing
+//! parenthesis wherever the call stands, as a `let` takes it: as the argument
+//! of another call, as the left operand of `+` and after `return`.
+
+import anti.io;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn returned() -> int
+{
+	return (half(3)) catch {
+		yield 5;
+	};
+}
+
+fn main() -> int
+{
+	let a = twice((half(4)) catch fatal);
+	let b = (half(6)) catch fatal + 1;
+	let c = twice((half(3)) catch {
+		yield 50;
+	});
+	io.println("done");
+	return a + b + c + returned();
+}

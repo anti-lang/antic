@@ -1,0 +1,29 @@
+//! A call takes one handler. A call in parentheses that carries one takes no
+//! second, so the `catch` after it in a `let` that takes a tuple apart guards
+//! the tuple the handled call gives, and is refused.
+
+import anti.lang;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+/// The half of an even n and n, and a failure for an odd one.
+fn halves(n: int) -> (int, int) may fail
+{
+	let h = try half(n);
+	return (h, n);
+}
+
+fn main() -> int
+{
+	let (a, b) = (halves(3) catch fatal) catch e {
+		yield (8, 9);
+	};
+	return a + b;
+}

@@ -1,0 +1,23 @@
+//! A call takes one handler. A call in parentheses that carries one takes no
+//! second, so the `catch` after it in an assignment guards a value, which an
+//! assignment refuses.
+
+import anti.lang;
+
+/// The half of an even n, and a failure for an odd one.
+fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
+
+fn main() -> int
+{
+	let a = 0;
+	a = (half(3) catch fatal) catch e {
+		yield 7;
+	};
+	return a;
+}
