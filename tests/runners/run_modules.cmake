@@ -7,7 +7,8 @@
 #   RUNTIME    the runtime directory
 #   ROOT       the search root that holds the sources
 #   LIBRARIES  the library modules under com/example, separated by commas,
-#              each after the ones it imports
+#              each after the ones it imports. A module of a directory
+#              below com/example names it, as fans/speed does
 #   STD_OBJECTS  the dev objects of the modules of the standard library
 #              that the program reaches, separated by commas, which the dev
 #              link takes
@@ -35,6 +36,8 @@ if(MODE STREQUAL "dev")
 endif()
 foreach(library IN LISTS libraries)
     set(source "${ROOT}/com/example/${library}.anti")
+    get_filename_component(below "${library}" DIRECTORY)
+    file(MAKE_DIRECTORY "${WORK}/com/example/${below}" "${WORK}/${below}")
     antic_build(-c -I "${ROOT}" -I "${WORK}" --runtime "${RUNTIME}"
                 ${lib_options} -o "${WORK}/com/example/${library}.antl"
                 "${source}")

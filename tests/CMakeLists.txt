@@ -3920,6 +3920,14 @@ antic_modules_test(reflect_enum
     PROGRAM client
     STD lang mem text reflect
     WORK "${CMAKE_CURRENT_BINARY_DIR}/reflect-enum")
+# reflect.call of a function whose parameter is an enum of a library whose
+# name starts with the name of an enum of another library and a dot
+antic_modules_test(reflect_enum_names
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/reflect_enum_names"
+    LIBRARIES fans fans/speed
+    PROGRAM client
+    STD lang mem text reflect
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/reflect-enum-names")
 # Two modules declare a class of one name, and `reflect.new` finds it by
 # its module path alone
 antic_modules_test(same_name
