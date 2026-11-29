@@ -522,6 +522,19 @@ void parser_skip_declaration(struct parser *p)
     }
 }
 
+/* Whether the last message stands at the current token. */
+static bool message_here(const struct parser *p)
+{
+    const struct token *t = parser_peek(p);
+    const struct diagnostic *d;
+
+    if (p->diags->count == 0) {
+        return false;
+    }
+    d = &p->diags->items[p->diags->count - 1];
+    return d->line == t->line && d->column == t->column;
+}
+
 /* Recover from a line at module level that failed after it started at
    the token before: step over one token when the line took none, so the
    loop moves on, and skip to the next item. */
@@ -891,8 +904,12 @@ bool parser_parse(const char *source, const struct token_list *tokens,
         } else {
             /* An `import` is no item, so an item that stopped at one,
                as `pub import` does, had its message there. The recovery
-               passes it, so the `import` gets no second message. */
-            if (p.pos != before && parser_check(&p, TOKEN_IMPORT)) {
+               passes it, so the `import` gets no second message. An
+               `import` after an item that had its message before it, as
+               a body the parser left at its `}`, gets its own, by T452 of
+               docs/audit/tests-findings.md. */
+            if (p.pos != before && parser_check(&p, TOKEN_IMPORT) &&
+                message_here(&p)) {
                 parser_next(&p);
             }
             recover_item(&p, before);
