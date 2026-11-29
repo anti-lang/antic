@@ -304,8 +304,16 @@ the set, and each area has one rule:
   that a `foreach(case IN LISTS <name>_cases)` reads. When every changed line stands in
   such a list, the change selects the tests whose registration the list of ctest places
   in the body of the loop. A line that is empty or a comment alone, outside a text that
-  spans lines, selects no test. A hunk that removes cases and adds none, any other line
-  and a loop that registers no test select every test.
+  spans lines, selects no test. A hunk that removes cases and adds none, a removed line
+  outside a list and a loop that registers no test select every test.
+- A line that `cases` reads as added outside a list of cases, such as a new `add_test` or
+  a new call of a helper, selects the tests that ctest registers from it, by answer 1 of
+  "Answers of 2026-11-28, second set". The line ties to the command it stands in, and
+  the command to the tests whose chain of frames in the list of ctest holds its first
+  line in `tests/CMakeLists.txt`, the reading of the lists of cases. A command that
+  registers no test, such as a `set(...)`, a `function(...)` or an `antic_test_area(...)`,
+  and a command that the change adds in part, its first line kept, select every test.
+  A new test with its new runner selects every test, by the line `tests/runners/ all`.
 - `tests/test_areas.cmake` run with `cmake -P` and `SELECT=words`, `lines` or `cases`
   does the reading for `./c test changed`, and the test `test_areas_selection` holds the
   three on the map of the tree and on made-up files.

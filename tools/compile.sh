@@ -52,7 +52,8 @@
 # among them, by answer 2 of "Answers of 2026-11-25" in docs/decisions.md.
 # tests/test_areas.cmake reads the map and the changed lines of
 # tests/known-failures.txt and tests/CMakeLists.txt, by "Answers of
-# 2026-11-28".
+# 2026-11-28" and answer 1 of the second set of that day, which lets the
+# lines added to tests/CMakeLists.txt select the tests they register.
 set -eu
 
 root=$(cd "$(dirname "$0")" && pwd)
@@ -297,7 +298,8 @@ if [ "$changed" = 1 ]; then
     done < "$named"
     # The tests of the lines a change of a list of tests adds or removes,
     # and those of the loops whose lists of cases a change of
-    # tests/CMakeLists.txt changes. A line that ties to no test selects
+    # tests/CMakeLists.txt changes, with the tests registered from the
+    # lines it adds outside a list. A line that ties to no test selects
     # every test.
     while [ "$everything" = 0 ] && read -r path word; do
         diff="$tree/changed-$word.diff"

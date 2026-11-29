@@ -13,7 +13,8 @@
 # file, a file of its stem beside it or a directory of tests/ that holds
 # it. lines selects the tests that the lines a change adds or removes name
 # by their first word, and cases the tests of the loops whose lists of
-# cases a change of a CMake file changes, where a comment or an empty line
+# cases a change of a CMake file changes and the tests that the lines it
+# adds outside a list register, where a comment or an empty line
 # selects no test. A path that no line names, a
 # path that no test names under named and a changed line that lines or
 # cases cannot tie to a test select every test. A change that selects a

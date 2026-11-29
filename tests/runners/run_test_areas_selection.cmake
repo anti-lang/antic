@@ -2,7 +2,8 @@
 # change selects: the words of the map for each changed path, the tests
 # whose lines a change of tests/known-failures.txt adds or removes, and the
 # tests of the loops whose lists of cases a change of tests/CMakeLists.txt
-# changes, or every test. Run with cmake -P and these values:
+# changes, with the tests registered from the lines it adds outside a list,
+# or every test. Run with cmake -P and these values:
 #   AREAS  tests/test_areas.cmake
 #   MAP    tests/test-areas.txt
 #   WORK   a directory for the files
@@ -74,6 +75,8 @@ lines_case(lines_unknown all "${head}@@ -20,0 +21 @@\n+no_such_test T999 It fail
 # The lists of cases of tests/CMakeLists.txt. The list of tests holds the
 # line of each registration, as ctest --show-only=json-v1 writes it, and
 # error_gamma stands in a function of another file that line 7 calls.
+# Lines 22 to 26 hold new registrations: probe, helper_delta, which the
+# helper of the other file registers, long over two lines and a set().
 set(old_text [=[# The refusals.
 foreach(case
         "alpha|x")
@@ -111,6 +114,11 @@ set(text "one
 # inside a text
 two")
 
+add_test(NAME probe COMMAND x)
+helper(delta)
+add_test(NAME long
+    COMMAND x "(")
+set(probe_flag ON)
 ]=])
 file(WRITE "${WORK}/old.txt" "${old_text}")
 file(WRITE "${WORK}/new.txt" "${new_text}")
@@ -155,6 +163,30 @@ file(WRITE "${WORK}/tests.json" "{
         \"file\" : 1,
         \"line\" : 7,
         \"parent\" : 1
+      },
+      {
+        \"command\" : 0,
+        \"file\" : 0,
+        \"line\" : 22,
+        \"parent\" : 0
+      },
+      {
+        \"command\" : 1,
+        \"file\" : 0,
+        \"line\" : 23,
+        \"parent\" : 0
+      },
+      {
+        \"command\" : 0,
+        \"file\" : 1,
+        \"line\" : 7,
+        \"parent\" : 6
+      },
+      {
+        \"command\" : 0,
+        \"file\" : 0,
+        \"line\" : 24,
+        \"parent\" : 0
       }
     ]
   },
@@ -184,6 +216,18 @@ file(WRITE "${WORK}/tests.json" "{
     {
       \"backtrace\" : 3,
       \"name\" : \"other\"
+    },
+    {
+      \"backtrace\" : 5,
+      \"name\" : \"probe\"
+    },
+    {
+      \"backtrace\" : 7,
+      \"name\" : \"helper_delta\"
+    },
+    {
+      \"backtrace\" : 8,
+      \"name\" : \"long\"
     }
   ],
   \"version\" :
@@ -224,6 +268,23 @@ cases_case(cases_text all "${head}@@ -15,0 +19 @@\n+x\n")
 cases_case(cases_registration all "${head}@@ -13 +15 @@\n-x\n+x\n")
 cases_case(cases_opener all "${head}@@ -2 +2 @@\n-x\n+x\n")
 cases_case(cases_body all "${head}@@ -6 +7 @@\n-x\n+x\n")
+# Lines added outside a list select the tests that ctest registers from
+# them, through any frame of the file, by answer 1 of "Answers of
+# 2026-11-28, second set": a new add_test, a new call of a helper whose
+# add_test stands in another file, and a registration over two lines.
+cases_case(cases_new_test probe "${head}@@ -21,0 +22 @@\n+x\n")
+cases_case(cases_new_call helper_delta "${head}@@ -21,0 +23 @@\n+x\n")
+cases_case(cases_new_lines long "${head}@@ -21,0 +24,2 @@\n+x\n+x\n")
+cases_case(cases_new_three "helper_delta;long;probe"
+    "${head}@@ -21,0 +22,4 @@\n+x\n+x\n+x\n+x\n")
+cases_case(cases_new_and_case "probe;tool_four;tool_one"
+    "${head}@@ -9 +11 @@\n-x\n+x\n@@ -21,0 +22 @@\n+x\n")
+# An added line that registers no test, the second line of a registration
+# without its first, and an added line beside a removed one outside a
+# list select every test.
+cases_case(cases_new_set all "${head}@@ -21,0 +26 @@\n+x\n")
+cases_case(cases_new_part all "${head}@@ -21,0 +25 @@\n+x\n")
+cases_case(cases_new_changed all "${head}@@ -13 +15,8 @@\n-x\n+x\n+x\n+x\n+x\n+x\n+x\n+x\n+x\n")
 # The removal of a case alone, and a list whose loop registers no test.
 cases_case(cases_removed all "${head}@@ -3 +2,0 @@\n-x\n")
 cases_case(cases_no_loop all "${head}@@ -15 +17 @@\n-x\n+x\n")

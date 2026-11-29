@@ -16,6 +16,10 @@
 # tests/known-failures.txt and often a list of cases of
 # tests/CMakeLists.txt, so a change of either selects the tests of the
 # lines it changes, and every test for a line it cannot tie to a test.
+# By answer 1 of "Answers of 2026-11-28, second set", the lines a change
+# adds to tests/CMakeLists.txt outside a list of cases select the tests
+# that ctest registers from them, such as a new add_test or a new call of
+# a helper.
 #
 # Run as a script, with cmake -P and SELECT, the file gives `./c test
 # changed` what a change selects:
@@ -29,7 +33,8 @@
 #                 JSON the output of ctest --show-only=json-v1 and OUT
 # OUT gets the names of the tests, one per line, or the line all. A change
 # of comments and empty lines alone of tests/CMakeLists.txt leaves it
-# empty.
+# empty. SELECT=cases gives the tests of the changed lists of cases and
+# those registered from the lines the diff adds outside a list.
 
 set(ANTIC_TEST_AREAS_MAP "${CMAKE_CURRENT_LIST_DIR}/test-areas.txt")
 
@@ -366,12 +371,78 @@ function(test_areas_case_lists tied loops quiet file)
     set(${quiet} "${silent}" PARENT_SCOPE)
 endfunction()
 
+# Set <out> to the command of each line of <wanted>, numbers of lines of
+# the CMake file <file>, as line:first:last, where first and last are the
+# lines the command spans. A line that is empty or a comment alone outside
+# a command and a text has no command. A text and a comment hold no
+# parenthesis of the command.
+function(test_areas_commands out file wanted)
+    test_areas_file_lines(lines "${file}")
+    string(ASCII 1 escape)
+    set(quoted "\"[^\"]*\"")
+    set(in_text FALSE)
+    set(depth 0)
+    set(first "")
+    set(pending "")
+    set(found "")
+    set(number 0)
+    foreach(line IN LISTS lines)
+        math(EXPR number "${number} + 1")
+        string(REGEX REPLACE "${escape}." "" code "${line}")
+        if(in_text)
+            string(FIND "${code}" "\"" at)
+            if(at EQUAL -1)
+                set(code "")
+            else()
+                math(EXPR at "${at} + 1")
+                string(SUBSTRING "${code}" ${at} -1 code)
+                set(in_text FALSE)
+            endif()
+        elseif(first STREQUAL "" AND code MATCHES "^[ \t]*(#.*)?$")
+            continue()
+        endif()
+        if(first STREQUAL "")
+            set(first ${number})
+            set(depth 0)
+        endif()
+        if(number IN_LIST wanted)
+            list(APPEND pending ${number})
+        endif()
+        if(NOT in_text OR NOT code STREQUAL "")
+            string(REGEX REPLACE "${quoted}" "" code "${code}")
+            string(FIND "${code}" "\"" at)
+            if(NOT at EQUAL -1)
+                string(SUBSTRING "${code}" 0 ${at} code)
+                set(in_text TRUE)
+            endif()
+            string(REGEX REPLACE "#.*$" "" code "${code}")
+            string(REGEX REPLACE "[^(]" "" opens "${code}")
+            string(REGEX REPLACE "[^)]" "" closes "${code}")
+            string(LENGTH "${opens}" open_count)
+            string(LENGTH "${closes}" close_count)
+            math(EXPR depth "${depth} + ${open_count} - ${close_count}")
+        endif()
+        if(NOT in_text AND depth LESS_EQUAL 0)
+            foreach(at IN LISTS pending)
+                list(APPEND found "${at}:${first}:${number}")
+            endforeach()
+            set(pending "")
+            set(first "")
+        endif()
+    endforeach()
+    set(${out} "${found}" PARENT_SCOPE)
+endfunction()
+
 # Set <out> to the tests of the loops whose lists of cases the diff <diff>
-# of the CMake file changes, from the file <old> at the base, the file
-# <new> of the tree and <json>, the list of ctest --show-only=json-v1 of
-# the tree, or to all. A line that is empty or a comment alone selects no
-# test. A hunk that removes cases and adds none, any other line outside a
-# list and a list whose loops register no test select every test.
+# of the CMake file changes, and to those registered from the lines it adds
+# outside a list, from the file <old> at the base, the file <new> of the
+# tree and <json>, the list of ctest --show-only=json-v1 of the tree, or to
+# all. A line that is empty or a comment alone selects no test. An added
+# line outside a list selects the tests whose chain of frames in <json>
+# holds the first line of its command, when every line of the command is
+# added. A hunk that removes cases and adds none, a removed line outside a
+# list, an added command that registers no test or that the diff adds in
+# part, and a list whose loops register no test select every test.
 function(test_areas_select_cases out diff old new json)
     test_areas_hunks(hunks texts "${diff}")
     if(hunks STREQUAL "")
@@ -381,6 +452,8 @@ function(test_areas_select_cases out diff old new json)
     test_areas_case_lists(old_tied old_loops old_quiet "${old}")
     test_areas_case_lists(new_tied new_loops new_quiet "${new}")
     set(ids "")
+    set(added "")
+    set(outside "")
     foreach(hunk IN LISTS hunks)
         string(REPLACE ":" ";" parts "${hunk}")
         list(GET parts 0 old_first)
@@ -398,7 +471,9 @@ function(test_areas_select_cases out diff old new json)
                 if(at IN_LIST ${side}_quiet)
                     continue()
                 endif()
-                math(EXPR ${side}_cases "${${side}_cases} + 1")
+                if(side STREQUAL "new")
+                    list(APPEND added ${at})
+                endif()
                 set(id "")
                 foreach(entry IN LISTS ${side}_tied)
                     if(entry MATCHES "^${at}:([0-9]+)$")
@@ -406,10 +481,15 @@ function(test_areas_select_cases out diff old new json)
                         break()
                     endif()
                 endforeach()
+                if(id STREQUAL "" AND side STREQUAL "new")
+                    list(APPEND outside ${at})
+                    continue()
+                endif()
                 if(id STREQUAL "")
                     set(${out} all PARENT_SCOPE)
                     return()
                 endif()
+                math(EXPR ${side}_cases "${${side}_cases} + 1")
                 if(side STREQUAL "new")
                     list(APPEND ids ${id})
                 endif()
@@ -420,12 +500,49 @@ function(test_areas_select_cases out diff old new json)
             return()
         endif()
     endforeach()
-    if(ids STREQUAL "")
+    # DESIGN: answer 1 of "Answers of 2026-11-28, second set". A line added
+    # outside a list ties to the command it stands in, and the command to
+    # the tests whose frames ctest places on its first line. A command that
+    # the diff adds in part changes what an existing line registers, so it
+    # ties to no test.
+    set(ranges "")
+    set(commands "")
+    if(NOT outside STREQUAL "")
+        test_areas_commands(spans "${new}" "${outside}")
+        foreach(at IN LISTS outside)
+            set(span "")
+            foreach(entry IN LISTS spans)
+                if(entry MATCHES "^${at}:([0-9]+):([0-9]+)$")
+                    set(span "${CMAKE_MATCH_1};${CMAKE_MATCH_2}")
+                    break()
+                endif()
+            endforeach()
+            if(span STREQUAL "")
+                set(${out} all PARENT_SCOPE)
+                return()
+            endif()
+            list(GET span 0 first)
+            list(GET span 1 last)
+            foreach(part RANGE ${first} ${last})
+                if(NOT part IN_LIST added)
+                    set(${out} all PARENT_SCOPE)
+                    return()
+                endif()
+            endforeach()
+            list(APPEND commands "r${first}")
+            list(APPEND ranges "r${first}:${first}:${first}")
+        endforeach()
+        list(REMOVE_DUPLICATES commands)
+        list(REMOVE_DUPLICATES ranges)
+        foreach(id IN LISTS commands)
+            set(hit_${id} FALSE)
+        endforeach()
+    endif()
+    if(ids STREQUAL "" AND commands STREQUAL "")
         set(${out} "" PARENT_SCOPE)
         return()
     endif()
     list(REMOVE_DUPLICATES ids)
-    set(ranges "")
     foreach(id IN LISTS ids)
         set(hit_${id} FALSE)
         set(some FALSE)
@@ -515,7 +632,7 @@ function(test_areas_select_cases out diff old new json)
             endif()
         endif()
     endforeach()
-    foreach(id IN LISTS ids)
+    foreach(id IN LISTS ids commands)
         if(NOT hit_${id})
             set(${out} all PARENT_SCOPE)
             return()
