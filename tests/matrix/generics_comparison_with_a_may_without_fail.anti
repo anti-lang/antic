@@ -1,0 +1,11 @@
+//! The scan of the rule of C# takes `may` after a function type only before
+//! `fail`, so `<` stays a comparison, and the parser asks for the body of the
+//! anonymous function.
+
+fn main() -> int
+{
+	let a = 1;
+	let b = 2;
+	let x = a < fn() may b;
+	return 0;
+}

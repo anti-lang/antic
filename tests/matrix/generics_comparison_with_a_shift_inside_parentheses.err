@@ -1,0 +1,1 @@
+generics_comparison_with_a_shift_inside_parentheses.anti:10:10: error: the operands of `<` have the types `int` and `bool`

@@ -1,0 +1,49 @@
+//! The scan of the rule of C# reads a list of types after `<` in an expression.
+//! A `>>` after a name closes no list, so `a < b >> 1` stays a comparison with
+//! a shift. A function type of no parameters whose result ends at the first `>`
+//! of a `>>` closes the outer list with the second, and a type named `lent`
+//! stands alone before `,` and `)` in a tuple and in the parameters of a
+//! function type.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Box<T>
+{
+	v: T,
+}
+
+struct lent
+{
+	n: int,
+}
+
+fn size<T>() -> int
+{
+	return size_of(T) as int;
+}
+
+fn make() -> Box<int>
+{
+	return Box<int> { v: 7 };
+}
+
+fn kept<F>(own f: F) -> F
+{
+	return f;
+}
+
+fn main() -> int
+{
+	let a = 1;
+	let b = 6;
+	printf("comparison with a shift %d\n".ptr, (a < b >> 1) as c_int);
+	let g = kept<fn() -> Box<int>>(make);
+	printf("result closed by a shift %d\n".ptr, g().v as c_int);
+	printf("lent before a comma %d\n".ptr, size<(lent, int)>() as c_int);
+	printf("lent before a parenthesis %d\n".ptr, size<(int, lent)>() as c_int);
+	printf("lent as a parameter %d\n".ptr,
+		(size<fn(lent) -> int>() == size_of(*int) as int) as c_int);
+	return 0;
+}

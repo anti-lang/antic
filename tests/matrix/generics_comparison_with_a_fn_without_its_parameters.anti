@@ -1,0 +1,10 @@
+//! The scan of the rule of C# reads no function type from a `fn` that no `(`
+//! follows, so `<` stays a comparison, and the parser asks for the `(` of the
+//! function.
+
+fn main() -> int
+{
+	let a = 1;
+	let x = a < fn;
+	return 0;
+}

@@ -1,0 +1,12 @@
+//! A `>>` closes the list inside the parentheses, so the scan of the rule of C#
+//! reads no list of types after the `<`, and `<` stays a comparison of an `int`
+//! with a `bool`.
+
+fn main() -> int
+{
+	let a = 1;
+	let b = 2;
+	let c = 3;
+	let x = a < (b < c >> 2);
+	return 0;
+}
