@@ -1120,8 +1120,9 @@ static void sdk_name(const char *name, bool ok, int major, int minor)
     }
 }
 
-/* Numbers that do not fit an int are refused, as are signs, spaces and
-   names that carry more than the version. */
+/* Numbers that do not fit an int are refused, as are signs, spaces,
+   names that carry more than the version and a major version that no dot
+   follows. */
 static void sdk_names(void)
 {
     sdk_name("MacOSX15.4.sdk", true, 15, 4);
@@ -1134,6 +1135,8 @@ static void sdk_names(void)
     sdk_name("MacOSX 15.0.sdk", false, 0, 0);
     sdk_name("MacOSX15. 4.sdk", false, 0, 0);
     sdk_name("MacOSX15.sdk", false, 0, 0);
+    sdk_name("MacOSX15", false, 0, 0);
+    sdk_name("MacOSX15a.0.sdk", false, 0, 0);
     sdk_name("MacOSX15.4.sdkx", false, 0, 0);
     sdk_name("MacOSX15.4", false, 0, 0);
     sdk_name("MacOSX.4.sdk", false, 0, 0);
