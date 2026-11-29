@@ -1,0 +1,23 @@
+//! A class that fills two tables of classes of other modules: the table of its
+//! base `animal.Animal` and the table of its interface `tally.Counter`. The
+//! library file of the module records a write of each table.
+
+import com.example.animal;
+import com.example.tally;
+
+/// A dog that counts with its legs.
+pub class Dog inherits animal.Animal
+{
+	implements adder: tally.Counter,
+
+	concrete fn Counter::add(self, n: int)
+	{
+		self.legs = self.legs + n;
+	}
+}
+
+/// A dog that this module allocates.
+pub fn make() -> *Dog
+{
+	return alloc Dog { };
+}

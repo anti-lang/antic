@@ -1,0 +1,14 @@
+//! The base of a class of `com.example.dog`, whose interface comes from
+//! `com.example.tally`.
+
+/// An animal with legs.
+pub class Animal
+{
+	pub legs: int = 4,
+
+	/// The legs of the animal.
+	pub fn count(self) -> int
+	{
+		return self.legs;
+	}
+}

@@ -1,0 +1,20 @@
+//! A class of a library module fills the table of its base and the table of its
+//! interface, each a class of another module. A call through each table reaches
+//! the class.
+
+import com.example.animal;
+import com.example.dog;
+import com.example.tally;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn main() -> int
+{
+	let d = dog.make();
+	let a: *animal.Animal = d;
+	let c = d as *tally.Counter;
+	c.add(3);
+	printf("legs %lld\n".ptr, a.count());
+	delete(d);
+	return 0;
+}

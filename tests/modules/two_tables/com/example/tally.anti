@@ -1,0 +1,9 @@
+//! The interface of a class of `com.example.dog`, whose base comes from
+//! `com.example.animal`.
+
+/// Something that adds to a count.
+pub abstract class Counter
+{
+	/// Add n to the count.
+	pub abstract fn add(self, n: int);
+}

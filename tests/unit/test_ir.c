@@ -1384,6 +1384,103 @@ static void main_of(void)
     arena_free(&arena);
 }
 
+/* Two constants are equal when both are missing, or when they have one
+   kind, one scalar type and one value. A missing constant equals no
+   other, an integer of i32 no integer of i64, and the address of a
+   function or a global names one function or one global. Aggregates of
+   one type compare their items, and of two lengths are unequal. Lowering
+   compares the aggregate constants of a module alone, whose items hold no
+   function and whose type fixes their count. */
+static void compared_constants(void)
+{
+    struct arena arena = {0};
+    struct ir_module m;
+    struct ir_vtype type = {IR_AGG, 0};
+    struct ir_const *a;
+    struct ir_const *b;
+    struct ir_const f = {0};
+    struct ir_const g = {0};
+    struct ir_operand global = {0};
+
+    ir_module_init(&m, &arena, "main");
+    a = ir_const_int(&m, IR_I32, 7);
+    b = ir_const_int(&m, IR_I64, 7);
+    CHECK(ir_const_equal(NULL, NULL));
+    CHECK(!ir_const_equal(a, NULL));
+    CHECK(!ir_const_equal(NULL, a));
+    CHECK(!ir_const_equal(a, b));
+    f.kind = IR_CONST_FUNC;
+    f.scalar = IR_PTR;
+    f.global = 2;
+    g = f;
+    CHECK(ir_const_equal(&f, &g));
+    g.global = 3;
+    CHECK(!ir_const_equal(&f, &g));
+    a = ir_const_agg(&m, type, 1);
+    a->items[0] = f;
+    b = ir_const_agg(&m, type, 2);
+    b->items[0] = f;
+    b->items[1] = f;
+    CHECK(!ir_const_equal(a, b));
+    b->item_count = 1;
+    CHECK(ir_const_equal(a, b));
+    global.kind = IR_GLOBAL;
+    CHECK(!ir_same_scalar(&global, &global));
+    ir_module_free(&m);
+    arena_free(&arena);
+}
+
+/* A function or a datum belongs to the object of its unit, the module
+   that made it, or without one to the object of its own module. One of
+   no module and no unit belongs to none, and a function of no module is
+   no start of the patterns of a module. Lowering gives every function it
+   defines the path of its module. */
+static void units_of_names(void)
+{
+    struct arena arena = {0};
+    struct ir_module m;
+    struct ir_function *start;
+    struct ir_function *loose;
+
+    CHECK(ir_in_unit("lib", "app", "app"));
+    CHECK(!ir_in_unit("app", "lib", "app"));
+    CHECK(ir_in_unit("app", NULL, "app"));
+    CHECK(!ir_in_unit(NULL, NULL, "app"));
+    ir_module_init(&m, &arena, "app");
+    start = ir_function_add(&m, "app", IR_PATTERNS_START, IR_VOID, IR_NO_AGG);
+    loose = ir_function_add(&m, NULL, IR_PATTERNS_START, IR_VOID, IR_NO_AGG);
+    CHECK(ir_is_patterns_start(start));
+    CHECK(!ir_is_patterns_start(loose));
+    ir_module_free(&m);
+    arena_free(&arena);
+}
+
+/* A read of a table is noted once per class, slot and function, and a
+   write once per class and the class it was laid out against. A read of
+   another function at the same slot and a write against a class of
+   another module are records of their own. Lowering reads one function
+   at each slot of a class. */
+static void table_records(void)
+{
+    struct arena arena = {0};
+    struct ir_module m;
+    struct ir_table_slot slot = {"add", 2, "fn(self, int)"};
+
+    ir_module_init(&m, &arena, "app");
+    ir_table_read_add(&m, "lib", "Shape", "area", 1, 3, "fn(self) -> int");
+    ir_table_read_add(&m, "lib", "Shape", "area", 1, 3, "fn(self) -> int");
+    CHECK(m.table_read_count == 1);
+    ir_table_read_add(&m, "lib", "Shape", "edge", 1, 3, "fn(self) -> int");
+    CHECK(m.table_read_count == 2);
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
+    CHECK(m.table_write_count == 1);
+    ir_table_write_add(&m, "app.Dog", "tally", "Animal", &slot, 1);
+    CHECK(m.table_write_count == 2);
+    ir_module_free(&m);
+    arena_free(&arena);
+}
+
 void test_ir(void)
 {
     constants();
@@ -1409,4 +1506,7 @@ void test_ir(void)
     verifier_sides();
     no_module();
     main_of();
+    compared_constants();
+    units_of_names();
+    table_records();
 }

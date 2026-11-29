@@ -3936,6 +3936,15 @@ antic_modules_test(inherits
     PROGRAM chain
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/chain")
+# A class of a library module fills the table of its base and that of its
+# interface, each a class of another module, so its library file records
+# two writes of tables
+antic_modules_test(two_tables
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/two_tables"
+    LIBRARIES animal tally dog
+    PROGRAM two_tables
+    STD lang
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/two-tables")
 # Ownership over two modules: the teardown and the copy of a class call
 # those of the base, the inline field and the elements that another module
 # declares
