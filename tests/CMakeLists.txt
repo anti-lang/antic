@@ -1896,6 +1896,9 @@ antic_check_test(bounds_slice "index out of bounds"
 antic_check_test(bounds_simd "index out of bounds"
     "bounds_simd\\.anti:[0-9]+: index out of bounds: index 7, length 6"
     ON)
+antic_check_test(bounds_simd_one_lane "index out of bounds"
+    "bounds_simd_one_lane\\.anti:[0-9]+: index out of bounds: index 3, length 3"
+    ON)
 antic_check_test(bounds_str "index out of bounds"
     "bounds_str\\.anti:[0-9]+: index out of bounds: index 7, length 3"
     ON)

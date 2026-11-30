@@ -1,0 +1,4 @@
+exit 0
+f64 load 3.5
+f64 store 8.25 2.5 3.5
+i64 load 9 sum 18

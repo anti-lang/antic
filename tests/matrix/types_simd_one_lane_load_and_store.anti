@@ -1,0 +1,31 @@
+//! `load` and `store` of a simd struct of one lane, of `f64` and of `i64`. The
+//! dev-mode check covers the one element, so it has no last element to check
+//! apart. The load reads the last element of the slice and the store writes the
+//! first.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+simd struct OneF64 { x: f64 }
+
+simd struct OneI64 { x: i64 }
+
+fn opaque(n: int) -> int
+{
+	return n;
+}
+
+fn main() -> int
+{
+	let a: [3]f64 = [1.5, 2.5, 3.5];
+	let s = a[0..3];
+	let v = OneF64.load(s, opaque(2));
+	printf("f64 load %g\n".ptr, v.x);
+	let w = OneF64.splat(8.25);
+	w.store(s, opaque(0));
+	printf("f64 store %g %g %g\n".ptr, a[0], a[1], a[2]);
+	let b: [2]i64 = [7, 9];
+	let t = b[0..2];
+	let u = OneI64.load(t, opaque(1));
+	printf("i64 load %d sum %d\n".ptr, u.x as c_int, (u + u).sum() as c_int);
+	return 0;
+}

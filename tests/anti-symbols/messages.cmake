@@ -410,6 +410,33 @@ anti_message(trace_module_lines_of_other_forms
     ARGS ${resolve}
     OUT "module 0" "module 0 " "module 0 ${id}" "module 0 ${id} "
         "module 1 ${id} 0x0000000000000000 prog" "${frame}")
+# The cases of batch 3br of coverage, the blanks and the digits of the
+# cursor of src/anti/cursor.c. A tab stands between the address and the
+# module of a frame as a blank does.
+anti_message(trace_frame_with_a_tab
+    STATUS 0
+    FILES trace.txt "${module}\n0x0000000000001001\t0+0x1001\n"
+          archive/prog.map "${map}"
+    SETUP pack_archive
+    ARGS ${resolve}
+    OUT "${module}" "0x0000000000001001\t0+0x1001 good src/good.anti:7")
+# A number of base sixteen may start with `0X` and hold capitals.
+anti_message(trace_frame_in_capitals
+    STATUS 0
+    FILES trace.txt "${module}\n0X0000000000001001 0+0X1001\n"
+          archive/prog.map "${map}"
+    SETUP pack_archive
+    ARGS ${resolve}
+    OUT "${module}" "0X0000000000001001 0+0X1001 good src/good.anti:7")
+# A map whose lines end in the CR of a line of Windows names the same
+# function and line.
+anti_message(archive_map_lines_of_windows
+    STATUS 0
+    FILES trace.txt "${module}\n${frame}\n"
+          archive/prog.map "# The map of a symbols archive of Anti.\r\n# build ${id}\r\n0000000000001000-0000000000002000 good src/good.anti:7\r\n"
+    SETUP pack_archive
+    ARGS ${resolve}
+    OUT "${module}" "${frame} good src/good.anti:7")
 # By R184 a key of `[module]` itself stands outside every module table.
 anti_message(archive_index_key_of_the_module_table
     FILES trace.txt "" archive/index.toml "[module]\nx = 1\n"
