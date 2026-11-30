@@ -36,6 +36,10 @@ void modpath_file_of_source(const char *source, const char *const *roots,
    libraries use. */
 bool modpath_reserved(const char *path);
 
+/* The first segment of the module path path that is a keyword, with its
+   length in *length, or NULL when no segment is one. */
+const char *modpath_keyword(const char *path, size_t *length);
+
 /* The number of segments of the module path path, one more than its
    dots. An empty path counts one segment. */
 size_t modpath_segments(const char *path);

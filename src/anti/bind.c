@@ -13,6 +13,7 @@
 #include "driver.h"
 #include "files.h"
 #include "fmt.h"
+#include "manifest.h"
 #include "modpath.h"
 #include "say.h"
 #include "text.h"
@@ -122,6 +123,7 @@ int bind_run(const struct bind_request *q)
     size_t header_count = 1 + q->more_header_count;
     size_t i;
     size_t bound = 0;
+    size_t keyword;
     int status = 1;
 
     memset(&b, 0, sizeof b);
@@ -131,6 +133,16 @@ int bind_run(const struct bind_request *q)
         default_module(q->input, &module);
     }
     b.module = text_cstr(&module);
+    /* The binding is a module that antic compiles, so its module is a
+       module path, whether the file name gives it or --module names it.
+       T466 of docs/audit/tests-findings.md. */
+    if (!manifest_name_valid(b.module) ||
+        modpath_keyword(b.module, &keyword) != NULL) {
+        say_anti("`%s` is no module path, whose segments are lowercase "
+                 "identifiers and no keyword\n",
+                 b.module);
+        goto done;
+    }
     b.library = modpath_last(b.module);
     b.source = files_base_name(q->input);
     b.defines = q->defines;

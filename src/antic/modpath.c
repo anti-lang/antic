@@ -180,6 +180,24 @@ bool modpath_reserved(const char *path)
     return strncmp(path, "anti", 4) == 0 && (path[4] == '\0' || path[4] == '.');
 }
 
+const char *modpath_keyword(const char *path, size_t *length)
+{
+    const char *rest = path;
+
+    for (;;) {
+        const char *dot = strchr(rest, '.');
+        size_t n = dot != NULL ? (size_t)(dot - rest) : strlen(rest);
+        if (lexer_is_keyword(rest, n)) {
+            *length = n;
+            return rest;
+        }
+        if (dot == NULL) {
+            return NULL;
+        }
+        rest = dot + 1;
+    }
+}
+
 size_t modpath_segments(const char *path)
 {
     size_t n = 1;
