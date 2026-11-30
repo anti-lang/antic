@@ -77,6 +77,16 @@ anti_message(fault_frameworks_unread
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
         "antic: cannot read ../test/twice.antl")
+# The same library file, read for the `link linux` lines it holds,
+# unit_links_read of units.c, after the two reads of its `link framework`
+# lines.
+anti_message(fault_linux_libraries_unread
+    FILES com/example/twice.anti "${twice_text}"
+    FAULT read:15:EIO
+    OUT "anti test: 1 tests in 1 modules, 1 module failed"
+    ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
+    ERR "${one_segment}"
+        "antic: cannot read ../test/twice.antl")
 # T463: two sources of one module path, of which the run would take
 # either library file.
 anti_message(two_sources_of_one_module

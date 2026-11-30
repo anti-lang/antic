@@ -2317,6 +2317,24 @@ batch.
 | `llvm_debug_at` of `src/antic/llvm_debug.c`, lines 248 and 259 | The text of an instruction whose last line no line feed ends. | Every translation of an instruction in `src/antic/llvm_emit_function.c` and `src/antic/llvm_emit_call.c` ends each line it writes with a line feed. |
 | `llvm_debug_at` of `src/antic/llvm_debug.c`, line 249 | A line that one space alone starts. | The emitter starts an instruction with two spaces and a label at the start of its line. |
 
+## The sides of batch 3bo
+
+Batch 3bo of the third phase read the units of a run of `anti` in
+`src/anti/units.c` and the command lines of the linkers in
+`src/antic/linker.c`. It found T463 in `src/anti/units.c` and T464 in
+`src/anti/doc.c` and fixed both. The line numbers are those of the sources
+after the batch. Lines 872 and 938 of `src/antic/linker.c` serve no macOS
+target and have no row.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `unit_host` of `src/anti/units.c`, line 38 | A host that `target_host` does not know. | anti is built for a host of the table of targets alone. |
+| `unit_file` of `src/anti/units.c`, lines 114, 118 and 121 | A path without a separator, and a directory of no bytes. | The path starts with the directory and a `/`, so the walk stops at a separator. Each caller passes a directory the run made or named, and a work directory of no bytes is refused at its `mkdir` first, `` anti: cannot make `` alone. |
+| `unit_report_cycle` of `src/anti/units.c`, lines 235 and 239 | A unit of the cycle that imports no unit left. | Every unit left imports one that is left, or it would have been placed, so the walk meets a unit it met before. |
+| `unit_order` of `src/anti/units.c`, line 301 | A run that is not ordered with every unit placed. | A unit that the order left out is not placed, so the walk finds it before the end of the units. |
+| `next` of `src/antic/linker.c`, line 49 | A command of more strings than the array holds. | `LINK_MAX_STRINGS` covers the longest command, as the comment says, and the call aborts. |
+| `link_sysroot_marker`, `drop_unused`, `link_command`, `link_shared_command` and `link_line_raylib` of `src/antic/linker.c`, lines 228, 387, 973, 1182 and 1269 | A system that the switch does not name. | `enum target_os` has the three systems the switch names. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
