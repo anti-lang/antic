@@ -384,10 +384,13 @@ pub class Builder
 	}
 }
 
-/// The bytes of `s` from `from` up to `to`, which share its memory.
+/// The whole characters of `s` from `from` up to `to`, which share its memory.
 ///
 /// A range outside the text gives an empty `str`, and `to` past the end stops
-/// at the end.
+/// at the end. A cut inside a character moves inward: `from` forward to the
+/// start of the next character, and `to` back to the start of the character it
+/// falls in. The result is valid UTF-8 and never longer than asked, so
+/// `slice("\u{e9}", 0, 1)` is `""`.
 pub fn slice(s: str, from: int, to: int) -> str
 {
 	let high = to;
@@ -397,8 +400,18 @@ pub fn slice(s: str, from: int, to: int) -> str
 	if from < 0 || from >= high {
 		return "";
 	}
+	let low = from;
+	while low < high && (s[low] & 0xC0) == 0x80 do {
+		low += 1;
+	}
+	while high > low && high < s.len && (s[high] & 0xC0) == 0x80 do {
+		high -= 1;
+	}
+	if low >= high {
+		return "";
+	}
 	let bytes = s.ptr else { return ""; };
-	return anti_rt_text_slice(&bytes[from], high - from);
+	return anti_rt_text_slice(&bytes[low], high - low);
 }
 
 /// The index of the first `b` in `s`, or -1.
