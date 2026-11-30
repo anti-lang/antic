@@ -2401,6 +2401,24 @@ words.
 | `walk_children` of `src/antic/ast_walk.c`, line 67 | A kind of expression that the switch does not name. | `enum expr_kind` has the kinds the switch names. |
 | `ast_walk_stmt` of `src/antic/ast_walk.c`, line 208 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
 
+## The sides of batch 3bt
+
+Batch 3bt of the third phase read the walks over a source that `anti`
+asks for in `src/antic/antic.c` and the worker pool of the runtime in
+`src/rt/threads.c`. It found no defect and changed neither file. The
+batch reaches the three sides of `outline_functions` and
+`antic_outline` of `src/antic/antic.c` that the section of batch 3ak
+names as unsorted: a function after `main`, a function of a `fixtures`
+block after `teardown` and a source that does not lex.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `antic_is_identifier` of `src/antic/antic.c`, lines 71 and 72 | A list of no tokens, and a list of one token that is an identifier. | `lexer_lex` of `src/antic/lexer.c` ends the list with `TOKEN_EOF` on every return, so a list of one token holds that token alone. |
+| `add_comment` of `src/antic/antic.c`, line 109 | A doc comment with a text of no bytes. | `parser_doc_before` of `src/antic/parser.c` writes a text only when it holds bytes. |
+| `finish_one` of `src/rt/threads.c`, lines 137 and 140 | A job that is not in the list of the jobs in flight. | `anti_rt_dispatch` puts every job in the list before it queues it, and the one thread that takes the job off the queue under the lock of the pool finishes it once. |
+| `anti_rt_parallel` of `src/rt/threads.c`, lines 244 and 245 | A size of a result below zero, and a size of zero. | `lower_parallel` of `src/antic/lower_worker.c` passes the size of the result of the worker. Every type has a size of one byte or more, and a worker that returns nothing passes the size of a word. |
+| `anti_rt_join` of `src/rt/threads.c`, lines 369 and 400 | A size of a result above zero with no place to write it. | `lower_join` of `src/antic/lower_worker.c` passes no place with the size zero alone, for a worker that returns nothing and for `join_all`, and a slot of the size of the result otherwise. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
