@@ -22,6 +22,10 @@
 #   include_roots         -I keeps the run of before: no library file of
 #                         the project but those the roots hold
 #   outside               without anti.toml the run takes files alone
+#   main_dev              the module that declares `main` with a `tests`
+#                         block of its own, in dev mode, whose object
+#                         links into the runner, T459 of
+#                         docs/audit/tests-findings.md
 #   dependency_dev, dependency_release  a module that imports a module of
 #                         a path dependency, whose library file stands
 #                         under no root of the run
@@ -238,6 +242,21 @@ elseif(CASE STREQUAL "unreadable_runtime")
     expect("${text}" "anti: cannot read ${unreadable}"
            "the archive that cannot be read")
     expect("${text}" "anti test: 1 tests in 1 modules, 1 module failed"
+           "the count of the run")
+elseif(CASE STREQUAL "main_dev")
+    file(APPEND "${here}/src/shapes/main.anti" "
+tests
+{
+	fn pads_zero()
+	{
+		assert(area.padded(0) == 1);
+	}
+}
+")
+    run_tests(status text src/shapes/main.anti)
+    passes("${status}" "${text}" "anti test of the module with main")
+    expect("${text}" "ok shapes.main.pads_zero" "the test of main")
+    expect("${text}" "anti test: 1 tests in 1 modules, 0 modules failed"
            "the count of the run")
 elseif(CASE STREQUAL "outside")
     file(REMOVE "${here}/anti.toml")

@@ -7352,7 +7352,7 @@ add_test(NAME anti_test
 # The header of the runner states each case.
 set(anti_test_project_cases all_dev all_release file_dev file_release
     import_changed earlier_run include_roots outside dependency_dev
-    dependency_release injections links)
+    dependency_release injections links main_dev)
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     list(APPEND anti_test_project_cases unreadable_runtime)
 endif()
