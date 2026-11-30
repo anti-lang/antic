@@ -43,6 +43,14 @@ anti_message(two_sources_of_one_module
           test/com/example/util.anti "//! Two.\n\n/// Two.\npub fn two() -> int\n{\n\treturn 2;\n}\n"
     ARGS check --work "${WORK}/check" --runtime "${RUNTIME}"
     ERR "anti: src/com/example/util.anti and test/com/example/util.anti both hold the module com.example.util")
+# A source that does not parse has had its message, so the second file of
+# the path is compared with none and the front end fails on it alone.
+anti_message(second_source_of_one_module_does_not_parse
+    FILES a/util.anti "//! One.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+          b/util.anti "fn broken( -> int\n{\n\treturn 0;\n}\n"
+    OUT "anti check: front end: 2 files, 1 target, 0 warnings, 1 failed"
+    ARGS check --work "${WORK}/check" --runtime "${RUNTIME}" a/util.anti b/util.anti
+    ERR "b/util.anti:1:12: error: expected identifier")
 # The block names a function its module keeps private, which a user of
 # the module does not reach.
 anti_message(block_fails
