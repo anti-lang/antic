@@ -1025,6 +1025,43 @@ if(NOT CMAKE_HOST_WIN32)
         SETUP runtime_archive_unread
         ARGS build --runtime "${level_stand_in}"
         ERR "anti: cannot read ${level_stand_in}/lib/${HOST}/zz_unread.a")
+    # An archive of the target that is no regular file is refused as one
+    # that cannot be read: a FIFO, whose read would wait for a writer, and
+    # a link to /dev/zero, whose read would give bytes without end,
+    # platform_open_file of src/anti/platform.c. T465 of
+    # docs/audit/tests-findings.md: archive_digest of cache.c hashed such
+    # a file through fopen, and the build never ended. The cases stop anti
+    # after 60 seconds.
+    function(runtime_archive_fifo)
+        link_entries("" lib)
+        link_entries(lib "${HOST}")
+        link_entries("lib/${HOST}" "")
+        execute_process(COMMAND mkfifo
+                                "${level_stand_in}/lib/${HOST}/zz_fifo.a"
+                        RESULT_VARIABLE made)
+        if(NOT made EQUAL 0)
+            message(FATAL_ERROR "mkfifo gave ${made}")
+        endif()
+    endfunction()
+    anti_message(runtime_archive_fifo
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        SETUP runtime_archive_fifo
+        TIMEOUT 60
+        ARGS build --runtime "${level_stand_in}"
+        ERR "anti: cannot read ${level_stand_in}/lib/${HOST}/zz_fifo.a")
+    function(runtime_archive_device)
+        link_entries("" lib)
+        link_entries(lib "${HOST}")
+        link_entries("lib/${HOST}" "")
+        file(CREATE_LINK /dev/zero "${level_stand_in}/lib/${HOST}/zz_zero.a"
+             SYMBOLIC)
+    endfunction()
+    anti_message(runtime_archive_device
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        SETUP runtime_archive_device
+        TIMEOUT 60
+        ARGS build --runtime "${level_stand_in}"
+        ERR "anti: cannot read ${level_stand_in}/lib/${HOST}/zz_zero.a")
 endif()
 
 # Fault injection: each case makes one call of the system fail in

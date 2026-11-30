@@ -27,6 +27,9 @@
 #                                 src/rt/fault.h. Such a case runs
 #                                 antic_faults or anti_faults and stands
 #                                 in a tree of ANTIC_FAULTS alone
+#       [TIMEOUT <s>]             stop anti after s seconds, for a case
+#                                 whose anti may wait without end, so it
+#                                 fails as any other case does
 #       [ANY_OUT]                 the standard output is not compared
 #       [COPY]                    run a copy of anti in WORK/bin, which has
 #                                 no pinned clang beside its tree and takes
@@ -139,7 +142,7 @@ function(anti_message name)
         return()
     endif()
     cmake_parse_arguments(PARSE_ARGV 1 arg "ANY_OUT;COPY"
-                          "STATUS;SETUP;ERR_MATCH;FAULT;OUT_FILE"
+                          "STATUS;SETUP;ERR_MATCH;FAULT;OUT_FILE;TIMEOUT"
                           "FILES;DIRECTORIES;ENV;OUT;ARGS;ERR")
     if(DEFINED arg_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR "${name}: `${arg_UNPARSED_ARGUMENTS}` follows "
@@ -179,7 +182,12 @@ function(anti_message name)
     if(DEFINED arg_FAULT)
         list(APPEND arg_ENV "ANTI_FAULT=${arg_FAULT}")
     endif()
-    anti_run(status out err "${PROJECT}" ENV ${arg_ENV} COMMAND ${arg_ARGS})
+    set(limit "")
+    if(DEFINED arg_TIMEOUT)
+        set(limit TIMEOUT "${arg_TIMEOUT}")
+    endif()
+    anti_run(status out err "${PROJECT}" ENV ${arg_ENV} ${limit}
+             COMMAND ${arg_ARGS})
     # What anti wrote stays beside the project, for the reader of a failure.
     file(WRITE "${WORK}/stdout" "${out}")
     file(WRITE "${WORK}/stderr" "${err}")

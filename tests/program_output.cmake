@@ -294,22 +294,28 @@ endfunction()
 # cache of its own in <WORK>/cache, and set <status>, <out> and <err> to
 # its exit status, its standard output and its standard error. With ENV
 # <var=value>... first, those settings join the environment, and the
-# arguments follow COMMAND.
+# arguments follow COMMAND. TIMEOUT <s> beside ENV stops anti after s
+# seconds, and <status> is then the text of execute_process that says so.
 # DESIGN: the one call of anti with a cache of its own. Ten places wrote
 # it out under four signatures, and one of them left out an option its
 # neighbour passed.
 function(anti_run status out err dir)
     set(arguments ${ARGN})
     set(settings "")
+    set(limit "")
     if(arguments MATCHES "^ENV;")
-        cmake_parse_arguments(PARSE_ARGV 4 arg "" "" "ENV;COMMAND")
+        cmake_parse_arguments(PARSE_ARGV 4 arg "" "TIMEOUT" "ENV;COMMAND")
         set(settings ${arg_ENV})
         set(arguments ${arg_COMMAND})
+        if(DEFINED arg_TIMEOUT)
+            set(limit TIMEOUT "${arg_TIMEOUT}")
+        endif()
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -E env
                             "XDG_CACHE_HOME=${WORK}/cache"
                             "LOCALAPPDATA=${WORK}/cache" ${settings}
                             "${ANTI}" ${arguments}
+                    ${limit}
                     WORKING_DIRECTORY "${dir}" RESULT_VARIABLE code
                     OUTPUT_VARIABLE stdout ERROR_VARIABLE stderr
                     ENCODING NONE)
