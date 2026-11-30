@@ -15,6 +15,14 @@ anti_message(new_not_a_package_name
 anti_message(new_name_with_a_path
     ARGS new a.b/c
     ERR "anti: `a.b/c` is no package name, which is lowercase segments of letters, digits and `_` joined by dots, as com.example.app")
+# T467: a segment that is a keyword, and a module path that the language
+# keeps for its own libraries, give a project that no build takes as well.
+anti_message(new_keyword_segment
+    ARGS new com.example.fn
+    ERR "anti: `com.example.fn` is no package name, since `fn` is a keyword")
+anti_message(new_reserved_path
+    ARGS new anti.tools
+    ERR "anti: `anti.tools` is no package name, since its module path is reserved for the language's own libraries")
 anti_message(new_there_already
     FILES app/notes.txt "The directory of an older project.\n"
     ARGS new com.example.app

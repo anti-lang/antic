@@ -65,6 +65,17 @@ anti_message(api_without_a_suffix STATUS 0
     FILES api "{\"functions\": [{\"name\": \"count\", \"returnType\": \"int\", \"params\": []}]}"
     OUT "bind: anti.api from api, 1 functions, 0 warnings"
     ARGS bind api -o "${WORK}/out")
+# T466: the module of a binding is a module path, the one the file name
+# gives and the one --module names alike, so a segment that is no
+# lowercase identifier or that is a keyword is refused.
+anti_message(api_module_not_a_module_path
+    FILES my-lib.json "{\"functions\": []}"
+    ARGS bind my-lib.json -o "${WORK}/out"
+    ERR "anti: `anti.my-lib` is no module path, whose segments are lowercase identifiers and no keyword")
+anti_message(api_module_a_keyword
+    FILES api.json "{\"functions\": []}"
+    ARGS bind api.json --module anti.fn -o "${WORK}/out"
+    ERR "anti: `anti.fn` is no module path, whose segments are lowercase identifiers and no keyword")
 anti_message(api_enum_value STATUS 0
     FILES api.json "{\"functions\": [], \"enums\": [{\"name\": \"Mode\", \"values\": [{\"name\": \"MODE_A\", \"value\": \"first\"}, {\"name\": \"MODE_B\", \"value\": 1}]}]}"
     OUT "bind: anti.api from api.json, 0 functions, 1 warning"
