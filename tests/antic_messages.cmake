@@ -270,7 +270,7 @@ anti_message(library_static_frameworks_once STATUS 0
     FILES exp.anti "${exporting}"
     ARGS ${tools} --target macos-arm64 --framework IOKit --framework Cocoa
          --framework IOKit --lib static -o libexp.a exp.anti
-    OUT "cc main.c libexp.a ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/libanti_rt.a -framework IOKit -framework Cocoa")
+    OUT "cc main.c libexp.a ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/anti_rt_license_stub.o ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/anti_rt_tables_stub.o ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/libanti_rt.a -framework IOKit -framework Cocoa")
 # The files a library for C writes beside it, driver_build_c_library and
 # write_exports of driver_library.c: the header, and on macOS the list of
 # the exported names. A directory of the same name stands in the way.

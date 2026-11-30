@@ -365,6 +365,7 @@ reads as well says so in its row.
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
 | `src/rt/sync.c` | The channels of `chan T` and `select`. |
 | `src/rt/sync.h` | The calls of locking and channels that generated code makes. |
+| `src/rt/tables_stub.c` | The empty tables of the configuration that the line of a static library for C without the runtime names. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool behind `parallel`, `dispatch` and `join`. |
 | `src/rt/threads.h` | The calls of `parallel`, `dispatch` and `join`. |

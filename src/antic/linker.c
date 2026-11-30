@@ -132,6 +132,18 @@ static void runtime_library(struct text *out, const char *runtime,
                                                            : "libanti_rt.a");
 }
 
+/* The object name of the runtime archive at the level cpu of t, which
+   stands beside the runtime library. */
+static void runtime_object(struct text *out, const char *runtime,
+                           enum target t, enum cpu_level cpu,
+                           const char *name)
+{
+    text_appendf(out, "%s/%s/", runtime, RUNTIME_LIB_DIR);
+    link_target_dir(out, t, false);
+    text_appendf(out, "/%s/%s%s", cpu_name(cpu), name,
+                 target_info(t)->object_suffix);
+}
+
 void link_runtime_library(struct text *out, const char *runtime, enum target t,
                           enum cpu_level cpu)
 {
@@ -1287,7 +1299,18 @@ void link_line(struct text *out, enum target t, const char *library,
         text_append(out, " ");
         link_native_library(out, runtime, t, NATIVE_PCRE2);
     }
+    /* DESIGN: a static library for C is no program, so it carries no
+       notice and neither table of the configuration, and the runtime
+       defines none of the three, so a program that lost one fails to
+       link. The line names the licence stub and the object of empty
+       tables before the runtime library, which a C program of the
+       library links with, by item 14 of "Answers of 2026-11-29". A
+       bundled runtime carries the stub and the tables already. */
     if (!bundled) {
+        text_append(out, " ");
+        runtime_object(out, runtime, t, cpu, RUNTIME_LICENSE_STUB);
+        text_append(out, " ");
+        runtime_object(out, runtime, t, cpu, RUNTIME_TABLES_STUB);
         text_append(out, " ");
         link_runtime_library(out, runtime, t, cpu);
     }

@@ -167,8 +167,8 @@ add_test(NAME native_fp_contract
 # pcre2.cmake has recorded its compiles.
 # The libm of musl in the runtime, by Q2 of "Answers of 2026-11-06", is
 # one more library of the runtime in each of the three.
-set(antic_runtime_names anti_rt anti_rt_license_stub anti_rt_regex
-    anti_rt_libm)
+set(antic_runtime_names anti_rt anti_rt_license_stub anti_rt_tables_stub
+    anti_rt_regex anti_rt_libm)
 foreach(mode IN LISTS ANTIC_LTO_MODES)
     list(APPEND antic_runtime_names anti_rt_bitcode_${mode}
         anti_rt_libm_bitcode_${mode})

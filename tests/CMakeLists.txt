@@ -5002,7 +5002,7 @@ add_expect_test(error_modules_library_exports_nothing STATUS 1
 # alone.
 add_expect_test(modules_library_exports_a_member STATUS 0
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^(cc main\\.c )?[^ ]*modules_library_exports_a_member\\.a [^ ]*anti_rt\\.(a|lib)[^a-z]*$"
+    PATTERN "^(cc main\\.c )?[^ ]*modules_library_exports_a_member\\.a [^ ]*anti_rt_license_stub\\.(o|obj) [^ ]*anti_rt_tables_stub\\.(o|obj) [^ ]*anti_rt\\.(a|lib)[^a-z]*$"
     COMMAND "$<TARGET_FILE:antic>" --lib static
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_library_exports_a_member.a"

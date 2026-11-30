@@ -218,7 +218,7 @@ endfunction()
 set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 # DESIGN: one list of runtime sources. The cross build of every target
 # reads it, so a new source reaches every target at once. license_stub.c
-# is not here, because it sits beside the library. The two of
+# and tables_stub.c are not here, because they sit beside the library. The two of
 # ANTIC_RUNTIME_WINDOWS_OBJECTS, the entry point of a Windows program and
 # the printf family of a Windows target, are members of the Windows
 # runtimes alone, and join the bitcode archives as objects: each compiles
@@ -454,6 +454,27 @@ function(antic_cross_runtime_at target triple level root)
         DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c"
         DEPFILE "${stub}.d"
         VERBATIM)
+    # The empty tables of the configuration that the line of a static
+    # library for C names beside the stub, by item 14 of "Answers of
+    # 2026-11-29", src/rt/tables_stub.c. It stays beside the library too.
+    if(target MATCHES "^windows")
+        set(tables "${out}/anti_rt_tables_stub.obj")
+    else()
+        set(tables "${out}/anti_rt_tables_stub.o")
+    endif()
+    set(command "${CMAKE_C_COMPILER}" --target=${triple} -std=c11 -O2
+        ${ANTIC_C_WARNINGS} ${sections} ${align}
+        "${march}" "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." ${ARGN}
+        -MMD -MF "${tables}.d"
+        -c "${PROJECT_SOURCE_DIR}/src/rt/tables_stub.c" -o "${tables}")
+    antic_runtime_compiled(anti_rt_tables_stub "${target}" "${level}"
+        ${command})
+    add_custom_command(OUTPUT "${tables}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
+        COMMAND ${command}
+        DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/tables_stub.c"
+        DEPFILE "${tables}.d"
+        VERBATIM)
     # The stub stays beside the library, never a member of it.
     add_custom_command(OUTPUT "${library}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
@@ -577,7 +598,7 @@ function(antic_cross_runtime_at target triple level root)
         list(APPEND bitcode_libraries "${mode_library}")
     endforeach()
     add_custom_target(anti_rt_${target}_${level} ALL
-        DEPENDS "${library}" "${stub}" ${bitcode_libraries})
+        DEPENDS "${library}" "${stub}" "${tables}" ${bitcode_libraries})
     antic_coverage_runtime_objects("${target}" "${level}"
         anti_rt_${target}_${level} ${objects})
 endfunction()

@@ -526,8 +526,13 @@ static void libraries(void)
 
     link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
               false);
+    /* The licence stub and the empty tables of the configuration stand
+       before the runtime library, by item 14 of "Answers of
+       2026-11-29". */
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
+              "/rt/lib/linux-x86_64/v3/anti_rt_license_stub.o "
+              "/rt/lib/linux-x86_64/v3/anti_rt_tables_stub.o "
               "/rt/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm");
     text_free(&line);
     /* A program of a lower level links the runtime of that level. */
@@ -535,12 +540,17 @@ static void libraries(void)
               false);
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
+              "/rt/lib/linux-x86_64/v1/anti_rt_license_stub.o "
+              "/rt/lib/linux-x86_64/v1/anti_rt_tables_stub.o "
               "/rt/lib/linux-x86_64/v1/libanti_rt.a -lpthread -lm");
     text_free(&line);
     link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5,
               false, false);
-    CHECK_STR(text_cstr(&line), "cc main.c libgeo.a "
-                                "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
+    CHECK_STR(text_cstr(&line),
+              "cc main.c libgeo.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_tables_stub.o "
+              "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
     text_free(&line);
     /* A line of Windows names the libraries alone, by Q8 of "Answers of
        2026-10-24": no compiler of the host is the one to name. */
@@ -551,7 +561,9 @@ static void libraries(void)
     link_line(&line, TARGET_WINDOWS_ARM64, "geo.lib", "C:/rt", CPU_ARMV8_2,
               false, false);
     CHECK_STR(text_cstr(&line),
-              "geo.lib C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib");
+              "geo.lib C:/rt/lib/windows-arm64/armv8.2/anti_rt_license_stub.obj "
+              "C:/rt/lib/windows-arm64/armv8.2/anti_rt_tables_stub.obj "
+              "C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib");
     text_free(&line);
     /* A library that holds anti.regex names the glue and PCRE2, which
        the archive never holds, by T146. */
@@ -560,6 +572,8 @@ static void libraries(void)
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a /rt/lib/macos-arm64/libanti_rt_regex.a "
               "/rt/lib/macos-arm64/libpcre2-8.a "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
+              "/rt/lib/macos-arm64/armv8.5/anti_rt_tables_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
     text_free(&line);
     /* A library that holds anti.raylib names raylib, miniaudio and the

@@ -149,11 +149,18 @@ program would otherwise define every runtime symbol twice. The runtime archive s
 link line:
 
 ```text
-cc main.c libgeometry.a /path/to/lib/linux-x86_64/libanti_rt.a -lpthread -lm
+cc main.c libgeometry.a /path/to/lib/linux-x86_64/v3/anti_rt_license_stub.o /path/to/lib/linux-x86_64/v3/anti_rt_tables_stub.o /path/to/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm
 ```
 
-For a Windows target the line names the libraries alone, `geometry.lib` and the
-`anti_rt.lib` of the target, by Q8 of "Answers of 2026-10-24" in `docs/decisions.md`.
+A static library is no program, so it carries no licence notice and neither table of
+the runtime configuration. The line names the licence stub and an object of empty
+tables beside the runtime library, by item 14 of "Answers of 2026-11-29" in
+`docs/decisions.md`. The runtime defines none of the three, so a program that lost a
+table still fails to link.
+
+For a Windows target the line names the libraries alone, `geometry.lib`, the two
+objects and the `anti_rt.lib` of the target, by Q8 of "Answers of 2026-10-24" in
+`docs/decisions.md`.
 The C compiler of a Windows program takes them in its own syntax.
 
 The runtime initialises itself from a constructor that runs when the program loads.
@@ -164,8 +171,8 @@ checks for a start. The thread pool is created by the first `parallel`.
 `--bundle-runtime` joins the runtime objects and the library object into one object of
 the static archive for the single-file case, on Linux and Windows. On macOS the archive
 holds the library object, the runtime objects and one marker object instead, since
-ld64.lld writes no relocatable object. The printed link line then omits `libanti_rt.a` on
-every target. The header carries a comment that only one bundled Anti archive may be
+ld64.lld writes no relocatable object. The printed link line then omits the two objects
+and `libanti_rt.a` on every target. The header carries a comment that only one bundled Anti archive may be
 linked into a program.
 
 The bundled native libraries behind `anti.raylib`, `anti.miniaudio`, `anti.net` and
