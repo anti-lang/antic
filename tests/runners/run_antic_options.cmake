@@ -27,6 +27,9 @@
 #   trace_before_the_source
 #                         bare --trace as the last word before the
 #                         source and as the last word after it
+#   trace_before_the_source_and_a_library
+#                         bare --trace before the source and a library
+#                         file, as the usage writes them
 #   warn_undocumented     --warn-undocumented beside --doc-warnings and
 #                         without it
 #   strict_library        --warnings-as-errors beside -c
@@ -322,6 +325,38 @@ if(CASE STREQUAL "trace_before_the_source")
     endif()
     if(NOT after STREQUAL expected)
         message(FATAL_ERROR "--trace after the source as the last word "
+                            "gave another LLVM text")
+    endif()
+    return()
+endif()
+
+# The usage of antic: `antic [options] <file.anti> [<library.antl>...]`.
+# Bare `--trace` before the source and a library file the program imports
+# gives the LLVM text of the option before another option. T469 of
+# docs/audit/tests-findings.md.
+if(CASE STREQUAL "trace_before_the_source_and_a_library")
+    file(MAKE_DIRECTORY "${WORK}/tally")
+    file(WRITE "${WORK}/tally/counter.anti"
+         "/// The count the program starts from.\n"
+         "pub fn start() -> int\n{\n\treturn 41;\n}\n")
+    file(WRITE "${WORK}/app.anti"
+         "import tally.counter;\n\n"
+         "/// A class that asks for the call hooks.\n"
+         "trace class Store\n{\n\tpub n: int = 0,\n\n"
+         "\tpub fn put(self, v: int) -> int\n\t{\n\t\tself.n = v;\n"
+         "\t\treturn self.n;\n\t}\n}\n\n"
+         "fn main() -> int\n{\n\tlet s = Store {};\n"
+         "\treturn s.put(counter.start() + 1);\n}\n")
+    antic_output(said --runtime "${RUNTIME}" -I . -c tally/counter.anti
+                 -o counter.antl)
+    set(needle "@anti_rt_hook_call(")
+    antic_output(expected --runtime "${RUNTIME}" --trace --dump-llvm
+                 app.anti counter.antl)
+    holds("${expected}" "${needle}" "the LLVM text of --trace --dump-llvm")
+    antic_output(text --runtime "${RUNTIME}" --dump-llvm --trace app.anti
+                 counter.antl)
+    if(NOT text STREQUAL expected)
+        message(FATAL_ERROR "--trace before the source and a library file "
                             "gave another LLVM text")
     endif()
     return()
