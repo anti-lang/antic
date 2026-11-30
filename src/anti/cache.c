@@ -316,6 +316,25 @@ static void known_free(struct known_digests *k)
     text_free(&k->file);
 }
 
+/* The digest of the regular file path, or false for anything else. The
+   runtime archive is a directory the command line may name, and a FIFO
+   or a link to a device among its archives is no archive. It is read
+   through platform_open_file, which refuses both at once, so the build
+   stops with `cannot read` and does not wait for a writer or read
+   without end. T465 of docs/audit/tests-findings.md. */
+static bool regular_digest(const char *path, char hex[65])
+{
+    FILE *f = platform_open_file(path);
+    bool ok;
+
+    if (f == NULL) {
+        return false;
+    }
+    ok = anti_rt_sha256_stream(f, hex);
+    ANTI_FCLOSE(f);
+    return ok;
+}
+
 /* DESIGN: Q4 of "Answers of 2026-11-07, second set" in docs/decisions.md.
    The key reads 40.7 MB of archives for a Linux target, which the release
    build of anti hashed in 0.11 s of a build that changed nothing. The
@@ -331,7 +350,7 @@ static bool archive_digest(struct known_digests *k, const char *path,
     struct known_digest *d;
 
     if (!platform_identity(path, &id)) {
-        return sha256_file(path, hex);
+        return regular_digest(path, hex);
     }
     d = known_entry(k, path);
     if (d->hex[0] != '\0' && d->identity.size == id.size &&
@@ -340,7 +359,7 @@ static bool archive_digest(struct known_digests *k, const char *path,
         memcpy(hex, d->hex, 65);
         return true;
     }
-    if (!sha256_file(path, hex)) {
+    if (!regular_digest(path, hex)) {
         return false;
     }
     d->identity = id;
