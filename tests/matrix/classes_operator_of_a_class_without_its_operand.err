@@ -1,0 +1,1 @@
+classes_operator_of_a_class_without_its_operand.anti:9:14: error: `operator fn sub` takes one operand beside its own

@@ -967,6 +967,23 @@ static bool eq_signature_allowed(struct checker *c, const struct item *m)
     return true;
 }
 
+/* Whether name is an operator of the table that `a op b` calls, which
+   takes two operands. */
+static bool takes_two_operands(const struct name *name)
+{
+    static const char *const names[] = {"add", "sub", "mul", "div", "rem",
+                                        "eq",  "lt",  "and", "or",  "xor",
+                                        "shl", "shr"};
+    size_t i;
+
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (sema_name_is(name, names[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* An `operator fn` carries one of the twenty names the table holds,
    and nothing else, and a hook the signature its construct calls. owner
    is the type the functions belong to. */
@@ -980,6 +997,18 @@ static void check_operator_item(struct checker *c, const struct item *m,
         sema_error_at(c, m->name_pos, "`operator fn` takes one of `add sub "
                       "mul div rem neg eq lt and or xor shl shr not iter "
                       "next value index set_index hash`");
+        return;
+    }
+    /* DESIGN: `a op b` passes two operands, its own and the one beside
+       it, so an operator of that form declared with another count is
+       refused where it is declared, by item 7 of "Answers of 2026-11-29".
+       Every use of it then stays silent. `neg` and `not` take one
+       operand and keep their rule. */
+    if (takes_two_operands(&m->name) && m->symbol != NULL &&
+        m->symbol->type != NULL && m->symbol->type->kind == TYPE_FN &&
+        m->symbol->type->param_count != 2) {
+        sema_error_at(c, m->name_pos, "`operator fn %.*s` takes one operand "
+                      "beside its own", (int)m->name.length, m->name.text);
         return;
     }
     /* DESIGN: `==` on a slice is refused, and a slice inside a value

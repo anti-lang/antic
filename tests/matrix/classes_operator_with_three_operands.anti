@@ -1,4 +1,5 @@
-//! A binary operator calls a function of two operands.
+//! A binary operator calls a function of two operands, and one of three is
+//! refused where it is declared, by item 7 of "Answers of 2026-11-29".
 
 struct V
 {

@@ -1,0 +1,20 @@
+//! An `operator fn sub` of a class body that takes `self` alone is refused
+//! where it is declared, by item 7 of "Answers of 2026-11-29", and `a - a`
+//! gives no second message.
+
+class Count
+{
+	pub n: int = 0,
+
+	operator fn sub(self) -> Count
+	{
+		return Count { n: self.n };
+	}
+}
+
+fn main() -> int
+{
+	let a = Count { n: 1 };
+	let b = a - a;
+	return b.n;
+}

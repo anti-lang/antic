@@ -1,5 +1,5 @@
-//! `p + 1` with an `operator fn add` of one parameter. The operator lacks the
-//! second operand, which the message names, as it does for `p + p`.
+//! An `operator fn add` of one parameter is refused where it is declared, by
+//! item 7 of "Answers of 2026-11-29", and `p + 1` gives no second message.
 
 struct Pair
 {

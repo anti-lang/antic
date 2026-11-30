@@ -1,5 +1,5 @@
-//! `p + p` beside an `operator fn add` of its module that takes no parameter.
-//! The operator takes no struct first, so it is no operator of the struct.
+//! An `operator fn add` of its module that takes no parameter is refused where
+//! it is declared, by item 7 of "Answers of 2026-11-29".
 
 struct Pair
 {
@@ -14,6 +14,5 @@ operator fn add() -> Pair
 fn main() -> int
 {
 	let p = Pair { v: 1 };
-	let q = p + p;
-	return q.v;
+	return p.v;
 }

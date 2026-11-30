@@ -412,10 +412,9 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     if (sig == NULL) {
         return sema_builtin(c, TYPE_ERROR);
     }
+    /* The declaration of an operator of another count has its refusal,
+       by item 7 of "Answers of 2026-11-29". */
     if (sig->param_count != 2) {
-        sema_error_at(c, e->pos,
-                      "`operator fn %.*s` takes one operand beside its "
-                      "own", (int)fn->name.length, fn->name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: an operator that takes a pointer takes the address of

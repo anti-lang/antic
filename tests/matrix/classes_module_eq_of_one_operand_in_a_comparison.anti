@@ -1,5 +1,6 @@
-//! `c == c` on a class whose module gives it an `operator fn eq` of one
-//! parameter. The comparison names the operand the operator lacks.
+//! An `operator fn eq` of one parameter at module level is refused where it is
+//! declared, by item 7 of "Answers of 2026-11-29", and `c == c` gives no second
+//! message.
 
 class Point
 {
