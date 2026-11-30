@@ -1,0 +1,22 @@
+//! A class `app` with a nested class `console`, whose symbol
+//! `com.example.shop.app.console` is that of the class `console` of module
+//! `com.example.shop.app`.
+
+/// A class that keeps a nested one.
+pub class app
+{
+	pub n: int = 1,
+
+	/// The nested class.
+	class console
+	{
+		v: int = 2,
+	}
+
+	/// The value of a new console beside `n`.
+	pub fn get(self) -> int
+	{
+		let c = console { };
+		return c.v + self.n;
+	}
+}

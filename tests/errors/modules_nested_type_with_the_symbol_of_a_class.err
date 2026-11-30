@@ -1,0 +1,1 @@
+modules_nested_type_with_the_symbol_of_a_class.anti: error: the nested type `app.console` of module `com.example.shop` and the class `console` of module `com.example.shop.app` have the one symbol `com.example.shop.app.console`

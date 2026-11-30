@@ -1,0 +1,12 @@
+//! A nested type and a class of another module that share a symbol are refused,
+//! with both types named, by item 12 of "Answers of 2026-11-29".
+
+import com.example.shop;
+import com.example.shop.app;
+
+fn main() -> int
+{
+	let a = shop.app { };
+	let c = app.console { };
+	return a.get() + c.w;
+}

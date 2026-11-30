@@ -4558,7 +4558,8 @@ antic_modules_test(items_stripped
 
 # The library files of the refusals below, each tree under its own
 # directory of ${LIBS}. The libraries of a tree compile in the order given,
-# each after the ones it imports.
+# each after the ones it imports. A library below a directory of
+# com/example, `shop/app`, names its test with `_` for each `/`.
 #   antic_library_files(<tree> [OPTIONS <option>...] LIBRARIES <module>...)
 # The fixture <tree>_antl stands when the last one is written.
 function(antic_library_files tree)
@@ -4569,19 +4570,22 @@ function(antic_library_files tree)
     set(at 0)
     foreach(library IN LISTS arg_LIBRARIES)
         math(EXPR at "${at} + 1")
-        add_test(NAME antl_${tree}_${library}
+        string(REPLACE "/" "_" id "${library}")
+        get_filename_component(below "${library}" DIRECTORY)
+        file(MAKE_DIRECTORY "${LIBS}/${tree}/com/example/${below}")
+        add_test(NAME antl_${tree}_${id}
             COMMAND antic -c -I "${MODULES}/${tree}" -I "${LIBS}/${tree}"
                     --runtime "${ANTIC_RUNTIME_DIR}" ${arg_OPTIONS}
                     -o "${LIBS}/${tree}/com/example/${library}.antl"
                     "${MODULES}/${tree}/com/example/${library}.anti")
-        set(fixture ${tree}_antl_${library})
+        set(fixture ${tree}_antl_${id})
         if(at EQUAL count)
             set(fixture ${tree}_antl)
         endif()
-        set_tests_properties(antl_${tree}_${library} PROPERTIES
+        set_tests_properties(antl_${tree}_${id} PROPERTIES
             FIXTURES_SETUP ${fixture})
         if(before)
-            set_tests_properties(antl_${tree}_${library} PROPERTIES
+            set_tests_properties(antl_${tree}_${id} PROPERTIES
                 FIXTURES_REQUIRED ${before})
         endif()
         set(before ${fixture})
@@ -4598,6 +4602,7 @@ antic_library_files(lock_orders LIBRARIES locks)
 antic_library_files(lock_sides LIBRARIES pairs left right top)
 antic_library_files(waits LIBRARIES waits)
 antic_library_files(moves LIBRARIES moves)
+antic_library_files(symbols LIBRARIES shop shop/app)
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors, the tree of its library files and the
@@ -4663,6 +4668,7 @@ foreach(case
         "modules_member_protected_function|levels|"
         "modules_member_protected_static_function|levels|"
         "modules_module_of_a_dependency|diamond|"
+        "modules_nested_type_with_the_symbol_of_a_class|symbols|"
         "modules_private_alias|levels|"
         "modules_private_class|levels|"
         "modules_private_class_as_a_base|levels|"
