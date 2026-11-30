@@ -1380,6 +1380,14 @@ not re-open a settled decision without asking Eddie.
   8704 tests in 1219 s for the commit of T465, whose change of
   `tests/runners/` selects every test, 1174 in 73 s for its fix and 287
   in 54 s for the commit of the tests of the sides.
+  Batch 3bq of the third phase of coverage measured `host` in the same
+  three parts, up to test 8711: 383 s, 281 s and 503 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8709: `asan` 257 s, 186 s, 286 s, 167 s, 112 s and 676 s, `ubsan`
+  257 s, 184 s, 282 s, 167 s, 120 s and 709 s. `./c test changed` ran 441
+  tests in 58 s for the commit of T466 and T467, 1179 in 66 s for the fix
+  of T466, 1179 in 55 s for that of T467 and 385 in 53 s for the commit
+  of the tests of the sides.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -2008,11 +2016,11 @@ reports what it finished.
   `trace.start` installs the one the runtime key `trace` names. See "Hooks
   and tracing" in `docs/decisions.md`, `docs/notes/hooks.md` and
   `docs/notes/trace-handlers.md`.
-- 8702 ctest tests pass on the development Mac, and two of them, the
+- 8711 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138, which
   carry `host=windows`.
-  The ASan and the UBSan builds run 8700 each
+  The ASan and the UBSan builds run 8709 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
