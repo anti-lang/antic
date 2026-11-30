@@ -24,6 +24,9 @@
 #                         without it
 #   asserts_text_dropped  --no-asserts beside --dev: the text of the
 #                         assertion goes with the call
+#   trace_before_the_source
+#                         bare --trace as the last word before the
+#                         source and as the last word after it
 #   warn_undocumented     --warn-undocumented beside --doc-warnings and
 #                         without it
 #   strict_library        --warnings-as-errors beside -c
@@ -293,6 +296,34 @@ if(CASE STREQUAL "asserts_text_dropped")
     antic_output(text --runtime "${RUNTIME}" --dev --no-asserts --dump-llvm
                  "${source}")
     lacks("${text}" "${needle}" "the LLVM text of --dev --no-asserts")
+    return()
+endif()
+
+# The DESIGN of `--trace` in src/antic/main.c: the word after it is no
+# pattern when it is the last argument. Bare `--trace` turns the code
+# marked `trace` on, so the call hooks of `Store` stand in the LLVM text.
+# The option before the source as the last two words, and after it as
+# the last word, gives the text of the option before another option.
+if(CASE STREQUAL "trace_before_the_source")
+    set(source "${SOURCES}/programs/hook_trace.anti")
+    set(needle "@anti_rt_hook_call(")
+    antic_output(plain --runtime "${RUNTIME}" --dump-llvm "${source}")
+    lacks("${plain}" "${needle}" "the LLVM text without --trace")
+    antic_output(expected --runtime "${RUNTIME}" --trace --dump-llvm
+                 "${source}")
+    holds("${expected}" "${needle}" "the LLVM text of --trace --dump-llvm")
+    antic_output(before --runtime "${RUNTIME}" --dump-llvm --trace
+                 "${source}")
+    antic_output(after --runtime "${RUNTIME}" --dump-llvm "${source}"
+                 --trace)
+    if(NOT before STREQUAL expected)
+        message(FATAL_ERROR "--trace before the source as the last two "
+                            "words gave another LLVM text")
+    endif()
+    if(NOT after STREQUAL expected)
+        message(FATAL_ERROR "--trace after the source as the last word "
+                            "gave another LLVM text")
+    endif()
     return()
 endif()
 
