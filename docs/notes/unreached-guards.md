@@ -2385,6 +2385,22 @@ over the lanes, stands in the section of `src/antic/lower_simd.c`. The
 batch reaches the other three sides of `src/antic/lower_simd.c` and every
 side of `src/anti/cursor.c`.
 
+## The sides of batch 3bs
+
+Batch 3bs of the third phase read the command line of antic in
+`src/antic/main.c` and the walk of a body in `src/antic/ast_walk.c`. It
+found T469 in `src/antic/main.c` and left it open, since its fix changes
+the DESIGN of `--trace` there. The line numbers are those of the sources
+after the batch. The batch reaches the side of `run` of
+`src/antic/main.c` at line 366, bare `--trace` as one of the last two
+words.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `run` of `src/antic/main.c`, lines 251 and 528 | A host that `target_host` does not know. | antic is built for a host of the table of targets alone. |
+| `walk_children` of `src/antic/ast_walk.c`, line 67 | A kind of expression that the switch does not name. | `enum expr_kind` has the kinds the switch names. |
+| `ast_walk_stmt` of `src/antic/ast_walk.c`, line 208 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
