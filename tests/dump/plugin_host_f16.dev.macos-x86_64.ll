@@ -79,9 +79,9 @@ declare void @anti.lang.StackTrace.init$3awritten(ptr noundef) #1
 declare void @anti.lang.Error.init$3awritten(ptr noundef) #1
 declare void @anti.lang.NoneDereference.init$3awritten(ptr noundef) #1
 declare void @anti.lang.Trace.init$3awritten(ptr noundef) #1
+declare void @anti_rt_delete(ptr noundef, ptr noundef) #1
 declare noundef ptr @anti.plugin.load(i64, i64, ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti.plugin.Library.init$3awritten(ptr noundef) #1
-declare void @anti_rt_delete(ptr noundef, ptr noundef) #1
 declare void @llvm.lifetime.start.p0(ptr)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare float @anti_rt_f16_to_f32(i32) memory(none) willreturn nosync nofree

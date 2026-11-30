@@ -1880,8 +1880,9 @@ b1:
     %4 = call ptr @malloc(size_of statics.Config)
 ...
 b2:
-    call void @free(%4)
-    %16 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
+    %16 = addr @statics.Config.descriptor:written
+    call void @anti_rt_delete(%4, %16)
+    %17 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
 ...
     call void @statics.Config.construct(%4)
     call void @anti_rt_hook(%4, 256)
@@ -1892,7 +1893,7 @@ b2:
 
 - Every call starts with an atomic load of the instance pointer. When it is set, the function returns it: `b3`.
 - The first call takes `b1`. It allocates the object, stores the table and the defaults, runs `construct` and the `created` hook, and then publishes the pointer with one `compare_swap` against null.
-- A thread that loses that race takes `b2`: it frees its own object and loads the winner's. Two threads may therefore both run `construct`, and one of the two objects is dropped without a `destruct`.
+- A thread that loses that race takes `b2`: it deletes its own object and loads the winner's. Two threads may therefore both run `construct`, and the object of the one that lost is torn down as `delete` does, by item 9 of "Answers of 2026-11-29": its `destroyed` hook, its `destruct` chain and what it owns.
 
 The instance is never freed. The read-only rule of the plain fields is a rule of the checker and has no code.
 
