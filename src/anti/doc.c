@@ -932,6 +932,19 @@ int doc_run(const struct doc_request *r)
             status = 1;
             goto done;
         }
+        /* T464: a library file has no unit of the run, so two files of
+           one module where one is a library file meet here, at the path
+           of their one page. */
+        for (j = 0; j < i; j++) {
+            if (strcmp(text_cstr(&pages[j].module),
+                       text_cstr(&pages[i].module)) == 0) {
+                say_anti("%s and %s both hold the module %s\n",
+                         r->sources[j], r->sources[i],
+                         text_cstr(&pages[i].module));
+                status = 1;
+                goto done;
+            }
+        }
     }
     for (i = 0; i < r->source_count; i++) {
         body.length = 0;
