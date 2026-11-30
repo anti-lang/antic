@@ -1,0 +1,1 @@
+classes_module_eq_of_one_operand_unused.anti:12:13: error: `operator fn eq` takes one operand beside its own

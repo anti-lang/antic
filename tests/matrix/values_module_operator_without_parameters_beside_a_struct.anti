@@ -1,6 +1,6 @@
 //! A module-level operator belongs to the type of its first parameter. An
-//! `operator fn eq` of no parameters belongs to no type, so `==` on a struct of
-//! the module takes the default, which compares field by field.
+//! `operator fn eq` of no parameters is refused where it is declared, by item 7
+//! of "Answers of 2026-11-29".
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
