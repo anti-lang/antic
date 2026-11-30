@@ -40,6 +40,9 @@
 #define TEST_CACHED_OBJECT ".tests"
 #define TEST_CACHED_RUNNER ".runner"
 
+/* The name the runner imports the module under test by. */
+#define RUNNER_ALIAS "tested"
+
 /* One module of the run and the object a dev build writes for it. */
 struct test_unit {
     struct unit unit;
@@ -376,14 +379,18 @@ done:
    names each test to the runtime before it calls it, and prints the line
    of a test that returned. A failed assertion prints the name and its
    position from the runtime, then ends the process. The last line of a
-   run that stopped names the test that stopped it. */
+   run that stopped names the test that stopped it. The import takes the
+   name RUNNER_ALIAS, so a module whose last segment is `main` or another
+   name of the runner meets none of them, by T462 of
+   docs/audit/tests-findings.md. */
 static void write_runner(const struct test_unit *u, struct text *out)
 {
-    const char *last = modpath_last(text_cstr(&u->unit.path));
+    const char *last = RUNNER_ALIAS;
     size_t i;
 
     text_append(out, "//! The runner `anti test` wrote for one module.\n");
-    text_appendf(out, "import %s;\n\n", text_cstr(&u->unit.path));
+    text_appendf(out, "import %s as %s;\n\n", text_cstr(&u->unit.path),
+                 RUNNER_ALIAS);
     text_append(out, "extern fn printf(format: ?*byte, ...) -> c_int;\n");
     text_append(out, "extern fn anti_rt_test_running(name: ?*byte, "
                      "length: int);\n\n");

@@ -23,4 +23,3 @@ anti_test_program T459 The object of a module that declares main carries the tab
 clib_notice_static T460 A static library that reads the notice does not link with the line antic prints, since nothing defines anti_licenses.
 clib_keys_static T460 A static library that reads a key of the runtime does not link with the line antic prints, since nothing defines the notice and the two tables of the configuration.
 anti_test_project_main_dev T459 The object of a module that declares main carries the tables of a program, so its dev compile in a project links and misses its imports.
-anti_test_main_module T462 The runner of a module whose last segment is main declares main twice.
