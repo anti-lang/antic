@@ -165,7 +165,8 @@ whose modules declare no `main` is a library project, and its build writes the l
 file of each module into `dist/` instead.
 
 `anti new <name>` takes a package name, a module path of at least two segments of
-lowercase letters, digits and `_`. The directory it writes is the last segment of that
+lowercase letters, digits and `_`, none of them a keyword and the first not `anti`,
+which the language keeps for its own libraries. The directory it writes is the last segment of that
 name, and the one module under `src/` takes the whole of it.
 
 `anti build --cpu <level>` forwards the level to `antic --cpu` for every module of the
