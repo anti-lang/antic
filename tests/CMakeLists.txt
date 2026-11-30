@@ -7464,6 +7464,17 @@ add_test(NAME anti_test_program
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-program"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
+# A module whose last segment is `main`, the name of the function of the
+# runner, T462 of docs/audit/tests-findings.md.
+add_test(NAME anti_test_main_module
+    COMMAND "${CMAKE_COMMAND}"
+        "-DANTI=$<TARGET_FILE:anti>"
+        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        "-DMODULES=${CMAKE_CURRENT_SOURCE_DIR}/anti-test"
+        "-DMODULE=com/example/main"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-main-module"
+        -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
+
 # The constructs of the values area in a `tests` block and in a `fixtures`
 # block, as anti_test_flow holds those of the flow area.
 add_test(NAME anti_test_values

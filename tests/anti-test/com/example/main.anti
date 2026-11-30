@@ -1,0 +1,15 @@
+//! A module whose last segment is `main`, the name of the function of the
+//! runner. The runner names the module by a name of its own, so its tests run.
+
+fn half(n: int) -> int
+{
+	return n / 2;
+}
+
+tests
+{
+	fn half_of_four()
+	{
+		assert(half(4) == 2);
+	}
+}
