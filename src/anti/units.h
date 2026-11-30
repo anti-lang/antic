@@ -100,10 +100,17 @@ void unit_links_apply(const struct unit_links *links, struct options *o);
    stands in one file name. */
 void unit_flat_path(const char *module, struct text *out);
 
+/* Whether a and b, two parsed units of one run, hold two modules. Two
+   sources of one module path are reported, the source of a first, and
+   the result is false, by T463 of docs/audit/tests-findings.md. A unit
+   that did not parse has had its message and passes. */
+bool unit_distinct(const struct unit *a, const struct unit *b);
+
 /* The order the modules are compiled in: a module after every module of
-   the run that it imports. order holds one index per unit. A cycle among
-   the imports has no order: it is reported with the modules on it, the
-   rest keep the order the files came in, and the result is false. */
+   the run that it imports. order holds one index per unit. Two units of
+   one module path are reported by unit_distinct, and a cycle among the
+   imports has no order: it is reported with the modules on it, the rest
+   keep the order the files came in, and the result is false. */
 bool unit_order(const struct unit *units, size_t count, size_t *order);
 
 #endif

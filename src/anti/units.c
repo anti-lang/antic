@@ -251,15 +251,34 @@ static void unit_report_cycle(const struct unit *units, size_t count,
     free(step);
 }
 
+bool unit_distinct(const struct unit *a, const struct unit *b)
+{
+    if (!a->parsed || !b->parsed ||
+        strcmp(text_cstr(&a->path), text_cstr(&b->path)) != 0) {
+        return true;
+    }
+    say_anti("%s and %s both hold the module %s\n", a->source, b->source,
+             text_cstr(&a->path));
+    return false;
+}
+
 bool unit_order(const struct unit *units, size_t count, size_t *order)
 {
-    bool *done = files_array(count + 1, sizeof *done);
+    bool *done;
     size_t placed = 0;
     size_t i;
     size_t j;
     bool grew = true;
     bool ordered;
 
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < i; j++) {
+            if (!unit_distinct(&units[j], &units[i])) {
+                return false;
+            }
+        }
+    }
+    done = files_array(count + 1, sizeof *done);
     while (grew && placed < count) {
         grew = false;
         for (i = 0; i < count; i++) {

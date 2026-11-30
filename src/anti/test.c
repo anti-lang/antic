@@ -584,6 +584,7 @@ int test_run(const struct test_request *r)
     size_t total = 0;
     size_t failed = 0;
     size_t i;
+    size_t j;
     int status = 1;
 
     if (r->source_count == 0) {
@@ -646,6 +647,12 @@ int test_run(const struct test_request *r)
         if (!read) {
             count++;
             goto done;
+        }
+        for (j = 0; j < count; j++) {
+            if (!unit_distinct(&units[j].unit, &units[count].unit)) {
+                count++;
+                goto done;
+            }
         }
         /* A module without a test has nothing to run, and the library
            file of the build stands for it. */
