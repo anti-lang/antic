@@ -165,7 +165,10 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
 /* DESIGN: a singleton keeps its one instance in an atomic global of its
    own module. `get` reads it, and on the first call it builds an object
    and puts it there with a compare and swap. A second thread that lost
-   the race frees what it made and reads the winner. */
+   the race tears what it made down as `delete` does, by item 9 of
+   "Answers of 2026-11-29": the `destroyed` hook, the `destruct` chain and
+   what the object owns, then its memory. No other thread has seen that
+   object. The thread then reads the winner. */
 static struct ir_global *singleton_instance(struct lowerer *l,
                                             const struct type *t)
 {
@@ -242,8 +245,7 @@ void lower_singleton_get(struct lowerer *l, const struct item *it)
     swapped = lower_rt_call(l, RT_FN_ATOMIC_COMPARE_SWAP, args);
     ir_branch(l->f, l->b, swapped, done, lost);
     l->b = lost;
-    ir_call(l->f, l->b, IR_VOID,
-            ir_func_op(lower_c_function(l, "free", IR_VOID, IR_PTR)), &made, 1);
+    lower_object_call(l, RT_FN_DELETE, made, t);
     args[0] = address;
     args[1] = ir_sym_operand(l->m, width);
     ir_assign(l->f, l->b, result,
