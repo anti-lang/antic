@@ -2419,6 +2419,20 @@ block after `teardown` and a source that does not lex.
 | `anti_rt_parallel` of `src/rt/threads.c`, lines 244 and 245 | A size of a result below zero, and a size of zero. | `lower_parallel` of `src/antic/lower_worker.c` passes the size of the result of the worker. Every type has a size of one byte or more, and a worker that returns nothing passes the size of a word. |
 | `anti_rt_join` of `src/rt/threads.c`, lines 369 and 400 | A size of a result above zero with no place to write it. | `lower_join` of `src/antic/lower_worker.c` passes no place with the size zero alone, for a worker that returns nothing and for `join_all`, and a slot of the size of the result otherwise. |
 
+## The sides of batch 3bu
+
+Batch 3bu of the third phase read two files. `src/antic/reach.c` holds
+the rule of what a program reaches, and `src/antic/sema_chain.c` the walk
+that takes apart a long chain of declarations. The batch found no defect and changed
+neither file. Each file misses two sides, and each side is a guard.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `ir_reach` of `src/antic/reach.c`, line 188 | Every datum of the unit as an entry with no unit named. | `optimize_module` of `src/antic/optimize.c` alone asks for `all`, with the module that `back_end` of `src/antic/driver.c` passes, the path of the source or the module of a library file. |
+| `ir_reach` of `src/antic/reach.c`, line 189 | A datum without a module, defined and kept, that is no export. | Each datum without a module is written by `runtime_global` of `src/antic/lower_desc.c` or by `src/antic/whole_tables.c`, and each is an export, which the line before takes. |
+| `sema_chain_add` of `src/antic/sema_chain.c`, line 25 | No declaration. | `const_deps_add` of `src/antic/sema_const.c` and `set_deps` and `alias_deps_of` of `src/antic/sema_generic.c` pass a declaration they found alone. |
+| `sema_chain_prepare` of `src/antic/sema_chain.c`, line 82 | A declaration on the walk that is resolved or busy. | `sema_chain_add` adds a declaration that is neither. The walk resolves nothing, and each caller runs it with no declaration of its kind busy, at a depth of zero. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
