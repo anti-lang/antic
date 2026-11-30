@@ -973,6 +973,14 @@ foreach(case "hooks|no_hooks|--no-hooks|hooks.no-hooks.expected"
         EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/${case_expected}"
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-hooks/${case_name}")
 endforeach()
+# A write to an element of an array field and to a field of a struct
+# field calls `changed` with the field of the class, and a write through a
+# pointer field calls none, by item 4 of "Answers of 2026-11-29".
+antic_program_test(program_changed_in_place_writes
+    "${CMAKE_CURRENT_SOURCE_DIR}/programs/changed_in_place.anti"
+    OPTIONS "--trace,--trace,writes"
+    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/changed_in_place.writes.expected"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-hooks/changed_in_place_writes")
 # `trace` follows the mode: a dev build runs the marked code's call hooks
 # as --trace does, and --no-trace turns them off again, which gives the
 # output of release.

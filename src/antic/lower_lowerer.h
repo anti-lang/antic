@@ -204,6 +204,14 @@ struct lowerer {
     const struct ir_function *heap_function;
     bool trace_marked;          /* code marked `trace` is instrumented. */
     bool trace_writes;          /* --trace writes: the changed hook. */
+    /* The field of an object that the last address of a field lowered
+       reached through a pointer, or of a class value, which an element of
+       an array field and a field of a struct field lie inside. root_owner
+       is NULL where no such field holds the place. place_address reads it
+       for the `changed` hook. */
+    struct ir_operand root_object;
+    const struct type *root_owner;
+    const struct name *root_field;
     const char *const *patterns;    /* --trace <pattern>. */
     size_t pattern_count;
     const char *version;        /* --package-version, of the descriptors. */
@@ -260,6 +268,12 @@ struct place {
        it and its type. The `changed` hook takes both. */
     struct ir_operand object;
     const struct type *owner;
+    /* The field of the object whose array or struct value holds the
+       place in place, or a NULL root_owner. The `changed` hook takes it
+       where the owner is no instrumented class. */
+    struct ir_operand root_object;
+    const struct type *root_owner;
+    const struct name *root_field;
     /* The type of "Aliasing of views" that a load or a store of the place
        reads memory as, and the field of it, see ir_type_access. */
     struct ir_vtype typed;

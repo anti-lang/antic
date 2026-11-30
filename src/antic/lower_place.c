@@ -34,9 +34,24 @@ struct ir_operand lower_field_address(struct lowerer *l,
     const struct type *s = pointer ? base->type->element : base->type;
     struct ir_operand address;
 
+    if (!pointer) {
+        l->root_owner = NULL;
+    }
     address = pointer ? lower_expr(l, base) : lower_address(l, base);
     if (!pointer) {
         lower_keep_temp(l, base, address);
+    }
+    /* DESIGN: a write to an element of an array field or to a field of a
+       struct field writes the field of the object that holds them, by
+       item 4 of "Answers of 2026-11-29". The field reached through a
+       pointer, or of a class value that nothing above holds, is the root
+       of what lies inside it in place, and the deepest such field wins.
+       A field below a pointer field starts a root of its own, so a write
+       through a pointer field names no field of the class above it. */
+    if (pointer || (l->root_owner == NULL && s->kind == TYPE_CLASS)) {
+        l->root_object = address;
+        l->root_owner = s;
+        l->root_field = &e->as.field.name;
     }
     return field_address(l, e, s, address);
 }
@@ -74,9 +89,18 @@ struct ir_operand lower_element_address(struct lowerer *l,
                                         const struct expr *e)
 {
     struct ir_operand length;
-    struct ir_operand base = lower_first_element(l, e->as.index.base, &length);
+    struct ir_operand base;
     struct ir_operand index;
+    struct ir_operand root_object;
+    const struct type *root_owner;
+    const struct name *root_field;
     uint32_t offset;
+
+    l->root_owner = NULL;
+    base = lower_first_element(l, e->as.index.base, &length);
+    root_object = l->root_object;
+    root_owner = l->root_owner;
+    root_field = l->root_field;
 
     /* A fresh array lives to the end of the statement, which tears it
        down, as a fresh struct does whose field the statement reads. */
@@ -90,6 +114,12 @@ struct ir_operand lower_element_address(struct lowerer *l,
     }
     offset = ir_binary(l->f, l->b, IR_MUL, IR_I64, index,
                        lower_size_operand(l, e->type));
+    /* The index read fields of its own, and the element lies in place in
+       the array alone. */
+    l->root_object = root_object;
+    l->root_owner =
+        e->as.index.base->type->kind == TYPE_ARRAY ? root_owner : NULL;
+    l->root_field = root_field;
     return lower_temp(l, ir_ptradd(l->f, l->b, base, lower_temp(l, offset)));
 }
 
@@ -242,6 +272,15 @@ static void type_place(struct lowerer *l, const struct expr *e,
     p->member = (uint32_t)(field - s->fields);
 }
 
+/* The root that the lowering of the address of p left, which holds p in
+   place. */
+static void take_root(struct lowerer *l, struct place *p)
+{
+    p->root_object = l->root_object;
+    p->root_owner = l->root_owner;
+    p->root_field = l->root_field;
+}
+
 static bool place_address(struct lowerer *l, const struct expr *e,
                           struct place *p)
 {
@@ -254,6 +293,9 @@ static bool place_address(struct lowerer *l, const struct expr *e,
     p->in_temp = false;
     p->object = lower_none();
     p->owner = NULL;
+    p->root_object = lower_none();
+    p->root_owner = NULL;
+    p->root_field = NULL;
     p->typed = ir_scalar(IR_VOID);
     p->member = 0;
     p->type = lower_ir_type_of(e->type);
@@ -272,6 +314,7 @@ static bool place_address(struct lowerer *l, const struct expr *e,
         return true;
     case EXPR_INDEX:
         p->address = lower_element_address(l, e);
+        take_root(l, p);
         return true;
     case EXPR_FIELD:
         /* A static field of a class is a global of the module. */
@@ -290,11 +333,13 @@ static bool place_address(struct lowerer *l, const struct expr *e,
             p->bits = bits;
             p->agg = lower_agg_of(l, owner);
             p->field = (uint32_t)(bits - owner->fields);
+            l->root_owner = NULL;
             p->address = base->type->kind == TYPE_POINTER
                              ? lower_expr(l, base)
                              : lower_address(l, base);
             if (base->type->kind != TYPE_POINTER) {
                 lower_keep_temp(l, base, p->address);
+                take_root(l, p);
             }
             p->object = p->address;
             p->owner = owner;
@@ -304,10 +349,12 @@ static bool place_address(struct lowerer *l, const struct expr *e,
             const struct expr *base = e->as.field.base;
             bool pointer = base->type->kind == TYPE_POINTER;
             const struct type *s = pointer ? base->type->element : base->type;
-            struct ir_operand address =
-                pointer ? lower_expr(l, base) : lower_address(l, base);
+            struct ir_operand address;
+            l->root_owner = NULL;
+            address = pointer ? lower_expr(l, base) : lower_address(l, base);
             if (!pointer) {
                 lower_keep_temp(l, base, address);
+                take_root(l, p);
             }
             p->object = address;
             p->owner = s;

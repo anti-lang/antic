@@ -179,22 +179,38 @@ static const struct type *record_of_field(const struct type *t,
    the field list its descriptor carries. It reads what reflection
    already holds, and the compiler writes no record of its own.
    `--no-reflect` leaves the descriptor without the list, and the list
-   itself is still written for the hook. */
+   itself is still written for the hook. A write to an element of an
+   array field or to a field of a struct field takes the record of the
+   field of the class that holds it in place, the root of the place, by
+   item 4 of "Answers of 2026-11-29". */
 void lower_hook_changed(struct lowerer *l, const struct place *p,
                         const struct expr *target)
 {
     struct ir_operand args[2];
     struct ir_operand list;
     struct ir_operand at;
+    struct ir_operand object;
+    const struct type *owner;
+    const struct name *field;
     const struct type *up;
     size_t index = 0;
 
-    if (!l->trace_writes || l->b == NULL ||
-        target->kind != EXPR_FIELD || p->object.kind == IR_NONE ||
-        !lower_traced_class(l, p->owner)) {
+    if (!l->trace_writes || l->b == NULL) {
         return;
     }
-    up = record_of_field(p->owner, &target->as.field.name, &index);
+    if (target->kind == EXPR_FIELD && p->object.kind != IR_NONE &&
+        lower_traced_class(l, p->owner)) {
+        object = p->object;
+        owner = p->owner;
+        field = &target->as.field.name;
+    } else if (p->root_owner != NULL && lower_traced_class(l, p->root_owner)) {
+        object = p->root_object;
+        owner = p->root_owner;
+        field = p->root_field;
+    } else {
+        return;
+    }
+    up = record_of_field(owner, field, &index);
     if (up == NULL) {
         return;
     }
@@ -209,7 +225,7 @@ void lower_hook_changed(struct lowerer *l, const struct place *p,
                                        ir_aggregate(rt_record_agg(
                                            l->m, RT_RECORD_FIELD))),
                         ir_sym_int(l->m, IR_I64, index)));
-    args[0] = p->object;
+    args[0] = object;
     args[1] = lower_offset_address(l, list, at);
     lower_rt_call(l, RT_FN_HOOK_CHANGED, args);
 }

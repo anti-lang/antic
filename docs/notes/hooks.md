@@ -48,7 +48,7 @@ hook nest around the call.
 | `enter` | before the first statement, in `lower_function` |
 | `leave` | an exit action of a scope around the body |
 | `failed` | before that `leave`, on an exit that carries an error |
-| `changed` | after each store of `lower_assign` |
+| `changed` | after each store of `lower_assign`, with the field of the class that holds an element of an array field or a field of a struct field in place |
 
 A `construct` that may fail writes its `created` on the success side of a
 branch. A failed one leaves no object, and its memory goes back before
@@ -104,7 +104,7 @@ check both, and that a closed host builds without hooks.
 
 `--trace` and `--no-trace` decide for marked code instead of the mode,
 which is on in dev and off in release. `--trace <pattern>` adds a class
-that did not ask, in any mode. `--trace writes` adds the `changed` hook.
+that did not ask, in any mode. A module path and a class name, `app.Store`, reach that class alone. `--trace writes` adds the `changed` hook.
 `--trace` takes the word after it as a pattern when that word is no
 option and no last argument, since the last argument is the source file.
 

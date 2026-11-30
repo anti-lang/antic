@@ -1,0 +1,89 @@
+//! `--trace writes` calls `changed` after a write to an element of an array
+//! field and to a field of a struct field, with the record of the field of the
+//! class, by item 4 of "Answers of 2026-11-29". A write through a pointer field
+//! writes no field of the class and calls none. Release mode without `--trace`
+//! prints the values alone.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+/// Two values that live inside the class.
+struct Pair
+{
+	a: int,
+	b: int,
+}
+
+/// A point that a pointer field reaches.
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+/// A class whose fields hold an array, a struct, an array of structs and a
+/// pointer.
+trace class Store
+{
+	arr: [3]int = [0; 3],
+	pair: Pair = Pair { a: 0, b: 0 },
+	pairs: [2]Pair = [Pair { a: 0, b: 0 }; 2],
+	pub p: ?*Point = none,
+	k: int = 1,
+
+	pub fn write(self, v: int)
+	{
+		self.arr[1] = v;
+		printf("arr %d\n".ptr, self.arr[1] as c_int);
+		self.arr[self.k] += 1;
+		printf("arr %d\n".ptr, self.arr[1] as c_int);
+		self.pair.a = v;
+		printf("pair %d\n".ptr, self.pair.a as c_int);
+		self.pairs[1].b = v;
+		printf("pairs %d\n".ptr, self.pairs[1].b as c_int);
+		let p = self.p else { return; };
+		p.x = v;
+		printf("point %d\n".ptr, p.x as c_int);
+	}
+}
+
+/// A handler that names the field of every write and passes over the rest.
+class Watch inherits lang.TraceHandler
+{
+	concrete fn created(self, o: *Object) { }
+
+	concrete fn destroyed(self, o: *Object) { }
+
+	concrete fn copied(self, o: *Object, from: *Object) { }
+
+	concrete fn dispatched(self, o: *Object) { }
+
+	concrete fn joined(self, o: *Object) { }
+
+	concrete fn enter(self, o: *Object, name: str) { }
+
+	concrete fn leave(self, o: *Object, name: str) { }
+
+	concrete fn failed(self, o: *Object, name: str, e: *lang.Error) { }
+
+	concrete fn changed(self, o: *Object, field: *FieldDescriptor)
+	{
+		printf("changed %.*s\n".ptr, field.name.len as c_int, field.name.ptr);
+	}
+}
+
+fn main() -> int
+{
+	let watch = alloc Watch { };
+	let point = alloc Point { x: 0, y: 0 };
+	let s = alloc Store { };
+	s.p = point;
+	lang.Trace.install(watch);
+	s.write(5);
+	lang.Trace.install(none);
+	delete(s);
+	free(point);
+	delete(watch);
+	return 0;
+}
