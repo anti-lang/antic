@@ -164,6 +164,25 @@ static char *pair_name(void)
     return copy;
 }
 
+/* The form of the aggregate of t: a struct, a union, a class or a variant
+   that a module declares, or none. */
+static enum ir_agg_form form_of(const struct type *t)
+{
+    if (t->module.length == 0) {
+        return IR_FORM_NONE;
+    }
+    switch (t->kind) {
+    case TYPE_STRUCT:
+        return t->is_union ? IR_FORM_UNION : IR_FORM_STRUCT;
+    case TYPE_CLASS:
+        return IR_FORM_CLASS;
+    case TYPE_VARIANT:
+        return IR_FORM_VARIANT;
+    default:
+        return IR_FORM_NONE;
+    }
+}
+
 /* The aggregate of t in the type table of the module. A struct lists its
    fields, a str or slice a pointer and a length, and an array its element
    and its length. */
@@ -174,12 +193,15 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
        form and read in another then names the same fields. */
     char *name = t->kind == TYPE_FN && !t->bound ? pair_name()
                                                  : name_of_type(t, true);
-    uint32_t agg = ir_agg_find(l->m, name);
+    enum ir_agg_form form = form_of(t);
+    char *module = form != IR_FORM_NONE ? lower_cstr(&t->module) : NULL;
+    uint32_t agg = ir_agg_find_of(l->m, name, module);
     struct ir_field *fields;
     size_t count = types_has_fields(t) ? t->field_count : 2;
     size_t i;
 
     if (agg != IR_NO_AGG) {
+        free(module);
         free(name);
         return agg;
     }
@@ -210,12 +232,18 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
                                                                 : IR_EXT_ZERO;
             fields[i].atomic = t->fields[i].atomic;
         }
-        agg = t->simd ? ir_simd_add(l->m, name, fields, count)
-                      : ir_struct_add(l->m,
-                                      t->is_union ? IR_AGG_UNION
-                                                  : IR_AGG_STRUCT,
-                                      name, fields, count, t->packed,
-                                      t->align);
+        struct ir_aggtype key;
+        memset(&key, 0, sizeof key);
+        key.kind = t->is_union && !t->simd ? IR_AGG_UNION : IR_AGG_STRUCT;
+        key.name = name;
+        key.module = module;
+        key.form = form;
+        key.fields = fields;
+        key.field_count = count;
+        key.packed = !t->simd && t->packed;
+        key.simd = t->simd;
+        key.align = t->simd ? 0 : t->align;
+        agg = ir_agg_add(l->m, &key);
         for (i = 0; i < count; i++) {
             free(names[i]);
         }
@@ -237,6 +265,7 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
         agg = ir_struct_add(l->m, IR_AGG_STRUCT, name, fields, 2, false, 0);
     }
     free(fields);
+    free(module);
     free(name);
     return agg;
 }

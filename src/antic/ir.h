@@ -63,11 +63,28 @@ struct ir_field {
     bool atomic;                    /* `atomic`: read and written by calls */
 };
 
+/* The form of the type an aggregate stands for, which a message names. */
+enum ir_agg_form {
+    IR_FORM_NONE,       /* a str, a slice, an array, a tuple, a ?T, a pair */
+    IR_FORM_STRUCT,
+    IR_FORM_UNION,
+    IR_FORM_CLASS,
+    IR_FORM_VARIANT
+};
+
 /* An aggregate type. A struct or union lists its fields, and an array has
    one field for its element and a symbolic length. */
 struct ir_aggtype {
     enum ir_agg_kind kind;
     const char *name;               /* main.Vec2, str, []i32 or [4]i32 */
+    /* DESIGN: the module that declares a struct, a union, a class or a
+       variant, and the form of that type, NULL and IR_FORM_NONE for any
+       other aggregate. A nested type has the name of its class before its
+       own, so the name alone does not tell its module, and the reader of
+       a library file compares the modules of two aggregates of one name.
+       See add_agg in ir.c. */
+    const char *module;
+    enum ir_agg_form form;
     struct ir_field *fields;
     size_t field_count;
     bool packed;
@@ -752,6 +769,10 @@ struct ir_vtype ir_aggregate(uint32_t agg);
    Returns its index. */
 uint32_t ir_file_add(struct ir_module *m, const char *path);
 
+/* Add the struct, union or simd struct key to the type table, with its
+   fields, its module and its form, or find the one of that name and
+   module. Returns its index. */
+uint32_t ir_agg_add(struct ir_module *m, const struct ir_aggtype *key);
 /* Add a struct or union to the type table, or find the one of that name.
    Returns its index. */
 uint32_t ir_struct_add(struct ir_module *m, enum ir_agg_kind kind,
@@ -789,6 +810,10 @@ uint64_t ir_hash_bytes(uint64_t h, const char *bytes, size_t length);
 uint64_t ir_hash_name(const char *module, const char *name);
 /* The index of the aggregate named name, or IR_NO_AGG. */
 uint32_t ir_agg_find(const struct ir_module *m, const char *name);
+/* The index of the aggregate named name whose type module declares, a
+   NULL module for one of no module, or IR_NO_AGG. */
+uint32_t ir_agg_find_of(const struct ir_module *m, const char *name,
+                        const char *module);
 
 /* Add the symbolic value of the integer value of type, or find an equal
    one. Returns its index. */

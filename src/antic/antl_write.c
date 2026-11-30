@@ -945,6 +945,8 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         const struct ir_aggtype *t = ir->aggs[i];
         antl_put_u8(w, (uint8_t)t->kind);
         put_str(w, t->name);
+        put_str(w, t->module);
+        antl_put_u8(w, (uint8_t)t->form);
         antl_put_u8(w, (uint8_t)((unsigned)t->packed | (unsigned)t->simd << 1));
         antl_put_u64(w, t->align);
         antl_put_u32(w, t->length);

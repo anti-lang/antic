@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 100, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 101, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1805,9 +1805,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 101;
+    copy[4] = 102;
     refuses_file(copy, sizeof copy,
-                 "has format version 101, and antic reads version 100");
+                 "has format version 102, and antic reads version 101");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3209,6 +3209,8 @@ static void agg_chain(struct text *b, uint32_t n, bool forward)
         snprintf(name, sizeof name, "a%u", (unsigned)k);
         put_u8(b, IR_AGG_STRUCT);
         put_str(b, name);
+        put_str(b, "");                 /* no module */
+        put_u8(b, IR_FORM_NONE);
         put_u8(b, 0);
         put_u64(b, 0);
         put_u32(b, IR_NO_AGG);

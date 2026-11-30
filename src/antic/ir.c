@@ -175,13 +175,41 @@ uint32_t ir_agg_find(const struct ir_module *m, const char *name)
     return IR_NO_AGG;
 }
 
-/* DESIGN: an aggregate is identified by its name. A struct name carries
-   its module, and an array name its length expression, so two entries
-   with one name describe the same type. */
+/* Whether two modules of aggregates are one, a NULL one as no module. */
+static bool same_module(const char *a, const char *b)
+{
+    return strcmp(a != NULL ? a : "", b != NULL ? b : "") == 0;
+}
+
+uint32_t ir_agg_find_of(const struct ir_module *m, const char *name,
+                        const char *module)
+{
+    size_t i;
+
+    for (i = 0; i < m->agg_count; i++) {
+        if (strcmp(m->aggs[i]->name, name) == 0 &&
+            same_module(m->aggs[i]->module, module)) {
+            return ir_index(i);
+        }
+    }
+    return IR_NO_AGG;
+}
+
+/* DESIGN: an aggregate is identified by its name and the module that
+   declares its type. A struct name carries its module, and an array name
+   its length expression, so two entries with one name and one module
+   describe the same type. A nested type has the name of its class before
+   its own, so a nested `drawer` of the class `till` of module
+   `com.example.shop` has the name of a type `drawer` of module
+   `com.example.shop.till`. Two entries with one name and two modules are
+   then two types, which the answer of 2026-11-30 to item 12 of "Answers of
+   2026-11-29" let this comment say. The reader of a library file refuses
+   the second of them and names both, and a pair of two classes is left to
+   check_symbols of whole.c, which names the file of the program. */
 static uint32_t add_agg(struct ir_module *m, const struct ir_aggtype *key,
                         const struct ir_field *fields, size_t count)
 {
-    uint32_t found = ir_agg_find(m, key->name);
+    uint32_t found = ir_agg_find_of(m, key->name, key->module);
     struct ir_aggtype *t;
     size_t i;
 
@@ -191,6 +219,7 @@ static uint32_t add_agg(struct ir_module *m, const struct ir_aggtype *key,
     t = arena_alloc(m->arena, sizeof *t);
     *t = *key;
     t->name = keep(m->arena, key->name);
+    t->module = keep(m->arena, key->module);
     t->length_text = keep(m->arena, key->length_text);
     t->fields = arena_alloc(m->arena,
                             alloc_product(count + 1, sizeof *t->fields));
@@ -218,6 +247,11 @@ uint32_t ir_file_add(struct ir_module *m, const char *path)
                     sizeof *m->files);
     m->files[m->file_count] = keep(m->arena, path);
     return ir_index(m->file_count++);
+}
+
+uint32_t ir_agg_add(struct ir_module *m, const struct ir_aggtype *key)
+{
+    return add_agg(m, key, key->fields, key->field_count);
 }
 
 uint32_t ir_struct_add(struct ir_module *m, enum ir_agg_kind kind,

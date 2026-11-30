@@ -344,7 +344,9 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
     size_t i;
     size_t j;
     size_t k;
-    char error[200];
+    /* The refusal of two types of one symbol names two modules and three
+       names. */
+    char error[1024];
     bool ok = true;
     struct antl_context into;
 
