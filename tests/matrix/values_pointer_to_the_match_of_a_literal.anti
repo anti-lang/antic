@@ -1,0 +1,31 @@
+//! A pointer to the match of a pattern literal reaches a `*Match` parameter, as
+//! the match itself reaches `Match`, by item 1 of "Answers of 2026-11-29". Each
+//! line names the parameter and the group it read.
+
+import anti.lang;
+import anti.regex;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+/// The text of the first group of `m`.
+fn first(m: *Match) -> str
+{
+	return (*m).group(1);
+}
+
+/// The text of the first group of `m`, or `none`.
+fn first_of(m: ?*Match) -> str
+{
+	let p = m else { return "none"; };
+	return (*p).group(1);
+}
+
+fn main() -> int
+{
+	let m = "2026-11".matches(re"(\d+)-(\d+)") else { return 1; };
+	let a = first(&m);
+	printf("*Match %.*s\n".ptr, a.len as c_int, a.ptr);
+	let b = first_of(&m);
+	printf("?*Match %.*s\n".ptr, b.len as c_int, b.ptr);
+	return 0;
+}

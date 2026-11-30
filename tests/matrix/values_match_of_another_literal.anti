@@ -1,0 +1,13 @@
+//! The match of one pattern literal does not take the match of another, and the
+//! refusal names each literal by its text.
+
+import anti.lang;
+import anti.regex;
+
+fn main() -> int
+{
+	let a = "ab".matches(re"(a)b") else { return 1; };
+	let b = "c".matches(re"(c)") else { return 1; };
+	a = b;
+	return 0;
+}

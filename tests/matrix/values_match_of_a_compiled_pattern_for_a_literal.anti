@@ -1,0 +1,14 @@
+//! The match of a pattern literal does not take the match of a compiled
+//! pattern, and the refusal names the literal by its text.
+
+import anti.lang;
+import anti.regex;
+
+fn main() -> int
+{
+	let r = Regex.compile("(c)") catch { return 1; };
+	let a = "ab".matches(re"(a)b");
+	let b = "c".matches(r) catch { return 1; };
+	a = b;
+	return 0;
+}

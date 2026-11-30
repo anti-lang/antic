@@ -861,6 +861,49 @@ static int require_fn_form(struct checker *c, struct expr *e,
     return 1;
 }
 
+/* The pattern literal whose match t is, a `?Match` or a pointer to one
+   of them, or NULL for a type of no literal. */
+static const struct expr *literal_of(const struct type *t)
+{
+    if (t->kind == TYPE_POINTER) {
+        t = t->element;
+    }
+    if (types_is_maybe_match(t)) {
+        t = t->element;
+    }
+    return types_is_match(t) ? t->pattern : NULL;
+}
+
+/* DESIGN: the match of one pattern literal and that of another, or of a
+   compiled pattern, have one name, so a refusal between two such types
+   names the literal of each by its text, by item 1 of "Answers of
+   2026-11-29". A side of no literal keeps its plain name. Reports the
+   refusal and gives true when expected names a literal and the two
+   names are alike. */
+static bool refuse_other_literal(struct checker *c, const struct expr *e,
+                                 const struct type *got,
+                                 const struct type *expected)
+{
+    const struct expr *want = literal_of(expected);
+    const struct expr *found = literal_of(got);
+    const char *name = sema_tn(expected);
+
+    if (want == NULL || strcmp(name, sema_tn(got)) != 0) {
+        return false;
+    }
+    if (found != NULL) {
+        sema_error_at(c, e->pos, "expected the `%s` of `re\"%.*s\"`, found "
+                      "the `%s` of `re\"%.*s\"`", name,
+                      (int)want->as.text.length, want->as.text.bytes, name,
+                      (int)found->as.text.length, found->as.text.bytes);
+    } else {
+        sema_error_at(c, e->pos, "expected the `%s` of `re\"%.*s\"`, found "
+                      "`%s`", name, (int)want->as.text.length,
+                      want->as.text.bytes, name);
+    }
+    return true;
+}
+
 /* Whether e, a value of type got, stands where the context expects
    expected. A value that does not is reported. */
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
@@ -912,6 +955,17 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
          (types_is_maybe_match(got) && types_is_maybe_match(expected))) &&
         types_match_plain(c->types, got) == expected) {
         return true;
+    }
+    /* A pointer to the match of a literal is a pointer to a plain match,
+       by item 1 of "Answers of 2026-11-29", so it reaches `*Match` and
+       `?*Match` as the match itself reaches `Match`. */
+    if (got->kind == TYPE_POINTER && expected->kind == TYPE_POINTER &&
+        types_is_match(got->element) && got->element->pattern != NULL &&
+        types_match_plain(c->types, got->element) == expected->element) {
+        return sema_require(c, e,
+                            types_pointer_of(c->types, expected->element,
+                                             got->nullable),
+                            expected);
     }
     /* DESIGN: a T is one of the values a `?T` holds, so it passes where
        a `?T` is expected. Every conversion that reaches T reaches the `?T`
@@ -990,6 +1044,9 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
         } else {
             sema_error_at(c, e->pos, "the call returns no value");
         }
+        return false;
+    }
+    if (refuse_other_literal(c, e, got, expected)) {
         return false;
     }
     sema_error_at(c, e->pos, "expected `%s`, found `%s`", sema_tn(expected),

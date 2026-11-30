@@ -54,7 +54,11 @@ user of the tools can observe, under "Regular expressions".
 - `types_match` makes one `Match` per literal and one without. `types_with_none` gives
   the `?Match` of each, a `?T` as any other, and `types_is_maybe_match` names it.
   `sema_require` lets a match of a literal reach a plain match, a `?Match` of a literal
-  reach a plain `?Match`, and a match reach `?Match` with the flag set.
+  reach a plain `?Match`, and a match reach `?Match` with the flag set. A pointer to
+  the match of a literal reaches a pointer to a plain match, by item 1 of "Answers of
+  2026-11-29". `refuse_other_literal` refuses a match of one literal, or of a compiled
+  pattern, where the match of another literal is expected, and names each literal by
+  its text.
 - `sema_check_test` checks the operand of `if`, `while`, `&&`, `||` and `!`. It marks a
   call of `matches` as `tested` first, and writes a match it finds as `e != none`, which
   `sema_proved_names` reads as it reads a pointer's test. `sema_match_field` writes `m.1`
