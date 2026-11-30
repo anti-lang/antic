@@ -721,6 +721,13 @@ anti_message(source_does_not_parse
           ${app_source} "fn main( -> int\n{\n\treturn 0;\n}\n"
     ARGS build ${tools}
     ERR "./src/com/example/app.anti:1:10: error: expected identifier")
+# So does a module that does not lex, which the outline of the module
+# reports before the parser runs.
+anti_message(source_does_not_lex
+    FILES anti.toml "${manifest_package}"
+          ${app_source} "fn main() -> int\n{\n\treturn \"open;\n}\n"
+    ARGS build ${tools}
+    ERR "./src/com/example/app.anti:3:9: error: unterminated string literal")
 
 # The name of a source is the last part of the path of its module.
 anti_message(source_name_no_identifier

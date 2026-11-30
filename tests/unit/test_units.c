@@ -89,6 +89,26 @@ static void reads(void)
     unit_free(&u);
 }
 
+/* A function after `main` leaves the module a program, and a function
+   of the fixtures after `teardown` leaves both fixtures found. */
+static void reads_after(void)
+{
+    static const char *const roots[] = {"units-src"};
+    struct unit u;
+
+    write_source("units-src/com/example", "units-src/com/example/later.anti",
+                 "fn main() -> int { return 0; }\n"
+                 "fn later() -> int { return 1; }\n"
+                 "fixtures {\n"
+                 "    fn teardown() {}\n"
+                 "    fn setup() {}\n"
+                 "}\n");
+    CHECK(unit_read("units-src/com/example/later.anti", roots, 1, NULL, &u));
+    CHECK(u.parsed && u.has_main && u.setup && u.teardown);
+    CHECK(u.test_count == 0);
+    unit_free(&u);
+}
+
 /* A unit of path that imports each of imports. */
 static void unit_of(struct unit *u, const char *path, const char *a,
                     const char *b)
@@ -136,5 +156,6 @@ void test_units(void)
     options();
     paths();
     reads();
+    reads_after();
     orders();
 }
