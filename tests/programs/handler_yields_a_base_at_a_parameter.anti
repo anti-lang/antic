@@ -1,0 +1,111 @@
+//! The handler of a call at a `*Base` parameter, or at a `let` of a `*Base`
+//! that may not be `none`, yields any `*Base`, another class below `Base` among
+//! them, by item 8 of "Answers of 2026-11-29". The same holds at a `*Counter`
+//! of an interface. The call that succeeds moves to the sub-object of the
+//! interface, and the pointer the handler yields stays as it is.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+abstract class Counter
+{
+	abstract fn add(self, n: int) -> int;
+}
+
+class Base
+{
+	pub n: int = 0,
+}
+
+class Kid inherits Base
+{
+	implements counter: Counter,
+
+	fn construct(self, k: int) may fail
+	{
+		if k < 0 {
+			fail "below";
+		}
+		self.n = k;
+	}
+
+	concrete fn Counter::add(self, n: int) -> int
+	{
+		return self.n + n;
+	}
+}
+
+class Other inherits Base
+{
+	pad: int = 0,
+	implements counter: Counter,
+
+	concrete fn Counter::add(self, n: int) -> int
+	{
+		return self.n + n + 100;
+	}
+}
+
+fn make(k: int) -> *Kid may fail
+{
+	if k < 0 {
+		fail "below";
+	}
+	return alloc Kid(k) catch fatal;
+}
+
+/// An `Other` with the number `n`.
+fn other(n: int) -> *Other
+{
+	let o = alloc Other { };
+	o.n = n;
+	return o;
+}
+
+/// Print the number of the base and delete it.
+fn show(name: str, own b: *Base)
+{
+	printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, b.n as c_int);
+	delete(b);
+}
+
+/// Print what the counter adds to 1 and delete it.
+fn count(name: str, own c: *Counter)
+{
+	printf("%.*s %d\n".ptr, name.len as c_int, name.ptr, c.add(1) as c_int);
+	delete(c);
+}
+
+fn main() -> int
+{
+	show("parameter", make(-1) catch e {
+		yield other(5);
+	});
+	show("parameter built", make(2) catch e {
+		yield other(5);
+	});
+	count("interface parameter", make(-3) catch e {
+		yield other(7);
+	});
+	count("interface parameter built", make(3) catch e {
+		yield other(7);
+	});
+	let a: *Base = make(-4) catch e {
+		yield other(8);
+	};
+	show("let", a);
+	let b: *Base = alloc Kid(-5) catch e {
+		yield other(9);
+	};
+	show("let alloc", b);
+	let c: *Counter = make(-6) catch e {
+		yield other(10);
+	};
+	count("let interface", c);
+	let d: *Counter = make(4) catch e {
+		yield other(10);
+	};
+	count("let interface built", d);
+	return 0;
+}

@@ -1468,6 +1468,15 @@ static struct type *check_handled(struct checker *c, struct expr *e,
         /* The handler yields any value of the binding, by D of "Answers
            of 2026-11-19" in docs/decisions.md. */
         yields = expected;
+    } else if (expected != NULL && expected->kind == TYPE_POINTER &&
+               !expected->nullable && result->kind == TYPE_POINTER &&
+               !result->nullable && result->element != expected->element &&
+               (sema_descends_from(result->element, expected->element) ||
+                sema_implemented_in(result->element, expected->element))) {
+        /* At a parameter or a `let` of a `*Base` that may not be `none`,
+           the handler yields any `*Base`, by item 8 of "Answers of
+           2026-11-29", as D gives a `?*Base` any `?*Base`. */
+        yields = expected;
     }
     if (yields == NULL) {
         yields = result;
