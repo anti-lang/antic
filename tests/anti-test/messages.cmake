@@ -77,6 +77,12 @@ anti_message(fault_frameworks_unread
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
     ERR "${one_segment}"
         "antic: cannot read ../test/twice.antl")
+# T463: two sources of one module path, of which the run would take
+# either library file.
+anti_message(two_sources_of_one_module
+    FILES a/twice.anti "${twice_text}" b/twice.anti "${twice_text}"
+    ARGS test --work ../test --runtime "${RUNTIME}" a/twice.anti b/twice.anti
+    ERR "anti: a/twice.anti and b/twice.anti both hold the module twice")
 # The compile of a library the runner imports, compile_imports of test.c,
 # whose llc is the second program the run starts, after that of the
 # object of the module.

@@ -35,6 +35,14 @@ anti_message(modules_import_each_other_after_one_in_order
           src/com/example/c.anti "//! The third.\n\nimport com.example.b;\n\n/// Three.\npub fn three() -> int\n{\n\treturn 3;\n}\n"
     ARGS check --work "${WORK}/check" --runtime "${RUNTIME}"
     ERR "anti: the imports form a cycle: com.example.b -> com.example.c -> com.example.b")
+# T463: the source directory and the test directory hold one module path,
+# and a run would take either file of it.
+anti_message(two_sources_of_one_module
+    FILES anti.toml "${check_manifest}"
+          src/com/example/util.anti "//! One.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+          test/com/example/util.anti "//! Two.\n\n/// Two.\npub fn two() -> int\n{\n\treturn 2;\n}\n"
+    ARGS check --work "${WORK}/check" --runtime "${RUNTIME}"
+    ERR "anti: src/com/example/util.anti and test/com/example/util.anti both hold the module com.example.util")
 # The block names a function its module keeps private, which a user of
 # the module does not reach.
 anti_message(block_fails

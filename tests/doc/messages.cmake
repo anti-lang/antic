@@ -60,6 +60,13 @@ anti_message(source_does_not_parse
     FILES one.anti "fn main( -> int\n{\n\treturn 0;\n}\n"
     ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}" one.anti
     ERR "one.anti:1:10: error: expected identifier")
+# T463: two sources of one module path, of which a run would write the
+# page of either.
+anti_message(two_sources_of_one_module
+    FILES a/util.anti "//! One.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
+          b/util.anti "//! Two.\n\n/// Two.\npub fn two() -> int\n{\n\treturn 2;\n}\n"
+    ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}" a/util.anti b/util.anti
+    ERR "anti: a/util.anti and b/util.anti both hold the module util")
 # Two modules that import each other have no order, by R125 of "Rules of
 # 2026-10-13" in docs/decisions.md.
 anti_message(modules_import_each_other
