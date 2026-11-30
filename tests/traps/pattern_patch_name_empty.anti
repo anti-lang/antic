@@ -1,0 +1,14 @@
+//! A `patch` with a pattern literal into a group that an empty name computed at
+//! run time names stops the program as a name the pattern lacks, by item 2 of
+//! "Answers of 2026-11-29".
+
+import anti.regex;
+import anti.text;
+
+fn main() -> int
+{
+	let data = "ab".to_bytes();
+	let b = text.Builder.new();
+	let n = data.patch(re"(a)", b"9", b.text()) catch fatal;
+	return n as int;
+}

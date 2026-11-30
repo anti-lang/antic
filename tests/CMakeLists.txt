@@ -2193,7 +2193,9 @@ add_test(NAME trap_table
 # the name of T. pattern_group_name and pattern_template: a group name and
 # a template computed at run time that the pattern literal lacks stop the
 # program with the name or the template, and pattern_group_name_empty an
-# empty name as well. pattern_group_bytes: a group of a
+# empty name as well. pattern_patch_name_empty: a `patch` with a pattern
+# literal into an empty group name computed at run time stops it as a
+# name the literal lacks. pattern_group_bytes: a group of a
 # byte match past those of its pattern stops it with their count.
 # pattern_group_below_zero: a group number below zero computed at run
 # time stops it with the count of the pattern, and
@@ -2212,6 +2214,7 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
         chan_capacity cast_failed pattern_group_name pattern_group_name_empty
+        pattern_patch_name_empty
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
         send_closed send_closed_waiting take_in_refused error_text_refused

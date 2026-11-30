@@ -12,7 +12,7 @@ pub fn replace_literal(s: str) -> str
 }
 
 pub fn patch_fixed(data: []byte, r: ByteRegex, pattern: str, with: []byte,
-	into: int, name: str, offset: int, limit: str) -> int
+	into: int, name: ?str, offset: int, limit: str) -> int
 {
 	return data.len;
 }

@@ -720,7 +720,10 @@ static bool fits_span(int64_t at, int64_t length, int64_t span)
    group into of every match the limit takes. The data never changes
    length. into 0 takes the one group of a pattern with one, or the whole
    match of a pattern without groups. A pattern with more needs into, by
-   number or by the name of name_length bytes. One walk finds every match
+   number or by the name of name_length bytes. A name_length below zero
+   is no name, and a name of no bytes names no group, so it fails as a
+   name the pattern lacks, as `m.group("")` stops the program, by item 2
+   of "Answers of 2026-11-29". One walk finds every match
    and records where with goes, and the writes follow from the record, so
    no search reads a byte that a write changed. A group in a lookahead
    lies outside its match, and a lookbehind reads the bytes before it. The
@@ -748,7 +751,7 @@ int64_t anti_rt_regex_patch(const void *pattern, unsigned char *data,
 
     held(pattern);
     count = anti_rt_regex_group_count(pattern);
-    if (name_length > 0) {
+    if (name_length >= 0) {
         group = anti_rt_regex_group_number(pattern, name, name_length);
         if (group < 0) {
             return ANTI_RT_REGEX_MISSING;

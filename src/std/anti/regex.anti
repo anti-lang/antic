@@ -944,11 +944,12 @@ fn missing_into() -> *MissingGroup
 /// `LengthMismatch` when `with` does not fit a span, with `MissingGroup` when
 /// `into` names no group, and with `TooExpensive` at the match limit, each
 /// before it writes any byte.
-pub fn patch(data: []byte, r: ByteRegex, with: []byte, into: int, name: str,
+pub fn patch(data: []byte, r: ByteRegex, with: []byte, into: int, name: ?str,
 	offset: int, limit: int) -> int may fail
 {
+	let (bytes, length) = name_of(name);
 	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, name.ptr, name.len, offset, limit);
+		into, bytes, length, offset, limit);
 	if n == EXPENSIVE {
 		fail too_expensive();
 	}
@@ -968,11 +969,12 @@ pub fn patch(data: []byte, r: ByteRegex, with: []byte, into: int, name: str,
 /// It fails with `LengthMismatch` alone. The program stops at `at` at the match
 /// limit, or when a computed `into` names no group of the literal.
 pub fn patch_literal(data: []byte, r: ByteRegex, pattern: str, with: []byte,
-	into: int, name: str, offset: int, limit: int,
+	into: int, name: ?str, offset: int, limit: int,
 	at: lang.SourceLocation = here) -> int may fail
 {
+	let (bytes, length) = name_of(name);
 	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, name.ptr, name.len, offset, limit);
+		into, bytes, length, offset, limit);
 	if n == EXPENSIVE {
 		stop_expensive(pattern, at);
 	}
@@ -988,11 +990,12 @@ pub fn patch_literal(data: []byte, r: ByteRegex, pattern: str, with: []byte,
 /// `patch` with the byte pattern literal `r`, whose text is `pattern`, where
 /// `with`, `offset` and `into` are literals the compiler found to fit.
 pub fn patch_fixed(data: []byte, r: ByteRegex, pattern: str, with: []byte,
-	into: int, name: str, offset: int, limit: int,
+	into: int, name: ?str, offset: int, limit: int,
 	at: lang.SourceLocation = here) -> int
 {
+	let (bytes, length) = name_of(name);
 	let n = anti_rt_regex_patch(r.handle, data.ptr, data.len, with.ptr, with.len,
-		into, name.ptr, name.len, offset, limit);
+		into, bytes, length, offset, limit);
 	if n == EXPENSIVE {
 		stop_expensive(pattern, at);
 	}
@@ -1002,14 +1005,25 @@ pub fn patch_fixed(data: []byte, r: ByteRegex, pattern: str, with: []byte,
 	return n;
 }
 
+/// The bytes and the length of the group name of a `patch`, or `none` and -1
+/// where the call gives no name, which `anti_rt_regex_patch` reads as no name.
+/// An empty name is a name, and names no group.
+fn name_of(name: ?str) -> (?*byte, int)
+{
+	if let given = name {
+		return (given.ptr, given.len);
+	}
+	return (none, -1);
+}
+
 /// Stop the program where a `patch` with the pattern literal `r` names no group
 /// of it, by the name `name` or else by the number `into`.
-fn stop_into(r: ByteRegex, into: int, name: str, at: lang.SourceLocation)
+fn stop_into(r: ByteRegex, into: int, name: ?str, at: lang.SourceLocation)
 	-> never
 {
-	if name.len > 0 {
-		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, name.ptr,
-			name.len);
+	if let given = name {
+		anti_rt_regex_stop_name(at.file.ptr, at.file.len, at.line, given.ptr,
+			given.len);
 	}
 	anti_rt_regex_stop_into(at.file.ptr, at.file.len, at.line, r.handle, into);
 }

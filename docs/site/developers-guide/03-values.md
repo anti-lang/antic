@@ -2011,12 +2011,12 @@ define dso_local noundef range(i64 0, -9223372036854775808) i64 @bump(
 b0:
   %a1.sroa.0.0.copyload = load i64, ptr @patchcode.pattern.0, align 8
   %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
-  %v32.i = tail call i64 @anti_rt_regex_patch(ptr %0, ptr %p0, i64 %p1, ptr nonnull @patchcode.4, i64 1, i64 1, ptr nonnull @patchcode.5, i64 0, i64 0, i64 0)
-  %v34.i = icmp eq i64 %v32.i, -1
+  %v39.i = tail call i64 @anti_rt_regex_patch(ptr %0, ptr %p0, i64 %p1, ptr nonnull @patchcode.4, i64 1, i64 1, ptr null, i64 -1, i64 0, i64 0)
+  %v41.i = icmp eq i64 %v39.i, -1
 ```
 
 - `mark` passes the data, the 2 bytes of `a=`, the 1 byte of `A`, the offset 0 and the limit 0. The checker found that `A` fits `a=`, so the call is `patch_bytes_fixed` of `anti.regex`, which cannot fail and which opt inlined.
-- `bump` loads its compiled pattern from the global of the literal, as a search does. Its arguments after the data are `with`, the group 1 that the checker read off the literal, an empty name, the offset and the limit.
+- `bump` loads its compiled pattern from the global of the literal, as a search does. Its arguments after the data are `with`, the group 1 that the checker read off the literal, no name, the offset and the limit. No name is a null pointer and the length -1.
 - The compare with -1 is the match limit of PCRE2. That path stops the program with the pattern and the line, as a search with a literal does.
 
 `anti_rt_bytes_patch` compares bytes with `memcmp` and copies `with` with `memcpy`. `anti_rt_regex_patch` first walks every match and records where each write goes, and then writes. No search reads a byte that a write changed, and a `with` that does not fit stops the call before any byte changes.

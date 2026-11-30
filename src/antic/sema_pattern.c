@@ -211,6 +211,16 @@ static struct expr *text_literal(struct checker *c, struct pos pos,
     return e;
 }
 
+/* The `none` of a `?str`, the name of a `patch` call that names no group
+   by name. */
+static struct expr *no_name(struct checker *c, struct pos pos)
+{
+    struct expr *e = sema_new_node(c, EXPR_NONE, pos);
+
+    e->type = types_with_none(c->types, sema_builtin(c, TYPE_STR));
+    return e;
+}
+
 /* DESIGN: `s.m(args)` with a pattern is the call of a function of
    `anti.regex` with s first. A pattern literal written at the call calls
    the function that ends in `_literal`, which cannot fail and takes the
@@ -363,7 +373,9 @@ static int64_t patch_group(struct checker *c, const struct expr *literal,
 
 /* The arguments of a `patch` call after their check. offset and limit
    hold the default 0 when the call leaves them out. A text into stands in
-   name, and into is then absent. named says that the call gave a name,
+   name, and into is then absent. A call that gives no name has the
+   `none` of a `?str` in name, so an empty name stays a name, by item 2
+   of "Answers of 2026-11-29". named says that the call gave a name,
    an empty one included. fixed says that with, find and offset are all
    literals. */
 struct patch_args {
@@ -412,7 +424,7 @@ static bool check_patch_args(struct checker *c, struct expr *e,
         return false;
     }
     ok = check_arg(c, a->with, bytes);
-    a->name = text_literal(c, e->pos, "", 0);
+    a->name = no_name(c, e->pos);
     a->named = false;
     if (a->into != NULL) {
         t = sema_check_expr(c, a->into, word);
@@ -479,8 +491,8 @@ static bool patch_bytes_call(struct checker *c, struct expr *e,
 static bool patch_literal_group(struct checker *c, struct expr *e,
                                 struct patch_args *a)
 {
-    bool known = a->name->kind == EXPR_STRING &&
-                 (a->into == NULL || a->into->kind == EXPR_INT);
+    bool known = a->named ? a->name->kind == EXPR_STRING
+                          : a->into == NULL || a->into->kind == EXPR_INT;
     int64_t group = -1;
     int64_t least;
 
@@ -494,7 +506,7 @@ static bool patch_literal_group(struct checker *c, struct expr *e,
             return false;
         }
         a->into = int_literal(c, e->pos, (uint64_t)group);
-        a->name = text_literal(c, e->pos, "", 0);
+        a->name = no_name(c, e->pos);
     }
     if (!a->fixed) {
         return true;
