@@ -779,3 +779,20 @@ anti_message(fault_header_unread
     FAULT read:1:EACCES
     ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o ../out
     ERR "anti: cannot read dist/${HOST}/dev/com/example/one.antl")
+# The directory of the header that cannot be made, where a file stands,
+# and the header that cannot be written, where a directory of its name
+# stands, bind_header of bind.c.
+anti_message(header_out_under_a_file
+    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
+          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
+          blocker "A file where a directory belongs.\n"
+    SETUP build_the_library
+    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o blocker/out
+    ERR "anti: blocker is a file where a directory belongs")
+anti_message(header_not_written
+    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
+          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
+    DIRECTORIES out/one.h
+    SETUP build_the_library
+    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o out
+    ERR "anti: cannot write out/one.h")

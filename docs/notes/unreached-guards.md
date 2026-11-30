@@ -2356,6 +2356,24 @@ row.
 | `anti_rt_plugin_registry` of `src/rt/loaded.c`, line 71 | An open library that brings no class. | A plugin holds at least one `provides` line, and the checker refuses a singleton, an abstract class and a class the module does not declare there, so the class it names stands in the list of the classes of the library. |
 | `anti_rt_plugin_image` of `src/rt/loaded.c`, line 83 | A thread that asks for an image while it holds the lock of the slots. | Every caller in `src/rt/plugin.c` and `src/rt/loaded.c` asks before it takes the lock or after it gave it back. |
 
+## The sides of batch 3bq
+
+Batch 3bq of the third phase read the default hash in
+`src/antic/lower_hash.c` and the command `anti bind` in
+`src/anti/bind.c`. It found T466 in `src/anti/bind.c` and T467 in
+`src/anti/project.c` and fixed both. The line numbers are those of the
+sources after the batch. The sides of `hash_member` at lines 492 and 493
+stand in the section of `src/antic/lower_hash.c`, and those of
+`bind_header` at line 42 and `write_formatted` at line 102 that a binding
+that does not lex reaches in the section of batch 3n.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `class_hash` of `src/antic/lower_hash.c`, line 204 | A level of the chain of a class that is no class. | The base of a class is a class, and the chain ends at `NULL` after `Object`. |
+| `hash_at` of `src/antic/lower_hash.c`, line 393 | A kind of part that the switch does not name. | `enum lower_part` has the kinds the switch names. |
+| `hash_member` of `src/antic/lower_hash.c`, line 496 | A kind of member that the switch does not name. | `enum lower_member` has the kinds the switch names. |
+| `write_formatted` of `src/anti/bind.c`, line 102 | A binding of no bytes. | `bind_write_module` and `bind_write_probe_anti` each write a comment first. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
