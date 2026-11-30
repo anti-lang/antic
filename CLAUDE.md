@@ -1337,6 +1337,30 @@ not re-open a settled decision without asking Eddie.
   of the key under T460, whose change of `tests/runners/` selects every
   test, and 667 in 31 s for the test of a frame under `-g`, the 128 of
   the areas and the 539 of the loop of `tests/errors/`.
+  The step of the answers of 2026-11-29 measured `host` in the same three
+  parts, up to test 8696: 373 s, 278 s and 494 s before the push. It ran
+  each sanitizer suite in the six parts of `asan`, the last up to test
+  8694: `asan` 245 s, 183 s, 280 s, 165 s, 111 s and 683 s, `ubsan`
+  253 s, 185 s, 280 s, 165 s, 117 s and 702 s. `./c test changed` ran 206
+  tests in 42 s for the commit of `text.slice`, 8679 in 1088 s for that
+  of the lists of faults, whose `set_property` line selects every test,
+  where `emit_identity` failed on the texts `text.slice` moved, which
+  passed alone once the manifest stood written, 2480 in 58 s for that of
+  item 1, 2480 in 53 s for that of T461, 133 in 45 s for its fix, 8688
+  in 1080 s for the fix of T432, through a line of a loop of
+  `foreach(name IN ITEMS)`, where `error_regex_damaged`, `guide_examples`
+  and `emit_identity` failed on the new parameter and passed alone once
+  the fixture, the excerpt and the manifest stood right, 8689 in 1175 s
+  for item 5, whose case of a loop ties to no test, 243 in 66 s for item
+  4, 2476 in 54 s for item 7, 242 in 59 s for item 8, 242 in 57 s for
+  item 9, 2486 in 67 s for the outputs that items 7 and 9 moved, 8698 in
+  1092 s for the list of the second test of T459, through
+  `tests/runners/`, where 11 tests failed on those outputs, 216 in 61 s
+  for the list of T462, 1166 in 72 s for its fix, 130 in 44 s for the
+  fix of T459, 8693 in 1177 s for that of T460, through
+  `tests/runners/`, where three tests failed on the new line and the new
+  source and passed alone once they held both, and 8696 in 1176 s for
+  item 12, whose change of `antic_library_files` selects every test.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1965,12 +1989,11 @@ reports what it finished.
   `trace.start` installs the one the runtime key `trace` names. See "Hooks
   and tracing" in `docs/decisions.md`, `docs/notes/hooks.md` and
   `docs/notes/trace-handlers.md`.
-- 8678 ctest tests pass on the development Mac, and two of them, the
+- 8696 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138, which
-  carry `host=windows`, and the lines of T432, T459 and the two of T460,
-  which fail as their findings say.
-  The ASan and the UBSan builds run 8676 each
+  carry `host=windows`.
+  The ASan and the UBSan builds run 8694 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
