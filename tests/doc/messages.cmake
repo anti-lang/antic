@@ -162,6 +162,14 @@ anti_message(fault_library_unloaded
     FAULT read:7:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}" dist/${HOST}/dev/com/example/one.antl
     ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
+# T464: the library file of a module beside its source, of which the run
+# would write the page of either. -I gives the source its module path.
+anti_message(library_file_and_source_of_one_module
+    FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
+    SETUP build_the_library
+    ARGS doc -o pages -I src --runtime "${RUNTIME}"
+         dist/${HOST}/dev/com/example/one.antl src/com/example/one.anti
+    ERR "anti: dist/${HOST}/dev/com/example/one.antl and src/com/example/one.anti both hold the module com.example.one")
 # The listing of the source directory fails after it found the module,
 # project_sources of main.c.
 anti_message(fault_listing_unread
