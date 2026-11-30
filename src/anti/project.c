@@ -51,6 +51,8 @@ int project_new(const char *name)
     struct text file = {0};
     struct text directory = {0};
     const char *last = modpath_last(name);
+    const char *keyword;
+    size_t keyword_length;
     int status = 1;
 
     if (modpath_segments(name) < 2) {
@@ -66,6 +68,21 @@ int project_new(const char *name)
         say_anti("`%s` is no package name, which is lowercase "
                  "segments of letters, digits and `_` joined by dots, "
                  "as com.example.app\n",
+                 name);
+        goto done;
+    }
+    /* A keyword and the module paths of the language's own libraries
+       stand in no module path of a project either. T467 of
+       docs/audit/tests-findings.md. */
+    keyword = modpath_keyword(name, &keyword_length);
+    if (keyword != NULL) {
+        say_anti("`%s` is no package name, since `%.*s` is a keyword\n", name,
+                 (int)keyword_length, keyword);
+        goto done;
+    }
+    if (modpath_reserved(name)) {
+        say_anti("`%s` is no package name, since its module path is "
+                 "reserved for the language's own libraries\n",
                  name);
         goto done;
     }
