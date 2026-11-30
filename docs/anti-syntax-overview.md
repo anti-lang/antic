@@ -934,7 +934,7 @@ class Circle
 }
 ```
 
-A class may declare a `struct`, `enum` or `class` inside its body. The nested type is private: only the enclosing class names it, and a public signature that names it is a compile error. Its full name is `PeopleList.Node` in the symbols and `PeopleList_Node` in the header, where one that the layout of an `export class` reaches stands before the class with its layout alone. A class and the classes nested in it reach the private members of each other, in both directions. A type that users work with directly stays at module level.
+A class may declare a `struct`, `enum` or `class` inside its body. The nested type is private: only the enclosing class names it, and a public signature that names it is a compile error. Its full name is `PeopleList.Node` in the symbols and `PeopleList_Node` in the header, where one that the layout of an `export class` reaches stands before the class with its layout alone. A class and the classes nested in it reach the private members of each other, in both directions. A nested type whose symbol is that of a class of another module is refused, with both types named. A type that users work with directly stays at module level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1589,7 +1589,7 @@ trace class Renderer
 
 Every hook site calls the installed handler and then dispatches the object's own hook. `leave` reverses the two, so the handler and the object's hook nest around the call. A class that replaced a hook does not silence the handler, and the handler does not replace the class's hook. A hook site is one call of the runtime.
 
-`trace` is a contextual word before `class` and before `fn` in a class body, and the `pub` functions of what it marks call `enter` and `leave` in dev mode. `--trace` and `--no-trace` decide instead of the mode, `--trace <pattern>` reaches a class that did not ask, and `--trace writes` turns `changed` on. `anti.trace` ships `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal` and `Composite`. `trace.start` reads the runtime key `trace` and installs the handler it names, and `trace.install` takes the same text from a program. The names are `leaks`, `profile`, `calls`, `errors`, `threads` and `writes`, for the six handlers in that order, and a list with commas between them installs a `Composite` of those handlers. A name that names no handler prints one line to the standard error and is passed over.
+`trace` is a contextual word before `class` and before `fn` in a class body, and the `pub` functions of what it marks call `enter` and `leave` in dev mode. `--trace` and `--no-trace` decide instead of the mode, `--trace <pattern>` reaches a class that did not ask, `--trace app.Store` that class alone, and `--trace writes` turns `changed` on, for a write to an element of an array field or to a field of a struct field as well. `anti.trace` ships `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal` and `Composite`. `trace.start` reads the runtime key `trace` and installs the handler it names, and `trace.install` takes the same text from a program. The names are `leaks`, `profile`, `calls`, `errors`, `threads` and `writes`, for the six handlers in that order, and a list with commas between them installs a `Composite` of those handlers. A name that names no handler prints one line to the standard error and is passed over.
 
 ```anti
 import anti.trace;
@@ -1982,7 +1982,7 @@ let r = Regex.compile(input) catch fatal;
 let n = line.matches(r) catch none;
 ```
 
-`matches`, `find_all`, `replace` and `split` are methods of `str`. `find_all` and `split` are iterators, and `to_slice()` collects either. `limit` takes that many matches from the start, or from the end when negative. A match is a `?Match`, behaves as a `?*T` does and stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind one. Its fields are `all`, `group(n)`, `took_part(n)`, `count`, `pre` and `post`, and for a pattern literal a group is a field, `m.1` or `m.year`. A template names groups with `$1` and `${name}`, is checked at compile time for a literal, and a function may give each replacement. A call with a pattern literal never fails and stops at the match limit. A call with a compiled pattern may fail with `regex.TooExpensive` or `regex.MissingGroup`. A pattern is a literal only where it stands in the call, so one bound to a local first is a compiled pattern and its call needs a handler. A pattern literal is no constant expression, and a constant of type `Regex` is refused.
+`matches`, `find_all`, `replace` and `split` are methods of `str`. `find_all` and `split` are iterators, and `to_slice()` collects either. `limit` takes that many matches from the start, or from the end when negative. A match is a `?Match`, behaves as a `?*T` does and stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind one. Its fields are `all`, `group(n)`, `took_part(n)`, `count`, `pre` and `post`, and for a pattern literal a group is a field, `m.1` or `m.year`. The match of a literal and a pointer to it reach a `Match` and a `*Match` that name no literal, and a message that refuses one names the literal by its text. A template names groups with `$1` and `${name}`, is checked at compile time for a literal, and a function may give each replacement. A call with a pattern literal never fails and stops at the match limit. A call with a compiled pattern may fail with `regex.TooExpensive` or `regex.MissingGroup`. A pattern is a literal only where it stands in the call, so one bound to a local first is a compiled pattern and its call needs a handler. A pattern literal is no constant expression, and a constant of type `Regex` is refused.
 
 ```anti refused
 //! error: `matches` may fail and its error is not handled
@@ -1996,7 +1996,7 @@ Flags are PCRE2's inline flags, `(?i)`, and `\d`, `\w` and `\s` mean their ASCII
 
 ## Bytes
 
-The same methods work on `[]byte` with a `ByteRegex`, where `.` matches any byte and nothing needs to be valid UTF-8. A pattern literal takes its mode from where it is used, and `ByteRegex.compile(text)` compiles one at run time. `patch` writes bytes over part of what it finds, in place, and allocates nothing.
+The same methods work on `[]byte` with a `ByteRegex`, where `.` matches any byte and nothing needs to be valid UTF-8. A pattern literal takes its mode from where it is used, and `ByteRegex.compile(text)` compiles one at run time. `patch` writes bytes over part of what it finds, in place, and allocates nothing. An empty name of a group names none, so a compiled pattern fails with `MissingGroup` there.
 
 <!-- overview: context, docs-style:ignore
 ```anti

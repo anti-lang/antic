@@ -329,10 +329,10 @@ The release binary carries no symbol data. Every deliverable ships a symbols arc
 ## Hooks and tracing
 
 - No default base class per package and no replacement of the root. Instrumentation is a build option and never a change to an object's layout.
-- `anti.lang.Object` declares nine hooks with empty bodies. Lifecycle, always compiled: `created(self)` after `construct`, `destroyed(self)` before the `destruct` chain, `copied(self, from: *Object)` after `dup`. Threads, always compiled: `dispatched(self)` and `joined(self)`. Calls, under tracing: `enter(self, name: str)` and `leave(self, name: str)` around every `pub` function of an instrumented class, `failed(self, name: str, e: *Error)` when one returns an error. Data, under `--trace writes`: `changed(self, field: *FieldDescriptor)` after a write to a field of an instrumented class.
+- `anti.lang.Object` declares nine hooks with empty bodies. Lifecycle, always compiled: `created(self)` after `construct`, `destroyed(self)` before the `destruct` chain, `copied(self, from: *Object)` after `dup`. Threads, always compiled: `dispatched(self)` and `joined(self)`. Calls, under tracing: `enter(self, name: str)` and `leave(self, name: str)` around every `pub` function of an instrumented class, `failed(self, name: str, e: *Error)` when one returns an error. Data, under `--trace writes`: `changed(self, field: *FieldDescriptor)` after a write to a field of an instrumented class. A write to an element of an array field or to a field of a struct field, `self.arr[1] = v` and `self.pair.a = v`, is a write to `arr` and to `pair`. A write through a pointer field, `self.p.x = v`, writes no field of the class and calls none.
 - `anti.lang.TraceHandler` is an abstract class with the same nine functions taking the object as a parameter. `anti.lang.Trace.install(h)` stores one handler in a static atomic pointer.
 - Every hook site does two things. It calls the installed handler when there is one. Then it dispatches the object's own hook. On `leave` the order is reversed, so handler and object hook nest. A class that replaced a hook does not silence the handler, and the handler does not replace the class's hook.
-- `trace` is a contextual word before `class` or `fn`. It marks code whose author wants the call hooks. It follows the `assert` rule: on in dev mode, off in release. `--trace <pattern>` instruments code that did not ask, a package or a class by name, in any mode. `--trace` without a pattern and `--no-trace` override the mode for `trace`-marked code.
+- `trace` is a contextual word before `class` or `fn`. It marks code whose author wants the call hooks. It follows the `assert` rule: on in dev mode, off in release. `--trace <pattern>` instruments code that did not ask, a package or a class by name, in any mode. A module path and a class name, `--trace app.Store`, name that class alone. `--trace` without a pattern and `--no-trace` override the mode for `trace`-marked code.
 - Cost without a handler and without tracing: one load and one compare per object creation, destruction, copy, dispatch and join. Nothing per call. `--no-hooks` removes the five always-on hooks as well, for a target that cannot afford them. A program that loads plugins cannot be built with `--no-hooks`, because `unload` counts the objects of a library in the `created` and `destroyed` hooks. antic refuses the combination with a message that names both. A plugin cannot be built with it either, since the code of its own classes calls those two hooks.
 - `anti.trace` ships handlers that implement `TraceHandler`: `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal` and `Composite`. The runtime key `trace` selects one by name at start. Each is tested with the `tests` block. Together they show that the nine hooks are enough.
 
@@ -614,6 +614,7 @@ A match result also stands on its own as a condition, in `if`, `while`, `&&`, `|
 - A group that did not take part gives the empty `str`. `took_part` tells it apart from a group that matched nothing.
 - `pre`, the matches and `post` together always cover the whole text. With no matches, `pre` is the whole text and `post` is empty.
 - For a pattern literal the compiler knows every group, so `m.1` and `m.year` are checked at compile time. A pattern compiled at run time has `group` and `took_part` alone.
+- The match of a literal is a `Match` of that literal. It and a pointer to it reach a `Match` and a `*Match` that name no literal. A match of one literal where the match of another literal, or of a compiled pattern, is expected is refused with a message that names each literal by its text: ``expected the `Match` of `re"(a)b"`, found the `Match` of `re"(c)"` ``.
 
 ### Replacement
 
@@ -670,7 +671,7 @@ v.patch(re"version: \d+\.\d+\.(\d+)", b"2"); // version: 1.10.2
 ```
 
 - `data.patch(find, with: []byte, into = 0, at: int = 0, limit: int = 0) -> int` gives the number of places it patched.
-- `find` is a `[]byte` or a byte pattern. For a `[]byte`, the span to write into is the whole occurrence. For a pattern with one group it is that group, and without groups it is the whole match. A pattern with more groups names its group with `into`, by number or by name. For a literal pattern, leaving it out is a compile error.
+- `find` is a `[]byte` or a byte pattern. For a `[]byte`, the span to write into is the whole occurrence. For a pattern with one group it is that group, and without groups it is the whole match. A pattern with more groups names its group with `into`, by number or by name. For a literal pattern, leaving it out is a compile error. An empty name names no group, so a compiled pattern fails with `MissingGroup` there, as `m.group("")` stops the program.
 - `with` is written at offset `at` inside that span. It must fit: `at` plus the length of `with` is at most the span's length. The rest of the span keeps its bytes. The data never changes length.
 - A `with` that does not fit is a compile error when `find`, `with` and `at` are all literals. When any of them is computed at run time, the call `may fail` with `LengthMismatch`, by the same rule of origin as patterns.
 - `limit` counts as for `replace`: 0 for every place, a positive number from the start, a negative one from the end.
@@ -924,7 +925,7 @@ Two threads that take two locks in opposite orders wait for each other forever. 
 A class may declare a `struct`, `enum` or `class` inside its body. The nested type is private to that class.
 
 - Only the enclosing class can name the type. Code outside can neither create one nor receive one. A public signature of the enclosing class that names it is a compile error.
-- Its full name is the enclosing class's name followed by its own, `PeopleList.Node`, which the symbols and the C header use.
+- Its full name is the enclosing class's name followed by its own, `PeopleList.Node`, which the symbols and the C header use. A nested type and a class of another module whose full names give one symbol, a nested `console` of the class `app` of module `com.example` and a class `console` of module `com.example.app`, are refused with a message that names both types.
 - A class and the classes nested in it reach the private and the protected members of each other. That holds in both directions and at any depth, as in Java. Two classes nested in the same class reach each other's as well. By R100 of "Answers of 2026-10-18".
 - A nested type suits what belongs to one class alone, such as the node of a list. A type that users work with directly stays at module level.
 - In a thread-safe class, a nested type can never leave the class, so a node can never leak by construction.
