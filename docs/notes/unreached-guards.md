@@ -2374,6 +2374,17 @@ that does not lex reaches in the section of batch 3n.
 | `hash_member` of `src/antic/lower_hash.c`, line 496 | A kind of member that the switch does not name. | `enum lower_member` has the kinds the switch names. |
 | `write_formatted` of `src/anti/bind.c`, line 102 | A binding of no bytes. | `bind_write_module` and `bind_write_probe_anti` each write a comment first. |
 
+## The sides of batch 3br
+
+Batch 3br of the third phase read the operations of simd structs in
+`src/antic/lower_simd.c` and the cursor over a line of a trace or a map,
+`src/anti/cursor.c`.
+It found no defect and changed neither file. The side of `lane_at` of
+`src/antic/lower_simd.c` at line 124, a lane after the first in a loop
+over the lanes, stands in the section of `src/antic/lower_simd.c`. The
+batch reaches the other three sides of `src/antic/lower_simd.c` and every
+side of `src/anti/cursor.c`.
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
