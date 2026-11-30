@@ -47,13 +47,22 @@ struct ir_operand lower_build_on_heap(struct lowerer *l, struct ir_operand at)
 }
 
 /* Whether the `--trace` pattern names the module path of the class, a
-   package above it, or the class itself. */
+   package above it, or the class itself, by its name or by its module
+   path and its name. The second names that class alone, by item 5 of
+   "Answers of 2026-11-29". */
 static bool pattern_names(const char *pattern, const struct type *t)
 {
     size_t length = strlen(pattern);
+    size_t module = t->module.length;
 
     if (t->name.length == length &&
         memcmp(t->name.text, pattern, length) == 0) {
+        return true;
+    }
+    if (module > 0 && module + 1 + t->name.length == length &&
+        memcmp(t->module.text, pattern, module) == 0 &&
+        pattern[module] == '.' &&
+        memcmp(t->name.text, pattern + module + 1, t->name.length) == 0) {
         return true;
     }
     if (t->module.length == length &&

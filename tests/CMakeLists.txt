@@ -948,11 +948,14 @@ endforeach()
 # The value of --trace names a module as well, which reaches every class
 # of it. A pattern that ends inside a segment of the module path, `hook`,
 # and one of the length of the path that names another module,
-# `hook_track`, reach no class.
+# `hook_track`, reach no class. A module path and a class name,
+# `hook_trace.Quiet`, reach that class alone, by item 5 of "Answers of
+# 2026-11-29".
 foreach(case "hooks|no_hooks|--no-hooks|hooks.no-hooks.expected"
         "hook_trace|trace|--trace|hook_trace.trace.expected"
         "hook_trace|writes|--trace,--trace,writes|hook_trace.writes.expected"
         "hook_trace|pattern|--trace,Quiet|hook_trace.pattern.expected"
+        "hook_trace|module_and_class|--trace,hook_trace.Quiet|hook_trace.pattern.expected"
         "hook_trace|trace_no_hooks|--trace,--no-hooks|hook_trace.expected"
         "hook_trace|module|--trace,hook_trace|hook_trace.module.expected"
         "hook_trace|pattern_inside_a_segment|--trace,hook|hook_trace.expected"
