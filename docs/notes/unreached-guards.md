@@ -2335,6 +2335,27 @@ target and have no row.
 | `next` of `src/antic/linker.c`, line 49 | A command of more strings than the array holds. | `LINK_MAX_STRINGS` covers the longest command, as the comment says, and the call aborts. |
 | `link_sysroot_marker`, `drop_unused`, `link_command`, `link_shared_command` and `link_line_raylib` of `src/antic/linker.c`, lines 228, 387, 973, 1182 and 1269 | A system that the switch does not name. | `enum target_os` has the three systems the switch names. |
 
+## The sides of batch 3bp
+
+Batch 3bp of the third phase read the platform layer of `anti` in
+`src/anti/platform.c` and the slots of the open libraries in
+`src/rt/loaded.c`. It found T465, which a missed side of
+`platform_identity` of `src/anti/platform.c` led to, in
+`archive_digest` of `src/anti/cache.c`, and fixed it. The line numbers
+are those of the sources after the batch. The functions of
+`src/anti/platform.c` before line 363 serve no macOS target and have no
+row.
+
+| Function | What it guards against | Why no input reaches it |
+|---|---|---|
+| `platform_open_file` of `src/anti/platform.c`, lines 430 and 431 | A descriptor whose flags cannot be read or set. | The descriptor is the one `open` gave a moment before, and `fcntl` with `F_GETFL` and `F_SETFL` fails for a descriptor that is not open alone. |
+| `platform_open_file` of `src/anti/platform.c`, line 436 | A stream that `fdopen` cannot make. | The descriptor is open for reading and the mode is `rb`, so `fdopen` fails only when it cannot allocate the stream, which no seam of `src/rt/fault.h` reaches. |
+| `platform_identity` of `src/anti/platform.c`, line 449 | A `stat` that fails. | `archive_digest` of `src/anti/cache.c` asks alone, for a path the walk of `src/anti/files.c` listed after its own `stat` through every link, and `cache_runtime` holds the faults of the seam over the whole key. |
+| `anti_rt_plugin_at` of `src/rt/loaded.c`, line 55 | An index below zero or past the last slot. | Each caller in `src/rt/plugin.c` and `src/rt/registry.c` counts from 0 to `ANTI_PLUGIN_MAX`. |
+| `anti_rt_plugin_registry` of `src/rt/loaded.c`, line 70 | An index below zero or past the last slot. | `find_cut` of `src/rt/registry.c` counts from 0 to `ANTI_PLUGIN_MAX`. |
+| `anti_rt_plugin_registry` of `src/rt/loaded.c`, line 71 | An open library that brings no class. | A plugin holds at least one `provides` line, and the checker refuses a singleton, an abstract class and a class the module does not declare there, so the class it names stands in the list of the classes of the library. |
+| `anti_rt_plugin_image` of `src/rt/loaded.c`, line 83 | A thread that asks for an image while it holds the lock of the slots. | Every caller in `src/rt/plugin.c` and `src/rt/loaded.c` asks before it takes the lock or after it gave it back. |
+
 ## Not in this note
 
 - The paths that run on another host: `find_crt_dir`, the ELF and PE
