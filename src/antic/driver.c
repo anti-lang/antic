@@ -896,8 +896,8 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
     emit.module = module;
     emit.one_module = o->dev || driver_is_plugin(o);
     emit.exports = extras->hosts_plugins;
-    emit.local_exports = driver_links_musl(o, extras) &&
-                         has_main(program, module) && o->object_count == 0;
+    emit.local_exports = driver_links_musl(o, extras) && extras->program &&
+                         o->object_count == 0;
     emit.debug = o->debug;
     emit.optimized = !o->dev;
     emit.spans = &spans;
@@ -911,9 +911,10 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
     /* The notice stays out of --dump-llvm, so its goldens do not follow
        the runtime library, and out of every object that does not link. */
     with_notice = extras->notice.length > 0 && !o->dump_llvm &&
-             !(o->dev && !has_main(program, module)) && !o->assembly_only &&
+             !(o->dev && !extras->program) && !o->assembly_only &&
              o->lib != LIB_STATIC;
     emit.notice = with_notice;
+    emit.no_entry = !extras->program;
     emit.bundle = extras->marker.length > 0 ? text_cstr(&extras->marker)
                                             : NULL;
     ok = ok && llvm_emit_module(&out, &emit, program, &layouts, error,
@@ -929,7 +930,7 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
         fputs(text_cstr(&out), stdout);
         status = 2;
     } else if (ok) {
-        status = o->dev && !has_main(program, module) ? DRIVER_OBJECT_ONLY : 0;
+        status = o->dev && !extras->program ? DRIVER_OBJECT_ONLY : 0;
         /* The build id digests the text without the notice, which holds
            it. */
         if (with_notice) {
@@ -1196,14 +1197,21 @@ static int back_end(const struct options *o, struct module *tree,
     /* DESIGN: the passes over the whole program run where the program is
        whole. That is every build in release mode. In dev mode it is the
        module that links, which has main, and a library for C. A dev
-       object of any other module never links. */
+       object of any other module never links. Nor does the object of a
+       module with main that `anti test` compiles, from its library file
+       or under `--tests` with no object to link beside it, since the
+       runner is the program, by item 13 of "Answers of 2026-11-29". Such
+       an object holds no table of a program and no entry, and it stops
+       at the object as a module without main does. */
+    extras->program = has_main(program, module) && tree != NULL &&
+                      !(o->tests && o->dev && o->object_count == 0);
     /* A program that injects an interface or loads a library exports
        its names, and keeps every one of them. This is read before the
        passes over the whole program, which reach what it keeps, and
        before the optimizer, which drops the class records it reads. */
     program->hosts = !o->closed && o->lib == LIB_NONE && !o->library &&
                      whole_hosts_plugins(program);
-    if ((!o->dev || o->lib != LIB_NONE || has_main(program, module)) &&
+    if ((!o->dev || o->lib != LIB_NONE || extras->program) &&
         !whole_checked(o->input, program, module, !o->dev,
                        !o->no_reflect, o->bundle_runtime,
                        o->lib != LIB_NONE, o->dev, o)) {
@@ -1265,8 +1273,7 @@ static int back_end(const struct options *o, struct module *tree,
     program->plugin = driver_is_plugin(o);
     if (o->memory_checks) {
         memcheck_declare(program, module,
-                         o->lib == LIB_NONE && has_main(program, module),
-                         o->target);
+                         o->lib == LIB_NONE && extras->program, o->target);
     }
     return llvm_back_end(o, program, module, llvm_text, extras);
 }
@@ -1890,8 +1897,11 @@ done:
 
 /* DESIGN: dev mode also compiles a library file of the dependency graph
    into its own object. The IR in the file is the module, and the other
-   library files declare what it calls. A main module comes from source,
-   so this object never links. */
+   library files declare what it calls. The object never links. A build
+   takes its main module from source, and `anti test` compiles the
+   library file of a module with main for a runner, which is the program.
+   back_end, which gets no tree from here, therefore writes no table of
+   a program into the object, by item 13 of "Answers of 2026-11-29". */
 static int compile_library_file(const struct options *o,
                                 struct text *llvm_text, struct text *base,
                                 struct extras *extras)

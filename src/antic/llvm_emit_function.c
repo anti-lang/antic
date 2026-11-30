@@ -1919,7 +1919,7 @@ static void instruction(struct emitter *e, const struct ir_inst *inst)
    runtime calls through its entry. */
 bool llvm_emit_is_main(const struct emitter *e, const struct ir_function *f)
 {
-    return ir_is_main_of(f, e->o->module);
+    return !e->o->no_entry && ir_is_main_of(f, e->o->module);
 }
 
 void llvm_emit_definition(struct emitter *e, const struct ir_function *f)

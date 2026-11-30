@@ -3761,6 +3761,7 @@ Eddie answered the 13 open questions of batches 3ay to 3bm on 2026-11-29: "follo
 - 12. antic refuses a nested type and a class of another module that share a symbol, with a message that names both types.
 - 13, T459. When `anti test` compiles a module that declares `main`, from its library file or under `--tests`, antic leaves the tables of a program out of its object. The step rewrites the DESIGN of `back_end` and of `compile_library_file` in `src/antic/driver.c`.
 - 14, T460. `antic --lib static` prints a line for a library without `--bundle-runtime`. It names the licence stub object and an object of empty tables of the configuration, `anti_rt_injectable` and `anti_rt_slots`, before the runtime library, so a C program of such a library links. The runtime keeps the rule of the prefix `anti_rt_`, and a program that lost a table still fails to link. The line of `docs/libraries-for-c.md` changes with it.
+- [provisional] Item 13 knows the compile of `anti test` by `--tests` in dev mode with no object to link beside the source, and by every compile of a library file into an object. Such a build of a module with `main` stops at its object, with `main` as an ordinary function and no entry of the runtime. Reason: the runner, which is the program, is the one compile of `anti test` that links objects, and antic is told nothing else of which compile it runs.
 
 ## Open
 

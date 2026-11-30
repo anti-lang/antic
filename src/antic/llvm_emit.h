@@ -42,6 +42,9 @@ struct llvm_emit_options {
     /* The text will end with the notice of llvm_emit_licenses, which
        llvm.used of the module names. */
     bool notice;
+    /* The object is no program, so main is an ordinary function there
+       and no alias names it as the entry of the runtime. */
+    bool no_entry;
     /* The symbol of the marker member that the object of a bundled
        Mach-O library refers to, or NULL. */
     const char *bundle;

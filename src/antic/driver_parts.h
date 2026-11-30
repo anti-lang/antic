@@ -68,6 +68,10 @@ struct extras {
     const struct interface *own;
     const struct interface *const *libraries;
     size_t library_count;
+    /* The object is a program: its module has main and the build links
+       it. back_end decides it, and the back end of LLVM writes the
+       tables of a program and the entry only then. */
+    bool program;
 };
 
 /* A list of paths that grows as it is filled. */
