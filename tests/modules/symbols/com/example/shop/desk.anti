@@ -1,0 +1,15 @@
+//! A variant `lamp` of module `com.example.shop.desk`, whose symbol is that of
+//! the nested struct `lamp` of the class `desk` of module `com.example.shop`.
+
+/// A variant whose symbol a nested struct takes as well.
+pub variant lamp
+{
+	On { w: int },
+	Off,
+}
+
+/// A new lamp.
+pub fn make() -> lamp
+{
+	return lamp.On { w: 3 };
+}

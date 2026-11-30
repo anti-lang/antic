@@ -20,3 +20,84 @@ pub class app
 		return c.v + self.n;
 	}
 }
+
+/// A class with a nested struct whose symbol is that of the class `drawer` of
+/// module `com.example.shop.till`.
+pub class till
+{
+	pub n: int = 1,
+
+	/// The nested struct.
+	struct drawer
+	{
+		v: int,
+	}
+
+	/// The value of a new drawer beside `n`.
+	pub fn get(self) -> int
+	{
+		let d = drawer { v: 2 };
+		return d.v + self.n;
+	}
+}
+
+/// A class with a nested struct whose symbol is that of the struct `slot` of
+/// module `com.example.shop.shelf`.
+pub class shelf
+{
+	pub n: int = 1,
+
+	/// The nested struct.
+	struct slot
+	{
+		v: int,
+	}
+
+	/// The value of a new slot beside `n`.
+	pub fn get(self) -> int
+	{
+		let s = slot { v: 2 };
+		return s.v + self.n;
+	}
+}
+
+/// A class with a nested struct whose symbol is that of the union `line` of
+/// module `com.example.shop.cart`.
+pub class cart
+{
+	pub n: int = 1,
+
+	/// The nested struct.
+	struct line
+	{
+		v: u8,
+		x: int,
+	}
+
+	/// The value of a new line beside `n`.
+	pub fn get(self) -> int
+	{
+		let l = line { v: 2, x: 5 };
+		return l.v as int + self.n;
+	}
+}
+
+/// A class with a nested struct whose symbol is that of the variant `lamp` of
+/// module `com.example.shop.desk`.
+pub class desk
+{
+	pub n: int = 1,
+
+	/// The nested struct.
+	struct lamp
+	{
+		v: int,
+	}
+
+	/// The value of a new lamp beside `n`.
+	pub fn get(self) -> int
+	{
+		let l = lamp { v: 2 };
+		return l.v + self.n;
+	}
+}

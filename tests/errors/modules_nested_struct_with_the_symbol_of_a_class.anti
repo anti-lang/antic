@@ -1,0 +1,12 @@
+//! A nested struct and a class of another module that share a symbol are
+//! refused, with both types named, by item 12 of "Answers of 2026-11-29".
+
+import com.example.shop;
+import com.example.shop.till;
+
+fn main() -> int
+{
+	let t = shop.till { };
+	let d = till.drawer { };
+	return t.get() + d.x;
+}

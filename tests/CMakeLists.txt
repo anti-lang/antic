@@ -4602,7 +4602,8 @@ antic_library_files(lock_orders LIBRARIES locks)
 antic_library_files(lock_sides LIBRARIES pairs left right top)
 antic_library_files(waits LIBRARIES waits)
 antic_library_files(moves LIBRARIES moves)
-antic_library_files(symbols LIBRARIES shop shop/app)
+antic_library_files(symbols LIBRARIES shop shop/app shop/till shop/shelf shop/cart
+    shop/desk)
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors, the tree of its library files and the
@@ -4980,6 +4981,31 @@ add_expect_test(error_modules_missing_dependency STATUS 1
             "${LIBS}/diamond/com/example/left.antl")
 set_tests_properties(error_modules_missing_dependency PROPERTIES
     FIXTURES_REQUIRED diamond_antl)
+
+# Item 12 of "Answers of 2026-11-29": a nested struct of the class <class>
+# of com.example.shop and the <kind> <type> of com.example.shop.<class>
+# have one symbol. The read of the second library file refuses its type
+# and names both.
+#   "<program>|<class>|<type>|<kind>"
+foreach(case
+        "modules_nested_struct_with_the_symbol_of_a_class|till|drawer|class"
+        "modules_nested_struct_with_the_symbol_of_a_struct|shelf|slot|struct"
+        "modules_nested_struct_with_the_symbol_of_a_union|cart|line|union"
+        "modules_nested_struct_with_the_symbol_of_a_variant|desk|lamp|variant")
+    string(REPLACE "|" ";" parts "${case}")
+    list(GET parts 0 name)
+    list(GET parts 1 class)
+    list(GET parts 2 type)
+    list(GET parts 3 kind)
+    add_expect_test(error_${name} STATUS 1
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+        PATTERN "${class}\\.antl the nested type `${class}\\.${type}` of module `com\\.example\\.shop` and the ${kind} `${type}` of module `com\\.example\\.shop\\.${class}` have the one symbol `com\\.example\\.shop\\.${class}\\.${type}`"
+        COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/symbols"
+                --runtime "${ANTIC_RUNTIME_DIR}"
+                -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
+    set_tests_properties(error_${name} PROPERTIES
+        FIXTURES_REQUIRED symbols_antl)
+endforeach()
 
 # What the driver refuses of a library for C: a module with `main`, a kind
 # of library that is neither `static` nor `shared`, and `--soname` without
