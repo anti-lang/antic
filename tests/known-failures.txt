@@ -23,6 +23,3 @@ std_regex_patch_into_an_empty_name T432 A patch into an empty name computed at r
 anti_test_program T459 The object of a module that declares main carries the tables of a program, which the runner defines as well.
 clib_notice_static T460 A static library that reads the notice does not link with the line antic prints, since nothing defines anti_licenses.
 clib_keys_static T460 A static library that reads a key of the runtime does not link with the line antic prints, since nothing defines the notice and the two tables of the configuration.
-matrix_values_group_through_a_pointer_to_a_match_dev T461 The methods of a match are refused through a pointer to it.
-matrix_values_group_through_a_pointer_to_a_match_release T461 The methods of a match are refused through a pointer to it.
-matrix_values_group_through_a_pointer_to_a_match_memory_checks T461 The methods of a match are refused through a pointer to it.

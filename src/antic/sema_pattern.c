@@ -708,6 +708,17 @@ bool sema_pattern_call(struct checker *c, struct expr *e, struct type **fn)
     } else if ((types_is_match(t) || types_is_maybe_match(t)) &&
                is_match_method(name)) {
         ok = match_call(c, e, t);
+    } else if (t->kind == TYPE_POINTER && !t->nullable &&
+               types_is_match(t->element) && is_match_method(name)) {
+        /* A method of a match reads it through a pointer to it, as a
+           function with `self` does, by T461 of
+           docs/audit/tests-findings.md. */
+        struct expr *at = sema_new_node(c, EXPR_UNARY, callee->pos);
+        at->as.unary.op = TOKEN_STAR;
+        at->as.unary.operand = callee->as.field.base;
+        at->type = t->element;
+        callee->as.field.base = at;
+        ok = match_call(c, e, t->element);
     } else {
         return false;
     }
