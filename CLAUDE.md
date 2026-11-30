@@ -1372,6 +1372,14 @@ not re-open a settled decision without asking Eddie.
   passed once it took `-I src`, 1170 in 65 s for the fix, 255 in 53 s for
   the commit of the tests of the sides and 247 in 53 s for that of a
   second source that does not parse.
+  Batch 3bp of the third phase of coverage measured `host` in the same
+  three parts, up to test 8705: 385 s, 285 s and 535 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8703: `asan` 253 s, 188 s, 281 s, 163 s, 112 s and 738 s, `ubsan`
+  265 s, 186 s, 280 s, 165 s, 118 s and 703 s. `./c test changed` ran
+  8704 tests in 1219 s for the commit of T465, whose change of
+  `tests/runners/` selects every test, 1174 in 73 s for its fix and 287
+  in 54 s for the commit of the tests of the sides.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
