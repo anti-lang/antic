@@ -1363,6 +1363,11 @@ if(ANTIC_FAULTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/${kind}/*.faults")
         foreach(list IN LISTS fault_lists)
             get_filename_component(name "${list}" NAME_WE)
+            # A new case of a list configures the tree again, as one of
+            # tests/plugin/<host>.faults does, by item 11 of "Answers of
+            # 2026-11-29".
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                         "${list}")
             file(STRINGS "${list}" cases REGEX "^[^#]")
             foreach(line IN LISTS cases)
                 set(entry "[a-z]+:[0-9]+:[A-Z]+")
