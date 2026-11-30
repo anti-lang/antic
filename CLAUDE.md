@@ -1417,6 +1417,13 @@ not re-open a settled decision without asking Eddie.
   8733 tests in 1200 s for the commit of the test of `--trace` before the
   source and 8734 in 1184 s for that of T469, whose change of
   `tests/runners/` selects every test.
+  Batch 3bt of the third phase of coverage measured `host` in the same
+  three parts, up to test 8735: 387 s, 281 s and 498 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8733: `asan` 150 s, 119 s, 172 s, 110 s, 77 s and 678 s, `ubsan`
+  255 s, 187 s, 282 s, 167 s, 119 s and 688 s. `./c test changed` ran
+  464 tests in 49 s for the commit of the tests of the sides, the 128 of
+  the areas and 336 that its unit test and its case name or register.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
