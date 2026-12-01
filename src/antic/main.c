@@ -11,6 +11,7 @@
 #include "driver.h"
 #include "linker.h"
 #include "llvm_target.h"
+#include "modpath.h"
 #include "platform.h"
 #include "say.h"
 #include "userdirs.h"
@@ -193,6 +194,14 @@ static bool ends_with(const char *s, const char *suffix)
     return n >= m && strcmp(s + n - m, suffix) == 0;
 }
 
+/* Whether arg names an input file of the usage: a source, a library file,
+   an object or an archive. */
+static bool names_input(const char *arg)
+{
+    return ends_with(arg, SOURCE_SUFFIX) || ends_with(arg, ANTL_SUFFIX) ||
+           link_is_input(arg);
+}
+
 /* Take the value of an option such as -o, or report that it is missing. */
 static const char *value_of(int argc, char **argv, int *i)
 {
@@ -359,11 +368,17 @@ static int run(int argc, char **argv, const struct lists *l)
             options.trace = TRACE_OFF;
             continue;
         /* DESIGN: `--trace` takes a pattern or stands alone. The word
-           after it is the pattern when it is no option and no last
-           argument, because the last argument is the source file. The
-           pattern `writes` names the writes and no package. */
+           after it is the pattern when it is no option, no last argument
+           and no input file, because the usage puts the source and then
+           the library files and the link inputs after the options,
+           `antic [options] <file.anti> [<library.antl>...]`. An input
+           file is a name that ends in SOURCE_SUFFIX or ANTL_SUFFIX, or
+           one that link_is_input takes. A pattern that is such a name
+           cannot stand after a bare `--trace`. The pattern `writes` names
+           the writes and no package. */
         } else if (strcmp(arg, "--trace") == 0) {
-            if (i + 2 < argc && argv[i + 1][0] != '-') {
+            if (i + 2 < argc && argv[i + 1][0] != '-' &&
+                !names_input(argv[i + 1])) {
                 const char *pattern = argv[++i];
                 if (strcmp(pattern, "writes") == 0) {
                     options.trace_writes = true;

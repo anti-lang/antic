@@ -3766,6 +3766,12 @@ Eddie answered the 13 open questions of batches 3ay to 3bm on 2026-11-29: "follo
 - 14, T460. `antic --lib static` prints a line for a library without `--bundle-runtime`. It names the licence stub object and an object of empty tables of the configuration, `anti_rt_injectable` and `anti_rt_slots`, before the runtime library, so a C program of such a library links. The runtime keeps the rule of the prefix `anti_rt_`, and a program that lost a table still fails to link. The line of `docs/libraries-for-c.md` changes with it.
 - [provisional] Item 13 knows the compile of `anti test` by `--tests` in dev mode with no object to link beside the source, and by every compile of a library file into an object. Such a build of a module with `main` stops at its object, with `main` as an ordinary function and no entry of the runtime. Reason: the runner, which is the program, is the one compile of `anti test` that links objects, and antic is told nothing else of which compile it runs.
 
+## Answers of 2026-12-01
+
+Eddie answered the question of `docs/reports/2026-11-30-coverage-phase-3bs.md` on 2026-12-01: "follow your recommendations". `docs/reports/2026-12-01-answers-2026-12-01.md` reports the step that builds it. Item 1 answers that question and lets in this change alone.
+
+- 1, T469. The word after a bare `--trace` is its pattern only when it is no option, not the last argument and no input file. An input file is a name that ends in `.anti` or `.antl`, or one that `link_is_input` of `src/antic/antic.h` takes, which ends in `.o`, `.a`, `.obj` or `.lib`. The usage puts the library files and the link inputs after the source, `antic [options] <file.anti> [<library.antl>...]`, so `antic --trace app.anti counter.antl` compiles `app.anti` with bare `--trace`. A pattern that is such a name cannot stand after a bare `--trace`. The step rewrites the DESIGN of `--trace` in `src/antic/main.c` and the line of `docs/notes/hooks.md`. The usage, the messages and the options stay as they are.
+
 ## Open
 
 - Enums used as bit flags want a form of their own, to be designed later. A binding writes such a parameter with the integer type of C, and the caller converts each value with `as`.

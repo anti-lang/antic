@@ -106,7 +106,12 @@ check both, and that a closed host builds without hooks.
 which is on in dev and off in release. `--trace <pattern>` adds a class
 that did not ask, in any mode. A module path and a class name, `app.Store`, reach that class alone. `--trace writes` adds the `changed` hook.
 `--trace` takes the word after it as a pattern when that word is no
-option and no last argument, since the last argument is the source file.
+option, no last argument and no input file. The usage puts the source and
+then the library files and the link inputs after the options,
+`antic [options] <file.anti> [<library.antl>...]`. An input file is a name that
+ends in `.anti` or `.antl`, or one that `link_is_input` of
+`src/antic/linker.c` takes, which ends in `.o`, `.a`, `.obj` or `.lib`. A
+pattern that is such a name cannot stand after a bare `--trace`.
 
 ## The handlers
 
