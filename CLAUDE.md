@@ -1424,6 +1424,12 @@ not re-open a settled decision without asking Eddie.
   255 s, 187 s, 282 s, 167 s, 119 s and 688 s. `./c test changed` ran
   464 tests in 49 s for the commit of the tests of the sides, the 128 of
   the areas and 336 that its unit test and its case name or register.
+  Batch 3bu of the third phase of coverage measured `host` in the same
+  three parts, up to test 8735: 387 s, 278 s and 498 s before the push.
+  It ran each sanitizer suite in the six parts of `asan`, the last up to
+  test 8733: `asan` 251 s, 169 s, 175 s, 109 s, 76 s and 681 s, `ubsan`
+  226 s, 167 s, 246 s, 162 s, 117 s and 702 s. It changed no code and no
+  test, so no commit ran `./c test changed`.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
