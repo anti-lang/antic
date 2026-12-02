@@ -26,7 +26,7 @@ F-6.1
 # struct.
 C-21.1
 
-# A struct field without a default.
+# A default on a struct field, `size: int = 0`.
 E-12.1
 
 # `import anti.thread;`, whose name the parser does not take.

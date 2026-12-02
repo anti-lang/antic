@@ -101,7 +101,12 @@
 #       column, its kind and its text.
 #
 # The specification. With SPECIFICATION=ON the run reads a document as
-# docs/v2-spec.md writes it, without the marks above:
+# docs/v2-spec.md writes it:
+#   - Of the marks above, `refused` with its `//! error: <text>` and the
+#     `text` block of a program apply. Any other `anti` fence stops the
+#     run, such as `anti not-built`, a misspelled word, an indented fence
+#     or one of `~`, since its block would pass by OPEN. A hidden context
+#     stops the run as well.
 #   - An example is named by the rule it stands under and its place among
 #     the `anti` blocks of that rule, counted from 1. `S-15.1` is the
 #     first block after the paragraph that opens with `S-15`. and before
@@ -114,8 +119,12 @@
 #   - An example passes when its block passes the front end with no
 #     warning. A program passes when its release build succeeds with no
 #     output and, when a `text` block after it holds its output, it prints
-#     that output and exits with 0. A `refused` block passes when it gives
-#     the error it names.
+#     that output, writes nothing to its standard error and exits with 0.
+#     A `refused` block passes when antic gives the error it names and
+#     exits with 1. A crash of antic passes no example.
+#   - Only blank lines may stand between a program and its `text` block.
+#     With prose between them the block is no output of the program, which
+#     is then built and not run.
 #   - OPEN holds one key per line, such as `S-15.1`, and comment lines
 #     that start with `#`. The run fails for an example that does not pass
 #     and that OPEN does not list, for an example OPEN lists that passes,
@@ -254,8 +263,9 @@ endfunction()
 
 # Build the program `module` of the specification into `exe`, and set
 # `out` to "" when it passes and to the reason otherwise. With `run` TRUE
-# the program runs, prints `wanted` and exits with 0. Nothing here stops
-# the run, so an example that OPEN lists may fail.
+# the program runs, prints `wanted`, writes nothing to its standard error
+# and exits with 0. Nothing here stops the run, so an example that OPEN
+# lists may fail.
 function(spec_program out module exe wanted run)
     antic_run(status stdout stderr COMMAND --runtime "${RUNTIME}" -o "${exe}" "${module}")
     # The two lines of a sanitizer build of antic, as antic_build of
@@ -276,11 +286,13 @@ function(spec_program out module exe wanted run)
     execute_process(COMMAND "${exe}" RESULT_VARIABLE code TIMEOUT 60
                     OUTPUT_FILE "${exe}.stdout" ERROR_FILE "${exe}.stderr")
     file(READ "${exe}.stdout" got_hex HEX)
+    file(READ "${exe}.stderr" err_hex HEX)
     string(HEX "${wanted}" wanted_hex)
-    if(NOT code EQUAL 0 OR NOT got_hex STREQUAL wanted_hex)
+    if(NOT code EQUAL 0 OR NOT got_hex STREQUAL wanted_hex OR
+       NOT err_hex STREQUAL "")
         file(READ "${exe}.stdout" got)
         file(READ "${exe}.stderr" got_err)
-        set(${out} "the program gave `${code}` and printed:\n${got}${got_err}\nwhere the document holds:\n${wanted}" PARENT_SCOPE)
+        set(${out} "the program gave `${code}`\nstandard output:\n${got}\nstandard error:\n${got_err}\nwhere the document holds:\n${wanted}" PARENT_SCOPE)
         return()
     endif()
     set(${out} "" PARENT_SCOPE)
@@ -772,12 +784,17 @@ foreach(document IN LISTS documents)
                     string(FIND "${first_error}" "${error_text}" at)
                     if(status EQUAL 0)
                         set(result "it is marked `refused` and compiles")
+                    elseif(NOT status EQUAL 1)
+                        set(result "antic gave `${status}`, and a refusal gives 1:\n${err}")
                     elseif(at EQUAL -1)
                         set(result "it fails with another error than `${error_text}`:\n${err}")
                     endif()
                     settle_example("${key}" "${where}" "${result}")
                 elseif(NOT status EQUAL 0 OR err MATCHES "warning")
-                    settle_example("${key}" "${where}" "${err}")
+                    # The status makes the reason of a failure never
+                    # empty, since a crash of antic prints nothing.
+                    settle_example("${key}" "${where}"
+                                   "the front end gave `${status}` and printed:\n${out}${err}")
                 elseif("${source}" MATCHES "(^|;)fn main\\(")
                     set(pending_module "${module}")
                     set(pending_exe "${exe}")
@@ -854,6 +871,10 @@ foreach(document IN LISTS documents)
         elseif(line MATCHES "^<!-- (overview|examples): context")
             set(context_line ${number})
             set(state context)
+        elseif(SPECIFICATION AND line MATCHES "^[ \t]*(```|~~~)[`~]*[ \t]*anti" AND
+               NOT line MATCHES "^```anti( refused)?$")
+            message(FATAL_ERROR
+                "the fence `${line}` at line ${number} of ${document}: a block of the specification opens with ```anti or ```anti refused")
         elseif(line MATCHES "^```anti( not-built| refused)?$")
             set(skip FALSE)
             set(refuse FALSE)
