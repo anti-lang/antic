@@ -1290,12 +1290,11 @@ bool lower_has_body(const struct item *fn)
    class, `Class.destroy` and `Class.copy` in the module that declares it.
    They fill the destruct and the copy entries of its table, and delete,
    destroy and dup reach them through it. Ownership therefore never reads
-   the field list. A chain that declares `copy`
-   gets a written copy as well, which calls that function last. Its name
-   is `Class.copy:written`, since the declared one is `Class.copy`, and
-   no member of a class takes it, by LOWER_WRITTEN. The
-   teardown takes the anti.mem.Allocator that the memory the object owns
-   goes back to, which is zero for the C library. */
+   the field list. A chain that declares `copy` gets a written copy as
+   well, which calls that function last. Its name is `Class.copy:written`,
+   since the declared one is `Class.copy`, and no member of a class takes
+   it, by LOWER_WRITTEN. The teardown takes the anti.mem.Allocator that the
+   memory the object owns goes back to, which is zero for the C library. */
 struct ir_function *lower_class_function(struct lowerer *l,
                                          const struct type *t,
                                          const char *part)

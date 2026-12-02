@@ -362,7 +362,7 @@ static uint32_t callee_of(const struct ir_inst *inst, const uint32_t *callees)
 
 /* Whether the call inst passes another skip than the constant 0 to a
    function that keeps its frame. The skip is the first argument of
-   anti_rt_trace_walk, of StackTrace.capture and of debug.backtrace. */
+   anti_rt_trace_walk and of StackTrace.capture. */
 static bool skips_own_frame(const struct ir_module *m, const bool *kept,
                             const struct ir_inst *inst, const uint32_t *callees)
 {
@@ -427,14 +427,14 @@ static bool calls_frame_keeper(const struct ir_module *m, const bool *kept,
 }
 
 /* DESIGN: StackTrace.capture skips its own frame by count, `skip + 1`,
-   and debug.backtrace and a caller of capture(1) count their own the same
-   way. Inlined into its caller, or left by a tail call, such a function
-   would skip the frame of its caller as well, and the trace would not
-   begin where the specification says. So a function keeps its frame,
-   `noinline` and without tail calls, when it calls anti_rt_trace_walk,
-   or when it passes another skip than 0 to a function that keeps its
-   frame. A call without arguments passes no skip. A function that captures with skip 0
-   may be inlined, and its frames are then the ones of its caller, with
+   and a caller of capture(1) counts its own the same way. Inlined into
+   its caller, or left by a tail call, such a function would skip the
+   frame of its caller as well, and the trace would not begin where the
+   specification says. So a function keeps its frame, `noinline` and
+   without tail calls, when it calls anti_rt_trace_walk, or when it passes
+   another skip than 0 to a function that keeps its frame. A call without
+   arguments passes no skip. A function that captures with skip 0 may be
+   inlined, and its frames are then the ones of its caller, with
    the lines of the callee under -g, as "Debug information" of
    docs/work-order-llvm-back-end.md says. The rule runs to a fixed point
    over the functions of the text. */

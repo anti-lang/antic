@@ -670,7 +670,8 @@ antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
 # dev objects of the standard library, the checks of a dev build, the
-# traps, the options of the runtime, traces, libraries for C, the benchmarks and the matrix.
+# traps, the options of the runtime, traces, libraries for C, the
+# benchmarks and the matrix.
 antic_test_area(compiler runtime std)
 
 # DESIGN: the dev objects of the standard library are compiled once per
@@ -1188,12 +1189,10 @@ endif()
 # change the run of a case. `dev` builds the program in dev mode instead,
 # linked with the dev objects of the modules of the standard library it
 # imports, as a program of tests/matrix is. `g` builds it with -g, so a
-# trace reads its lines from the object. A word that starts with `--` is an
-# argument of the program after those of <name>.args:
+# trace reads its lines from the object:
 #
 #   order_memory alloc:5:ENOMEM dev
 #   object_memory alloc:17:ENOMEM dev g
-#   option_memory alloc:5:ENOMEM --anti.threads=2
 if(ANTIC_FAULTS)
     foreach(kind programs std)
         set(prefix ${kind})
@@ -1224,20 +1223,16 @@ if(ANTIC_FAULTS)
                 set(fixtures "")
                 set(dev OFF)
                 set(debug OFF)
-                set(arguments "")
                 foreach(word IN LISTS words)
                     if(word STREQUAL "dev")
                         set(dev ON)
                     elseif(word STREQUAL "g")
                         set(debug ON)
-                    elseif(word MATCHES "^--")
-                        list(APPEND arguments "${word}")
                     else()
                         message(FATAL_ERROR
-                                "${list}: `${word}` is no dev, g or --argument")
+                                "${list}: `${word}` is neither dev nor g")
                     endif()
                 endforeach()
-                list(JOIN arguments "," arguments)
                 if(dev)
                     set(source "${CMAKE_CURRENT_SOURCE_DIR}/${kind}/${name}.anti")
                     set_property(DIRECTORY APPEND PROPERTY
@@ -1267,7 +1262,6 @@ if(ANTIC_FAULTS)
                         "-DOBJECTS=${objects}"
                         "-DEXPECTED=${base}.expected"
                         "-DFAULT=${fault}"
-                        "-DARGUMENTS=${arguments}"
                         ${errors}
                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/faults/${name}-${case}"
                         -P "${ANTIC_RUNNERS}/run_program.cmake")
@@ -1579,7 +1573,6 @@ if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         DISABLED TRUE)
 endif()
 
-antic_test_area(compiler runtime std tool)
 antic_test_area(compiler runtime std)
 
 add_test(NAME check_cpu
@@ -2433,7 +2426,7 @@ foreach(case
         "hash_seed_range|report||--anti.hash_seed=18446744073709551616|empty.pattern|seed-range.pattern|70"
         "unknown_option|report||--anti.nonsense|empty.pattern|unknown-option.pattern|70"
         "unknown_option_dev|report|--dev|--anti.nonsense|empty.pattern|unknown-option.pattern|70"
-        "unknown_option_with_a_value|report||--anti.conf=app.toml|empty.pattern|unknown-four.pattern|70"
+        "unknown_option_with_a_value|report||--anti.conf=app.toml|empty.pattern|unknown-conf.pattern|70"
         "unknown_option_without_a_name|report||--anti.|empty.pattern|unknown-empty.pattern|70"
         "unknown_option_longer_than_one|report||--anti.threadss=2|empty.pattern|unknown-longer.pattern|70"
         "unknown_option_shorter_than_one|report||--anti.thread=2|empty.pattern|unknown-prefix.pattern|70"
@@ -5367,10 +5360,9 @@ add_test(NAME llvm_inline_lines
 
 # The test of the step tables of docs/work-order-llvm-optimization.md: a
 # release build calls the function of an object of a known class
-# directly after opt, across a call in its `construct` of a function of C
-# that takes the object. Every host
-# builds for every target, so each spelling of the name is read on every
-# host. The Windows VM found the COFF one missing.
+# directly after opt, across a call of a function of C that takes the
+# object. Every host builds for every target, so each spelling of the name
+# is read on every host. The Windows VM found the COFF one missing.
 foreach(target IN LISTS ANTIC_TARGETS)
     add_test(NAME direct_calls_${target}
         COMMAND "${CMAKE_COMMAND}"

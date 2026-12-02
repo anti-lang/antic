@@ -453,8 +453,6 @@ struct symbol *sema_std_item(struct checker *c, const struct name *module,
                              const struct name *name, bool own);
 struct type *sema_error_class(struct checker *c, struct pos pos);
 struct type *sema_location_type(struct checker *c, struct pos pos);
-/* The class anti.lang.Error, or NULL when the compilation lacks
-   anti.lang. */
 struct type *sema_deserialize_type(struct checker *c, struct pos pos,
                                    const struct type *declared);
 bool sema_check_object_from(struct checker *c, struct expr *e,

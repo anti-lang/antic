@@ -8,8 +8,9 @@ anti_message(directory_in_the_root_not_there
     ARGS symbols check /nowhere
     ERR "anti: cannot read /nowhere")
 
-# The lines of `inventory` and `check` for a directory without a program. They go to the standard output, and `inventory` writes its
-# archive all the same.
+# The lines of `inventory` and `check` for a directory without a program.
+# They go to the standard output, and `inventory` writes its archive all
+# the same.
 anti_message(inventory_no_program
     STATUS 0
     ARGS symbols inventory .

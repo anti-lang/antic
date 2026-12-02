@@ -8,9 +8,8 @@
 #   HOST     the target name of this host
 #   WORK     a directory this run writes into
 #
-# The deployment is the program, its symbols archive and a runtime
-# configuration. It also holds a second program, with an archive of its
-# own.
+# The deployment is the program and its symbols archive. It also holds a
+# second program, with an archive of its own.
 
 cmake_minimum_required(VERSION 3.21)
 

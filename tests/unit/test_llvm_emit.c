@@ -300,10 +300,10 @@ static void debug_spans(void)
 /* A function that walks the stack from its own frame keeps that frame,
    neither inlined nor left by a tail call: the one that calls
    anti_rt_trace_walk, as StackTrace.capture does, and one that passes
-   another skip than 0 to such a function, as debug.backtrace and a
-   caller of capture(1) do. A caller of capture(0) may be inlined, and
-   its frame is then the one of its caller, and so may a function that
-   calls one of them without a skip. */
+   another skip than 0 to such a function, as a caller of capture(1)
+   does. A caller of capture(0) may be inlined, and its frame is then the
+   one of its caller, and so may a function that calls one of them without
+   a skip. */
 static void frames_kept(void)
 {
     struct fixture x;

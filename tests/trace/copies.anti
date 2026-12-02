@@ -21,8 +21,10 @@ class Box<T>
 {
 	pub value: T,
 
-	/// The frame of a function that captures a trace stays in a release build,
-	/// so the trace there names this function.
+	/// The capture stands in this body, which is then too large for opt to
+	/// inline into `main`, so the trace of a release build names this function.
+	/// Nothing else keeps its frame: a capture with the skip 0 lets opt inline
+	/// its function.
 	pub fn check(self, bad: bool) -> T may fail
 	{
 		if bad {

@@ -1124,9 +1124,9 @@ void anti_lang_Object_copy(struct anti_object *self, struct anti_object *to)
 /* DESIGN: delete, destroy and dup call the teardown and the copy that
    the compiler writes for every class. The destruct and copy entries of
    the table hold them. Ownership therefore never depends on the field
-   list. A copy keeps the place a pointer to an
-   interface points at, in the new object. Memory that runs out for the
-   copy ends the program, by decision 4 of "Decisions of 2026-10-11". */
+   list. A copy keeps the place a pointer to an interface points at, in
+   the new object. Memory that runs out for the copy ends the program, by
+   decision 4 of "Decisions of 2026-10-11". */
 void *anti_rt_dup(void *object, const struct anti_descriptor *type)
 {
     char *start = checked_object(object, type);

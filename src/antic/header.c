@@ -1153,9 +1153,9 @@ static bool root_entry(const struct table_entry *e)
 
 /* DESIGN: a slot of the table type takes the name of its function. Two
    statics of one name are two entries of one name, and a struct of C
-   holds one member per name. A slot whose name an earlier slot has therefore takes
-   `_` until its name is its own, so `make` and `make_`. names holds one
-   text per entry, which the caller frees. */
+   holds one member per name. A slot whose name an earlier slot has
+   therefore takes `_` until its name is its own, so `make` and `make_`.
+   names holds one text per entry, which the caller frees. */
 static void slot_names(const struct table_entry *entries, size_t count,
                        struct text *names)
 {

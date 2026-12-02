@@ -1,6 +1,6 @@
-/* anti_rt_fs_read of src/rt/fs.c, the one reader of a whole file that the
-   configuration, discovery and the trace of the runtime share, and
-   anti_rt_fs_list, the listing of a directory of anti.fs. */
+/* anti_rt_fs_read of src/rt/fs.c, the reader of a whole file that the
+   trace of the runtime calls, and anti_rt_fs_list, the listing of a
+   directory of anti.fs. */
 
 #include <errno.h>
 #include <stdbool.h>

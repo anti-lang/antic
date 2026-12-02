@@ -77,7 +77,7 @@ pub class Grower
 	}
 }
 
-/// A class without `gone`, which moves `get` to slot 17.
+/// A class without `gone`, which moves `get` to slot 8.
 pub class Shrinker
 {
 	pub v: int = 0,

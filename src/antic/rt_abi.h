@@ -21,9 +21,8 @@
    of lower_lowerer.h and enum type_id of lower_desc.c, which
    records_check_kinds and records_type_ids of test_lower.c hold. The
    order of sema_root_fns is that of enum anti_entry, which
-   records_root_entries holds. whole_tables.c takes the flags
-   of a class from src/rt/registry.h itself, so those numbers stand once.
-   antic
+   records_root_entries holds. whole_tables.c takes the flags of a class
+   from src/rt/registry.h itself, so those numbers stand once. antic
    declares anti.lang.Match and the hidden lock of a synchronized class,
    which match_layout and object_lock_layout compare with their structs.
    The modules of the standard library declare the frames of anti.lang,

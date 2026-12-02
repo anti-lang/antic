@@ -354,9 +354,46 @@ static void library_names(void)
     library_close(&lib);
 }
 
+/* DESIGN: the copy that antic writes for anti.lang.Error calls a private
+   function of the class by the name LANG_ERROR_OWN_TEXT of types.h, so the
+   copy owns the bytes of its message, by T471. antic writes the copy
+   without the call where the class has no such function, so the two sides
+   must name one. */
+static void error_copy_owns_its_text(void)
+{
+    struct library lib;
+    bool calls = false;
+    size_t i;
+    size_t b;
+    size_t k;
+
+    library_open(&lib);
+    if (library_load(&lib, "anti.lang", NULL)) {
+        const struct ir_module *ir = &lib.irs[0];
+        for (i = 0; i < ir->function_count; i++) {
+            const struct ir_function *f = ir->functions[i];
+            if (strcmp(f->name, LANG_ERROR ".copy") != 0) {
+                continue;
+            }
+            for (b = 0; b < f->block_count; b++) {
+                for (k = 0; k < f->blocks[b]->count; k++) {
+                    const struct ir_inst *inst = &f->blocks[b]->insts[k];
+                    calls = calls ||
+                            (inst->op == IR_CALL && inst->a.kind == IR_FUNC &&
+                             strcmp(ir->functions[inst->a.as.index]->name,
+                                    LANG_ERROR "." LANG_ERROR_OWN_TEXT) == 0);
+                }
+            }
+        }
+    }
+    CHECK(calls);
+    library_close(&lib);
+}
+
 void test_contract(void)
 {
     lang_frames();
+    error_copy_owns_its_text();
     regex_contract();
     library_names();
 }

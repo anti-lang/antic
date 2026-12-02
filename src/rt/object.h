@@ -1,6 +1,7 @@
 /* The root class of the object model and the descriptors that
-   `serialize` and `deserialize` walk. The compiler builds a descriptor and a table for every class. It lays both
-   out with the C rules, so these declarations mirror what it writes. */
+   `serialize` and `deserialize` walk. The compiler builds a descriptor and
+   a table for every class. It lays both out with the C rules, so these
+   declarations mirror what it writes. */
 
 #ifndef ANTI_RT_OBJECT_H
 #define ANTI_RT_OBJECT_H

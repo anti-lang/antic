@@ -5056,7 +5056,7 @@ static bool struct_reads(const struct scale_struct *s,
 }
 
 /* The marks of a struct of the type table: a thread safety of three
-   values and the bit of `unchecked`, and flags of six bits. A constant
+   values and the bit of `unchecked`, and flags of five bits. A constant
    of the body has a type of the table and a value of that type, and a
    field that takes a function by default names one. */
 static void damaged_struct_entries(void)
@@ -5074,7 +5074,7 @@ static void damaged_struct_entries(void)
     s.safety = 8;
     CHECK(!struct_reads(&s, &d));
     s = plain;
-    s.flags = 64;
+    s.flags = 32;
     CHECK(!struct_reads(&s, &d));
     /* The constant `K: uint = 7`, then one of a type past the table, and
        one whose value is text. */

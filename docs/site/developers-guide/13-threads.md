@@ -605,7 +605,7 @@ Java splits work with parallel streams or a `ForkJoinPool`. C and C++ write `#pr
 
 The expression has the type `[]R`, one result per chunk in the order of the chunks. The results are memory of the heap that the program frees with `free(r.ptr)`.
 
-The chunks are contiguous, disjoint and cover the slice. With `count` elements and `n` chunks, the first `count % n` chunks hold one element more than the others. A count of chunks above the count of elements becomes the count of elements. An empty slice gives an empty result and does not touch the pool. `by 0` takes the count of the machine: the key `threads`, or the count of its processors. A constant count below zero is refused. A dev build stops the program at a count below zero that it computes, and a release build takes one as zero.
+The chunks are contiguous, disjoint and cover the slice. With `count` elements and `n` chunks, the first `count % n` chunks hold one element more than the others. A count of chunks above the count of elements becomes the count of elements. An empty slice gives an empty result and does not touch the pool. `by 0` takes the count of the machine: the count of `--anti.threads`, or the count of its processors. A constant count below zero is refused. A dev build stops the program at a count below zero that it computes, and a release build takes one as zero.
 
 `by` sets the count of the chunks and never the count of the threads. The thread that wrote `parallel` takes chunks beside the pool and returns when every chunk is done.
 

@@ -2,11 +2,11 @@
 # directly, as "Tables and dispatch" of
 # docs/work-order-llvm-optimization.md asks: the table facts forward the
 # table pointer of the object to the call through its table, across a call
-# of a function of C that takes the object, and opt then calls the function directly or
-# inlines it. The test reads the bitcode that opt wrote, as text, and
-# refuses a call through a pointer in the function FUNCTION. The build
-# takes --lto none, whose opt runs the whole pipeline before llc. Run with
-# cmake -P and these values:
+# of a function of C that takes the object. opt then calls the function
+# directly or inlines it. The test reads the bitcode that opt wrote, as
+# text, and refuses a call through a pointer in the function FUNCTION. The
+# build takes --lto none, whose opt runs the whole pipeline before llc. Run
+# with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory, whose bin/ holds opt and llc
 #   OPT       the opt executable

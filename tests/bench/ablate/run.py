@@ -6,9 +6,9 @@
 # a table, then the object size, the executable size and the median release
 # compile of each build.
 #
-#   tests/bench/ablate/run.py map_work 'opt-inline --no-hooks'
+#   tests/bench/ablate/run.py map_work 'opt-inline --no-checks'
 #   tests/bench/ablate/run.py map_work --table D
-#   tests/bench/ablate/run.py mixed_work -- --no-hooks
+#   tests/bench/ablate/run.py mixed_work -- --no-checks
 #   tests/bench/ablate/run.py map_work -- --lto=full --lto=thin
 #   tests/bench/ablate/run.py float_work opt_nan_ops.py \
 #       --option=--target --option=macos-x86_64
@@ -51,8 +51,7 @@ OBJECT = EXE + (".obj" if WINDOWS else ".o")
 # The builds of run A to run D of the work order, after the baseline, and
 # the C programs each run times beside the twin.
 TABLES = {
-    "A": (["--no-hooks", "--no-checks", "opt-inline",
-           "opt-inline --no-hooks"], []),
+    "A": (["--no-checks", "opt-inline"], []),
     "B": (["opt_hash.py", "opt-inline", "opt-inline opt_hash.py"], []),
     "C": (["opt_m1.sh", "opt-inline", "opt-inline opt_m1.sh"],
           ["map_work_rtseed"]),

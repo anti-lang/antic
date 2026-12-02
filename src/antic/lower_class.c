@@ -25,8 +25,9 @@ bool lower_has_default(const struct struct_field *field)
    Then it runs construct when that takes no arguments. An export
    class gives it to C as `anti_<Class>_init`. The registry that
    `Object.deserialize` reads names it for the others as
-   `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class named `init` keeps its
-   own name. An abstract class has no complete value and therefore none. */
+   `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
+   named `init` keeps its own name. An abstract class has no complete
+   value and therefore none. */
 void lower_init_name(const struct type *t, bool exported, struct text *out)
 {
     if (exported) {
@@ -122,8 +123,9 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
    own module. `get` reads it, and on the first call it builds an object
    and puts it there with a compare and swap. A second thread that lost
    the race tears what it made down as `delete` does, by item 9 of
-   "Answers of 2026-11-29": the `destruct` chain and what the object owns, then its memory. No other thread has seen that
-   object. The thread then reads the winner. */
+   "Answers of 2026-11-29": the `destruct` chain and what the object
+   owns, then its memory. No other thread has seen that object. The thread
+   then reads the winner. */
 static struct ir_global *singleton_instance(struct lowerer *l,
                                             const struct type *t)
 {

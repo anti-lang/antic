@@ -346,7 +346,7 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | `SystemError.from_errno()` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and one copy of each distinct text of the system, kept to the end of the program | the same |
 | Bytes in a frame | 8 for a result of 8 bytes that a failing call writes | the same or none |
 | Locks | 0 | 0 |
-| Atomic operations | one load in `anti_rt_backtrace_on` | the same |
+| Atomic operations | 0 | 0 |
 | Checks inserted | none | none |
 
 The executable holds no unwind tables for errors and no table of handlers. A function that may fail and a function that may not are compiled alike, except for the out pointer and the test.
@@ -902,7 +902,7 @@ fnames.Outer.Inner.check
 
 The code after each `fail` writes the origin, as the first section shows. It is a load of `at.line`, a compare with 0 and, for a new error, a copy of a constant `SourceLocation` of 64 bytes. That constant is the same kind of record as a `here` of [chapter 5]({{% relref "05-functions" %}}). An error that already has a line skips the copy and the rest.
 
-Whether a trace follows is decided at run time by `anti_rt_backtrace_on`. It reads the option `backtrace` with one atomic load. When the option is unset it reads the constant `anti_rt_backtrace_default`. The whole-program pass writes it into every program that can fail: 1 in a dev build, 0 in a release build. A library is therefore compiled once and serves both.
+Whether a trace follows is decided at run time by `anti_rt_backtrace_on`. It reads two words, the flag that `--anti.backtrace` sets and the constant `anti_rt_backtrace_default`, and a trace follows when either is set. The whole-program pass writes the constant into every program that can fail: 1 in a dev build, 0 in a release build. A library is therefore compiled once and serves both.
 
 The capture is `StackTrace.capture`, a function of `anti.lang`.
 
@@ -930,7 +930,7 @@ Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and 
 | Cost | Dev | Release | Release with `--anti.backtrace` |
 |---|---|---|---|
 | The origin, at the first `fail` | one load, one compare, a copy of 64 bytes | the same | the same |
-| The question | one call of `anti_rt_backtrace_on`, one atomic load | the same | the same |
+| The question | one call of `anti_rt_backtrace_on`, at most two loads | the same | the same |
 | A later `fail` of the same error | one load, one compare, one branch | the same | the same |
 | The capture | one per new error | none | one per new error |
 | Stack used by a capture | 512 bytes | 0 | 512 bytes |
@@ -942,15 +942,15 @@ Where it lives: `lower_fail` of `src/antic/lower_error.c` writes the origin and 
 
 An error with a trace of 10 frames takes three heap blocks: 128 bytes for the error, 40 for the trace and 480 for the frames. Without a trace it takes one.
 
-The walk reads two words per frame, and `anti_rt_trace_frame` asks the loader for the module of each address. A program that fails in a loop pays the capture at every new error in a dev build. Passing `--anti.backtrace=false` to a dev program turns the capture off and leaves the origin.
+The walk reads two words per frame, and `anti_rt_trace_frame` asks the loader for the module of each address. A program that fails in a loop pays the capture at every new error in a dev build. A release build without `--anti.backtrace` drops the capture and leaves the origin.
 
 The text of an error is formed at the first `text()` or `print()`, in one heap block that the error keeps and frees. An error that is handled without being printed never forms it.
 
 The choice is a setting of the run, not a form of the source:
 
 - The origin costs 64 bytes of read-only data per `fail` and a copy at each new error, in every build. It names the place, which is enough for an error that a handler reads.
-- A trace costs a walk of the stack and two heap blocks per new error. A dev build pays it by default. `--anti.backtrace=false` drops it from a dev run that fails in a loop.
-- A release run pays no trace until `--anti.backtrace` or `backtrace = true` asks for it, without a new build.
+- A trace costs a walk of the stack and two heap blocks per new error. A dev build always pays it.
+- A release run pays no trace until `--anti.backtrace` asks for it, without a new build.
 - `lang.StackTrace.capture()` takes a trace at a place of the program's choosing, in any build, at the same cost as a capture of a `fail`.
 
 ### Pitfalls
