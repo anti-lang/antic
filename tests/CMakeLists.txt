@@ -7144,13 +7144,20 @@ endforeach()
 
 # A frame of a release program resolves to its own function and line
 # through the symbols archive, where the debug link lays that function out
-# at another address. A Windows program keeps its functions in the PDB,
-# which only DbgHelp reads, so the test runs on the other hosts.
+# at another address. It does so for macos-arm64 with the default LTO alone,
+# and MOVED has the runner check it there. A Windows program keeps its
+# functions in the PDB, which only DbgHelp reads, so the test runs on the
+# other hosts.
+set(symbols_moved "")
+if(ANTIC_HOST_TARGET STREQUAL "macos-arm64")
+    set(symbols_moved -DMOVED=ON)
+endif()
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     add_test(NAME symbols_moved_frame
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
-            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            ${ANTIC_AND_RUNTIME}
+            ${symbols_moved}
             "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/anti-symbols"
             "-DHOST=${ANTIC_HOST_TARGET}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/symbols-moved"
@@ -7165,7 +7172,8 @@ if(ANTIC_HOST_OS STREQUAL "macos")
     add_test(NAME symbols_moved_frame_without_build
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
-            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            ${ANTIC_AND_RUNTIME}
+            ${symbols_moved}
             "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/anti-symbols"
             "-DHOST=${ANTIC_HOST_TARGET}"
             -DCLEAN=ON

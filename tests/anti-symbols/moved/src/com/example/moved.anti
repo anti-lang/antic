@@ -1,22 +1,37 @@
-//! A release program that prints the raw trace of a function among the cold
-//! code after the runtime, where `stop` stands, since it returns `never`.
+//! A release program that prints the raw trace of a function the debug link
+//! lays out at another address. `stop` returns `never`, so it stands among the
+//! cold code after the runtime. `text.equal` stays out of line and has the body
+//! of a function of the runtime. The plain link and the `-g` link fold the two
+//! in another way, which moves the code after them.
 
 import anti.io;
 import anti.lang;
+import anti.text;
 
-/// Print the raw trace of the calls that lead here, and end the program.
-fn stop(status: int) -> never
+/// Print the raw trace of the calls that lead here, and end the program. The
+/// three calls keep `text.equal` out of line.
+fn stop(args: []str) -> never
 {
+	let n = 0;
+	if text.equal(args[0], "a") {
+		n += 1;
+	}
+	if text.equal(args[args.len - 1], "cc") {
+		n += 2;
+	}
+	if text.equal("bb", args[args.len - 1]) {
+		n += 3;
+	}
 	let t = lang.StackTrace.capture();
 	io.println(t.text());
 	delete(t);
-	io.exit(status);
+	io.exit(n);
 }
 
 fn main(args: []str) -> int
 {
 	if args.len < 5 {
-		stop(0);
+		stop(args);
 	}
 	return 1;
 }

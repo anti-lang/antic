@@ -9,6 +9,10 @@
 #   CLEAN    set to remove the build directory of the project before the
 #            resolve, so the archive answers alone
 #   LTO      the word of --lto of the build, or nothing for its default
+#   MOVED    set where the link with -g must lay the frame out at another
+#            address than the link without it, which is what the program is
+#            for. The run fails when the two agree
+#   ANTIC    the antic executable, for MOVED
 #
 # The frame lies in `stop`, at the line of its call of
 # `lang.StackTrace.capture`. The map of the archive must name that function
@@ -35,6 +39,28 @@ anti_run(status out err "${project}" build --release ${lto}
          --runtime "${RUNTIME}")
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "anti build --release failed with ${status}\n${out}${err}")
+endif()
+
+# The offset of the first frame of the program at exe, in its module.
+function(frame_offset out exe)
+    program_expect("trace" COMMAND "${exe}" ANY_OUT)
+    string(REGEX MATCH "\n0x[0-9a-f]+ 0\\+(0x[0-9a-f]+)" first
+           "\n${program_stdout}")
+    if(first STREQUAL "")
+        message(FATAL_ERROR "${exe} printed no frame\n${program_stdout}")
+    endif()
+    set(${out} "${CMAKE_MATCH_1}" PARENT_SCOPE)
+endfunction()
+
+if(MOVED)
+    antic_build(--runtime "${RUNTIME}" -o "${WORK}/plain" "${source}")
+    antic_build(-g --runtime "${RUNTIME}" -o "${WORK}/debug" "${source}")
+    frame_offset(plain "${WORK}/plain")
+    frame_offset(debug "${WORK}/debug")
+    if(plain STREQUAL debug)
+        message(FATAL_ERROR "the frame stands at ${plain} with -g and without it, "
+                            "so ${source} no longer moves it")
+    endif()
 endif()
 
 # The line of the capture in the source.
