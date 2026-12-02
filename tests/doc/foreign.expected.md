@@ -16,11 +16,11 @@ Write nothing to `to`.
 pub struct Held
 ```
 
-Hold an allocator, a list of loggers and a file.
+Hold an allocator, a list of loggers and a configuration.
 
 - `from: ?*m.Allocator`
 - `loggers: ?*list.List<*log.Logger>`
-- `file: ?*File`
+- `config: ?*Config`
 
 ## Keeper
 
@@ -50,4 +50,12 @@ pub abstract class Counting inherits m.Allocator
 ```
 
 An allocator of its own.
+
+## Still
+
+```anti
+pub abstract class Still inherits Config
+```
+
+A configuration of its own.
 

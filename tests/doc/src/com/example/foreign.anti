@@ -3,19 +3,19 @@
 import anti.collection.list;
 import anti.log;
 import anti.mem as m;
-import anti.fs.{File};
+import anti.config.{Config};
 
 /// Write nothing to `to`.
 pub fn note(to: *log.Logger)
 {
 }
 
-/// Hold an allocator, a list of loggers and a file.
+/// Hold an allocator, a list of loggers and a configuration.
 pub struct Held
 {
 	from: ?*m.Allocator,
 	loggers: ?*list.List<*log.Logger>,
-	file: ?*File,
+	config: ?*Config,
 }
 
 /// Take a logger and give back its allocator.
@@ -37,5 +37,10 @@ pub abstract class Quiet inherits log.Logger
 
 /// An allocator of its own.
 pub abstract class Counting inherits m.Allocator
+{
+}
+
+/// A configuration of its own.
+pub abstract class Still inherits Config
 {
 }
