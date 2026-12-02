@@ -1884,6 +1884,41 @@ feature of v2.0 must work in. The matrix holds each of them as follows:
 
 `harness_library_file` holds the two runners and no feature of the table.
 
+A test names the cells it holds with a line of its source, anywhere in a
+`.anti` file under `tests/`:
+
+```text
+// done: T-1 libfile generic dev_release
+```
+
+The rule id is the first one of the column "Rules" of the row, so `T-1`
+names the numbers and `S-20` the iteration hooks. The words after it are
+contexts: `libfile`, `generic`, `dev_release`, `header` and `json`, after
+the columns of the table. A cell that starts with "n/a" requires nothing,
+and every other cell requires a test. A file outside the matrix names a
+cell that its own runner holds, as a client of `tests/modules/` names
+`libfile` or a module of `tests/anti-test/` the cells of `tests` blocks.
+
+`done_covered` runs `tests/runners/run_done_covered.cmake`. It reads the
+table and the `// done:` lines, and `tests/done-open.txt` lists the
+required cells that no test names yet, one `<rule id> <context>` per line.
+On 2026-12-02 the table has 36 rows and 135 required cells, and the list
+holds all of them. A line leaves the list in the commit that adds its
+test. The guard fails when:
+
+- A required cell has no test and no line.
+- A line names a cell that a test names.
+- A line names no required cell of the table, or stands twice.
+- A test names a feature, a context or a cell the table does not require.
+- A program of the matrix names `libfile` without its library, `header`
+  without the header of its library, or a refusal names `libfile`,
+  `header` or `dev_release`. A library of the matrix names no cell.
+- The table has other columns, or a row has no rule id or the first rule
+  id of another row.
+
+`done_covered_runner` builds a small tree for each of these cases and runs
+the runner on it.
+
 ## The two guards
 
 Two tests hold what the matrix cannot: the messages and the options.

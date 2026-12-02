@@ -1842,6 +1842,12 @@ The two guards and the lists of the matrix:
 - The diagnostics guard reads the functions its runner names. A new function
   that hands a format on to `diagnostics_add` goes into `TEXTS_ANTIC` of
   `tests/runners/run_diagnostics_covered.cmake`.
+- `done_covered` reads the table "Definition of done" of
+  `docs/v2-spec.md` and fails for a required cell that no test names with
+  a line `// done: <rule id> <context>...` and `tests/done-open.txt` does
+  not list. A line leaves the list in the commit that adds its test.
+  "The contexts of the definition of done" in `docs/notes/test-matrix.md`
+  gives the form.
 - `docs/notes/test-matrix.md` holds the constructs, the contexts, the kinds
   of value and the matrix, with each cell open or held by a source.
 

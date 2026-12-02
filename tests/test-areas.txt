@@ -61,6 +61,7 @@ tests/unit/ unit
 tests/test-areas.txt repo
 tests/diagnostics-open.txt repo
 tests/options-open.txt repo
+tests/done-open.txt repo
 tests/ named
 
 tools/docs-style/ repo

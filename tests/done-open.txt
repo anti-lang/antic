@@ -1,0 +1,215 @@
+# The cells of the table "Definition of done" of docs/v2-spec.md that
+# no test names yet, one feature and one context per line, which
+# done_covered reads. A row of the table is named by the first rule id of
+# its column "Rules". The contexts are libfile, generic, dev_release,
+# header and json, after the columns of the table. A line leaves the list
+# in the commit that adds the test that names its cell with a line
+# `// done: <rule id> <context>...`. On 2026-12-02 no test named a cell,
+# so the list holds every cell that the table requires.
+
+# Numbers, bool, char
+T-1 libfile
+T-1 generic
+T-1 dev_release
+T-1 header
+T-1 json
+
+# str
+T-4 libfile
+T-4 generic
+T-4 dev_release
+T-4 json
+
+# Arrays and slices
+T-5 libfile
+T-5 generic
+T-5 dev_release
+T-5 header
+T-5 json
+
+# Structs, defaults, body functions
+T-6 libfile
+T-6 generic
+T-6 dev_release
+T-6 header
+T-6 json
+
+# packed, align, bitfields
+T-8 libfile
+T-8 generic
+T-8 dev_release
+T-8 header
+T-8 json
+
+# Unions
+T-9 libfile
+T-9 generic
+T-9 dev_release
+T-9 header
+T-9 json
+
+# Enums with functions
+T-10 libfile
+T-10 generic
+T-10 dev_release
+T-10 header
+T-10 json
+
+# Tuples
+T-11 libfile
+T-11 generic
+T-11 dev_release
+T-11 json
+
+# ?T, ?*T, narrowing, ??, let ... else
+T-12 libfile
+T-12 generic
+T-12 dev_release
+T-12 header
+T-12 json
+
+# Default == and hash
+T-17 libfile
+T-17 generic
+T-17 dev_release
+
+# switch, loops, defer, block exit order
+S-15 libfile
+S-15 generic
+S-15 dev_release
+
+# Iteration hooks and change count
+S-20 libfile
+S-20 generic
+S-20 dev_release
+
+# alloc, delete, teardown
+M-5 libfile
+M-5 generic
+M-5 dev_release
+M-5 json
+
+# own
+M-8 libfile
+M-8 generic
+M-8 dev_release
+M-8 json
+
+# escaping-local and keep
+M-11 libfile
+M-11 generic
+M-11 dev_release
+
+# Function values and literals
+F-5 libfile
+F-5 generic
+F-5 dev_release
+F-5 header
+F-5 json
+
+# Classes, inherits, abstract, construct, destruct
+C-1 libfile
+C-1 generic
+C-1 dev_release
+C-1 json
+
+# Interfaces and two-word pointers
+C-13 libfile
+C-13 generic
+C-13 dev_release
+C-13 json
+
+# as?
+C-17 libfile
+C-17 generic
+C-17 dev_release
+
+# Object members
+C-19 libfile
+C-19 generic
+C-19 dev_release
+
+# Operator hooks
+C-20 libfile
+C-20 generic
+C-20 dev_release
+
+# Errors
+E-1 libfile
+E-1 generic
+E-1 dev_release
+E-1 header
+
+# Generics and constraints
+G-1 libfile
+G-1 generic
+G-1 dev_release
+G-1 json
+
+# A class as a type argument
+G-7 libfile
+G-7 generic
+G-7 dev_release
+G-7 json
+
+# Module variables
+P-5 libfile
+P-5 generic
+P-5 dev_release
+
+# Imports and visibility
+P-1 libfile
+P-1 generic
+P-1 dev_release
+
+# extern fn, export, the header
+P-8 libfile
+P-8 dev_release
+P-8 header
+
+# worker, sendable, anti.thread
+K-1 libfile
+K-1 generic
+K-1 dev_release
+K-1 json
+
+# Pattern literals
+R-1 libfile
+R-1 generic
+R-1 dev_release
+
+# Format values, Sink, Text
+W-1 libfile
+W-1 generic
+W-1 dev_release
+
+# JSON save and load
+J-1 libfile
+J-1 generic
+J-1 dev_release
+J-1 json
+
+# Memory checks
+B-7 libfile
+B-7 generic
+B-7 dev_release
+
+# Handles
+LIB-2 libfile
+LIB-2 generic
+LIB-2 dev_release
+LIB-2 json
+
+# List, Map, Set
+LIB-14 libfile
+LIB-14 generic
+LIB-14 dev_release
+LIB-14 json
+
+# anti.graphics, anti.audio
+LIB-16 libfile
+LIB-16 dev_release
+
+# tests blocks
+TOOL-5 generic
+TOOL-5 dev_release

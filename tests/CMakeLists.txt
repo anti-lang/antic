@@ -9535,6 +9535,21 @@ add_test(NAME diagnostics_covered_runner
         "-DRUNNER=${ANTIC_RUNNERS}/run_diagnostics_covered.cmake"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/diagnostics-covered"
         -P "${ANTIC_RUNNERS}/run_diagnostics_covered_self.cmake")
+# The guard of the definition of done of docs/v2-spec.md. Every context
+# the table requires of a feature has a test that names it with a line
+# `// done: <rule id> <context>...` of a .anti file under tests, or a line
+# of done-open.txt, which leaves the list in the commit that adds the test.
+# docs/notes/test-matrix.md states it.
+add_test(NAME done_covered
+    COMMAND "${CMAKE_COMMAND}" "-DSPEC=${PROJECT_SOURCE_DIR}/docs/v2-spec.md"
+            "-DTESTS=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/done-open.txt"
+            -P "${ANTIC_RUNNERS}/run_done_covered.cmake")
+add_test(NAME done_covered_runner
+    COMMAND "${CMAKE_COMMAND}"
+        "-DRUNNER=${ANTIC_RUNNERS}/run_done_covered.cmake"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/done-covered"
+        -P "${ANTIC_RUNNERS}/run_done_covered_self.cmake")
 # options_covered reads the command line of every test of this tree, which
 # ctest prints, so it sees an option that a variable of this file holds.
 add_test(NAME options_covered

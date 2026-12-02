@@ -463,6 +463,7 @@ The files directly under `tests/`.
 | `tests/binary_stdio.h` | Puts the standard output and error of a C test program into binary mode on Windows before `main`. |
 | `tests/build_id.cmake` | `read_build_id`, the build id of a program or of its debug link, from the line `build` of its licence notice. |
 | `tests/diagnostics-open.txt` | The messages of antic and `anti` that no test expects, each with the reason it stays, which `diagnostics_covered` reads. |
+| `tests/done-open.txt` | The cells of the table of the definition of done of `docs/v2-spec.md` that no test names yet, which `done_covered` reads. |
 | `tests/known-failures.txt` | The tests the suite expects to fail, each with the id of its finding and one sentence. |
 | `tests/known_failures.cmake` | The reader of `tests/known-failures.txt` that `tests/CMakeLists.txt` and `run_known_failures.cmake` share. |
 | `tests/options-open.txt` | The options of antic and the commands and options of `anti` that no test passes, which `options_covered` reads. It holds no line. |
@@ -679,6 +680,8 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_direct_calls.cmake` | Refuses an indirect call in one function of a release build. |
 | `tests/runners/run_distinct_addresses.cmake` | Checks that distinct functions keep distinct addresses under a link mode. |
 | `tests/runners/run_document_examples.cmake` | Compiles every `anti` block of a document through the front end of antic. |
+| `tests/runners/run_done_covered.cmake` | Refuses a cell of the definition of done of `docs/v2-spec.md` that no test names and `tests/done-open.txt` does not list. |
+| `tests/runners/run_done_covered_self.cmake` | Tests `run_done_covered.cmake` on made-up trees. |
 | `tests/runners/run_downloads_once.cmake` | Refuses a download of the build that does not go through `antic_download` of `tools/download.cmake`. |
 | `tests/runners/run_dump.cmake` | Compares the output of antic with an expected file. |
 | `tests/runners/run_emit_identity.cmake` | Compares the digests of the LLVM text of every program with those of the Mac. |
