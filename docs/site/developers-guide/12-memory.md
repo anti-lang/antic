@@ -80,7 +80,7 @@ A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not
 
 `free` takes memory that `alloc` gave. It runs no teardown. An object of a class that owns something ends with `delete(p)`, which [chapter 11]({{% relref "11-ownership" %}}) holds.
 
-The checker follows the life of what a pointer points at within one function, by the two safety checks of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}). `escaping-local` refuses a pointer to a local that is returned or stored where it outlives the local. `use-after-free` refuses a use of a value after `delete` or `destroy`. `free` ends no value for that check, so a read through a pointer after its `free` compiles and is an error of the program. `--memory-checks` reports it at run time. `lent` of [chapter 11]({{% relref "11-ownership" %}}) is the checked form for a pointer that must not outlive a call.
+The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free`, `delete` or `destroy` compiles and is an error of the program. `--memory-checks` reports it at run time. `lent` of [chapter 11]({{% relref "11-ownership" %}}) is the checked form for a pointer that must not outlive a call.
 
 ```anti refused
 //! error: a reference to `x` is returned, and `x` ends at line

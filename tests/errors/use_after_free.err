@@ -1,1 +1,0 @@
-use_after_free.anti:31:9: error: `p` was deleted on line 30 [use-after-free]

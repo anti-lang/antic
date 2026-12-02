@@ -1,0 +1,28 @@
+//! An `own` field of `self` passed to an `own` parameter of a function of a
+//! library moves into it, so the `=` after it tears nothing down. Each key
+//! prints its teardown.
+
+import matrix.ownership_own_field_moved_into_a_library_function_lib as moves;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Holder
+{
+	pub own key: *moves.Key,
+
+	pub fn renew(self) -> int
+	{
+		let n = moves.end(self.key);
+		self.key = alloc moves.Key { n: n + 1 };
+		return n;
+	}
+}
+
+fn main() -> int
+{
+	let h = alloc Holder { key: alloc moves.Key { n: 1 } };
+	let n = h.renew();
+	printf("moved %d, holds %d\n".ptr, n as c_int, h.key.n as c_int);
+	delete(h);
+	return 0;
+}

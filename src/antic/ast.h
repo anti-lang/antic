@@ -621,7 +621,7 @@ struct stmt {
             struct expr *value;
             /* `=` to an `own` field of `self` that `delete`, `destroy` or
                a move left dead on a path, which tears nothing down. Set
-               by the safety check `use-after-free`. */
+               by sema_free.c. */
             bool tears_nothing;
         } assign;
         struct {

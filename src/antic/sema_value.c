@@ -292,7 +292,6 @@ bool sema_copies_existing(const struct expr *e)
 static bool moves_own_param(struct checker *c, struct expr *value,
                             struct name into)
 {
-    static const struct name no_name = {"", 0};
     struct symbol *sym = value->kind == EXPR_NAME ? value->symbol : NULL;
     bool generic_local = sym != NULL && sym->kind == SYMBOL_LOCAL &&
                          !sym->caught && value->type != NULL &&
@@ -305,7 +304,7 @@ static bool moves_own_param(struct checker *c, struct expr *value,
           sema_has_params(value->type))) {
         return false;
     }
-    sema_move_local(c, value, &into, &no_name);
+    sema_move_local(c, value, &into);
     return true;
 }
 
@@ -746,13 +745,11 @@ bool sema_literal_moves(const struct expr *value)
 
 /* DESIGN: the parts move once the literal has read every part, so a part
    after the local may still read it, and lowering clears the local's
-   tables after the last part is stored. A local that a part of the same
-   literal already moved, `(k, k)` or `(k, take(k))`, is refused. literal
-   names the type of the literal. */
+   tables after the last part is stored. literal names the type of the
+   literal. */
 void sema_move_into_literal(struct checker *c, struct expr *value,
                             const char *literal)
 {
-    static const struct name no_name = {"", 0};
     struct name into;
     char *text;
     size_t length;
@@ -767,7 +764,7 @@ void sema_move_into_literal(struct checker *c, struct expr *value,
     memcpy(text, literal, length + 1);
     into.text = text;
     into.length = length;
-    sema_move_local(c, value, &into, &no_name);
+    sema_move_local(c, value, &into);
 }
 
 /* The name a message gives the place e: a variable, the last field of
@@ -812,22 +809,18 @@ static struct name bare_name(const struct symbol *sym)
 }
 
 /* DESIGN: a local passed to an `own` parameter moves, and so does an
-   `own` parameter that `=` or `let` stores. The checker marks the move
-   and notes where it went. The safety check `use-after-free` follows
-   the paths of the body and refuses a use of the local after the move,
-   in the next turn of a loop among them, until a new value. A `defer` or
-   an `undo` that names the local runs at an exit after the move, and a
+   `own` parameter that `=` or `let` stores. The checker marks the move,
+   and no check refuses a use of the local after it. A `defer` or an
+   `undo` that names the local runs at an exit after the move, and a
    closure that captures it may run later, so both are refused, and so
    is a move inside a closure, which may run more than once. A parameter
    that is not `own` belongs to the caller, so one whose value may own
    memory does not move, as `sema_refuse_caller_value` says. Returns
    whether e moved. */
 bool sema_move_local(struct checker *c, struct expr *e,
-                     const struct name *into, const struct name *by)
+                     const struct name *into)
 {
     struct symbol *sym = e->symbol;
-    const struct name *target = by->length > 0 ? by : into;
-    struct move_note *note;
 
     if (c->ctx.quiet > 0) {
         return true;
@@ -842,22 +835,18 @@ bool sema_move_local(struct checker *c, struct expr *e,
         sema_error_at(c, e->pos, "`%.*s` is captured by a closure, which may "
                       "read it after it moves into `%.*s`",
                       (int)sym->name.length, sym->name.text,
-                      (int)target->length, target->text);
+                      (int)into->length, into->text);
         return false;
     }
     if (sym->deferred) {
         sema_error_at(c, e->pos, "`%.*s` moves into `%.*s` while a `defer` or "
                       "an `undo` names it", (int)sym->name.length,
-                      sym->name.text, (int)target->length, target->text);
+                      sym->name.text, (int)into->length, into->text);
         return false;
     }
     if (sema_refuse_caller_value(c, e)) {
         return false;
     }
-    note = arena_alloc(c->arena, sizeof *note);
-    note->into = *into;
-    note->by = *by;
-    ptr_map_put(&c->moves, e, note);
     e->moves = true;
     sym->moved = true;
     return true;
@@ -889,8 +878,7 @@ static bool moves_at_call(const struct type *t)
    DESIGN: any other local moves by `sema_move_local`. A literal or a
    call result passed there has no other owner and needs nothing. Any
    other place holds a value that stays where it is, so one that owns
-   memory is refused, as `=` refuses it. receiver is the object of a
-   call of a function of a class, or NULL. */
+   memory is refused, as `=` refuses it. */
 bool sema_move_caught(struct checker *c, const struct symbol *callee,
                        struct expr *arg)
 {
@@ -929,11 +917,9 @@ bool sema_moves_local(const struct symbol *callee, size_t index,
 }
 
 void sema_note_move(struct checker *c, const struct symbol *callee,
-                      size_t index, const struct expr *receiver,
-                      struct expr *arg)
+                    size_t index, struct expr *arg)
 {
     struct symbol *moved = arg->kind == EXPR_NAME ? arg->symbol : NULL;
-    struct name into;
     struct name by;
 
     if (callee == NULL || callee->owned == NULL ||
@@ -952,18 +938,13 @@ void sema_note_move(struct checker *c, const struct symbol *callee,
         callee->type->params[index]->kind == TYPE_FN) {
         return;
     }
-    into = sema_place_name(receiver);
     by = bare_name(callee);
     if (!moves_at_call(arg->type)) {
         return;
     }
     if (moved != NULL &&
         (moved->kind == SYMBOL_LOCAL || moved->kind == SYMBOL_PARAM)) {
-        if (receiver == NULL) {
-            into = by;
-            by.length = 0;
-        }
-        sema_move_local(c, arg, &into, &by);
+        sema_move_local(c, arg, &by);
         return;
     }
     if (sema_type_owns(arg->type) && sema_copies_existing(arg)) {

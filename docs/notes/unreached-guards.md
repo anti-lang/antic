@@ -565,14 +565,16 @@ added after batch 3b.
 
 ## `src/antic/sema_free.c`
 
-The check `use-after-free`, sorted by batch 3i of the third phase.
+The pass that finds the `=` that tears nothing down. Its rows stood with
+the check `use-after-free`, which step D4 of v2 deleted.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `value_of` | An expression that is NULL. | Every caller passes an operand, a target or a part of a literal that the parser wrote. |
-| `walk_closure` | An anonymous function without a body. | The parser gives every anonymous function a block. |
-| `walk_expr` | `x in lo..hi` without its test. | The checker writes the test of every `in` as two comparisons. |
-| `sema_check_frees` | A function without a body, and a quiet check. | The checker calls the pass for a function with a body, outside a quiet check. |
+| `own_field` | No type, and a field without its type. | Every caller passes the type of a checked expression, and the checker gives every field its type. |
+| `walk_handler` | A handler block without its block. | The parser gives every handler block its block. |
+| `walk_call` and `walk_assign` | A path that ends among the arguments of a call or inside the two sides of `=`. | The walk ends a path at a statement alone, and the handler of a call joins the path that goes on. |
+| `walk_stmt` | No statement. | Every caller passes a statement of a block, of an arm or of a pending list, and `walk_arms` passes `else` only where it stands. |
+| `sema_mark_dead_fields` | A function without a body, and a quiet check. | The checker calls the pass for a function with a body, outside a quiet check. |
 
 ## `src/antic/sema_hash.c`
 
@@ -1762,32 +1764,6 @@ the batch, at `0ff649a3`.
 | `lower_interface_table` of `src/antic/lower_desc.c`, lines 1955 and 1960 | A function of the class or of the interface without a symbol or a body. | The checker gives every member its symbol and refuses a class that leaves an abstract function of its interface without a body. |
 | `requires_class_field` and `lower_class_record` of `src/antic/lower_desc.c`, lines 1999 and 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
 | `lower_static_descriptor` of `src/antic/lower_desc.c`, line 2111 | A type other than a class and a pointer to one. | The checker refuses `delete`, `destroy` and `dup` of any other type, as `` `delete` needs a class pointer, found `*Point` ``, and the teardown of an owned buffer asks for a class alone. |
-
-## The sides of batch 3av
-
-Batch 3av of the third phase read the check `use-after-free` in
-`src/antic/sema_free.c` and the checks of simd structs, which v2 does not
-have. It found T413 to T418 and fixed all six, T417
-and T418 in `src/antic/sema_uninit.c`. The rows of `sema_free.c` under its
-own heading above stand as they were. The line numbers are those of the
-coverage run after the batch, at `a75e9eba`. The fixes of T417 and T418
-move the lines of `src/antic/sema_uninit.c`, whose rows under batch 3at
-name the lines of its own run.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `own_field` of `src/antic/sema_free.c`, lines 217 and 226 | No type, and a field without its type. | Every caller passes the type of a checked expression, and the checker gives every field its type. |
-| `refuse`, `walk_expr` and `walk_stmt` of `src/antic/sema_free.c`, lines 322, 688 and 1199 | A kind outside the `switch`. | Each `switch` names every kind of its enum. |
-| `bytes_pointer` of `src/antic/sema_free.c`, line 369 | A pointer without its element. | Every pointer type has its element. |
-| `kill_moved` of `src/antic/sema_free.c`, lines 464 and 465 | A move without its note. | `sema_move_local` of `src/antic/sema_value.c` writes a note for every move it marks, and the error a handler binds, which `sema_move_caught` moves without one, is no value the walk follows. |
-| `walk_parts` of `src/antic/sema_free.c`, line 519 | A part of a literal without its value. | The parser gives every part and every field of a literal its value. |
-| `walk_parts`, `walk_call` and `walk_assign` of `src/antic/sema_free.c`, lines 531, 605 and 895 | A path that ends inside a literal, among the arguments of a call or inside the two sides of `=`. | The walk ends a path at a statement alone, and the handler of a call joins the path that goes on. |
-| `walk_handler` of `src/antic/sema_free.c`, line 571 | A handler block without its block. | The parser gives every handler block its block. |
-| `walk_call` of `src/antic/sema_free.c`, line 614 | More arguments than parameters for a function with an `own` parameter. | Only a variadic `extern fn` takes more, and antic refuses `own` on one with ``an `extern fn` takes no `own` parameter, since C tears down nothing``. |
-| `walk_call` of `src/antic/sema_free.c`, line 618 | An `own` parameter at the object of a call of a function of a class. | The object stands at `self`, which takes no `own`. |
-| `walk_assign` of `src/antic/sema_free.c`, line 898 | A target that names a function of a class. | The checker refuses it with `cannot assign to this expression`, and the pass runs on a body without an error. |
-| `one_turn` of `src/antic/sema_free.c`, line 1003 | A loop other than `for` with its statement. | `walk_for` alone gives the loop its statement. |
-| `walk_stmt` of `src/antic/sema_free.c`, line 1196 | No statement. | Every caller passes a statement of a block, of an arm or of a pending list, and `walk_arms` passes `else` only where it stands. |
 
 ## The sides of batch 3aw
 

@@ -3750,7 +3750,6 @@ antic_library_files(externs LIBRARIES first second)
 antic_library_files(lock_orders LIBRARIES locks)
 antic_library_files(lock_sides LIBRARIES pairs left right top)
 antic_library_files(waits LIBRARIES waits)
-antic_library_files(moves LIBRARIES moves)
 antic_library_files(symbols LIBRARIES shop shop/app shop/till shop/shelf shop/cart
     shop/desk)
 
@@ -3840,7 +3839,6 @@ foreach(case
         "modules_type_called|items|"
         "modules_type_nested_in_a_generic_class|generic_limits|"
         "modules_type_nested_in_a_generic_class_passed_on|generic_limits|"
-        "modules_use_after_free_of_a_field_moved_into_a_library_function|moves|"
         "modules_variadic_function_as_a_value|items|")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -5084,7 +5082,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "owning_destruct|-S,-o,${LISTINGS}/owning_destruct.s,owning_destruct.anti"
         "literal_moves|-S,-o,${LISTINGS}/literal_moves.s,literal_moves.anti"
         "variant_owning|-S,-o,${LISTINGS}/variant_owning.s,variant_owning.anti"
-        "generic_moves|-S,-o,${LISTINGS}/generic_moves.s,generic_moves.anti"
         "caller_params|-S,-o,${LISTINGS}/caller_params.s,caller_params.anti"
         "deref_new|-S,-o,${LISTINGS}/deref_new.s,deref_new.anti"
         "collection_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_copy.s,collection_copy.anti"
@@ -5140,7 +5137,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "allow_places|-S,-o,${LISTINGS}/allow_places.s,allow_places.anti"
         "allow_unused|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/allow_unused.s,allow_unused.anti"
         "escaping_local|--dev,-S,-o,${LISTINGS}/escaping_local.s,escaping_local.anti"
-        "use_after_free|--dev,-S,-o,${LISTINGS}/use_after_free.s,use_after_free.anti"
         "uninitialized_read|--dev,-S,-o,${LISTINGS}/uninitialized_read.s,uninitialized_read.anti"
         "index_out_of_range|--dev,-S,-o,${LISTINGS}/index_out_of_range.s,index_out_of_range.anti"
         "lock_order|--dev,-S,-o,${LISTINGS}/lock_order.s,lock_order.anti"
@@ -5200,7 +5196,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "function_not_kept|--front-end,function_not_kept.anti"
         "iter_gives_no_iterator|--front-end,iter_gives_no_iterator.anti"
         "lent_result_no_pointer|--front-end,lent_result_no_pointer.anti"
-        "moved_into_no_name|--front-end,moved_into_no_name.anti"
         "patch_argument_count|--front-end,patch_argument_count.anti"
         "patch_finds_an_int|--front-end,patch_finds_an_int.anti"
         "switch_refused_returns|--front-end,switch_refused_returns.anti"
@@ -5231,7 +5226,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "tests_block_function_without_a_name|--front-end,--tests,tests_block_function_without_a_name.anti"
         "tests_block_function_of_an_unknown_parameter_type|--front-end,--tests,tests_block_function_of_an_unknown_parameter_type.anti"
         "checks_escaping_local_in_a_tests_block|--front-end,--tests,checks_escaping_local_in_a_tests_block.anti"
-        "checks_use_after_free_in_a_tests_block|--front-end,--tests,checks_use_after_free_in_a_tests_block.anti"
         "checks_uninitialized_read_in_a_tests_block|--front-end,--tests,checks_uninitialized_read_in_a_tests_block.anti"
         "checks_index_out_of_range_in_a_tests_block|--front-end,--tests,checks_index_out_of_range_in_a_tests_block.anti"
         "checks_paths_let_else_in_a_tests_block|--front-end,--tests,checks_paths_let_else_in_a_tests_block.anti"

@@ -1,0 +1,21 @@
+//! The library of ownership_own_field_moved_into_a_library_function: a function
+//! with an `own` parameter.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+pub class Key
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("teardown of key %d\n".ptr, self.n as c_int);
+	}
+}
+
+pub fn end(own k: *Key) -> int
+{
+	let n = k.n;
+	delete(k);
+	return n;
+}

@@ -417,23 +417,6 @@ worker struct Point { x: int }
 ```
 
 ```anti refused
-//! error: `k` was moved into `keep` on line
-class Cell { pub n: int = 0, }
-
-class Key { pub id: int = 0, fn destruct(self) { } }
-
-worker fn keep(c: *Cell, own k: Key) -> int { return k.id; }
-
-fn run(c: *Cell) -> int
-{
-	let k = Key { id: 7 };
-	let job = dispatch c -> keep(k);
-	let n = join(job);
-	return n + k.id;
-}
-```
-
-```anti refused
 //! error: a reference to `c` is passed to `dispatch`
 class Cell { pub n: int = 0, }
 

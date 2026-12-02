@@ -1,0 +1,24 @@
+exit 0
+1: -1 -10 holds 11, end -11
+2: -2 holds 11, end -11
+3: -3 holds 12, end -12
+4: -4 holds 13, end -13
+5: -5 holds 14, end -14
+6: -6 holds 15, end -15
+7: -7 holds 15, end -15
+8: -8 holds 16, end -16
+9: holds 9, end -9
+10: -17 -18 -10 holds 19, end -19
+11: -11 holds 20, end -20
+12: -12 holds 21, end -21
+13: -13 holds 22, end -22
+14: -14 holds 23, end -23
+15: body -15 holds 24, end -24
+16: -16 caught holds 25, end -25
+17: -17 holds 26, end -26
+18: -18 holds 27, end -27
+19: -19 -28 holds 29, end -29
+20: -31 -30 holds 20, end -20
+21: holds 21, end -21
+22: room 33 holds 22, end -22
+23: body -23 holds 32, end -32

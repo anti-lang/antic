@@ -535,16 +535,14 @@ void sema_refuse_lent_tuple(struct checker *c, const struct expr *e)
 }
 
 /* DESIGN: `destroy(&c)` of a local counts as moving `c` out. The block
-   then skips its teardown, naming it again is refused, and a `destroy` in
-   one branch is a move in one branch, as for every move. `destroy` of a
-   part of a local, `&s.k`, is refused, since the block would tear the
-   part down again. A pointer the rules of locals do not govern, the
+   then skips its teardown, and a `destroy` in one branch is a move in one
+   branch, as for every move. `destroy` of a part of a local, `&s.k`, is
+   refused, since the block would tear the part down again. A pointer the rules of locals do not govern, the
    memory of an allocator or an object on the heap, is destroyed as
    before. Returns false after a message. */
 static bool destroy_of_local(struct checker *c, struct expr *operand)
 {
     static const struct name destroy_name = {"destroy", 7};
-    static const struct name nobody = {"", 0};
     struct expr *place;
     struct expr *root;
 
@@ -592,7 +590,7 @@ static bool destroy_of_local(struct checker *c, struct expr *operand)
         text_free(&part);
         return false;
     }
-    return sema_move_local(c, root, &destroy_name, &nobody);
+    return sema_move_local(c, root, &destroy_name);
 }
 
 /* Whether e is `dup` of a function value, a copy that no one owns yet. */

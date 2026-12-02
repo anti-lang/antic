@@ -19,8 +19,9 @@
    when it moves, when it is copied and when a copy is refused.
    sema_safety.c checks the thread-safe classes and says which types are
    thread-safe. sema_escape.c refuses a reference to a local that would
-   outlive the local, and sema_free.c a use of a value on a path after
-   `delete`, `destroy` or a move of it. sema_uninit.c refuses a read of
+   outlive the local. sema_free.c finds the `=` into an `own` field of
+   `self` that `delete`, `destroy` or a move left dead, which tears
+   nothing down. sema_uninit.c refuses a read of
    an element of `alloc(T, n)` before a path wrote it, and sema_index.c
    an index out of range on every path that reaches it. sema_lock.c
    refuses a cycle in the graph of lock orders. sema_generic.c
@@ -144,13 +145,6 @@ struct handler_state {
     bool of_try;            /* the handler of a `try` block */
 };
 
-/* The place and the function of a move the checker marked, which the
-   message of the safety check `use-after-free` names. */
-struct move_note {
-    struct name into;
-    struct name by;
-};
-
 struct checker {
     struct types *types;
     struct arena *arena;
@@ -162,8 +156,6 @@ struct checker {
     size_t library_count;
     struct scope module_scope;
     struct context ctx;         /* written by sema_enter and sema_leave */
-    /* The move_note of each name the checker marked as moving. */
-    struct ptr_map moves;
     /* The enums of the module whose values are declared or being
        declared, and those whose values are declared. */
     struct ptr_set enums_started;
@@ -809,8 +801,10 @@ bool sema_type_owns(const struct type *t);
    class, its parts for a struct or a tuple. */
 const char *sema_owns_phrase(const struct type *t);
 struct name sema_place_name(const struct expr *e);
+/* The move of the local or the parameter that e names, into the place or
+   the function that into names. Returns false after an error. */
 bool sema_move_local(struct checker *c, struct expr *e,
-                     const struct name *into, const struct name *by);
+                     const struct name *into);
 /* Bind value of type t to the place named into, as `=`, `let` and `if
    let` do: an `own` parameter moves into it, and any other existing
    value that owns memory is refused. */
@@ -843,9 +837,6 @@ void sema_refuse_lock_copy(struct checker *c, const struct expr *value,
    the place it lives in. */
 void sema_refuse_concurrent_copy(struct checker *c, const struct expr *value,
                                  const struct type *t);
-/* The move of arg, argument index of a call of callee, into an `own`
-   parameter. receiver is the object of a call of a function of a class,
-   or NULL. */
 struct type *sema_check_kept(struct checker *c, struct expr *e,
                              struct type *expected, bool kept);
 bool sema_owned_param(const struct symbol *callee, size_t index);
@@ -857,9 +848,10 @@ bool sema_moves_local(const struct symbol *callee, size_t index,
                       const struct expr *arg);
 bool sema_move_caught(struct checker *c, const struct symbol *callee,
                        struct expr *arg);
+/* The move of arg, argument index of a call of callee, into an `own`
+   parameter. */
 void sema_note_move(struct checker *c, const struct symbol *callee,
-                    size_t index, const struct expr *receiver,
-                    struct expr *arg);
+                    size_t index, struct expr *arg);
 
 /* sema_escape.c */
 
@@ -871,11 +863,12 @@ void sema_check_escapes(struct checker *c, const struct item *it,
 
 /* sema_free.c */
 
-/* The safety check `use-after-free` over the body of it, which the
-   checker checked. It reads nothing when a diagnostic from index first
-   on is an error of the checker. */
-void sema_check_frees(struct checker *c, const struct item *it,
-                      size_t first);
+/* Mark each `=` of the body of it, which the checker checked, that tears
+   nothing down, since its target is an `own` field of `self` that a path
+   left dead. It reads nothing when a diagnostic from index first on is
+   an error of the checker. */
+void sema_mark_dead_fields(struct checker *c, const struct item *it,
+                           size_t first);
 
 /* sema_uninit.c */
 

@@ -140,10 +140,8 @@ struct symbol {
     struct pos moved_at;
     /* DESIGN: a local or a parameter that moved into an `own` parameter,
        or an `own` parameter that moved on by `=` or `let`, on some path.
-       The safety check `use-after-free` refuses a use of it on a path
-       after the move. Lowering tears such a local down only when its
-       table is not zero, since the move clears it and a move may stand
-       on one path alone. */
+       Lowering tears such a local down only when its table is not zero,
+       since the move clears it and a move may stand on one path alone. */
     bool moved;
     /* The loops around the declaration of a local, which the checks of
        the next turn of a loop read. */

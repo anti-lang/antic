@@ -1,7 +1,7 @@
 ---
 title: "Ownership"
-description: "own, lent, dup, moves, take, teardown, temporaries, the rules at a call, the safety checks escaping-local and use-after-free, Shared<T> and its counts."
-summary: "`own` and `lent`, `dup`, moves and `take`, teardown and temporaries, the rules at a call, the safety checks `escaping-local` and `use-after-free`, and `Shared<T>` of `anti.mem` with its atomic count, each with how antic builds it and what it costs."
+description: "own, lent, dup, moves, take, teardown, temporaries, the rules at a call, the safety check escaping-local, Shared<T> and its counts."
+summary: "`own` and `lent`, `dup`, moves and `take`, teardown and temporaries, the rules at a call, the safety check `escaping-local`, and `Shared<T>` of `anti.mem` with its atomic count, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -555,15 +555,15 @@ A value that owns nothing is copied by `=` and `let`, byte for byte. A value tha
 A local moves in these places.
 
 - As an argument of an `own` parameter.
-- As a part of a tuple, struct, class, variant or array literal. The literal reads every part first and moves the local after, so a later part still reads it, and `[k, k]` is refused.
+- As a part of a tuple, struct, class, variant or array literal. The literal reads every part first and moves the local after, so a later part still reads it. `[k, k]` moves `k` twice, and both elements hold its memory.
 - By `return`, and by `destroy(&x)`.
 - Into an `own` pointer or slice field, by `=` or as a field of a literal. After `s.top = p` the program reaches the object through its owner, `s.top`.
 
 An `own` parameter is a local of its function and moves in more places: by `let`, by `=` into any place, `*slot(to) = b` among them, by `if let` and `let ... else`, and by `yield` out of a handler.
 
-After a move the name is dead on that path. The safety check `use-after-free` follows the paths of the function. It refuses a use of the name on a path after the move, until an assignment gives it a new value. A local dead on one of the paths into a join, the end of an `if` among them, is dead after the join. A loop that moves a local declared before it gives the local a new value before the end of its body. Otherwise the use in the next turn is refused. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the whole check.
+After a move the name holds no value of its own until an assignment gives it a new one. The compiler refuses no use of it in between. A pointer that moved still reaches the object, which may be gone by then. A class value that moved is torn down no second time. A second move of one value gives it two owners. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) says what finds such a mistake. A loop that moves a local declared before it gives the local a new value before the end of its body.
 
-Two cases run code after the move that the paths do not show, and the checker refuses the move in each.
+Two cases run code after the move wherever it stands, and the checker refuses the move in each.
 
 - A `defer` or an `undo` that names the local runs after the move.
 - A closure that captured the local may read it after the move.
@@ -758,85 +758,7 @@ end of main
 - `*slot(s) = b` writes through a pointer that a call gave. The 4 that `held` held goes, and the 5 moves in.
 - `or_spare(-1, ...)` yields its parameter out of the handler, and `c` holds the 6. `or_spare(7, ...)` takes no handler, and the function tears down the 8 at its exit.
 
-The checker refuses each of the following.
-
-```anti refused
-//! error: `a` was moved into `[2]Box` on line 12 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn main() -> int
-{
-	let a = Box { };
-	let b = Box { };
-	let row: [2]Box = [a, b];
-	return a.n;
-}
-```
-
-```anti refused
-//! error: `k` was moved into `[2]Box` on line 11 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn main() -> int
-{
-	let k = Box { };
-	let row: [2]Box = [k, k];
-	return 0;
-}
-```
-
-```anti refused
-//! error: `p` was moved into the `own` field `top` on line 15 [use-after-free]
-class Box
-{
-	pub n: int = 0,
-}
-
-class Shelf
-{
-	pub own top: ?*Box = none,
-}
-
-fn main() -> int
-{
-	let p = alloc Box { };
-	let s = Shelf { };
-	s.top = p;
-	return p.n;
-}
-```
-
-```anti refused
-//! error: `b` was moved on line 14 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn slot(b: *Box) -> *Box
-{
-	return b;
-}
-
-fn store(own b: Box, to: *Box) -> int
-{
-	*slot(to) = b;
-	return b.n;
-}
-```
-
-The place that `*slot(to) = b` writes has no name, so the message names the line of the move.
-
-The checker refuses each of the following as well.
+The checker refuses this copy.
 
 ```anti refused
 //! error: `Box` has `own` fields, use `dup` instead of `=`
@@ -853,27 +775,7 @@ fn main() -> int
 }
 ```
 
-```anti refused
-//! error: `a` was moved into `consume` on line 14 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn consume(own b: Box)
-{
-}
-
-fn main() -> int
-{
-	let a = Box { };
-	consume(a);
-	return a.n;
-}
-```
-
-The checker accepts each of the following. An assignment gives a moved local a new value, and the local is alive again. A move on each path of an `if` moves the local once on every path.
+The checker accepts each of the following. An assignment gives a moved local a new value. A move on each path of an `if` moves the local once on every path.
 
 ```anti
 class Box
@@ -921,27 +823,6 @@ fn main() -> int
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `a` was moved into `consume` on line 14 in the turn before [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-}
-
-fn consume(own b: Box)
-{
-}
-
-fn main() -> int
-{
-	let a = Box { };
-	for i in 0..2 {
-		consume(a);
-	}
-	return 0;
-}
-```
-
-```anti refused
 //! error: `a` moves into `consume` while a `defer` or an `undo` names it
 class Box
 {
@@ -984,49 +865,6 @@ fn main() -> int
 	let read = fn() -> int { return a.n; };
 	consume(a);
 	return read();
-}
-```
-
-```anti refused
-//! error: `p` was moved into `end` on line 15 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn end(own p: *Box)
-{
-	delete(p);
-}
-
-fn main() -> int
-{
-	let p = alloc Box { };
-	end(p);
-	return p.n;
-}
-```
-
-```anti refused
-//! error: `a` was moved into `Pair` on line 16 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-struct Pair
-{
-	a: Box,
-	n: int,
-}
-
-fn main() -> int
-{
-	let a = Box { };
-	let p = Pair { a: a, n: 2 };
-	return a.n;
 }
 ```
 
@@ -1246,12 +1084,12 @@ For a Java programmer:
 For a C programmer:
 
 - A struct with an owning part is no plain data. `=` refuses it, and a `memcpy` of it gives two owners of one block.
-- A moved local is dead. Its bytes are still in the frame, and a pointer taken with `&a` before the move still reaches them. The checker follows the name and not the pointer.
+- A moved local is gone. Its bytes are still in the frame, and a pointer taken with `&a` before the move still reaches them. No check follows either.
 
 For a C++ programmer:
 
 - A move is not a member function. No move constructor runs, and a class cannot replace what a move does.
-- A moved local is dead until an assignment gives it a new value, as in C++. A use before that assignment is refused, where C++ reads the moved-from object.
+- A moved local holds no value until an assignment gives it a new one, as in C++. A use before that assignment compiles, as it does there, and reads the bytes that moved.
 - No copy constructor runs by itself. Every copy of an owning value stands in the source as `dup`.
 - A class replaces the copy with `concrete fn copy(self, to: *Object)`, which fills `to` and allocates no object.
 
@@ -1274,7 +1112,7 @@ The teardown of a value goes part by part.
 
 An object on the heap is never torn down by itself. `delete(p)` runs the teardown and frees the memory. `destroy(p)` runs the teardown and keeps the memory, which `free(p)` then gives back. `delete` takes a pointer to a class. A struct on the heap that owns something ends with `destroy(p)` and `free(p)`.
 
-`destroy(&x)` tears a local down before the end of its block. It counts as a move, so the name is dead after it and the block tears nothing down a second time. A part of a local cannot be destroyed alone.
+`destroy(&x)` tears a local down before the end of its block. It counts as a move, so the block tears nothing down a second time. A part of a local cannot be destroyed alone.
 
 `=` into a place that holds a value destroys the old value first and then moves the new one in. `=` to an `own` field deletes the object the field held, or tears down the elements of its slice and frees the buffer.
 
@@ -1419,25 +1257,6 @@ end of main
 - `s = res(21)` tears down the 20 that `s` held.
 
 The checker refuses each of the following.
-
-```anti refused
-//! error: `k` was destroyed on line 14 [use-after-free]
-class Res
-{
-	pub n: int = 0,
-
-	fn destruct(self)
-	{
-	}
-}
-
-fn main() -> int
-{
-	let k = Res { };
-	destroy(&k);
-	return k.n;
-}
-```
 
 ```anti refused
 //! error: `q.first` is a part of `q`. Destroy the whole of `q`, or give the part a class with its own teardown
@@ -1685,7 +1504,7 @@ The word before a parameter says who owns the argument after the call. No word m
 | `p: *Box` | the address | no one, at this call | read and change the object, store the pointer, return it, but neither `delete` nor `destroy` it |
 | `lent p: *Box` | the address | no one, at this call | read and change the object, pass the pointer to a `lent` parameter |
 | `own b: Box` | the value itself, by a move | the function, at every exit | everything a local allows: bind it, store it, return it, pass it on |
-| `own p: *Box` | the address, and the caller's name is dead | no one by itself | everything, and `delete(p)` is the function's to write |
+| `own p: *Box` | the address, and the caller uses its name no more | no one by itself | everything, and `delete(p)` is the function's to write |
 
 A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct, class or variant literal, an `own` argument and `return`. The message names the two fixes, `own` on the parameter and `dup(b)`. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
 
@@ -1696,11 +1515,11 @@ A write to a field of such a parameter changes the bytes the function received. 
 An `own` parameter takes the argument over.
 
 - A local passed there moves, by the rules of the last section, and a fresh value needs nothing.
-- Inside the function the parameter moves by `let`, `=`, `return`, a literal and another `own` argument. After any of them the name is dead.
+- Inside the function the parameter moves by `let`, `=`, `return`, a literal and another `own` argument. After any of them the function uses the name no more.
 - At every exit where it has not moved, the function tears it down.
 - A value that holds no pointer and owns nothing is copied, and the caller keeps its local.
 
-`own` before a pointer parameter hands over the pointer and nothing more. The caller's name is dead after the call. The object is on the heap, and no block tears a heap object down. The function ends it with `delete(p)` or stores the pointer in an `own` field.
+`own` before a pointer parameter hands over the pointer and nothing more. The caller uses its name no more after the call. The object is on the heap, and no block tears a heap object down. The function ends it with `delete(p)` or stores the pointer in an `own` field.
 
 A plain pointer owns nothing. In a generic, `own x: T` whose `T` is a plain pointer such as `*Key` owns the pointer value, one word, and not the object it names. A copy of the generic that does not hand `x` on deletes nothing, and the object stays with whoever else holds it. Only `own p: *Key`, written with the pointer, owns the object.
 
@@ -1851,39 +1670,6 @@ fn hand_on(b: Box)
 ```
 
 ```anti refused
-//! error: `b` was moved into `consume` on line 12 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-}
-
-fn consume(own b: Box)
-{
-}
-
-fn twice(own b: Box)
-{
-	consume(b);
-	consume(b);
-}
-```
-
-```anti refused
-//! error: `b` was moved into `c` on line 10 [use-after-free]
-class Box
-{
-	pub own data: ?*int = none,
-	pub n: int = 0,
-}
-
-fn bind(own b: Box) -> int
-{
-	let c = b;
-	return b.n;
-}
-```
-
-```anti refused
 //! error: `Box` has `own` fields, and a value that stays where it is does not move into `consume`, use `dup`
 class Box
 {
@@ -1897,22 +1683,6 @@ fn consume(own b: Box)
 fn from_pointer(p: *Box)
 {
 	consume(*p);
-}
-```
-
-```anti refused
-//! error: `xs` was moved into `total` on line 11 [use-after-free]
-fn total(own xs: []int) -> int
-{
-	return xs.len;
-}
-
-fn main() -> int
-{
-	let numbers: [3]int = [1, 2, 3];
-	let xs = numbers[0..2];
-	let n = total(xs);
-	return xs.len - n;
 }
 ```
 
@@ -2027,7 +1797,7 @@ A C or C++ function may return the address of a local, and the caller reads a fr
 
 ### The feature
 
-Two safety checks follow one function at a time and refuse what it shows. A safety check stops every build, in dev and in release, and `unchecked(name, "reason")` before the statement overrules it.
+The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release, and `unchecked(name, "reason")` before the statement overrules it. No check of the compiler follows a value past its end.
 
 **`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
 
@@ -2217,20 +1987,9 @@ fn run(wait: bool) -> int
 
 The job of `run` is joined on one path alone, and the other returns while the worker may still write `c`.
 
-**`use-after-free`** refuses a use of a value after its end. `delete` and `destroy` end a local or a parameter, and so does a move of it, by the places of [dup and moves]({{% relref "11-ownership#dup-and-moves" %}}). The check follows the paths of the function in the order they run.
+**A use after the end.** `delete` and `destroy` end an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read, a write and a second `delete` of memory that is free, with the line of each. Dev mode and release mode run on with whatever the memory holds.
 
-- On a path after the end it refuses a read, a field access, a call through the value and an index. It refuses a second `delete` or `destroy` and a move.
-- An assignment of a new value makes the value alive again.
-- A value dead on one of the paths into a join is dead after the join.
-- A loop that ends a value declared before it gives it a new value before the end of its body. Otherwise the next turn is refused.
-- A `defer` or an `undo` is read at each exit where it runs, with the state of that exit. One that names a value deleted before the exit is refused, although it stands before the `delete` in the text.
-- A closure is read where it stands. One that names a value dead there is refused.
-- One end gives one message. The first use after it is refused, and the uses after that one follow from the same mistake. An `unchecked` before the first use covers them.
-- After `destroy(p)` the memory is still there, so `free(p)` and a view of `p` as `*byte` or `?*byte` pass. Every other use is refused.
-
-An `own` field of `self` follows the same rules within one function. After `delete(self.one)` the field is dead until `=` gives it a new value, and that `=` frees nothing, since the old object is gone already.
-
-The message names the value, the line where it ended and how.
+`=` into an `own` field of `self` tears the old value down first. After `delete(self.one)` in the same function no value is left there, so the `=` that follows tears nothing down. The same holds after `destroy` of the field and after a move of it. The compiler follows the paths of the function for this, in the order they run.
 
 ```anti
 class Node
@@ -2262,79 +2021,7 @@ fn main() -> int
 }
 ```
 
-The checker refuses each of the following.
-
-```anti refused
-//! error: `p` was deleted on line 10 [use-after-free]
-class Node
-{
-	pub n: int = 0,
-}
-
-fn main() -> int
-{
-	let p = alloc Node { n: 1 };
-	delete(p);
-	return p.n;
-}
-```
-
-```anti refused
-//! error: `p` was deleted on line 11 on one of the paths here [use-after-free]
-class Node
-{
-	pub n: int = 0,
-}
-
-fn main() -> int
-{
-	let p = alloc Node { n: 1 };
-	if p.n > 0 {
-		delete(p);
-	}
-	return p.n;
-}
-```
-
-```anti refused
-//! error: `p` was deleted on line 14 [use-after-free]
-class Node
-{
-	pub n: int = 0,
-}
-
-fn show(n: int)
-{
-}
-
-fn main() -> int
-{
-	let p = alloc Node { n: 1 };
-	defer show(p.n);
-	delete(p);
-	return 0;
-}
-```
-
-```anti refused
-//! error: `p` was deleted on line 10 [use-after-free]
-class Node
-{
-	pub n: int = 0,
-}
-
-fn main() -> int
-{
-	let p = alloc Node { n: 1 };
-	delete(p);
-	let read = fn() -> int { return p.n; };
-	return read();
-}
-```
-
-The `defer` stands before the `delete` and runs at the `return`, after it. The closure stands after the `delete`, so whenever it runs, `p` is gone.
-
-An `own` field of `self` that one path deletes and another keeps is dead after the join. The `=` that follows then tears down nothing on either path, since a teardown on the path where the field died would free it twice. On the other path the old object leaks. The program stays defined and the same in every mode, and `--memory-checks` reports the leak.
+An `own` field of `self` that one path deletes and another keeps counts as ended where the paths join. The `=` that follows then tears down nothing on either path, since a teardown on the path that deleted would free the object twice. On the other path the old object leaks. The program stays defined and the same in every mode, and `--memory-checks` reports the leak.
 
 ```anti
 //! name: halfdead
@@ -2388,10 +2075,10 @@ end of main
 
 The 2 is never torn down. A `renew` that deletes on both paths, or on neither and leaves the teardown to `=`, frees every node.
 
-Both checks refuse what they prove and let pass what one function cannot see. These compile.
+`escaping-local` refuses what it proves and lets pass what one function cannot see. These compile.
 
 - The address of a local stored into memory the function allocated. The same address stored behind a pointer the function read, or into a place that an `own` parameter reaches.
-- A closure made before a `delete` and called after it. The closure reads the value where it stands, where the value is alive.
+- A closure made before a `delete` and called after it.
 - Two places that hold one object, of which one deletes it while the other keeps the pointer.
 
 ```anti
@@ -2413,7 +2100,7 @@ fn late() -> int
 
 ### How antic builds it
 
-Both checks run in the checker, after the types of the function are known, and leave nothing in the code. A program the checks accept compiles to the same code with them as without them. `unchecked` therefore shows what each check stops: the code does exactly what the source says.
+The check runs in the checker, after the types of the function are known, and leaves nothing in the code. A program it accepts compiles to the same code with it as without it. `unchecked` therefore shows what it stops: the code does exactly what the source says. `stale` reads a freed object, which no check stops.
 
 ```anti
 //! name: escape
@@ -2432,7 +2119,7 @@ fn stale() -> int
 {
 	let p = alloc Node { n: 1 };
 	delete(p);
-	unchecked(use-after-free, "shows the code the check stops") return p.n;
+	return p.n;
 }
 ```
 
@@ -2463,7 +2150,7 @@ b0:
 
 Neither function holds a check. Dev mode adds none for either mistake, and a release build has none to remove.
 
-Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, and `sema_check_frees` of `src/antic/sema_free.c` is `use-after-free`, each with its rules in the DESIGN comments of its file. The names of both checks stand in `src/antic/warnings.c`.
+Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file. `sema_mark_dead_fields` of `src/antic/sema_free.c` finds the `=` that tears nothing down.
 
 ### What it costs
 
@@ -2473,17 +2160,17 @@ Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-l
 | Instructions, calls into the runtime, checks | 0 | 0 |
 | Atomic operations and locks | 0 | 0 |
 
-The checks cost compile time alone. What they let pass, the run-time tools find in part.
+The check costs compile time alone. What the compiler lets pass, the run-time tools find in part.
 
-| Mistake the checks let pass | Dev mode | `--memory-checks` |
+| Mistake the compiler lets pass | Dev mode | `--memory-checks` |
 |---|---|---|
-| A reference to a local read after its block ends | nothing | nothing, since the checks cover the heap alone |
+| A reference to a local read after its block ends | nothing | nothing, since the memory checks cover the heap alone |
 | A read or a write of an object after `delete` | nothing | reported as a use after free |
 | A second `delete` | nothing | reported as a double free |
-| A node that the half-dead `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
+| A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 | A `Handle<T>` of a `Pool<T>` whose element is gone | `none` from `get`, in every mode | the same |
 
-A refusal leaves two choices. The first is a change of the code: a value that must outlive its block goes to the heap with `alloc` and into an `own` field, a function returns a value in place of its address, a `dispatch` gets its `join` on every path, and an object reached from many places goes into a `Pool<T>` or under `Shared<T>`. Each costs what its section counts, and the checks then hold for it. The second is `unchecked` with its reason, which costs nothing at run time and leaves the program's correctness to the reason. It is the form for code that the check cannot follow but that is correct, such as a reference stored into memory that ends before the local does.
+A refusal leaves two choices. The first is a change of the code: a value that must outlive its block goes to the heap with `alloc` and into an `own` field, a function returns a value in place of its address, a `dispatch` gets its `join` on every path, and an object reached from many places goes into a `Pool<T>` or under `Shared<T>`. Each costs what its section counts. The second is `unchecked` with its reason, which costs nothing at run time and leaves the program's correctness to the reason. It is the form for code that the check cannot follow but that is correct, such as a reference stored into memory that ends before the local does.
 
 ### Pitfalls
 
@@ -2495,13 +2182,12 @@ For a Java programmer:
 For a C programmer:
 
 - `return &x` is an error, not a warning, and so is the same address passed through a local or a field of an outer block.
-- A read after `delete` on one path of an `if` is refused at the join. The check takes the worst path.
 - A `delete` of an `own` field of `self` on one path alone, followed by `=`, leaks on the other path. Delete on every path or on none.
 
 For a C++ programmer:
 
-- The checks see one function. A reference that a callee stores into memory it allocated passes, as the dangling reference of a lambda capture passes in C++.
-- A moved local is dead, and a use of it is a compile error rather than a read of a moved-from object.
+- The check sees one function. A reference that a callee stores into memory it allocated passes, as the dangling reference of a lambda capture passes in C++.
+- A use of a moved local compiles and reads what the move left, as a read of a moved-from object does.
 - `unchecked` is per statement and needs a reason. It changes no code, so a wrong reason gives a wrong program with no message.
 
 ## Shared objects

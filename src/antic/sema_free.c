@@ -1,8 +1,8 @@
-/* The safety check `use-after-free`, E2 of "Compile-time checks of
-   2026-10-20" in docs/decisions.md: a value used on a path after
-   `delete`, `destroy` or a move of it. The pass walks a function body
-   once the checker has checked it, with the types, the symbols and the
-   marks of the moves in place. */
+/* The `=` that tears nothing down: one into an `own` field of `self`
+   that `delete`, `destroy` or a move left dead on a path. The pass walks
+   a function body once the checker has checked it, with the types, the
+   symbols and the functions of the calls in place, and marks the
+   statements that lowering reads. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -11,50 +11,21 @@
 #include "sema_checker.h"
 
 /* DESIGN: the pass follows each path of the body in the order it runs.
-   A local or a parameter of the function, and an `own` field of `self`,
-   is alive until a path deletes, destroys or moves it, and alive again
-   once a path gives it a new value. Where paths join, a value dead on
-   one of them is dead after the join. A loop body is walked twice: the
-   first walk, which reports nothing, finds what the end of a turn
-   leaves dead, and the second starts from the join of the state before
-   the loop and that one, so a use in the next turn is refused. A closure
-   is a frame of its own, which may run at any time, and a `defer` or an
-   `undo` runs at an exit. A value one of them names that is dead where
-   it stands is refused, as the order of the text refused it before, and
-   neither changes the values of the path it stands on. The check
-   refuses only what it proves, and the run-time checks keep the rest. */
+   An `own` field of `self` is alive until a path deletes, destroys or
+   moves it, and alive again once a path gives it a new value. Where
+   paths join, a field dead on one of them is dead after the join. A loop
+   body is walked twice, the second time from the join of the state
+   before the loop and the one at the end of a turn. The second walk
+   starts with every field the first had dead, so a mark of the first
+   holds in the second as well. An anonymous function may run at any
+   time, so the pass walks into none, and an `=` in one tears the old
+   value down. */
 
-/* How a value died. */
-enum death_kind {
-    DIED_DELETED,
-    DIED_DESTROYED,
-    DIED_MOVED,
-    DIED_STORED
-};
-
-struct death {
-    bool dead;
-    bool mixed;                     /* alive on another path into a join */
-    bool turn_before;               /* dead since the end of the last turn */
-    bool reported;                  /* a use of it was refused */
-    enum death_kind kind;
-    int line;
-    struct name into;               /* the place a move went to */
-    struct name by;                 /* the function that took it */
-};
-
-/* The values of one path. A value past count is alive. */
+/* The dead fields of one path. A field past count is alive. */
 struct state {
     bool live;                      /* the path reaches the walk */
-    struct death *deaths;
+    bool *dead;
     size_t count;
-};
-
-/* A value the pass follows: a local or a parameter, or the `own` field
-   field of `self`, whose symbol is then `self`. */
-struct value {
-    const struct symbol *symbol;
-    const struct struct_field *field;
 };
 
 struct loop_flow {
@@ -65,13 +36,13 @@ struct loop_flow {
 
 /* DESIGN: a `defer` or an `undo` runs where its block is left, so the
    walk reads it at each exit with the state of that exit, and not where
-   it stands, as sema_uninit.c does. An exit runs the pending statements
-   of every block it leaves, innermost first and the last declared first
-   in each block, so a `defer` reads what a later one deleted. An error
-   exit, `fail`, `try` and a call that hands its error to a `try` block,
-   runs the `undo` statements of a block before its `defer` statements,
-   as lowering does. The walk of an exit goes on from a copy of the
-   state, which the path goes on without. */
+   it stands. An exit runs the pending statements of every block it
+   leaves, innermost first and the last declared first in each block, so
+   a `defer` sees what a later one deleted. An error exit, `fail`, `try`
+   and a call that hands its error to a `try` block, runs the `undo`
+   statements of a block before its `defer` statements, as lowering does.
+   The walk of an exit goes on from a copy of the state, which the path
+   goes on without. */
 struct pending {
     const struct stmt *s;           /* the statement the exit runs */
     bool undo;
@@ -85,22 +56,18 @@ struct exits {
     size_t depth;                   /* the depth of the block walked now */
 };
 
-/* The values the walk follows, which the walk of a closure shares. The
-   index of a value is its index in every state. */
-struct values {
-    struct value *items;
+/* The `own` fields a path ended. The index of a field is its index in
+   every state. */
+struct fields {
+    const struct struct_field **items;
     size_t count;
     size_t capacity;
 };
 
 struct free_walk {
-    struct checker *c;
-    const struct item *frame;       /* the function whose values are followed */
-    const struct free_walk *outer;  /* the walk a closure stands in */
-    struct values *values;
+    const struct symbol *self;
+    struct fields *fields;
     struct state now;
-    bool quiet;                     /* the first walk of a loop body */
-    bool deferred;                  /* a `defer` or an `undo` */
     struct loop_flow *loop;
     struct state *yields;           /* the handler a `yield` leaves */
     struct state *tried;            /* the handler of the `try` block */
@@ -115,13 +82,6 @@ static void walk_block(struct free_walk *w, const struct block *b);
 static void walk_stmt(struct free_walk *w, const struct stmt *s);
 static void walk_expr(struct free_walk *w, const struct expr *e);
 static void run_exits(struct free_walk *w, size_t base, bool failing);
-static size_t pending_count(const struct free_walk *w);
-
-static struct state state_live(void)
-{
-    struct state s = {true, NULL, 0};
-    return s;
-}
 
 static struct state state_none(void)
 {
@@ -134,8 +94,8 @@ static struct state state_copy(const struct state *from)
     struct state s = {from->live, NULL, 0};
 
     if (from->count > 0) {
-        s.deaths = alloc_resize(NULL, from->count, sizeof *s.deaths);
-        memcpy(s.deaths, from->deaths, from->count * sizeof *s.deaths);
+        s.dead = alloc_resize(NULL, from->count, sizeof *s.dead);
+        memcpy(s.dead, from->dead, from->count * sizeof *s.dead);
         s.count = from->count;
     }
     return s;
@@ -143,10 +103,8 @@ static struct state state_copy(const struct state *from)
 
 static void state_free(struct state *s)
 {
-    free(s->deaths);
-    s->deaths = NULL;
-    s->count = 0;
-    s->live = false;
+    free(s->dead);
+    *s = state_none();
 }
 
 /* Replace into with from, which it takes over. */
@@ -157,29 +115,22 @@ static void state_take(struct state *into, struct state *from)
     *from = state_none();
 }
 
-static const struct death *death_of(const struct state *s, size_t index)
-{
-    return index < s->count && s->deaths[index].dead ? &s->deaths[index]
-                                                     : NULL;
-}
-
-static struct death *slot(struct state *s, size_t index)
+static void state_set(struct state *s, size_t index, bool dead)
 {
     if (index >= s->count) {
-        s->deaths = alloc_resize(s->deaths, alloc_sum(index, 1),
-                                 sizeof *s->deaths);
-        memset(&s->deaths[s->count], 0,
-               (index + 1 - s->count) * sizeof *s->deaths);
+        s->dead = alloc_resize(s->dead, alloc_sum(index, 1),
+                               sizeof *s->dead);
+        memset(&s->dead[s->count], 0,
+               (index + 1 - s->count) * sizeof *s->dead);
         s->count = index + 1;
     }
-    return &s->deaths[index];
+    s->dead[index] = dead;
 }
 
-/* The join of the path from into the path into. A value dead on one of
-   the two is dead after the join, with the death of into first. */
+/* The join of the path from into the path into. A field dead on one of
+   the two is dead after the join. */
 static void state_join(struct state *into, const struct state *from)
 {
-    size_t count;
     size_t i;
 
     if (!from->live) {
@@ -190,25 +141,16 @@ static void state_join(struct state *into, const struct state *from)
         *into = state_copy(from);
         return;
     }
-    count = into->count > from->count ? into->count : from->count;
-    for (i = 0; i < count; i++) {
-        const struct death *a = death_of(into, i);
-        const struct death *b = death_of(from, i);
-        if (a != NULL && b != NULL) {
-            slot(into, i)->mixed = a->mixed || b->mixed;
-        } else if (a != NULL) {
-            slot(into, i)->mixed = true;
-        } else if (b != NULL) {
-            struct death *d = slot(into, i);
-            *d = *b;
-            d->mixed = true;
+    for (i = 0; i < from->count; i++) {
+        if (from->dead[i]) {
+            state_set(into, i, true);
         }
     }
 }
 
-/* The `own` field of the class value or the class behind the pointer t
-   named name, in its class or a base, or NULL. An `own` field here is a
-   pointer or a slice, whose buffer it owns. */
+/* The `own` field of the class behind the pointer t named name, in its
+   class or a base, or NULL. An `own` field here is a pointer or a slice,
+   whose buffer it owns. */
 static const struct struct_field *own_field(const struct type *t,
                                             const struct name *name)
 {
@@ -230,307 +172,59 @@ static const struct struct_field *own_field(const struct type *t,
     return f;
 }
 
-/* Whether e names a value the walk follows, written into out: a local
-   or a parameter of the frame, or an `own` field of its `self`. The
-   error a handler binds has rules of its own. */
-static bool value_of(const struct free_walk *w, const struct expr *e,
-                     struct value *out)
+/* The `own` field of `self` that e names, or NULL. */
+static const struct struct_field *field_of(const struct free_walk *w,
+                                           const struct expr *e)
 {
-    const struct symbol *sym;
     const struct expr *base;
 
-    if (e == NULL) {
-        return false;
-    }
-    if (e->kind == EXPR_NAME) {
-        sym = e->symbol;
-        if (sym == NULL || sym->frame != w->frame || sym->caught ||
-            (sym->kind != SYMBOL_LOCAL && sym->kind != SYMBOL_PARAM)) {
-            return false;
-        }
-        out->symbol = sym;
-        out->field = NULL;
-        return true;
-    }
-    if (e->kind != EXPR_FIELD || e->symbol != NULL || w->frame->self == NULL) {
-        return false;
+    if (e->kind != EXPR_FIELD || e->symbol != NULL) {
+        return NULL;
     }
     base = e->as.field.base;
-    if (base->kind != EXPR_NAME || base->symbol != w->frame->self) {
-        return false;
+    if (base->kind != EXPR_NAME || base->symbol != w->self) {
+        return NULL;
     }
-    out->field = own_field(base->type, &e->as.field.name);
-    out->symbol = base->symbol;
-    return out->field != NULL;
+    return own_field(base->type, &e->as.field.name);
 }
 
-/* The index of v, which find adds when add is set, or the count of the
-   values. */
-static size_t find(struct values *list, const struct value *v, bool add)
+/* The index of f, or the count of the fields when no path ended it. */
+static size_t find(const struct fields *list, const struct struct_field *f)
 {
     size_t i;
 
-    for (i = 0; i < list->count; i++) {
-        if (list->items[i].symbol == v->symbol &&
-            list->items[i].field == v->field) {
-            return i;
-        }
+    for (i = 0; i < list->count && list->items[i] != f; i++) {
     }
-    if (!add) {
-        return list->count;
-    }
-    list->items = alloc_grow(list->items, &list->capacity, list->count,
-                             sizeof *list->items);
-    list->items[list->count] = *v;
-    return list->count++;
+    return i;
 }
 
-/* The death of v on the path of w, or NULL while v is alive there. */
-static struct death *dead(const struct free_walk *w, const struct value *v)
+static bool is_dead(const struct free_walk *w, const struct struct_field *f)
 {
-    size_t index = find(w->values, v, false);
+    size_t index = find(w->fields, f);
 
-    return index < w->now.count && w->now.deaths[index].dead
-               ? &w->now.deaths[index]
-               : NULL;
+    return index < w->now.count && w->now.dead[index];
 }
 
-/* The message of a use at pos of v, which died as d says. A death is
-   refused once on a path, so one mistake gives one message: the uses
-   after the first, a second `delete` among them, follow from it. */
-static void refuse(struct free_walk *w, struct pos pos,
-                   const struct value *v, struct death *d)
+static void end(struct free_walk *w, const struct struct_field *f)
 {
-    struct text value = {0};
-    struct text how = {0};
-    const char *where = d->turn_before ? " in the turn before"
-                        : d->mixed     ? " on one of the paths here"
-                                       : "";
+    struct fields *list = w->fields;
+    size_t index = find(list, f);
 
-    if (w->quiet || d->reported ||
-        (w->deferred && sema_reported_at(w->c, pos, NAME_USE_AFTER_FREE))) {
-        return;
+    if (index == list->count) {
+        list->items = alloc_grow(list->items, &list->capacity, list->count,
+                                 sizeof *list->items);
+        list->items[list->count++] = f;
     }
-    d->reported = true;
-    if (v->field != NULL) {
-        text_appendf(&value, "self.%.*s", (int)v->field->name.length,
-                     v->field->name.text);
-    } else {
-        text_appendf(&value, "%.*s", (int)v->symbol->name.length,
-                     v->symbol->name.text);
-    }
-    switch (d->kind) {
-    case DIED_DELETED:
-        text_append(&how, "deleted");
-        break;
-    case DIED_DESTROYED:
-        text_append(&how, "destroyed");
-        break;
-    case DIED_STORED:
-        text_appendf(&how, "moved into the `own` field `%.*s`",
-                     (int)d->into.length, d->into.text);
-        break;
-    case DIED_MOVED:
-        if (d->into.length > 0 && d->by.length > 0) {
-            text_appendf(&how, "moved into `%.*s` by `%.*s`",
-                         (int)d->into.length, d->into.text,
-                         (int)d->by.length, d->by.text);
-        } else if (d->into.length > 0 || d->by.length > 0) {
-            const struct name *to = d->by.length > 0 ? &d->by : &d->into;
-            text_appendf(&how, "moved into `%.*s`", (int)to->length,
-                         to->text);
-        } else {
-            text_append(&how, "moved");
-        }
-        break;
-    }
-    sema_check_at(w->c, NAME_USE_AFTER_FREE, pos, "`%s` was %s on line %d%s",
-                  text_cstr(&value), text_cstr(&how), d->line, where);
-    text_free(&value);
-    text_free(&how);
+    state_set(&w->now, index, true);
 }
 
-/* A use of v at pos: refused when a path to it left v dead. */
-static void use(struct free_walk *w, struct pos pos, const struct value *v)
+static void revive(struct free_walk *w, const struct struct_field *f)
 {
-    struct death *d = dead(w, v);
-
-    if (d != NULL) {
-        refuse(w, pos, v, d);
-    }
-}
-
-/* Whether t is a pointer to bytes, `*byte` or `?*byte`. */
-static bool bytes_pointer(const struct type *t)
-{
-    if (t != NULL && t->kind == TYPE_OPTIONAL) {
-        t = t->element;
-    }
-    return t != NULL && t->kind == TYPE_POINTER && t->element != NULL &&
-           t->element->kind == TYPE_U8;
-}
-
-/* DESIGN: `destroy` tears the value down and leaves its memory where it
-   is, so the address of a destroyed value still names memory of the
-   program. `free(p)` gives it back and `p as *byte` reads it as bytes,
-   which is how a program ends memory that `destroy` left. Both are
-   allowed after `destroy`, and refused after `delete` or a move, which
-   left no memory of the program's there. */
-static const struct free_walk *outer_of(const struct free_walk *w,
-                                        const struct expr *e,
-                                        struct value *out);
-
-static void use_address(struct free_walk *w, const struct expr *e)
-{
-    const struct free_walk *frame = w;
-    struct value v;
-    struct death *d;
-
-    /* A name of a function around a closure follows the same rule, by
-       T415. */
-    if (!value_of(w, e, &v) && (frame = outer_of(w, e, &v)) == NULL) {
-        walk_expr(w, e);
-        return;
-    }
-    d = dead(frame, &v);
-    if (d != NULL && d->kind != DIED_DESTROYED) {
-        refuse(w, e->kind == EXPR_FIELD ? e->as.field.base->pos : e->pos,
-               &v, d);
-    }
-}
-
-/* The walk of the function around the closure of w whose value e names,
-   with the value in out, or NULL. */
-static const struct free_walk *outer_of(const struct free_walk *w,
-                                        const struct expr *e,
-                                        struct value *out)
-{
-    const struct free_walk *o;
-
-    for (o = w->outer; o != NULL; o = o->outer) {
-        if (value_of(o, e, out)) {
-            return o;
-        }
-    }
-    return NULL;
-}
-
-/* A use inside a closure of a value of a function around it, at pos,
-   which is refused when the value is dead where the closure stands. */
-static void use_outer(struct free_walk *w, const struct expr *e,
-                      struct pos pos)
-{
-    const struct free_walk *o;
-    struct value v;
-    struct death *d;
-
-    if ((o = outer_of(w, e, &v)) != NULL && (d = dead(o, &v)) != NULL) {
-        refuse(w, pos, &v, d);
-    }
-}
-
-static void kill(struct free_walk *w, const struct value *v,
-                 enum death_kind kind, struct pos at,
-                 const struct name *into, const struct name *by)
-{
-    static const struct name no_name = {"", 0};
-    struct death *d = slot(&w->now, find(w->values, v, true));
-
-    d->dead = true;
-    d->mixed = false;
-    d->turn_before = false;
-    d->kind = kind;
-    d->line = at.line;
-    d->into = into != NULL ? *into : no_name;
-    d->by = by != NULL ? *by : no_name;
-}
-
-static void revive(struct free_walk *w, const struct value *v)
-{
-    size_t index = find(w->values, v, false);
+    size_t index = find(w->fields, f);
 
     if (index < w->now.count) {
-        w->now.deaths[index].dead = false;
+        w->now.dead[index] = false;
     }
-}
-
-/* The move of the name e that the checker marked, with the place and the
-   function its note names. */
-static void kill_moved(struct free_walk *w, const struct expr *e,
-                       const struct value *v)
-{
-    const struct move_note *note = ptr_map_get(&w->c->moves, e);
-
-    kill(w, v, DIED_MOVED, e->pos, note != NULL ? &note->into : NULL,
-         note != NULL ? &note->by : NULL);
-}
-
-/* The name of the function sym without the class before it. */
-static struct name bare_name(const struct symbol *sym)
-{
-    struct name n = sym->name;
-    size_t i;
-
-    for (i = n.length; i > 0; i--) {
-        if (n.text[i - 1] == '.') {
-            n.text += i;
-            n.length -= i;
-            break;
-        }
-    }
-    return n;
-}
-
-/* DESIGN: a part of a literal moves once the literal has read every
-   part, as the checker moves it, so a part after it may still read it.
-   A part that names a value moved by an earlier part, `(k, k)`, is
-   refused there. into names the `own` field a part stands in, and a
-   part that names a pointer moves into it. */
-struct part {
-    const struct expr *e;
-    struct value v;
-    const struct struct_field *into;
-};
-
-static void walk_parts(struct free_walk *w, const struct expr *literal,
-                       struct expr *const *parts,
-                       const struct field_init *inits, size_t count)
-{
-    struct part *moved = NULL;
-    size_t moved_count = 0;
-    size_t capacity = 0;
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        const struct expr *e = parts != NULL ? parts[i] : inits[i].value;
-        const struct struct_field *into =
-            inits != NULL ? own_field(literal->type, &inits[i].name) : NULL;
-        struct value v;
-        if (e == NULL || !value_of(w, e, &v) ||
-            !(e->moves || into != NULL)) {
-            walk_expr(w, e);
-            continue;
-        }
-        use(w, e->pos, &v);
-        moved = alloc_grow(moved, &capacity, moved_count, sizeof *moved);
-        moved[moved_count].e = e;
-        moved[moved_count].v = v;
-        moved[moved_count].into = e->moves ? NULL : into;
-        moved_count++;
-    }
-    for (i = 0; i < moved_count && w->now.live; i++) {
-        struct death *d = dead(w, &moved[i].v);
-        if (d != NULL) {
-            refuse(w, moved[i].e->pos, &moved[i].v, d);
-        }
-        if (moved[i].into != NULL) {
-            kill(w, &moved[i].v, DIED_STORED, moved[i].e->pos,
-                 &moved[i].into->name, NULL);
-        } else {
-            kill_moved(w, moved[i].e, &moved[i].v);
-        }
-    }
-    free(moved);
 }
 
 /* A path that may not run, the right operand of `&&`, `||` and `??` and
@@ -568,7 +262,7 @@ static void walk_handler(struct free_walk *w, const struct handler *h)
     }
     ok = state_copy(&w->now);
     w->yields = &given;
-    w->yield_base = pending_count(w);
+    w->yield_base = w->exits->count;
     walk_block(w, h->body);
     w->yields = yields;
     w->yield_base = yield_base;
@@ -578,6 +272,7 @@ static void walk_handler(struct free_walk *w, const struct handler *h)
     state_free(&given);
 }
 
+/* An `own` field of `self` moves into an `own` parameter. */
 static void walk_call(struct free_walk *w, const struct expr *e)
 {
     const struct expr *callee = e->as.call.callee;
@@ -594,112 +289,41 @@ static void walk_call(struct free_walk *w, const struct expr *e)
     walk_expr(w, callee);
     for (i = 0; i < e->as.call.arg_count && w->now.live; i++) {
         const struct expr *arg = e->as.call.args[i];
-        struct value v;
+        const struct struct_field *f = field_of(w, arg);
         walk_expr(w, arg);
-        /* An `own` field of `self` moves into an `own` parameter, which
-           the checker does not mark. A call on an object names the
-           object, which the checker wrote as the first argument, and
-           `T.f(object, field)` names the function alone, as the checker
-           does for a local. */
-        if (fn != NULL && fn->owned != NULL && i < fn->owned_count &&
-            fn->owned[i] && arg->kind == EXPR_FIELD && value_of(w, arg, &v)) {
-            struct name by = bare_name(fn);
-            if (callee->kind == EXPR_NAME && fn->item != NULL &&
-                fn->item->has_self && i > 0) {
-                struct name into = sema_place_name(e->as.call.args[0]);
-                kill(w, &v, DIED_MOVED, arg->pos, &into, &by);
-            } else {
-                kill(w, &v, DIED_MOVED, arg->pos, &by, NULL);
-            }
+        if (f != NULL && sema_owned_param(fn, i)) {
+            end(w, f);
         }
     }
     walk_handler(w, &e->as.call.handler);
 }
 
-/* `delete(x)` and `destroy(x)` of a value the walk follows end it, and
-   one already dead is refused once, as any other use. */
+/* `delete(self.f)` and `destroy(self.f)` end the field. */
 static void walk_object(struct free_walk *w, const struct expr *e)
 {
     const struct expr *target = e->as.object.operand;
-    struct value v;
+    const struct struct_field *f;
 
-    if (e->as.object.op == TOKEN_DUP) {
-        walk_expr(w, target);
-        return;
-    }
     if (target->kind == EXPR_UNARY && target->as.unary.op == TOKEN_AMP) {
         target = target->as.unary.operand;
     }
-    if (!value_of(w, target, &v)) {
-        walk_expr(w, e->as.object.operand);
-        walk_expr(w, e->as.object.from);
-        return;
-    }
-    use(w, target->kind == EXPR_FIELD ? target->as.field.base->pos
-                                      : target->pos,
-        &v);
+    f = e->as.object.op != TOKEN_DUP ? field_of(w, target) : NULL;
+    walk_expr(w, e->as.object.operand);
     walk_expr(w, e->as.object.from);
-    kill(w, &v,
-         e->as.object.op == TOKEN_DELETE ? DIED_DELETED : DIED_DESTROYED,
-         e->pos, NULL, NULL);
-}
-
-/* An anonymous function is a frame of its own, which may run at any
-   time, so it starts with every value of its own alive. */
-static void walk_closure(struct free_walk *w, const struct item *fn)
-{
-    struct free_walk inner = *w;
-    struct exits exits = {NULL, 0, 0, 0};
-
-    if (fn == NULL || fn->body == NULL) {
-        return;
+    if (f != NULL) {
+        end(w, f);
     }
-    inner.frame = fn;
-    inner.outer = w;
-    inner.now = state_live();
-    inner.loop = NULL;
-    inner.yields = NULL;
-    inner.tried = NULL;
-    inner.fall = NULL;
-    inner.exits = &exits;
-    walk_block(&inner, fn->body);
-    state_free(&inner.now);
-    free(exits.items);
 }
 
-static void walk_expr(struct free_walk *w, const struct expr *e)
+static bool visit_expr(void *data, const struct expr *e)
 {
-    struct value v;
-    size_t i;
+    struct free_walk *w = data;
+    const struct struct_field *f;
 
-    if (e == NULL || !w->now.live) {
-        return;
+    if (!w->now.live) {
+        return false;
     }
     switch (e->kind) {
-    case EXPR_NAME:
-        if (value_of(w, e, &v)) {
-            use(w, e->pos, &v);
-            if (e->moves) {
-                kill_moved(w, e, &v);
-            }
-        } else {
-            use_outer(w, e, e->pos);
-        }
-        return;
-    case EXPR_FIELD:
-        if (value_of(w, e, &v)) {
-            use(w, e->as.field.base->pos, &v);
-            return;
-        }
-        if (e->symbol == NULL && e->as.field.base->kind == EXPR_NAME &&
-            w->outer != NULL) {
-            use_outer(w, e, e->as.field.base->pos);
-        }
-        walk_expr(w, e->as.field.base);
-        return;
-    case EXPR_UNARY:
-        walk_expr(w, e->as.unary.operand);
-        return;
     case EXPR_BINARY:
         walk_expr(w, e->as.binary.left);
         if (e->as.binary.op == TOKEN_AND_AND ||
@@ -709,144 +333,41 @@ static void walk_expr(struct free_walk *w, const struct expr *e)
         } else {
             walk_expr(w, e->as.binary.right);
         }
-        return;
-    case EXPR_CAST:
-        if (!e->as.cast.test && bytes_pointer(e->type)) {
-            use_address(w, e->as.cast.operand);
-        } else {
-            walk_expr(w, e->as.cast.operand);
-        }
-        return;
+        return false;
     case EXPR_CALL:
         walk_call(w, e);
-        return;
-    case EXPR_INDEX:
-        walk_expr(w, e->as.index.base);
-        walk_expr(w, e->as.index.index);
-        return;
-    case EXPR_SLICE:
-        walk_expr(w, e->as.slice.base);
-        walk_expr(w, e->as.slice.low);
-        walk_expr(w, e->as.slice.high);
-        return;
-    case EXPR_STRUCT_LIT:
-        walk_parts(w, e, NULL, e->as.struct_lit.fields,
-                   e->as.struct_lit.field_count);
-        return;
-    case EXPR_TUPLE:
-        walk_parts(w, e, e->as.tuple.elements, NULL, e->as.tuple.count);
-        return;
-    case EXPR_ARRAY_LIT:
-        walk_parts(w, e, e->as.array_lit.elements, NULL,
-                   e->as.array_lit.count);
-        return;
-    case EXPR_SLICE_LIT:
-        for (i = 0; i < e->as.slice_lit.field_count; i++) {
-            walk_expr(w, e->as.slice_lit.fields[i].value);
-        }
-        return;
-    case EXPR_ARRAY_REPEAT:
-        walk_expr(w, e->as.array_repeat.value);
-        walk_expr(w, e->as.array_repeat.count);
-        return;
-    case EXPR_ALLOC:
-        walk_expr(w, e->as.alloc.count);
-        walk_expr(w, e->as.alloc.value);
-        return;
-    case EXPR_FREE:
-        use_address(w, e->as.free_pointer);
-        return;
+        return false;
     case EXPR_OBJECT:
         walk_object(w, e);
-        return;
-    case EXPR_ATOMIC:
-        walk_expr(w, e->as.atomic.place);
-        walk_expr(w, e->as.atomic.a);
-        walk_expr(w, e->as.atomic.b);
-        return;
-    case EXPR_PARALLEL:
-        walk_expr(w, e->as.parallel.array);
-        walk_expr(w, e->as.parallel.chunks);
-        walk_expr(w, e->as.parallel.call);
-        return;
-    case EXPR_DISPATCH:
-        walk_expr(w, e->as.dispatch.object);
-        walk_expr(w, e->as.dispatch.call);
-        return;
-    case EXPR_JOIN:
-        walk_expr(w, e->as.join.job);
-        return;
-    case EXPR_FORMAT:
-        for (i = 0; i < e->as.format.count; i++) {
-            walk_expr(w, e->as.format.parts[i].value);
-        }
-        return;
-    case EXPR_IN:
-        walk_expr(w, e->as.in.value);
-        if (e->as.in.test != NULL) {
-            walk_expr(w, e->as.in.test);
-        } else {
-            walk_expr(w, e->as.in.low);
-            walk_expr(w, e->as.in.high);
-        }
-        return;
+        return false;
     case EXPR_OPTIONAL:
         walk_expr(w, e->as.optional.base);
         walk_maybe(w, e->as.optional.access);
-        return;
-    case EXPR_SYNC_OP:
-        walk_expr(w, e->as.sync_op.target);
-        walk_expr(w, e->as.sync_op.value);
-        if (e->as.sync_op.op == SYNC_CHAN_DELETE &&
-            value_of(w, e->as.sync_op.target, &v)) {
-            kill(w, &v, DIED_DELETED, e->pos, NULL, NULL);
-        }
-        return;
-    case EXPR_COLLECT:
-        walk_expr(w, e->as.collect.start);
-        return;
-    case EXPR_FN:
-        walk_closure(w, e->as.fn);
-        return;
+        return false;
     /* The field holds `none` after `take`, which is a value of its own,
        so `=` tears down the `none` and the field is alive again. */
     case EXPR_TAKE:
         walk_expr(w, e->as.take);
-        if (value_of(w, e->as.take, &v)) {
-            revive(w, &v);
+        f = field_of(w, e->as.take);
+        if (f != NULL) {
+            revive(w, f);
         }
-        return;
-    case EXPR_INT:
-    case EXPR_FLOAT:
-    case EXPR_CHAR:
-    case EXPR_STRING:
-    case EXPR_BYTES:
-    case EXPR_BOOL:
-    case EXPR_NONE:
-    case EXPR_SIZE_OF:
-    case EXPR_HERE:
-    case EXPR_PATTERN:
-        return;
+        return false;
+    default:
+        return true;
     }
 }
 
-/* A name a statement binds holds a new value. */
-static void bind(struct free_walk *w, const struct symbol *sym)
+static void walk_expr(struct free_walk *w, const struct expr *e)
 {
-    struct value v;
+    struct ast_visitor v = {visit_expr, NULL, NULL};
 
-    if (sym == NULL) {
-        return;
-    }
-    v.symbol = sym;
-    v.field = NULL;
-    revive(w, &v);
+    v.data = w;
+    ast_walk_expr(&v, e);
 }
 
 static void walk_let(struct free_walk *w, const struct stmt *s)
 {
-    size_t i;
-
     walk_expr(w, s->as.let.value);
     if (s->as.let.otherwise != NULL) {
         struct state ok = state_copy(&w->now);
@@ -855,45 +376,31 @@ static void walk_let(struct free_walk *w, const struct stmt *s)
         state_take(&w->now, &ok);
     }
     walk_handler(w, &s->as.let.guard);
-    bind(w, s->as.let.symbol);
-    for (i = 0; i < s->as.let.name_count; i++) {
-        bind(w, s->as.let.names[i].symbol);
-    }
 }
 
-/* DESIGN: `=` gives a value the walk follows a new value. Into an `own`
-   field of `self` that is dead on a path, it tears nothing down, since
-   the old value is gone already and R074 tears down a live one alone.
-   A value that `=` stores into an `own` field moves into it. */
-static void walk_assign(struct free_walk *w, const struct stmt *s)
+/* DESIGN: `=` gives the field a new value. Into an `own` field of `self`
+   that is dead on a path, it tears nothing down, since the old value is
+   gone already and R074 tears down a live one alone. A field given the
+   pointer it holds, `self.one = self.one`, loses no value either. */
+static void walk_assign(struct free_walk *w, struct stmt *s)
 {
     const struct expr *target = s->as.assign.target;
     const struct expr *value = s->as.assign.value;
-    const struct struct_field *into = NULL;
-    struct value held;
-    struct value moved;
-    bool named = value_of(w, target, &held);
+    const struct struct_field *f = s->as.assign.op == TOKEN_ASSIGN
+                                       ? field_of(w, target)
+                                       : NULL;
 
-    if (!named || s->as.assign.op != TOKEN_ASSIGN) {
+    if (f == NULL) {
         walk_expr(w, target);
     }
     walk_expr(w, value);
-    if (!w->now.live || s->as.assign.op != TOKEN_ASSIGN) {
+    if (f == NULL || !w->now.live) {
         return;
     }
-    if (target->kind == EXPR_FIELD && target->symbol == NULL) {
-        into = own_field(target->as.field.base->type, &target->as.field.name);
+    if (is_dead(w, f) || field_of(w, value) == f) {
+        s->as.assign.tears_nothing = true;
     }
-    if (into != NULL && value_of(w, value, &moved) && !value->moves) {
-        kill(w, &moved, DIED_STORED, value->pos, &into->name, NULL);
-    }
-    if (!named) {
-        return;
-    }
-    if (held.field != NULL && !w->quiet && dead(w, &held) != NULL) {
-        ((struct stmt *)s)->as.assign.tears_nothing = true;
-    }
-    revive(w, &held);
+    revive(w, f);
 }
 
 /* The paths of an `if`: each condition runs once those before it were
@@ -932,7 +439,7 @@ static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
     size_t i;
 
     w->fall = &fell;
-    w->fall_base = pending_count(w);
+    w->fall_base = w->exits->count;
     for (i = 0; i < count; i++) {
         struct state previous = fell;
         state_free(&w->now);
@@ -941,7 +448,6 @@ static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
         walk_expr(w, arms[i].test != NULL ? arms[i].test : arms[i].value);
         state_join(&w->now, &previous);
         state_free(&previous);
-        bind(w, arms[i].bound);
         walk_stmt(w, arms[i].body);
         state_join(&after, &w->now);
     }
@@ -963,14 +469,13 @@ static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
 
 /* One turn of a loop from the state now: the head that runs before the
    body, the body and the tail that runs after it. exits gets the path
-   that leaves at the head, and the loop flow the breaks and the ends of
-   the turns. */
+   that leaves at the head or at the tail, and the loop flow the breaks
+   and the ends of the turns. */
 struct loop_parts {
     const struct expr *head;
     const struct expr *head_more;
     const struct block *body;
     const struct expr *tail;
-    const struct stmt *loop;
     bool leaves_at_head;
     bool leaves_at_tail;
 };
@@ -979,17 +484,11 @@ static void one_turn(struct free_walk *w, const struct loop_parts *p,
                      struct loop_flow *flow, struct state *exits)
 {
     struct loop_flow *outer = w->loop;
-    size_t i;
 
     walk_expr(w, p->head);
     walk_expr(w, p->head_more);
     if (p->leaves_at_head) {
         state_join(exits, &w->now);
-    }
-    if (p->loop != NULL && p->loop->kind == STMT_FOR) {
-        for (i = 0; i < p->loop->as.for_loop.name_count; i++) {
-            bind(w, p->loop->as.for_loop.names[i].symbol);
-        }
     }
     w->loop = flow;
     walk_block(w, p->body);
@@ -1001,51 +500,27 @@ static void one_turn(struct free_walk *w, const struct loop_parts *p,
     }
 }
 
-/* DESIGN: the first walk of the body reports nothing and gives the state
-   at the end of a turn. The second starts from its join with the state
-   before the loop, and a value that only the end of a turn left dead is
-   named as dead since the turn before. After the loop that value is dead
-   on one of the paths. */
 static void walk_loop(struct free_walk *w, const struct loop_parts *p)
 {
-    struct state entry = state_copy(&w->now);
     struct state exits = state_none();
-    struct loop_flow flow;
-    bool quiet = w->quiet;
-    size_t i;
+    struct state entry;
+    int walk;
 
-    flow.breaks = state_none();
-    flow.turns = state_none();
-    flow.base = pending_count(w);
-    w->quiet = true;
-    one_turn(w, p, &flow, &exits);
-    w->quiet = quiet;
-    for (i = 0; i < w->now.count; i++) {
-        struct death *d = &w->now.deaths[i];
-        if (d->dead && death_of(&entry, i) == NULL) {
-            d->turn_before = true;
-        }
-    }
-    state_join(&entry, &w->now);
-    state_free(&w->now);
-    state_free(&exits);
-    state_free(&flow.breaks);
-    state_free(&flow.turns);
-    w->now = entry;
-    flow.breaks = state_none();
-    flow.turns = state_none();
-    exits = state_none();
-    one_turn(w, p, &flow, &exits);
-    state_join(&exits, &flow.breaks);
-    for (i = 0; i < exits.count; i++) {
-        if (exits.deaths[i].turn_before) {
-            exits.deaths[i].turn_before = false;
-            exits.deaths[i].mixed = true;
-        }
+    for (walk = 0; walk < 2; walk++) {
+        struct loop_flow flow;
+        flow.breaks = state_none();
+        flow.turns = state_none();
+        flow.base = w->exits->count;
+        state_free(&exits);
+        entry = state_copy(&w->now);
+        one_turn(w, p, &flow, &exits);
+        state_join(&entry, &w->now);
+        state_take(&w->now, &entry);
+        state_join(&exits, &flow.breaks);
+        state_free(&flow.breaks);
+        state_free(&flow.turns);
     }
     state_take(&w->now, &exits);
-    state_free(&flow.breaks);
-    state_free(&flow.turns);
 }
 
 static void walk_while(struct free_walk *w, const struct stmt *s)
@@ -1079,7 +554,6 @@ static void walk_for(struct free_walk *w, const struct stmt *s)
     p.head = it->advance;
     p.head_more = it->current;
     p.body = s->as.for_loop.body;
-    p.loop = s;
     p.leaves_at_head = true;
     walk_loop(w, &p);
 }
@@ -1098,7 +572,7 @@ static void walk_try(struct free_walk *w, const struct stmt *s)
     struct state after;
 
     w->tried = &failed;
-    w->try_base = pending_count(w);
+    w->try_base = w->exits->count;
     walk_block(w, s->as.try_block.body);
     w->tried = tried;
     w->try_base = try_base;
@@ -1106,7 +580,7 @@ static void walk_try(struct free_walk *w, const struct stmt *s)
     if (failed.live && s->as.try_block.handler.body != NULL) {
         state_take(&w->now, &failed);
         w->yields = &given;
-        w->yield_base = pending_count(w);
+        w->yield_base = w->exits->count;
         walk_block(w, s->as.try_block.handler.body);
         w->yields = yields;
         w->yield_base = yield_base;
@@ -1127,7 +601,7 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     struct free_walk inner;
     struct exits own = {NULL, 0, 0, 0};
     const struct exits *x = w->exits;
-    size_t end;
+    size_t last;
     size_t start;
     size_t i;
 
@@ -1137,22 +611,21 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     inner = *w;
     inner.now = state_copy(&w->now);
     inner.exits = &own;
-    inner.deferred = true;
     inner.loop = NULL;
     inner.yields = NULL;
     inner.tried = NULL;
     inner.fall = NULL;
-    for (end = x->count; end > base && inner.now.live; end = start) {
-        for (start = end; start > base &&
-                          x->items[start - 1].block == x->items[end - 1].block;
+    for (last = x->count; last > base && inner.now.live; last = start) {
+        for (start = last; start > base && x->items[start - 1].block ==
+                                               x->items[last - 1].block;
              start--) {
         }
-        for (i = end; failing && i > start; i--) {
+        for (i = last; failing && i > start; i--) {
             if (x->items[i - 1].undo) {
                 walk_stmt(&inner, x->items[i - 1].s);
             }
         }
-        for (i = end; i > start; i--) {
+        for (i = last; i > start; i--) {
             if (!x->items[i - 1].undo) {
                 walk_stmt(&inner, x->items[i - 1].s);
             }
@@ -1160,12 +633,6 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     }
     state_free(&inner.now);
     free(own.items);
-}
-
-/* The count of the pending statements, the base of an exit. */
-static size_t pending_count(const struct free_walk *w)
-{
-    return w->exits->count;
 }
 
 /* The path ends here, and into, when given, takes it. */
@@ -1194,7 +661,7 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         }
         return;
     case STMT_ASSIGN:
-        walk_assign(w, s);
+        walk_assign(w, (struct stmt *)s);
         return;
     case STMT_IF:
         walk_if(w, s);
@@ -1273,7 +740,7 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
 /* The closing brace is an exit of the block, and never an error. */
 static void walk_block(struct free_walk *w, const struct block *b)
 {
-    size_t base = pending_count(w);
+    size_t base = w->exits->count;
     size_t i;
 
     w->exits->depth++;
@@ -1285,10 +752,11 @@ static void walk_block(struct free_walk *w, const struct block *b)
     w->exits->depth--;
 }
 
-void sema_check_frees(struct checker *c, const struct item *it, size_t first)
+void sema_mark_dead_fields(struct checker *c, const struct item *it,
+                           size_t first)
 {
     struct free_walk w;
-    struct values values = {NULL, 0, 0};
+    struct fields fields = {NULL, 0, 0};
     struct exits exits = {NULL, 0, 0, 0};
     size_t i;
 
@@ -1300,17 +768,16 @@ void sema_check_frees(struct checker *c, const struct item *it, size_t first)
             return;
         }
     }
-    if (it->body == NULL || c->ctx.quiet > 0) {
+    if (it->self == NULL || it->body == NULL || c->ctx.quiet > 0) {
         return;
     }
     memset(&w, 0, sizeof w);
-    w.c = c;
-    w.frame = it;
-    w.values = &values;
+    w.self = it->self;
+    w.fields = &fields;
     w.exits = &exits;
-    w.now = state_live();
+    w.now.live = true;
     walk_block(&w, it->body);
     state_free(&w.now);
-    free(values.items);
+    free(fields.items);
     free(exits.items);
 }

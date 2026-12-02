@@ -1024,22 +1024,25 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `destruct`, a class with an `own` field, an owning struct, tuple, variant,
   `?T` and array. Each counts the values alive, so a teardown that is
   missed or runs twice shows.
-- 98 refusals hold the places the rules refuse, 14 forms for each of the
+- 91 refusals hold the places the rules refuse, 13 forms for each of the
   seven kinds: `matrix/ownership_let_copies_*`, `_assignment_copies_*`,
   `_read_through_a_pointer_copies_*`, `_return_of_a_field_copies_*`,
   `_return_of_a_parameter_*`, `_let_of_a_parameter_*`,
-  `_own_argument_of_a_field_*`, `_named_after_a_move_*`,
-  `_field_of_a_literal_copies_*`, `_element_of_a_literal_copies_*`,
-  `_element_assignment_copies_*`, `_snapshot_captures_*`, `_send_copies_*`
-  and `_yield_copies_*`.
+  `_own_argument_of_a_field_*`, `_field_of_a_literal_copies_*`,
+  `_element_of_a_literal_copies_*`, `_element_assignment_copies_*`,
+  `_snapshot_captures_*`, `_send_copies_*` and `_yield_copies_*`.
 - `matrix/ownership_lent_values` holds a lent pointer and a lent slice in
   the places that take one, and 30 refusals `matrix/ownership_lent_*` hold
   the places that do not.
 - `matrix/ownership_own_fields_and_parameters` holds `own` pointers and
   `own` slices with their teardown order and their copy.
 - `matrix/ownership_teardown_at_every_exit` holds each way out of a block,
-  and eleven refusals hold the four moves the checker refuses and what
-  follows a move, a literal and `destroy`.
+  and six refusals hold the four moves the checker refuses, `destroy` of a
+  part and `*` of a new object.
+- `matrix/ownership_own_field_assigned_after_each_path` holds the `=` into an
+  `own` field of `self` on each path that deleted or moved the value before
+  it, and `matrix/ownership_own_field_moved_into_a_library_function` a move
+  across a library file.
 - `matrix/ownership_slices_and_views` holds slices and views by `as`. Three
   trap tests of `tests/traps/` hold the bounds of decision 24.
 - `matrix/ownership_allocators` holds `anti.mem` with `delete(p, from)` and
@@ -1083,15 +1086,11 @@ The rules of ownership of "Rules of 2026-10-13":
   seven kinds of owning value. It also holds a closed channel, one that
   wrapped around its queue, an empty one and a deferred `delete`.
 - R079, an owning local in an array literal:
-  `matrix/ownership_array_literal_moves_a_local`, and the refusals
-  `matrix/ownership_named_after_an_array_literal` and
-  `_named_twice_in_an_array_literal`. The seven refusals
+  `matrix/ownership_array_literal_moves_a_local`. The seven refusals
   `matrix/ownership_element_of_a_literal_copies_*` name an element of
   another array, which stays where it is.
 - R081, an `own` parameter of a pointer type that a generic does not hand
   on: `matrix/ownership_own_pointer_that_a_generic_does_not_hand_on`, T127.
-- R082, the message after a move into a place without a name:
-  `errors/moved_into_no_name`.
 - R084, `none` in an `own` field of type `?fn(...)`:
   `matrix/values_none_into_an_own_function_field`, a program since the
   rule.
@@ -1744,7 +1743,6 @@ a check names apart from these.
 | Check | Held, with the source that holds its refusal | Open |
 |---|---|---|
 | E1, `escaping-local` | loop body `matrix/checks_escaping_local_in_a_loop_body`, switch arm `matrix/checks_escaping_local_in_a_switch_arm`, `defer` `matrix/checks_escaping_local_in_a_defer`, `undo` `matrix/checks_escaping_local_in_an_undo`, catch handler `matrix/checks_escaping_local_in_a_catch_handler`, closure `matrix/checks_escaping_local_in_a_closure`, worker `matrix/checks_escaping_local_in_a_worker`, `sync` block `matrix/checks_escaping_local_in_a_sync_block`, generic body `matrix/checks_escaping_local_in_a_generic_body`, method `matrix/checks_escaping_local_in_a_method`, `tests` block `errors/checks_escaping_local_in_a_tests_block` | none |
-| E2, `use-after-free` | loop body `matrix/checks_use_after_free_in_a_loop_body`, switch arm `matrix/checks_use_after_free_in_a_switch_arm`, `defer` `matrix/checks_use_after_free_in_a_defer`, `undo` `matrix/checks_use_after_free_in_an_undo`, catch handler `matrix/checks_use_after_free_in_a_catch_handler`, closure `matrix/checks_use_after_free_in_a_closure`, worker `matrix/checks_use_after_free_in_a_worker`, `sync` block `matrix/checks_use_after_free_in_a_sync_block`, generic body `matrix/checks_use_after_free_in_a_generic_body`, method `matrix/checks_use_after_free_in_a_method`, `tests` block `errors/checks_use_after_free_in_a_tests_block` | none |
 | C1, `uninitialized-read` | loop body `matrix/checks_uninitialized_read_in_a_loop_body`, switch arm `matrix/checks_uninitialized_read_in_a_switch_arm`, `defer` `matrix/checks_uninitialized_read_in_a_defer` T194, `undo` `matrix/checks_uninitialized_read_in_an_undo` T194, catch handler `matrix/checks_uninitialized_read_in_a_catch_handler`, closure `matrix/checks_uninitialized_read_in_a_closure`, worker `matrix/checks_uninitialized_read_in_a_worker`, `sync` block `matrix/checks_uninitialized_read_in_a_sync_block`, generic body `matrix/checks_uninitialized_read_in_a_generic_body`, method `matrix/checks_uninitialized_read_in_a_method`, `tests` block `errors/checks_uninitialized_read_in_a_tests_block` | none |
 | C2, `index-out-of-range` | loop body `matrix/checks_index_out_of_range_in_a_loop_body`, switch arm `matrix/checks_index_out_of_range_in_a_switch_arm`, `defer` `matrix/checks_index_out_of_range_in_a_defer`, `undo` `matrix/checks_index_out_of_range_in_an_undo`, catch handler `matrix/checks_index_out_of_range_in_a_catch_handler`, closure `matrix/checks_index_out_of_range_in_a_closure` T196, worker `matrix/checks_index_out_of_range_in_a_worker`, `sync` block `matrix/checks_index_out_of_range_in_a_sync_block`, generic body `matrix/checks_index_out_of_range_in_a_generic_body`, method `matrix/checks_index_out_of_range_in_a_method`, `tests` block `errors/checks_index_out_of_range_in_a_tests_block` | none |
 | C3, the paths: the `else` of a `let` | loop body `matrix/checks_paths_let_else_in_a_loop_body`, switch arm `matrix/checks_paths_let_else_in_a_switch_arm`, `defer` `matrix/checks_paths_let_else_in_a_defer`, `undo` `matrix/checks_paths_let_else_in_an_undo`, catch handler `matrix/checks_paths_let_else_in_a_catch_handler`, closure `matrix/checks_paths_let_else_in_a_closure`, worker `matrix/checks_paths_let_else_in_a_worker`, `sync` block `matrix/checks_paths_let_else_in_a_sync_block`, generic body `matrix/checks_paths_let_else_in_a_generic_body`, method `matrix/checks_paths_let_else_in_a_method`, `tests` block `errors/checks_paths_let_else_in_a_tests_block` | none |
@@ -1761,19 +1759,12 @@ which `anti_test_checks` runs.
 | Check | Held, with the program that holds what it lets through | Open |
 |---|---|---|
 | E1, `escaping-local` | `matrix/checks_escaping_local_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
-| E2, `use-after-free` | `matrix/checks_use_after_free_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C1, `uninitialized-read` | `matrix/checks_uninitialized_read_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C2, `index-out-of-range` | `matrix/checks_index_out_of_range_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C3, the paths: the `else` of a `let` | `matrix/checks_paths_let_else_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C4, `lock-order` | `matrix/checks_lock_order_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C5, `blocking-under-lock` | `matrix/checks_blocking_under_lock_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
 | C6, `unused-result` | `matrix/checks_unused_result_passes_in_contexts` in the ten contexts, `tests` block `anti-test/com/example/checks` | none |
-
-E2 has four refusals more, each a known failure of T195: a `defer` that
-reads or deletes a value the body deletes after the statement, an `undo`
-that reads one, and a `defer` that reads a value a later `defer` deletes.
-`matrix/checks_use_after_free_a_defer_reads_what_the_body_deleted` names
-the first.
 
 ### The rules of decisions 19 to 27
 

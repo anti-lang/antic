@@ -2,11 +2,6 @@
 //! function of a `tests` block. `anti test` compiles the block, and each test
 //! asserts what its forms compute.
 
-class Node
-{
-	pub n: int = 0,
-}
-
 struct Pair
 {
 	a: Mutex,
@@ -54,15 +49,6 @@ tests
 			assert(got == 2);
 		}
 		assert(x == 2);
-	}
-
-	fn use_after_free_after_a_new_value()
-	{
-		let p = alloc Node { n: 1 };
-		delete(p);
-		p = alloc Node { n: 2 };
-		assert(p.n == 2);
-		delete(p);
 	}
 
 	fn uninitialized_read_after_the_whole_range()

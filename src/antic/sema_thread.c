@@ -817,7 +817,7 @@ static bool worker_args(struct checker *c, struct expr *call,
         }
         sema_refuse_worker_closure(c, args[i], param);
         if (job && ok) {
-            sema_note_move(c, callee->symbol, i + 1, NULL, args[i]);
+            sema_note_move(c, callee->symbol, i + 1, args[i]);
         }
         /* DESIGN: a worker may take a pointer to a thread-safe object,
            the one exception to the rule that its parameters hold no

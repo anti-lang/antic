@@ -1,0 +1,335 @@
+//! `=` into an `own` field of `self` tears down the value the field holds, and
+//! nothing where a path before it deleted or moved that value. Each function
+//! takes one path to the `=`. Each key prints its teardown, so a key torn down
+//! twice or never shows, and --memory-checks finds the one that leaks.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn exit(status: c_int) -> never;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf(" -%d".ptr, self.n as c_int);
+	}
+}
+
+enum Side
+{
+	Left,
+	Right,
+}
+
+fn take_key(own k: *Key) -> bool
+{
+	delete(k);
+	return true;
+}
+
+fn make_room(n: int) -> []int
+{
+	let data = alloc(int, n) else {
+		return []int { ptr: none, len: 0 };
+	};
+	return []int { ptr: data, len: n };
+}
+
+fn take_room(own room: []int)
+{
+	free(room.ptr);
+}
+
+fn failing(n: int) -> int may fail
+{
+	if n > 0 {
+		fail "no";
+	}
+	return n;
+}
+
+class Ender
+{
+	pub own spare: ?*Key = none,
+
+	pub fn end(own k: *Key)
+	{
+		delete(k);
+	}
+}
+
+class Box
+{
+	pub own one: *Key,
+	pub own other: ?*Key = none,
+	pub own room: []int,
+
+	pub fn branch_that_gives_a_new_one(self, again: bool)
+	{
+		if again {
+			delete(self.one);
+			self.one = alloc Key { n: 10 };
+		}
+		self.one = alloc Key { n: 11 };
+	}
+
+	pub fn branch_that_returns(self, early: bool)
+	{
+		if early {
+			delete(self.one);
+			self.one = alloc Key { n: 12 };
+			return;
+		}
+		self.one = alloc Key { n: 13 };
+	}
+
+	pub fn branch_that_never_returns(self, bad: bool)
+	{
+		if bad {
+			delete(self.one);
+			exit(1);
+		}
+		self.one = alloc Key { n: 14 };
+	}
+
+	pub fn every_arm_of_a_switch(self, side: Side)
+	{
+		switch side {
+			Side.Left => delete(self.one),
+			Side.Right => {
+				take_key(self.one);
+			},
+		}
+		self.one = alloc Key { n: 15 };
+	}
+
+	pub fn arm_that_falls_through(self, k: int)
+	{
+		switch k {
+			0 => {
+				delete(self.one);
+				fallthrough;
+			},
+			1 => {
+				self.one = alloc Key { n: 16 };
+			},
+			else => {
+			},
+		}
+	}
+
+	pub fn turn_before(self)
+	{
+		let first = self.one;
+		for i in 0..3 {
+			self.one = alloc Key { n: 17 + i };
+			if i < 2 {
+				delete(self.one);
+			}
+		}
+		delete(first);
+	}
+
+	pub fn turn_that_continues(self)
+	{
+		for i in 0..2 {
+			if i == 0 {
+				delete(self.one);
+				continue;
+			}
+			self.one = alloc Key { n: 20 };
+		}
+	}
+
+	pub fn turn_that_breaks(self)
+	{
+		while true do {
+			delete(self.one);
+			break;
+		}
+		self.one = alloc Key { n: 21 };
+	}
+
+	pub fn handler_of_a_try_block(self)
+	{
+		try {
+			delete(self.one);
+			let r = try failing(1);
+			self.one = alloc Key { n: r };
+		} catch e {
+			self.one = alloc Key { n: 22 };
+		}
+	}
+
+	pub fn handler_that_yields(self)
+	{
+		let n = failing(1) catch e {
+			delete(self.one);
+			yield 23;
+		};
+		self.one = alloc Key { n: n };
+	}
+
+	pub fn defers_in_their_order(self)
+	{
+		defer {
+			self.one = alloc Key { n: 24 };
+		}
+		defer {
+			delete(self.one);
+		}
+		printf(" body".ptr);
+	}
+
+	pub fn defer_that_ends_it_first(self)
+	{
+		defer {
+			delete(self.one);
+			self.one = alloc Key { n: 32 };
+		}
+		printf(" body".ptr);
+	}
+
+	pub fn undo_before_a_defer(self) may fail
+	{
+		defer {
+			self.one = alloc Key { n: 25 };
+		}
+		undo {
+			delete(self.one);
+		}
+		fail "undone";
+	}
+
+	pub fn right_operand(self, go: bool)
+	{
+		let taken = go && take_key(self.one);
+		self.one = alloc Key { n: 26 };
+	}
+
+	pub fn moved_by_a_function_of_a_class(self)
+	{
+		Ender.end(self.one);
+		self.one = alloc Key { n: 27 };
+	}
+
+	pub fn alive_again(self)
+	{
+		delete(self.one);
+		self.one = alloc Key { n: 28 };
+		self.one = alloc Key { n: 29 };
+	}
+
+	pub fn taken(self)
+	{
+		self.other = alloc Key { n: 30 };
+		let ender = alloc Ender { spare: take(self.other) };
+		self.other = alloc Key { n: 31 };
+		self.other = none;
+		delete(ender);
+	}
+
+	pub fn the_value_it_holds(self)
+	{
+		self.one = self.one;
+	}
+
+	pub fn room_of_a_slice(self)
+	{
+		take_room(self.room);
+		self.room = make_room(3);
+		self.room[2] = 33;
+		printf(" room %d".ptr, self.room[2] as c_int);
+	}
+}
+
+fn box(n: int) -> *Box
+{
+	printf("%d:".ptr, n as c_int);
+	let b = alloc Box { one: alloc Key { n: n }, room: make_room(1) };
+	return b;
+}
+
+fn done(own b: *Box)
+{
+	printf(" holds %d, end".ptr, b.one.n as c_int);
+	delete(b);
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	let b = box(1);
+	b.branch_that_gives_a_new_one(true);
+	done(b);
+	b = box(2);
+	b.branch_that_gives_a_new_one(false);
+	done(b);
+	b = box(3);
+	b.branch_that_returns(true);
+	done(b);
+	b = box(4);
+	b.branch_that_returns(false);
+	done(b);
+	b = box(5);
+	b.branch_that_never_returns(false);
+	done(b);
+	b = box(6);
+	b.every_arm_of_a_switch(Side.Left);
+	done(b);
+	b = box(7);
+	b.every_arm_of_a_switch(Side.Right);
+	done(b);
+	b = box(8);
+	b.arm_that_falls_through(0);
+	done(b);
+	b = box(9);
+	b.arm_that_falls_through(2);
+	done(b);
+	b = box(10);
+	b.turn_before();
+	done(b);
+	b = box(11);
+	b.turn_that_continues();
+	done(b);
+	b = box(12);
+	b.turn_that_breaks();
+	done(b);
+	b = box(13);
+	b.handler_of_a_try_block();
+	done(b);
+	b = box(14);
+	b.handler_that_yields();
+	done(b);
+	b = box(15);
+	b.defers_in_their_order();
+	done(b);
+	b = box(16);
+	b.undo_before_a_defer() catch e { printf(" caught".ptr); };
+	done(b);
+	b = box(17);
+	b.right_operand(true);
+	done(b);
+	b = box(18);
+	b.moved_by_a_function_of_a_class();
+	done(b);
+	b = box(19);
+	b.alive_again();
+	done(b);
+	b = box(20);
+	b.taken();
+	done(b);
+	b = box(21);
+	b.the_value_it_holds();
+	done(b);
+	b = box(22);
+	b.room_of_a_slice();
+	done(b);
+	b = box(23);
+	b.defer_that_ends_it_first();
+	done(b);
+	return 0;
+}

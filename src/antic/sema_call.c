@@ -1701,7 +1701,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         if (!sema_moves_local(m->symbol, i + 1, arg)) {
             sema_refuse_lock_copy(c, arg, fn->params[i + 1]);
         }
-        sema_note_move(c, m->symbol, i + 1, NULL, arg);
+        sema_note_move(c, m->symbol, i + 1, arg);
     }
     if (!ok) {
         return sema_builtin(c, TYPE_ERROR);
@@ -2304,8 +2304,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
             if (sym != NULL && sym->worker) {
                 sema_refuse_worker_closure(c, arg, fn->params[i]);
             }
-            sema_note_move(c, sym, i,
-                           form.fixed == 1 ? e->as.call.args[0] : NULL, arg);
+            sema_note_move(c, sym, i, arg);
         } else {
             struct type *t = sema_check_expr(c, arg, NULL);
             if (!sema_is_error(t) && t->kind == TYPE_F32) {

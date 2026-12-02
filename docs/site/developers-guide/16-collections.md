@@ -299,7 +299,7 @@ destruct Key 2
 destruct Key 1
 ```
 
-`b` is dead after the `push`, and naming it again is refused by the safety check `use-after-free`. `own` stands in no type argument, so `List<own *Key>` does not parse. A list whose elements own their objects holds class values, `List<Key>`, and tears each down.
+`b` moved into the list, which tears it down, and the program uses the name no more. `own` stands in no type argument, so `List<own *Key>` does not parse. A list whose elements own their objects holds class values, `List<Key>`, and tears each down.
 
 An `own` argument of a function of a collection is stored in it. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local that ends before the collection does.
 

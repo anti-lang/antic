@@ -1184,7 +1184,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `doc-markup`, `doc-unresolved`, `doc-note-only`, `doc-dropped`, `undocumented` | warning | the doc comments, under `--doc-warnings`, and `undocumented` under `--warn-undocumented` as well | 18 |
 | `exponential-pattern` | safety check | nested repeats over overlapping text in a pattern literal | 3 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
-| `use-after-free` | safety check | a value used after `delete`, `destroy` or a move | 11 |
 | `uninitialized-read` | safety check | an element of `alloc(T, n)` read before it is written | 12 |
 | `index-out-of-range` | safety check | an index out of range on every path that reaches it | 12 |
 | `unguarded-field` | safety check | a field of a concurrent class that nothing guards | 14 |

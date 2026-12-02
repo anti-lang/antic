@@ -37,7 +37,6 @@ The checker runs the safety checks and two warnings of the program as well. A sa
 | Name | Kind | Finds | Source |
 |---|---|---|---|
 | `escaping-local` | safety check | a reference to a local or a parameter that would outlive it | `src/antic/sema_escape.c` |
-| `use-after-free` | safety check | a value used on a path after `delete`, `destroy` or a move of it | `src/antic/sema_free.c` |
 | `uninitialized-read` | safety check | an element of `alloc(T, n)` read before a path wrote it | `src/antic/sema_uninit.c` |
 | `index-out-of-range` | safety check | an index of an array, a slice or a `str` that is out of range on every path that reaches it | `src/antic/sema_index.c` |
 | `lock-order` | safety check | a cycle in the orders in which the program takes its locks | `src/antic/sema_lock.c` |
