@@ -453,9 +453,13 @@ function(antic_cross_runtime_at target triple level root)
         DEPENDS "${PROJECT_SOURCE_DIR}/src/rt/license_stub.c"
         DEPFILE "${stub}.d"
         VERBATIM)
-    # The stub stays beside the library, never a member of it.
+    # The stub stays beside the library, never a member of it. `rcs` adds to
+    # the archive that stands there and drops no member, so the rule removes
+    # the archive first. A source that left the list above then leaves the
+    # library as well, and a tree built before holds the bytes of a new one.
     add_custom_command(OUTPUT "${library}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${out}"
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${library}"
         COMMAND "${ANTIC_LLVM_AR}" rcs "${library}" ${objects}
             ${libm_objects} ${coverage_members}
         DEPENDS ${objects} ${libm_objects} ${coverage_members}
@@ -569,6 +573,7 @@ function(antic_cross_runtime_at target triple level root)
         get_filename_component(mode_out "${mode_library}" DIRECTORY)
         add_custom_command(OUTPUT "${mode_library}"
             COMMAND "${CMAKE_COMMAND}" -E make_directory "${mode_out}"
+            COMMAND "${CMAKE_COMMAND}" -E rm -f "${mode_library}"
             COMMAND "${ANTIC_LLVM_AR}" rcs "${mode_library}" ${mode_objects}
                 ${coverage_members}
             DEPENDS ${mode_objects} ${coverage_members}
