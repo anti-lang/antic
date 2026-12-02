@@ -28,12 +28,15 @@ set(open "# open\n\nA-1 json\nB-2 dev_release\n")
 set(failures "")
 # done_case(<name> accept|<text of the refusal> [SPEC <text>]
 #           [PROGRAM <text>] [CLIENT <text>] [OPEN <text>]
-#           [REFUSAL <text>] [LIBRARY <text>] [NO_HEADER] [NO_LIBRARY])
+#           [REFUSAL <text>] [LIBRARY <text>] [ERRORS <text>]
+#           [KNOWN <text>] [NO_HEADER] [NO_LIBRARY])
 # Each keyword replaces one file of the tree. NO_HEADER leaves the header
-# of the library out, and NO_LIBRARY the library and its header.
+# of the library out, and NO_LIBRARY the library and its header. ERRORS is
+# a refusal of tests/errors, and KNOWN the list of the known failures.
 function(done_case name verdict)
     cmake_parse_arguments(PARSE_ARGV 2 arg "NO_HEADER;NO_LIBRARY"
-                          "SPEC;PROGRAM;CLIENT;OPEN;REFUSAL;LIBRARY" "")
+                          "SPEC;PROGRAM;CLIENT;OPEN;REFUSAL;LIBRARY;ERRORS;KNOWN"
+                          "")
     foreach(value SPEC PROGRAM CLIENT OPEN)
         if(NOT DEFINED arg_${value})
             string(TOLOWER "${value}" variable)
@@ -45,6 +48,12 @@ function(done_case name verdict)
     endif()
     if(NOT DEFINED arg_LIBRARY)
         set(arg_LIBRARY "//! A library.\n")
+    endif()
+    if(NOT DEFINED arg_ERRORS)
+        set(arg_ERRORS "//! A refusal.\n")
+    endif()
+    if(NOT DEFINED arg_KNOWN)
+        set(arg_KNOWN "# No known failure.\n")
     endif()
     set(dir "${WORK}/${name}")
     file(REMOVE_RECURSE "${dir}")
@@ -59,6 +68,10 @@ function(done_case name verdict)
     endif()
     file(WRITE "${dir}/tests/matrix/beta.anti" "${arg_REFUSAL}")
     file(WRITE "${dir}/tests/matrix/beta.err" "beta.anti:1:1: error: a refusal\n")
+    file(WRITE "${dir}/tests/matrix/alpha_beta.anti" "//! A program.\n")
+    file(WRITE "${dir}/tests/matrix/alpha_beta.expected" "exit 0\n")
+    file(WRITE "${dir}/tests/errors/gamma.anti" "${arg_ERRORS}")
+    file(WRITE "${dir}/tests/known-failures.txt" "${arg_KNOWN}")
     file(WRITE "${dir}/tests/programs/generic.anti" "${generic}")
     file(WRITE "${dir}/tests/modules/beta/client.anti" "${arg_CLIENT}")
     file(WRITE "${dir}/open.txt" "${arg_OPEN}")
@@ -146,6 +159,24 @@ done_case(matrix_refusal
 done_case(matrix_library
     "matrix/alpha_lib.anti: A-1 json: a library of the matrix names no cell"
     LIBRARY "//! A library.\n// done: A-1 json\n")
+# A program of the matrix with a known failure, whatever its run.
+done_case(matrix_known_failure
+    "matrix/alpha.anti: matrix_alpha_memory_checks is a known failure, so the file names no cell"
+    KNOWN "matrix_alpha_memory_checks T900 A defect.\n")
+# The same for a defect of another host, since a cell holds on every target.
+done_case(matrix_known_failure_of_a_host
+    "matrix/alpha.anti: matrix_alpha_dev is a known failure, so the file names no cell"
+    KNOWN "matrix_alpha_dev T900 A defect. host=linux\n")
+# A known failure of matrix/alpha_beta.anti is none of matrix/alpha.anti.
+done_case(matrix_known_failure_of_another accept
+    KNOWN "matrix_alpha_beta_dev T900 A defect.\n")
+# A refusal of tests/errors runs no program in either mode.
+done_case(errors_dev_release
+    "errors/gamma.anti: A-1 dev_release: a refusal of tests/errors holds no dev_release"
+    ERRORS "//! A refusal.\n// done: A-1 dev_release\n")
+# It holds a refusal of another context.
+done_case(errors_json accept
+    ERRORS "//! A refusal.\n// done: A-1 json\n" OPEN "B-2 dev_release\n")
 # The table has a column that the runner does not read.
 string(REPLACE "| JSON |" "| JSON | Wire |" wider "${spec}")
 done_case(other_columns "and the runner reads" SPEC "${wider}")

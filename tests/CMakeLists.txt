@@ -1134,9 +1134,11 @@ if(ANTIC_EMULATED_TARGET)
     # set". The programs of tests/matrix that read the bits of a NaN run on
     # the emulated target as well, against the expected file of the host.
     # On the Mac that is macos-x86_64 at v1 under Rosetta, whose NaN of an
-    # invalid operation has the sign the canonical one lacks.
+    # invalid operation has the sign the canonical one lacks. A library
+    # <name>_lib.anti is no program.
     file(GLOB nan_sources CONFIGURE_DEPENDS
          "${CMAKE_CURRENT_SOURCE_DIR}/matrix/values_nan_*.anti")
+    list(FILTER nan_sources EXCLUDE REGEX "_lib\\.anti$")
     foreach(source IN LISTS nan_sources)
         get_filename_component(name "${source}" NAME_WE)
         antic_program_test(matrix_${name}_release_${emulated}
@@ -3585,8 +3587,12 @@ add_custom_target(bench
 # the program running, and tests/known-failures.txt must be able to list
 # it. The runner therefore stops antic and the program after
 # ANTIC_MATRIX_SECONDS each, and the limit of ctest stands above the two.
+# A program with a library takes four such steps in the dev run, the
+# library file, the dev object, the build of the program and its run, so
+# its limit stands above the four.
 set(ANTIC_MATRIX_SECONDS 60)
 math(EXPR matrix_program_limit "2 * ${ANTIC_MATRIX_SECONDS} + 30")
+math(EXPR matrix_library_limit "4 * ${ANTIC_MATRIX_SECONDS} + 30")
 math(EXPR matrix_refusal_limit "${ANTIC_MATRIX_SECONDS} + 30")
 
 set(MATRIX_WORK "${CMAKE_CURRENT_BINARY_DIR}/matrix")
@@ -3602,7 +3608,9 @@ function(antic_matrix_program name)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
     antic_dev_imports(modules "${source}")
     set(library "")
+    set(limit ${matrix_program_limit})
     if(EXISTS "${MATRIX}/${name}_lib.anti")
+        set(limit ${matrix_library_limit})
         set(library LIBRARY "${MATRIX}/${name}_lib.anti" "${CMAKE_CURRENT_SOURCE_DIR}")
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
             "${MATRIX}/${name}_lib.anti")
@@ -3629,7 +3637,7 @@ function(antic_matrix_program name)
         WORK "${MATRIX_WORK}/memory-checks"
         ${library})
     set_tests_properties(matrix_${name}_dev matrix_${name}_release
-        matrix_${name}_memory_checks PROPERTIES TIMEOUT ${matrix_program_limit})
+        matrix_${name}_memory_checks PROPERTIES TIMEOUT ${limit})
     # windows-arm64 has no runtime of AddressSanitizer and refuses the
     # option, which the test memory_checks holds. The test stays
     # registered there, so a line of tests/known-failures.txt names a test

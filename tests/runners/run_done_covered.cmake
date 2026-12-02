@@ -17,6 +17,9 @@
 # it, one that names header has the header <name>_lib.h of that library,
 # and one that names any of the two or dev_release is a program with an
 # expected file. A library of the matrix names nothing, its program does.
+# A file of the matrix with a test in TESTS/known-failures.txt names
+# nothing either, on whatever host the defect shows, since a feature is
+# done when it works on every target.
 #
 # A line of the open list is a feature and one context, `T-1 libfile`. A
 # line that starts with # and an empty line are comments.
@@ -30,11 +33,15 @@
 #     twice
 #   - a test names a feature, a context or a cell that the table does not
 #     require, or a context that its kind of matrix file cannot hold
+#   - a refusal of tests/errors names dev_release
+#   - a file of the matrix with a known failure names a cell
 
 cmake_minimum_required(VERSION 3.21)
 
 set(CONTEXTS libfile generic dev_release header json)
 set(COLUMNS "| Feature | Rules | Across a library file | In a generic | Dev and release | C header | JSON |")
+
+include("${CMAKE_CURRENT_LIST_DIR}/../known_failures.cmake")
 
 set(faults "")
 
@@ -128,6 +135,26 @@ function(cell_fault out feature context)
     set(${out} "${fault}" PARENT_SCOPE)
 endfunction()
 
+# The files of the matrix with a known failure, known_failure_of_<name> set to
+# the test. A test is matrix_<name>_<run>, and <run> may hold a `_` as well, so
+# the longest name with a source is the file: matrix_a_b_dev belongs to
+# a_b.anti where it exists, and not to a.anti.
+known_failures_read("${TESTS}/known-failures.txt" known_tests known_ids
+                    known_hosts known_wrong)
+foreach(test IN LISTS known_tests)
+    if(NOT test MATCHES "^matrix_(.+)$")
+        continue()
+    endif()
+    set(name "${CMAKE_MATCH_1}")
+    while(name MATCHES "^(.+)_[^_]*$")
+        set(name "${CMAKE_MATCH_1}")
+        if(EXISTS "${TESTS}/matrix/${name}.anti")
+            set(known_failure_of_${name} "${test}")
+            break()
+        endif()
+    endwhile()
+endforeach()
+
 # The cells the tests name.
 file(GLOB_RECURSE sources RELATIVE "${TESTS}" "${TESTS}/*.anti")
 list(SORT sources)
@@ -147,6 +174,11 @@ foreach(source IN LISTS sources)
         elseif(name MATCHES "_lib$")
             set(matrix library)
         endif()
+        if(DEFINED known_failure_of_${name})
+            string(APPEND faults "${source}: ${known_failure_of_${name}} is a known "
+                                 "failure, so the file names no cell\n")
+            continue()
+        endif()
     endif()
     foreach(declaration IN LISTS declarations)
         if(NOT declaration MATCHES "^// done: ([A-Z]+-[0-9]+)(( [a-z_]+)+)$")
@@ -164,6 +196,9 @@ foreach(source IN LISTS sources)
             elseif(fault STREQUAL "" AND matrix STREQUAL "refusal" AND
                    context MATCHES "^(libfile|header|dev_release)$")
                 set(fault "a refusal of the matrix holds no ${context}")
+            elseif(fault STREQUAL "" AND source MATCHES "^errors/" AND
+                   context STREQUAL "dev_release")
+                set(fault "a refusal of tests/errors holds no dev_release")
             elseif(fault STREQUAL "" AND matrix STREQUAL "program")
                 if(context MATCHES "^(libfile|header)$" AND
                    NOT EXISTS "${TESTS}/matrix/${name}_lib.anti")

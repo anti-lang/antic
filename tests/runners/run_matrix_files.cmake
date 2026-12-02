@@ -13,6 +13,8 @@
 #     name of small letters, digits and `_`
 #   - a source has no .expected and no .err, or has both, and is no
 #     library beside a program
+#   - a <name>_lib.anti beside a <name>.anti has an .expected or an .err,
+#     so it would be a library and a test of its own
 #   - a <name>_lib.h stands beside no library
 #   - an .expected, an .err or an .args has no source
 #   - an .args stands beside a refusal, which takes no arguments
@@ -58,20 +60,24 @@ foreach(file IN LISTS files)
     if(EXISTS "${MATRIX}/${name}.err")
         set(refused ON)
     endif()
+    # The variable of the match is read after the if() that sets it, since
+    # ${} in the same condition is expanded before it.
+    set(program "")
+    if(name MATCHES "^(.+)_lib$")
+        set(program "${CMAKE_MATCH_1}")
+    endif()
     if(kind STREQUAL "anti")
-        if(expected AND refused)
+        if(NOT program STREQUAL "" AND EXISTS "${MATRIX}/${program}.anti" AND
+           (expected OR refused))
+            string(APPEND faults "${file}: is the library of ${program}.anti "
+                                 "and has an .expected or an .err\n")
+        elseif(expected AND refused)
             string(APPEND faults "${file}: has an .expected and an .err\n")
         elseif(expected)
             math(EXPR programs "${programs} + 1")
         elseif(refused)
             math(EXPR refusals "${refusals} + 1")
         else()
-            # The variable of the match is read after the if() that sets
-            # it, since ${} in the same condition is expanded before it.
-            set(program "")
-            if(name MATCHES "^(.+)_lib$")
-                set(program "${CMAKE_MATCH_1}")
-            endif()
             if(NOT program STREQUAL "" AND EXISTS "${MATRIX}/${program}.expected")
                 math(EXPR libraries "${libraries} + 1")
             else()

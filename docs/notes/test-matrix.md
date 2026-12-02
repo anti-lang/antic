@@ -1642,9 +1642,10 @@ hold what stands in a function.
   `modules_variadic_argument_of_a_c_long` the two of R128.
   `modules_doc_comments` holds the four comments of documentation before
   every kind of item.
-- A block `tests` and a block `fixtures` hold functions alone. No build of
-  the matrix reads a library file either. No row of the table therefore
-  has a cell in one of the two blocks.
+- A block `tests` and a block `fixtures` hold functions alone. No row of
+  the table therefore has a cell in one of the two blocks. A build of the
+  matrix reads the library file of `<name>_lib.anti` alone, and no program
+  of this table has one.
 
 Across a library file, each as `<name>_modules_release` and `_dev`:
 
@@ -1871,8 +1872,8 @@ feature of v2.0 must work in. The matrix holds each of them as follows:
   `<work>/matrix/<name>_lib.antl` before the program, and with `--dev` to
   its dev object as well. The release and memory-checks runs link the
   library file, and the dev run links the dev object. The library has no
-  expected file of its own, and `matrix_files` refuses one beside no
-  program.
+  expected file of its own. `matrix_files` refuses a library that has one,
+  and a library beside no program.
 - C header: `<name>_lib.h` beside that library is its header.
   `matrix_<name>_header` runs `tests/runners/run_matrix_header.cmake`,
   which writes the header with `antic --lib static`, compares it byte for
@@ -1899,6 +1900,18 @@ and every other cell requires a test. A file outside the matrix names a
 cell that its own runner holds, as a client of `tests/modules/` names
 `libfile` or a module of `tests/anti-test/` the cells of `tests` blocks.
 
+Two limits hold for every test, and the guard checks a part of each:
+
+- A test that is a known failure holds no cell. The guard refuses a
+  `// done:` line in a file of the matrix that has a test in
+  `tests/known-failures.txt`, on whatever host the defect shows. For a
+  test outside the matrix the author keeps the rule.
+- `dev_release` needs a run in dev mode and one in release mode. A program
+  of `tests/programs/` runs in release mode alone by default. It names
+  `dev_release` only when a list of `tests/CMakeLists.txt` gives it the dev
+  mode as well. The guard refuses the context in `tests/errors/`, which
+  holds refusals.
+
 `done_covered` runs `tests/runners/run_done_covered.cmake`. It reads the
 table and the `// done:` lines, and `tests/done-open.txt` lists the
 required cells that no test names yet, one `<rule id> <context>` per line.
@@ -1913,11 +1926,17 @@ test. The guard fails when:
 - A program of the matrix names `libfile` without its library, `header`
   without the header of its library, or a refusal names `libfile`,
   `header` or `dev_release`. A library of the matrix names no cell.
+- A file of the matrix with a known failure names a cell, or a refusal of
+  `tests/errors/` names `dev_release`.
 - The table has other columns, or a row has no rule id or the first rule
   id of another row.
 
 `done_covered_runner` builds a small tree for each of these cases and runs
 the runner on it.
+
+A change of `docs/v2-spec.md` alone selects no test in `./c test changed`.
+The commit that changes it runs the guard as well, with
+`ctest --test-dir build/host -R '^done_covered$'`.
 
 ## The two guards
 
