@@ -1454,6 +1454,18 @@ not re-open a settled decision without asking Eddie.
   8738 tests in 1165 s for the commit of the tests of T469, whose change
   of `tests/runners/` selects every test, and 132 in 45 s for its fix,
   the 128 of the areas and the four of the lines of T469.
+  The steps M1 and M2 of sprint 2 of v2 measured `host` once for the pair,
+  in the same three parts, up to test 8746: 385 s, 277 s and 533 s before
+  the push. They ran each sanitizer suite in the six parts of `asan`, the
+  last up to test 8744: `asan` 380 s, 238 s, 286 s, 164 s, 112 s and 689 s,
+  `ubsan` 248 s, 184 s, 279 s, 164 s, 117 s and 713 s. `./c test changed`
+  ran while the two coders worked side by side, and each change of
+  `tests/runners/` selected every test. M1 ran 8740 tests in 1866 s, where
+  `raw_output` failed on the new runner, 8740 in 1958 s once it compared
+  files, and 8740 in 1890 s for the changes after the review. M2 ran 8742
+  in 1929 s, where `source_tree` failed on a runner that was not staged and
+  passed once it was, 8744 in 1906 s for the guard and 8744 in 1872 s for
+  the changes after the review.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1866,12 +1878,12 @@ The work orders of v1 and what each session built stand in this section of
   section "State" of `CLAUDE.md` on `main` describes that tree, and
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
-- Sprint 1 defined the core. No step of sprint 2 has run yet.
-- 8738 ctest tests pass on the development Mac, and two of them, the
+- Sprint 1 defined the core. Sprint 2 has built the steps M1 and M2.
+- 8746 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the two lines of T136 and T138 alone,
   which carry `host=windows`.
-  The ASan and the UBSan builds run 8736 each
+  The ASan and the UBSan builds run 8744 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
