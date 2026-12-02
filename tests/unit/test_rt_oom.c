@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "../binary_stdio.h"
+#include "body_entry.h"
 #include "fail.h"
 #include "object.h"
 #include "snapshot.h"
@@ -91,7 +92,7 @@ int main(int argc, char **argv)
         struct anti_object object;
 
         table[ANTI_ENTRY_DESCRIPTOR] = &one;
-        table[ANTI_ENTRY_COPY] = anti_rt_body_entry((anti_rt_body)copy_one);
+        table[ANTI_ENTRY_COPY] = body_entry((anti_rt_body)copy_one);
         object.table = (const struct anti_descriptor *const *)table;
         refusing = 1;
         made = anti_rt_dup(&object, &one);

@@ -114,8 +114,8 @@ void sema_walk_worker(struct checker *c, const struct item *worker)
     ptr_set_free(&w.seen);
 }
 
-/* Whether some class of the program inherits t or implements it. */
-bool sema_fills(const struct type *t, const struct type *abstract)
+/* Whether the class t inherits abstract or implements it. */
+static bool fills(const struct type *t, const struct type *abstract)
 {
     size_t i;
 
@@ -134,6 +134,7 @@ bool sema_fills(const struct type *t, const struct type *abstract)
     return false;
 }
 
+/* Whether some class of the program inherits t or implements it. */
 bool sema_filled_somewhere(const struct checker *c, const struct type *t)
 {
     size_t i;
@@ -142,7 +143,7 @@ bool sema_filled_somewhere(const struct checker *c, const struct type *t)
     for (i = 0; i < c->module->item_count; i++) {
         const struct item *it = c->module->items[i];
         if (it->kind == ITEM_CLASS && it->symbol != NULL && !it->is_abstract &&
-            sema_fills(it->symbol->type, t)) {
+            fills(it->symbol->type, t)) {
             return true;
         }
     }
@@ -150,7 +151,7 @@ bool sema_filled_somewhere(const struct checker *c, const struct type *t)
         const struct interface *lib = c->libraries[i];
         for (j = 0; j < lib->item_count; j++) {
             const struct symbol *sym = lib->items[j];
-            if (sym->kind == SYMBOL_STRUCT && sema_fills(sym->type, t)) {
+            if (sym->kind == SYMBOL_STRUCT && fills(sym->type, t)) {
                 return true;
             }
         }

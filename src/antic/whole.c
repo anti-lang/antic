@@ -52,6 +52,14 @@ struct whole {
     size_t entry_count;
 };
 
+/* A walk over functions: each function seen, and the ones still to
+   visit. The singleton check walks with it. */
+struct whole_walk {
+    bool *seen;
+    uint32_t *work;
+    size_t pending;
+};
+
 static bool same_text(const char *a, const char *b)
 {
     return a == NULL ? b == NULL : b != NULL && strcmp(a, b) == 0;
@@ -72,7 +80,7 @@ static struct slot *slot_of(const struct whole *w, const char *module,
 
 /* The class record whose descriptor is global g, or IR_NO_INDEX for the
    root and for any global that describes no class. */
-uint32_t whole_class_of(const struct whole *w, uint32_t g)
+static uint32_t class_of(const struct whole *w, uint32_t g)
 {
     const struct ir_global *global;
     const struct slot *s;
@@ -93,13 +101,13 @@ static void add_table(struct whole *w, uint32_t table, uint32_t record)
     size_t depth = 0;
 
     for (up = record; up != IR_NO_INDEX && depth <= w->m->class_count;
-         up = whole_class_of(w, w->m->classes[up]->base)) {
+         up = class_of(w, w->m->classes[up]->base)) {
         depth++;
     }
     t->table = table;
     t->classes = alloc_zeroed(depth, sizeof *t->classes);
     for (up = record; up != IR_NO_INDEX && t->class_count < depth;
-         up = whole_class_of(w, w->m->classes[up]->base)) {
+         up = class_of(w, w->m->classes[up]->base)) {
         t->classes[t->class_count++] = up;
     }
 }
@@ -137,7 +145,7 @@ struct whole *whole_build(const struct ir_module *program)
         add_table(w, c->table, (uint32_t)i);
         for (j = 0; j < c->subtable_count; j++) {
             add_table(w, c->subtables[j].table,
-                      whole_class_of(w, c->subtables[j].interface));
+                      class_of(w, c->subtables[j].interface));
         }
     }
     return w;
@@ -189,9 +197,9 @@ static uint32_t entry_at(const struct whole *w, uint32_t table, uint32_t slot)
 }
 
 /* The class record of a descriptor, ROOT for the root, or IR_NO_INDEX. */
-uint32_t whole_record_of(const struct whole *w, uint32_t descriptor)
+static uint32_t record_of(const struct whole *w, uint32_t descriptor)
 {
-    uint32_t record = whole_class_of(w, descriptor);
+    uint32_t record = class_of(w, descriptor);
 
     if (record == IR_NO_INDEX && descriptor < w->m->global_count &&
         w->m->globals[descriptor]->module == NULL &&
@@ -204,7 +212,7 @@ uint32_t whole_record_of(const struct whole *w, uint32_t descriptor)
 size_t whole_entries(struct whole *w, uint32_t descriptor, uint32_t slot,
                      const uint32_t **out)
 {
-    uint32_t record = whole_record_of(w, descriptor);
+    uint32_t record = record_of(w, descriptor);
     size_t i;
     size_t k;
 
@@ -712,8 +720,10 @@ static bool check_singletons(struct whole *w, const struct ir_module *m,
     return ok;
 }
 
-/* Whether the class record lies at or below the class above. */
-bool whole_at_or_below(const struct whole *w, uint32_t record, uint32_t above)
+/* Whether the class record lies at or below the class above, which may
+   be the root's. */
+static bool at_or_below(const struct whole *w, uint32_t record,
+                        uint32_t above)
 {
     uint32_t up;
     size_t depth = 0;
@@ -722,7 +732,7 @@ bool whole_at_or_below(const struct whole *w, uint32_t record, uint32_t above)
         return true;
     }
     for (up = record; up != IR_NO_INDEX && depth <= w->m->class_count;
-         up = whole_class_of(w, w->m->classes[up]->base)) {
+         up = class_of(w, w->m->classes[up]->base)) {
         if (up == above) {
             return true;
         }
@@ -806,7 +816,7 @@ static bool tables_written_once(const struct whole *w)
     for (i = 0; i < m->class_count && once && allocator != IR_NO_INDEX; i++) {
         once = (m->classes[i]->module != NULL &&
                 modpath_reserved(m->classes[i]->module)) ||
-               !whole_at_or_below(w, (uint32_t)i, allocator);
+               !at_or_below(w, (uint32_t)i, allocator);
     }
     return once;
 }

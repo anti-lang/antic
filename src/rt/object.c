@@ -1161,8 +1161,8 @@ void anti_lang_Object_changed(struct anti_object *self,
     (void)field;
 }
 
-/* The union carries a table entry across between the two kinds of
-   pointer. */
+/* The union carries a table entry across from the one kind of pointer to
+   the other. */
 union entry_cast {
     const void *entry;
     anti_rt_body body;
@@ -1178,14 +1178,6 @@ anti_rt_body anti_rt_entry_body(const void *object, int entry)
     }
     cast.entry = o->table[entry];
     return cast.body;
-}
-
-const void *anti_rt_body_entry(anti_rt_body body)
-{
-    union entry_cast cast;
-
-    cast.body = body;
-    return cast.entry;
 }
 
 /* The bytes of the object. The copy the compiler writes for a class

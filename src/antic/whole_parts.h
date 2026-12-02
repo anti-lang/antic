@@ -15,28 +15,6 @@
 
 #include "ir.h"
 #include "reach.h"
-#include "text.h"
-#include "whole.h"
-
-/* A walk over functions: each function seen, and the ones still to
-   visit. The singleton check walks with it. */
-struct whole_walk {
-    bool *seen;
-    uint32_t *work;
-    size_t pending;
-};
-
-/* whole.c */
-
-/* The class record whose descriptor is global g, or IR_NO_INDEX for the
-   root and for any global that describes no class. */
-uint32_t whole_class_of(const struct whole *w, uint32_t g);
-/* The class record of a descriptor, the value that stands for the root
-   when it is the root's, or IR_NO_INDEX. */
-uint32_t whole_record_of(const struct whole *w, uint32_t descriptor);
-/* Whether the class record lies at or below the class above, which may
-   be the root's. */
-bool whole_at_or_below(const struct whole *w, uint32_t record, uint32_t above);
 
 /* whole_tables.c */
 
@@ -56,4 +34,5 @@ bool whole_calls_through_reflection(const struct ir_module *m,
                                     const struct ir_reach *r);
 /* Write `anti_rt_trampolines`, empty unless full is set. */
 void whole_write_trampolines(struct ir_module *m, bool full);
+
 #endif

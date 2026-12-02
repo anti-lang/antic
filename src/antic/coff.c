@@ -66,10 +66,8 @@ enum {
     /* The largest offset that a section name of 8 bytes can hold, as
        `/` and 7 decimal digits. */
     LONG_NAME_LIMIT = 9999999,
-    /* The largest section number of a symbol, IMAGE_SYM_SECTION_MAX, and
-       the first special one above the reserved range, IMAGE_SYM_DEBUG. */
-    SECTION_MAX = 0xFEFF,
-    SECTION_DEBUG = 0xFFFE
+    /* The largest section number of a symbol, IMAGE_SYM_SECTION_MAX. */
+    SECTION_MAX = 0xFEFF
 };
 
 /* A symbol with no index in the joined object, and one that takes the

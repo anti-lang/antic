@@ -1,4 +1,4 @@
-/* The SHA-256 of FIPS 180-4, for the runtime, antic and anti. */
+/* The SHA-256 of FIPS 180-4, for antic and anti. */
 
 #include "digest.h"
 

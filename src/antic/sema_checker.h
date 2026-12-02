@@ -804,7 +804,6 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
 bool sema_refuse_write(struct checker *c, const struct expr *target);
 
 void sema_walk_worker(struct checker *c, const struct item *worker);
-bool sema_fills(const struct type *t, const struct type *abstract);
 bool sema_filled_somewhere(const struct checker *c, const struct type *t);
 void sema_proved_names(const struct expr *cond, bool want_true,
                        struct proved *out);

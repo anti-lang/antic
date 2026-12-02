@@ -21,6 +21,7 @@
 #include "../../src/rt/object.h"
 #include "../../src/rt/registry.h"
 #include "../../src/rt/std.h"
+#include "body_entry.h"
 #include "check.h"
 
 int check_failures;
@@ -457,15 +458,15 @@ static void make_tables(void)
     int i;
 
     allocator_table[ANTI_ENTRY_ALLOC] =
-        anti_rt_body_entry((anti_rt_body)counting_alloc);
+        body_entry((anti_rt_body)counting_alloc);
     allocator_table[ANTI_ENTRY_FREE] =
-        anti_rt_body_entry((anti_rt_body)counting_free);
+        body_entry((anti_rt_body)counting_free);
     for (i = 0; i < CLASSES; i++) {
         tables[i][ANTI_ENTRY_DESCRIPTOR] = classes[i].descriptor;
         tables[i][ANTI_ENTRY_SERIALIZE] =
-            anti_rt_body_entry((anti_rt_body)anti_lang_Object_serialize);
+            body_entry((anti_rt_body)anti_lang_Object_serialize);
         tables[i][ANTI_ENTRY_DESTRUCT] =
-            anti_rt_body_entry((anti_rt_body)teardown);
+            body_entry((anti_rt_body)teardown);
     }
 }
 

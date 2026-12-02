@@ -17,6 +17,7 @@
 
 #define MARKER_SUFFIX ".bundle"
 #define EXPORTED_SUFFIX ".exported"
+#define DEF_SUFFIX ".def"
 
 /* DESIGN: a bundled runtime holds every member of the runtime library
    except two. The object of src/rt/start.c has the C main of executables. The

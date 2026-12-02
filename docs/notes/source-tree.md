@@ -306,7 +306,7 @@ reads as well says so in its row.
 | `src/rt/conf.h` | The keys of `[runtime]`, the layer each value came from and the options under `--anti.` that name them. |
 | `src/rt/cpu.c` | The table of processor levels, and the check of the machine against the level of the runtime. |
 | `src/rt/cpu_level.h` | The processor levels, shared by antic and the runtime. |
-| `src/rt/digest.c` | SHA-256 for the runtime, antic and `anti`. |
+| `src/rt/digest.c` | SHA-256 for antic and `anti`. |
 | `src/rt/digest.h` | The calls of `digest.c`, in pieces and over a stream. |
 | `src/rt/errno.c` | The value of `errno` for an `extern fn`. |
 | `src/rt/f16.c` | The two `f16` conversions a program calls where the processor has no instruction. |
@@ -520,6 +520,7 @@ Each holds one case per message of a command, which
 | File | Purpose |
 |---|---|
 | `tests/unit/` | The C unit tests that link the code of antic, `anti` and the runtime. |
+| `tests/unit/body_entry.h` | A function as an entry of a table that a unit test writes. |
 | `tests/unit/check.h` | The two assertion macros, which count a failure and go on. |
 | `tests/unit/cpu.err` | The standard error that the group `cpu` of `test_cpu.c` writes, which `unit_cpu_messages` compares. |
 | `tests/unit/interface.err` | The standard error of the doc pages that `test_interface.c` refuses, which `unit_interface_messages` compares. |

@@ -22,7 +22,6 @@
 struct interface;
 
 #define ASSEMBLY_SUFFIX ".s"
-#define DEF_SUFFIX ".def"
 
 /* What a compilation writes beside the assembly. A library for C has a
    name, a header and a package header copy. A linked binary has the

@@ -1,8 +1,7 @@
 /* The SHA-256 of FIPS 180-4, fed in pieces.
 
-   DESIGN: one definition read from both sides. Discovery in the runtime
-   digests a library before it opens one. antic digests the code of a
-   binary for its build id, and anti checks a downloaded file. antic and
+   DESIGN: one definition read from both sides. antic digests the code of
+   a binary for its build id, and anti checks a downloaded file. antic and
    anti compile src/rt/digest.c into their own programs. It calls nothing
    of the platform, so each side opens its files its own way and hands
    the stream to anti_rt_sha256_stream. */
