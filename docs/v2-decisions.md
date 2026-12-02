@@ -83,3 +83,25 @@ the object from its field defaults alone and runs no `construct`.
 2. Code that v2.0 does not need, the features of the later list
    included, is deleted from the v2 tree. Git history keeps it, and a
    feature that comes back is taken from there.
+
+## Answers of 2026-12-02, fourth set
+
+1. The JSON reader runs a `construct` that takes no parameters, then sets
+   the fields the text names. A class whose `construct` takes parameters
+   cannot be passed to the writer or the reader.
+2. The flag of a type parameter that holds a class in place is inferred,
+   and it is part of the digest of the library file.
+3. A union field is written as a hex string of its bytes and read back
+   byte for byte.
+4. The shapes behind `anti.json` have no public name. v2.0 has no
+   reflection.
+5. The record of dev mode that reports two `Locked` values taken in
+   opposite orders stays. It lives in the runtime alone.
+6. The compiler of v2 is made by cutting the front end of v1 in place.
+   Each step deletes or changes a feature and ends with a green suite.
+7. The step that turns the memory checks on in `anti run` and `anti test`
+   measures the suites first. Eddie sets the budget from the numbers.
+8. Eddie confirmed the 34 choices of the specification writer as written.
+
+Settled by the coordinator: the options that antic takes only from `anti`
+stay as internal options, as in v1.
