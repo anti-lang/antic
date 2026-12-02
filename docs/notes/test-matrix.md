@@ -59,7 +59,7 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 99 keywords in `kinds`:
+`src/antic/lexer.c` holds 98 keywords in `kinds`:
 
 `as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
 `import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
@@ -168,7 +168,7 @@ The parts of a signature, from `parser_decl.c`:
 | `let x = e else { }` | `STMT_LET` with a block |
 | `const N = e;` | `STMT_CONST` |
 | an expression and `;` | `STMT_EXPR` |
-| `=` and the 17 compound assignments | `STMT_ASSIGN` |
+| `=` and the 13 compound assignments | `STMT_ASSIGN` |
 | `if c { } else if d { } else { }` | `STMT_IF` |
 | `if let Case c = e { } else { }` | `STMT_SWITCH` marked `if_let` |
 | `while c { }` | `STMT_WHILE` |
@@ -416,7 +416,7 @@ apart, and marks of `struct type` and of a symbol split them further:
 | channel | `types_is_chan` |
 | `Mutex`, `Regex`, `ByteRegex`, `Match`, `Job` | `types_is_mutex` and its neighbours |
 
-The kinds tables of the matrix use 38 of them, the ones a checked
+The kinds tables of the matrix use 36 of them, the ones a checked
 tree names in the type of a node:
 
 - i8, i16, i32, i64, int, u8, u16, u32, u64, uint, byte
@@ -1480,9 +1480,9 @@ The programs below hold them in the places of "The contexts".
 - A construct that gives a value is refused in a constant: six refusals
   `matrix/classes_*_in_a_constant` and
   `matrix/classes_call_as_the_default_of_a_field`, T028.
-- `matrix/classes_field_kinds` takes a field of each of 29 kinds through
+- `matrix/classes_field_kinds` takes a field of each of 27 kinds through
   the default `equals`, the hash and `dup`. `matrix/classes_generic_kinds`
-  takes each of 31 kinds through a copy of a generic class, function,
+  takes each of 30 kinds through a copy of a generic class, function,
   variant and interface. Neither has a row in a kinds table.
 - `matrix_classes_equality_no_reflect`, `_field_kinds_no_reflect`,
   `_conversions_no_reflect` and `_copies_no_reflect` run four programs

@@ -25,7 +25,8 @@ _Static_assert(IR_LOCK == 11, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_UNREACHABLE == 64, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_FAIL_GUARD == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_SYM == 7, "raise ANTL_VERSION, then update this");
-_Static_assert(IR_EFFECTS_WRITES_ARGS == 2, "raise ANTL_VERSION, then update this");
+_Static_assert(IR_EFFECTS_WRITES_ARGS == 2,
+               "raise ANTL_VERSION, then update this");
 _Static_assert(IR_EXT_ZERO == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_CONST_AGG == 6, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_AGG_ARRAY == 2, "raise ANTL_VERSION, then update this");

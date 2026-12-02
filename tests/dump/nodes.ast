@@ -297,23 +297,6 @@ function values
       type ?
         type int
       none
-    let_stmt v
-      call
-        field splat
-          ident Vec4
-        float_lit 1.0
-    let_stmt w
-      call
-        field shuffle
-          ident v
-        int_lit 3
-        int_lit 2
-        int_lit 1
-        int_lit 0
-    let_stmt s
-      call
-        field sum
-          ident v
     simple_stmt
       delete
         ident p

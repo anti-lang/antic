@@ -586,11 +586,12 @@ const struct struct_field *sema_class_gap(struct checker *c, struct type *t)
    field and says not which, a Mutex is no value and a Match holds slices
    of a searched text, so none of the three has the default. A class
    that holds a union or a Match in place has none either, since the
-   `equals` of `Object` walks every other field as this default does. A tuple, a
-   variant and a `?T` have it when every part has `==`: a tuple part by
-   part, a variant by its case and then the fields of that case, a `?T`
-   by its flag and then the value it holds. An array compares element by
-   element through every level of it, alone as well as as a part. */
+   `equals` of `Object` walks every other field as this default does. A
+   tuple, a variant and a `?T` have it when every part has `==`: a tuple
+   part by part, a variant by its case and then the fields of that case,
+   a `?T` by its flag and then the value it holds. An array compares
+   element by element through every level of it, alone as well as as a
+   part. */
 static bool default_eq(struct checker *c, struct type *t)
 {
     size_t i;

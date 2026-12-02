@@ -509,7 +509,7 @@ pub fn gen_compound<T>(n: int) -> int
 	return acc;
 }
 
-/// Every wrapping and every saturating assignment.
+/// Every wrapping assignment.
 pub fn run_compound_wrapping(n: int) -> int
 {
 	let acc = 0;
@@ -522,7 +522,7 @@ pub fn run_compound_wrapping(n: int) -> int
 	return acc;
 }
 
-/// Every wrapping and every saturating assignment, in a generic function.
+/// Every wrapping assignment, in a generic function.
 pub fn gen_compound_wrapping<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;

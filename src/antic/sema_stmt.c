@@ -592,7 +592,6 @@ struct type *sema_proved_type(struct checker *c, const struct symbol *sym)
 static void check_block_narrowing(struct checker *c, struct block *b,
                                   struct symbol **proved, size_t count);
 
-
 /* DESIGN: `e[i] = v` on a type with the `index` or the `set_index` hook
    is the call `e.set_index(i, v)`, and the statement becomes that call.
    A type with `index` alone is read-only through `e[i]`. A compound
@@ -1459,7 +1458,6 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
 }
 
 static void check_stmt(struct checker *c, struct stmt *s);
-
 
 /* The operand of a `sync` as the program wrote it. */
 static void spell_mutex(struct text *out, const struct expr *e)

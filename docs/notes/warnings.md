@@ -58,11 +58,11 @@ silence it.
 that is a call. antic knows two calls without effects. The first is the
 default hash of a value whose parts reach no function of the program, no
 `hash` of a class and no Regex, which `sema_hash_without_effects` reads.
-The second is an `extern fn` that names a function of the runtime whose row has the class none or reads its
-arguments, with willreturn, which `rt_without_effects` of `rt_abi.c`
-reads. No pass reads the effects of a function body, so a function of the
-program never warns. A copy of a generic checks no
-statement again and warns of nothing. The message names the function:
+The second is an `extern fn` that names a function of the runtime whose row
+reads its arguments alone, with willreturn, which `rt_without_effects` of
+`rt_abi.c` reads. No pass reads the effects of a function body, so a
+function of the program never warns. A copy of a generic checks no statement
+again and warns of nothing. The message names the function:
 
 ```text
 `hash` has no effects and its result is dropped, so the call does nothing [unused-result]

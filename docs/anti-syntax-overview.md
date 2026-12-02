@@ -2040,7 +2040,7 @@ fs.close(f) catch fatal;
 log.logger().set_level(log.Level.Warn);
 ```
 
-The 25 modules, with their public items and the functions among them that may fail:
+The 24 modules, with their public items and the functions among them that may fail:
 
 | Module | Public items | May fail |
 |---|---|---|

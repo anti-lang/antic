@@ -1,9 +1,10 @@
 /* A C program that reads the forms of a header that neither forms.c nor
    another program of this directory holds: an enum as a parameter and a
    result, an optional result, a struct and a union that name their own
-   type, a field whose name is a macro of <stdint.h>, a lent parameter, a function that may fail as a parameter,
-   an interface reached through the base of a class, a protected field,
-   a packed type of a class and a class under its lock. */
+   type, a field whose name is a macro of <stdint.h>, a lent parameter, a
+   function that may fail as a parameter, an interface reached through the
+   base of a class, a protected field, a packed type of a class and a class
+   under its lock. */
 #include "../binary_stdio.h"
 #include <stdio.h>
 #include <string.h>

@@ -971,7 +971,6 @@ static const struct rt_effects_row rt_effects_rows[] = {
     /* malloc and memcpy from the argument. malloc is not nosync, and the
        program ends when it fails. */
     {"anti_rt_copy_buffer", IR_EFFECTS_WRITES_ARGS, IR_NOFREE},
-    /* Arithmetic on the argument. */
     /* realloc of the argument, which frees it, and the end of the program
        when it fails. */
     {"anti_rt_grow", IR_EFFECTS_WRITES_ARGS, 0},

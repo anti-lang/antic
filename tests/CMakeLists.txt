@@ -6264,9 +6264,9 @@ antic_dump_test(ast sides
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `p?.x`, `to_slice`, a call whose error the `catch` of its block takes, the bound names of the
-# arms of a `switch` and of a `select` and the descriptor of the interface
-# that `instance` of a library takes.
+# `p?.x`, `to_slice`, a call whose error the `catch` of its block takes, the
+# bound names of the arms of a `switch` and of a `select`, and `take` of an
+# `own` field.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"

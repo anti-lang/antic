@@ -1773,7 +1773,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
 static struct ir_operand lower_expr_value(struct lowerer *l,
                                          const struct expr *e);
 
-
 /* The `?T` of type t that holds v, a value of type value, in a slot of
    the frame. */
 static struct ir_operand lower_wrap(struct lowerer *l, const struct type *t,

@@ -258,7 +258,6 @@ static void lower_loop(struct lowerer *l, const struct stmt *s)
     l->b = exit;
 }
 
-
 /* DESIGN: the check of a walk over a collection that counts its changes.
    The test of every turn compares the two counts before it calls `next`.
    A change in the body then stops the program before the iterator reads
@@ -770,7 +769,6 @@ static struct ir_operand call_into_slot(struct lowerer *l,
     lower_handle_error(l, call, err, out, true, lower_none());
     return lower_temp(l, ir_load(l->f, l->b, p->type, out));
 }
-
 
 /* An assignment evaluates the place first and the value second. A
    compound assignment reads the old value before it evaluates the new

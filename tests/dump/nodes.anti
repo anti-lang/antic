@@ -115,9 +115,6 @@ fn values(own p: *Tagged, from: *Allocator) -> int
 	let d = descriptor_of(Tagged);
 	let r = re"a+";
 	let o: ?int = none;
-	let v = Vec4.splat(1.0);
-	let w = v.shuffle(3, 2, 1, 0);
-	let s = v.sum();
 	delete(p, from);
 	destroy(p, from);
 	delete(p);

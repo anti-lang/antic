@@ -227,6 +227,6 @@ rules, and the tests named there pin each fact.
   start with a tab. `cpu_level_<level>` reads a dev build, and
   `asm_copies_<target>` the assembly as it is. `trap_table` reads the body
   of `main` up to the comment llc writes after every function.
-- `llvm_division` and `llvm_flags` check the defined results and the flags in
-  release mode, `llvm_build_id_<target>` the one build id of a `-g` build and
-  a plain build, and `llvm_inline_lines` the line of an inlined callee.
+- `llvm_division` checks the defined results in release mode,
+  `llvm_build_id_<target>` the one build id of a `-g` build and a plain
+  build, and `llvm_inline_lines` the line of an inlined callee.

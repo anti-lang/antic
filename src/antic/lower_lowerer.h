@@ -437,7 +437,6 @@ const struct const_value *lower_location_value(struct lowerer *l,
                                                const struct type *t);
 struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
 
-
 /* lower_check.c */
 
 const struct ir_global *lower_check_text(struct lowerer *l, int line,
