@@ -701,6 +701,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_memory_checks_bitfield.cmake` | Checks that `--memory-checks` finds a read of a bitfield after free. |
 | `tests/runners/run_memory_checks_list.cmake` | Checks the report of a pointer kept across a push. |
 | `tests/runners/run_memory_checks_second_delete.cmake` | Checks that `--memory-checks` finds a second `delete` of an object. |
+| `tests/runners/run_memory_checks_status.cmake` | Reads the status, the output and the report of one end of a program of `--memory-checks`. |
 | `tests/runners/run_message_forms.cmake` | Checks the forms of a message of antic, at a position of a source and at none. |
 | `tests/runners/run_mimalloc_environment.cmake` | Runs a musl program with two variables of mimalloc. |
 | `tests/runners/run_modules.cmake` | Builds library modules and a program in one mode and compares the output. |

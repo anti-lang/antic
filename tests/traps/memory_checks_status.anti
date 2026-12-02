@@ -1,0 +1,95 @@
+//! A program of `--memory-checks` that ends in each way a program can. Its
+//! arguments are the way, the status it gives and what happens to its block.
+//! `lost` never frees it, and `reading` loses it while a thread waits in a read
+//! of a C stream, whose lock the thread holds. `freed` frees it, and `at_exit`
+//! hands it to a function that runs at exit, with the address changed so that
+//! the leak check does not know it before.
+// [B-7]
+
+import anti.io;
+import anti.text;
+
+extern fn atexit(f: fn()) -> c_int;
+extern fn exit(status: c_int) -> never;
+extern fn fdopen(fd: c_int, mode: ?*byte) -> ?*byte;
+extern fn fgetc(file: ?*byte) -> c_int;
+extern fn pipe(ends: ?*c_int) -> c_int;
+extern fn pthread_create(id: ?*u64, with: ?*byte,
+	start: fn(?*byte) -> ?*byte, arg: ?*byte) -> c_int;
+extern fn usleep(microseconds: c_uint) -> c_int;
+
+struct Cell
+{
+	n: int,
+}
+
+class Hidden
+{
+	pub static atomic turned: i64 = 0;
+}
+
+union Address
+{
+	cell: *Cell,
+	bits: i64,
+}
+
+fn made() -> *Cell
+{
+	return alloc Cell { n: 7 };
+}
+
+fn lose() -> int
+{
+	return made().n;
+}
+
+fn read_one(file: ?*byte) -> ?*byte
+{
+	fgetc(file);
+	return none;
+}
+
+fn lose_while_reading()
+{
+	let ends: [2]c_int = [0, 0];
+	let id: u64 = 0;
+	pipe(&ends[0]);
+	pthread_create(&id, none, read_one, fdopen(ends[0], "r".ptr));
+	usleep(200000);
+	lose();
+}
+
+fn free_hidden()
+{
+	let a = Address { bits: Hidden.turned.load() ^ -1 };
+	free(a.cell);
+}
+
+fn hide()
+{
+	let a = Address { cell: made() };
+	Hidden.turned.store(a.bits ^ -1);
+	atexit(free_hidden);
+}
+
+fn main(args: []str) -> int
+{
+	let status = 0;
+	if args[2] == "5" {
+		status = 5;
+	}
+	switch args[3] {
+		"lost" => lose(),
+		"reading" => lose_while_reading(),
+		"at_exit" => hide(),
+		else => free(made()),
+	}
+	io.print("printed before the end");
+	switch args[1] {
+		"exit" => io.exit(status),
+		"c_exit" => exit(status as c_int),
+		else => { },
+	}
+	return status;
+}

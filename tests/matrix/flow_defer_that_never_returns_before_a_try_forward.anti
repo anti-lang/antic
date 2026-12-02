@@ -9,8 +9,18 @@ extern fn fflush(stream: ?*byte) -> c_int;
 
 extern fn exit(status: c_int) -> never;
 
+/// The error that is on its way when the program ends. Nothing can free it
+/// then, and the field holds it, so the memory checks report no lost block.
+class OnItsWay
+{
+	pub static atomic error: ?*lang.Error = none;
+}
+
 fn stop(n: int) -> never
 {
+	if OnItsWay.error.load() == none {
+		printf("no error\n".ptr);
+	}
 	printf("stop %d\n".ptr, n as c_int);
 	fflush(none);
 	exit(n as c_int);
@@ -18,7 +28,9 @@ fn stop(n: int) -> never
 
 fn bad(n: int) -> int may fail
 {
-	fail "bad";
+	let e = lang.Error.new(0, "bad");
+	OnItsWay.error.store(e);
+	fail e;
 }
 
 fn forwards(n: int) -> int may fail

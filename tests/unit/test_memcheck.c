@@ -66,6 +66,14 @@ void test_memcheck(void)
                                  "    *p = n;\n"
                                  "    return *p;\n"
                                  "}\n";
+    /* The program declares two functions of C with other results than the
+       leak check gives them. */
+    static const char declares[] = "extern fn exit(status: int);\n"
+                                   "extern fn atexit(f: fn()) -> int;\n"
+                                   "fn f() {\n"
+                                   "    atexit(f);\n"
+                                   "    exit(3);\n"
+                                   "}\n";
     struct text out = {0};
 
     /* compiler-rt builds no runtime of AddressSanitizer for Windows on
@@ -85,6 +93,7 @@ void test_memcheck(void)
     holds(&out, "    call void @" MEMCHECK_LOAD "(%0, 8)\n");
     lacks(&out, MEMCHECK_OPTIONS_HOOK);
     lacks(&out, MEMCHECK_KEPT);
+    lacks(&out, MEMCHECK_START);
     text_free(&out);
 
     /* The module that links gets the hook and the marking on Linux, and
@@ -93,9 +102,22 @@ void test_memcheck(void)
     holds(&out, MEMCHECK_OPTIONS_HOOK);
     holds(&out, "extern fn " MEMCHECK_IGNORE "(ptr)\n");
     holds(&out, MEMCHECK_KEPT);
+    holds(&out, MEMCHECK_START);
+    holds(&out, MEMCHECK_END);
+    holds(&out, "extern fn " MEMCHECK_LEAKS "() -> i32\n");
+    text_free(&out);
+    /* The leak check takes a declaration of the program as it stands, with
+       its result, and adds no second one of the symbol. */
+    checked_ir(declares, TARGET_LINUX_X86_64, true, &out);
+    holds(&out, "extern fn exit(i64)\n");
+    holds(&out, "extern fn atexit(ptr) -> i64\n");
+    lacks(&out, "extern fn exit(i32)");
+    lacks(&out, "extern fn atexit(ptr) -> i32\n");
+    lacks(&out, "call i32 @atexit");
     text_free(&out);
     checked_ir(source, TARGET_WINDOWS_X86_64, true, &out);
     lacks(&out, MEMCHECK_OPTIONS_HOOK);
     lacks(&out, MEMCHECK_KEPT);
+    lacks(&out, MEMCHECK_START);
     text_free(&out);
 }

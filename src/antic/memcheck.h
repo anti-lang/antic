@@ -31,11 +31,30 @@
    since antic writes no CFI on ELF and the unwinder of a fatal report
    would stop at the first Anti frame. A malloc that AddressSanitizer
    cannot serve gives null, as the malloc of C does, so `alloc(T, n)`
-   gives none where it gives none without the checks. */
+   gives none where it gives none without the checks. The leak check of the
+   program itself, MEMCHECK_END, runs in place of the one that the runtime of
+   AddressSanitizer runs at exit. */
 #define MEMCHECK_OPTIONS_HOOK "__asan_default_options"
 #define MEMCHECK_OPTIONS \
     "detect_leaks=1:abort_on_error=0:fast_unwind_on_fatal=1:" \
-    "allocator_may_return_null=1"
+    "allocator_may_return_null=1:leak_check_at_exit=0"
+/* DESIGN: `B-7` of docs/v2-spec.md ends a program after a report with status
+   1. At exit the runtime of AddressSanitizer on macOS gives status 1 in place
+   of 0 alone, so a program that lost a block and returned 5 ended with 5. The
+   program therefore checks for leaks itself. MEMCHECK_START runs before main
+   and registers MEMCHECK_END with the atexit of C, which calls it for the
+   return of main, for anti.io.exit and for the exit of C alike. The functions
+   that the program registers later run before it, so what they free is no
+   leak. After a report MEMCHECK_END calls the exit of C again with status 1.
+   That call runs the functions that are left, writes out the streams and
+   ends the process, and no second check runs. C leaves a second exit open,
+   and the C library of macOS goes on with the functions that have not run. `fflush(NULL)` with `_exit(1)` in its place waits without end for
+   the lock of a stream that another thread reads. Both functions stand in the
+   module that links, so a program without the checks holds neither. Their
+   names carry IR_WRITTEN, which no program spells. */
+#define MEMCHECK_START "memory_check.start" IR_WRITTEN
+#define MEMCHECK_END "memory_check.end" IR_WRITTEN
+#define MEMCHECK_LEAKS "__lsan_do_recoverable_leak_check"
 /* The function of src/rt/platform.h that marks a block of the runtime as kept
    until exit, and the call of the leak checker that it makes in a
    program of --memory-checks. */
@@ -49,7 +68,8 @@ bool memcheck_available(enum target t);
 /* Declare the two check functions in m and mark m for the checks. Where
    the runtime of t checks for leaks, the module that links, the one that
    defines main, also gets the options hook, which turns the leak check
-   on, and the function that marks a block of the runtime as kept. The
+   on, the function that marks a block of the runtime as kept, and the two
+   functions that check for leaks at exit. The
    driver calls it after the optimizer, whose removal of unused code would
    drop the two declarations that no call names yet. */
 void memcheck_declare(struct ir_module *m, const char *module, bool links,

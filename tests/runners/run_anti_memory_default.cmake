@@ -10,6 +10,7 @@
 #
 # The cases, by `B-7`, `TOOL-4` and `TOOL-6` of docs/v2-spec.md:
 #   run                    `run` reports the blocks the program loses
+#   run_status             and ends with 1 when the program returns 5
 #   run_memory_checks      so does `run --memory-checks`
 #   run_no_memory_checks   `run --no-memory-checks` reports nothing
 #   run_release            `run --release` reports nothing
@@ -112,6 +113,12 @@ set(file_alone -I "${project}/src" --work "${WORK}/tests" ${tools}
                "${project}/src/memcheck/shelf.anti")
 
 if(CASE STREQUAL "run")
+    anti_run(status out err "${project}" run ${tools})
+    reports("${printed}" 2 17 24)
+elseif(CASE STREQUAL "run_status")
+    file(READ "${project}/src/memcheck/demo.anti" text)
+    string(REPLACE "return 0" "return 5" text "${text}")
+    write_bytes("${project}/src/memcheck/demo.anti" "${text}")
     anti_run(status out err "${project}" run ${tools})
     reports("${printed}" 2 17 24)
 elseif(CASE STREQUAL "run_memory_checks")

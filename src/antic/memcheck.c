@@ -42,6 +42,63 @@ static void declare_kept(struct ir_module *m, const char *module)
     ir_ret(f, b, IR_VOID, none);
 }
 
+/* The C function name of m with one parameter of type param, or none for
+   IR_VOID. The program may declare the function itself, and that declaration
+   then serves with its result, since an object holds one per symbol. */
+static const struct ir_function *c_function(struct ir_module *m,
+                                            const char *name,
+                                            enum ir_type result,
+                                            enum ir_type param)
+{
+    struct ir_function *f;
+    size_t i;
+
+    for (i = 0; i < m->function_count; i++) {
+        f = m->functions[i];
+        if (f->is_extern && f->module == NULL && strcmp(f->name, name) == 0) {
+            return f;
+        }
+    }
+    f = ir_extern_add(m, name, result, false);
+    if (param != IR_VOID) {
+        ir_param_add(f, param, IR_NO_AGG);
+    }
+    return f;
+}
+
+/* The two functions of the leak check at exit, MEMCHECK_START and
+   MEMCHECK_END, which the DESIGN of memcheck.h explains. */
+static void declare_end(struct ir_module *m, const char *module)
+{
+    const struct ir_function *leaks = c_function(m, MEMCHECK_LEAKS, IR_I32,
+                                                 IR_VOID);
+    const struct ir_function *leave = c_function(m, "exit", IR_VOID, IR_I32);
+    const struct ir_function *at_exit = c_function(m, "atexit", IR_I32,
+                                                   IR_PTR);
+    const struct ir_operand status = ir_int_op(IR_I32, 1);
+    const struct ir_operand none = {IR_NONE, IR_VOID, {0}};
+    struct ir_function *end = ir_function_add(m, module, MEMCHECK_END, IR_VOID,
+                                              IR_NO_AGG);
+    struct ir_function *start = ir_function_add(m, module, MEMCHECK_START,
+                                                IR_VOID, IR_NO_AGG);
+    struct ir_block *b = ir_block_add(end);
+    struct ir_block *lost = ir_block_add(end);
+    struct ir_block *clean = ir_block_add(end);
+    struct ir_operand at;
+
+    at = ir_temp_op(end, ir_call(end, b, IR_I32, ir_func_op(leaks), NULL, 0));
+    ir_branch(end, b, at, lost, clean);
+    ir_call(end, lost, leave->result, ir_func_op(leave), &status, 1);
+    ir_unreachable(end, lost);
+    ir_ret(end, clean, IR_VOID, none);
+
+    start->at_load = true;
+    b = ir_block_add(start);
+    at = ir_temp_op(start, ir_addr(start, b, ir_func_op(end)));
+    ir_call(start, b, at_exit->result, ir_func_op(at_exit), &at, 1);
+    ir_ret(start, b, IR_VOID, none);
+}
+
 void memcheck_declare(struct ir_module *m, const char *module, bool links,
                       enum target t)
 {
@@ -66,6 +123,7 @@ void memcheck_declare(struct ir_module *m, const char *module, bool links,
        nor the marking, since its runtime has no leak check. */
     if (links && memcheck_leaks(t)) {
         declare_kept(m, module);
+        declare_end(m, module);
         static const char options[] = MEMCHECK_OPTIONS;
         struct ir_global *g =
             ir_global_add(m, module, "memory_check_options",

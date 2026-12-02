@@ -1980,6 +1980,27 @@ add_test(NAME memory_checks_list
         -P "${ANTIC_RUNNERS}/run_memory_checks_list.cmake")
 set_tests_properties(memory_checks_list PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "SKIP: ")
+# [B-7]: a leak ends the program with status 1, whatever status it gives and
+# whether it ends through the return of `main`, anti.io.exit or the exit of C.
+# A program that loses nothing keeps its status, also when a function that
+# runs at exit frees its block. The last case of each way ends while a thread
+# waits in a read of a stream.
+foreach(way main exit c_exit)
+    foreach(given 0 5)
+        foreach(block lost reading freed at_exit)
+            add_test(NAME memory_checks_status_${way}_${given}_${block}
+                COMMAND "${CMAKE_COMMAND}"
+                    ${ANTIC_AND_RUNTIME}
+                    "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_status.anti"
+                    -DWAY=${way} -DGIVEN=${given} -DBLOCK=${block}
+                    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/memory-checks-status/${way}-${given}-${block}"
+                    "-DHOST=${ANTIC_HOST_TARGET}"
+                    -P "${ANTIC_RUNNERS}/run_memory_checks_status.cmake")
+            set_tests_properties(memory_checks_status_${way}_${given}_${block}
+                PROPERTIES TIMEOUT 120 SKIP_REGULAR_EXPRESSION "SKIP: ")
+        endforeach()
+    endforeach()
+endforeach()
 # --memory-checks finds a read of a bitfield after free, as it finds the
 # read of a plain field.
 add_test(NAME memory_checks_bitfield
@@ -6160,7 +6181,7 @@ set_tests_properties(anti_memory_checks PROPERTIES TIMEOUT 300
 # `B-7`: the memory checks are on in `anti run` and `anti test` in dev mode
 # and off in every other build, and the options turn them off and on. The
 # header of the runner names what each case shows.
-foreach(case run run_memory_checks run_no_memory_checks run_release
+foreach(case run run_status run_memory_checks run_no_memory_checks run_release
         run_release_no_memory_checks run_then_build build build_memory_checks
         test test_memory_checks test_no_memory_checks test_release
         test_release_no_memory_checks test_files test_files_no_memory_checks)

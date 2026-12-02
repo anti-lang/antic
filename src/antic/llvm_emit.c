@@ -556,7 +556,8 @@ static void roots(struct emitter *e, const struct ir_module *m)
    that compiles its patterns and, in a library for C, the constructor of
    the runtime. llvm.global_ctors names them, at the priority of a C
    constructor, and llc writes the section of each format: .init_array,
-   __mod_init_func or .CRT$XCU. */
+   __mod_init_func or .CRT$XCU.
+   A function marked at_load, which memcheck.c writes, stands beside them. */
 static void constructors(struct emitter *e, const struct ir_module *m)
 {
     struct text entries = {0};
@@ -566,7 +567,7 @@ static void constructors(struct emitter *e, const struct ir_module *m)
 
     for (i = 0; i < m->function_count; i++) {
         const struct ir_function *f = m->functions[i];
-        if (ir_is_patterns_start(f)) {
+        if (ir_is_patterns_start(f) || f->at_load) {
             text_appendf(&entries, "%s{ i32, ptr, ptr } { i32 65535, ptr ",
                          count++ > 0 ? ", " : "");
             llvm_emit_function_name(&entries, e->o->target, f);

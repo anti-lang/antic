@@ -1285,7 +1285,7 @@ A checked program reports four kinds of error.
 - A read or a write outside a heap block.
 - At exit, the heap blocks that the leak checker of AddressSanitizer finds lost, each with the place that allocated it. The Windows runtime reports no leaks.
 
-A report ends the program with status 1. `anti run` and `anti test` put the report through the symbolizer of Anti, so each frame shows the function, the file and the line.
+A report ends the program with status 1, whatever status the program gives. `anti run` and `anti test` put the report through the symbolizer of Anti, so each frame shows the function, the file and the line.
 
 ```anti
 fn stale() -> int
@@ -1420,11 +1420,12 @@ The rest of the option is in the link and in the module that holds `main`.
 
 - The program links the runtime of AddressSanitizer from the runtime archive, and `malloc` and `free` become those of that runtime.
 - A Linux program links dynamically against glibc 2.35, since the runtime of AddressSanitizer is built against glibc. Without the option it links statically against musl.
-- The module that holds `main` defines `__asan_default_options`, which turns the leak check on and makes a report exit with status 1.
+- The module that holds `main` defines `__asan_default_options`, which turns the leak check on and makes the report of an access or of a `free` exit with status 1.
+- The same module checks for leaks at exit. A constructor registers the check with `atexit` of C before `main`, so it runs after every function that the program registers. After a report it calls `exit` of C again with status 1, which writes out the streams and ends the process, whatever status the program gave.
 - The same module defines `anti_rt_memory_kept`, which the runtime calls for each block it keeps. It hands the block to `__lsan_ignore_object`.
 - The build writes the lines of `-g`, so a report names files and lines.
 
-A Windows program gets neither of the two definitions, since the AddressSanitizer runtime of Windows has no leak check.
+A Windows program gets none of these definitions, since the AddressSanitizer runtime of Windows has no leak check.
 
 Where it lives: `memcheck_declare` and the pass over each function in `src/antic/memcheck.c`, with the design in `src/antic/memcheck.h`. `lto_mode` of `src/antic/driver.c` and the link in `src/antic/driver_link.c`.
 
