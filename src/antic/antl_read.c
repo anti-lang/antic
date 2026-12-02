@@ -8,9 +8,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Whether the function type fn of a member of class takes `self`: its
-   first parameter is `*class`. */
-static bool takes_self(const struct type *fn, const struct type *class)
+/* Whether the function type fn of a member of class may take `self`: its
+   first parameter is `*class`. A function without `self` may start with
+   one as well. */
+static bool starts_with_self(const struct type *fn, const struct type *class)
 {
     const struct type *first = fn->param_count > 0 ? fn->params[0] : NULL;
 
@@ -1034,15 +1035,17 @@ static void bind_struct(struct reader *r, struct field_refs *s,
         }
         /* A member is a function. It takes `self` when its first
            parameter is a pointer to the class, as the checker makes
-           it, and a `get` of a singleton takes none. The names the
-           declaration wrote are the rest, less the out pointer of
-           `may fail`. */
+           it, and no name the declaration wrote stands for it. The
+           names are the parameters less `self` and less the out
+           pointer of `may fail`. */
         fn = r->table[s->member_types[j]];
         if (fn->kind != TYPE_FN || fn->bound) {
             antl_damaged(r);
             break;
         }
-        m->has_self = takes_self(fn, s->s);
+        m->has_self = starts_with_self(fn, s->s) &&
+                      fn->param_count >
+                          m->param_count + (fn->has_out ? 1u : 0u);
         if (fn->param_count != m->param_count + (m->has_self ? 1u : 0u) +
                                    (fn->has_out ? 1u : 0u)) {
             antl_damaged(r);
