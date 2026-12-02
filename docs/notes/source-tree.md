@@ -310,6 +310,7 @@ reads as well says so in its row.
 | `src/rt/io.c` | The write and the exit of `anti.io` through the C streams. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
 | `src/rt/json.h` | A scanner of JSON text at the level of tokens and positions. |
+| `src/rt/leaks.c` | The leak check at exit of a program of `--memory-checks`, which ends it with status 1 after a report. |
 | `src/rt/libm.c` | The exact functions of `anti.math`, one instruction where the level has it and the libm of musl where it does not. |
 | `src/rt/libm.h` | The exact functions of `anti.math` and the four roundings of musl that they call. |
 | `src/rt/license.c` | The licence text and the runtime version, read from the notice of the program. |

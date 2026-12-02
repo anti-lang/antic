@@ -34,7 +34,7 @@ endif()
 antic_build(--target ${checked} --runtime "${RUNTIME}" -S -o
             "${WORK}/memory_checks_off.s" "${SOURCE}")
 file(READ "${WORK}/memory_checks_off.s" assembly)
-if(assembly MATCHES "__asan_")
+if(assembly MATCHES "__asan_|anti_rt_leaks_start")
     message(FATAL_ERROR "a build without --memory-checks carries a check")
 endif()
 antic_build(--memory-checks --target ${checked} --runtime "${RUNTIME}" -S -o
@@ -54,17 +54,19 @@ foreach(target linux-x86_64 macos-arm64 windows-x86_64)
     set(found OFF)
     if(assembly MATCHES "__asan_default_options" AND
        assembly MATCHES "anti_rt_memory_kept" AND
-       assembly MATCHES "__lsan_ignore_object")
+       assembly MATCHES "__lsan_ignore_object" AND
+       assembly MATCHES "anti_rt_leaks_start")
         set(found ON)
     endif()
     if(target MATCHES "^windows" AND
        (assembly MATCHES "__asan_default_options" OR
-        assembly MATCHES "anti_rt_memory_kept"))
+        assembly MATCHES "anti_rt_memory_kept" OR
+        assembly MATCHES "anti_rt_leaks_start"))
         message(FATAL_ERROR "${target} asks for a leak check its runtime "
                             "does not have")
     elseif(NOT target MATCHES "^windows" AND NOT found)
         message(FATAL_ERROR "${target} carries no options hook or no "
-                            "marking of the kept blocks")
+                            "marking of the kept blocks or no leak check")
     endif()
     # A report walks the Anti frames by their frame pointers, so the
     # options ask for the fast unwinder. llc writes them as one `.asciz`

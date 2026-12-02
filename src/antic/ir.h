@@ -368,8 +368,6 @@ struct ir_function {
     /* Code outside the program reaches the function by its name alone,
        so the link keeps it although nothing refers to it. */
     bool by_name;
-    /* The object runs the function before main, as a constructor. */
-    bool at_load;
     /* The function returns what a callback of C returned, as it came: the
        thunk of lower_c_callback. Its result takes no canonical NaN. */
     bool result_of_c;

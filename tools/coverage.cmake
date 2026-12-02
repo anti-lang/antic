@@ -24,7 +24,7 @@ set(ANTIC_COVERAGE_LINK_FLAGS -fprofile-instr-generate)
 # runtime of the fault tests, merge into one record per function. llvm-cov
 # reads one record of a function, and the counts of the fault tests were
 # lost before. src/rt/assert.c writes the counts of a program before it
-# aborts.
+# aborts, and src/rt/leaks.c before it ends one after a report of its leaks.
 #
 # DESIGN: the coverage mapping names each file from the directory of its
 # compile, which is the build tree and differs per directory of the build.

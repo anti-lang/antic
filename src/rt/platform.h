@@ -72,6 +72,17 @@ void anti_rt_sleep(int64_t nanoseconds);
    the platform layer does nothing. */
 void anti_rt_memory_kept(const void *p);
 
+/* Register the leak check of a program of --memory-checks, which runs at
+   exit. The object of the module that links such a program names it as a
+   constructor, and no other program links it. In src/rt/leaks.c. */
+void anti_rt_leaks_start(void);
+
+/* Report the blocks the program lost, and give 1 when there are any. The
+   module that links a program of --memory-checks defines the function and
+   calls the leak check of AddressSanitizer. The runtime's definition in
+   src/rt/leaks.c gives 0. */
+int anti_rt_leaks_found(void);
+
 /* The architecture the runtime is compiled for, as a name of the layer.
    clang names it the same on every system. */
 #if defined(__x86_64__)

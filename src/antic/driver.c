@@ -852,6 +852,12 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
     if (o->lib != LIB_NONE) {
         emit.constructor = rt_name(RT_FN_INIT);
     }
+    /* A program of --memory-checks registers its leak check before main,
+       where its target has one. */
+    if (o->memory_checks && o->lib == LIB_NONE && extras->program &&
+        memcheck_leaks(o->target)) {
+        emit.constructor = MEMCHECK_START;
+    }
     /* The notice stays out of --dump-llvm, so its goldens do not follow
        the runtime library, and out of every object that does not link. */
     with_notice = extras->notice.length > 0 && !o->dump_llvm &&

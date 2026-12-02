@@ -1,9 +1,10 @@
 //! A program of `--memory-checks` that ends in each way a program can. Its
 //! arguments are the way, the status it gives and what happens to its block.
 //! `lost` never frees it, and `reading` loses it while a thread waits in a read
-//! of a C stream, whose lock the thread holds. `freed` frees it, and `at_exit`
-//! hands it to a function that runs at exit, with the address changed so that
-//! the leak check does not know it before.
+//! of a C stream, whose lock the thread holds. `large` loses it after 5,000
+//! lines on the standard output, the last of which stay in its buffer. `freed`
+//! frees it, and `at_exit` hands it to a function that runs at exit, with the
+//! address changed so that the leak check does not know it before.
 // [B-7]
 
 import anti.io;
@@ -60,6 +61,14 @@ fn lose_while_reading()
 	lose();
 }
 
+fn lose_after_lines()
+{
+	for i in 0..5000 {
+		io.print("a line of the output\n");
+	}
+	lose();
+}
+
 fn free_hidden()
 {
 	let a = Address { bits: Hidden.turned.load() ^ -1 };
@@ -82,6 +91,7 @@ fn main(args: []str) -> int
 	switch args[3] {
 		"lost" => lose(),
 		"reading" => lose_while_reading(),
+		"large" => lose_after_lines(),
 		"at_exit" => hide(),
 		else => free(made()),
 	}

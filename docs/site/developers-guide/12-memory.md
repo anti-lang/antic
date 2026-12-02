@@ -1421,13 +1421,13 @@ The rest of the option is in the link and in the module that holds `main`.
 - The program links the runtime of AddressSanitizer from the runtime archive, and `malloc` and `free` become those of that runtime.
 - A Linux program links dynamically against glibc 2.35, since the runtime of AddressSanitizer is built against glibc. Without the option it links statically against musl.
 - The module that holds `main` defines `__asan_default_options`, which turns the leak check on and makes the report of an access or of a `free` exit with status 1.
-- The same module checks for leaks at exit. A constructor registers the check with `atexit` of C before `main`, so it runs after every function that the program registers. After a report it calls `exit` of C again with status 1, which writes out the streams and ends the process, whatever status the program gave.
-- The same module defines `anti_rt_memory_kept`, which the runtime calls for each block it keeps. It hands the block to `__lsan_ignore_object`.
+- The object of that module names `anti_rt_leaks_start` of the runtime as a constructor. It registers the leak check with `atexit` of C before `main`, so the check runs after every function that the program registers. After a report the runtime writes out the standard output and the standard error and ends the process with status 1, whatever status the program gave. What other open streams of C still hold is lost then, and exit functions registered before the check do not run.
+- The same module defines `anti_rt_memory_kept`, which the runtime calls for each block it keeps. It hands the block to `__lsan_ignore_object`. It also defines `anti_rt_leaks_found`, through which the check at exit calls `__lsan_do_recoverable_leak_check`.
 - The build writes the lines of `-g`, so a report names files and lines.
 
-A Windows program gets none of these definitions, since the AddressSanitizer runtime of Windows has no leak check.
+A Windows program gets none of them, since the AddressSanitizer runtime of Windows has no leak check.
 
-Where it lives: `memcheck_declare` and the pass over each function in `src/antic/memcheck.c`, with the design in `src/antic/memcheck.h`. `lto_mode` of `src/antic/driver.c` and the link in `src/antic/driver_link.c`.
+Where it lives: `memcheck_declare` and the pass over each function in `src/antic/memcheck.c`, with the design in `src/antic/memcheck.h`. The leak check at exit is `src/rt/leaks.c`. `lto_mode` of `src/antic/driver.c` and the link in `src/antic/driver_link.c`.
 
 ### What it costs
 

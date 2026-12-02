@@ -1983,11 +1983,11 @@ set_tests_properties(memory_checks_list PROPERTIES TIMEOUT 120
 # [B-7]: a leak ends the program with status 1, whatever status it gives and
 # whether it ends through the return of `main`, anti.io.exit or the exit of C.
 # A program that loses nothing keeps its status, also when a function that
-# runs at exit frees its block. The last case of each way ends while a thread
-# waits in a read of a stream.
+# runs at exit frees its block. One case of each way ends while a thread waits
+# in a read of a stream, and one with a large output in its buffer.
 foreach(way main exit c_exit)
     foreach(given 0 5)
-        foreach(block lost reading freed at_exit)
+        foreach(block lost reading large freed at_exit)
             add_test(NAME memory_checks_status_${way}_${given}_${block}
                 COMMAND "${CMAKE_COMMAND}"
                     ${ANTIC_AND_RUNTIME}

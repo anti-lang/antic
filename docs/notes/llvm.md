@@ -59,7 +59,8 @@ design the back end was built from.
   `llvm.compiler.used`, so under LTO it keeps its frame and its own name in a
   trace, a map and a PDB. The function of each module that compiles its pattern
   literals and, in a library for C, the constructor of the runtime stand in
-  `llvm.global_ctors`. The copy of the package header is a constant in
+  `llvm.global_ctors`. So does the start of the leak check in a program of
+  `--memory-checks`. The copy of the package header is a constant in
   a section of its own, `.anti_package` or `__DATA,__anti_package`. The notice is a constant in the
   read-only section of each format, `.rodata`, `__TEXT,__const` or `.rdata`.
   `llvm.used` keeps both.
