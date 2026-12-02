@@ -53,3 +53,26 @@ section last. The design document and the specification of v2 follow them.
 
 Settled from an earlier answer: the monitor and window size queries of
 `anti.graphics`, "Answers of 2026-11-09" in `docs/decisions.md`, stay.
+
+## Answers of 2026-12-02, second set
+
+1. A pointer parameter that a function stores is marked `keep` in its
+   signature. The compiler checks each body against its own signature and
+   refuses `&local` at a `keep` parameter. Nothing is inferred across
+   calls, and an interface function declares the mark as well.
+2. A class may be a type argument where the generic holds it in place, as
+   an inline field, or reaches it through `*T`. It is never copied or
+   moved.
+3. In save and load, a `?*T` field without `own` is written as `null` and
+   reads back as `none`. A type with a `*T` field without `own` cannot be
+   passed to the writer or the reader, and the compiler names the field.
+4. Eddie confirmed eight choices of the designer. There are no `try { }`
+   blocks. A class with a `construct` is made by `T(args)`, one without by
+   `T { }`. The group names of a pattern literal are not checked in v2.0.
+   A search at the match limit gives no match in every mode. Type names
+   are identifiers, and the C types are `c.int` and its kin. There is no
+   `do { } while` and no `fallthrough`. A worker body names no module
+   variable. `fs.close` cannot fail.
+
+Settled by the coordinator from answer 3 of 2026-12-02: the reader makes
+the object from its field defaults alone and runs no `construct`.
