@@ -4,13 +4,11 @@
    the cases of the variants, the constants of the bodies, the fields,
    the types of the functions, the members of every body, and the
    defaults and the `own` parameters of the signatures. It checks the
-   `link` lines and the declaration of a simd struct,
-   which stand at module level beside the items. */
+   `link` lines, which stand at module level beside the items. */
 
 #include <stdint.h>
 #include <string.h>
 
-#include "cpu.h"
 #include "sema_checker.h"
 
 /* Whether lib imports module, directly or through its own imports.
@@ -102,79 +100,6 @@ static uint8_t bitfield_width(struct checker *c, struct param *field,
         return 0;
     }
     return (uint8_t)v.as.integer;
-}
-
-/* DESIGN: the rules of a declaration of a simd struct. Every field has
-   one type, a primitive type of one width on every target, and the
-   count is a power of two. The size is a multiple of eight bytes. Above
-   the vector cap of the level table the struct is an array and each
-   operation a loop, which a warning names. The alignment follows from
-   the size, so the declaration has no `align(N)`, and a lane is a whole
-   value, so no field is a bitfield. */
-static void check_simd_struct(struct checker *c, const struct item *it)
-{
-    struct type *t = it->symbol->type;
-    const struct type *lane;
-    uint64_t bytes;
-    size_t i;
-
-    lane = t->fields[0].type;
-    if (sema_is_error(lane)) {
-        return;
-    }
-    /* DESIGN: a lane is a number an operator of the processor takes, or
-       the `bool` of a mask. A `char` has four bytes of a fixed width and
-       no arithmetic, so R062 of "Rules of 2026-10-13" refuses it. */
-    if (sema_simd_lane_refused(lane)) {
-        sema_error_at(c, t->fields[0].pos, "a lane of a `simd struct` is an "
-                      "integer of a fixed width, a float or `bool`, not `%s`",
-                      sema_tn(lane));
-        return;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        if (t->fields[i].bits != 0 ||
-            types_field_is_unit_break(&t->fields[i])) {
-            sema_error_at(c, t->fields[i].pos,
-                          "a lane of a `simd struct` is no "
-                          "bitfield");
-            return;
-        }
-        if (t->fields[i].type != lane && !sema_is_error(t->fields[i].type)) {
-            sema_error_at(c, t->fields[i].pos, "every lane of `simd struct` "
-                          "`%.*s` is `%s`, and `%.*s` is `%s`",
-                          (int)it->name.length, it->name.text, sema_tn(lane),
-                          (int)t->fields[i].name.length, t->fields[i].name.text,
-                          sema_tn(t->fields[i].type));
-            return;
-        }
-    }
-    if ((t->field_count & (t->field_count - 1)) != 0) {
-        sema_error_at(c, it->name_pos, "a `simd struct` has a power of two of "
-                      "lanes, and `%.*s` has %zu", (int)it->name.length,
-                      it->name.text, t->field_count);
-        return;
-    }
-    if (it->align != NULL) {
-        sema_error_at(c, it->align->pos, "a `simd struct` takes its alignment "
-                      "from its size and has no `align(N)`");
-        return;
-    }
-    bytes = types_simd_bytes(t);
-    if (bytes % 8 != 0) {
-        sema_error_at(c, it->name_pos,
-                      "a `simd struct` is a multiple of 8 bytes, "
-                      "and `%.*s` is %llu", (int)it->name.length, it->name.text,
-                      (unsigned long long)bytes);
-        return;
-    }
-    if (bytes > CPU_VECTOR_BYTE_CAP) {
-        diagnostics_warn(c->diags, NAME_ABOVE_VECTOR_CAP, it->name_pos.line,
-                         it->name_pos.column,
-                         "`%.*s` is %llu bytes, above the vector cap of %d, "
-                         "so it is an array and each operation on it a loop",
-                         (int)it->name.length, it->name.text,
-                         (unsigned long long)bytes, CPU_VECTOR_BYTE_CAP);
-    }
 }
 
 /* The largest N of align(N). */
@@ -854,7 +779,6 @@ void sema_declare_items(struct checker *c)
         if (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->is_union = it->kind == ITEM_UNION;
-            it->symbol->type->simd = it->simd;
             sema_safety_declare(it);
         } else if (it->kind == ITEM_CLASS) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
@@ -1379,9 +1303,6 @@ static void declare_fields(struct checker *c, struct item *it)
     if (it->align != NULL) {
         it->symbol->type->align = alignment(c, it->align);
     }
-    if (it->simd) {
-        check_simd_struct(c, it);
-    }
     sema_generic_ready(c, it->symbol->type);
 }
 
@@ -1531,16 +1452,6 @@ void sema_declare_function_types(struct checker *c)
         if (it->symbol != NULL &&
             (it->kind == ITEM_FN || it->kind == ITEM_EXTERN_FN)) {
             it->symbol->type = sema_function_type(c, it);
-        }
-        /* The operators of a simd struct are built in, and an `operator
-           fn` beside them would never be called. */
-        if (it->symbol != NULL && it->kind == ITEM_FN && it->is_operator &&
-            it->symbol->type->kind == TYPE_FN &&
-            it->symbol->type->param_count > 0 &&
-            types_is_simd(sema_struct_of(it->symbol->type->params[0]))) {
-            sema_error_at(c, it->name_pos, "`%s` is a `simd struct`, whose "
-                          "operators are built in",
-                          sema_tn(sema_struct_of(it->symbol->type->params[0])));
         }
     }
 }

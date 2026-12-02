@@ -1,10 +1,9 @@
 //! Every level of `allow` silences its warning in a release build, which
 //! accepts none: a statement, the header of a function, of a function of a
-//! class, of a class and of a struct, and the whole file. A clause in a `tests`
-//! block goes with the block, and a function may still be named `allow`.
+//! class and of a class, and the whole file. A clause in a `tests` block goes
+//! with the block, and a function may still be named `allow`.
 
 import anti.lang;
-import anti.simd;
 
 allow(assert-call, "the condition has no effect");
 
@@ -40,20 +39,6 @@ class Holder
 	{
 		self.n = 1;
 	}
-}
-
-simd struct Wide
-	allow(above-vector-cap, "a loop over the lanes is enough")
-{
-	l0: f64, l1: f64, l2: f64, l3: f64, l4: f64, l5: f64, l6: f64, l7: f64,
-	l8: f64, l9: f64, l10: f64, l11: f64, l12: f64, l13: f64, l14: f64,
-	l15: f64, l16: f64, l17: f64, l18: f64, l19: f64, l20: f64, l21: f64,
-	l22: f64, l23: f64, l24: f64, l25: f64, l26: f64, l27: f64, l28: f64,
-	l29: f64, l30: f64, l31: f64, l32: f64, l33: f64, l34: f64, l35: f64,
-	l36: f64, l37: f64, l38: f64, l39: f64, l40: f64, l41: f64, l42: f64,
-	l43: f64, l44: f64, l45: f64, l46: f64, l47: f64, l48: f64, l49: f64,
-	l50: f64, l51: f64, l52: f64, l53: f64, l54: f64, l55: f64, l56: f64,
-	l57: f64, l58: f64, l59: f64, l60: f64, l61: f64, l62: f64, l63: f64,
 }
 
 fn twice(n: int) -> int

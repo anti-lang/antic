@@ -17,17 +17,20 @@ operator fn lt(a: Money, b: Money) -> bool
 	return a.cents < b.cents;
 }
 
-class Person
-{
-	pub age: int,
-}
-
-simd struct Lanes
+struct Counts
 {
 	a: i32,
 	b: i32,
-	c: i32,
-	d: i32,
+}
+
+operator fn add(a: Counts, b: Counts) -> Counts
+{
+	return Counts { a: a.a + b.a, b: a.b + b.b };
+}
+
+class Person
+{
+	pub age: int,
 }
 
 class Ticks inherits gen.Feed<int>
@@ -195,19 +198,11 @@ fn main() -> int
 	printf("%d %d %d %d\n".ptr, end as c_int, none_end as c_int,
 		halved as c_int, (odd == none) as c_int);
 
-	let bytes: [256]u8 = [0; 256];
-	for i in 0..256 {
-		bytes[i] = i as u8;
-	}
-	let (turned, tag) = gen.reversed(gen.Bytes256.load(bytes[0..256], 0), 7);
-	printf("%d %d %d %d\n".ptr, turned.l0 as c_int, turned.l1 as c_int,
-		turned.l255 as c_int, tag as c_int);
-
 	let slow = Slow { };
 	let pulled: int = gen.pull(&slow);
-	let doubled = gen.doubled(Lanes { a: 1, b: 2, c: 3, d: -4 });
-	printf("%d %d %d %d %d\n".ptr, pulled as c_int, doubled.a as c_int,
-		doubled.b as c_int, doubled.c as c_int, doubled.d as c_int);
+	let doubled = gen.doubled(Counts { a: 1, b: -4 });
+	printf("%d %d %d\n".ptr, pulled as c_int, doubled.a as c_int,
+		doubled.b as c_int);
 	let slots = gen.Slots<u8> { items: [0; 3] };
 	printf("%d %d\n".ptr, slots.count() as c_int, slots.items.len as c_int);
 	return 0;

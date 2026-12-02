@@ -665,7 +665,7 @@ static uint64_t declared_align(const struct type *t, struct ptr_set *answered)
 }
 
 /* DESIGN: every type the language builds in aligns to 16 at most on every
-   target, a simd struct among them. An alignment above that comes from
+   target. An alignment above that comes from
    `align(N)` alone, which is a number of the source. The checker therefore
    knows the alignment of a type that malloc does not cover, without a
    layout. */

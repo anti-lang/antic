@@ -165,9 +165,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.sync_op.target);
         ast_walk_expr(v, e->as.sync_op.value);
         return;
-    case EXPR_SIMD:
-        walk_list(v, e->as.simd.args, e->as.simd.arg_count);
-        return;
     case EXPR_COLLECT:
         walk_iteration(v, &e->as.collect);
         return;

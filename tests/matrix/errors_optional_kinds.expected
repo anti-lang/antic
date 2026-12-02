@@ -65,9 +65,6 @@ struct 2: 2 2
 packed struct 0: 4 none
 packed struct 1: -99 none
 packed struct 2: 2 2
-simd struct 0: 8 none
-simd struct 1: -99 none
-simd struct 2: 4 4
 union 0: 8 none
 union 1: -99 none
 union 2: 7 7

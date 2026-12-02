@@ -20,8 +20,6 @@ packed struct Record
 	n: int,
 }
 
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
 union Word
 {
 	n: int,
@@ -217,11 +215,6 @@ fn kinds()
 	let a21 = full21 ?? Record { tag: 3, n: 4 };
 	let b21 = empty21 ?? Record { tag: 3, n: 4 };
 	printf("packed struct: %d %d\n".ptr, a21.n as c_int, b21.n as c_int);
-	let full22: ?Vec4 = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
-	let empty22: ?Vec4 = none;
-	let a22 = full22 ?? Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 };
-	let b22 = empty22 ?? Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 };
-	printf("simd struct: %d %d\n".ptr, a22.w as c_int, b22.w as c_int);
 	let full23: ?Word = Word { n: 7 };
 	let empty23: ?Word = none;
 	let a23 = full23 ?? Word { n: 8 };

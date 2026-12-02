@@ -328,7 +328,7 @@ static void fills_arith_facts(void)
 
 /* The types of accesses of "Aliasing of views". A field of a struct or a
    class names the struct that declares it, a field of a base the base,
-   and an element, a `*p` and a lane of a simd struct the scalar type. An
+   and an element and a `*p` the scalar type. An
    access through a view, of bytes or along a path through a union has no
    type. */
 static void fills_access_types(void)
@@ -337,7 +337,6 @@ static void fills_access_types(void)
         "struct Point { x: int, y: float, on: bool }\n"
         "union Word { i: int, f: float }\n"
         "union Deep { p: Point, n: int }\n"
-        "simd struct V4 { x: f32, y: f32, z: f32, w: f32 }\n"
         "class Box { pub n: int = 0 }\n"
         "class Big inherits Box { pub m: int = 0 }\n"
         "fn get(p: *Point) -> float { return p.y; }\n"
@@ -351,7 +350,6 @@ static void fills_access_types(void)
         " return *p == 0 && q.on; }\n"
         "fn word(w: *Word) -> float { return w.f; }\n"
         "fn deep(d: *Deep) -> int { return d.p.x; }\n"
-        "fn lane(v: *V4) -> f32 { return v.y; }\n"
         "fn boxed(b: *Big) -> int { return b.n + b.m; }\n";
 
     CHECK(body_holds(source, "main.get", "!type main.Point.y"));
@@ -363,8 +361,6 @@ static void fills_access_types(void)
     CHECK(body_count(source, "main.bytes", "!type") == 0);
     CHECK(body_count(source, "main.word", "!type") == 0);
     CHECK(body_count(source, "main.deep", "!type") == 0);
-    CHECK(body_holds(source, "main.lane", "!type f32"));
-    CHECK(body_count(source, "main.lane", "!type main.") == 0);
     CHECK(body_holds(source, "main.boxed", "!type main.Box.n"));
     CHECK(body_holds(source, "main.boxed", "!type main.Big.m"));
 }

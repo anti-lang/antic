@@ -1481,7 +1481,6 @@ bool sema_eval_const(struct checker *c, struct expr *e,
     case EXPR_DISPATCH:
     case EXPR_JOIN:
     case EXPR_SYNC_OP:
-    case EXPR_SIMD:
     case EXPR_TAKE:
         return fail_const(c, e, "a call");
     case EXPR_SLICE:

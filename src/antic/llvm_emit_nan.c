@@ -509,32 +509,6 @@ void llvm_emit_canonical(struct emitter *e, enum ir_type type,
     text_appendf(value, "%%v%" PRIu32, chosen);
 }
 
-uint32_t llvm_emit_canonical_lanes(struct emitter *e, const char *vector,
-                                   const char *lane, size_t lanes,
-                                   uint32_t value)
-{
-    uint32_t unordered = llvm_emit_fresh(e);
-    uint32_t chosen = llvm_emit_fresh(e);
-    size_t k;
-
-    text_appendf(e->out, "  %%v%" PRIu32 " = fcmp uno %s %%v%" PRIu32
-                         ", zeroinitializer\n",
-                 unordered, vector, value);
-    text_appendf(e->out, "  %%v%" PRIu32 " = select <%zu x i1> %%v%" PRIu32
-                         ", %s <",
-                 chosen, lanes, unordered, vector);
-    for (k = 0; k < lanes; k++) {
-        text_appendf(e->out, "%s%s " NAN_CANONICAL, k > 0 ? ", " : "", lane);
-    }
-    text_appendf(e->out, ">, %s %%v%" PRIu32 "\n", vector, value);
-    return chosen;
-}
-
-bool llvm_emit_nan_lanes(enum ir_type lane)
-{
-    return is_float(lane);
-}
-
 void llvm_emit_nan_constant(struct text *out)
 {
     text_append(out, NAN_CANONICAL);

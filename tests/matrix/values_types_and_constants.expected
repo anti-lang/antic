@@ -49,5 +49,5 @@ slice array 16 10 24
 optional 2 16 24
 tuple 2 16
 struct 24 5 8
-enum variant simd 4 1 16 16
+enum variant 4 1 16
 parameter 2 24

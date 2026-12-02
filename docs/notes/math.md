@@ -149,8 +149,7 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
 A. The canonical NaN after every operation that can make a NaN, on every
 target. antic writes `fcmp uno` and a `select` of the canonical NaN after
 each `+`, `-`, `*`, `/` and `%` of a float, each conversion between two
-float types, each call of a float function of the runtime or of C, and each
-lane of a simd operation. The C of the runtime does the same at each float
+float types, and each call of a float function of the runtime or of C. The C of the runtime does the same at each float
 it makes. A NaN is canonical in every register and every byte, apart from
 one that a program writes as bits, which is the same on every target.
 Negation, `abs` and `copysign` keep the bits they are given.

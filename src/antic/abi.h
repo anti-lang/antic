@@ -20,17 +20,15 @@ enum abi_kind {
     ABI_COERCE,      /* an aggregate as one or two integer or float words */
     ABI_BYVAL,       /* an aggregate copied to the stack by the caller */
     ABI_INDIRECT,    /* a pointer to a copy the caller makes */
-    ABI_SRET,        /* a result written through a hidden first pointer */
-    ABI_VECTOR       /* a simd struct of 16 bytes as its vector type */
+    ABI_SRET         /* a result written through a hidden first pointer */
 };
 
 /* DESIGN: types holds the LLVM type of each word the signature names: the
-   scalar of ABI_DIRECT, the words of ABI_COERCE, the vector of ABI_VECTOR
-   and ptr for the other three. A void result is ABI_DIRECT with no word.
-   A coerced word may reach past the end of the aggregate, as the second
-   i64 of a struct of 12 bytes does, so the translation copies through a
-   slot of the words' size. size and align are those of the value on the
-   target. */
+   scalar of ABI_DIRECT, the words of ABI_COERCE and ptr for the other
+   three. A void result is ABI_DIRECT with no word. A coerced word may
+   reach past the end of the aggregate, as the second i64 of a struct of
+   12 bytes does, so the translation copies through a slot of the words'
+   size. size and align are those of the value on the target. */
 struct abi_param {
     enum abi_kind kind;
     char types[2][24];      /* LLVM types of the coerced words */

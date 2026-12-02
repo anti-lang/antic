@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 103, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 104, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -371,7 +371,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 255, 255, 255, 255, 0, 0, 0, 0,              /* no type, field 0 */
     0, 0, 0, 0,                                     /* no arguments */
-    87, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
+    81, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
     1, 4, 1, 0, 0, 0, 0, 0, 0, 0,                   /* %1 */
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1805,9 +1805,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 104;
+    copy[4] = 105;
     refuses_file(copy, sizeof copy,
-                 "has format version 104, and antic reads version 103");
+                 "has format version 105, and antic reads version 104");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2046,7 +2046,6 @@ static const char record_source[] =
     "pub const ZZT: []u8 = b\"abc\";\n"
     "pub enum ZE: u8 { A, B }\n"
     "pub struct ZB { zw: i8 : 3, zv: i8 : 2 }\n"
-    "pub simd struct ZV { q: f32, r: f32 }\n"
     "pub class ZC\n"
     "{\n"
     "    n: int = 0,\n"
@@ -2056,7 +2055,6 @@ static const char record_source[] =
     "    }\n"
     "}\n"
     "pub fn zbits(b: ZB) -> int { return b.zw as int; }\n"
-    "pub fn zlane(v: ZV) -> f32 { return v.q; }\n"
     "pub fn zloop(x: int) -> int\n"
     "{\n"
     "    let t = 0;\n"
@@ -2146,13 +2144,6 @@ static void damaged_records(void)
     refuses_poke(&bytes, block_operand(&bytes, IR_BRANCH, 1), value, 10);
     refuses_poke(&bytes, block_operand(&bytes, IR_BRANCH, 2), value, 10);
 
-    /* S1 of the first audit: a simd aggregate of the IR whose lane is the unit
-       break `_`, and one whose lane is a bitfield. */
-    at = name_end(&bytes, "q", true);
-    refuses_poke(&bytes, at - 1, "_", 1);
-    value[0] = 4;
-    refuses_poke(&bytes, at + 5, value, 1);
-
     /* M3 of the first audit: a bitfield of 40 bits on an `i8` field, in the
        type table and in the aggregate of the IR. */
     value[0] = 40;
@@ -2212,27 +2203,6 @@ static bool verifies_file(const uint8_t *data, size_t size)
     return ok;
 }
 
-/* Whether the file with the count bytes of value written at byte at
-   verifies as verifies_file does. */
-static bool verifies_poke(const struct text *bytes, size_t at,
-                          const void *value, size_t count)
-{
-    uint8_t *copy;
-    bool ok;
-
-    if (at == SIZE_MAX || at + count > bytes->length) {
-        check_failures++;
-        fprintf(stderr, "no place to poke at %zu\n", at);
-        return false;
-    }
-    copy = alloc_zeroed(bytes->length, 1);
-    memcpy(copy, bytes->data, bytes->length);
-    memcpy(copy + at, value, count);
-    ok = verifies_file(copy, bytes->length);
-    free(copy);
-    return ok;
-}
-
 /* The flags of the struct whose first field is field, in the type table.
    Between them stand the byte of its thread safety, its alignment and the
    count of its fields. */
@@ -2251,187 +2221,44 @@ static size_t agg_flags(const struct text *bytes, const char *field)
            8 - 1;
 }
 
-/* The aggregate a `vreduce` of f32 lanes names, as an offset into the
-   file. An instruction is its op, its type, its line, its result and
-   three operands of 10 bytes, then the type and the index of its
-   aggregate and its field, which is the operation of a lane. */
-static size_t vreduce_agg(const struct text *bytes)
-{
-    const uint8_t *p = (const uint8_t *)bytes->data;
-    size_t i;
-
-    for (i = 0; i + 49 <= bytes->length; i++) {
-        if (p[i] == IR_VREDUCE && p[i + 1] == IR_F32 &&
-            p[i + 40] == IR_AGG && u32_at(bytes, i + 45) == IR_FADD) {
-            return i + 41;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no vreduce\n");
-    return SIZE_MAX;
-}
-
-/* A library of simd structs. The checker holds a simd struct to its
-   rules, and a library file reaches lowering and the back ends without
-   the checker. `ZZ` has no bytes. `Z3` and `Z1` break the rules of a
-   simd struct once their flags say they are one. */
-static const char simd_source[] =
-    "pub struct ZZ { _: i64 : 0 }\n"
+/* A library of a plain struct, whose records of the type table and of the
+   IR the test below damages. */
+static const char fields_source[] =
     "pub struct Z3 { za: i32, zb: i32, zc: i32 }\n"
-    "pub struct Z1 { zo: i32 }\n"
-    "pub simd struct ZV { zq: f32, zr: f32 }\n"
-    "pub fn zz(z: ZZ, t: Z3, o: Z1) -> int { return 0; }\n"
-    "pub fn zlane(v: ZV) -> f32 { return v.zq; }\n"
-    "pub fn zsum(v: ZV) -> f32 { return v.sum(); }\n";
+    "pub fn zz(t: Z3) -> int { return 0; }\n";
 
-static void damaged_simd(void)
+static void damaged_fields(void)
 {
+    static const uint8_t type_flag = 64;
+    static const uint8_t agg_flag = 2;
     struct compilation s;
-    struct text source = {0};
     struct text bytes = {0};
-    uint8_t value[8];
-    size_t lane;
+    uint8_t value[4];
     size_t at;
-    uint32_t own;
-    uint32_t i;
-
-    /* `ZW` is 512 bytes of f32 lanes, above the vector cap, and each
-       operation on it is a loop. */
-    text_append(&source, simd_source);
-    text_append(&source, "pub simd struct ZW { w0: f32");
-    for (i = 1; i < 128; i++) {
-        text_appendf(&source, ", w%u: f32", i);
-    }
-    text_append(&source, " }\npub fn zwide(w: ZW) -> f32 { return w.w0; }\n");
-    compilation_open(&s);
-    if (!build_library(&s, "zs", text_cstr(&source), &bytes)) {
-        text_free(&source);
-        compilation_close(&s);
-        return;
-    }
-    CHECK(verifies_file((const uint8_t *)bytes.data, bytes.length));
-
-    /* S03 of the second audit: the lane `zq` of `ZV` in the type table, as
-       every other type of the table, `ZZ` of no bytes and `f64` among them. */
-    lane = name_end(&bytes, "zq", false);
-    own = u32_at(&bytes, lane);
-    for (i = 0; i < 64; i++) {
-        if (i != own) {
-            poke_u32(value, i);
-            refuses_poke(&bytes, lane, value, 4);
-        }
-    }
-    /* S03 of the second audit: the same lane in the IR, as every other scalar
-       and as each aggregate, `ZZ` among them. */
-    lane = name_end(&bytes, "zq", true);
-    for (i = IR_VOID; i <= IR_LOCK; i++) {
-        if (i != IR_F32 && i != IR_AGG) {
-            value[0] = (uint8_t)i;
-            poke_u32(value + 1, IR_NO_AGG);
-            refuses_poke(&bytes, lane, value, 5);
-        }
-    }
-    for (i = 0; i < 64; i++) {
-        value[0] = IR_AGG;
-        poke_u32(value + 1, i);
-        refuses_poke(&bytes, lane, value, 5);
-    }
-
-    /* Both lanes of `ZV` in the IR as pointers, which have no width of
-       their own, so the lanes agree and no shape of lanes holds them. */
-    {
-        size_t first = name_end(&bytes, "zq", true);
-        size_t second = name_end(&bytes, "zr", true);
-        uint8_t *both = alloc_zeroed(bytes.length, 1);
-        memcpy(both, bytes.data, bytes.length);
-        both[first] = IR_PTR;
-        poke_u32(both + first + 1, IR_NO_AGG);
-        both[second] = IR_PTR;
-        poke_u32(both + second + 1, IR_NO_AGG);
-        refuses_file(both, bytes.length, NULL);
-        free(both);
-    }
-
-    /* The places of the flags hold what the source gave. */
-    CHECK(((const uint8_t *)bytes.data)[type_flags(&bytes, "zq")] == 16);
-    CHECK(((const uint8_t *)bytes.data)[agg_flags(&bytes, "zq")] == 2);
-    CHECK(((const uint8_t *)bytes.data)[type_flags(&bytes, "za")] == 0);
-    CHECK(((const uint8_t *)bytes.data)[agg_flags(&bytes, "za")] == 0);
-
-    /* S24 of the second audit: three lanes, and one lane of four bytes, in
-       both tables. */
-    value[0] = 16;
-    refuses_poke(&bytes, type_flags(&bytes, "za"), value, 1);
-    refuses_poke(&bytes, type_flags(&bytes, "zo"), value, 1);
-    value[0] = 2;
-    refuses_poke(&bytes, agg_flags(&bytes, "za"), value, 1);
-    refuses_poke(&bytes, agg_flags(&bytes, "zo"), value, 1);
-    /* S24 of the second audit: `ZV` packed, and `ZV` aligned to 16, in both
-       tables. The alignment follows the flags and the safety in the type
-       table, and the flags in the IR. */
-    value[0] = 16 | 2;
-    refuses_poke(&bytes, type_flags(&bytes, "zq"), value, 1);
-    value[0] = 2 | 1;
-    refuses_poke(&bytes, agg_flags(&bytes, "zq"), value, 1);
-    memset(value, 0, sizeof value);
-    value[0] = 16;
-    refuses_poke(&bytes, type_flags(&bytes, "zq") + 1 + 1, value, 8);
-    refuses_poke(&bytes, agg_flags(&bytes, "zq") + 1, value, 8);
-
-    /* The count of the lanes of `ZV` in the IR, one short, one over and
-       past every byte of the file. It follows the alignment, the length
-       and the empty length text. */
-    poke_u32(value, 1);
-    refuses_poke(&bytes, agg_flags(&bytes, "zq") + 1 + 8 + 4 + 4, value, 4);
-    poke_u32(value, 3);
-    refuses_poke(&bytes, agg_flags(&bytes, "zq") + 1 + 8 + 4 + 4, value, 4);
-    poke_u32(value, UINT32_MAX);
-    refuses_poke(&bytes, agg_flags(&bytes, "zq") + 1 + 8 + 4 + 4, value, 4);
-    /* Every shorter file fails without reading past its end. */
-    for (at = 8; at < bytes.length; at++) {
-        refuses_file((const uint8_t *)bytes.data, at, NULL);
-    }
-
-    /* S24 of the second audit: the sum over `ZV` made a sum over each other
-       aggregate, `ZW` above the vector cap among them. */
-    at = vreduce_agg(&bytes);
-    own = at == SIZE_MAX ? 0 : u32_at(&bytes, at);
-    for (i = 0; i < 64 && at != SIZE_MAX; i++) {
-        if (i != own) {
-            poke_u32(value, i);
-            CHECK(!verifies_poke(&bytes, at, value, 4));
-        }
-    }
-
-    text_free(&bytes);
-    text_free(&source);
-    compilation_close(&s);
-}
-
-/* Two structs that no `simd struct` may be: one of bitfields and one
-   with a unit break between its fields. The flag of a simd struct on
-   either is refused, in the type table and in the IR. */
-static const char lanes_source[] =
-    "pub struct ZB { zb1: u8 : 4, zb2: u8 : 4 }\n"
-    "pub struct ZU { zu: i64, _: i64 : 0, zv: i64 }\n"
-    "pub fn zb(b: ZB, u: ZU) -> int { return 0; }\n";
-
-static void damaged_lanes(void)
-{
-    static const uint8_t type_simd = 16;
-    static const uint8_t agg_simd = 2;
-    struct compilation s;
-    struct text bytes = {0};
 
     compilation_open(&s);
-    if (build_library(&s, "zl", lanes_source, &bytes)) {
+    if (build_library(&s, "zs", fields_source, &bytes)) {
         CHECK(verifies_file((const uint8_t *)bytes.data, bytes.length));
-        CHECK(((const uint8_t *)bytes.data)[type_flags(&bytes, "zb1")] == 0);
-        CHECK(((const uint8_t *)bytes.data)[agg_flags(&bytes, "zb1")] == 0);
-        CHECK(((const uint8_t *)bytes.data)[type_flags(&bytes, "zu")] == 0);
-        refuses_poke(&bytes, type_flags(&bytes, "zb1"), &type_simd, 1);
-        refuses_poke(&bytes, agg_flags(&bytes, "zb1"), &agg_simd, 1);
-        refuses_poke(&bytes, type_flags(&bytes, "zu"), &type_simd, 1);
+        /* The places of the flags hold what the source gave, and a flag
+           past the last is refused, in both tables. */
+        CHECK(((const uint8_t *)bytes.data)[type_flags(&bytes, "za")] == 0);
+        CHECK(((const uint8_t *)bytes.data)[agg_flags(&bytes, "za")] == 0);
+        refuses_poke(&bytes, type_flags(&bytes, "za"), &type_flag, 1);
+        refuses_poke(&bytes, agg_flags(&bytes, "za"), &agg_flag, 1);
+        /* The count of the fields in the IR, one short, one over and past
+           every byte of the file. It follows the alignment, the length and
+           the empty length text. */
+        at = agg_flags(&bytes, "za") + 1 + 8 + 4 + 4;
+        poke_u32(value, 2);
+        refuses_poke(&bytes, at, value, 4);
+        poke_u32(value, 4);
+        refuses_poke(&bytes, at, value, 4);
+        poke_u32(value, UINT32_MAX);
+        refuses_poke(&bytes, at, value, 4);
+        /* Every shorter file fails without reading past its end. */
+        for (at = 8; at < bytes.length; at++) {
+            refuses_file((const uint8_t *)bytes.data, at, NULL);
+        }
     }
     text_free(&bytes);
     compilation_close(&s);
@@ -4012,27 +3839,6 @@ static void name_never_bound(struct damaged *s)
     tree_let(s, "neg")->as.unary.operand->symbol = copy;
 }
 
-/* A generic that shuffles the lanes of a simd struct. */
-static const char shuffle_source[] =
-    "pub simd struct SV4 { x: f32, y: f32, z: f32, w: f32 }\n"
-    "pub fn flip<T>(a: SV4, t: T) -> SV4 {\n"
-    "    return a.shuffle(3, 2, 1, 0);\n"
-    "}\n";
-
-/* The shuffle of `flip` without its simd struct, so the file writes no
-   lanes for it. */
-static void shuffle_without_simd(struct damaged *s)
-{
-    const struct item *flip = generic_of(s->written, "flip");
-
-    if (flip == NULL) {
-        check_failures++;
-        fprintf(stderr, "no generic `flip`\n");
-        return;
-    }
-    flip->body->stmts[0]->as.return_value->as.simd.simd = NULL;
-}
-
 /* A generic struct and a generic function, whose declarations the tests
    below change. */
 static const char generic_decls[] = "pub struct GP<T> { v: T }\n"
@@ -4137,15 +3943,6 @@ static void damaged_declarations(void)
     memset(&bytes, 0, sizeof bytes);
     compilation_open(&s);
     if (build_damaged(&s, "gd", generic_decls, struct_as_class, &bytes)) {
-        refuses_file((const uint8_t *)bytes.data, bytes.length, NULL);
-    }
-    text_free(&bytes);
-    compilation_close(&s);
-
-    memset(&bytes, 0, sizeof bytes);
-    compilation_open(&s);
-    if (build_damaged(&s, "sh", shuffle_source, shuffle_without_simd,
-                      &bytes)) {
         refuses_file((const uint8_t *)bytes.data, bytes.length, NULL);
     }
     text_free(&bytes);
@@ -4431,13 +4228,13 @@ static void signed_numbers(void)
 }
 
 /* A library of the records the sweep below damages: a constraint, a
-   generic that names it, a struct of a constant parameter, a simd struct,
+   generic that names it, a struct of a constant parameter,
    a variant, an enum, a class with defaults, a `?T`, a tuple, a length of
    `size_of` and a hook, and a default of a parameter. */
 static const char sweep_source[] =
     "pub constraint Small = eq + lt;\n"
     "pub struct Pair<T, N: int> { v: [N]T, n: int }\n"
-    "pub simd struct Lanes { x: f32, y: f32, z: f32, w: f32 }\n"
+    "pub struct Reals { x: f32, y: f32, z: f32, w: f32 }\n"
     "pub variant Shape { Circle { r: int }, Empty }\n"
     "pub enum Color: u8 { Red, Green }\n"
     "pub class Box\n"
@@ -4466,7 +4263,7 @@ static const char sweep_source[] =
     "    }\n"
     "    return x / 2;\n"
     "}\n"
-    "pub fn sum(l: Lanes, c: Color) -> f32 {\n"
+    "pub fn sum(l: Reals, c: Color) -> f32 {\n"
     "    return l.x + l.w;\n"
     "}\n";
 
@@ -4738,22 +4535,6 @@ static void arm_case_not_a_name(struct damaged *s)
 static void local_without_type(struct damaged *s)
 {
     tree_let_stmt(s, "sum")->as.let.symbol->type = NULL;
-}
-
-/* The shuffle of `flip` without its first argument. */
-static void simd_without_argument(struct damaged *s)
-{
-    generic_of(s->written, "flip")
-        ->body->stmts[0]
-        ->as.return_value->as.simd.args[0] = NULL;
-}
-
-/* The shuffle of `flip` without its lanes. */
-static void shuffle_without_lanes(struct damaged *s)
-{
-    generic_of(s->written, "flip")
-        ->body->stmts[0]
-        ->as.return_value->as.simd.lanes = NULL;
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
@@ -5084,8 +4865,6 @@ static void damaged_forms(void)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) {
         source_file(forms_source, forms[i], false);
     }
-    source_file(shuffle_source, simd_without_argument, false);
-    source_file(shuffle_source, shuffle_without_lanes, false);
     extern_kind_bytes();
 }
 
@@ -5309,7 +5088,7 @@ static bool struct_reads(const struct scale_struct *s,
 }
 
 /* The marks of a struct of the type table: a thread safety of three
-   values and the bit of `unchecked`, and flags of seven bits. A constant
+   values and the bit of `unchecked`, and flags of six bits. A constant
    of the body has a type of the table and a value of that type, and a
    field that takes a function by default names one. */
 static void damaged_struct_entries(void)
@@ -5327,7 +5106,7 @@ static void damaged_struct_entries(void)
     s.safety = 8;
     CHECK(!struct_reads(&s, &d));
     s = plain;
-    s.flags = 128;
+    s.flags = 64;
     CHECK(!struct_reads(&s, &d));
     /* The constant `K: uint = 7`, then one of a type past the table, and
        one whose value is text. */
@@ -5994,26 +5773,23 @@ static const char text_stub[] =
 static struct text lang_text;
 
 /* A generic `tree` whose body holds the records tree_source lacks: an
-   atomic operation, an operation of a channel, a built-in of a simd
-   struct, the handler of a call that can fail and an interpolation with
-   an alignment and a kind. */
+   atomic operation, an operation of a channel, the handler of a call that
+   can fail and an interpolation with an alignment and a kind. */
 static const char ops_source[] =
     "import anti.text;\n"
-    "pub simd struct TLanes { x: f32, y: f32, z: f32, w: f32 }\n"
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
-    "pub fn tree<T>(own x: T, n: int, c: chan int, l: TLanes) -> int {\n"
+    "pub fn tree<T>(own x: T, n: int, c: chan int) -> int {\n"
     "    let counter: atomic int = 0;\n"
     "    let added = counter.add(1);\n"
     "    send(c, n);\n"
-    "    let turned = l.shuffle(3, 2, 1, 0);\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
     "    let shown = f\"{n:>7x}\";\n"
     "    free(shown.ptr);\n"
-    "    return added + caught + turned.sum() as int;\n"
+    "    return added + caught;\n"
     "}\n";
 
 /* Write the files of anti.lang, of anti.text and of the library of
@@ -6102,11 +5878,6 @@ static void sync_past_ops(struct damaged *s)
     tree_stmt(s, STMT_EXPR, 0)->as.expr->as.sync_op.op = SYNC_CHAN_DELETE + 1;
 }
 
-static void simd_past_ops(struct damaged *s)
-{
-    tree_let(s, "turned")->as.simd.op = SIMD_OP_ALL + 1;
-}
-
 static void handler_past_kinds(struct damaged *s)
 {
     tree_let(s, "caught")->as.call.handler.kind = HANDLE_ENCLOSING + 1;
@@ -6130,17 +5901,13 @@ static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
 }
 
 /* The bytes of a tree the writer never puts. The alignment and the kind
-   of `{n:>7x}` take ASCII alone, and the lanes of `l.shuffle(3, 2, 1, 0)`
-   are as many as the fields of `TLanes`. */
+   of `{n:>7x}` take ASCII alone. */
 static void damaged_ops_bytes(void)
 {
     /* The alignment, `0`, the width 7, no precision and the kind. */
     static const uint8_t spec[] = {'>', 0, 7, 0, 0, 0, 0xff, 0xff, 0xff,
                                    0xff, 'x'};
-    static const uint8_t lanes[] = {4, 0, 0, 0, 3, 0, 0, 0, 2, 0, 0, 0,
-                                    1, 0, 0, 0, 0, 0, 0, 0};
     static const uint8_t wide = 200;
-    static const uint8_t three = 3;
     struct text files[3] = {{0}, {0}, {0}};
     size_t i;
 
@@ -6149,8 +5916,6 @@ static void damaged_ops_bytes(void)
         CHECK(ops_read(files, SIZE_MAX, NULL, 0));
         CHECK(!ops_read(files, at, &wide, 1));
         CHECK(!ops_read(files, at == SIZE_MAX ? at : at + 10, &wide, 1));
-        CHECK(!ops_read(files, bytes_at(&files[2], lanes, sizeof lanes),
-                        &three, 1));
     }
     for (i = 0; i < 3; i++) {
         text_free(&files[i]);
@@ -6160,7 +5925,7 @@ static void damaged_ops_bytes(void)
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
-        atomic_past_ops, sync_past_ops, simd_past_ops, handler_past_kinds};
+        atomic_past_ops, sync_past_ops, handler_past_kinds};
     size_t i;
 
     tree_file(token_past_kinds, false);
@@ -6377,8 +6142,7 @@ void test_modules(void)
     damaged_locks();
     lock_edge_to_itself();
     damaged_records();
-    damaged_simd();
-    damaged_lanes();
+    damaged_fields();
     damaged_constants();
     damaged_relocations();
     damaged_signatures();

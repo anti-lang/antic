@@ -161,8 +161,7 @@ static bool tbaa_field_of(const struct emitter *e, const struct ir_inst *inst)
         return false;
     }
     agg = e->m->aggs[inst->of.agg];
-    return agg->kind == IR_AGG_STRUCT && !agg->simd &&
-           inst->member < agg->field_count &&
+    return agg->kind == IR_AGG_STRUCT && inst->member < agg->field_count &&
            agg->fields[inst->member].bits == 0 &&
            agg->fields[inst->member].type.type != IR_AGG &&
            tbaa_scalar(e, agg->fields[inst->member].type.type) ==

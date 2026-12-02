@@ -20,14 +20,6 @@ pub packed struct Dense
 	wide: u64,
 }
 
-pub simd struct Vec4
-{
-	x: f32,
-	y: f32,
-	z: f32,
-	w: f32,
-}
-
 pub union Word
 {
 	whole: u32,
@@ -330,11 +322,6 @@ pub fn pass_struct(p: Point) -> Point
 pub fn pass_packed(d: Dense) -> Dense
 {
 	return Dense { tag: d.tag + 1, wide: d.wide * 2 };
-}
-
-pub fn pass_simd(v: Vec4) -> Vec4
-{
-	return v + v;
 }
 
 pub fn pass_union(w: Word) -> Word

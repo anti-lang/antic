@@ -87,8 +87,6 @@ static void features(void)
     CHECK(cpu_has(CPU_ARMV8_5, CPU_LSE));
     CHECK(cpu_has(CPU_ARMV8_2, CPU_FP16));
     CHECK(cpu_has(CPU_ARMV8_2, CPU_DOTPROD));
-    /* The cap on the size of a simd struct, which nothing reads yet. */
-    CHECK(CPU_VECTOR_BYTE_CAP == 256);
 }
 
 /* The ids the runtime reads, which rise with the level inside one

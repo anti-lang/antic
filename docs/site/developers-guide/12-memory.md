@@ -395,7 +395,7 @@ Rules say which two accesses may refer to the same memory once a view exists. A 
 - Two accesses of the same type may meet. An integer meets the integer of the same width and the other sign.
 - An access as `u8` or `i8` may meet any memory. A view as `*byte` reads and writes the bytes of any value.
 - Every pointer is one type for these rules, a `str` and the `ptr` of a slice included.
-- A struct, a class, a tuple, a variant and a `?T` meet each part they hold. An array meets its elements, and a simd struct its lanes.
+- A struct, a class, a tuple, a variant and a `?T` meet each part they hold. An array meets its elements.
 - Two structs of which neither holds the other are kept apart, and so are an `int` and an `f64`.
 - A view used where it stands, through a local, a field or an element along one path, reaches any memory. The first example reads an `f32` as a `u32` this way.
 - A view passed on, as an argument, a result or a stored pointer, is a pointer of its own type. Its accesses follow the rules above.
@@ -1497,14 +1497,13 @@ Where it lives: `memcheck_declare` and the pass over each function in `src/antic
 
 The check is a call and never an inline test. A loop over a slice therefore makes one call per element.
 
-The table below holds the five programs of `tests/bench`, each run by `tests/runners/run_bench.cmake` beside its C twin. Every time is the median of 5 runs of a release build.
+The table below holds four programs of `tests/bench`, each run by `tests/runners/run_bench.cmake` beside its C twin. Every time is the median of 5 runs of a release build.
 
 | Program | C twin | Anti | Anti with `--memory-checks` | With the option, against without |
 |---|---:|---:|---:|---:|
 | `scalar_loop` | 282.7 ms | 281.0 ms | 15025.6 ms | 53.5 times |
 | `objects` | 100.5 ms | 103.5 ms | 4458.6 ms | 43.1 times |
 | `builder` | 44.3 ms | 55.9 ms | 1202.0 ms | 21.5 times |
-| `simd_loop` | 111.1 ms | 111.3 ms | 4727.8 ms | 42.5 times |
 | `map_work` | 124.3 ms | 134.9 ms | 1098.6 ms | 8.1 times |
 
 | Condition | Value |

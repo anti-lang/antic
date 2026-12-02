@@ -773,12 +773,9 @@ static struct expr *field_link(struct parser *p, struct expr *e,
             return NULL;
         }
     } else if (parser_check(p, TOKEN_SUPER) ||
-               parser_check(p, TOKEN_DESTROY) ||
-               parser_check(p, TOKEN_SELECT)) {
-        /* `self.super` names the base, `m.destroy()` the function that
-           releases a Mutex and `simd.select` the choice of `anti.simd`.
-           The built-in `destroy` and the statement `select` never follow
-           `.`. */
+               parser_check(p, TOKEN_DESTROY)) {
+        /* `self.super` names the base and `m.destroy()` the function that
+           releases a Mutex. The built-in `destroy` never follows `.`. */
         outer->as.field.name.text = p->source + parser_peek(p)->offset;
         outer->as.field.name.length = parser_peek(p)->length;
         parser_next(p);

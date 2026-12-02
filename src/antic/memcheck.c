@@ -158,16 +158,6 @@ static void check(struct checker *c, bool store, struct ir_operand address,
     inst->args[1] = ir_int_op(IR_I64, size);
 }
 
-/* The bytes of the lanes of a simd operation: a value of the aggregate
-   of, or a mask, one byte per lane. */
-static uint64_t lanes(struct checker *c, const struct ir_inst *inst, bool mask)
-{
-    const struct ir_aggtype *agg = c->m->aggs[inst->of.agg];
-
-    return agg->field_count *
-           (mask ? 1 : layout_size(c->layouts, ir_scalar(inst->type)));
-}
-
 /* DESIGN: a bitfield is checked as the load or the store of its unit,
    by the entries on --memory-checks under "Generics and collections" in
    docs/decisions.md. The IR names the aggregate, and the unit starts
@@ -184,19 +174,11 @@ static uint64_t bit_unit_end(struct checker *c, const struct ir_inst *inst)
            layout_size(c->layouts, ir_scalar(where->unit_type));
 }
 
-static bool is_comparison(uint32_t op)
-{
-    return (op >= IR_EQ && op <= IR_UGE) || (op >= IR_FEQ && op <= IR_FGE);
-}
-
-/* The checks of inst, a load or a store, of a bitfield as well, or a simd
-   operation on memory. A
-   simd comparison writes a mask, and a fold with IR_OR or IR_AND reads
-   one. */
+/* The checks of inst, a load or a store, of a bitfield as well, or a
+   copy. */
 static void check_inst(struct checker *c, const struct ir_inst *inst)
 {
     uint32_t line = inst->line;
-    bool cmp = is_comparison(inst->field);
 
     switch (inst->op) {
     case IR_LOAD:
@@ -217,30 +199,6 @@ static void check_inst(struct checker *c, const struct ir_inst *inst)
         check(c, false, inst->b, layout_size(c->layouts, inst->of), line);
         check(c, true, inst->a, layout_size(c->layouts, inst->of), line);
         break;
-    case IR_VBINARY:
-        check(c, false, inst->b, lanes(c, inst, false), line);
-        check(c, false, inst->c, lanes(c, inst, false), line);
-        check(c, true, inst->a, lanes(c, inst, cmp), line);
-        break;
-    case IR_VUNARY:
-    case IR_VSHUFFLE:
-        check(c, false, inst->b, lanes(c, inst, false), line);
-        check(c, true, inst->a, lanes(c, inst, false), line);
-        break;
-    case IR_VSPLAT:
-        check(c, true, inst->a, lanes(c, inst, false), line);
-        break;
-    case IR_VSELECT:
-        check(c, false, inst->b, lanes(c, inst, true), line);
-        check(c, false, inst->c, lanes(c, inst, false), line);
-        check(c, false, inst->args[0], lanes(c, inst, false), line);
-        check(c, true, inst->a, lanes(c, inst, false), line);
-        break;
-    case IR_VREDUCE:
-        check(c, false, inst->a,
-              lanes(c, inst, inst->field == IR_OR || inst->field == IR_AND),
-              line);
-        break;
     default:
         break;
     }
@@ -259,8 +217,8 @@ void memcheck_function(const struct ir_module *m, struct ir_function *f,
     c.frame = frame;
     for (b = 0; b < f->block_count; b++) {
         struct ir_block *block = f->blocks[b];
-        /* An instruction takes four checks at most, a vselect. */
-        size_t capacity = alloc_sum(alloc_product(block->count, 5), 1);
+        /* An instruction takes two checks at most, a memcopy. */
+        size_t capacity = alloc_sum(alloc_product(block->count, 3), 1);
         c.out = alloc_zeroed(capacity, sizeof *c.out);
         c.count = 0;
         for (i = 0; i < block->count; i++) {

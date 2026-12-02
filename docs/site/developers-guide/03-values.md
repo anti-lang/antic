@@ -1356,7 +1356,7 @@ Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions a
 
 A dev build and a release build compute the same float results, since neither adds a check or a fast-math flag.
 
-The width is a choice of precision and memory. `float` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width, so `f32` pays in an array, in a simd struct of [chapter 8]({{% relref "08-structs-enums" %}}) and in data for a C library, where twice the values fit the same bytes. `f16` holds 3 to 4 digits in a quarter of the bytes, and every read and write adds a conversion. It pays for a large array that the program reads far more often than it computes on.
+The width is a choice of precision and memory. `float` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width, so `f32` pays in an array and in data for a C library, where twice the values fit the same bytes. `f16` holds 3 to 4 digits in a quarter of the bytes, and every read and write adds a conversion. It pays for a large array that the program reads far more often than it computes on.
 
 ### Pitfalls
 

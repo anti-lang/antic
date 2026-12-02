@@ -1,10 +1,10 @@
 //! An argument and a result of a `dispatch`, and an element and a result of a
 //! `parallel`, with each kind of value that holds no pointer: the numbers,
 //! `f16`, `bool`, `char`, `str`, a fixed array, an optional value, a tuple, a
-//! struct, a packed struct, a simd struct, a union, an enum, a variant and a
-//! class value. A worker takes a pointer to a synchronized object, to a
-//! concurrent object and to a Mutex as well. Each kind is a worker of its own,
-//! which gives its argument back.
+//! struct, a packed struct, a union, an enum, a variant and a class value. A
+//! worker takes a pointer to a synchronized object, to a concurrent object and
+//! to a Mutex as well. Each kind is a worker of its own, which gives its
+//! argument back.
 
 import anti.lang;
 
@@ -21,8 +21,6 @@ packed struct Record
 	tag: u8,
 	n: int,
 }
-
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
 
 union Word
 {
@@ -612,32 +610,6 @@ fn of_packed_struct(t: *Task)
 	free(parts.ptr);
 }
 
-worker fn pass_simd_struct(t: *Task, v: Vec4) -> Vec4
-{
-	t.n += 1;
-	return v;
-}
-
-worker fn last_simd_struct(chunk: []Vec4, v: Vec4) -> Vec4
-{
-	if chunk.len == 2 {
-		return chunk[1];
-	}
-	return v;
-}
-
-fn of_simd_struct(t: *Task)
-{
-	let first = dispatch t -> pass_simd_struct(Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 });
-	let a = join(first);
-	let pa = &a;
-	let items: [2]Vec4 = [Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 0.5, y: 0.5, z: 0.5, w: 0.5 }];
-	let parts = parallel items[0..2] by 1 -> last_simd_struct(Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 });
-	let pb = &parts[0];
-	printf("simd_struct %g %g\n".ptr, (pa.x + pa.y + pa.z + pa.w) as f64, (pb.x + pb.y + pb.z + pb.w) as f64);
-	free(parts.ptr);
-}
-
 worker fn pass_union(t: *Task, v: Word) -> Word
 {
 	t.n += 1;
@@ -787,7 +759,6 @@ fn main() -> int
 	of_tuple(t);
 	of_struct(t);
 	of_packed_struct(t);
-	of_simd_struct(t);
 	of_union(t);
 	of_enum(t);
 	of_variant(t);

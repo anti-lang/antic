@@ -18,8 +18,6 @@ packed struct Record
 	n: int,
 }
 
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
 union Word
 {
 	n: int,
@@ -477,22 +475,6 @@ fn kind_packed(ok: bool, a: Record, b: Record) -> int
 	return (got.n as c_int) as int;
 }
 
-fn give_simd(ok: bool, v: Vec4) -> Vec4 may fail
-{
-	if !ok {
-		fail "no simd struct";
-	}
-	return v;
-}
-
-fn kind_simd(ok: bool, a: Vec4, b: Vec4) -> int
-{
-	let got = give_simd(ok, a) catch {
-		yield b;
-	};
-	return (got.w as c_int) as int;
-}
-
 fn give_union(ok: bool, v: Word) -> Word may fail
 {
 	if !ok {
@@ -746,8 +728,6 @@ fn main() -> int
 		kind_struct(false, Point { x: 1, y: 2 }, Point { x: 3, y: 4 }) as c_int);
 	printf("packed struct: %d %d\n".ptr, kind_packed(true, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 }) as c_int,
 		kind_packed(false, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 }) as c_int);
-	printf("simd struct: %d %d\n".ptr, kind_simd(true, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 }) as c_int,
-		kind_simd(false, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 }) as c_int);
 	printf("union: %d %d\n".ptr, kind_union(true, Word { n: 7 }, Word { n: 8 }) as c_int,
 		kind_union(false, Word { n: 7 }, Word { n: 8 }) as c_int);
 	printf("enum: %d %d\n".ptr, kind_enum(true, Level.High, Level.Low) as c_int,

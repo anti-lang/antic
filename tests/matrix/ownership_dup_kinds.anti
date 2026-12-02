@@ -1,10 +1,10 @@
-//! `dup` of each kind it copies: a struct, a packed struct, a simd struct, a
-//! tuple, a variant, a value of a class, of a synchronized class and of a
-//! concurrent class, a pointer to each and a pointer to an interface. A copy is
-//! changed after `dup`, and each line prints the copy and the value it came
-//! from. Inside a generic function `dup` copies a value of any type, a number
-//! and an array among them. A `Key` owns a `Leaf` and counts itself alive, so
-//! the last line holds the keys alive at the end.
+//! `dup` of each kind it copies: a struct, a packed struct, a tuple, a variant,
+//! a value of a class, of a synchronized class and of a concurrent class, a
+//! pointer to each and a pointer to an interface. A copy is changed after
+//! `dup`, and each line prints the copy and the value it came from. Inside a
+//! generic function `dup` copies a value of any type, a number and an array
+//! among them. A `Key` owns a `Leaf` and counts itself alive, so the last line
+//! holds the keys alive at the end.
 
 import anti.lang;
 
@@ -44,8 +44,6 @@ packed struct Record
 	tag: u8,
 	n: int,
 }
-
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
 
 struct Pair
 {
@@ -133,10 +131,6 @@ fn plain()
 	let r2 = dup(r);
 	r2.n = 30;
 	printf("packed struct: %d %d\n".ptr, r2.n as c_int, r.n as c_int);
-	let v = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
-	let v2 = dup(v);
-	v2.w = 40.0;
-	printf("simd struct: %d %d\n".ptr, v2.w as c_int, v.w as c_int);
 	let t = (1, 2);
 	let t2 = dup(t);
 	t2.1 = 50;

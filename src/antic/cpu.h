@@ -36,10 +36,6 @@ enum cpu_feature {
     CPU_F16C = 1u << 5      /* the F16C conversions */
 };
 
-/* The cap on the size of a simd struct, which the section calls a constant
-   in the level table. The checker and the lowering read it. */
-enum { CPU_VECTOR_BYTE_CAP = 256 };
-
 /* The name of level as --cpu takes it, from the table of the runtime: v1,
    armv8.2 and the others. */
 const char *cpu_name(enum cpu_level level);

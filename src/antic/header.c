@@ -814,43 +814,6 @@ static void variant_view(struct text *out, const struct symbol *sym,
     text_free(&name);
 }
 
-/* The vector type of C that a simd struct of 16 bytes is, one name per
-   architecture. It is the NEON type on ARM64 and the SSE type on
-   x86_64. The bits of f16 lanes cross as an integer vector, as a single
-   f16 crosses as its sixteen bits. */
-static void vector_typedef(struct text *out, const struct type *t)
-{
-    struct name name = types_c_name(t);
-    const struct type *lane = types_simd_lane(t);
-    const char *neon;
-    const char *sse = "__m128i";
-
-    /* A bool lane is a byte, as a u8 lane is. The u64 lanes are the
-       rest. */
-    switch (lane->kind) {
-    case TYPE_F32: neon = "float32x4_t"; sse = "__m128"; break;
-    case TYPE_F64: neon = "float64x2_t"; sse = "__m128d"; break;
-    case TYPE_I8: neon = "int8x16_t"; break;
-    case TYPE_BOOL:
-    case TYPE_U8: neon = "uint8x16_t"; break;
-    case TYPE_I16: neon = "int16x8_t"; break;
-    case TYPE_U16:
-    case TYPE_F16: neon = "uint16x8_t"; break;
-    case TYPE_I32: neon = "int32x4_t"; break;
-    case TYPE_CHAR:
-    case TYPE_U32: neon = "uint32x4_t"; break;
-    case TYPE_I64: neon = "int64x2_t"; break;
-    default: neon = "uint64x2_t"; break;
-    }
-    text_appendf(out, "#if defined(__aarch64__) || defined(_M_ARM64)\n"
-                      "typedef %s %.*s;\n"
-                      "#else\n"
-                      "typedef %s %.*s;\n"
-                      "#endif\n\n",
-                 neon, (int)name.length, name.text, sse, (int)name.length,
-                 name.text);
-}
-
 /* An integer as a C literal that fits its type. The least int64_t has
    no literal of its own, since C reads -9223372036854775808 as the
    negation of a literal past INT64_MAX, so it is written as a sum. An
@@ -908,11 +871,7 @@ static void struct_fields(struct text *out, const struct type *t)
         c_name(&buffer, &t->fields[i].name);
         doc_comment(out, &t->fields[i].doc, "    ");
         text_append(out, "    ");
-        if (i == 0 && t->simd) {
-            uint64_t bytes = types_simd_bytes(t);
-            text_appendf(out, "ANTI_ALIGNAS(%" PRIu64 ") ",
-                         bytes < 16 ? bytes : 16);
-        } else if (i == 0 && t->align != 0 && !aligned_on_type(t)) {
+        if (i == 0 && t->align != 0 && !aligned_on_type(t)) {
             text_appendf(out, "ANTI_ALIGNAS(%" PRIu64 ") ", t->align);
         }
         declaration(&field, t->fields[i].type,
@@ -1104,9 +1063,7 @@ static void nested_views(struct text *out, const struct type *t,
 
 /* DESIGN: an export struct or union becomes a typedef of the same name.
    packed becomes #pragma pack and align(N) an _Alignas on the first
-   field, which C++ spells alignas. A simd struct of 16 bytes is the
-   vector type of C. One of another size is the struct of its lanes,
-   aligned to its size or to sixteen, whichever is less. */
+   field, which C++ spells alignas. */
 static void aggregate(struct text *out, const struct symbol *sym,
                       const struct interface *const *ifaces, size_t count,
                       struct emitted *done)
@@ -1135,10 +1092,6 @@ static void aggregate(struct text *out, const struct symbol *sym,
         emit_uses(out, t->fields[i].type, ifaces, count, done);
     }
     doc_comment(out, &sym->doc, "");
-    if (t->simd && types_simd_bytes(t) == 16) {
-        vector_typedef(out, t);
-        return;
-    }
     owning_note(out, t);
     if (t->packed) {
         text_append(out, "#pragma pack(push, 1)\n");
@@ -1832,33 +1785,6 @@ static void write_preamble(struct text *out, const char *name,
                      "#endif\n\n");
 }
 
-/* The vector types of C, which a simd struct of 16 bytes is. Each
-   architecture has its own header for them. */
-static void write_vector_types(struct text *out,
-                               const struct interface *const *ifaces,
-                               size_t count)
-{
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < count; i++) {
-        for (j = 0; j < ifaces[i]->item_count; j++) {
-            const struct symbol *sym = ifaces[i]->items[j];
-            if (sym->exported && sym->kind == SYMBOL_STRUCT &&
-                types_is_simd(sym->type) &&
-                types_simd_bytes(sym->type) == 16) {
-                text_append(out,
-                    "#if defined(__aarch64__) || defined(_M_ARM64)\n"
-                    "#include <arm_neon.h>\n"
-                    "#else\n"
-                    "#include <immintrin.h>\n"
-                    "#endif\n\n");
-                return;
-            }
-        }
-    }
-}
-
 /* The error class, declared once when an exported signature names it. A
    C caller passes the pointer on and never reads it. */
 static void write_error_class(struct text *out,
@@ -1990,7 +1916,6 @@ void header_write(struct text *out, const char *name,
     macro_ifaces = ifaces;
     macro_iface_count = count;
     write_preamble(out, name, ifaces, count, bundled);
-    write_vector_types(&body, ifaces, count);
     write_error_class(&body, ifaces, count);
     write_root(&body, ifaces, count);
     for (i = 0; i < count; i++) {

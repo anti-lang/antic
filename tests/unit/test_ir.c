@@ -795,18 +795,15 @@ static void refused_forms(void)
     struct ir_function *f;
     struct ir_function *callee;
     struct ir_block *b0;
-    struct ir_field fields[4];
+    struct ir_field fields[2];
     struct ir_global *table;
     struct ir_class *c;
     struct ir_operand args[1];
     static const uint8_t zero[8] = {0};
-    static const uint32_t lanes[4] = {3, 2, 1, 0};
     uint32_t bits;
-    uint32_t vec;
     uint32_t p;
     uint32_t x;
     uint32_t t;
-    size_t i;
 
     ir_module_init(&m, &arena, "main");
     memset(fields, 0, sizeof fields);
@@ -816,12 +813,6 @@ static void refused_forms(void)
     fields[1].type = ir_scalar(IR_I32);
     fields[1].bits = 3;
     bits = ir_struct_add(&m, IR_AGG_STRUCT, "main.Bits", fields, 2, false, 0);
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < 4; i++) {
-        fields[i].name = "l";
-        fields[i].type = ir_scalar(IR_F32);
-    }
-    vec = ir_simd_add(&m, "main.F4", fields, 4);
     table = ir_global_add(&m, "main", "table", zero, sizeof zero, 8);
     callee = ir_function_add(&m, "main", "callee", IR_VOID, IR_NO_AGG);
     ir_param_add(callee, IR_PTR, IR_NO_AGG);
@@ -861,30 +852,6 @@ static void refused_forms(void)
     ir_store(f, b0, IR_I32, ir_int_op(IR_I32, 1), ir_temp_op(f, p));
     ir_type_access(b0, ir_aggregate(bits), 0);
     b0->insts[1].of.agg = 99;
-    ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
-
-    /* The operations on a simd struct of four f32 lanes: lanes of
-       another type, an operation the lanes do not take, a select
-       without its second value, and a shuffle of three lanes and of a
-       lane the struct does not have. */
-    f = ir_function_add(&m, "main", "lanes", IR_VOID, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b0 = ir_block_add(f);
-    ir_vbinary(f, b0, IR_FADD, IR_I32, ir_temp_op(f, p), ir_temp_op(f, p),
-               ir_temp_op(f, p), vec);
-    ir_vbinary(f, b0, IR_AND, IR_F32, ir_temp_op(f, p), ir_temp_op(f, p),
-               ir_temp_op(f, p), vec);
-    ir_vbinary(f, b0, IR_FADD, IR_F32, ir_temp_op(f, p), ir_temp_op(f, p),
-               ir_temp_op(f, p), vec);
-    b0->insts[2].field = IR_RET + 1;
-    ir_vselect(f, b0, IR_F32, ir_temp_op(f, p), ir_temp_op(f, p),
-               ir_temp_op(f, p), ir_temp_op(f, p), vec);
-    b0->insts[3].arg_count = 0;
-    ir_vshuffle(f, b0, IR_F32, ir_temp_op(f, p), ir_temp_op(f, p), lanes, 3,
-                vec);
-    ir_vshuffle(f, b0, IR_F32, ir_temp_op(f, p), ir_temp_op(f, p), lanes, 4,
-                vec);
-    b0->insts[5].args[1].as.integer = 4;
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
     /* A flag after the last of the four, and a flag that follows a
@@ -945,15 +912,6 @@ static void refused_forms(void)
              "main.types b0: slot names a type that does not exist\n"
              "main.types b0: store has the type of an aggregate that does "
              "not exist\n"
-             "main.lanes b0: vbinary works on lanes of i32 in a simd struct "
-             "of f32\n"
-             "main.lanes b0: vbinary takes no and on lanes of f32\n"
-             "main.lanes b0: vbinary takes no operation on lanes of f32\n"
-             "main.lanes b0: vselect takes one operand after its mask and "
-             "value\n"
-             "main.lanes b0: vshuffle names 3 lanes of a simd struct of 4\n"
-             "main.lanes b0: vshuffle names a lane that is not a constant "
-             "index\n"
              "main.flags b0: flag reads a flag of a temporary into an i8\n"
              "main.flags b0: flag does not follow its operation\n"
              "main.halves b0: hext gives f32, not f64\n"
@@ -969,9 +927,7 @@ static void refused_forms(void)
 /* The forms the verifier refuses that the tests above leave: an operand
    past the temporaries after the operands of a call, a range on a void
    result, the facts of a pointer on an integer, typed accesses of a lock,
-   an aggregate and a lane, the lane operations of each kind of simd
-   operation, a simd operation and a bitfield that name no type of the
-   module, the operand of a table slot, the ranges of a load, a slot past
+   an aggregate and a union, a bitfield that names no type of the module, the operand of a table slot, the ranges of a load, a slot past
    the temporaries, a branch on overflow and the reads of the flags at the
    start of a block, and a call that never returns at the end of one. */
 static void verifier_sides(void)
@@ -984,30 +940,19 @@ static void verifier_sides(void)
     struct ir_block *b0;
     struct ir_block *b1;
     struct ir_block *b2;
-    struct ir_field fields[4];
+    struct ir_field fields[1];
     struct ir_operand args[1];
-    static const uint32_t lanes[4] = {0, 1, 2, 3};
     uint32_t bits;
-    uint32_t ints;
-    uint32_t floats;
+    uint32_t word;
     uint32_t p;
     uint32_t x;
-    size_t i;
 
     ir_module_init(&m, &arena, "main");
     memset(fields, 0, sizeof fields);
     fields[0].name = "plain";
     fields[0].type = ir_scalar(IR_I32);
     bits = ir_struct_add(&m, IR_AGG_STRUCT, "main.Plain", fields, 1, false, 0);
-    for (i = 0; i < 4; i++) {
-        fields[i].name = "l";
-        fields[i].type = ir_scalar(IR_I32);
-    }
-    ints = ir_simd_add(&m, "main.I4", fields, 4);
-    for (i = 0; i < 4; i++) {
-        fields[i].type = ir_scalar(IR_F32);
-    }
-    floats = ir_simd_add(&m, "main.F4", fields, 4);
+    word = ir_struct_add(&m, IR_AGG_UNION, "main.Word", fields, 1, false, 0);
     callee = ir_function_add(&m, "main", "callee", IR_VOID, IR_NO_AGG);
     ir_param_add(callee, IR_PTR, IR_NO_AGG);
     ir_ret(callee, ir_block_add(callee), IR_VOID, ir_int_op(IR_I64, 0));
@@ -1036,7 +981,7 @@ static void verifier_sides(void)
     ir_ret(f, ir_block_add(f), IR_VOID, ir_int_op(IR_I64, 0));
 
     /* A slot of void, typed accesses of a lock word, of an aggregate and
-       of a lane of a simd struct, and a slot past the temporaries. */
+       of a field of a union, and a slot past the temporaries. */
     f = ir_function_add(&m, "main", "accesses", IR_VOID, IR_NO_AGG);
     p = ir_param_add(f, IR_PTR, IR_NO_AGG);
     b0 = ir_block_add(f);
@@ -1045,30 +990,10 @@ static void verifier_sides(void)
     ir_type_access(b0, ir_scalar(IR_I32), 0);
     ir_load(f, b0, IR_AGG, ir_temp_op(f, p));
     ir_type_access(b0, ir_scalar(IR_I32), 0);
-    ir_load(f, b0, IR_F32, ir_temp_op(f, p));
-    ir_type_access(b0, ir_aggregate(floats), 0);
+    ir_load(f, b0, IR_I32, ir_temp_op(f, p));
+    ir_type_access(b0, ir_aggregate(word), 0);
     ir_slot(f, b0, ir_scalar(IR_I64));
     b0->insts[4].result = 99;
-    ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
-
-    /* A lane operation that no kind takes on its lanes, and simd
-       operations whose type is no simd struct of the module. */
-    f = ir_function_add(&m, "main", "lanes", IR_VOID, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b0 = ir_block_add(f);
-    ir_vbinary(f, b0, IR_SDIV, IR_I32, ir_temp_op(f, p), ir_temp_op(f, p),
-               ir_temp_op(f, p), ints);
-    ir_vunary(f, b0, IR_COPY, IR_I32, ir_temp_op(f, p), ir_temp_op(f, p),
-              ints);
-    ir_vreduce(f, b0, IR_FMUL, IR_F32, ir_temp_op(f, p), floats);
-    ir_vreduce(f, b0, IR_MUL, IR_I32, ir_temp_op(f, p), ints);
-    ir_vsplat(f, b0, IR_I32, ir_temp_op(f, p), ir_int_op(IR_I32, 1), ints);
-    b0->insts[4].of = ir_scalar(IR_I32);
-    ir_vsplat(f, b0, IR_I32, ir_temp_op(f, p), ir_int_op(IR_I32, 1), ints);
-    b0->insts[5].of.agg = 99;
-    ir_vshuffle(f, b0, IR_I32, ir_temp_op(f, p), ir_temp_op(f, p), lanes, 4,
-                ints);
-    b0->insts[6].args[0] = ir_temp_op(f, p);
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
     /* Bitfield accesses of a scalar, of an aggregate the module does not
@@ -1141,17 +1066,9 @@ static void verifier_sides(void)
              "main.accesses b0: slot names a type that does not exist\n"
              "main.accesses b0: load of lock has a type\n"
              "main.accesses b0: load of agg has a type\n"
-             "main.accesses b0: load has the type of a field of main.F4, "
+             "main.accesses b0: load has the type of a field of main.Word, "
              "which is no struct\n"
              "main.accesses b0: slot writes %99, which does not exist\n"
-             "main.lanes b0: vbinary takes no sdiv on lanes of i32\n"
-             "main.lanes b0: vunary takes no copy on lanes of i32\n"
-             "main.lanes b0: vreduce takes no fmul on lanes of f32\n"
-             "main.lanes b0: vreduce takes no mul on lanes of i32\n"
-             "main.lanes b0: vsplat names a type that is not a simd struct\n"
-             "main.lanes b0: vsplat names a type that is not a simd struct\n"
-             "main.lanes b0: vshuffle names a lane that is not a constant "
-             "index\n"
              "main.fields b0: bitload names a field that is not a bitfield\n"
              "main.fields b0: bitload names a field that is not a bitfield\n"
              "main.fields b0: bitload names a field that is not a bitfield\n"

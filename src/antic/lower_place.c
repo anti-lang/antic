@@ -229,9 +229,9 @@ static bool names_union(const struct expr *e)
    a field of a base. Fields reached through two types of which neither
    holds the other then refer to different memory, while a pointer to the
    field, an element or a `*p` of its type keeps the scalar type alone and
-   may refer to any of them. A lane of a simd struct is its scalar type. A
-   field read as another type than it holds, the value of a narrowed
-   `?T`, keeps the scalar type of the read. */
+   may refer to any of them. A field read as another type than it
+   holds, the value of a narrowed `?T`, keeps the scalar type of the
+   read. */
 static void type_place(struct lowerer *l, const struct expr *e,
                        struct place *p)
 {
@@ -254,7 +254,7 @@ static void type_place(struct lowerer *l, const struct expr *e,
     s = base->type->kind == TYPE_POINTER ? base->type->element : base->type;
     if ((s->kind != TYPE_STRUCT && s->kind != TYPE_CLASS &&
          s->kind != TYPE_TUPLE) ||
-        s->is_union || s->simd) {
+        s->is_union) {
         return;
     }
     field = types_find_field(s, &e->as.field.name);

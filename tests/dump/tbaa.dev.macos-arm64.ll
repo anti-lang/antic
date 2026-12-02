@@ -55,7 +55,7 @@ b0:
   br i1 %v11, label %b2, label %b1, !prof !4
 
 b1:
-  store ptr @tbaa.50, ptr %t6, align 8
+  store ptr @tbaa.45, ptr %t6, align 8
   %v12 = load ptr, ptr %t6, align 8
   %v13 = load i64, ptr %t1, align 8
   %v14 = load i64, ptr %t3, align 8
@@ -88,22 +88,6 @@ b0:
   store ptr %v1, ptr %t1, align 8
   %v2 = load ptr, ptr %t1, align 8
   ret ptr %v2
-}
-
-define hidden noundef float @tbaa.lane(ptr noundef nonnull dereferenceable(16) %p0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca float, align 4
-  store ptr %p0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = getelementptr inbounds i8, ptr %v0, i64 8
-  store ptr %v1, ptr %t1, align 8
-  %v2 = load ptr, ptr %t1, align 8
-  %v3 = load float, ptr %v2, align 4, !tbaa !17
-  store float %v3, ptr %t2, align 4
-  %v4 = load float, ptr %t2, align 4
-  ret float %v4
 }
 
 define hidden noundef i64 @tbaa.base(ptr noundef nonnull dereferenceable(24) %p0) #0 {
@@ -790,12 +774,7 @@ b0:
 @tbaa.42 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"y\00" }>, align 1
 @tbaa.43 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"on\00" }>, align 1
 @tbaa.Point.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @tbaa.41, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.42, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.43, [40 x i8] c"\02\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@tbaa.V4.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @tbaa.46, [48 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00", ptr @tbaa.V4.fields, [56 x i8] zeroinitializer }>, align 8
-@tbaa.46 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"V4\00" }>, align 1
-@tbaa.47 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"z\00" }>, align 1
-@tbaa.48 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"w\00" }>, align 1
-@tbaa.V4.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @tbaa.41, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.42, [40 x i8] c"\01\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.47, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.48, [40 x i8] c"\01\00\00\00\00\00\00\00\0C\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@tbaa.50 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:40: index out of bounds\00" }>, align 1
+@tbaa.45 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:38: index out of bounds\00" }>, align 1
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1

@@ -32,14 +32,6 @@ variant Shape
 	Empty,
 }
 
-simd struct Vec4
-{
-	x: f32,
-	y: f32,
-	z: f32,
-	w: f32,
-}
-
 class Point
 {
 	pub x: int = 0,
@@ -80,7 +72,6 @@ class Kinds
 	pub k25: Shape,
 	pub k26: Point,
 	pub k27: ?fn(int) -> int,
-	pub k28: Vec4,
 }
 
 fn fresh(x: *int) -> Kinds
@@ -114,7 +105,6 @@ fn fresh(x: *int) -> Kinds
 		k25: Shape.Empty,
 		k26: Point { x: 1 },
 		k27: none,
-		k28: Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 },
 	};
 }
 
@@ -329,13 +319,6 @@ fn main() -> int
 		let hashed = a.hash() == o.hash();
 		o.k27 = twice;
 		report("function value", &a, &o, before, hashed);
-	}
-	{
-		let o = fresh(x);
-		let before = a.equals(&o);
-		let hashed = a.hash() == o.hash();
-		o.k28 = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 5.0 };
-		report("simd struct", &a, &o, before, hashed);
 	}
 	free(x);
 	return 0;

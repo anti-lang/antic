@@ -20,8 +20,6 @@ packed struct Record
 	n: int,
 }
 
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
 union Word
 {
 	n: int,
@@ -225,16 +223,6 @@ fn main() -> int
 		r28.n as c_int,
 		r29.n as c_int,
 		r30.n as c_int);
-	let r31 = settle<Vec4>(true, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	let r32 = settle<Vec4>(false, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	let r33 = chosen<Vec4>(0, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	let r34 = chosen<Vec4>(1, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	let r35 = chosen<Vec4>(2, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	printf("simd struct: %d %d, %d %d %d\n".ptr, r31.w as c_int,
-		r32.w as c_int,
-		r33.w as c_int,
-		r34.w as c_int,
-		r35.w as c_int);
 	let r36 = settle<Word>(true, Word { n: 7 }, Word { n: 8 });
 	let r37 = settle<Word>(false, Word { n: 7 }, Word { n: 8 });
 	let r38 = chosen<Word>(0, Word { n: 7 }, Word { n: 8 });

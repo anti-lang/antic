@@ -1,1 +1,0 @@
-types_simd_load_at_an_index_of_another_type.anti:16:30: error: expected `int`, found `bool`

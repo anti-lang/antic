@@ -68,12 +68,6 @@ antic compiles no copy here yet, %s
 
 # src/antic/sema_safety.c
 
-# src/antic/sema_simd.c
-# Stays: no program reaches it. Every lane the declaration takes has `==`,
-# and since T096 a lane it refuses gives that one message, which
-# error_simd_lanes_compared holds.
-`%s` is not defined on the lanes of `%s`
-
 # src/antic/sema_stmt.c
 
 # src/antic/sema_value.c

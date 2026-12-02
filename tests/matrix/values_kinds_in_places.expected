@@ -27,7 +27,6 @@ let tuple 1 2
 let channel 1 0
 let struct 2 4
 let packed_struct 2 4
-let simd_struct 3 7
 let union 7 9
 let enum 1 2
 let variant 1 0
@@ -57,7 +56,6 @@ const nullable_pointer 22 22
 const tuple 1 2
 const struct 2 4
 const packed_struct 2 4
-const simd_struct 3 7
 const enum 1 2
 assign i8 127 -128
 assign i16 32767 -32768
@@ -86,7 +84,6 @@ assign tuple 1 2
 assign channel 1 0
 assign struct 2 4
 assign packed_struct 2 4
-assign simd_struct 3 7
 assign union 7 9
 assign enum 1 2
 assign variant 1 0
@@ -121,7 +118,6 @@ field tuple 1 2
 field channel 1 0
 field struct 2 4
 field packed_struct 2 4
-field simd_struct 3 7
 field union 7 9
 field enum 1 2
 field variant 1 0
@@ -156,7 +152,6 @@ call tuple 1 2
 call channel 1 0
 call struct 2 4
 call packed_struct 2 4
-call simd_struct 3 7
 call union 7 9
 call enum 1 2
 call variant 1 0

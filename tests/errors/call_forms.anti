@@ -2,8 +2,8 @@
 //! its one message: a class whose `construct` takes no arguments called with
 //! one, a `construct` whose first argument does not convert, a struct called as
 //! a function, a struct whose field `hash` is called, a local named `Regex`, a
-//! function of `Object` that is not there, a function of a simd struct that is
-//! not there, a lane called, a private constant of another class and a field of
+//! function of `Object` that is not there, a function of a struct that is not
+//! there, a field called, a private constant of another class and a field of
 //! `Flags` that is not there. A class field without a default takes the literal
 //! of a class that implements an interface.
 
@@ -72,12 +72,10 @@ struct H
 	hash: int,
 }
 
-simd struct Vec4
+struct Vec2
 {
 	x: f32,
 	y: f32,
-	z: f32,
-	w: f32,
 }
 
 fn main() -> int
@@ -91,8 +89,8 @@ fn main() -> int
 	let Regex = 1;
 	let r = Regex.compile("a");
 	let ob = Object.nothing;
-	let v = Vec4.splat(1.0);
-	let w = Vec4.missing();
+	let v = Vec2 { x: 1.0, y: 2.0 };
+	let w = Vec2.missing();
 	let a = v.x();
 	let b = v.nope();
 	let x = 1;

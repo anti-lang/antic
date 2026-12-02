@@ -27,7 +27,6 @@ array tuple 1 2
 array channel 1 0
 array struct 2 4
 array packed_struct 2 4
-array simd_struct 3 7
 array union 7 9
 array enum 1 2
 array variant 1 0
@@ -64,7 +63,6 @@ array_repeat tuple 1 2
 array_repeat channel 1 0
 array_repeat struct 2 4
 array_repeat packed_struct 2 4
-array_repeat simd_struct 3 7
 array_repeat union 7 9
 array_repeat enum 1 2
 array_repeat variant 1 0
@@ -101,7 +99,6 @@ slice_literal tuple 1 2
 slice_literal channel 1 0
 slice_literal struct 2 4
 slice_literal packed_struct 2 4
-slice_literal simd_struct 3 7
 slice_literal union 7 9
 slice_literal enum 1 2
 slice_literal variant 1 0
@@ -138,7 +135,6 @@ tuple_element tuple 1 2
 tuple_element channel 1 0
 tuple_element struct 2 4
 tuple_element packed_struct 2 4
-tuple_element simd_struct 3 7
 tuple_element union 7 9
 tuple_element enum 1 2
 tuple_element variant 1 0

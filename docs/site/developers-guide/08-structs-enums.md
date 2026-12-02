@@ -1,16 +1,16 @@
 ---
 title: "Structs and enums"
-description: "Structs and their layout, packed and align, unions and bitfields, simd structs, enums, variants with their tag and payload, and pattern matching."
-summary: "Structs with C layout, `packed` and `align`, unions and bitfields, simd structs, enums, variants as a tag and a union of their cases, and the `switch` that takes a variant apart, each with how antic builds it and what it costs."
+description: "Structs and their layout, packed and align, unions and bitfields, enums, variants with their tag and payload, and pattern matching."
+summary: "Structs with C layout, `packed` and `align`, unions and bitfields, enums, variants as a tag and a union of their cases, and the `switch` that takes a variant apart, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 80
 tags: [compilers, programming-languages]
-keywords: [structs, memory layout, packed, alignment, unions, bitfields, simd, enums, variants, pattern matching]
+keywords: [structs, memory layout, packed, alignment, unions, bitfields, enums, variants, pattern matching]
 ---
 
-A struct is the bytes C declares, in the order written, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C. A simd struct is one vector, an enum one integer, and a variant a tag and a union of its cases. None of them has a header, a table pointer or a hidden field.
+A struct is the bytes C declares, in the order written, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C. An enum is one integer, and a variant a tag and a union of its cases. None of them has a header, a table pointer or a hidden field.
 
 ## Structs
 
@@ -66,7 +66,7 @@ fn main() -> int
 field 10, function 501
 ```
 
-`==` and `!=` compare two structs field by field, each field by its kind. A number compares by its value, a `str` by its bytes, a pointer by its address and an inline struct by these rules again. `x.hash()` gives a `u64` over the same fields in the same order, so two structs that are equal hash alike. A field that holds a `Mutex` takes no part in either: the default `==` and hash pass over the lock. A field of a simd struct has no `==`, since a comparison of a simd struct gives a mask, so a struct that holds one has no default `==`. "Order and equality" of [chapter 16]({{% relref "16-collections" %}}) gives the rule for every kind of part.
+`==` and `!=` compare two structs field by field, each field by its kind. A number compares by its value, a `str` by its bytes, a pointer by its address and an inline struct by these rules again. `x.hash()` gives a `u64` over the same fields in the same order, so two structs that are equal hash alike. A field that holds a `Mutex` takes no part in either: the default `==` and hash pass over the lock. A union has no `==`, so a struct that holds one has no default `==`. "Order and equality" of [chapter 16]({{% relref "16-collections" %}}) gives the rule for every kind of part.
 
 A struct has no default `<`. An `operator fn` at module level replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it.
 
@@ -221,9 +221,9 @@ fn smaller(a: Size, b: Size) -> bool
 
 ```anti refused
 //! error: `==` is not defined on `Particle`, whose field `at` has no `eq`
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
+union Word { whole: u64, real: f64 }
 
-struct Particle { at: Vec4, mass: f32 }
+struct Particle { at: Word, mass: f32 }
 
 fn same(a: Particle, b: Particle) -> bool
 {
@@ -504,16 +504,11 @@ struct Cell align(width) { hits: u64 }
 ```
 
 ```anti refused
-//! error: a `simd struct` takes its alignment from its size and has no `align(N)`
-simd struct Vec4 align(32) { x: f32, y: f32, z: f32, w: f32 }
-```
-
-```anti refused
 //! error: `packed` stands before `struct`, `union`, `class` or `variant`
 packed enum Mode { Read, Write }
 ```
 
-The same message refuses `packed` before `simd struct` and before `synchronized class`. A simd struct takes its layout from its lanes, and a synchronized class holds the hidden lock that `packed` would move.
+The same message refuses `packed` before `synchronized class`, which holds the hidden lock that `packed` would move.
 
 An `align(N)` below the alignment that the fields give is refused by the back end, once it has laid the struct out for the target. `struct Low align(2) { a: u64 }` ends the build with this message.
 
@@ -897,381 +892,6 @@ For a C++ programmer:
 
 - A union holds plain data. A member with a destructor is not torn down, since a union owns nothing.
 - The layout of bitfields on Windows is the layout of MSVC, and it differs from Linux and macOS for fields of mixed types.
-
-## Simd structs
-
-### What you know
-
-C and C++ reach the vector instructions through intrinsics such as `_mm_add_ps` or through the vector types of a compiler extension. A plain loop may be vectorized by the compiler. Each intrinsic names one instruction of one processor. Java has the Vector API, whose calls the virtual machine compiles to vector instructions where it can. In all three the width of the vector register decides how the code is written.
-
-### The feature
-
-`simd struct` declares a vector. Each field is one lane.
-
-- Every lane has the same type: `bool`, an integer of a fixed width, `f16`, `f32` or `f64`. A `char` lane is refused.
-- The count of lanes is a power of two, and the size is a multiple of 8 bytes.
-- A simd struct takes no `packed`, no `align(N)` and no bitfield. Its alignment is its size or 16, whichever is less.
-- A lane is read and written as a field, `v.x`.
-
-The operators work lane by lane on two values of one simd struct.
-
-| Form | Lanes | Result |
-|---|---|---|
-| `a + b`, `a - b`, `a * b`, `a / b`, `-a` | numbers | the simd struct |
-| `a & b`, `a \| b`, `a ^ b`, `a << b`, `a >> b`, `~a` | integers | the simd struct |
-| `a += b`, `a -= b`, `a *= b`, `a /= b` | numbers | `a` holds the result |
-| `a &= b`, `a \|= b`, `a ^= b`, `a <<= b`, `a >>= b` | integers | `a` holds the result |
-| `a == b`, `a != b`, `a < b`, `a <= b`, `a > b`, `a >= b` | any | a mask |
-| `T.splat(x)` | any | every lane holds `x` |
-| `T.load(slice, i)`, `v.store(slice, i)` | any | the lanes from, or to, the elements from `i` on |
-| `v.shuffle(i0, i1, ...)` | any | lane `k` of the result is lane `ik` of `v`, each `ik` a constant |
-| `v.sum()`, `v.min()`, `v.max()`, `a.dot(b)` | numbers | one value of the lane type |
-| `simd.select(m, a, b)` | any | lane by lane, `a` where `m` is true and `b` elsewhere |
-| `simd.any(m)`, `simd.all(m)` | `bool` | a `bool` |
-| `v as [4]f32`, `v as Plain` and back | any | the same bytes as an array or a plain struct |
-
-A mask is a simd struct of `bool` with the lane names of the type compared. It has no spelling of its own: a program names it through the value of a comparison. A mask is no `bool`, so `if a < b` is refused, and `simd.any` or `simd.all` reduces it. `select`, `any` and `all` belong to `anti.simd`, which the module imports.
-
-`+`, `-` and `*` on integer lanes wrap in every build. `/` and the shifts keep the rules of the scalar operators, with their checks in a dev build. `%`, the wrapping and saturating operators, `&&`, `||` and `!` do not apply.
-
-`v.sum()` folds the upper half of the lanes onto the lower half until one lane is left. A float sum therefore gives the same result on every target.
-
-A simd struct of more than 256 bytes is accepted with the warning `above-vector-cap`. It is an array, and each operation on it is a loop over its lanes. A release build refuses every warning, so such a declaration carries `allow(above-vector-cap, "reason")` after its name.
-
-```anti
-//! name: lanes
-import anti.io;
-import anti.simd;
-import anti.text;
-
-export simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-export simd struct F32x8 { a: f32, b: f32, c: f32, d: f32, e: f32, f: f32, g: f32, h: f32 }
-
-simd struct I32x4 { a: i32, b: i32, c: i32, d: i32 }
-
-simd struct F64x2 { x: f64, y: f64 }
-
-struct Plain { x: f32, y: f32, z: f32, w: f32 }
-
-export fn add4(a: Vec4, b: Vec4) -> Vec4
-{
-	return a + b;
-}
-
-export fn add8(a: *F32x8, b: *F32x8, to: *F32x8)
-{
-	*to = *a + *b;
-}
-
-export fn clamp(a: Vec4, top: Vec4) -> Vec4
-{
-	return simd.select(a < top, a, top);
-}
-
-export fn total(a: Vec4) -> f32
-{
-	return a.sum();
-}
-
-fn main() -> int
-{
-	let a = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
-	let b = Vec4.splat(2.0);
-	let c = a * b;
-	let m = a < b;
-	let d = clamp(c, Vec4.splat(5.0));
-	let r = a.shuffle(3, 2, 1, 0);
-	let i = I32x4 { a: 1, b: 2, c: 3, d: 4 };
-	let j = (i << I32x4.splat(2)) | I32x4.splat(1);
-	let items: [6]f32 = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0];
-	let l = Vec4.load(items[0..6], 2);
-	l.store(items[0..6], 0);
-	let p = a as Plain;
-	let arr = a as [4]f32;
-	let line = f"c {c.x} {c.y} {c.z} {c.w}, mask {m.x} {m.y} {m.z} {m.w}, any {simd.any(m)}, all {simd.all(m)}, d {d.x} {d.w}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sum {a.sum()}, min {a.min()}, max {a.max()}, dot {a.dot(b)}, r {r.x} {r.w}, j {j.a} {j.d}, items {items[0]} {items[3]}, p {p.y}, arr {arr[2]}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Vec4 {size_of(Vec4)}, F32x8 {size_of(F32x8)}, I32x4 {size_of(I32x4)}, F64x2 {size_of(F64x2)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-```text output
-c 2 4 6 8, mask true false false false, any true, all false, d 2 5
-sum 10, min 1, max 4, dot 20, r 4 1, j 5 17, items 3 6, p 2, arr 3
-sizes: Vec4 16, F32x8 32, I32x4 16, F64x2 16
-```
-
-A simd struct meets the constraints of [chapter 10]({{% relref "10-generics" %}}) that its built-in operators give: `add`, `sub`, `mul` and `div` where its lanes are numbers, and `neg` where they are signed integers or floats. A generic with those constraints then computes lane by lane. A comparison gives a mask and no `bool`, so a simd struct meets neither `lt` nor `eq`, and not `Number`, which holds `lt`.
-
-```anti
-//! name: lanegen
-import anti.io;
-import anti.text;
-
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-simd struct U32x4 { a: u32, b: u32, c: u32, d: u32 }
-
-fn twice<T: add>(a: T) -> T
-{
-	return a + a;
-}
-
-fn flip<T: neg>(a: T) -> T
-{
-	return -a;
-}
-
-fn main() -> int
-{
-	let v = twice(Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 });
-	let n = flip(v);
-	let u = twice(U32x4.splat(3));
-	let line = f"twice {v.x} {v.w}, flip {n.y}, lanes {u.d}, int {twice(21)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-twice 2 8, flip -4, lanes 6, int 42
-```
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `Vec4` has no `lt`, which `mean` needs for `T`. A comparison of a simd struct gives a mask of its lanes
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-fn mean<T: Number>(a: T, b: T, two: T) -> T
-{
-	return (a + b) / two;
-}
-
-fn middle(a: Vec4) -> Vec4
-{
-	return mean(a, a, Vec4.splat(2.0));
-}
-```
-
-```anti refused
-//! error: `U32x4` has no `neg`, which `flip` needs for `T`
-simd struct U32x4 { a: u32, b: u32, c: u32, d: u32 }
-
-fn flip<T: neg>(a: T) -> T
-{
-	return -a;
-}
-
-fn negated(a: U32x4) -> U32x4
-{
-	return flip(a);
-}
-```
-
-```anti refused
-//! error: a `simd struct` has a power of two of lanes, and `Three` has 3
-simd struct Three { x: f32, y: f32, z: f32 }
-```
-
-```anti refused
-//! error: every lane of `simd struct` `Mixed` is `f32`, and `y` is `f64`
-simd struct Mixed { x: f32, y: f64 }
-```
-
-```anti refused
-//! error: a `simd struct` is a multiple of 8 bytes, and `Tiny` is 4
-simd struct Tiny { x: i16, y: i16 }
-```
-
-```anti refused
-//! error: `&` needs integer lanes, and `Vec4` has `f32`
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-fn both(a: Vec4, b: Vec4) -> Vec4
-{
-	return a & b;
-}
-```
-
-```anti refused
-//! error: `+%` does not apply to a `simd struct`
-simd struct I32x4 { a: i32, b: i32, c: i32, d: i32 }
-
-fn wrapped(a: I32x4, b: I32x4) -> I32x4
-{
-	return a +% b;
-}
-```
-
-```anti refused
-//! error: `Vec4` is a `simd struct`, whose operators are built in
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-operator fn add(a: Vec4, b: Vec4) -> Vec4
-{
-	return a;
-}
-```
-
-```anti refused
-//! error: a condition has type `bool`, found `mask(Vec4)`
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-fn below(a: Vec4, b: Vec4) -> bool
-{
-	if a < b {
-		return true;
-	}
-	return false;
-}
-```
-
-### How antic builds it
-
-A simd struct is an aggregate of the IR with the mark `simd`, and its mask is a second one with a lane of one byte.
-
-```ir excerpt=lanes target=linux-x86_64 mode=release
-type lanes.Vec4 = simd struct { x: f32, y: f32, z: f32, w: f32 }
-type lanes.F32x8 = simd struct { a: f32, b: f32, c: f32, d: f32, e: f32, f: f32, g: f32, h: f32 }
-...
-type lanes.mask(Vec4) = simd struct { x: i8, y: i8, z: i8, w: i8 }
-...
-    vbinary fadd f32 %3, %0, %1, lanes.F32x8
-    memcopy %2, %3, lanes.F32x8
-...
-    vbinary flt f32 %2, %0, %1, lanes.Vec4
-    vselect f32 %3, %2, %0, %1, lanes.Vec4
-...
-    %1 = vreduce fadd f32 %0, lanes.Vec4
-```
-
-An operation on a whole simd struct is one instruction of the IR that works on values in memory. `vbinary fadd` adds two `F32x8` into the slot `%3`, and names the simd struct but no width of a register. `vbinary flt` writes a mask, `vselect` chooses by it, and `vreduce fadd` is `a.sum()`.
-
-The LLVM text types a simd struct as a vector, `<N x T>`.
-
-```llvm excerpt=lanes target=linux-x86_64 mode=dev
-define internal <4 x float> @add4(<4 x float> %p0, <4 x float> %p1) #0 {
-b0:
-...
-  %a0 = alloca [16 x i8], align 16
-...
-  %v3 = load <4 x float>, ptr %v1, align 16
-  %v4 = load <4 x float>, ptr %v2, align 16
-  %v5 = fadd <4 x float> %v3, %v4
-  %v6 = fcmp uno <4 x float> %v5, zeroinitializer
-  %v7 = select <4 x i1> %v6, <4 x float> <float 0x7FF8000000000000, float 0x7FF8000000000000, float 0x7FF8000000000000, float 0x7FF8000000000000>, <4 x float> %v5
-  store <4 x float> %v7, ptr %v0, align 16
-...
-define internal void @add8(ptr noundef nonnull dereferenceable(32) %p0, ptr noundef nonnull dereferenceable(32) %p1, ptr noundef nonnull dereferenceable(32) %p2) #0 {
-...
-  %v5 = fadd <8 x float> %v3, %v4
-```
-
-- `add4` takes and returns `<4 x float>`. A simd struct of 16 bytes is the vector type of C and passes in one vector register. The Windows x64 convention passes a pointer to a copy and returns the vector in `xmm0`.
-- The slot of a `Vec4` is 16 bytes aligned to 16.
-- Each operation loads its operands as vectors, computes with one instruction of LLVM and stores the result. `opt` keeps the values in registers.
-- The lanes of the result stand in memory, so a float lane that holds a NaN takes the canonical one before the store. `fcmp uno` finds the NaN lanes and the `select` replaces each, so every target writes the same bits.
-- An `F32x8` is 32 bytes, so it passes as the struct of its lanes, here behind three pointers. Its add is one `fadd <8 x float>`.
-
-The code generator of LLVM splits a vector at the native width of the target and its processor level.
-
-```asm excerpt=lanes target=linux-x86_64 mode=release
-<add8>:
-vmovups (%rdi), %ymm0
-vaddps (%rsi), %ymm0, %ymm0
-vcmpunordps %ymm0, %ymm0, %ymm1
-vbroadcastss (%rip), %ymm2
-vblendvps %ymm1, %ymm2, %ymm0, %ymm0
-vmovups %ymm0, (%rdx)
-vzeroupper
-retq
-...
-<clamp>:
-vminps %xmm1, %xmm0, %xmm0
-retq
-...
-<total>:
-vshufpd $0x1, %xmm0, %xmm0, %xmm1
-vaddps %xmm1, %xmm0, %xmm0
-vmovshdup %xmm0, %xmm1
-vaddss %xmm1, %xmm0, %xmm0
-```
-
-At x86-64-v3, the default level of linux-x86_64, the eight lanes of `add8` are one `vaddps` on a `ymm` register. `vcmpunordps` and `vblendvps` give a NaN lane the canonical bits. `clamp` is a comparison and a `simd.select` in the source, and `opt` reduces the pair to one `vminps`. `total` folds the upper two lanes onto the lower two and then the second lane onto the first.
-
-```asm excerpt=lanes target=linux-arm64 mode=release
-<add8>:
-ldp q3, q0, [x1]
-ldp q2, q1, [x0]
-fadd v0.4s, v1.4s, v0.4s
-fadd v2.4s, v2.4s, v3.4s
-mvni v1.4s, #0x3f, msl #16
-fneg v1.4s, v1.4s
-fcmeq v3.4s, v0.4s, v0.4s
-fcmeq v4.4s, v2.4s, v2.4s
-bif v0.16b, v1.16b, v3.16b
-bit v1.16b, v2.16b, v4.16b
-stp q1, q0, [x2]
-ret
-```
-
-`mvni` and `fneg` make the canonical NaN in every lane, and `fcmeq` of a lane with itself is false for a NaN alone, so `bif` and `bit` put the canonical NaN where a lane holds one.
-
-A register of arm64 holds 16 bytes, so the same `fadd <8 x float>` is two `fadd` instructions there. The lane count belongs to the program and the instruction count to the target.
-
-An operation on `f16` lanes, an integer division and a shift are one scalar operation per lane. Lowering writes them that way.
-
-Where it lives: `check_simd_struct` of `src/antic/sema_declare.c` and `src/antic/sema_simd.c` check the declaration and the operations. `lower_simd`, `lower_simd_binary` and `lower_simd_unary` of `src/antic/lower_simd.c` write the IR. `compute` of `src/antic/layout.c` gives the alignment, and `CPU_VECTOR_BYTE_CAP` of `src/antic/cpu.h` is the cap.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| Bytes of a simd struct | the lanes, no padding: `Vec4` 16, `F32x8` 32 | the same |
-| Alignment | the size, at most 16 | the same |
-| An add of 16 bytes | a load of each operand, one `fadd`, a store | one instruction |
-| An add of 32 bytes | the same | one `vaddps` at x86-64-v3, two `fadd` on arm64 |
-| A comparison | one compare and a mask of one byte per lane in memory | a mask in a register |
-| `v.sum()` of four lanes | two folds | four instructions in `total` |
-| An argument of 16 bytes | one vector register, a pointer to a copy on Windows x64 | the same |
-| An argument of another size | as the struct of its lanes | the same |
-| Heap allocations, calls into the runtime | 0 | 0 |
-| Checks inserted | the bounds of `load` and `store`, the checks of `/` and the shifts | none |
-
-A dev build tests the first and the last element that `T.load(slice, i)` and `v.store(slice, i)` reach, and ends the program with `index out of bounds`. A release build has no such test, as it has none for an index into a slice.
-
-The choice among the forms that hold lanes:
-
-- A simd struct does one operation on all its lanes with one instruction where the target has the width. That is one `vaddps` for 16 bytes, and for 32 bytes at x86-64-v3. A value of 16 bytes passes in one vector register.
-- A plain struct of the same fields, such as `Rect` of the first section, has no operators, and the program writes one statement per field. It passes as the C convention passes a struct, two `<2 x float>` for `Rect`. `v as Plain` and back convert no lane: they copy the bytes, one `memcopy` of the IR, so a program computes on the simd struct and stores the plain one.
-- An array or a slice holds a count of elements that is not fixed by the type. A loop over it loads the lanes with `T.load` and computes on the simd struct.
-- A simd struct above 256 bytes is a loop over its lanes. A smaller simd struct in a loop over an array is the form that keeps each operation one instruction.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A simd struct is a value of fixed size in the frame or in a register. Nothing is allocated, and no virtual machine decides whether the vector instruction is used.
-- A comparison gives a mask of the same lane count, to be reduced with `simd.any` or `simd.all`.
-
-For a C programmer:
-
-- The type names the lanes and no instruction set. The same source compiles for x86_64 and for arm64.
-- An argument of 32 bytes is no `__m256`. It passes as a struct, in memory.
-- Integer lanes wrap on `+`, `-` and `*` in a dev build too, where a scalar `+` would trap on overflow.
-
-For a C++ programmer:
-
-- An `operator fn` on a simd struct is refused. The operators are built in.
-- `a == b` gives a mask. `simd.all(a == b)` is the test for equal vectors.
 
 ## Enums
 

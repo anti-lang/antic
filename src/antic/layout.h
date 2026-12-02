@@ -12,14 +12,10 @@
 #include "ir.h"
 #include "target.h"
 
-/* One scalar inside an aggregate, for the classification of its ABI. A
-   simd struct of 16 bytes is one member, the vector type of C whose lanes
-   have type type, since C passes a struct of such vectors by the rules of
-   vectors, T373 of docs/audit/tests-findings.md. */
+/* One scalar inside an aggregate, for the classification of its ABI. */
 struct layout_member {
     uint64_t offset;
     enum ir_type type;
-    bool vector;
 };
 
 /* Where a bitfield lies, and the integer that a load or store of it reads
@@ -41,19 +37,12 @@ struct layout {
     size_t member_count;
     bool unaligned;                 /* a field lies off its alignment */
     bool shared;                    /* holds an atomic field or a Mutex */
-    /* DESIGN: a simd struct of 16 bytes is the vector type of C. Every
-       convention passes it in one vector register or as a vector. A
-       simd struct of another size passes as the struct of its lanes. */
-    bool vector;
 };
 
-/* DESIGN: the members of an aggregate are recorded up to 64 bytes, by 7
-   of "Answers of 2026-11-21" in docs/decisions.md. AAPCS64 passes a
-   homogeneous aggregate of up to four vectors of 16 bytes, 64 bytes, in
-   vector registers, T375 of docs/audit/tests-findings.md, so members are
-   kept up to that size. Every other aggregate above the size a
-   convention takes in registers still passes in memory. */
-enum { LAYOUT_MEMBER_LIMIT = 64 };
+/* DESIGN: the members of an aggregate are recorded up to 32 bytes. Every
+   convention passes a larger aggregate in memory, and a float aggregate
+   of AAPCS64 has at most four members of 8 bytes. */
+enum { LAYOUT_MEMBER_LIMIT = 32 };
 
 struct layouts {
     enum target target;

@@ -29,4 +29,3 @@ class: 18 18 18 18
 pointer to a class: 19 19 19 19
 interface: 20 20 20 20
 function value: 42 42 42 42
-simd struct: 22 22 22 22

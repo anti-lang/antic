@@ -559,31 +559,6 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         }
         break;
     }
-    case EXPR_SIMD: {
-        static const char *const names[] = {
-            [SIMD_OP_SPLAT] = "splat", [SIMD_OP_LOAD] = "load",
-            [SIMD_OP_STORE] = "store", [SIMD_OP_SHUFFLE] = "shuffle",
-            [SIMD_OP_SUM] = "sum", [SIMD_OP_MIN] = "min",
-            [SIMD_OP_MAX] = "max", [SIMD_OP_DOT] = "dot",
-            [SIMD_OP_SELECT] = "select", [SIMD_OP_ANY] = "any",
-            [SIMD_OP_ALL] = "all"
-        };
-        _Static_assert(sizeof names / sizeof *names == SIMD_OP_ALL + 1,
-                       "a name for every simd_op");
-        text_appendf(d->out, "simd %s",
-                     name_in(names, sizeof names / sizeof *names,
-                             e->as.simd.op));
-        if (e->as.simd.lanes != NULL) {
-            for (i = 0; i < e->as.simd.simd->field_count; i++) {
-                text_appendf(d->out, " %u", e->as.simd.lanes[i]);
-            }
-        }
-        end(d, start, type);
-        for (i = 0; i < e->as.simd.arg_count; i++) {
-            dump_expr(d, depth + 1, e->as.simd.args[i]);
-        }
-        break;
-    }
     }
 }
 
@@ -1028,9 +1003,6 @@ static void dump_module(struct dumper *d, const struct module *module)
         dump_doc(d, 1, "note", &it->note);
         if (it->packed) {
             simple(d, 1, "packed", NULL);
-        }
-        if (it->simd) {
-            simple(d, 1, "simd", NULL);
         }
         if (it->align != NULL) {
             simple(d, 1, "align", NULL);

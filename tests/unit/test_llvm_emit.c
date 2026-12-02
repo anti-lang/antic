@@ -4,8 +4,7 @@
    the signatures and the calls, the linkage, the attributes of a
    function, the entry of the runtime, the globals, the sections and the
    constructors, the module flags, and the wide operations: overflow,
-   flags, saturation, the upper half of a product and the simd
-   operations. An operand it has no translation of fails the module. The
+   flags, saturation and the upper half of a product. An operand it has no translation of fails the module. The
    expected texts follow the sections "Types and layout", "Calling
    convention", "Attributes and metadata", "Instruction mapping",
    "Defined results in release mode" and "Globals, sections and
@@ -1565,42 +1564,36 @@ static void memory_classes(void)
     end(&x);
 }
 
-/* A float aggregate of AAPCS64 is an array of its members, a simd struct
-   of 16 bytes is its vector in a slot of its alignment, and an aggregate
+/* A float aggregate of AAPCS64 is an array of its members, and an aggregate
    of 8 bytes under Microsoft x64 is an integer of its size. */
 static void word_classes(void)
 {
     static const enum ir_type two_floats[] = {IR_F32, IR_F32};
-    struct ir_field lanes[4];
+    static const enum ir_type four_floats[] = {IR_F32, IR_F32, IR_F32,
+                                               IR_F32};
     struct fixture x;
     struct ir_function *g;
     uint32_t agg;
-    uint32_t vec;
+    uint32_t four;
     uint32_t p;
-    size_t i;
 
     begin(&x);
     agg = record(&x, "main.V2", two_floats, 2);
-    memset(lanes, 0, sizeof lanes);
-    for (i = 0; i < 4; i++) {
-        lanes[i].name = "l";
-        lanes[i].type = ir_scalar(IR_F32);
-    }
-    vec = ir_simd_add(&x.m, "main.F4", lanes, 4);
+    four = record(&x, "main.V4", four_floats, 4);
     g = ir_function_add(&x.m, "main", "g", IR_AGG, agg);
-    p = ir_param_add(g, IR_AGG, vec);
+    p = ir_param_add(g, IR_AGG, four);
     ir_param_add(g, IR_AGG, agg);
     ir_ret(g, ir_block_add(g), IR_AGG, ir_temp_op(g, p));
     CHECK(run(&x, TARGET_MACOS_ARM64));
-    CHECK(holds(&x, "define internal [2 x float] @main.g(<4 x float> %p0, "
+    CHECK(holds(&x, "define internal [2 x float] @main.g([4 x float] %p0.0, "
                     "[2 x float] %p1.0) #0 {\n"
                     "b0:\n"
                     "  %t0 = alloca ptr, align 8\n"
                     "  %t1 = alloca ptr, align 8\n"
-                    "  %a0 = alloca [16 x i8], align 16\n"
+                    "  %a0 = alloca [16 x i8], align 8\n"
                     "  %a1 = alloca [8 x i8], align 8\n"
                     "  %a2 = alloca [8 x i8], align 8\n"
-                    "  store <4 x float> %p0, ptr %a0, align 16\n"
+                    "  store [4 x float] %p0.0, ptr %a0, align 8\n"
                     "  store ptr %a0, ptr %t0, align 8\n"
                     "  store [2 x float] %p1.0, ptr %a1, align 8\n"
                     "  store ptr %a1, ptr %t1, align 8\n"
@@ -1612,80 +1605,6 @@ static void word_classes(void)
     CHECK(run(&x, TARGET_WINDOWS_X86_64));
     CHECK(holds(&x, "define internal i64 @_A4main_g(ptr %p0, i64 %p1.0) "
                     "#0 !dbg !"));
-    end(&x);
-}
-
-/* A simd struct of 4 lanes of type. */
-static uint32_t simd4(struct fixture *x, const char *name, enum ir_type type)
-{
-    struct ir_field lanes[4];
-    size_t i;
-
-    memset(lanes, 0, sizeof lanes);
-    for (i = 0; i < 4; i++) {
-        lanes[i].name = "l";
-        lanes[i].type = ir_scalar(type);
-    }
-    return ir_simd_add(&x->m, name, lanes, 4);
-}
-
-/* vsplat and vbinary, which the simd structs that cross to C need: the
-   value in every lane, and the lane operation on whole vectors loaded at
-   the alignment of the struct. A comparison stores its mask as i8 lanes,
-   and a shift masks its counts to the width of a lane. */
-static void vectors(void)
-{
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_block *b;
-    uint32_t f4;
-    uint32_t i4;
-    uint32_t p;
-    uint32_t q;
-    uint32_t r;
-
-    begin(&x);
-    f4 = simd4(&x, "main.F4", IR_F32);
-    i4 = simd4(&x, "main.I4", IR_I32);
-    f = ir_function_add(&x.m, "main", "f", IR_VOID, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    q = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    r = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b = ir_block_add(f);
-    ir_vsplat(f, b, IR_F32, ir_temp_op(f, p), ir_float_op(IR_F32, 2.0), f4);
-    ir_vbinary(f, b, IR_FADD, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q),
-               ir_temp_op(f, r), f4);
-    ir_vbinary(f, b, IR_FLT, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q),
-               ir_temp_op(f, r), f4);
-    ir_vbinary(f, b, IR_SHL, IR_I32, ir_temp_op(f, p), ir_temp_op(f, q),
-               ir_temp_op(f, r), i4);
-    ir_ret(f, b, IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(run(&x, TARGET_LINUX_X86_64));
-    CHECK(holds(&x, "  %v0 = load ptr, ptr %t0, align 8\n"
-                    "  %v1 = insertelement <4 x float> poison, float "
-                    "0x4000000000000000, i64 0\n"
-                    "  %v2 = shufflevector <4 x float> %v1, <4 x float> "
-                    "poison, <4 x i32> zeroinitializer\n"
-                    "  store <4 x float> %v2, ptr %v0, align 16\n"
-                    "  %v3 = load ptr, ptr %t0, align 8\n"
-                    "  %v4 = load ptr, ptr %t1, align 8\n"
-                    "  %v5 = load ptr, ptr %t2, align 8\n"
-                    "  %v6 = load <4 x float>, ptr %v4, align 16\n"
-                    "  %v7 = load <4 x float>, ptr %v5, align 16\n"
-                    "  %v8 = fadd <4 x float> %v6, %v7\n"
-                    "  %v9 = fcmp uno <4 x float> %v8, zeroinitializer\n"
-                    "  %v10 = select <4 x i1> %v9, "
-                    "<4 x float> <float 0x7FF8000000000000, float 0x7FF8000000000000, "
-                    "float 0x7FF8000000000000, float 0x7FF8000000000000>, "
-                    "<4 x float> %v8\n"
-                    "  store <4 x float> %v10, ptr %v3, align 16\n"));
-    CHECK(holds(&x, "  %v16 = fcmp olt <4 x float> %v14, %v15\n"
-                    "  %v17 = zext <4 x i1> %v16 to <4 x i8>\n"
-                    "  store <4 x i8> %v17, ptr %v11, align 1\n"));
-    CHECK(holds(&x, "  %v23 = and <4 x i32> %v22, <i32 31, i32 31, i32 31, "
-                    "i32 31>\n"
-                    "  %v24 = shl <4 x i32> %v21, %v23\n"
-                    "  store <4 x i32> %v24, ptr %v18, align 16\n"));
     end(&x);
 }
 
@@ -1755,80 +1674,6 @@ static void flag_operations(void)
     CHECK(holds(&x, "@llvm.usub.with.overflow.i64(i64 %v"));
     CHECK(holds(&x, "declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, "
                     "i64)\n"));
-    end(&x);
-}
-
-/* vselect takes the lane of its first operand where the mask holds,
-   with the i8 mask cut to i1. vreduce of float lanes folds the upper half
-   of the lanes onto the lower half until one is left, as the entry on
-   v.sum() of docs/decisions.md gives the order, and the least keeps the
-   upper lane where it is less by fcmp olt. A fold of integer lanes is
-   its intrinsic, whose order gives the same result. */
-static void vector_folds(void)
-{
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_block *b;
-    uint32_t f4;
-    uint32_t i4;
-    uint32_t m4;
-    uint32_t p;
-    uint32_t q;
-    uint32_t s;
-
-    begin(&x);
-    f4 = simd4(&x, "main.F4", IR_F32);
-    i4 = simd4(&x, "main.I4", IR_I32);
-    m4 = simd4(&x, "main.M4", IR_I8);
-    f = ir_function_add(&x.m, "main", "f", IR_I32, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    q = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b = ir_block_add(f);
-    ir_vselect(f, b, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q),
-               ir_temp_op(f, p), ir_temp_op(f, q), f4);
-    ir_vreduce(f, b, IR_FADD, IR_F32, ir_temp_op(f, p), f4);
-    s = ir_vreduce(f, b, IR_SLT, IR_I32, ir_temp_op(f, p), i4);
-    ir_vreduce(f, b, IR_OR, IR_I8, ir_temp_op(f, q), m4);
-    ir_ret(f, b, IR_I32, ir_temp_op(f, s));
-    CHECK(run(&x, TARGET_LINUX_X86_64));
-    CHECK(holds(&x, "  %v4 = load <4 x i8>, ptr %v1, align 1\n"
-                    "  %v5 = trunc <4 x i8> %v4 to <4 x i1>\n"
-                    "  %v6 = load <4 x float>, ptr %v2, align 16\n"
-                    "  %v7 = load <4 x float>, ptr %v3, align 16\n"
-                    "  %v8 = select <4 x i1> %v5, <4 x float> %v6, "
-                    "<4 x float> %v7\n"
-                    "  store <4 x float> %v8, ptr %v0, align 16\n"));
-    CHECK(holds(&x, "  %v10 = load <4 x float>, ptr %v9, align 16\n"
-                    "  %v11 = shufflevector <4 x float> %v10, <4 x float> "
-                    "poison, <2 x i32> <i32 0, i32 1>\n"
-                    "  %v12 = shufflevector <4 x float> %v10, <4 x float> "
-                    "poison, <2 x i32> <i32 2, i32 3>\n"
-                    "  %v13 = fadd <2 x float> %v11, %v12\n"
-                    "  %v14 = shufflevector <2 x float> %v13, <2 x float> "
-                    "poison, <1 x i32> <i32 0>\n"
-                    "  %v15 = shufflevector <2 x float> %v13, <2 x float> "
-                    "poison, <1 x i32> <i32 1>\n"
-                    "  %v16 = fadd <1 x float> %v14, %v15\n"
-                    "  %v17 = extractelement <1 x float> %v16, i64 0\n"
-                    "  store float %v17, ptr %t2, align 4\n"));
-    CHECK(holds(&x, "  %v20 = call i32 @llvm.vector.reduce.smin.v4i32("
-                    "<4 x i32> %v19)\n"));
-    CHECK(holds(&x, "  %v23 = call i8 @llvm.vector.reduce.or.v4i8("
-                    "<4 x i8> %v22)\n"));
-    CHECK(lacks(&x, "vector.reduce.fadd"));
-    end(&x);
-
-    begin(&x);
-    f4 = simd4(&x, "main.F4", IR_F32);
-    f = ir_function_add(&x.m, "main", "f", IR_F32, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b = ir_block_add(f);
-    s = ir_vreduce(f, b, IR_FLT, IR_F32, ir_temp_op(f, p), f4);
-    ir_ret(f, b, IR_F32, ir_temp_op(f, s));
-    CHECK(run(&x, TARGET_LINUX_X86_64));
-    CHECK(holds(&x, "  %v4 = fcmp olt <2 x float> %v3, %v2\n"
-                    "  %v5 = select <2 x i1> %v4, <2 x float> %v3, "
-                    "<2 x float> %v2\n"));
     end(&x);
 }
 
@@ -2024,54 +1869,6 @@ static void flag_rows(void)
                    "  %v6 = zext i1 %v2 to i8\n"));
 }
 
-/* vunary negates or inverts whole vectors, and vshuffle takes the lanes
-   the IR names, as the constant mask of shufflevector. */
-static void vector_moves(void)
-{
-    static const uint32_t reversed[] = {3, 2, 1, 0};
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_block *b;
-    uint32_t f4;
-    uint32_t i4;
-    uint32_t p;
-    uint32_t q;
-
-    begin(&x);
-    f4 = simd4(&x, "main.F4", IR_F32);
-    i4 = simd4(&x, "main.I4", IR_I32);
-    f = ir_function_add(&x.m, "main", "f", IR_VOID, IR_NO_AGG);
-    p = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    q = ir_param_add(f, IR_PTR, IR_NO_AGG);
-    b = ir_block_add(f);
-    ir_vunary(f, b, IR_FNEG, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q), f4);
-    ir_vunary(f, b, IR_NEG, IR_I32, ir_temp_op(f, p), ir_temp_op(f, q), i4);
-    ir_vunary(f, b, IR_NOT, IR_I32, ir_temp_op(f, p), ir_temp_op(f, q), i4);
-    ir_vshuffle(f, b, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q), reversed,
-                4, f4);
-    ir_ret(f, b, IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(run(&x, TARGET_LINUX_X86_64));
-    CHECK(holds(&x, "  %v0 = load ptr, ptr %t0, align 8\n"
-                    "  %v1 = load ptr, ptr %t1, align 8\n"
-                    "  %v2 = load <4 x float>, ptr %v1, align 16\n"
-                    "  %v3 = fneg <4 x float> %v2\n"
-                    "  %v4 = fcmp uno <4 x float> %v3, zeroinitializer\n"
-                    "  %v5 = select <4 x i1> %v4, "
-                    "<4 x float> <float 0x7FF8000000000000, float 0x7FF8000000000000, "
-                    "float 0x7FF8000000000000, float 0x7FF8000000000000>, "
-                    "<4 x float> %v3\n"
-                    "  store <4 x float> %v5, ptr %v0, align 16\n"));
-    CHECK(holds(&x, "  %v9 = sub <4 x i32> zeroinitializer, %v8\n"
-                    "  store <4 x i32> %v9, ptr %v6, align 16\n"));
-    CHECK(holds(&x, "  %v13 = xor <4 x i32> %v12, <i32 -1, i32 -1, i32 -1, "
-                    "i32 -1>\n"));
-    CHECK(holds(&x, "  %v16 = load <4 x float>, ptr %v15, align 16\n"
-                    "  %v17 = shufflevector <4 x float> %v16, <4 x float> "
-                    "poison, <4 x i32> <i32 3, i32 2, i32 1, i32 0>\n"
-                    "  store <4 x float> %v17, ptr %v14, align 16\n"));
-    end(&x);
-}
-
 /* An operand that the lowering never writes, here one of kind IR_NONE in
    a return, fails the translation with a message that names the
    function, unexpected of llvm_emit_function.c. */
@@ -2231,21 +2028,6 @@ static void operands_untranslated(void)
     ir_ret(f, f->blocks[0], IR_I32, ir_temp_op(f, t));
     CHECK(untranslated_as(&x, "this operand"));
 
-    begin(&x);
-    agg = simd4(&x, "main.I4", IR_I32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    ir_vbinary(f, f->blocks[0], IR_ADD, IR_I32, none, ir_temp_op(f, p),
-               ir_temp_op(f, q), agg);
-    ir_ret(f, f->blocks[0], IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(untranslated_as(&x, "this operand"));
-
-    begin(&x);
-    agg = simd4(&x, "main.I4", IR_I32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    t = ir_vreduce(f, f->blocks[0], IR_ADD, IR_I32, none, agg);
-    ir_ret(f, f->blocks[0], IR_I32, ir_temp_op(f, t));
-    CHECK(untranslated_as(&x, "this operand"));
-
     /* The carry of a flag operation. */
     begin(&x);
     f = two_params(&x, IR_I64, &p, &q);
@@ -2265,28 +2047,17 @@ static void operands_untranslated(void)
 }
 
 /* The forms of the IR that only the order the lowering writes makes
-   sound: a lane operation of vbinary, a flag read and a branchov right
-   after their operation, here of the second parameter, since the first
-   temporary is the one the emitter starts from, a vselect with its second operand and a fold of
-   vreduce. */
+   sound: a flag read and a branchov right after their operation, here of
+   the second parameter, since the first temporary is the one the emitter
+   starts from. */
 static void forms_untranslated(void)
 {
     struct fixture x;
     struct ir_function *f;
-    struct ir_block *b;
     struct ir_block *then_block;
-    uint32_t agg;
     uint32_t p;
     uint32_t q;
     uint32_t t;
-
-    begin(&x);
-    agg = simd4(&x, "main.I4", IR_I32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    ir_vbinary(f, f->blocks[0], IR_NEG, IR_I32, ir_temp_op(f, p),
-               ir_temp_op(f, p), ir_temp_op(f, q), agg);
-    ir_ret(f, f->blocks[0], IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(untranslated_as(&x, "this lane operation of vbinary"));
 
     begin(&x);
     f = two_params(&x, IR_I64, &p, &q);
@@ -2301,60 +2072,6 @@ static void forms_untranslated(void)
     ir_ret(f, then_block, IR_I64, ir_temp_op(f, p));
     CHECK(untranslated_as(&x,
                           "a branchov apart from its overflow operation"));
-
-    begin(&x);
-    agg = simd4(&x, "main.F4", IR_F32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    b = f->blocks[0];
-    ir_vselect(f, b, IR_F32, ir_temp_op(f, p), ir_temp_op(f, q),
-               ir_temp_op(f, p), ir_temp_op(f, q), agg);
-    b->insts[0].arg_count = 0;
-    ir_ret(f, b, IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(untranslated_as(&x, "a vselect without its second operand"));
-
-    begin(&x);
-    agg = simd4(&x, "main.I4", IR_I32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    t = ir_vreduce(f, f->blocks[0], IR_MUL, IR_I32, ir_temp_op(f, p), agg);
-    ir_ret(f, f->blocks[0], IR_I32, ir_temp_op(f, t));
-    CHECK(untranslated_as(&x, "this fold of vreduce"));
-}
-
-/* The lane shifts to the right of vbinary, which the lowering writes as
-   checked lanes alone: ashr for a signed lane and lshr for an unsigned
-   one, each on counts masked to the width of a lane. A fold of vreduce
-   on float lanes by an integer operation names the float type in its
-   intrinsic. */
-static void vector_rest(void)
-{
-    struct fixture x;
-    struct ir_function *f;
-    uint32_t agg;
-    uint32_t p;
-    uint32_t q;
-    uint32_t t;
-
-    begin(&x);
-    agg = simd4(&x, "main.I4", IR_I32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    ir_vbinary(f, f->blocks[0], IR_SHR_S, IR_I32, ir_temp_op(f, p),
-               ir_temp_op(f, p), ir_temp_op(f, q), agg);
-    ir_vbinary(f, f->blocks[0], IR_SHR_U, IR_I32, ir_temp_op(f, p),
-               ir_temp_op(f, p), ir_temp_op(f, q), agg);
-    ir_ret(f, f->blocks[0], IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(run(&x, TARGET_MACOS_ARM64));
-    CHECK(holds(&x, "  %v6 = ashr <4 x i32> %v3, %v5\n"));
-    CHECK(holds(&x, "  %v13 = lshr <4 x i32> %v10, %v12\n"));
-    end(&x);
-
-    begin(&x);
-    agg = simd4(&x, "main.F4", IR_F32);
-    f = two_params(&x, IR_PTR, &p, &q);
-    t = ir_vreduce(f, f->blocks[0], IR_ADD, IR_F32, ir_temp_op(f, p), agg);
-    ir_ret(f, f->blocks[0], IR_F32, ir_temp_op(f, t));
-    CHECK(run(&x, TARGET_MACOS_ARM64));
-    CHECK(holds(&x, "call float @llvm.vector.reduce.add.v4f32(<4 x float> "));
-    end(&x);
 }
 
 /* The types of a temporary that the layouts leave alone. A temporary of
@@ -2717,14 +2434,11 @@ void test_llvm_emit(void)
     tbaa_text();
     memory_classes();
     word_classes();
-    vectors();
     flag_operations();
-    vector_folds();
     overflow_branches();
     high_products();
     saturating();
     flag_rows();
-    vector_moves();
     debug_lines();
     debug_spans();
     frames_kept();
@@ -2732,7 +2446,6 @@ void test_llvm_emit(void)
     aggregate_operations();
     operands_untranslated();
     forms_untranslated();
-    vector_rest();
     temporaries_unresolved();
     calls_untranslated();
     call_results_reinterpreted();

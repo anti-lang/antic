@@ -806,9 +806,8 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
     t->is_final = (flags & 8) != 0;
-    t->simd = (flags & 16) != 0;
-    t->traced = (flags & 32) != 0;
-    t->is_singleton = (flags & 64) != 0;
+    t->traced = (flags & 16) != 0;
+    t->is_singleton = (flags & 32) != 0;
     safety = antl_get_u8(r);
     t->safety = (enum thread_safety)(safety & 3);
     t->unchecked_fields = (safety >> 2 & 1) != 0;
@@ -816,7 +815,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
         antl_damaged(r);
     }
     t->align = antl_get_u64(r);
-    if (flags > 127 || (t->align & (t->align - 1)) != 0) {
+    if (flags > 63 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);
     }
 }
@@ -1011,9 +1010,6 @@ static void bind_struct(struct reader *r, struct field_refs *s,
     }
     if (!r->failed) {
         types_set_fields(r->types, s->s, s->fields, s->count);
-        if (s->s->simd && !antl_verify_simd_type(s->s)) {
-            antl_damaged(r);
-        }
         /* The base of a class is the type of its field 0, so the
            chain is whole once the field types are in place. */
         if (s->s->kind == TYPE_CLASS && s->count > 0 &&

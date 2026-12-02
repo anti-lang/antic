@@ -1914,8 +1914,8 @@ struct callee_form {
 };
 
 /* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field, `mul_high`, `close`, `take`, `Mutex.new()`,
-   `Regex.compile` and the functions of `anti.simd`. */
+   an operation on an atomic field, `mul_high`, `close`, `take`,
+   `Mutex.new()` and `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
 {
@@ -1956,25 +1956,15 @@ static bool builtin_call(struct checker *c, struct expr *e,
         form->result = sema_check_regex_compile(c, e, expected);
         return true;
     }
-    if (sema_simd_module_call(c, e)) {
-        form->result = sema_check_simd_module(c, e);
-        return true;
-    }
     return false;
 }
 
 /* `T.f(args)` and `m.T.f(args)` on the struct or class owner. */
-static bool type_callee(struct checker *c, struct expr *e,
-                        struct type *owner, struct generic_call *g,
-                        struct callee_form *form)
+static bool type_callee(struct checker *c, struct type *owner,
+                        struct generic_call *g, struct callee_form *form)
 {
     struct expr *callee = form->callee;
 
-    if (types_is_simd(owner) &&
-        sema_simd_static_name(&callee->as.field.name)) {
-        form->result = sema_check_simd_static(c, e, owner);
-        return true;
-    }
     /* `List<int>.new()` and `m.List<int>.new()` name a copy, and
        `List.new()` leaves the arguments of the class to the call. */
     if (callee->as.field.base->type_arg_count > 0) {
@@ -2013,7 +2003,7 @@ static bool type_callee(struct checker *c, struct expr *e,
 }
 
 /* `v.f(args)` on a value: a function of its type, a built-in of a Mutex,
-   or a simd struct, a hook, or a function pointer in field f. */
+   a hook, or a function pointer in field f. */
 static bool method_callee(struct checker *c, struct expr *e,
                           struct generic_call *g, struct callee_form *form)
 {
@@ -2067,13 +2057,6 @@ static bool method_callee(struct checker *c, struct expr *e,
     if (types_is_mutex(s) &&
         sema_name_is(&callee->as.field.name, MUTEX_DESTROY)) {
         form->result = sema_check_mutex_destroy(c, e, base);
-        return true;
-    }
-    if (types_is_simd(s) &&
-        types_find_field(s, &callee->as.field.name) == NULL &&
-        sema_simd_value_name(&callee->as.field.name) &&
-        !sema_simd_method_declared(c, s, &callee->as.field.name)) {
-        form->result = sema_check_simd_value(c, e, base, s);
         return true;
     }
     /* DESIGN: a union has no methods, so v.f(args) on a union is
@@ -2178,7 +2161,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
             form->result = owner;
             return true;
         }
-        return type_callee(c, e, owner, g, form);
+        return type_callee(c, owner, g, form);
     }
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_NAME &&
@@ -2200,7 +2183,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         (sym = sema_library_item(c, module->home,
                  &callee->as.field.base->as.field.name)) != NULL &&
         sym->kind == SYMBOL_STRUCT) {
-        return type_callee(c, e, sym->type, g, form);
+        return type_callee(c, sym->type, g, form);
     }
     if (callee->kind == EXPR_FIELD && sema_pattern_call(c, e, &form->fn)) {
         /* A method of `str` with a pattern, or a function of a match,

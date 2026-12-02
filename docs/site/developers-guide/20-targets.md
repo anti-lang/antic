@@ -123,7 +123,7 @@ A level names a set of instructions. x86_64 has `v1`, `v2` and `v3`, the levels 
 |---|---|---|
 | `v1` | SSE and SSE2 | scalar and vector floats in SSE registers |
 | `v2` | SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, CMPXCHG16B | no instruction in the three functions below |
-| `v3` | AVX, AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE | the VEX forms of the float instructions, `f16` conversions in one instruction, a 256-bit simd struct in one register |
+| `v3` | AVX, AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE | the VEX forms of the float instructions, `f16` conversions in one instruction |
 | `armv8.0` | NEON and floating point | an atomic operation as a loop of exclusive load and store |
 | `armv8.2` | LSE, half-precision arithmetic, the dot products | an atomic operation in one instruction |
 | `armv8.5` | the extensions of ARMv8.3 to ARMv8.5, pointer authentication and BTI among them | the code of `armv8.2` in the three functions below |
@@ -253,7 +253,6 @@ Where it lives: the table and the defaults are in `src/antic/cpu.c`, and `src/an
 | `blend`, the arithmetic of floats | three instructions and the return at every level. `v3` writes the VEX forms of three operands |
 | `widen`, a read of an `f16` | `v1` and `v2`: a load and a tail call of `anti_rt_f16_to_f32`. `v3`: two instructions and the return, no call. ARM64: a load and one `fcvt` at every level |
 | `tick`, an atomic add | x86_64: one `lock xaddq` at every level. ARM64: five instructions and the return at `armv8.0`, four of them a loop, and one `ldaddal` at `armv8.2` and `armv8.5` |
-| A simd struct of 32 bytes | one register at `v3`, two below it and on ARM64, as [chapter 8]({{% relref "08-structs-enums#simd-structs" %}}) shows |
 | The runtime archive | one runtime per target and level, three per target |
 | Heap allocations, locks | none, at every level |
 

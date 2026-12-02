@@ -117,8 +117,7 @@ the module, which moves the numbers after it.
 the failure prints `shift count out of range for <<%`. A count at or above the
 width gives 0 and is no failure.
 
-Not checked: unary `-` on a simd struct, `%` and `<<%` on its lanes, and the
-flags form, which never stops.
+Not checked: the flags form, which never stops.
 
 ## Compound assignment
 

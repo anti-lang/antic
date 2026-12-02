@@ -62,7 +62,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/lower_owning.c
     src/antic/lower_pattern.c
     src/antic/lower_place.c
-    src/antic/lower_simd.c
     src/antic/lower_stmt.c
     src/antic/lower_sync.c
     src/antic/lower_worker.c
@@ -106,7 +105,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_operator.c
     src/antic/sema_pattern.c
     src/antic/sema_safety.c
-    src/antic/sema_simd.c
     src/antic/sema_stmt.c
     src/antic/sema_thread.c
     src/antic/sema_uninit.c

@@ -54,7 +54,6 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Structs]({{% relref "08-structs-enums#structs" %}}) | the fields and the padding of C, and 0 beside them. Read-only: a descriptor of 136 and 48 per field | 0 | 0 | 0 | none of its own | none |
 | [packed and align]({{% relref "08-structs-enums#packed-and-align" %}}) | `Tight` 14 where `Loose` is 24. 64 for 8 bytes of fields at `align(64)` | 0 | 0 | 0 | none | none |
 | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | a union: its largest field. Bitfields: the bits, in units of the field types | 0 | 0 | 0. A write of a bitfield is not atomic | dev: one compare per write of a value that is no constant. Release: none, and a write truncates | none |
-| [Simd structs]({{% relref "08-structs-enums#simd-structs" %}}) | the lanes, no padding: `Vec4` 16, `F32x8` 32 | 0 | 0 | 0 | dev: the bounds of `load` and `store`, and the checks of `/` and the shifts | none |
 | [Enums]({{% relref "08-structs-enums#enums" %}}) | its underlying type: 1, 2 or 4 | 0 | 0 on the passing path | 0 | dev: the test of `as` to an enum | none |
 | [Variants]({{% relref "08-structs-enums#variants" %}}) | the tag, the padding and the largest case: `Shape` 12, `Token` 24 | 0 | 0 | 0 | none | none |
 | [Pattern matching]({{% relref "08-structs-enums#pattern-matching" %}}) | dev: one frame slot per binding arm, as large as its case | 0 for a case that owns nothing | 0 for a case that owns nothing | 0 | none. Coverage is a rule of the checker | none |
@@ -122,14 +121,13 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 
 ## Measuring with tests/bench
 
-`tests/bench` holds six programs, each with a C twin that does the same work and prints the same line.
+`tests/bench` holds five programs, each with a C twin that does the same work and prints the same line.
 
 | Program | Work |
 |---|---|
 | `scalar_loop` | sums one buffer of a million integers 1,000 times, each pass with its own factor |
 | `objects` | 4,096 shapes of two classes take two calls through the table on each of 20,000 passes |
 | `builder` | one `text.Builder` collects 50,000 entries of a word, a number and a comma, 200 times over |
-| `simd_loop` | the dot product of two buffers of 4,096 `f32`, 200,000 times, in vectors of four lanes |
 | `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `HashMap<int, int>` |
 | `hooks` | 20 million objects of a traced class, each allocated, called once and deleted. [Chapter 15]({{% relref "15-hooks#hooks" %}}) holds its table |
 
@@ -146,7 +144,6 @@ The target builds the twins and runs `tests/runners/run_bench.cmake`. The runner
 | `scalar_loop` | 293.3 ms | 295.7 ms | 1.01 | 112.1 ms | 35.1 ms |
 | `objects` | 105.3 ms | 108.0 ms | 1.03 | 235.7 ms | 44.2 ms |
 | `builder` | 44.6 ms | 58.2 ms | 1.30 | 262.0 ms | 35.8 ms |
-| `simd_loop` | 123.6 ms | 122.9 ms | 0.99 | 112.6 ms | 38.3 ms |
 | `map_work` | 140.2 ms | 149.8 ms | 1.07 | 729.0 ms | 196.8 ms |
 | `hooks` | 311.2 ms | 386.4 ms | 1.24 | 382.5 ms | 57.3 ms |
 
@@ -166,14 +163,13 @@ Each turn of `hooks` passes the sites of the hooks `created` and `destroyed`, wh
 
 ### Options of a build
 
-`run_bench.cmake` passes what `OPTIONS` holds to antic, for the release and the dev compile of a program. The variable `RELEASE_OPTIONS` holds options for the release build alone. Each column below is one run of the runner with one set of options. The table therefore shows what an option costs or saves on the six programs.
+`run_bench.cmake` passes what `OPTIONS` holds to antic, for the release and the dev compile of a program. The variable `RELEASE_OPTIONS` holds options for the release build alone. Each column below is one run of the runner with one set of options. The table therefore shows what an option costs or saves on the five programs.
 
 | Program | Plain | `--lto none` | `--checks --asserts` | `--no-hooks` | `--trace objects` | `--profile-use` |
 |---|---:|---:|---:|---:|---:|---:|
 | `scalar_loop` | 295.7 ms | 295.1 ms | 288.9 ms | 292.4 ms | 294.5 ms | 291.0 ms |
 | `objects` | 108.0 ms | 106.7 ms | 120.6 ms | 105.9 ms | 492.3 ms | 79.7 ms |
 | `builder` | 58.2 ms | 58.5 ms | 56.0 ms | 59.3 ms | 59.0 ms | 56.3 ms |
-| `simd_loop` | 122.9 ms | 119.8 ms | 120.2 ms | 119.6 ms | 127.5 ms | 123.3 ms |
 | `map_work` | 149.8 ms | 144.8 ms | 175.6 ms | 144.8 ms | 145.5 ms | 150.7 ms |
 | `hooks` | 386.4 ms | 500.1 ms | 389.2 ms | 335.6 ms | 386.5 ms | 381.4 ms |
 
@@ -183,12 +179,12 @@ Each turn of `hooks` passes the sites of the hooks `created` and `destroyed`, wh
 | Command of the first column | `cmake --build build/host --target bench` |
 | Command of columns two to five | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
 | Command of the last column | `cmake -DRELEASE_OPTIONS=--profile-use,<file> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |
-| C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, 117.6 and 125.6 ms, 133.3 and 140.2 ms, and 301.4 and 311.2 ms |
+| C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, 133.3 and 140.2 ms, and 301.4 and 311.2 ms |
 | A second run | `--lto none` gave `hooks` 496.1 ms, and `--checks --asserts` gave `objects` 121.9 ms and `map_work` 179.0 ms |
 
-The range of the C twins is the noise of the six runs: up to 7 percent for `builder` and `simd_loop`, 5 for `map_work`, 3 for `hooks` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
+The range of the C twins is the noise of the six runs: up to 7 percent for `builder`, 5 for `map_work`, 3 for `hooks` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
 
-Under `--lto none` the release compile of the six programs took 37.9, 48.8, 72.4, 38.1, 346.2 and 154.3 ms. The full LTO link took 112.1 to 729.0 ms. Five programs ran within the noise of their plain build. `hooks` ran in 500.1 ms against 386.4 ms. Each of its sites is a call of `anti_rt_hook` of the runtime. The full LTO link may inline that function into the program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. A link of objects keeps every such call.
+Under `--lto none` the release compile of the five programs took 37.9, 48.8, 72.4, 346.2 and 154.3 ms. The full LTO link took 112.1 to 729.0 ms. Four programs ran within the noise of their plain build. `hooks` ran in 500.1 ms against 386.4 ms. Each of its sites is a call of `anti_rt_hook` of the runtime. The full LTO link may inline that function into the program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. A link of objects keeps every such call.
 
 ### A new program
 
@@ -227,7 +223,7 @@ antic refuses the options where they cannot work.
 
 The instrumented `objects` of macos-arm64 is 128,880 bytes, against 90,224 for the plain release program. It is a program for a training run and not one that ships.
 
-The last column of the table of options is the build with a profile. Each of the six programs was built with `--profile-generate` and run once, and `llvm-profdata merge` wrote one profile from the six raw files. With it `objects` ran in 79.7 ms against 108.0 ms, 0.75 times its C twin. The other five stayed within the noise. A profile changes the code of every function it covers, and here it made one program of six faster. A program keeps a profile after a measurement of its own.
+The last column of the table of options is the build with a profile. Each of the five programs was built with `--profile-generate` and run once, and `llvm-profdata merge` wrote one profile from the five raw files. With it `objects` ran in 79.7 ms against 108.0 ms, 0.75 times its C twin. The other four stayed within the noise. A profile changes the code of every function it covers, and here it made one program of five faster. A program keeps a profile after a measurement of its own.
 
 The profile fits the source it was made from. `opt` matches each function to its counts by a hash of its code, and a function that changed since the training run takes none.
 
@@ -271,7 +267,6 @@ Outside dev mode a program holds no check of that mode and no assertion. The opt
 | A value written to a bitfield that does not fit its width | [Unions and bitfields]({{% relref "08-structs-enums#unions-and-bitfields" %}}) | dropped, kept by `--checks` | the value is truncated to the width |
 | The bounds of `s[i]` and `a[i]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | an index out of range reads or writes other memory |
 | The bounds of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | the slice reaches memory outside its value |
-| The bounds of `load` and `store` of a simd struct | [Simd structs]({{% relref "08-structs-enums#simd-structs" %}}) | dropped, kept by `--checks` | the same |
 | The index of `l[i]`, `remove_at(i)` and `g[x, y]` | [List and Deque]({{% relref "16-collections#list-and-deque" %}}) | dropped, kept by `--checks` | the same |
 | A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped, kept by `--checks` | the loop reads a block that a growth freed |
 | A count of chunks below zero after `by` | [parallel]({{% relref "13-threads#parallel" %}}) | dropped, kept by `--checks` | the runtime takes the count as 0, the count of the machine |
@@ -402,6 +397,6 @@ jno
 
 The build for linux-arm64 shows the same two forms: `cmp` and `b.hs` for the bounds, and `adds` and `b.vc` for the overflow.
 
-The column `--checks --asserts` of the table of options is a release build that keeps the checks of dev mode. `objects` ran in 120.6 ms against 108.0 ms, and `map_work` in 175.6 ms against 149.8 ms. The second run gave 121.9 and 179.0 ms. `scalar_loop`, `builder`, `simd_loop` and `hooks` stayed within the noise. The six programs hold no assertion, and the library code they reach holds assertions in `tests` blocks alone, so the column measures the checks.
+The column `--checks --asserts` of the table of options is a release build that keeps the checks of dev mode. `objects` ran in 120.6 ms against 108.0 ms, and `map_work` in 175.6 ms against 149.8 ms. The second run gave 121.9 and 179.0 ms. `scalar_loop`, `builder` and `hooks` stayed within the noise. The five programs hold no assertion, and the library code they reach holds assertions in `tests` blocks alone, so the column measures the checks.
 
-A release build with `--checks --asserts` runs the optimized code and still stops at the first violation. It is the build for a test run of the program that ships, and the table gives what it costs on these six programs.
+A release build with `--checks --asserts` runs the optimized code and still stops at the first violation. It is the build for a test run of the program that ships, and the table gives what it costs on these five programs.

@@ -92,7 +92,7 @@ anti_message(library_beside_a_source STATUS 0
     FILES one.anti "//! A module.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n"
     OUT "doc: 2 modules into ${WORK}/pages"
     ARGS doc -o "${WORK}/pages" --runtime "${RUNTIME}"
-         "${RUNTIME}/std/anti/simd.antl" one.anti)
+         "${RUNTIME}/std/anti/math.antl" one.anti)
 # The first mistake of the front end ends the command, so the source after
 # it gets no interface file.
 anti_message(source_after_a_mistake

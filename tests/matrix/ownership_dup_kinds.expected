@@ -1,7 +1,6 @@
 exit 0
 struct: 20 2
 packed struct: 30 2
-simd struct: 40 4
 tuple: 50 2
 variant: 3
 optional after its test: 60 6

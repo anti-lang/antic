@@ -30,14 +30,6 @@ variant Shape
 	Empty,
 }
 
-simd struct Vec4
-{
-	x: f32,
-	y: f32,
-	z: f32,
-	w: f32,
-}
-
 class Point
 {
 	pub x: int = 0,
@@ -664,24 +656,6 @@ fn kind_29(x: int, numbers: []int, point: *Point, named: *Named)
 	printf("function value: %d %d %d %d\n".ptr, got(21) as c_int, through(21) as c_int, inside, next(21) as c_int);
 }
 
-fn kind_30(x: int, numbers: []int, point: *Point, named: *Named)
-{
-	let some: ?int = 13;
-	let box = Box<Vec4> { v: Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 22.0 } };
-	let got = box.get();
-	let through = same<Vec4>(Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 22.0 });
-	let inside = 0 as c_int;
-	let wrapped = Maybe<Vec4>.Some { value: Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 22.0 } };
-	switch wrapped {
-		Some s => inside = s.value.w as c_int,
-		Nothing => inside = 0 - 1,
-	}
-	let fixed = Fixed<Vec4> { v: Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 22.0 } };
-	let source: *Source<Vec4> = &fixed;
-	let next = source.next();
-	printf("simd struct: %d %d %d %d\n".ptr, got.w as c_int, through.w as c_int, inside, next.w as c_int);
-}
-
 fn main() -> int
 {
 	let numbers = [1, 2, 3];
@@ -717,6 +691,5 @@ fn main() -> int
 	kind_27(7, numbers[0..3], &point, &twenty);
 	kind_28(7, numbers[0..3], &point, &twenty);
 	kind_29(7, numbers[0..3], &point, &twenty);
-	kind_30(7, numbers[0..3], &point, &twenty);
 	return 0;
 }

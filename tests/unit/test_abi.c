@@ -74,21 +74,6 @@ static uint32_t same(struct fixture *x, const char *name, enum ir_type type,
     return record(x, name, types, count, false, 0);
 }
 
-/* A simd struct of count lanes of type. */
-static uint32_t simd(struct fixture *x, const char *name, enum ir_type type,
-                     size_t count)
-{
-    struct ir_field fields[16];
-    size_t i;
-
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < count; i++) {
-        fields[i].name = "l";
-        fields[i].type = ir_scalar(type);
-    }
-    return ir_simd_add(&x->m, name, fields, count);
-}
-
 static void param(struct fixture *x, enum ir_type type, enum ir_ext ext)
 {
     ir_param_add(x->f, type, IR_NO_AGG);
@@ -115,7 +100,7 @@ static void run(struct fixture *x, enum target t)
     expect(__LINE__, p, kind, words, t0, t1, size, align)
 
 static const char *const kinds[] = {"DIRECT",   "COERCE", "BYVAL",
-                                    "INDIRECT", "SRET",   "VECTOR"};
+                                    "INDIRECT", "SRET"};
 
 static void expect(int line, const struct abi_param *p, enum abi_kind kind,
                    size_t words, const char *t0, const char *t1,
@@ -313,123 +298,6 @@ static void sysv_registers(void)
     end(&x);
 }
 
-/* A simd struct of 16 bytes is __m128 to C: one vector register on System
-   V and on the three AAPCS64 conventions, in and out. Windows x64 returns
-   one in xmm0 and passes one as a pointer to a copy. A simd struct of
-   another size passes as the struct of its lanes. */
-static void vectors(void)
-{
-    static const enum target registers[] = {
-        TARGET_LINUX_X86_64, TARGET_MACOS_X86_64, TARGET_LINUX_ARM64,
-        TARGET_MACOS_ARM64, TARGET_WINDOWS_ARM64};
-    struct fixture x;
-    size_t i;
-
-    for (i = 0; i < sizeof registers / sizeof registers[0]; i++) {
-        begin(&x, IR_AGG, IR_NO_AGG);
-        x.f->result_agg = simd(&x, "main.F4", IR_F32, 4);
-        param_agg(&x, x.f->result_agg);
-        param_agg(&x, simd(&x, "main.I4", IR_I32, 4));
-        run(&x, registers[i]);
-        EXPECT(&x.params[0], ABI_VECTOR, 1, "<4 x float>", "", 16, 16);
-        EXPECT(&x.params[1], ABI_VECTOR, 1, "<4 x i32>", "", 16, 16);
-        EXPECT(&x.result, ABI_VECTOR, 1, "<4 x float>", "", 16, 16);
-        end(&x);
-    }
-
-    begin(&x, IR_AGG, IR_NO_AGG);
-    x.f->result_agg = simd(&x, "main.F4", IR_F32, 4);
-    param_agg(&x, x.f->result_agg);
-    run(&x, TARGET_WINDOWS_X86_64);
-    EXPECT(&x.params[0], ABI_INDIRECT, 1, "ptr", "", 16, 16);
-    EXPECT(&x.result, ABI_VECTOR, 1, "<4 x float>", "", 16, 16);
-    end(&x);
-
-    begin(&x, IR_VOID, IR_NO_AGG);
-    param_agg(&x, simd(&x, "main.F2", IR_F32, 2));
-    run(&x, TARGET_LINUX_X86_64);
-    EXPECT(&x.params[0], ABI_COERCE, 1, "<2 x float>", "", 8, 8);
-    end(&x);
-}
-
-/* An aggregate of count fields, each of the aggregate in aggs or, where
-   aggs holds IR_NO_AGG, of the scalar in scalars, a struct or a union. */
-static uint32_t holder(struct fixture *x, const char *name,
-                       enum ir_agg_kind kind, const uint32_t *aggs,
-                       const enum ir_type *scalars, size_t count)
-{
-    struct ir_field fields[4];
-    size_t i;
-
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < count; i++) {
-        fields[i].name = "f";
-        fields[i].type = aggs[i] != IR_NO_AGG ? ir_aggregate(aggs[i])
-                                               : ir_scalar(scalars[i]);
-    }
-    return ir_struct_add(&x->m, kind, name, fields, count, false, 0);
-}
-
-/* A simd struct of 16 bytes inside an aggregate is the vector type of C,
-   T373 of docs/audit/tests-findings.md. AAPCS64 6.8.2 makes one to four
-   vectors that fill an aggregate a homogeneous vector aggregate, of any
-   lanes, and a union of a vector and a float none. psABI 3.2.3 classes a
-   vector SSE and SSEUP, so one that fills an aggregate of 16 bytes goes in
-   one vector register. A float beside it in the lower eightbyte keeps the
-   class, and an integer there makes the eightbytes INTEGER and SSE. */
-static void vector_fields(void)
-{
-    static const enum ir_type with_float[] = {IR_F32, IR_F32};
-    static const enum ir_type with_int[] = {IR_I32, IR_I32};
-    struct fixture x;
-    uint32_t aggs[2];
-    uint32_t f4;
-    uint32_t i4;
-
-    begin(&x, IR_AGG, IR_NO_AGG);
-    f4 = simd(&x, "main.F4", IR_F32, 4);
-    i4 = simd(&x, "main.I4", IR_I32, 4);
-    aggs[0] = f4;
-    aggs[1] = f4;
-    x.f->result_agg = holder(&x, "main.One", IR_AGG_STRUCT, aggs, NULL, 1);
-    param_agg(&x, x.f->result_agg);
-    param_agg(&x, holder(&x, "main.Two", IR_AGG_STRUCT, aggs, NULL, 2));
-    aggs[1] = i4;
-    param_agg(&x, holder(&x, "main.Mixed", IR_AGG_STRUCT, aggs, NULL, 2));
-    aggs[1] = IR_NO_AGG;
-    param_agg(&x, holder(&x, "main.UF", IR_AGG_UNION, aggs, with_float, 2));
-    run(&x, TARGET_MACOS_ARM64);
-    EXPECT(&x.params[0], ABI_COERCE, 1, "[1 x <4 x float>]", "", 16, 16);
-    EXPECT(&x.params[1], ABI_COERCE, 1, "[2 x <4 x float>]", "", 32, 16);
-    EXPECT(&x.params[2], ABI_COERCE, 1, "[2 x <4 x float>]", "", 32, 16);
-    EXPECT(&x.params[3], ABI_COERCE, 1, "i128", "", 16, 16);
-    EXPECT(&x.result, ABI_COERCE, 1, "[1 x <4 x float>]", "", 16, 16);
-    end(&x);
-
-    begin(&x, IR_AGG, IR_NO_AGG);
-    f4 = simd(&x, "main.F4", IR_F32, 4);
-    i4 = simd(&x, "main.I4", IR_I32, 4);
-    aggs[0] = f4;
-    aggs[1] = f4;
-    x.f->result_agg = holder(&x, "main.One", IR_AGG_STRUCT, aggs, NULL, 1);
-    param_agg(&x, x.f->result_agg);
-    param_agg(&x, holder(&x, "main.Two", IR_AGG_STRUCT, aggs, NULL, 2));
-    aggs[0] = i4;
-    param_agg(&x, holder(&x, "main.Ints", IR_AGG_STRUCT, aggs, NULL, 1));
-    aggs[0] = f4;
-    aggs[1] = IR_NO_AGG;
-    param_agg(&x, holder(&x, "main.UF", IR_AGG_UNION, aggs, with_float, 2));
-    param_agg(&x, holder(&x, "main.UI", IR_AGG_UNION, aggs, with_int, 2));
-    run(&x, TARGET_MACOS_X86_64);
-    EXPECT(&x.params[0], ABI_COERCE, 1, "<4 x float>", "", 16, 16);
-    EXPECT(&x.params[1], ABI_BYVAL, 1, "ptr", "", 32, 16);
-    EXPECT(&x.params[2], ABI_COERCE, 1, "<4 x i32>", "", 16, 16);
-    EXPECT(&x.params[3], ABI_COERCE, 1, "<4 x float>", "", 16, 16);
-    EXPECT(&x.params[4], ABI_COERCE, 2, "i64", "double", 16, 16);
-    EXPECT(&x.result, ABI_COERCE, 1, "<4 x float>", "", 16, 16);
-    end(&x);
-}
-
 /* AAPCS64 6.8.2: a homogeneous floating-point aggregate of one to four
    members of one float type goes in float registers, [N x float] or
    [N x double], at any size. A fifth member ends it. Another aggregate of
@@ -614,8 +482,6 @@ void test_abi(void)
     sysv_eightbytes();
     sysv_memory();
     sysv_registers();
-    vectors();
-    vector_fields();
     aapcs64();
     aapcs64_padded();
     aapcs64_registers();

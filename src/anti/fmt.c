@@ -948,8 +948,8 @@ static bool last_is_lent(const struct emitter *e)
 }
 
 /* Whether the piece written last ends a value. A name behind a dot is
-   one whatever the lexer calls the word, so `simd.select(m, a, b)` calls
-   a function of a module and `chan.recv` reads a field. */
+   one whatever the lexer calls the word, so `m.destroy()` calls a
+   function and `chan.recv` reads a field. */
 static bool last_ends_value(const struct emitter *e)
 {
     if (last_is_lent(e)) {

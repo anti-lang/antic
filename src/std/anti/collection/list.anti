@@ -139,8 +139,8 @@ pub class List<T> inherits collection.Indexed<T>
 		return self.lend(i, f);
 	}
 
-	/// Lend the whole buffer to `f` as one slice of `count` elements, for C and
-	/// simd. The slice is valid only for the call.
+	/// Lend the whole buffer to `f` as one slice of `count` elements, for C.
+	/// The slice is valid only for the call.
 	pub fn lend_slice(self, f: fn(lent []T))
 	{
 		f([]T { ptr: self.items, len: self.count });

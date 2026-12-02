@@ -106,19 +106,6 @@ A struct on a boundary of sixteen bytes.
 
 - `a: u8`
 
-## Lanes
-
-```anti
-pub simd struct Lanes
-```
-
-Four lanes.
-
-- `a: f32`
-- `b: f32`
-- `c: f32`
-- `d: f32`
-
 ## Word
 
 ```anti

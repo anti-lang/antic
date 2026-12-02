@@ -15,7 +15,7 @@ reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_call.c`, `sema_value.c`, `sema_uninit.c`, `registry.c`, `header.c`,
 `parser_decl.c`, `lexer.c`, `antl_read_ir.c`, `sema_free.c`,
 `sema_hash.c`, `pattern.c`, `optimize.c`, `bindwrite.c`,
-`sema_safety.c`, `layout.c`, `lower_simd.c`, `lower_hash.c`, `check.c`,
+`sema_safety.c`, `layout.c`, `lower_hash.c`, `check.c`,
 `cache.c`, `sema_thread.c` and the files of batches 3l, 3m, 3n, 3o, 3p, 3q, 3r, 3s, 3t, 3u, 3v, 3w, 3x and 3y stay by them. A guard stays in the code as it is. A later
 coverage step that finds one unreached reads its row here before it asks
 again.
@@ -217,7 +217,7 @@ The checker of expressions, sorted by batch 3a of the third phase.
 | `watch_changes` | A read of the fields of `anti.lang.Watch` that the check refuses. | The compiler writes the reads from the fields of `Watch` and `Changes`, which the checker takes. |
 | `sema_iterate` | An `iter` that gives the error type or no iterator, and a call of `next` on the cursor that fails. | `sema_hook_well_formed` refuses such a hook first, by T096 and T161, and a well formed `next` takes the cursor, a local of its type. |
 | `check_optional` | `sema_declare` giving NULL for the hidden object of `?.`. | The name is declared in a scope opened for it, as the row of `sema_stmt.c` says for `self`. |
-| `check_expr_inner` | A node of `to_slice`, of `?.`, of an atomic operation, of a simd operation or of `take`, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
+| `check_expr_inner` | A node of `to_slice`, of `?.`, of an atomic operation or of `take`, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
 
 ## `src/antic/sema_generic.c`
 
@@ -532,7 +532,6 @@ The C header, sorted by batch 3h of the third phase.
 | `scalar_name` | A type with no scalar name of C. | Every caller passes a scalar. |
 | `type_names_error` and `emit_tuples` | A type that is NULL. | Every caller passes the type of a field, a parameter or a result. |
 | `element_c_name` | A slice in the name of a tuple or a `?T`. | An exported signature that holds one is refused, since C cannot represent it. |
-| `vector_typedef` | A `char` lane. | A `char` lane of a simd struct is refused. |
 | `class_fields` | The table pointer among the own fields of a class. | The root holds it, and the header writes the root as `anti_Object`. |
 | `member_signature` and `class_wrapper` | A parameter without a name. | The declaration and the library file both carry the name of every parameter. |
 
@@ -638,14 +637,6 @@ The layouts of the back end, sorted by batch 3j of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `compute` | A struct whose layout depends on itself. | The checker refuses a struct that holds itself, and the reader of a library file refuses an aggregate that names itself, in `map_agg_at`. `holds_itself` of `tests/unit/test_layout.c` builds one by hand, and the layout ends with the message of the guard since T267. |
-
-## `src/antic/lower_simd.c`
-
-The operations of simd structs, sorted by batch 3j of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `lane_at` | A lane after the first in a loop over the lanes. | A loop takes one lane per turn, so every caller asks for lane 0 in it. |
 
 ## `src/antic/lower_hash.c`
 
@@ -1111,8 +1102,6 @@ file. The rows of the section of `antl_verify.c` above keep theirs.
 | `walks_param` | A `for` over a `?*T` of a type parameter, and over a value without a type. | The checker refuses a `for` over a pointer that may be `none`, and `check_for` asks for the type of the value before it. |
 | `walk_case` | The name of a case at the deepest place of a tree. | The value of the `switch` stands one level below the `switch` as the case does, so `enter` refuses it first. |
 | `antl_verify_extern` | The record of a function without a type. | `read_extern` gives every record an entry of the type table, and every entry holds a type. |
-| `simd_shape` | No lanes. | Both callers refuse a struct of no fields first. |
-| `antl_verify_simd_agg` | A field of a struct of the IR without a name. | `antl_get_cstr` gives every field the reader reads a name, the empty one where the file writes none. |
 
 ## The sides of batch 3v
 
@@ -1139,7 +1128,6 @@ to `src/anti/fmt.c`. The rows of the sections of `trace.c` and
 | `add` of `trace.c` | A size past `INT64_MAX`. | A trace holds a few hundred bytes per frame. |
 | `anti_rt_trace_text` of `trace.c` | A trace whose every frame lies outside every module, so that no line of a module stands first. | A capture starts inside the program, which is a module. |
 | `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c_long` as a conversion rather than as a constant. |
-| `lower_assign` of `lower_stmt.c` | A compound assignment to an aggregate that is no simd struct. | The checker refuses it with `` `+=` does not apply to `Point` ``. |
 | `token_ahead` and `piece_is_word` of `src/anti/fmt.c` | No token after a line break in the body of a class or an enum, a dropped piece, and a piece that is none. | The body closes with `}` after the line, the dropped pieces are the parentheses of a condition, which no line of a body opens with, and each caller passes a piece it found. |
 | `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `final`, `operator` or `trace` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
 
@@ -1244,7 +1232,8 @@ short after its name.
 Batch 3ac of the third phase read the readers of `src/anti/`, `src/rt/`
 and `src/antic/` that no batch had read, and fixed T309 to T315 in
 `src/anti/main.c`, `src/anti/syms.c`, `src/anti/bindclang.c`,
-`src/anti/bindexpr.c` and `src/antic/sema_simd.c`.
+`src/anti/bindexpr.c` and the checks of simd structs, which v2 does not
+have.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1252,7 +1241,6 @@ and `src/antic/` that no batch had read, and fixed T309 to T315 in
 | `command_takes_value` of `src/anti/main.c` | A command without a list of options that take a value. | `license_command` calls it for `license` alone, which has its list. |
 | `names_record` of `src/anti/bindclang.c` | A typedef without the type it names, a type without its kind and a record without its id. | clang writes the type of every typedef, the kind of every type and the id of every record. |
 | The loop of the records of `bind_read_clang` in `src/anti/bindclang.c` | An anonymous record without `tagUsed`. | clang writes `tagUsed` for every record. |
-| `sema_check_simd_binary` of `src/antic/sema_simd.c` | A lane of `char` at `==`, `!=` and the four orders. | The declaration refuses a lane of `char`, so a `simd struct` holds none. |
 
 The sides left unsorted: in `pragma_pack` of `src/anti/bindclang.c`, a
 `#pragma pack` whose arguments run to the end of the line without their
@@ -1355,7 +1343,7 @@ the readers of the runtime that write an enum, `src/rt/registry.c` and
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `range_index` of `src/antic/llvm_emit_facts.c` | A load of a range that the list of the module does not hold. | `llvm_emit_collect_ranges` adds the range of every load of the module before the text names one. |
-| `tbaa_field_of` of `src/antic/llvm_emit_facts.c` | An access that names an aggregate past those of the module, a union, a simd struct, a member past the fields, a bitfield, a field of an aggregate type and a field whose scalar type differs from the access. | `type_place` of `src/antic/lower_place.c` names a field only of a plain struct, a class or a tuple, at a field of its own aggregate whose type is the type of the access, and never a bitfield. |
+| `tbaa_field_of` of `src/antic/llvm_emit_facts.c` | An access that names an aggregate past those of the module, a union, a member past the fields, a bitfield, a field of an aggregate type and a field whose scalar type differs from the access. | `type_place` of `src/antic/lower_place.c` names a field only of a plain struct, a class or a tuple, at a field of its own aggregate whose type is the type of the access, and never a bitfield. |
 | `llvm_emit_collect_tbaa` and `llvm_emit_tbaa_fact` of `src/antic/llvm_emit_facts.c` | A typed access whose scalar type has no node of the tree. | `type_place` types an access of `typed_scalar` alone, and each of those types has a node. |
 | `callee_of` and `callees_of` of `src/antic/llvm_emit_facts.c` | A call whose callee is neither a function nor a temporary, and an `addr` of a function without a result. | Lowering calls a function or the temporary that holds its address, and an `addr` always gives one. |
 | `is_temp` of `src/antic/llvm_emit_nan.c` | A temporary past the temporaries of the function. | Each caller passes an operand of an instruction of the function, which numbers its temporaries below its count. |
@@ -1413,13 +1401,10 @@ in `src/antic/abi.c` against clang, the members of a layout in
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sysv_words` of `src/antic/abi.c` | A vector member whose lower eightbyte is neither the one classed nor the one before it. | A vector of 16 bytes aligns to 16, so in an aggregate of at most 16 bytes it starts at offset 0. |
 | `load_handle` and `received_element` of `src/antic/lower_sync.c` | A channel that an operation or an arm of `select` reaches through a pointer. | `channel_of` of `src/antic/sema_thread.c` and `check_select` of `src/antic/sema_stmt.c` take a channel alone, and `types_is_chan` refuses a pointer to one. |
 | `lower_select` of `src/antic/lower_sync.c` | An arm that the comparisons reach after the block ended. | Each arm before the last branches to the next block, so the block of every arm exists when the loop reaches it. |
 
-The sides left unsorted, which a test can reach: `sysv_words` of
-`src/antic/abi.c` for a union of a vector and floats in its upper
-eightbyte, which stays two words, and `object_lock_of` of
+The side left unsorted, which a test can reach: `object_lock_of` of
 `src/antic/lower_sync.c` for `sync a, b` of two synchronized objects
 that are locals and not pointers.
 
@@ -1467,7 +1452,7 @@ and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 | `ir_sym_print` and `operand` of `src/antic/ir_print.c` | A kind outside `enum ir_sym_kind` or `enum ir_operand_kind`. | Each switch names every kind of its enum, and the IR holds no other. |
 | `param_type` of `src/antic/ir_print.c` | A size of `deref` past the table of symbolic values. | Lowering writes a size it made with `ir_sym_size_of`, an index of the table. |
 | `signature` of `src/antic/ir_print.c` | A variadic function without a parameter. | The parser asks for a parameter before `...`, and no function of the runtime is variadic. |
-| `instruction` of `src/antic/ir_print.c` | A select of no mask, a flag past `negative` and a member past the fields of its aggregate. | `ir_vselect` of `src/antic/ir.c` writes one mask, lowering reads the four flags of `anti.lang.Flags` alone, and a typed load or store names a member of the aggregate it reads. |
+| `instruction` of `src/antic/ir_print.c` | A flag past `negative` and a member past the fields of its aggregate. | Lowering reads the four flags of `anti.lang.Flags` alone, and a typed load or store names a member of the aggregate it reads. |
 
 The sides left unsorted, which a test can reach or no probe of the batch
 reached. In `src/antic/ir_print.c` a symbolic operation of one operand,
@@ -1492,10 +1477,8 @@ the file and the rules of its callers.
 | `scalar_type`, `llvm_emit_operand` and `llvm_emit_effects` of `src/antic/llvm_emit_function.c` | A value outside `enum ir_type`, `enum ir_operand_kind` or `enum ir_effects`, and an operand of kind `IR_NONE`, `IR_BLOCK` or `IR_SYM` where a value stands. | Each switch names every kind of its enum, the IR holds no other, and lowering writes a block or a symbolic value where an instruction takes one alone. |
 | `llvm_emit_frame_add` of `src/antic/llvm_emit_function.c` | An alignment of 0 and one above the limit of the frame. | Layout gives every type an alignment of 1 or more, and `align(N)` takes at most 4096. |
 | `conversion` of `src/antic/llvm_emit_function.c` | A type with no LLVM value type, and `as f16` of a constant. | A conversion takes and gives a scalar, and `fold_conversion` of `src/antic/optimize.c` folds every conversion of a constant, in both modes. |
-| `load_store`, `ptradd`, `memcopy`, `bits`, `vsplat`, `vbinary`, `flag_operation`, `overflow_operation`, `wide_product`, `saturating`, `vunary`, `vshuffle`, `vselect`, `vreduce` and `instruction` of `src/antic/llvm_emit_function.c` | An operand that failed, and a type, a unit or a lane with no LLVM value type. | `llvm_emit_operand` fails for an operand kind that no instruction holds, and a scalar, a bitfield unit, a lane and every temporary have a value type. |
+| `load_store`, `ptradd`, `memcopy`, `bits`, `flag_operation`, `overflow_operation`, `wide_product`, `saturating` and `instruction` of `src/antic/llvm_emit_function.c` | An operand that failed, and a type or a unit with no LLVM value type. | `llvm_emit_operand` fails for an operand kind that no instruction holds, and a scalar, a bitfield unit and every temporary have a value type. |
 | `flag_read` and `branch_overflow` of `src/antic/llvm_emit_function.c` | A flag apart from its flag operation or past `negative`, and a `branchov` apart from its overflow operation. | Lowering writes each read of a flag and each `branchov` right after its operation, and reads the four flags of `anti.lang.Flags` alone. |
-| `type_suffix` of `src/antic/llvm_emit_function.c` | An intrinsic of a fold of `f64` lanes. | `vreduce` takes the halving fold for float lanes, and only the unit test `vector_rest` hands it an intrinsic of `f32` lanes. |
-| `vunary` of `src/antic/llvm_emit_function.c` | A negation of integer lanes through `fneg`. | `lower_simd_unary` of `src/antic/lower_simd.c` writes `IR_FNEG` for float lanes alone and `IR_NEG` for integer lanes. |
 | `llvm_emit_definition` of `src/antic/llvm_emit_function.c` | A signature that fails, a frame that the temporaries take past the limit and a temporary with no LLVM value type. | `llvm_emit_signature` of `src/antic/llvm_emit_call.c` fails through the frame alone, and its slots, the first of the frame, hold coerced aggregates of 16 bytes at most. A temporary holds a scalar, and the slots of the locals follow the temporaries. |
 | `files_remove_tree` of `src/anti/files.c` | A directory removed after the removal of an entry of it failed. | A directory that still holds the entry cannot be removed. |
 | `files_copy_which` of `src/anti/files.c` | A close of the copy that fails after a write that failed. | A run of a test makes one call of the system fail, so the write and the close never both fail. |
@@ -1586,7 +1569,7 @@ headings above stand as they were.
 | `visit_worker_expr`, `sema_calls_never`, `refuse_borrowed_snapshot`, `walked_copy` and `check_assign` of `src/antic/sema_stmt.c` | A field without a base, a call without a callee, a local without a type, a base of an index or a field without a type, and a name of the target without a symbol. | The parser gives every field its base and every call its callee, and the checker gives every expression its type and every name its symbol before these tests, or refuses the statement. |
 | `switch_ends` of `src/antic/sema_stmt.c` | A `switch` without `else` on a value of no type. | The checker gives the value of every `switch` a type, the type of an error among them. |
 | `stmt_returns` of `src/antic/sema_stmt.c` | A `switch` that is not an `if let` at the test of an `if let`. | The test of a `switch` that is not an `if let` returns first. |
-| `check_assign` of `src/antic/sema_stmt.c` | A target that is no place, an index of a `str`, a field whose base is of no struct, and a name that is neither a local nor a parameter. | `check_index_target` and `sema_check_storage` refuse each of the first two with `cannot assign to this expression` first. Every field that `=` takes is one of a struct, a union, a class, a simd struct or a tuple, and the parts of a slice are no places. The one other name is a static atomic field, whose `=` is refused with the message of an atomic. |
+| `check_assign` of `src/antic/sema_stmt.c` | A target that is no place, an index of a `str`, a field whose base is of no struct, and a name that is neither a local nor a parameter. | `check_index_target` and `sema_check_storage` refuse each of the first two with `cannot assign to this expression` first. Every field that `=` takes is one of a struct, a union, a class or a tuple, and the parts of a slice are no places. The one other name is a static atomic field, whose `=` is refused with the message of an atomic. |
 | `same_arm_value` of `src/antic/sema_stmt.c` | Two arms of which one alone is a text. | The checker takes the value of every arm as the type of the `switch`, so the arms of a `switch` on a `str` are texts alone. |
 | `name_function` of `src/antic/sema_stmt.c` | A function of a module or a class body without a name. | The parser gives each of them its name. |
 | `check_flags_assign` and `check_destructuring_let` of `src/antic/sema_stmt.c` | A local or a parameter without a type, and a name of a `let` without its symbol. | The checker gives every local and every parameter its type when it declares it, and declares every name of a `let` it checks. |
@@ -1626,7 +1609,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `types_symbolic_print` and `types_primary_member` and `types_interface_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
 | `types_job` of `src/antic/types.c` | A struct of the same result whose name is not that of `Job`. | A struct carries a result when it is a `Job` alone. |
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
-| `types_is_chan`, `types_is_flags`, `types_is_job`, `types_is_simd` and `types_is_mask` of `src/antic/types.c` | A type of `anti.lang` of that name without its element, with a result, without one, or a simd struct without lanes. | The compiler makes each of those types itself, with its part, and the parser refuses a simd struct without fields. |
+| `types_is_chan`, `types_is_flags` and `types_is_job` of `src/antic/types.c` | A type of `anti.lang` of that name without its element, with a result or without one. | The compiler makes each of those types itself, with its part. |
 | `types_cases_from_fields` and `types_case_index` of `src/antic/types.c` | A variant of a library file with no field or more than two, and a variant without its tag. | The writer of a library file writes every variant as its tag and, when a case holds fields, its union, so only a damaged file holds another. Every variant the checker declares has its tag. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `types_copy_name` of `src/antic/types.c` | A copy nested in a generic whose name holds no dot after the name of the class around it. | The checker names a nested type `Outer.Inner`. |
@@ -1691,7 +1674,7 @@ their own headings above stand as they were.
 | `lower_build_into`, `lower_collect`, `coalesce_value`, `coalesce`, `lower_optional`, `lower_argument`, `lower_drop_arguments`, `lower_expr` and `lower_expr_value` of `src/antic/lower_expr.c` | A block that the value it lowered ended. | No expression that gives a value ends its path. A call of a `-> never` function gives no value, and the checker refuses it as one with `` `stop` returns no value ``. |
 | `build_value_into` of `src/antic/lower_expr.c` | An error of a `construct` that runs on the heap without a handler. | A `construct` that may fail takes a handler, `try` among them, and `lower_expr_value` lowers an `alloc` with a handler itself. |
 | `build_value_into` of `src/antic/lower_expr.c` | A bound function whose symbol is no function, whose base has no struct, or whose function has no entry in the table. | No type a program writes is a bound function, the base of one is a class, and the checker refuses a bound function of a private function with `a bound function takes a public function`. |
-| `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate that is no simd struct, a binary operation on aggregates other than `??`, and a `?.` whose result is no pointer. | A constant is read by a name or by `T.NAME`. `as` between aggregates converts a simd struct alone, and `?.` gives a `?*U`, by "Small things" of the additions. |
+| `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate to another type, a binary operation on aggregates other than `??`, and a `?.` whose result is no pointer. | A constant is read by a name or by `T.NAME`. `as` between aggregates gives the type the value has already, and `?.` gives a `?*U`, by "Small things" of the additions. |
 | `lower_unary` of `src/antic/lower_expr.c` | Unary `-` of an unsigned integer, and a dereference or an address that `lower_place` cannot resolve. | The checker refuses `-u` with `` unary `-` needs a signed integer or a float ``, and every operand of `*` and `&` is a place. |
 | `flag_op` and `lower_flag_operation` of `src/antic/lower_expr.c` | A unary flag operation passed to `flag_op`, and a sum before a carry whose operands have another type than the result. | `lower_flag_operation` writes unary `-` itself, and the operands of `+` and `-` have the type of the result. |
 | `may_be_sub`, `lower_binary` and `lower_load_table` of `src/antic/lower_expr.c` | A pointer that is no class pointer at an identity test, a value that is not optional beside one that is, a `?T` that is no aggregate, an operation on `str` that is no comparison, and a table read through no class pointer. | The identity test runs on two class pointers alone, `none` takes the type of the other side, by `binary_operands` of `src/antic/sema_operator.c`, a `?T` of a value is a struct, the checker refuses every other operator on `str`, and a table is read through a pointer to a class. |
@@ -1832,8 +1815,8 @@ the batch, at `0ff649a3`.
 ## The sides of batch 3av
 
 Batch 3av of the third phase read the check `use-after-free` in
-`src/antic/sema_free.c` and the checks of simd structs in
-`src/antic/sema_simd.c`. It found T413 to T418 and fixed all six, T417
+`src/antic/sema_free.c` and the checks of simd structs, which v2 does not
+have. It found T413 to T418 and fixed all six, T417
 and T418 in `src/antic/sema_uninit.c`. The rows of `sema_free.c` under its
 own heading above stand as they were. The line numbers are those of the
 coverage run after the batch, at `a75e9eba`. The fixes of T417 and T418
@@ -1842,17 +1825,10 @@ name the lines of its own run.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sema_check_simd_binary` of `src/antic/sema_simd.c`, lines 126, 127 and 138 | Lanes of `char` under `==`, `!=` or an order, and lanes that are neither numbers nor `bool`. | `sema_simd_lane_refused` refuses `char` lanes before the `switch`, and a simd struct takes lanes of numbers, of `f16` and of `bool` alone. |
-| `layout_in` of `src/antic/sema_simd.c`, line 258 | A field of a bound function or of a function of two words. | No declaration writes the type of a bound function, the form of two words stands at a parameter alone, and a field of a struct takes no `own`, which antic refuses with ``expected `:` ``. |
-| `layout_in` of `src/antic/sema_simd.c`, line 266 | An array without an element. | The checker refuses a length below 1 with `an array length is at least 1`, and the line before refuses a symbolic length. |
-| `sema_simd_module_call` of `src/antic/sema_simd.c`, line 378 | A module without its library. | `sema_declare_import` of `src/antic/sema_declare.c` gives every module it declares its library, and the hidden modules of an interpolation and of a pattern get theirs where they are made. |
-| `sema_check_simd_value` of `src/antic/sema_simd.c`, line 592 | A constant index of a shuffle that is no integer. | `sema_require` holds the index to `i64`, and a constant of that type is an integer. |
-| `sema_simd_method_declared` of `src/antic/sema_simd.c`, lines 628 and 629 | A function without its type, and a function whose type is no function type. | The checker gives every function its function type where it declares it, before it checks a body, and the reader of a library file gives each the type the file holds. |
 | `own_field` of `src/antic/sema_free.c`, lines 217 and 226 | No type, and a field without its type. | Every caller passes the type of a checked expression, and the checker gives every field its type. |
 | `refuse`, `walk_expr` and `walk_stmt` of `src/antic/sema_free.c`, lines 322, 688 and 1199 | A kind outside the `switch`. | Each `switch` names every kind of its enum. |
 | `bytes_pointer` of `src/antic/sema_free.c`, line 369 | A pointer without its element. | Every pointer type has its element. |
 | `kill_moved` of `src/antic/sema_free.c`, lines 464 and 465 | A move without its note. | `sema_move_local` of `src/antic/sema_value.c` writes a note for every move it marks, and the error a handler binds, which `sema_move_caught` moves without one, is no value the walk follows. |
-| `walk_list` of `src/antic/sema_free.c`, line 473 | No list of operands. | Its one caller passes the operands of a built-in of a simd struct, which `simd_node` of `src/antic/sema_simd.c` writes for each. |
 | `walk_parts` of `src/antic/sema_free.c`, line 519 | A part of a literal without its value. | The parser gives every part and every field of a literal its value. |
 | `walk_parts`, `walk_call` and `walk_assign` of `src/antic/sema_free.c`, lines 531, 605 and 895 | A path that ends inside a literal, among the arguments of a call or inside the two sides of `=`. | The walk ends a path at a statement alone, and the handler of a call joins the path that goes on. |
 | `walk_handler` of `src/antic/sema_free.c`, line 571 | A handler block without its block. | The parser gives every handler block its block. |
@@ -1920,7 +1896,6 @@ The line numbers are those of the coverage run after the batch.
 | `nested_eq` of `src/antic/sema_hash.c`, line 343 | A checked `==` of the stand-ins that stays a binary node. | `walk_eq` asks for it where `sema_operator_symbol` found an `operator fn eq` of the type, and the checker writes `==` as the call of that operator or refuses it. |
 | `sema_eq_gap` of `src/antic/sema_hash.c`, line 446 | An object lock in a struct, a tuple or a case. | The hidden lock is a field of a synchronized class alone, whose fields `sema_class_gap` reads. |
 | `declares` of `src/antic/sema_hash.c`, line 462 | A chain that ends before the root. | Every chain ends at `Object`, whose base is none, and the test of the base leaves the loop there. |
-| `default_eq` of `src/antic/sema_hash.c`, line 604 | A simd struct. | `==` on two simd structs compares lane by lane, and `meets_hook` of `src/antic/sema_generic.c` answers for a simd part with `sema_simd_meets` before it asks for the default. |
 | `sema_class_defaults` of `src/antic/sema_hash.c`, lines 688 and 689 | A class without its symbol or its type, and an item of kind class whose type is no class. | The pass runs once the checker passed, over items that each have their symbol and their type, and a class item has a class type. |
 
 ## The sides of the answers of 2026-11-24
@@ -2320,14 +2295,9 @@ that does not lex reaches in the section of batch 3n.
 
 ## The sides of batch 3br
 
-Batch 3br of the third phase read the operations of simd structs in
-`src/antic/lower_simd.c` and the cursor over a line of a trace or a map,
-`src/anti/cursor.c`.
-It found no defect and changed neither file. The side of `lane_at` of
-`src/antic/lower_simd.c` at line 124, a lane after the first in a loop
-over the lanes, stands in the section of `src/antic/lower_simd.c`. The
-batch reaches the other three sides of `src/antic/lower_simd.c` and every
-side of `src/anti/cursor.c`.
+Batch 3br of the third phase read the cursor over a line of a trace or a
+map, `src/anti/cursor.c`. It found no defect and reaches every side of
+it.
 
 ## The sides of batch 3bs
 
@@ -2471,9 +2441,8 @@ neither file. Each file misses two sides, and each side is a guard.
   `switch` over the three modes of a walk, whose missing `default` the
   measurement counts as a side. The others take a value of a damaged
   library file that no case of `unit_modules` writes: an arm of a
-  `switch` whose read stops before the arms after it, the lanes of a
-  shuffle without its simd struct and a read that stops inside them, and
-  the record of a function of the root that names another module.
+  `switch` whose read stops before the arms after it, and the record of a
+  function of the root that names another module.
 - The sides of a condition in `pattern.c` and `sema_operator.c` that
   batch 3t did not sort. Most in `sema_operator.c` take a symbol without
   a type, an error type after a message or an operator function that the
@@ -2482,8 +2451,7 @@ neither file. Each file misses two sides, and each side is a guard.
   takes the type of the other operand, so both operands are a `?T`.
 - The sides of a condition in `antl_verify.c` and `whole.c` that batch
   3u did not sort. In `antl_verify.c` they are a field that names an
-  extern function, a `dispatch` in a generic and the flag of a simd
-  struct on a class or on a struct of no fields, which no case of
+  extern function and a `dispatch` in a generic, which no case of
   `unit_modules` writes, and the `switch` over every kind of statement,
   whose missing `default` the measurement counts. In `whole.c` they are
   the caps on a chain of bases, a module of no name, a descriptor past

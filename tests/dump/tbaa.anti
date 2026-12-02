@@ -1,8 +1,8 @@
 //! One function for each kind of type that "Aliasing of views" gives an access
 //! in the LLVM text. A field of a struct and of a class names the type that
-//! declares it, a field of a base the base, and an element, a `*p` and a lane
-//! of a simd struct their scalar type. An access through a view, of bytes and
-//! along a path through a union carries no `!tbaa`.
+//! declares it, a field of a base the base, and an element and a `*p` their
+//! scalar type. An access through a view, of bytes and along a path through a
+//! union carries no `!tbaa`.
 
 struct Point
 {
@@ -16,8 +16,6 @@ union Word
 	i: int,
 	f: float,
 }
-
-simd struct V4 { x: f32, y: f32, z: f32, w: f32 }
 
 class Box
 {
@@ -43,11 +41,6 @@ fn element(a: []u16, i: int) -> u16
 fn pointer(p: *?*byte) -> ?*byte
 {
 	return *p;
-}
-
-fn lane(v: *V4) -> f32
-{
-	return v.z;
 }
 
 fn base(b: *Big) -> int

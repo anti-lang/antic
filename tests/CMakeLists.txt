@@ -730,7 +730,7 @@ endforeach()
 # results in release mode" of docs/work-order-llvm-back-end.md defines,
 # such as a division by zero. It and scalar_ops build in dev mode with
 # --no-checks, so the defined result stands behind each check.
-foreach(name IN ITEMS return42 return_pieces deep_nesting long_float simd)
+foreach(name IN ITEMS return42 return_pieces deep_nesting long_float)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
@@ -1007,23 +1007,15 @@ if(ANTIC_EMULATED_TARGET)
     if(emulated_c_flags)
         abi_x86_64_object(abi_structs_x86_64 abi/structs.c)
         abi_x86_64_object(abi_wchar_x86_64 abi/wchar.c)
-        abi_x86_64_object(abi_simd_x86_64 abi/simd.c)
         abi_x86_64_object(abi_nan_x86_64 abi/nan.c)
-        abi_x86_64_object(abi_vector_fields_x86_64 abi/vector_fields.c)
-        abi_x86_64_object(abi_vector_fields_wide_x86_64
-            abi/vector_fields_wide.c)
         abi_x86_64_object(abi_padded_floats_x86_64 abi/padded_floats.c)
         abi_wchar_expected(abi_wchar_x86_64_expected _X86_64
             ${emulated_c_flags})
         set(abi_structs_x86_64_options "")
-        set(abi_simd_x86_64_options "")
         set(abi_nan_x86_64_options "")
-        set(abi_vector_fields_x86_64_options "")
-        set(abi_vector_fields_wide_x86_64_options "")
         set(abi_padded_floats_x86_64_options "")
         set(abi_wchar_x86_64_options EXPECTED "${abi_wchar_x86_64_expected}")
-        foreach(case structs wchar simd nan vector_fields vector_fields_wide
-                padded_floats)
+        foreach(case structs wchar nan padded_floats)
             antic_program_test(program_abi_${case}_${emulated}
                 "${CMAKE_CURRENT_SOURCE_DIR}/abi/abi_${case}.anti"
                 OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_${case}_x86_64>,,>"
@@ -1093,7 +1085,7 @@ if(ANTIC_EMULATED_TARGET)
             WORK "${CMAKE_CURRENT_BINARY_DIR}/matrix-x86_64")
     endforeach()
     # The programs of dev mode above, and those of the wide operations.
-    foreach(name IN ITEMS return42 return_pieces deep_nesting long_float simd
+    foreach(name IN ITEMS return42 return_pieces deep_nesting long_float
             flags saturating mul_high carry_chain wrapping)
         antic_program_test(program_${name}_dev_${emulated}
             "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
@@ -1584,41 +1576,21 @@ antic_program_test(program_abi_structs
     OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_structs>,,>"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/abi")
 
-# Simd structs against C: the functions of tests/abi/simd.c take and
-# return the vector types of C by value.
-add_library(abi_simd OBJECT abi/simd.c)
-set_target_properties(abi_simd PROPERTIES MSVC_RUNTIME_LIBRARY "")
-target_compile_options(abi_simd PRIVATE ${ANTIC_REFERENCE_C_FLAGS})
+# Structs of floats whose align(N) leaves bytes after them, against C: the
+# functions of tests/abi/padded_floats.c take and return them by value.
+add_library(abi_padded_floats OBJECT abi/padded_floats.c)
+set_target_properties(abi_padded_floats PROPERTIES MSVC_RUNTIME_LIBRARY "")
+target_compile_options(abi_padded_floats PRIVATE ${ANTIC_REFERENCE_C_FLAGS})
 if(ANTIC_HOST_OS STREQUAL "macos")
-    target_compile_options(abi_simd PRIVATE -mmacosx-version-min=11.0)
+    target_compile_options(abi_padded_floats PRIVATE -mmacosx-version-min=11.0)
 endif()
 if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
-    target_compile_options(abi_simd PRIVATE -fno-sanitize=all)
+    target_compile_options(abi_padded_floats PRIVATE -fno-sanitize=all)
 endif()
-antic_program_test(program_abi_simd
-    "${CMAKE_CURRENT_SOURCE_DIR}/abi/abi_simd.anti"
-    OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_simd>,,>"
+antic_program_test(program_abi_padded_floats
+    "${CMAKE_CURRENT_SOURCE_DIR}/abi/abi_padded_floats.anti"
+    OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_padded_floats>,,>"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/abi")
-
-# Structs of simd structs of 16 bytes and structs of floats whose align(N)
-# leaves bytes after them, against C: the functions of
-# tests/abi/vector_fields.c, tests/abi/vector_fields_wide.c and
-# tests/abi/padded_floats.c take and return them by value.
-foreach(case vector_fields vector_fields_wide padded_floats)
-    add_library(abi_${case} OBJECT abi/${case}.c)
-    set_target_properties(abi_${case} PROPERTIES MSVC_RUNTIME_LIBRARY "")
-    target_compile_options(abi_${case} PRIVATE ${ANTIC_REFERENCE_C_FLAGS})
-    if(ANTIC_HOST_OS STREQUAL "macos")
-        target_compile_options(abi_${case} PRIVATE -mmacosx-version-min=11.0)
-    endif()
-    if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
-        target_compile_options(abi_${case} PRIVATE -fno-sanitize=all)
-    endif()
-    antic_program_test(program_abi_${case}
-        "${CMAKE_CURRENT_SOURCE_DIR}/abi/abi_${case}.anti"
-        OBJECTS "$<JOIN:$<TARGET_OBJECTS:abi_${case}>,,>"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/abi")
-endforeach()
 
 # M302. The message of a SystemError keeps its text after the next error
 # of its thread. tests/abi/system_error.c sets the codes each error reads.
@@ -1838,12 +1810,6 @@ antic_check_test(bounds_array "index out of bounds"
     ON)
 antic_check_test(bounds_slice "index out of bounds"
     "bounds_slice\\.anti:[0-9]+: index out of bounds: index 4, length 2"
-    ON)
-antic_check_test(bounds_simd "index out of bounds"
-    "bounds_simd\\.anti:[0-9]+: index out of bounds: index 7, length 6"
-    ON)
-antic_check_test(bounds_simd_one_lane "index out of bounds"
-    "bounds_simd_one_lane\\.anti:[0-9]+: index out of bounds: index 3, length 3"
     ON)
 antic_check_test(bounds_str "index out of bounds"
     "bounds_str\\.anti:[0-9]+: index out of bounds: index 7, length 3"
@@ -2835,7 +2801,7 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
-        failing tuples flags variants nested simd names handlers ledger
+        failing tuples flags variants nested names handlers ledger
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
@@ -2946,7 +2912,7 @@ endif()
 # default build. `cmake --build build/host --target bench` builds the C
 # twins, then run_bench.cmake compiles and runs every program and prints
 # the table into build/host/tests/bench.md as well.
-set(bench_programs scalar_loop objects builder simd_loop map_work hooks)
+set(bench_programs scalar_loop objects builder map_work hooks)
 set(bench_executables "")
 foreach(name IN LISTS bench_programs)
     add_executable(bench_${name} EXCLUDE_FROM_ALL bench/${name}.c)
@@ -5535,8 +5501,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "destroy_from_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/destroy_from_no_import.s,destroy_from_no_import.anti"
         "transient|-S,-o,${LISTINGS}/transient.s,transient.anti"
         "member_keywords|-S,-o,${LISTINGS}/member_keywords.s,member_keywords.anti"
-        "simd_decl|-S,-o,${LISTINGS}/simd_decl.s,simd_decl.anti"
-        "simd_ops|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/simd_ops.s,simd_ops.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
         "allow_names|-S,-o,${LISTINGS}/allow_names.s,allow_names.anti"
@@ -5608,8 +5572,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "moved_into_no_name|--front-end,moved_into_no_name.anti"
         "patch_argument_count|--front-end,patch_argument_count.anti"
         "patch_finds_an_int|--front-end,patch_finds_an_int.anti"
-        "simd_lanes_compared|--front-end,simd_lanes_compared.anti"
-        "simd_shuffle_of_a_variable|--front-end,simd_shuffle_of_a_variable.anti"
         "switch_refused_returns|--front-end,switch_refused_returns.anti"
         "expression_operands|--front-end,--runtime,${ANTIC_RUNTIME_DIR},expression_operands.anti"
         "generic_arguments_unbound|--front-end,generic_arguments_unbound.anti"
@@ -5938,31 +5900,6 @@ foreach(case "linux-x86_64,v1,${f16_call},cvtph2ps|cvtps2ph|${f16_rt}"
             "-DUSES=${uses}"
             "-DAVOIDS=${avoids}"
             -P "${ANTIC_RUNNERS}/run_cpu_level.cmake")
-endforeach()
-
-# The native width of a simd operation: one instruction on the registers
-# of 32 bytes at x86-64-v3, and two on the 16 bytes of every other level
-# and of ARM64.
-foreach(case "linux-x86_64,v3,vaddps[^\n]*%ymm,1"
-        "linux-x86_64,v1,addps[^\n]*%xmm,2"
-        "linux-x86_64,v2,addps[^\n]*%xmm,2"
-        "macos-arm64,armv8.5,fadd.4s\tv,2"
-        "linux-arm64,armv8.0,fadd\tv[0-9]+.4s,2")
-    string(REPLACE "," ";" parts "${case}")
-    list(GET parts 0 target)
-    list(GET parts 1 level)
-    list(GET parts 2 pattern)
-    list(GET parts 3 count)
-    add_test(NAME simd_width_${target}_${level}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DTARGET=${target}"
-            "-DLEVEL=${level}"
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/asm/simd_wide.anti"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/simd"
-            "-DPATTERN=${pattern}"
-            "-DCOUNT=${count}"
-            -P "${ANTIC_RUNNERS}/run_simd_width.cmake")
 endforeach()
 
 # DESIGN: the start-up check on a real machine below the level. Rosetta
@@ -6369,7 +6306,7 @@ antic_dump_test(ast sides
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `p?.x`, `to_slice`, the built-ins of a simd struct, `mul_high`, a call
+# `p?.x`, `to_slice`, `mul_high`, a call
 # whose error the `catch` of its block takes, the bound names of the
 # arms of a `switch` and of a `select` and the descriptor of the interface
 # that `instance` of a library takes.
@@ -6391,8 +6328,8 @@ antic_dump_test(types scale
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/scale.types"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/scale.anti")
 
-# lanes_and_flags.ir holds a simd operation of one operand and a subtraction that
-# gives its flags, which no other listing shows.
+# lanes_and_flags.ir holds a subtraction that gives its flags, which no
+# other listing shows.
 antic_dump_test(ir lanes_and_flags
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/lanes_and_flags.ir"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/lanes_and_flags.anti")

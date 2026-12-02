@@ -59,9 +59,6 @@ pub struct Wide align(16)
 	a: u8,
 }
 
-/// Four lanes.
-pub simd struct Lanes { a: f32, b: f32, c: f32, d: f32 }
-
 /// A word read two ways.
 pub union Word
 {

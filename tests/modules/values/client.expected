@@ -154,7 +154,3 @@ fn 2 18
 fn 6 22
 fn 12 28
 fn 20 36
-simd 10 26
-simd 20 36
-simd 30 46
-simd 40 56

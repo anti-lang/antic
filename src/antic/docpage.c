@@ -422,9 +422,8 @@ static void type_signature(struct text *out, const char *lead,
         } else {
             text_append(out, lead);
         }
-        text_appendf(out, "%s%s %.*s", t->simd ? "simd " : "",
-                     t->is_union ? "union" : "struct", (int)name->length,
-                     name->text);
+        text_appendf(out, "%s %.*s", t->is_union ? "union" : "struct",
+                     (int)name->length, name->text);
         type_params(out, t);
         break;
     }

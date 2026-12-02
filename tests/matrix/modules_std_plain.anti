@@ -22,7 +22,6 @@ import anti.log;
 import anti.debug;
 import anti.mem;
 import anti.runtime;
-import anti.simd;
 import anti.trace;
 import anti.regex;
 import anti.collection.list;

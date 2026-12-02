@@ -6,9 +6,8 @@
    - lower.c the helpers every part uses, the declarations of runtime
      functions, and the items of a module, which lower_module lowers.
    - lower_place.c places, addresses and constant data.
-   - lower_check.c the checks of a dev build. Two build part of what they
-     guard and stand with it: the check of a walk in lower_stmt.c and
-     the bounds of the lanes of `load` and `store` in lower_simd.c.
+   - lower_check.c the checks of a dev build. One builds part of what it
+     guards and stands with it: the check of a walk in lower_stmt.c.
    - lower_hook.c the sites of the hooks and which classes are traced.
    - lower_function.c function bodies, anonymous functions and closures.
    - lower_pattern.c pattern literals and the constructor that compiles
@@ -22,8 +21,7 @@
    - lower_worker.c `parallel` and `dispatch`.
    - lower_sync.c locks and channels.
    - lower_stmt.c statements, loops and the exits of a block.
-   - lower_eq.c the default `==`, lower_hash.c the default hash and
-     lower_simd.c the operations of simd structs.
+   - lower_eq.c the default `==` and lower_hash.c the default hash.
    - lower_owning.c the one teardown, copy and clear of an owning value,
      the teardown and the copy of each class and the one preparation of
      a new object. */
@@ -628,7 +626,6 @@ void lower_bind_cursor(struct lowerer *l, const struct iteration *it);
 struct ir_operand lower_address(struct lowerer *l,
                                 const struct expr *e);
 enum ir_op lower_binary_op(enum token_kind op, const struct type *t);
-bool lower_is_comparison(enum token_kind op);
 struct ir_operand lower_shift_wrap(struct lowerer *l, const struct type *t,
                                    struct ir_operand value,
                                    struct ir_operand count);
@@ -857,20 +854,6 @@ struct ir_operand lower_hash(struct lowerer *l, const struct expr *e);
 /* Write the default `hash` of the class it, from the checked `x.hash()`
    the checker gave it. */
 void lower_class_hash(struct lowerer *l, const struct item *it);
-
-/* lower_simd.c */
-
-struct ir_operand lower_simd_compound(struct lowerer *l, enum token_kind op,
-                                      const struct type *t,
-                                      struct ir_operand old,
-                                      struct ir_operand v, int line);
-struct ir_operand lower_simd_binary(struct lowerer *l,
-                                    const struct expr *e);
-struct ir_operand lower_simd_unary(struct lowerer *l,
-                                   const struct expr *e);
-struct ir_operand lower_simd_cast(struct lowerer *l,
-                                  const struct expr *e);
-struct ir_operand lower_simd(struct lowerer *l, const struct expr *e);
 
 /* lower_owning.c */
 

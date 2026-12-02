@@ -21,7 +21,6 @@ import anti.log as a_log;
 import anti.debug as a_debug;
 import anti.mem as a_mem;
 import anti.runtime as a_runtime;
-import anti.simd as a_simd;
 import anti.trace as a_trace;
 import anti.regex as a_regex;
 import anti.collection.list as c_list;

@@ -1,15 +1,5 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `p?.x`,\n`to_slice` of an iterator, the built-ins of a simd struct, `mul_high`, a\ncall whose error the `catch` of its block takes, and the bound names of a\n`switch` on a variant and of a `select` and `take` of an `own` field."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `p?.x`,\n`to_slice` of an iterator, `mul_high`, a call whose error the `catch` of its\nblock takes, and the bound names of a `switch` on a variant and of a\n`select` and `take` of an `own` field."
 import anti.lang
-struct_decl Vec4
-  simd
-  field x                  f32
-    type f32
-  field y                  f32
-    type f32
-  field z                  f32
-    type f32
-  field w                  f32
-    type f32
 variant_decl Shape         Shape
   case Circle
     field r                int
@@ -141,31 +131,6 @@ function collected         fn(*CountIter) -> int
     return_stmt
       field len            int
         ident items        []int
-function lanes             fn(f32) -> f32
-  param k                  f32
-    type f32
-  result
-    type f32
-  block
-    let_stmt v             Vec4
-      simd splat           Vec4
-        ident k            f32
-    let_stmt w             Vec4
-      simd shuffle 3 2 1 0 Vec4
-        ident v            Vec4
-    return_stmt
-      additive +           f32
-        additive +         f32
-          additive +       f32
-            simd sum       f32
-              ident w      Vec4
-            simd dot       f32
-              ident v      Vec4
-              ident w      Vec4
-          simd min         f32
-            ident v        Vec4
-        simd max           f32
-          ident v          Vec4
 function high              fn(int, int) -> int
   param a                  int
     type int

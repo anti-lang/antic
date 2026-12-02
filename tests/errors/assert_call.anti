@@ -2,19 +2,10 @@
 //! stands, since a release build drops the condition and the call with it. A
 //! release build refuses each. Every form that runs code counts as a call:
 //! `alloc`, `dup`, an atomic operation, `parallel`, `dispatch`, `join`,
-//! `f"..."`, `to_slice` of an iterator, an operation of a channel and a
-//! built-in of a simd struct.
+//! `f"..."`, `to_slice` of an iterator and an operation of a channel.
 
 import anti.lang;
 import anti.text;
-
-simd struct V4
-{
-	x: f32,
-	y: f32,
-	z: f32,
-	w: f32,
-}
 
 class Task
 {
@@ -63,7 +54,6 @@ fn main() -> int
 	let t = alloc Task { };
 	let n: atomic int = 0;
 	let c = chan int(1);
-	let v = V4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
 	let k = 2;
 	let node = Node { };
 	let xs = [1, 2];
@@ -79,7 +69,6 @@ fn main() -> int
 	assert(f"a{k}".len == 2);
 	assert(Count { at: 0, end: 2 }.to_slice().len == 2);
 	assert(recv(c) == none);
-	assert(v.sum() > 0.0);
 	delete(c);
 	delete(t);
 	return 0;

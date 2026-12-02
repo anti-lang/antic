@@ -1,5 +1,5 @@
-/* The rules of a tree the reader of a library file built, with the shape
-   of a simd struct and the type of an IR constant. */
+/* The rules of a tree the reader of a library file built, with the type
+   of an IR constant. */
 
 #include <stdint.h>
 #include <string.h>
@@ -55,18 +55,8 @@
    of the tables as well: a function has the type of a function, a
    constant has its value, and a local or a parameter is never one.
 
-   The tables hold the rules the checker and lowering keep for what the
-   back ends read:
-
-   - A simd struct of the type table and a simd aggregate of the IR have
-     the shape the checker gives a `simd struct`. Every field is a whole
-     lane, every lane has one type of one width on every target, the
-     count is a power of two and the size a multiple of 8 bytes. A mask
-     is the one exception to the size, since it has a lane of one byte
-     per lane of the struct it compares. Neither is packed or aligned by
-     `align(N)`. One function holds the shape for both tables.
-   - A scalar constant of the IR has a scalar type, so the back end lays
-     it out as the value it writes. */
+   A scalar constant of the IR has a scalar type, so the back end lays it
+   out as the value it writes. */
 
 /* A record not reached yet, one the walk is inside, one walked, and the
    name of a case in an arm of a `switch`, which stands in that place
@@ -393,9 +383,6 @@ static bool callee_read(const struct expr *e)
 /* The rules of one expression apart from what it holds. */
 static void check_expr(struct verify *v, const struct expr *e)
 {
-    const struct type *simd;
-    size_t i;
-
     switch (e->kind) {
     case EXPR_UNARY:
         need(v, e->as.unary.operand != NULL);
@@ -477,20 +464,6 @@ static void check_expr(struct verify *v, const struct expr *e)
         break;
     case EXPR_OPTIONAL:
         need(v, e->as.optional.base != NULL);
-        break;
-    case EXPR_SIMD:
-        /* A shuffle has one lane per field of its simd struct, each a
-           field of it. The reader gave it as many. */
-        simd = e->as.simd.simd;
-        need(v, simd != NULL &&
-                    all_set(e->as.simd.args, e->as.simd.arg_count) &&
-                    (e->as.simd.op == SIMD_OP_SHUFFLE) ==
-                        (e->as.simd.lanes != NULL));
-        for (i = 0; !v->failed && e->as.simd.lanes != NULL &&
-                    i < simd->field_count;
-             i++) {
-            need(v, e->as.simd.lanes[i] < simd->field_count);
-        }
         break;
     case EXPR_FN:
         need(v, e->as.fn != NULL);
@@ -904,9 +877,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.sync_op.value, d));
         join(&s, walk_typex(v, e->as.sync_op.element, d));
         break;
-    case EXPR_SIMD:
-        join(&s, walk_list(v, e->as.simd.args, e->as.simd.arg_count, d));
-        break;
     case EXPR_TAKE:
         join(&s, walk_expr(v, e->as.take, d));
         break;
@@ -1142,59 +1112,6 @@ bool antl_verify_extern(const struct symbol *sym)
     default:
         return true;
     }
-}
-
-/* Whether count lanes of lane_bytes each have the shape the checker
-   requires of a `simd struct`. A lane of no bytes is no lane. mask says
-   the lanes are those of a mask, of one byte per lane of the struct it
-   compares, whose size follows that struct's count. */
-static bool simd_shape(uint64_t lane_bytes, size_t count, bool mask)
-{
-    return lane_bytes != 0 && count != 0 && (count & (count - 1)) == 0 &&
-           (mask || lane_bytes * count % 8 == 0);
-}
-
-bool antl_verify_simd_type(const struct type *t)
-{
-    const struct type *lane;
-    size_t i;
-
-    if (t->kind != TYPE_STRUCT || t->is_union || t->packed || t->align != 0 ||
-        t->field_count == 0) {
-        return false;
-    }
-    lane = t->fields[0].type;
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        if (f->type != lane || f->bits != 0 || f->form != FIELD_PLAIN ||
-            types_field_is_unit_break(f)) {
-            return false;
-        }
-    }
-    return simd_shape(types_lane_bytes(lane), t->field_count,
-                      lane->kind == TYPE_BOOL);
-}
-
-bool antl_verify_simd_agg(const struct ir_aggtype *t)
-{
-    enum ir_type lane;
-    size_t i;
-
-    if (t->kind != IR_AGG_STRUCT || t->packed || t->align != 0 ||
-        t->field_count == 0) {
-        return false;
-    }
-    lane = t->fields[0].type.type;
-    for (i = 0; i < t->field_count; i++) {
-        const struct ir_field *f = &t->fields[i];
-        if (f->type.type != lane || f->bits != 0 || f->ext != IR_EXT_NONE ||
-            f->name == NULL || strcmp(f->name, "_") == 0) {
-            return false;
-        }
-    }
-    /* A bool is an i8 in the IR, so the lanes of a mask are those of
-       i8. */
-    return simd_shape(ir_lane_bytes(lane), t->field_count, lane == IR_I8);
 }
 
 bool antl_verify_const(const struct ir_const *c)

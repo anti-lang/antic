@@ -22,14 +22,6 @@ fn call_with(n: int, f: fn(int) -> int) -> int
 	return f(n);
 }
 
-simd struct I32x4
-{
-	a: i32,
-	b: i32,
-	c: i32,
-	d: i32,
-}
-
 /// An integer literal, decimal, hex and with separators.
 pub fn run_literal_int(n: int) -> int
 {
@@ -845,25 +837,5 @@ pub fn gen_fn<T>(n: int) -> int
 	acc += call_with(n, fn(v) {
 		return v * k;
 	});
-	return acc;
-}
-
-/// The simd built-ins `splat`, `sum` and `max`.
-pub fn run_simd(n: int) -> int
-{
-	let acc = 0;
-	let lanes = I32x4.splat(n as i32);
-	let twice = lanes + lanes;
-	acc += twice.sum() as int + twice.max() as int;
-	return acc;
-}
-
-/// The simd built-ins `splat`, `sum` and `max`, in a generic function.
-pub fn gen_simd<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let lanes = I32x4.splat(n as i32);
-	let twice = lanes + lanes;
-	acc += twice.sum() as int + twice.max() as int;
 	return acc;
 }

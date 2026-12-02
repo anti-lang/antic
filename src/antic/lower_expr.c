@@ -642,23 +642,10 @@ struct ir_operand lower_address(struct lowerer *l,
                                      ir_global_op(lower_static_global(l,
                                                                       sym))));
     }
-    /* An operation on simd structs gives its value in a slot of its
-       own. */
-    if (e->kind == EXPR_BINARY && types_is_simd(e->as.binary.left->type)) {
-        return lower_simd_binary(l, e);
-    }
-    if (e->kind == EXPR_UNARY && types_is_simd(e->type) &&
-        (e->as.unary.op == TOKEN_MINUS || e->as.unary.op == TOKEN_TILDE)) {
-        return lower_simd_unary(l, e);
-    }
     /* `as` to the type an aggregate has already is the aggregate, by
        R059 of "Rules of 2026-10-13". */
     if (e->kind == EXPR_CAST && e->type == e->as.cast.operand->type) {
         return lower_address(l, e->as.cast.operand);
-    }
-    if (e->kind == EXPR_CAST && (types_is_simd(e->type) ||
-                                 types_is_simd(e->as.cast.operand->type))) {
-        return lower_simd_cast(l, e);
     }
     if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_QUESTION_QUESTION &&
         (lower_none_in_first_word(e->type) ||
@@ -669,8 +656,6 @@ struct ir_operand lower_address(struct lowerer *l,
         return lower_optional(l, e);
     }
     switch (e->kind) {
-    case EXPR_SIMD:
-        return lower_simd(l, e);
     case EXPR_NAME:
         return lower_temp(l, sym->ir);
     case EXPR_FIELD:
@@ -827,7 +812,7 @@ enum ir_op lower_binary_op(enum token_kind op, const struct type *t)
     }
 }
 
-bool lower_is_comparison(enum token_kind op)
+static bool is_comparison(enum token_kind op)
 {
     return op == TOKEN_EQ || op == TOKEN_NE || op == TOKEN_LT ||
            op == TOKEN_LE || op == TOKEN_GT || op == TOKEN_GE;
@@ -1241,7 +1226,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     }
     left = lower_expr(l, e->as.binary.left);
     right = lower_expr(l, e->as.binary.right);
-    if (operands->kind == TYPE_STR && lower_is_comparison(op)) {
+    if (operands->kind == TYPE_STR && is_comparison(op)) {
         return lower_compare_text(l, op, operands, left, right);
     }
     /* A function with its context compares by its code, and a match by
@@ -1267,8 +1252,7 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     }
     return lower_temp(
         l, ir_binary(l->f, l->b, lower_binary_op(op, operands),
-                     lower_is_comparison(op) ? IR_I8
-                                             : lower_ir_type_of(operands),
+                     is_comparison(op) ? IR_I8 : lower_ir_type_of(operands),
                      left, right));
 }
 
@@ -1627,7 +1611,7 @@ uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s)
                              IR_I8, a, lower_sym_of(l, s->b));
         }
         return ir_sym_op(l->m, lower_binary_op(s->op, s->a->type),
-                         lower_is_comparison(s->op) ? IR_I8 : type, a,
+                         is_comparison(s->op) ? IR_I8 : type, a,
                          lower_sym_of(l, s->b));
     case SYMBOLIC_CAST:
         a = lower_sym_of(l, s->a);
@@ -2107,8 +2091,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         return lower_join(l, e);
     case EXPR_SYNC_OP:
         return lower_sync_op(l, e);
-    case EXPR_SIMD:
-        return lower_simd(l, e);
     case EXPR_TAKE:
         return lower_take(l, e);
     case EXPR_FIELD:

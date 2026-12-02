@@ -556,18 +556,10 @@ static struct item *item_level(struct parser *p)
     } else if (parser_is_word(p, parser_peek(p), "packed")) {
         /* No item starts with a name, so the word is meant as the
            modifier, and R060 of "Rules of 2026-10-13" names what takes
-           it. An enum, a simd struct and a synchronized class take
-           none. */
+           it. An enum and a synchronized class take none. */
         parser_error_here(p, "`packed` stands before `struct`, `union`, "
                              "`class` or `variant`");
         return NULL;
-    }
-    /* DESIGN: simd is a contextual word as well, and one only directly
-       before struct. */
-    if (parser_is_word(p, parser_peek(p), "simd") &&
-        parser_peek_at(p, 1)->kind == TOKEN_STRUCT) {
-        parser_next(p);
-        it->simd = true;
     }
     it->name_pos = parser_pos_of(parser_peek_at(p, 1));
     if (parser_peek(p)->kind == TOKEN_EXTERN) {

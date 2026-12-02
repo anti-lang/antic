@@ -20,8 +20,6 @@ packed struct Record
 	n: int,
 }
 
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
 union Word
 {
 	n: int,
@@ -809,37 +807,6 @@ fn seen_packed(k: int, a: Record, b: Record)
 		second as c_int);
 }
 
-fn opt_simd(k: int, v: Vec4) -> ?Vec4 may fail
-{
-	if k == 0 {
-		fail "no simd struct";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_simd(k: int, a: Vec4, b: Vec4)
-{
-	let o = opt_simd(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = (v.w as c_int) as int;
-	}
-	let second = -99;
-	let p = opt_simd(k, a) catch none;
-	let w = p else {
-		printf("simd struct %d: %d none\n".ptr, k as c_int, first as c_int);
-		return;
-	};
-	second = (w.w as c_int) as int;
-	printf("simd struct %d: %d %d\n".ptr, k as c_int, first as c_int,
-		second as c_int);
-}
-
 fn opt_union(k: int, v: Word) -> ?Word may fail
 {
 	if k == 0 {
@@ -1233,9 +1200,6 @@ fn main() -> int
 	seen_packed(0, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	seen_packed(1, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
 	seen_packed(2, Record { tag: 1, n: 2 }, Record { tag: 3, n: 4 });
-	seen_simd(0, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	seen_simd(1, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
-	seen_simd(2, Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 }, Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 });
 	seen_union(0, Word { n: 7 }, Word { n: 8 });
 	seen_union(1, Word { n: 7 }, Word { n: 8 });
 	seen_union(2, Word { n: 7 }, Word { n: 8 });

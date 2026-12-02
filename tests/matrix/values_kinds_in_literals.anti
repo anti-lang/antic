@@ -54,14 +54,6 @@ packed struct Pk
 	b: i32,
 }
 
-simd struct I32x4
-{
-	a: i32,
-	b: i32,
-	c: i32,
-	d: i32,
-}
-
 union Bits
 {
 	i: i32,
@@ -302,12 +294,6 @@ fn array_on_packed_struct()
 {
 	let xs: [2]Pk = [Pk { a: 1, b: 2 }, Pk { a: 3, b: 4 }];
 	printf("array packed_struct %lld %lld\n".ptr, xs[0].b as int, xs[1].b as int);
-}
-
-fn array_on_simd_struct()
-{
-	let xs: [2]I32x4 = [I32x4 { a: 1, b: 2, c: 3, d: 4 }, I32x4 { a: 5, b: 6, c: 7, d: 8 }];
-	printf("array simd_struct %lld %lld\n".ptr, xs[0].c as int, xs[1].c as int);
 }
 
 fn array_on_union()
@@ -567,13 +553,6 @@ fn array_repeat_on_packed_struct()
 	let xs: [3]Pk = [Pk { a: 1, b: 2 }; 3];
 	let ys: [2]Pk = [Pk { a: 3, b: 4 }; 2];
 	printf("array_repeat packed_struct %lld %lld\n".ptr, xs[2].b as int, ys[0].b as int);
-}
-
-fn array_repeat_on_simd_struct()
-{
-	let xs: [3]I32x4 = [I32x4 { a: 1, b: 2, c: 3, d: 4 }; 3];
-	let ys: [2]I32x4 = [I32x4 { a: 5, b: 6, c: 7, d: 8 }; 2];
-	printf("array_repeat simd_struct %lld %lld\n".ptr, xs[2].c as int, ys[0].c as int);
 }
 
 fn array_repeat_on_union()
@@ -841,13 +820,6 @@ fn slice_literal_on_packed_struct()
 	printf("slice_literal packed_struct %lld %lld\n".ptr, s[0].b as int, s[1].b as int);
 }
 
-fn slice_literal_on_simd_struct()
-{
-	let xs: [2]I32x4 = [I32x4 { a: 1, b: 2, c: 3, d: 4 }, I32x4 { a: 5, b: 6, c: 7, d: 8 }];
-	let s = []I32x4 { ptr: &xs[0], len: 2 };
-	printf("slice_literal simd_struct %lld %lld\n".ptr, s[0].c as int, s[1].c as int);
-}
-
 fn slice_literal_on_union()
 {
 	let xs: [2]Bits = [Bits { i: 7 }, Bits { i: 9 }];
@@ -1111,13 +1083,6 @@ fn tuple_element_on_packed_struct()
 	printf("tuple_element packed_struct %lld %lld\n".ptr, t.0.b as int, u.1.b as int);
 }
 
-fn tuple_element_on_simd_struct()
-{
-	let t: (I32x4, int) = (I32x4 { a: 1, b: 2, c: 3, d: 4 }, 7);
-	let u: (int, I32x4) = (7, I32x4 { a: 5, b: 6, c: 7, d: 8 });
-	printf("tuple_element simd_struct %lld %lld\n".ptr, t.0.c as int, u.1.c as int);
-}
-
 fn tuple_element_on_union()
 {
 	let t: (Bits, int) = (Bits { i: 7 }, 7);
@@ -1206,7 +1171,6 @@ fn main() -> int
 	array_on_channel();
 	array_on_struct();
 	array_on_packed_struct();
-	array_on_simd_struct();
 	array_on_union();
 	array_on_enum();
 	array_on_variant();
@@ -1243,7 +1207,6 @@ fn main() -> int
 	array_repeat_on_channel();
 	array_repeat_on_struct();
 	array_repeat_on_packed_struct();
-	array_repeat_on_simd_struct();
 	array_repeat_on_union();
 	array_repeat_on_enum();
 	array_repeat_on_variant();
@@ -1280,7 +1243,6 @@ fn main() -> int
 	slice_literal_on_channel();
 	slice_literal_on_struct();
 	slice_literal_on_packed_struct();
-	slice_literal_on_simd_struct();
 	slice_literal_on_union();
 	slice_literal_on_enum();
 	slice_literal_on_variant();
@@ -1317,7 +1279,6 @@ fn main() -> int
 	tuple_element_on_channel();
 	tuple_element_on_struct();
 	tuple_element_on_packed_struct();
-	tuple_element_on_simd_struct();
 	tuple_element_on_union();
 	tuple_element_on_enum();
 	tuple_element_on_variant();

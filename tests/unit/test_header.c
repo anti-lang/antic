@@ -1,7 +1,6 @@
 /* The C header antic writes for a library: the structs, unions,
    constants and functions it exports, the tuples, Flags and f16 fields
-   of an exported signature, a bundled archive, owning structs, the
-   lanes of a simd struct of bools, the functions of a class and the
+   of an exported signature, a bundled archive, owning structs, the functions of a class and the
    include guard. */
 
 #include "../binary_stdio.h"
@@ -80,28 +79,6 @@ static void owning_structs(void)
             CHECK(!(plain - text_cstr(&out) >= (ptrdiff_t)strlen(note) &&
                     strncmp(plain - strlen(note), note, strlen(note)) == 0));
         }
-    }
-    text_free(&out);
-}
-
-/* A simd struct of sixteen bool lanes is sixteen bytes, the NEON vector
-   of sixteen uint8_t, as one of sixteen u8 lanes is. */
-static void simd_bool_lanes(void)
-{
-    struct text out = {0};
-
-    if (header_text("com.example.geo",
-                    "export simd struct Mask16 { a: bool, b: bool, c: bool,"
-                    " d: bool, e: bool, f: bool, g: bool, h: bool, i: bool,"
-                    " j: bool, k: bool, l: bool, m: bool, n: bool, o: bool,"
-                    " p: bool }\n",
-                    false, &out)) {
-        CHECK(strstr(text_cstr(&out),
-                     "#if defined(__aarch64__) || defined(_M_ARM64)\n"
-                     "typedef uint8x16_t Mask16;\n"
-                     "#else\n"
-                     "typedef __m128i Mask16;\n"
-                     "#endif\n") != NULL);
     }
     text_free(&out);
 }
@@ -475,7 +452,6 @@ void test_header(void)
               "\n"
               "#endif\n");
     owning_structs();
-    simd_bool_lanes();
     element_names();
     optional_lengths();
     class_functions();

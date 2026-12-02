@@ -18,12 +18,6 @@ export enum Unset: u8
 {
 }
 
-/// Two lanes of a float, eight bytes together.
-export simd struct F32x2 { a: f32, b: f32 }
-
-/// Eight lanes of a float, thirty-two bytes together.
-export simd struct F32x8 { a: f32, b: f32, c: f32, d: f32, e: f32, f: f32, g: f32, h: f32 }
-
 /// A struct whose fields have the names of macros of `<stdint.h>`.
 export struct Limits
 {
@@ -148,18 +142,6 @@ export fn half(n: i32) -> ?i32
 export fn value_of(lent l: *Link) -> i32
 {
 	return l.value;
-}
-
-/// The first lane of a vector.
-export fn first(v: F32x2) -> f32
-{
-	return v.a;
-}
-
-/// The sum of the lanes of a wide vector.
-export fn wide_sum(v: F32x8) -> f32
-{
-	return v.sum();
 }
 
 /// The larger of the two limits.

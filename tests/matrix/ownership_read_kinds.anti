@@ -20,8 +20,6 @@ packed struct Record
 	n: int,
 }
 
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
 union Word
 {
 	n: int,
@@ -211,11 +209,6 @@ fn kinds()
 	let r21 = *p21;
 	*p21 = Record { tag: 3, n: 4 };
 	printf("packed struct: %d %d\n".ptr, r21.n as c_int, x21.n as c_int);
-	let x22: Vec4 = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
-	let p22 = &x22;
-	let r22 = *p22;
-	*p22 = Vec4 { x: 5.0, y: 6.0, z: 7.0, w: 8.0 };
-	printf("simd struct: %d %d\n".ptr, r22.w as c_int, x22.w as c_int);
 	let x23: Word = Word { n: 7 };
 	let p23 = &x23;
 	let r23 = *p23;

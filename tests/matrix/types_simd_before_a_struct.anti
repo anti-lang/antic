@@ -1,0 +1,15 @@
+//! `simd` is no word before `struct`, so the declaration starts with a name and
+//! no item.
+
+simd struct Vec4
+{
+	x: f32,
+	y: f32,
+	z: f32,
+	w: f32,
+}
+
+fn main() -> int
+{
+	return 0;
+}

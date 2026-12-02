@@ -234,15 +234,14 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
         }
         struct ir_aggtype key;
         memset(&key, 0, sizeof key);
-        key.kind = t->is_union && !t->simd ? IR_AGG_UNION : IR_AGG_STRUCT;
+        key.kind = t->is_union ? IR_AGG_UNION : IR_AGG_STRUCT;
         key.name = name;
         key.module = module;
         key.form = form;
         key.fields = fields;
         key.field_count = count;
-        key.packed = !t->simd && t->packed;
-        key.simd = t->simd;
-        key.align = t->simd ? 0 : t->align;
+        key.packed = t->packed;
+        key.align = t->align;
         agg = ir_agg_add(l->m, &key);
         for (i = 0; i < count; i++) {
             free(names[i]);

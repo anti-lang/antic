@@ -837,9 +837,6 @@ static void walk_expr(struct fill_walk *w, const struct expr *e)
         walk_expr(w, e->as.sync_op.target);
         walk_expr(w, e->as.sync_op.value);
         return;
-    case EXPR_SIMD:
-        walk_list(w, e->as.simd.args, e->as.simd.arg_count);
-        return;
     case EXPR_COLLECT:
         walk_expr(w, e->as.collect.start);
         return;

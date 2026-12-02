@@ -17,7 +17,7 @@ class Node
 }
 
 struct Pair
-	allow(above-vector-cap, "a pair is small")
+	allow(shadowed-catch, "a pair has no handler")
 {
 	a: int,
 	b: int,

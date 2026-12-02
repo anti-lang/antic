@@ -175,10 +175,6 @@ bool llvm_emit_nan_context(const struct ir_inst *inst);
 bool llvm_emit_nan_return(const struct emitter *e, const struct ir_inst *inst);
 void llvm_emit_canonical(struct emitter *e, enum ir_type type,
                          struct text *value);
-uint32_t llvm_emit_canonical_lanes(struct emitter *e, const char *vector,
-                                   const char *lane, size_t lanes,
-                                   uint32_t value);
-bool llvm_emit_nan_lanes(enum ir_type lane);
 void llvm_emit_nan_constant(struct text *out);
 
 #endif

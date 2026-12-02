@@ -1,7 +1,7 @@
-//! A direct import of an item of every module of the standard library that has
-//! one to list. The program reaches the items of eight of them by their bare
-//! names. `anti.simd` has no item to list, and `text` of `anti.license` would
-//! clash with the module `anti.text`, so those two are plain imports.
+//! A direct import of an item of every module of the standard library. The
+//! program reaches the items of eight of them by their bare names. `text` of
+//! `anti.license` would clash with the module `anti.text`, so that one is a
+//! plain import.
 
 import anti.args.{Parser};
 import anti.collection.{Iterable};
@@ -32,7 +32,6 @@ import anti.random.{Random};
 import anti.reflect.{BAD_INDEX, NOT_CARRIED};
 import anti.regex.{BadPattern};
 import anti.runtime.{get};
-import anti.simd;
 import anti.text.{equal};
 import anti.time.{Duration};
 import anti.toml.{Document};

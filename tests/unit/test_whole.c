@@ -1043,7 +1043,6 @@ enum unlike {
     UNLIKE_SYM_KIND,
     UNLIKE_SYM_TYPE,
     UNLIKE_SYM_OP,
-    UNLIKE_AGG_SIMD,
     UNLIKE_FIELD_EXT,
     UNLIKE_VARIADIC,
     UNLIKE_PARAM_TEMP,
@@ -1150,9 +1149,6 @@ static void make_unlike(struct program *p, uint32_t first, uint32_t second,
             m->syms[agg_named(m, "[size_of(*int) * 2]byte")->length];
         m->syms[length].op = IR_ADD;
         agg_named(m, "[size_of(*byte) * 2]byte")->length = length;
-        break;
-    case UNLIKE_AGG_SIMD:
-        agg_named(m, "main.Pack<*byte>")->simd = true;
         break;
     case UNLIKE_FIELD_EXT:
         agg_named(m, "main.Pack<*byte>")->fields[0].ext = IR_EXT_SIGN;

@@ -19,8 +19,8 @@
    test of the shadow memory needs code for each, as the entry on the
    checks of AddressSanitizer in docs/decisions.md says. memcheck_function
    puts the checks in after layout_resolve lays the types out, so the IR
-   above it keeps no size. A load, a store, a copy and each simd operation
-   on memory take a check of the bytes they reach. */
+   above it keeps no size. A load, a store and a copy take a check of the
+   bytes they reach. */
 #define MEMCHECK_LOAD "__asan_loadN"
 #define MEMCHECK_STORE "__asan_storeN"
 /* The hook that AddressSanitizer reads its default options from, and the

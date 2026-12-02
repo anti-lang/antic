@@ -176,7 +176,6 @@ static uint32_t map_agg_at(struct reader *r, struct ir_module *program,
         key.fields = t->fields;
         key.field_count = t->field_count;
         key.packed = t->packed;
-        key.simd = t->simd;
         key.align = t->align;
         maps->agg_map[agg] = ir_agg_add(program, &key);
     }
@@ -405,9 +404,8 @@ static void read_tables(struct reader *r, struct ir_module *program,
         }
         flags = antl_get_u8(r);
         t->packed = (flags & 1) != 0;
-        t->simd = (flags & 2) != 0;
         t->align = antl_get_u64(r);
-        if (flags > 3 || (t->align & (t->align - 1)) != 0) {
+        if (flags > 1 || (t->align & (t->align - 1)) != 0) {
             antl_damaged(r);
         }
         t->length = antl_get_u32(r);
@@ -432,8 +430,7 @@ static void read_tables(struct reader *r, struct ir_module *program,
         }
         if (kind > IR_AGG_ARRAY || t->name[0] == '\0' ||
             t->field_count == 0 ||
-            (kind == IR_AGG_ARRAY && t->field_count != 1) ||
-            (!r->failed && t->simd && !antl_verify_simd_agg(t))) {
+            (kind == IR_AGG_ARRAY && t->field_count != 1)) {
             antl_damaged(r);
         }
     }
@@ -745,8 +742,7 @@ static void read_body(struct reader *r, struct ir_module *program,
             }
             if (!r->failed && op != IR_LOAD && op != IR_STORE &&
                 ((op == IR_SLOT || op == IR_MEMCOPY || op == IR_BITLOAD ||
-                  op == IR_BITSTORE ||
-                  (op >= IR_VBINARY && op <= IR_VREDUCE)) ==
+                  op == IR_BITSTORE) ==
                      (inst.of.type == IR_VOID) ||
                  ((op == IR_BITLOAD || op == IR_BITSTORE) &&
                   (inst.of.type != IR_AGG ||

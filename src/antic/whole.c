@@ -341,7 +341,7 @@ static bool same_agg(const struct ir_module *m, uint32_t a, uint32_t b)
     x = m->aggs[a];
     y = m->aggs[b];
     if (x->kind != y->kind || x->field_count != y->field_count ||
-        x->packed != y->packed || x->simd != y->simd || x->align != y->align) {
+        x->packed != y->packed || x->align != y->align) {
         return false;
     }
     if (x->kind == IR_AGG_ARRAY && !same_sym(m, x->length, y->length)) {

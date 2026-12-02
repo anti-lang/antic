@@ -1032,10 +1032,6 @@ void test_sema(void)
    recurses or loops without end. */
 void test_sema_cycles(void)
 {
-    static const char vec4[] =
-        "simd struct V { x: f32, y: f32, z: f32, w: f32 }\n";
-    char source[512];
-
     rejects("class A { a: A, }", 1, 7, "class `A` contains itself");
     rejects("class A { x: int, a: A, }", 1, 7, "class `A` contains itself");
     rejects("class A { b: B, }\nclass B { a: A, }\n"
@@ -1053,10 +1049,9 @@ void test_sema_cycles(void)
             "fn f(x: V) -> int { switch x { A a => g(a), Empty => g(x) } "
             "return 0; }", 1, 9,
             "variant `V` contains itself");
-    snprintf(source, sizeof source,
-             "struct S { a: S }\n%s"
-             "fn f(v: V) -> int { let s = v as S; return 0; }", vec4);
-    rejects(source, 1, 8, "struct `S` contains itself");
+    rejects("struct S { a: S }\n"
+            "fn f(v: *S) -> int { let s = *v; return 0; }", 1, 8,
+            "struct `S` contains itself");
     rejects("class A inherits A { }", 1, 9, "class `A` inherits itself");
     rejects("class A inherits B { }\nclass B inherits A { }\n"
             "fn f(b: *B) -> *A { return b; }", 2, 9,
@@ -1068,23 +1063,6 @@ void test_sema_cycles(void)
     /* A refused base leaves the base field without a type, which the
        search for a cycle passes over. */
     rejects("class A inherits N { a: A, }", 1, 9, "`N` is not a class");
-    /* A unit break is a bitfield of no width, and a lane is no
-       bitfield. */
-    rejects("simd struct V { _: i64 : 0 }", 1, 17,
-            "a lane of a `simd struct` is no bitfield");
-    /* A size past 2^64 bytes is no size, where it wrapped to 16. */
-    snprintf(source, sizeof source,
-             "%sfn f(v: V) { let s = v as [16][1152921504606846977]u8; }",
-             vec4);
-    rejects(source, 2, 22, "cannot convert `V` to "
-            "`[16][1152921504606846977]u8`, a `simd struct` converts to "
-            "an array or a plain struct of the same bytes");
-    snprintf(source, sizeof source,
-             "struct P { a: [4611686018427387904][2]u8, "
-             "b: [4611686018427387912][2]u8 }\n"
-             "%sfn f(v: V) { let s = v as P; }", vec4);
-    rejects(source, 3, 22, "cannot convert `V` to `P`, a `simd struct` "
-            "converts to an array or a plain struct of the same bytes");
 }
 
 /* A chain of constants and a chain of calls from a worker are checked
@@ -1235,8 +1213,6 @@ void test_sema_copy_bounds(void)
    every path makes 2^40 steps. */
 void test_sema_shared_parts(void)
 {
-    static const char vec4[] =
-        "simd struct V { x: f32, y: f32, z: f32, w: f32 }\n";
     struct text source = {0};
     int i;
 
@@ -1271,18 +1247,7 @@ void test_sema_shared_parts(void)
     rejects(text_cstr(&source), 2, 23,
             "`x` is provided by both `a` and `b`");
     text_free(&source);
-    /* The bytes of a struct, a constant that holds no class, and the
-       default `==`. */
-    text_append(&source, vec4);
-    text_append(&source, "struct S0 { x: f32 }\n");
-    for (i = 1; i <= 40; i++) {
-        text_appendf(&source, "struct S%d { a: S%d, b: S%d }\n", i, i - 1,
-                     i - 1);
-    }
-    text_append(&source, "fn f(v: V) { let s = v as S40; }\n");
-    rejects(text_cstr(&source), 43, 22,
-            "cannot convert `V` of 16 bytes to `S40` of 4398046511104");
-    text_free(&source);
+    /* A constant that holds no class, and the default `==`. */
     text_append(&source, "struct S0 { x: f32 }\n");
     for (i = 1; i <= 40; i++) {
         text_appendf(&source, "struct S%d { a: S%d, b: S%d }\n", i, i - 1,
@@ -1403,14 +1368,10 @@ void test_sema_chains(void)
     text_free(&source);
 }
 
-/* A member reached through a type, a bound function, the base of an
-   enum and the layout of a cast to a simd struct. Each of these read a
-   NULL or a wrong size before. */
+/* A member reached through a type, a bound function and the base of an
+   enum. Each of these read a NULL before. */
 void test_sema_members(void)
 {
-    static const char pair[] = "simd struct V { x: i32, y: i32 }\n";
-    char source[512];
-
     /* S09 of the second audit: the base of `E.A` names a type and has it as
        its type. */
     rejects("enum E { A, B }\nfn f() { let p = &E.A; }", 2, 19,
@@ -1442,20 +1403,4 @@ void test_sema_members(void)
             9, "the underlying type of an enum is an integer type, found "
             "`B`");
     accepts("type W = u8;\nenum A: W { X = 3 }\nfn f() -> A { return A.X; }");
-    /* S02 of the second audit: a unit break and the word of a Mutex have no
-       one layout, so a struct that holds either converts to no simd struct. */
-    snprintf(source, sizeof source,
-             "struct S { a: i16, _: i32 : 0 }\n%s"
-             "fn f(s: S) -> V { return s as V; }", pair);
-    rejects(source, 3, 26, "cannot convert `S` to `V`, a `simd struct` "
-            "converts to an array or a plain struct of the same bytes");
-    snprintf(source, sizeof source,
-             "struct S { m: Mutex, a: i32 }\n%s"
-             "fn f(v: V) -> int { let s = v as S; return 0; }", pair);
-    rejects(source, 3, 29, "cannot convert `V` to `S`, a `simd struct` "
-            "converts to an array or a plain struct of the same bytes");
-    snprintf(source, sizeof source,
-             "struct S { a: i32, b: i32 }\n%s"
-             "fn f(s: S) -> V { return s as V; }", pair);
-    accepts(source);
 }

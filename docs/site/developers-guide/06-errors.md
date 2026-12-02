@@ -1179,7 +1179,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `unused-unchecked` | warning | an `unchecked` that overrules nothing | 6 |
 | `undo-never-runs` | warning | an `undo` that no failing exit runs | 4 |
 | `unused-result` | warning | a dropped result of a call without effects | 5 |
-| `above-vector-cap` | warning | a simd struct above 256 bytes, which is an array and a loop | 8 |
 | `unfilled-abstract` | warning | an abstract class that no class of the program fills | 9 |
 | `blocking-under-lock` | warning | a wait while a lock is held | 13 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |

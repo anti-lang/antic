@@ -521,7 +521,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- No pointer into the block leaves the list. `lend_slice` lends the block for one call, for C and simd code.
+- No pointer into the block leaves the list. `lend_slice` lends the block for one call, for C.
 - A release build does not check `l[i]`. `get(i)` checks in every build.
 - `free(t.ptr)` is the program's job for the text of `to_text`. The list frees its own block.
 
@@ -2134,7 +2134,7 @@ Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `
 
 The record of the changes is paid in every build, since the fields and the stores stand in the library code. A release build writes the place of each change and never reads it.
 
-`for x in &c` copies nothing and lends each element. `for x in c` copies each element, and is the form for an element the body keeps or a collection that lends nothing. A loop `for i in 0..l.count` that reads `l[i]` calls `index` per turn, copies the element and checks the index in dev mode. `lend_slice` gives the whole block of a list as one `[]T` for one call, which a loop over a slice or the simd code of [chapter 8]({{% relref "08-structs-enums" %}}) reads.
+`for x in &c` copies nothing and lends each element. `for x in c` copies each element, and is the form for an element the body keeps or a collection that lends nothing. A loop `for i in 0..l.count` that reads `l[i]` calls `index` per turn, copies the element and checks the index in dev mode. `lend_slice` gives the whole block of a list as one `[]T` for one call, which a loop over a slice reads.
 
 ### Pitfalls
 

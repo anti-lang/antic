@@ -29,7 +29,7 @@ static struct type *right_literal_type(struct checker *c, enum token_kind op,
     struct symbol *fn;
     struct type *param;
 
-    if (called == NULL || !types_has_fields(left) || types_is_simd(left)) {
+    if (called == NULL || !types_has_fields(left)) {
         return left;
     }
     fn = sema_operator_symbol(c, left, called);
@@ -309,7 +309,7 @@ struct symbol *sema_hook(struct checker *c, struct type *t, const char *text)
     if (t != NULL && t->kind == TYPE_POINTER && !t->nullable) {
         t = t->element;
     }
-    if (t == NULL || !types_has_fields(t) || types_is_simd(t)) {
+    if (t == NULL || !types_has_fields(t)) {
         return NULL;
     }
     name.text = text;
@@ -675,19 +675,15 @@ static struct type *param_binary(struct checker *c, struct expr *e,
 }
 
 /* The checks a comparison and an arithmetic operator share: an operand
-   of a type parameter, of a simd struct, or of a type with an operator
-   function. Gives false where none of them applies, and the checked type
-   in *out otherwise. */
+   of a type parameter, or of a type with an operator function. Gives
+   false where neither applies, and the checked type in *out
+   otherwise. */
 static bool shared_binary(struct checker *c, struct expr *e,
                           const char *called, struct type *left,
                           struct type *right, struct type **out)
 {
     if (left->kind == TYPE_PARAM || right->kind == TYPE_PARAM) {
         *out = param_binary(c, e, called, left, right);
-        return true;
-    }
-    if (types_is_simd(left) || types_is_simd(right)) {
-        *out = sema_check_simd_binary(c, e, left, right);
         return true;
     }
     if (called != NULL) {

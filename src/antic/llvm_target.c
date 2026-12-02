@@ -121,8 +121,8 @@ const char *llvm_target_features(enum cpu_level level)
        map_work 1.00, mixed_work 1.00
 
    simd_loop lies beyond 2 percent and no object grows, so apple-m1
-   wins. A later measurement may choose another, and no
-   test pins the value. */
+   wins. simd_loop was a program of simd structs, which v2 does not have. A
+   later measurement may choose another, and no test pins the value. */
 const char *llvm_tune_cpu(enum target t)
 {
     return t == TARGET_MACOS_ARM64 ? "apple-m1" : NULL;

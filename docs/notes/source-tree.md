@@ -71,7 +71,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_closure.c` | Checks an anonymous function as a function of its own, with its type from the target, what it captures, the writes and calls through a capture, a snapshot and a closure that would outlive a capture. |
 | `src/antic/sema_const.c` | Evaluates constant expressions and gives each constant symbol its value once, in dependency order. |
 | `src/antic/sema_copies.c` | The compiled copies: clones the checked tree of a generic per use, rechecks the open nodes, and rewrites the calls that name the copies. |
-| `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link` and a simd struct. |
+| `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link`. |
 | `src/antic/sema_doc.c` | The doc warnings of `anti check`, reading the module alone. |
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and refuses one that would outlive it. |
 | `src/antic/sema_free.c` | The safety check `use-after-free`: a walk of the paths of a checked body that refuses a use of a value after `delete`, `destroy` or a move of it. |
@@ -84,7 +84,6 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_operator.c` | Checks the binary operators, `in` and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_safety.c` | The checks of the thread-safe classes: the kind of a class, its base, the hidden lock, the guards and the reach of a field. |
-| `src/antic/sema_simd.c` | The checks of simd structs: operators lane by lane, `as` with the C layout it compares, and the built-ins. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations, `Mutex.new` and `destroy`, the channel operations, and the workers of `parallel` and `dispatch` with `join`. |
 | `src/antic/sema_uninit.c` | The safety check `uninitialized-read`: a walk of the paths of a checked body that refuses a read of an element of `alloc(T, n)` before a path wrote it. |
@@ -126,7 +125,6 @@ and the pass over the whole program.
 | `src/antic/lower_owning.c` | The one teardown, copy and clear of a value, the destroy and copy of a class, and the preparation of a new object. |
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
-| `src/antic/lower_simd.c` | The operations of simd structs, as one instruction, as one operation per lane or as a loop over the lanes. |
 | `src/antic/lower_stmt.c` | Statements, loops, `switch`, the exit actions of a block and the slots of a function. |
 | `src/antic/lower_sync.c` | Locks, `sync`, `select` and the operations of a channel and a Mutex. |
 | `src/antic/lower_worker.c` | `parallel` and `dispatch` with their thunks and contexts, and `join`. |
@@ -179,7 +177,7 @@ and the driver that runs a compilation.
 | `src/antic/llvm_emit.h` | The interface of the translation of a laid-out module of the IR into LLVM IR text, which `llvm_emit.c` and its three files beside it define. |
 | `src/antic/llvm_emit_call.c` | The C convention of the LLVM text: the classification, the parameters and the prologue of a function, the arguments and the result of a call, the atomic calls, the signature and the linkage. |
 | `src/antic/llvm_emit_facts.c` | The facts for opt: the ranges of the loads, the `!tbaa` tree, the facts of the tables, the weights of a cold branch and the functions whose frame a stack trace keeps. |
-| `src/antic/llvm_emit_function.c` | The text of a function: the operands and constants, the scalar, memory, wide and simd operations, the flags, each instruction and the definition. |
+| `src/antic/llvm_emit_function.c` | The text of a function: the operands and constants, the scalar, memory and wide operations, the flags, each instruction and the definition. |
 | `src/antic/llvm_emit_nan.c` | One NaN on every target: the slots no view reaches, the floats that need no canonical NaN, the functions code outside Anti calls and the select of the canonical NaN. |
 | `src/antic/llvm_emit_parts.h` | What the files of the LLVM text share, `struct emitter` and the functions of more than one file, each under the file that defines it. |
 | `src/antic/llvm_run.c` | The runs of opt and llc on the text, with the options of each mode. |
@@ -212,7 +210,7 @@ The library file, and the code that every part of antic and `anti` uses.
 | `src/antic/antl_read.c` | The reader of the type table, the constants and the items, with the checks of each record. |
 | `src/antic/antl_read_ir.c` | The reader of the IR, which moves each record to the indices of the program and merges the copies it has. |
 | `src/antic/antl_tree.c` | The section of the generics, written, collected and read by one walker per kind of record. |
-| `src/antic/antl_verify.c` | The rules of a tree the reader built, with the shape of a simd struct and the type of an IR constant. |
+| `src/antic/antl_verify.c` | The rules of a tree the reader built, with the type of an IR constant. |
 | `src/antic/antl_write.c` | The writer of the header, the type table, the constants, the items and the IR. |
 | `src/antic/arena.c` | Memory handed out from blocks and freed all at once. |
 | `src/antic/arena.h` | The interface of `arena.c`. |
@@ -406,7 +404,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/reflect.anti` | Reading the descriptor of a class: fields, functions, `get`, `set`, `new`, `call` and `Value`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
 | `src/std/anti/runtime.anti` | `configure` and `get` of the runtime configuration. |
-| `src/std/anti/simd.anti` | A header alone: the three mask functions the compiler knows by name. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 | `src/std/anti/toml.anti` | Reading the TOML subset into a flat `Document`. |
@@ -473,7 +470,7 @@ The data files of a directory have no row of their own.
 | Directory | Purpose |
 |---|---|
 | `tests/abi/` | C sources, Anti programs and expected outputs that compare the layouts and the calls of C with those of Anti, and the link probes of the native libraries. |
-| `tests/asm/` | Sources of the tests that read the code antic writes for a target and a level: the atomics, `f16`, the width of a simd operation, the size of a Mutex and the unwind data of Windows. |
+| `tests/asm/` | Sources of the tests that read the code antic writes for a target and a level: the atomics, `f16`, the size of a Mutex and the unwind data of Windows. |
 | `tests/anti-build/` | The projects that `anti build`, `anti run` and `anti license` run over. |
 | `tests/anti-symbols/` | The projects `tracer` and `moved` of `anti symbols`. |
 | `tests/anti-test/` | The modules that `anti test` runs. |
@@ -547,7 +544,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_fmt.c` | `anti fmt` over two sources the parser would refuse. |
 | `tests/unit/test_fs.c` | `anti_rt_fs_read`. |
 | `tests/unit/test_hash_draw.c` | The number of the walk order of a hashed collection and the seed of the hashes when the system gives no random bytes. |
-| `tests/unit/test_header.c` | The C header antic writes for a library, for owning structs and simd lanes. |
+| `tests/unit/test_header.c` | The C header antic writes for a library, for owning structs. |
 | `tests/unit/test_interface.c` | The walks of `antic.h` that the commands of `anti` call in place of the lexer, the parser and the library reader, and the doc page of `docpage.c`. |
 | `tests/unit/test_ir.c` | The IR built by hand, its printed form and its verifier. |
 | `tests/unit/test_json.c` | The JSON scanner on malformed input. |
@@ -819,7 +816,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_script_policies.cmake` | Requires `cmake_minimum_required` in the scripts two list files name. |
 | `tests/runners/run_script_policies_self.cmake` | Tests `run_script_policies.cmake` on scripts with and without `cmake_minimum_required`. |
 | `tests/runners/run_shared_inputs.cmake` | Builds shared libraries with `--framework`, `--linux-lib` and `--memory-checks` and reads what each links. |
-| `tests/runners/run_simd_width.cmake` | Counts the lines of one instruction in the assembly of a program. |
 | `tests/runners/run_skips_registered.cmake` | Refuses a test whose runner can print `SKIP:` without `SKIP_REGULAR_EXPRESSION`. |
 | `tests/runners/run_skips_registered_self.cmake` | Tests `run_skips_registered.cmake` on made-up lists of tests. |
 | `tests/runners/run_source_cap.cmake` | Checks the size limit of a source. |

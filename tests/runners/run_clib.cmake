@@ -8,7 +8,7 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             simd, classes, failing, tuples, flags, ledger, variants,
+#             classes, failing, tuples, flags, ledger, variants,
 #             nested, names, handlers, generics, optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
@@ -340,25 +340,12 @@ elseif(CASE STREQUAL "optional")
             SOURCES "${SOURCES}/optional.c"
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/optional${EXE}" "${SOURCES}/optional.expected")
-elseif(CASE STREQUAL "simd")
-    # A simd struct of 16 bytes crosses as the vector type of C, which
-    # the header writes per architecture, and one of another size as the
-    # struct of its lanes.
-    library(simdlib static "${dir}")
-    expect_header("${dir}/simdlib.h" simdlib.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/simd${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/simd.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/simd${EXE}" "${SOURCES}/simd.expected")
 elseif(CASE STREQUAL "forms")
     # The forms of a header that no other library holds: a constant of
     # bool, a text with a control character and one with a quote, a
-    # backslash and a byte outside ASCII, a vector type per kind of lane,
-    # a union, a tuple with pointers and an array, and a parameter
-    # that is a function with its context. The header compiles as C++17
-    # as well.
+    # backslash and a byte outside ASCII, a union, a tuple with pointers
+    # and an array, and a parameter that is a function with its context.
+    # The header compiles as C++17 as well.
     library(forms static "${dir}")
     expect_header("${dir}/forms.h" forms.h)
     string(STRIP "${tool_stdout}" line)
@@ -371,8 +358,7 @@ elseif(CASE STREQUAL "forms")
 elseif(CASE STREQUAL "views")
     # More forms of a header that no other library holds: an enum, an
     # optional result, types that name themselves, a field named as a
-    # macro of <stdint.h>, vectors of 8 and of 32 bytes, a lent parameter,
-    # the error in a signature, an interface of a base class, a protected
+    # macro of <stdint.h>, a lent parameter, the error in a signature, an interface of a base class, a protected
     # field, a packed type of a class and a synchronized class with a
     # construct and a destruct, which run without the lock note. The
     # header compiles as C++17 as well.

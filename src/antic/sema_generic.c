@@ -726,9 +726,6 @@ static bool meets_hook(struct checker *c, struct type *t, const char *hook)
                               hook)) {
         return false;
     }
-    if (types_is_simd(t) && strcmp(hook, LANG_HOOK_HASH) != 0) {
-        return sema_simd_meets(t, hook);
-    }
     if (types_has_fields(t) && strcmp(hook, LANG_HOOK_HASH) != 0) {
         return sema_operator_symbol(c, t, hook) != NULL ||
                (strcmp(hook, LANG_HOOK_EQ) == 0 && sema_default_eq(c, t));
@@ -912,12 +909,6 @@ static void check_meets(struct checker *c, struct type *t,
     size_t i;
 
     if (sema_is_error(t)) {
-        return;
-    }
-    /* The declaration refused the lanes, and that is the one message,
-       as at the operators of the struct, T266 of
-       docs/audit/tests-findings.md. */
-    if (types_is_simd(t) && sema_simd_lane_refused(types_simd_lane(t))) {
         return;
     }
     if (!meets_float(t, p)) {
@@ -3099,10 +3090,6 @@ void sema_strip_generics(struct module *module, struct arena *arena)
 
 const char *sema_no_order(const struct type *t, const char *hook)
 {
-    if (types_is_simd(t) && (strcmp(hook, LANG_HOOK_LT) == 0 ||
-                             strcmp(hook, LANG_HOOK_EQ) == 0)) {
-        return ". A comparison of a simd struct gives a mask of its lanes";
-    }
     if (strcmp(hook, LANG_HOOK_LT) != 0 ||
         (t->kind != TYPE_STRUCT && t->kind != TYPE_CLASS)) {
         return "";

@@ -19,7 +19,6 @@ Contents:
 - [Tuples](#tuples)
 - [Errors](#errors)
 - [Structs](#structs)
-- [Simd structs](#simd-structs)
 - [Enums](#enums)
 - [Variants](#variants)
 - [Classes](#classes)
@@ -256,7 +255,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *% <<%` and saturating `+| -| *|`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. `x in lo..hi`. Compound assignment `+=` and the rest, `+%=` and `+|=` among them, on numbers and lane by lane on a simd struct. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *% <<%` and saturating `+| -| *|`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. `x in lo..hi`. Compound assignment `+=` and the rest, `+%=` and `+|=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -755,33 +754,6 @@ let p = Point { x: 1 };
 
 `packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field or a field that holds a Mutex, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps and `+|=` saturates at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
-## Simd structs
-
-`simd struct` declares a vector whose fields are its lanes. Every field has the same primitive type and the count is a power of two. The size is a multiple of eight bytes up to the vector cap, 256 bytes to start, one constant of the CPU level table.
-
-```anti
-import anti.simd;
-
-simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
-
-let a = Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 };
-let b = Vec4.splat(2.0);
-let c = a * b;
-let m = a < b;
-let d = simd.select(m, a, b);
-let s = c.sum();
-```
-
-```anti refused
-//! error: `%` does not apply to a `simd struct`
-simd struct Vec2 { x: f32, y: f32 }
-
-let a = Vec2 { x: 5.0, y: 7.0 };
-let r = a % Vec2.splat(2.0);
-```
-
-Arithmetic, the bitwise operators on integer lanes, comparisons and unary minus apply lane by lane. So do the compound assignments `+=`, `-=`, `*=` and `/=`, and `&=`, `|=`, `^=`, `<<=` and `>>=` on integer lanes, as `v += w`. `+`, `-` and `*` on integer lanes wrap, and no build checks them for overflow. `%`, the wrapping and saturating operators, `&&`, `||` and `!` do not apply to a simd struct. A comparison yields a mask, a `simd struct` of `bool` with the same lane count. `simd.select`, `simd.any` and `simd.all` are in `anti.simd`. `splat`, `load`, `store`, `shuffle`, `sum`, `min`, `max` and `dot` are built in. `as` between a `simd struct` and the array or plain struct of the same bytes is free. The back end maps each operation to the target's native width, so the lane count is the programmer's and the instruction count is the machine's. An `f32x8` is one instruction at x86-64-v3 and two everywhere else. A `simd struct` of 16 bytes is the vector type of C in the header and passes in a vector register, and one of another size passes as the struct of its lanes. Above the vector cap it is an array and a loop, which the warning `above-vector-cap` names at its declaration. The built-in operators meet the constraints `add`, `sub`, `mul`, `div` and `neg` lane by lane, so `twice<T: add>` takes a `Vec4`. A simd struct does not meet `lt`, and so it does not meet `Number`.
-
 ## Enums
 
 A named integer type with C layout, over `c_int` unless the declaration names the type. A value without `=` follows the one before it, and every value fits the underlying type. The expression after `=` names the values before it by their bare names, as numbers of the underlying type, `All = Read | Write`, and a later value is refused. `as` converts an enum to any numeric type and an integer to an enum, and a dev build checks a conversion to an enum. A float and a value of another enum convert to an enum through an integer. `==` and `!=` compare two values, and `switch` takes them with their type.
@@ -996,7 +968,7 @@ s.serialize(&b);
 
 ## Generics
 
-Functions, structs, classes, variants and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, an interface, or a set named with `constraint`, combined with `+`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. `N: int` takes an integer constant instead of a type, such as the length of a fixed array, and reads as a value in the body. The compiler declares `constraint Number = add + sub + mul + div + neg + lt;` in `anti.lang`, and the source of `anti.lang` declares `constraint Ordered = eq + lt;`. The compiler declares `Float` as well, which `f32` and `f64` meet and no other type. It gives the hooks of `Number` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs. A simd struct meets `add`, `sub`, `mul`, `div` and `neg` through its operators, and neither `lt` nor `Number`.
+Functions, structs, classes, variants and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, an interface, or a set named with `constraint`, combined with `+`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. `N: int` takes an integer constant instead of a type, such as the length of a fixed array, and reads as a value in the body. The compiler declares `constraint Number = add + sub + mul + div + neg + lt;` in `anti.lang`, and the source of `anti.lang` declares `constraint Ordered = eq + lt;`. The compiler declares `Float` as well, which `f32` and `f64` meet and no other type. It gives the hooks of `Number` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1229,7 +1201,7 @@ if n.next != none {
 
 `alloc T { }` returns `*T`, `alloc(T, n)` returns `?*T` as raw memory at the alignment of `T`. Every pointer in an `extern fn` is `?*T`. No pointer arithmetic beyond indexing. A function value follows the same rule: `fn(...)` never holds `none` and `?fn(...)` may.
 
-`p as *U` between two pointer types is a view, the same address read as another type. Bytes reach any memory, every pointer is one type and an integer meets its other sign. A struct holds its parts, an array its elements and a simd struct its lanes. Two structs of which neither holds the other keep apart. A view used where it stands reaches any memory, and a view passed on is a pointer of its own type. A release build orders loads and stores by these rules. "Aliasing of views" in `docs/anti-language-additions.md` holds them.
+`p as *U` between two pointer types is a view, the same address read as another type. Bytes reach any memory, every pointer is one type and an integer meets its other sign. A struct holds its parts and an array its elements. Two structs of which neither holds the other keep apart. A view used where it stands reaches any memory, and a view passed on is a pointer of its own type. A release build orders loads and stores by these rules. "Aliasing of views" in `docs/anti-language-additions.md` holds them.
 
 ## Optional values
 
@@ -1814,7 +1786,6 @@ Every warning and every safety check has a stable name at the end of its message
 | `undo-never-runs` | An `undo` stands in a function that cannot fail and in no `try` block. |
 | `assert-call` | The condition of an `assert` calls a function, which a release build does not run. |
 | `unfilled-abstract` | No class of the program fills an abstract class. |
-| `above-vector-cap` | A `simd struct` is above the vector cap, so each operation on it is a loop. |
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |
 | `nothing-exported` | `--lib static` builds a module without an exported item. |
 | `doc-markup` | A doc comment holds markup outside the doc subset. |
@@ -2099,7 +2070,6 @@ The 25 modules, with their public items and the functions among them that may fa
 | `anti.debug` | `backtrace` | |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator`, `Shared<T>` | |
 | `anti.runtime` | `configure`, `get` | |
-| `anti.simd` | nothing of its own: the compiler knows `select`, `any` and `all` by name | |
 | `anti.trace` | `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal`, `Composite`, `start`, `install`, `PROFILE_SLOTS`, `JOURNAL_SLOTS`, `MESSAGE_BYTES`, `COMPOSITE_SLOTS` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
@@ -2199,12 +2169,12 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f16 f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable trace simd snapshot keep concurrent synchronized unchecked allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super`, `destroy` and `select` name a member after `.` alone: `self.super`, `m.destroy()` of a Mutex and `simd.select`.
+Contextual words: `packed align by in final own transient operator mutable trace snapshot keep concurrent synchronized unchecked allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *% <<%`, the saturating forms `+| -| *|`, their compound assignments `+%= -%= *%= <<%= +|= -|= *|=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 
-Built-in functions known by name: `mul_high`, `close(c)` on a channel unless a function `close` is in scope, `take(x.f)` on an `own ?*T` field unless a function `take` is in scope, `splat`, `load`, `store`, `shuffle`, `sum`, `min`, `max` and `dot` of a simd struct, and `select`, `any` and `all` of `anti.simd`.
+Built-in functions known by name: `mul_high`, `close(c)` on a channel unless a function `close` is in scope, and `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
 
 Not built yet: `show`, `unreachable`, `undefined` and `embed`, which the lexer reads as names.

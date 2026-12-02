@@ -465,16 +465,6 @@ static void kill_moved(struct free_walk *w, const struct expr *e,
          note != NULL ? &note->by : NULL);
 }
 
-static void walk_list(struct free_walk *w, struct expr *const *list,
-                      size_t count)
-{
-    size_t i;
-
-    for (i = 0; list != NULL && i < count; i++) {
-        walk_expr(w, list[i]);
-    }
-}
-
 /* The name of the function sym without the class before it. */
 static struct name bare_name(const struct symbol *sym)
 {
@@ -811,9 +801,6 @@ static void walk_expr(struct free_walk *w, const struct expr *e)
             value_of(w, e->as.sync_op.target, &v)) {
             kill(w, &v, DIED_DELETED, e->pos, NULL, NULL);
         }
-        return;
-    case EXPR_SIMD:
-        walk_list(w, e->as.simd.args, e->as.simd.arg_count);
         return;
     case EXPR_COLLECT:
         walk_expr(w, e->as.collect.start);

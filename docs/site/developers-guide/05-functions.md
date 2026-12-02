@@ -1826,7 +1826,7 @@ A call statement whose result nothing takes gives the warning `unused-result` wh
 
 The message names the function: `` `hash` has no effects and its result is dropped, so the call does nothing ``.
 
-Every other call is taken as one with effects, and no warning names it. That holds for a function of the program, one whose body has no effects among them, since no pass of antic reads the effects of a body. It holds for every other C function, for the `hash` of a class, which a class below may replace, for an `operator fn hash` of the program, and for `x.hash()` on a value of a type parameter. A simd built-in such as `v.sum()` gets no warning either, since the optimizer keeps every vector instruction.
+Every other call is taken as one with effects, and no warning names it. That holds for a function of the program, even one whose body has no effects. No pass of antic reads the effects of a body. It holds for every other C function and for the `hash` of a class, which a class below may replace. It holds for an `operator fn hash` of the program, and for `x.hash()` on a value of a type parameter.
 
 The warning names the call alone. Its receiver and its arguments still run, so a dropped `f(x).hash()` still calls `f`. A generic function warns once, where the type of the receiver holds no type parameter, and its copies add no warning.
 

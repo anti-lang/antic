@@ -102,8 +102,6 @@ fn main() -> int
 	printf("struct %lld %lld\n".ptr, pt.x, pt.y);
 	let d = kinds.pass_packed(kinds.Dense { tag: 1, wide: 21 });
 	printf("packed struct %d %llu\n".ptr, d.tag as c_int, d.wide);
-	let v = kinds.pass_simd(kinds.Vec4 { x: 1.0, y: 2.0, z: 3.0, w: 4.0 });
-	printf("simd struct %.1f %.1f %.1f %.1f\n".ptr, v.x as f64, v.y as f64, v.z as f64, v.w as f64);
 	let w = kinds.pass_union(kinds.Word { whole: 0x0203 });
 	printf("union %x %d\n".ptr, w.whole, w.low as c_int);
 	printf("enum %d %d\n".ptr, (kinds.pass_enum(kinds.Level.Low) == kinds.Level.High) as c_int,

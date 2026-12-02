@@ -120,10 +120,10 @@ static const char *extension(enum ir_type type, enum ir_ext ext)
    where that size is not zero. An own pointer is not noalias, by 2 of
    "Answers of 2026-11-21" in docs/decisions.md: a plain pointer may
    reach the object while the call runs, so the owner is not the only
-   holder, T366 of docs/audit/tests-findings.md. A coerced aggregate, a
-   vector and a parameter in memory take none of them: the words of an
-   aggregate may hold its padding, whose bytes are undefined, and clang
-   leaves them out as well. */
+   holder, T366 of docs/audit/tests-findings.md. A coerced aggregate
+   and a parameter in memory take none of them: the words of an aggregate
+   may hold its padding, whose bytes are undefined, and clang leaves them
+   out as well. */
 static void param_facts(struct emitter *e, const struct ir_param *param,
                         const struct abi_param *p, struct text *head)
 {
@@ -190,9 +190,9 @@ static void parameters(struct emitter *e, const struct ir_function *f,
 
 /* DESIGN: a parameter arrives as abi_classify passes it, and its
    temporary holds what the IR expects: the scalar, or the address of the
-   aggregate. A coerced aggregate is rebuilt from its words in a slot, and
-   a vector is stored in a slot. A byval or indirect one is already in
-   memory that the callee may write, a copy the caller or LLVM made. */
+   aggregate. A coerced aggregate is rebuilt from its words in a slot. A
+   byval or indirect one is already in memory that the callee may write, a
+   copy the caller or LLVM made. */
 void llvm_emit_prologue(struct emitter *e, const struct ir_function *f,
                         const struct classified *c)
 {
@@ -217,12 +217,6 @@ void llvm_emit_prologue(struct emitter *e, const struct ir_function *f,
                                  ", align 8\n",
                          i, temp);
             continue;
-        case ABI_VECTOR:
-            a = entry_slot(e, p->size, p->align);
-            text_appendf(e->out, "  store %s %%p%zu, ptr %%a%" PRIu32
-                                 ", align %" PRIu64 "\n",
-                         p->types[0], i, a, p->align);
-            break;
         case ABI_COERCE:
             a = word_slot(e, p);
             for (k = 0; k < p->word_count; k++) {
@@ -242,8 +236,8 @@ void llvm_emit_prologue(struct emitter *e, const struct ir_function *f,
 }
 
 /* Return the aggregate at the address in operand a as c classifies the
-   result: a copy through the sret pointer, the vector, or the words
-   loaded from a slot of their size. */
+   result: a copy through the sret pointer, or the words loaded from a
+   slot of their size. */
 void llvm_emit_return_aggregate(struct emitter *e, const struct ir_operand *a)
 {
     const struct abi_param *r = &e->signature.result;
@@ -259,12 +253,6 @@ void llvm_emit_return_aggregate(struct emitter *e, const struct ir_operand *a)
     if (r->kind == ABI_SRET) {
         llvm_emit_copy_bytes(e, "%sret", text_cstr(&pointer), r->size);
         text_append(e->out, "  ret void\n");
-    } else if (r->kind == ABI_VECTOR) {
-        text_appendf(e->out, "  %%v%" PRIu32 " = load %s, ptr %s, align %"
-                             PRIu64 "\n",
-                     e->value, r->types[0], text_cstr(&pointer), r->align);
-        text_appendf(e->out, "  ret %s %%v%" PRIu32 "\n", r->types[0],
-                     e->value++);
     } else {
         char name[24];
         slot = word_slot(e, r);
@@ -346,13 +334,6 @@ static void argument(struct emitter *e, const struct abi_param *p,
         text_appendf(args, "ptr %s", name);
         break;
     }
-    case ABI_VECTOR:
-        text_appendf(e->out, "  %%v%" PRIu32 " = load %s, ptr %s, align %"
-                             PRIu64 "\n",
-                     e->value, p->types[0], text_cstr(&value), p->align);
-        separate(args);
-        text_appendf(args, "%s %%v%" PRIu32, p->types[0], e->value++);
-        break;
     default: {
         char name[24];
         slot = word_slot(e, p);
@@ -375,35 +356,27 @@ static void argument(struct emitter *e, const struct abi_param *p,
 
 /* Keep the aggregate result of a call, the value call of c, in a slot
    whose address the result temporary of inst holds: the words of a
-   coerced result or the vector. */
+   coerced result. */
 static void keep_result(struct emitter *e, const struct ir_inst *inst,
                         const struct abi_param *r, uint32_t call)
 {
-    uint32_t slot;
+    uint32_t slot = word_slot(e, r);
     size_t k;
 
-    if (r->kind == ABI_VECTOR) {
-        slot = entry_slot(e, r->size, r->align);
-        text_appendf(e->out, "  store %s %%v%" PRIu32 ", ptr %%a%" PRIu32
-                             ", align %" PRIu64 "\n",
-                     r->types[0], call, slot, r->align);
-    } else {
-        slot = word_slot(e, r);
-        for (k = 0; k < r->word_count; k++) {
-            struct text address = {0};
-            uint32_t word = call;
-            if (r->word_count == 2) {
-                word = llvm_emit_fresh(e);
-                text_appendf(e->out, "  %%v%" PRIu32 " = extractvalue "
-                                     "{ %s, %s } %%v%" PRIu32 ", %zu\n",
-                             word, r->types[0], r->types[1], call, k);
-            }
-            word_address(e, slot, k, &address);
-            text_appendf(e->out, "  store %s %%v%" PRIu32 ", ptr %s, "
-                                 "align 8\n",
-                         r->types[k], word, text_cstr(&address));
-            text_free(&address);
+    for (k = 0; k < r->word_count; k++) {
+        struct text address = {0};
+        uint32_t word = call;
+        if (r->word_count == 2) {
+            word = llvm_emit_fresh(e);
+            text_appendf(e->out, "  %%v%" PRIu32 " = extractvalue "
+                                 "{ %s, %s } %%v%" PRIu32 ", %zu\n",
+                         word, r->types[0], r->types[1], call, k);
         }
+        word_address(e, slot, k, &address);
+        text_appendf(e->out, "  store %s %%v%" PRIu32 ", ptr %s, "
+                             "align 8\n",
+                     r->types[k], word, text_cstr(&address));
+        text_free(&address);
     }
     text_appendf(e->out, "  store ptr %%a%" PRIu32 ", ptr %%t%" PRIu32
                          ", align 8\n",

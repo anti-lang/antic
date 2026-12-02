@@ -193,8 +193,9 @@ static bool run_lto(const struct llvm_run *r, const char *text_path,
    default<O2> followed by loop-mssa(licm,simple-loop-unswitch) and irce
    lost to default<O3>. opt -verify-each accepted the three pipelines on
    the text of every program. A later measurement may choose another, and
-   no test pins either value. docs/reports/2026-10-05-llvm-opt-config.md
-   holds the tables. */
+   no test pins either value. simd_loop was a program of simd structs, which
+   v2 does not have. docs/reports/2026-10-05-llvm-opt-config.md holds the
+   tables. */
 const char *const llvm_opt_options[LLVM_OPT_OPTION_COUNT] = {
     "-passes=default<O3>", LLVM_INLINE_THRESHOLD};
 

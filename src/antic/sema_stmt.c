@@ -970,10 +970,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         }
         return;
     }
-    if (types_is_simd(t)) {
-        sema_check_simd_compound(c, s->pos, op, t);
-        return;
-    }
     if ((op == TOKEN_PLUS_ASSIGN || op == TOKEN_MINUS_ASSIGN ||
          op == TOKEN_STAR_ASSIGN || op == TOKEN_SLASH_ASSIGN)
             ? !types_is_numeric(t)
@@ -1265,7 +1261,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_FORMAT:
     case EXPR_COLLECT:
     case EXPR_SYNC_OP:
-    case EXPR_SIMD:
     case EXPR_TAKE:
         *found = true;
         break;

@@ -40,24 +40,6 @@ enum Level {
     Level_Loud = 1
 };
 
-/** Two lanes of a float, eight bytes together. */
-typedef struct F32x2 {
-    ANTI_ALIGNAS(8) float a;
-    float b;
-} F32x2;
-
-/** Eight lanes of a float, thirty-two bytes together. */
-typedef struct F32x8 {
-    ANTI_ALIGNAS(16) float a;
-    float b;
-    float c;
-    float d;
-    float e;
-    float f;
-    float g;
-    float h;
-} F32x8;
-
 /** A struct whose fields have the names of macros of `<stdint.h>`. */
 typedef struct Limits {
     int32_t SIZE_MAX_;
@@ -419,10 +401,6 @@ uint8_t louder(uint8_t l);
 struct anti_opt_i32 half(int32_t n);
 /** The value of a link that the caller keeps. */
 int32_t value_of(/* lent */ Link * /* non-null */ l);
-/** The first lane of a vector. */
-float first(F32x2 v);
-/** The sum of the lanes of a wide vector. */
-float wide_sum(F32x8 v);
 /** The larger of the two limits. */
 int32_t limit_of(Limits l);
 /** The result of a function that may fail, or zero. */

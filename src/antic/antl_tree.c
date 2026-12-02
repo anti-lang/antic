@@ -32,12 +32,11 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 37, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_TAKE == 36, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_SELECT == 21, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_ENCLOSING == 4, "raise ANTL_VERSION, then update this");
-_Static_assert(SIMD_OP_ALL == 10, "raise ANTL_VERSION, then update this");
 _Static_assert(SYNC_CHAN_DELETE == 6, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 3, "raise ANTL_VERSION, then update this");
@@ -950,10 +949,6 @@ static void io_call(struct io *io, struct expr *e)
 
 static void io_expr_body(struct io *io, struct expr *e)
 {
-    void *array;
-    size_t lanes;
-    size_t i;
-
     IO_ENUM(io, e->kind, EXPR_TAKE);
     io_pos(io, &e->pos);
     io_text(io, &e->spelling);
@@ -1110,29 +1105,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_expr(io, &e->as.sync_op.target);
         io_expr(io, &e->as.sync_op.value);
         io_typex(io, &e->as.sync_op.element);
-        break;
-    case EXPR_SIMD:
-        IO_ENUM(io, e->as.simd.op, SIMD_OP_ALL);
-        io_exprs(io, &e->as.simd.args, &e->as.simd.arg_count);
-        io_type(io, &e->as.simd.simd);
-        /* The lanes of a shuffle, one per field of its simd struct. A
-           simd struct may hold more than 255 lanes, so the count takes
-           the 32 bits of every other count. */
-        lanes = e->as.simd.lanes != NULL && e->as.simd.simd != NULL
-                    ? e->as.simd.simd->field_count
-                    : 0;
-        array = e->as.simd.lanes;
-        io_count(io, &array, &lanes, sizeof *e->as.simd.lanes, W_U32);
-        e->as.simd.lanes = array;
-        if (reading(io) && lanes != 0 &&
-            (e->as.simd.simd == NULL ||
-             lanes != e->as.simd.simd->field_count)) {
-            bad(io);
-            lanes = 0;
-        }
-        for (i = 0; i < lanes && !failed(io); i++) {
-            io_u32(io, &e->as.simd.lanes[i]);
-        }
         break;
     case EXPR_COLLECT:
         io_iteration(io, &e->as.collect);

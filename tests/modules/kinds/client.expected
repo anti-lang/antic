@@ -39,7 +39,6 @@ may fail 7 -50
 failing function 2 -1
 struct 2 1
 packed struct 2 42
-simd struct 2.0 4.0 6.0 8.0
 union 303 3
 enum 1 1
 variant 10 1

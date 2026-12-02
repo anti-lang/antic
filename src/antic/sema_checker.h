@@ -5,14 +5,13 @@
    holds the helpers every file uses, scopes and lookup, and the
    resolution of types and signatures, and runs the passes over the
    items. sema_declare.c declares the items of a module and checks the
-   `link` lines and the declaration of a simd struct.
-   sema_class.c checks the class model: the
+   `link` lines. sema_class.c checks the class model: the
    tables, the contracts and the bodies that fill them, the interfaces,
    the hooks and the operators. sema_chain.c takes chains of
    declarations apart, and sema_const.c evaluates constants. sema_expr.c
    checks expressions, and sema_call.c calls and members. sema_operator.c
    checks the binary operators and finds the `operator fn` functions of
-   a type, sema_simd.c checks simd structs, and sema_thread.c the
+   a type, and sema_thread.c the
    atomics, the locks, the channels and the workers. sema_stmt.c
    checks statements and function bodies, and walks what a worker
    reaches. sema_closure.c checks the anonymous functions and what they
@@ -562,29 +561,6 @@ struct type *sema_check_binary(struct checker *c, struct expr *e,
                                struct type *expected);
 struct type *sema_check_in(struct checker *c, struct expr *e);
 
-/* sema_simd.c */
-
-bool sema_simd_lane_refused(const struct type *lane);
-bool sema_simd_meets(const struct type *s, const char *hook);
-struct type *sema_check_simd_unary(struct checker *c, struct expr *e,
-                                   struct type *t);
-void sema_check_simd_compound(struct checker *c, struct pos pos,
-                              enum token_kind op, struct type *t);
-struct type *sema_check_simd_binary(struct checker *c, struct expr *e,
-                                    struct type *left, struct type *right);
-struct type *sema_check_simd_cast(struct checker *c, struct expr *e,
-                                  struct type *from, struct type *to);
-bool sema_simd_module_call(const struct checker *c, const struct expr *e);
-struct type *sema_check_simd_module(struct checker *c, struct expr *e);
-bool sema_simd_static_name(const struct name *name);
-struct type *sema_check_simd_static(struct checker *c, struct expr *e,
-                                    struct type *t);
-bool sema_simd_value_name(const struct name *name);
-struct type *sema_check_simd_value(struct checker *c, struct expr *e,
-                                   struct type *base, struct type *s);
-bool sema_simd_method_declared(struct checker *c, const struct type *s,
-                               const struct name *name);
-
 /* sema_call.c */
 /* The refusal of the member name, private or protected by vis, that the
    class owner declares, where the code that names it may not see it. */
@@ -981,8 +957,7 @@ bool sema_generic_open(struct checker *c, const struct expr *e,
 struct type *sema_infer_literal(struct checker *c, struct expr *e,
                                 struct type *t, struct type ***given);
 /* The end of a refusal of the hook named hook on type t: what a struct
-   or a class without `lt` declares, what a comparison of a simd struct
-   gives for `lt` and `eq`, and "" for any other. */
+   or a class without `lt` declares, and "" for any other. */
 const char *sema_no_order(const struct type *t, const char *hook);
 /* Whether name is one of the twenty of the hook table: the fourteen
    operators, the five language hooks and `hash`. */

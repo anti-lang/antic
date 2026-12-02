@@ -22,14 +22,6 @@ fn call_with(n: int, f: fn(int) -> int) -> int
 	return f(n);
 }
 
-simd struct I32x4
-{
-	a: i32,
-	b: i32,
-	c: i32,
-	d: i32,
-}
-
 fixtures
 {
 	fn fix_literal_int(n: int) -> int
@@ -398,15 +390,6 @@ fixtures
 		acc += call_with(n, fn(v) {
 			return v * k;
 		});
-		return acc;
-	}
-
-	fn fix_simd(n: int) -> int
-	{
-		let acc = 0;
-		let lanes = I32x4.splat(n as i32);
-		let twice = lanes + lanes;
-		acc += twice.sum() as int + twice.max() as int;
 		return acc;
 	}
 }
@@ -1287,27 +1270,5 @@ tests
 			return v * k;
 		});
 		assert(acc == 12);
-	}
-
-	fn simd_in_fixtures()
-	{
-		let got0 = fix_simd(1);
-		assert(got0 == 10);
-		let got1 = fix_simd(2);
-		assert(got1 == 20);
-		let got2 = fix_simd(3);
-		assert(got2 == 30);
-		let got3 = fix_simd(4);
-		assert(got3 == 40);
-	}
-
-	fn simd_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let lanes = I32x4.splat(n as i32);
-		let twice = lanes + lanes;
-		acc += twice.sum() as int + twice.max() as int;
-		assert(acc == 30);
 	}
 }

@@ -33,7 +33,7 @@ cmake_minimum_required(VERSION 3.21)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
-set(programs scalar_loop objects builder simd_loop map_work hooks)
+set(programs scalar_loop objects builder map_work hooks)
 set(dev_modules lang mem text collection collection/map)
 # The modules of the standard library one program alone imports beyond
 # dev_modules. Its dev link takes their objects as well, and the dev link

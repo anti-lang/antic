@@ -83,8 +83,7 @@ pub class Grid<T> inherits collection.Indexed<T>
 	}
 
 	/// Lend the whole buffer to `f` as one slice of `width` times `height`
-	/// elements, row by row, for C and simd. The slice is valid only for the
-	/// call.
+	/// elements, row by row, for C. The slice is valid only for the call.
 	pub fn lend_slice(self, f: fn(lent []T))
 	{
 		f([]T { ptr: self.items, len: self.count });

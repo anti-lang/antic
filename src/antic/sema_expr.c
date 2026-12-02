@@ -1075,9 +1075,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
             t = sema_check_expr(c, operand, expected);
             operand->type = t;
             checked = true;
-            if (!sema_is_error(t) && types_is_simd(t)) {
-                return sema_check_simd_unary(c, e, t);
-            }
             /* A parameter has the operator its constraints give. */
             if (!sema_is_error(t) && t->kind == TYPE_PARAM) {
                 return sema_param_operator(c, e, e->as.unary.op, called, t)
@@ -1734,9 +1731,6 @@ static struct type *check_cast(struct checker *c, struct expr *e)
        cannot always leave the `as` out. */
     if (from == to) {
         return to;
-    }
-    if (types_is_simd(from) || types_is_simd(to)) {
-        return sema_check_simd_cast(c, e, from, to);
     }
     /* DESIGN: a value of a parameter that `Float` constrains is an `f32`
        or an `f64` in every copy, so `as` converts it to and from an
@@ -3036,7 +3030,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return e->type;
     case EXPR_SYNC_OP:
         return sema_check_sync_op(c, e);
-    case EXPR_SIMD:
     case EXPR_TAKE:
         return e->type;
     case EXPR_OBJECT:

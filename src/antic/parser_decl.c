@@ -545,7 +545,6 @@ bool parser_starts_nested(const struct parser *p)
             continue;
         default:
             if (!parser_is_word(p, t, "packed") &&
-                !parser_is_word(p, t, "simd") &&
                 !parser_is_word(p, t, "final") &&
                 !parser_is_word(p, t, "trace") &&
                 !parser_is_word(p, t, "synchronized") &&

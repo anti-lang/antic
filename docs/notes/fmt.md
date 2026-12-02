@@ -80,7 +80,7 @@ with a name, a literal, a closing bracket or a type word, and a prefix follows
 anything else. Three cases are read apart:
 
 - A name behind a dot ends a value whatever the lexer calls the word, so
-  `simd.select(m, a, b)` is a call and not the keyword `select`.
+  `m.destroy()` is a call and not the built-in `destroy`.
 - `in` and `by` read as keywords where they stand alone, so the step of
   `for i in 0..10 by -3` is minus three. Behind a dot or before a bracket they
   are names again, so `by[0..1]` indexes a slice.

@@ -247,14 +247,6 @@ struct type {
     /* The TYPE_U32 that is the word of a Mutex, which lowering gives the
        IR type of the lock word of each target. */
     bool lock_word;
-    /* DESIGN: a `simd struct` is a struct whose fields are its lanes, of
-       one primitive type. The checker gives its operators, and the back
-       end its alignment and its registers. A comparison of two of them
-       gives a mask, a simd struct of `bool` with the same fields, which
-       no program declares. mask holds it, made on the first comparison. */
-    bool simd;                      /* TYPE_STRUCT: a simd struct or a mask */
-    struct type *mask;              /* TYPE_STRUCT, simd: its mask, or NULL */
-
     /* DESIGN: a match of a pattern is the struct `Match` of `anti.lang`,
        and a result that may be `none` is its `?Match`, a `?T` as any
        other. A match found with a pattern literal carries the literal, so
@@ -826,41 +818,6 @@ struct type *types_match_plain(struct types *types, struct type *t);
 struct type *types_chan(struct types *types, struct type *element);
 /* Whether t is a channel that types_chan made. */
 bool types_is_chan(const struct type *t);
-/* DESIGN: `simd.select`, `simd.any` and `simd.all` take any simd
-   struct, which no function of Anti can, so the compiler knows them by
-   name in `anti.simd`. A module that calls one imports that module. The
-   names are defined here and nowhere else, and so are the names of the
-   built-ins on a simd struct and its values. */
-#define SIMD_MODULE "anti.simd"
-#define SIMD_SELECT "select"
-#define SIMD_ANY "any"
-#define SIMD_ALL "all"
-#define SIMD_SPLAT "splat"
-#define SIMD_LOAD "load"
-#define SIMD_STORE "store"
-#define SIMD_SHUFFLE "shuffle"
-#define SIMD_SUM "sum"
-#define SIMD_MIN "min"
-#define SIMD_MAX "max"
-#define SIMD_DOT "dot"
-
-/* The mask of the simd struct s: a simd struct of `bool` with the names
-   of the fields of s, one for the compilation. */
-struct type *types_mask(struct types *types, struct type *s);
-/* Whether t is a simd struct, a mask among them. */
-bool types_is_simd(const struct type *t);
-/* Whether t is a simd struct of `bool`, which a comparison gives. */
-bool types_is_mask(const struct type *t);
-/* The type of the lanes of the simd struct t. */
-struct type *types_simd_lane(const struct type *t);
-/* The bytes of a lane of type t, or 0 for a type that is no lane.
-   DESIGN: a lane has one width on every target, so the size of a simd
-   struct is a property of its declaration. c_long, c_ulong and c_wchar,
-   whose width the target decides, are no lanes. */
-uint64_t types_lane_bytes(const struct type *t);
-/* The bytes of the simd struct t, its lanes without padding. */
-uint64_t types_simd_bytes(const struct type *t);
-
 /* A new type parameter named name. Each call returns a distinct type. */
 struct type *types_param(struct types *types, struct name name);
 /* The name of t in C: the name an `export type` gives a copy, and the

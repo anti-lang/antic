@@ -215,14 +215,6 @@ variant Shape
 	Empty,
 }
 
-simd struct I32x4
-{
-	a: i32,
-	b: i32,
-	c: i32,
-	d: i32,
-}
-
 fn size<T>() -> int
 {
 	return size_of(T);
@@ -248,8 +240,8 @@ fn sizes_part() -> int
 	printf("tuple %lld %lld\n".ptr, size_of((u8, u8)), size_of((u8, int)));
 	printf("struct %lld %lld %lld\n".ptr, size_of(Mixed), size_of(Tight),
 		size_of(Bits));
-	printf("enum variant simd %lld %lld %lld %lld\n".ptr, size_of(Color),
-		size_of(Mode), size_of(Shape), size_of(I32x4));
+	printf("enum variant %lld %lld %lld\n".ptr, size_of(Color),
+		size_of(Mode), size_of(Shape));
 	printf("parameter %lld %lld\n".ptr, size<u16>(), size<Mixed>());
 	return 0;
 }
