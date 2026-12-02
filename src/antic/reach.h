@@ -16,8 +16,8 @@ struct ir_reach {
 
 /* DESIGN: one rule decides what a program reaches. The optimizer removes
    what it does not reach, and the passes over the whole program write
-   the registry and the trampolines from it, so the two ask this one
-   function and cannot disagree.
+   the registry from it, so the two ask this one function and cannot
+   disagree.
 
    The entry is main of the unit entry, or every function of that unit
    when it has no main or when all is set, and every export fn and export

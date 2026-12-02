@@ -1153,7 +1153,7 @@ Where it lives: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak
 |---|---|---|
 | Copies of a generic function | one per distinct set of arguments, in every object that uses it | one per set in the program, less the merged ones |
 | Functions per copy of a class | its own, and `equals`, `hash`, `destroy`, `copy` and `init` | the same, less what is merged or never reached |
-| Read-only data per copy of a class | one table, one descriptor, its field and function lists | the same |
+| Read-only data per copy of a class | one table, one descriptor, its field list | the same |
 | Copies in this program | 22 functions | 9 functions |
 | Copies over two pointer types | two | one |
 | Run-time cost of a merged copy | none | none, the calls are direct |

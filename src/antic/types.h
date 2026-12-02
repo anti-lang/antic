@@ -623,10 +623,6 @@ struct type *types_object(struct types *types);
 #define TEXT_EQUAL "equal"
 #define ROOT_TO_TEXT "to_text"
 #define ROOT_DESERIALIZE "deserialize"
-/* The module whose functions read the field lists, the function lists
-   and the registry that `--no-reflect` drops. */
-#define REFLECT_MODULE "anti.reflect"
-
 /* The seven functions of `anti.lang.Object` whose bodies live in the
    runtime, in the order of its table. ROOT_TO_TEXT is the second. */
 #define ROOT_TYPE_NAME "type_name"

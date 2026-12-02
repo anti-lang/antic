@@ -176,11 +176,11 @@ void rejects_with(const char *source, const char *message)
 
 void lowered_run(struct lowered *l, const char *source)
 {
-    lowered_run_with(l, source, 0);
+    lowered_run_with(l, source, false);
 }
 
 void lowered_run_with(struct lowered *l, const char *source,
-                      unsigned options)
+                      bool dev)
 {
     checked_run(&l->front, source);
     ir_module_init(&l->ir, &l->front.arena, "main");
@@ -191,7 +191,7 @@ void lowered_run_with(struct lowered *l, const char *source,
                 first_message(&l->front.diags), source);
     }
     if (l->ok) {
-        lower_module(l->front.module, "main", &l->ir, options);
+        lower_module(l->front.module, "main", &l->ir, dev);
     }
 }
 

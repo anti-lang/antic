@@ -4,10 +4,8 @@
 //! field as nested JSON arrays, one per level, `[[1, 2], [3, 4]]` for a
 //! `[2][2]int`. `Object.deserialize` reads both back, and fails when the count
 //! of a tuple or of any level of an array differs from the one its type has.
-//! `reflect.field` names the type of each field.
 import anti.io;
 import anti.mem;
-import anti.reflect;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c_int;
@@ -82,17 +80,6 @@ fn main() -> int
 	printf("counts %d %d %d %d %d\n".ptr, b(read(short, &arena) == none),
 		b(read(long, &arena) == none), b(read(flat, &arena) == none),
 		b(read(ragged, &arena) == none), b(read(nested, &arena) != none));
-
-	let desc = reflect.describe(r as *byte) else {
-		return 2;
-	};
-	let i = 0;
-	while i < reflect.field_count(desc) do {
-		let f = reflect.field(desc, i);
-		printf("%.*s %d\n".ptr, f.name.len as c_int, f.name.ptr,
-			(f.type_id == reflect.TypeId.Tuple) as c_int);
-		i += 1;
-	}
 	arena.free_all();
 	delete(r);
 	delete(other);

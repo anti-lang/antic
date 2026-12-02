@@ -929,7 +929,7 @@ static bool literal_gives(const struct expr *lit, const struct name *name)
 
 /* DESIGN: every new object is prepared by this one function, whatever
    made it: a literal, `T(args)`, the init that an inline field, C and
-   `reflect.new` call, the `get` of a singleton, and the constant of a
+   `Object.deserialize` call, the `get` of a singleton, and the constant of a
    class literal that defaults a field or a parameter. It writes the table
    pointers, then the fields the literal lit or the constant value names,
    then the default of every other field of the chain. A bitfield goes

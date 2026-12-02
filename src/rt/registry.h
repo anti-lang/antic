@@ -1,5 +1,5 @@
 /* The registry of the classes of a program, which the link step writes,
-   and the two functions that read it. */
+   and the function that reads it. */
 
 #ifndef ANTI_RT_REGISTRY_H
 #define ANTI_RT_REGISTRY_H
@@ -9,16 +9,11 @@
 #include "object.h"
 #include "str.h"
 
-/* The flags of a class. The pass over the whole program writes them
-   from these two names, in src/antic/whole_tables.c. */
-
-/* The flag of a class whose construct takes arguments. */
-#define ANTI_CLASS_ARGS 1
-
 /* The flag of a class with an inline class field that no default fills.
    Only a literal that names the field makes one, so a zero table never
-   sits in an inline field of an object the registry built. */
-#define ANTI_CLASS_REQUIRED 2
+   sits in an inline field of an object the registry built. The pass over
+   the whole program writes it in src/antic/whole_tables.c. */
+#define ANTI_CLASS_REQUIRED 1
 
 /* One class the program may build by name. init sets the tables of an
    object of the class, writes its defaults and runs construct when it
@@ -42,11 +37,6 @@ struct anti_registry {
 };
 
 extern const struct anti_registry anti_rt_registry;
-
-/* A new object of the class named, on the heap of the C library, or
-   NULL. The caller frees it with anti_rt_delete, which `delete`
-   calls. */
-void *anti_rt_reflect_new(const unsigned char *name, int64_t length);
 
 /* A new object from the JSON that the default serialize writes. The
    object, every string and every owned object come from the

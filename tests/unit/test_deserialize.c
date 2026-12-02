@@ -187,12 +187,12 @@ struct node {
 /* A struct, a variant, a `?T`, a tuple or the levels of an array. */
 #define VALUE(name, size, fields)                                         \
     {TEXT(name), NULL, (int64_t)(size), 0, NULL,                          \
-     (int64_t)(sizeof(fields) / sizeof(fields)[0]), fields, NULL, 0, 0,   \
-     NULL, 0, NULL, NULL}
+     (int64_t)(sizeof(fields) / sizeof(fields)[0]), fields, 0, 0, NULL,   \
+     NULL}
 /* A class below the root, at depth 1. */
 #define CLASS(name, size, ancestors, fields, count)                      \
     {TEXT(name), &anti_lang_Object_descriptor, (int64_t)(size), 1,       \
-     ancestors, count, fields, NULL, 0, 0, NULL, 0, NULL, NULL}
+     ancestors, count, fields, 0, 0, NULL, NULL}
 
 static const struct anti_field point_fields[] = {
     FIELD("x", struct point, x, ANTI_TYPE_I64, 0, NULL),
@@ -441,7 +441,7 @@ static const struct anti_class classes[CLASSES] = {
     {&numbers_d, init_numbers, TEXT("app"), 0},
     {&named_d, init_named, TEXT("app"), 0},
     {&drawing_d, init_drawing, TEXT("app"), 0},
-    {&node_d, init_node, TEXT("app"), ANTI_CLASS_ARGS},
+    {&node_d, init_node, TEXT("app"), 0},
     {&twin_a_d, init_twin_a, TEXT("a"), 0},
     {&twin_b_d, init_twin_b, TEXT("b"), 0},
     {&required_d, init_required, TEXT("app"), ANTI_CLASS_REQUIRED},

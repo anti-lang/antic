@@ -1,9 +1,9 @@
 //! The compiler writes the default `equals` and `hash` of each class as code,
-//! as it writes the default `==` of a struct, so they work in every build,
-//! `--no-reflect` included. A field of a struct with its own `==` compares
-//! through it: `Point` is equal on `x` alone, so two holders whose points
-//! differ in `y` are equal and hash alike. A call through `*Object` reaches the
-//! same function, and two objects of different classes are never equal.
+//! as it writes the default `==` of a struct. A field of a struct with its own
+//! `==` compares through it: `Point` is equal on `x` alone, so two holders
+//! whose points differ in `y` are equal and hash alike. A call through
+//! `*Object` reaches the same function, and two objects of different classes
+//! are never equal.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

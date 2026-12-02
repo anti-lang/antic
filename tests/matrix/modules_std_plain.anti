@@ -1,4 +1,4 @@
-//! Every module of the standard library, imported by its path: the 22 modules
+//! Every module of the standard library, imported by its path: the 21 modules
 //! under `anti.` and the 12 under `anti.collection.`. The program reaches an
 //! item of eight of them by the name of the module. A dev build links the dev
 //! object of each module, and a release build reads each library file.
@@ -11,7 +11,6 @@ import anti.error;
 import anti.time;
 import anti.os;
 import anti.fs;
-import anti.reflect;
 import anti.random;
 import anti.collection;
 import anti.toml;
@@ -45,7 +44,7 @@ fn main() -> int
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
 	printf("time %d\n".ptr, (time.as_seconds(time.seconds(2)) == 2) as c_int);
-	printf("reflect %d\n".ptr, (reflect.BAD_INDEX != reflect.NOT_CARRIED) as c_int);
+	printf("args %d\n".ptr, (args.UNKNOWN_OPTION != args.MISSING_VALUE) as c_int);
 	let numbers = list.List<int>.new();
 	numbers.push(4);
 	numbers.push(5);

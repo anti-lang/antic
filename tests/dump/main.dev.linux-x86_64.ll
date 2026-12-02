@@ -28,7 +28,6 @@ b0:
 @main.1 = hidden constant <{ [27 x i8] }> <{ [27 x i8] c"main.anti:5: overflow in /\00" }>, align 1
 @anti_rt_registry = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @anti_rt_backtrace_default = dso_local constant <{ [8 x i8] }> <{ [8 x i8] c"\01\00\00\00\00\00\00\00" }>, align 8
-@anti_rt_trampolines = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @main.main], section "llvm.metadata"
 
 declare noundef i64 @com.example.twice.twice(i64 noundef) #1

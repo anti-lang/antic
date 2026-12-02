@@ -1,13 +1,13 @@
 ---
 title: "Classes"
-description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, static fields, singletons, operators and reflection."
-summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, static fields and singletons, operators, and reflection over the descriptors, each with how antic builds it and what it costs."
+description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, static fields, singletons, operators and descriptors."
+summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, static fields and singletons, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
-keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, singletons, operators, reflection]
+keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, singletons, operators, descriptors]
 ---
 
 A class is a struct whose first field is a pointer to a table of functions. The fields follow that pointer in C layout, the base class first. A call through a pointer loads the table and one entry. A release build turns that call into a direct one wherever the whole program has a single function for the entry.
@@ -284,7 +284,7 @@ define hidden noundef i64 @objects.main() noinline #0 {
 
 The last line is cut from the global `@anti_Circle_vtable`, which holds 10 pointers.
 
-- Entry 0 points at the descriptor of the class, which the section on reflection describes.
+- Entry 0 points at the descriptor of the class, which the section on descriptors describes.
 - Entries 1 to 7 are the seven functions of `Object`. `equals`, `hash`, `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
 - Entries 8 and 9, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
 
@@ -372,7 +372,7 @@ Both functions are the move of the argument into the result. Nothing takes the a
 The choice between a class and the other forms:
 
 - A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `is`, `as` and reflection read.
+- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `is`, `as` and `serialize` read.
 - A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
 - Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
 
@@ -2398,40 +2398,22 @@ For a C++ programmer:
 - A compound assignment does not follow from the binary operator. `a = a + b` is the form.
 - `<=`, `>`, `>=` and `!=` are derived from `lt` and `eq`, and no `operator fn` declares them.
 
-## Reflection
+## Descriptors
 
 ### What you know
 
-Java keeps the name, the fields and the methods of every class at run time. `java.lang.reflect` reads them, with a lookup by name and boxed arguments. C++ keeps `type_info` and what `dynamic_cast` needs, and no list of members. C keeps nothing.
+Java keeps the name, the fields and the methods of every class at run time. C++ keeps `type_info` and what `dynamic_cast` needs, and no list of members. C keeps nothing.
 
 ### The feature
 
-Every class has a descriptor: its name, its base, its size, its fields and its `pub` functions. The module `anti.reflect` reads it.
+Every class has a descriptor: its name, its module, its base, its size and its fields. The runtime reads it for `is` and `as`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
 
-| Function | Result |
-|---|---|
-| `describe(obj as *byte)` | the descriptor of the object's class, a `?*byte` |
-| `name(d)`, `parent(d)` | the class name, the descriptor of the base |
-| `field_count(d)`, `field(d, i)` | the fields as `Field` values: `name`, `offset`, `type_id`, `element`, `owned` |
-| `function_count(d)`, `function(d, i)` | the functions as `Function` values: `name`, `slot`, `param_count` |
-| `get(obj, d, i)` | field `i` as a `Value` |
-| `set(obj, d, i, v)` | writes field `i`, and may fail |
-| `call(obj, i, args)` | calls function `i` with a slice of `Value`, gives a `Value`, and may fail |
-| `new("Circle")` | a new object of the class of that name, a `?*Object` |
-
-A `Value` is a struct of 24 bytes: `kind`, a `ValueKind` of one byte, and `data`, a `Payload`. `Payload` is a union of `anti.reflect` with the fields `i`, `u`, `f`, `b`, `c`, `s` and `p`, for an `int`, a `uint`, an `f64`, a `bool`, a `char`, a `str` and a pointer. `of_int`, `of_float` and their siblings build a `Value`, and `v.data.f` reads the float of one. The kind says which field of the union holds the value, as the tag of a variant would. A signed integer of any width is an `Int`, and `f32` and `f64` are a `Float`.
-
-`set` and `call` follow the error convention of [chapter 6]({{% relref "06-errors" %}}). They fail with the code `BAD_INDEX`, `NOT_CARRIED` for a type no `Value` carries, `WRONG_KIND` or `WRONG_COUNT`.
-
-The functions of the root work over the same descriptor. `obj.serialize(&builder)` writes an object as JSON with its class in the member `type`, and `Object.deserialize(text, from)` builds the object back, with its memory from the allocator `from`. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back.
-
-Reflection reaches every field, the private ones included. `--no-reflect` drops the field lists, the function lists and what `call` and `new` need. It keeps what `is` and `as` read.
+`obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text, from)` builds the object back, with its memory from the allocator `from`. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back.
 
 ```anti
 //! name: mirror
 import anti.io;
 import anti.mem;
-import anti.reflect;
 import anti.text;
 
 struct Size { w: int, h: int }
@@ -2447,182 +2429,72 @@ class Circle
 	{
 		return 3.0 * self.r * self.r;
 	}
-
-	pub fn grow(self, by: f64) -> f64
-	{
-		self.r = self.r + by;
-		return self.r;
-	}
 }
 
 fn main() -> int
 {
-	let obj = alloc Circle { };
+	let obj = alloc Circle { r: 2.5 };
 	defer delete(obj);
-	let d = reflect.describe(obj as *byte) else { return 1; };
-	let line = f"{reflect.name(d)}: {reflect.field_count(d)} fields, {reflect.function_count(d)} functions";
-	io.println(line);
-	free(line.ptr);
-	for i in 0..reflect.field_count(d) {
-		let f = reflect.field(d, i);
-		line = f"field {f.name} at {f.offset}, type id {f.type_id as int}";
-		io.println(line);
-		free(line.ptr);
-	}
-	let last = reflect.function_count(d) - 1;
-	let grow = reflect.function(d, last);
-	line = f"function {grow.name}, slot {grow.slot}, {grow.param_count} parameter";
-	io.println(line);
-	free(line.ptr);
-	reflect.set(obj as *byte, d, 0, reflect.of_float(2.0)) catch fatal;
-	let args: [1]reflect.Value = [reflect.of_float(0.5)];
-	let grown = reflect.call(obj, last, args[0..1]) catch fatal;
-	let r = reflect.get(obj as *byte, d, 0);
-	let wrong = false;
-	reflect.call(obj, last, args[0..0]) catch e {
-		wrong = e.code == reflect.WRONG_COUNT;
-	};
-	line = f"grown {grown.data.f}, r {r.data.f}, wrong count {wrong}, Value {size_of(reflect.Value)} bytes";
-	io.println(line);
-	free(line.ptr);
 	let b = text.Builder.new();
 	obj.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
 	let back = Object.deserialize(b.text(), &arena);
-	line = f"read back a {back.type_name()}, equal {obj.equals(back)}";
+	let line = f"read back a {back.type_name()}, equal {obj.equals(back)}";
 	io.println(line);
 	free(line.ptr);
 	destroy(back, &arena);
 	arena.free_all();
-	let fresh = reflect.new("Circle") else { return 1; };
-	line = f"new {fresh.type_name()}";
-	io.println(line);
-	free(line.ptr);
-	delete(fresh);
 	return 0;
 }
 ```
 ```text output
-Circle: 4 fields, 9 functions
-field r at 8, type id 15
-field label at 16, type id 16
-field size at 32, type id 21
-field hits at 48, type id 0
-function grow, slot 9, 2 parameter
-grown 2.5, r 2.5, wrong count true, Value 24 bytes
 {"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":null}
 read back a Circle, equal true
-new Circle
-```
-
-The 9 functions are the seven of the root, `area` and `grow`. `grow` has index 8 in that list and slot 9 in the table, since entry 0 of the table is the descriptor. Its two parameters count `self`. The bitfield `hits` has the type id 0, `None`.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `set` may fail and its error is not handled
-import anti.reflect;
-
-class Circle { pub r: f64 = 1.0, }
-
-fn widen(c: *Circle, d: *byte)
-{
-	reflect.set(c as *byte, d, 0, reflect.of_float(2.0));
-}
-```
-
-```anti refused
-//! error: expected `[]Value`, found a float literal
-import anti.reflect;
-
-class Circle
-{
-	pub r: f64 = 1.0,
-
-	pub fn grow(self, by: f64) -> f64 { return self.r + by; }
-}
-
-fn grow(c: *Circle) -> f64
-{
-	let v = reflect.call(c, 8, 0.5) catch fatal;
-	return v.data.f;
-}
 ```
 
 ### How antic builds it
 
-The descriptor is a constant record that the module of the class writes once per program, with two lists behind it.
+The descriptor is a constant record that the module of the class writes once per program, with a list of the fields behind it.
 
 ```ir excerpt=mirror target=linux-x86_64 mode=release
-type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, destruct: ptr, offset: i64, function_count: i64, functions: ptr, type_arg_count: i64, type_args: ptr, module: ptr }
+type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, offset: i64, type_arg_count: i64, type_args: ptr, module: ptr }
 ...
 type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i64, owned: i64, descriptor: ptr }
-...
-type anti.rt.Function = struct { name: ptr, name_length: i64, slot: i64, param_count: i64, signature: ptr, signature_length: i64 }
 ...
 type anti.rt.Module = struct { path: ptr, path_length: i64 }
 ```
 
-- A descriptor has 15 words, 120 bytes. `depth` and `ancestors` serve `is` and `as`. `offset` is the distance from an interface part to its object. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
-- A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
+- A descriptor has 12 words, 96 bytes. `depth` and `ancestors` serve `is` and `as`. `offset` is the distance from an interface part to its object. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
 - A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
-- A function record has 6 words, 48 bytes: the name, the slot in the table, the count of parameters and the signature with its length.
+- A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
 
-`get` and `set` read a field record and copy the bytes at its offset, by the type id. `call` needs code, since it must pass a `[]Value` as the arguments of a real call. The whole-program pass writes one trampoline per distinct signature of the program.
+`Object.deserialize` reads `anti_rt_registry`, a list of every class of the program with its descriptor and a function that prepares an object. The whole-program pass writes it at link time, for a program that reaches the call.
 
-```llvm excerpt=mirror target=linux-x86_64 mode=dev
-define hidden noundef i8 @anti.rt.trampoline.f64.f64(ptr noundef %p0, ptr noundef %p1, ptr noundef %p2, i64 noundef %p3, ptr noundef %p4) #0 {
-b0:
-...
-  %v1 = icmp ne i64 %v0, 1
-...
-  %v8 = icmp ne i8 %v7, 3
-...
-  %v19 = call double (ptr, double) %v16(ptr %v17, double %v18)
-```
-
-`anti.rt.trampoline.f64.f64` serves every function that takes one `f64` after `self` and returns an `f64`, `grow` among them. It takes the entry, the object, the arguments, their count and a place for the result.
-
-- `icmp ne i64 %v0, 1` tests that one argument came.
-- `icmp ne i8 %v7, 3` tests that its kind is 3, `Float`.
-- The `call` passes the object and the `f64` to the entry, and the result is stored back as a `Value`.
-
-`reflect.call` itself is `anti_rt_reflect_call` of the runtime. It finds the function record by its index and reads the entry from the table of the object at the record's slot. It then walks the table `anti_rt_trampolines` and compares the signature text of each trampoline with that of the record by `anti_rt_same_bytes`, which compares the lengths first. The call therefore dispatches as any call does: an object of a derived class runs its own replacement.
-
-`reflect.new` reads `anti_rt_registry`, a list of every class of the program with its descriptor and a function that prepares an object. The whole-program pass writes it at link time.
-
-Where it lives: `src/antic/lower_desc.c` writes descriptors, field lists and function lists. `whole_write_trampolines` and `whole_write_registry` of `src/antic/whole_tables.c`. `src/rt/reflect.c` holds the readers, `src/rt/call.c` holds `anti_rt_reflect_call`, and `src/std/anti/reflect.anti` is the module.
+Where it lives: `src/antic/lower_desc.c` writes the descriptors and the field lists, and `whole_write_registry` of `src/antic/whole_tables.c` the registry. `src/rt/object.c` holds `serialize`, and `src/rt/registry.c` holds `Object.deserialize`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 136, 48 per field, 48 per function of the table, and the names. The function list starts with the 7 records of the functions of the root, so `Circle` with two `pub` functions has 9 records, 432 bytes | the same for a class that is reached |
-| Read-only bytes per interface part of a class | a descriptor of 136 | the same |
-| Code per distinct signature | one trampoline | the same |
+| Read-only bytes per class | a descriptor of 96, 48 per field, and the names | the same for a class that is reached |
+| Read-only bytes per interface part of a class | a descriptor of 96 | the same |
 | Bytes per object | 0 | 0 |
-| `describe`, `field`, `get` | one to five calls into the runtime | the same |
-| `set` | one call and the test of the kind | the same |
-| `call` | one call into the runtime, one `anti_rt_same_bytes` per trampoline until the match, the tests of count and kinds, one indirect call | the same |
-| `new` | a search of the registry by name, one `malloc`, the defaults, `construct` | the same |
-| With `--no-reflect` | no field list, no function list, no trampoline, no registry | the same |
+| `serialize` | one walk of the field list, and the appends of the text | the same |
+| `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct` without arguments, one pass over the text | the same |
 
-The descriptor costs space in the program and nothing in an object. A program that never imports `anti.reflect` still carries the descriptors, because `is`, `as`, `delete` and the default `serialize` read them.
+The descriptor costs space in the program and nothing in an object. Every program carries the descriptors of the classes it reaches, because `is`, `as`, `delete` and the default `serialize` read them.
 
 The choice among the forms that act on a class the code does not name:
 
 - An interface call reaches a function that the code names at compile time, with two loads and an indirect call. Code that knows what it calls takes this form.
 - A generic copy of [chapter 10]({{% relref "10-generics" %}}) knows the type at compile time and reads its fields as any code does, at a constant offset.
-- Reflection finds a field or a function by an index that the program computes at run time. `get` costs one to five calls into the runtime, and `call` a search of the trampolines by their signature texts and the tests of each argument. It suits a serializer, a debugger or a binding to a scripting language, where the names arrive as data.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- A field and a function are found by index. `reflect.field(d, i).name` gives the name, and a search by name is a loop the program writes.
-- The index of `call` counts the function list, where the seven root functions come first. The first `pub` function of a class has index 7.
-- `reflect.call` does not throw. It fails with a code, and the call site handles it.
+- A program cannot list the fields or the functions of a class. Code names the field that it reads.
 
 For a C programmer:
 
@@ -2631,4 +2503,3 @@ For a C programmer:
 For a C++ programmer:
 
 - `is` and `as` do not search. They compare one entry of the ancestor array, at a cost that does not grow with the hierarchy.
-- `--no-reflect` is the nearest form to `-fno-rtti`, and it keeps the checked conversions working.

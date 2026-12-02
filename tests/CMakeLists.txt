@@ -707,7 +707,7 @@ function(antic_dev_object module)
     set_tests_properties(dev_object_${name} PROPERTIES
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
-foreach(module lang regex raylib graphics mem text reflect runtime collection
+foreach(module lang regex raylib graphics mem text runtime collection
         collection/pool collection/tree collection/queue collection/list
         collection/deque collection/ring collection/grid collection/sorted
         collection/map collection/set collection/concurrent
@@ -780,24 +780,6 @@ antic_program_test(program_walk_forms_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/walk_forms.anti"
     OPTIONS "--dev"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# The default `==` and hash of a class without the field lists, which
-# --no-reflect drops. The compiler writes both as code.
-antic_program_test(program_eq_compiled_no_reflect
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/eq_compiled.anti"
-    OPTIONS "--no-reflect"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-no-reflect")
-# The default to_text and type_name without the field lists, which give
-# the class name as they give it with them.
-antic_program_test(program_object_defaults_no_reflect
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/object_defaults.anti"
-    OPTIONS "--no-reflect"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-no-reflect")
-# The text of a collection of structs and of `?T` without the field
-# lists, which gives the text it gives with them.
-antic_program_test(std_collection_text_values_no_reflect
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_text_values.anti"
-    OPTIONS "--no-reflect"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-no-reflect")
 # The default hash in dev mode, which writes it in each module apart, and
 # the patterns of `for`.
 foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_derived
@@ -881,13 +863,6 @@ foreach(name IN ITEMS pattern_bytes pattern_patch)
         DEV lang regex text mem
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
-# Ownership without a field list: delete, destroy and dup call the
-# teardown and the copy that the compiler writes for each class.
-antic_program_test(program_delete_owned_no_reflect
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/delete_owned.anti"
-    OPTIONS "--no-reflect"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-no-reflect")
-
 # DESIGN: the output of program_abi_wchar follows the width and signedness
 # of wchar_t, never the host. The C compiler that builds wchar.c names the
 # type as i32, u32 or u16. The file abi_wchar.<type>.expected holds its
@@ -1400,7 +1375,6 @@ antic_program_test(std_shared_dev
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 # The sorted collections in dev mode, whose copies come from the library
 # file of anti.collection.sorted and whose base comes from anti.collection.
-# The link names no object of anti.reflect, which no collection imports.
 foreach(name IN ITEMS sorted_map sorted_set sorted_order sorted_trap)
     antic_program_test(std_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
@@ -1920,7 +1894,7 @@ antic_check_test(grid_bounds "index out of bounds"
     ON DEV lang mem text collection collection/grid)
 antic_check_test(sorted_changed "was changed while"
     "sorted_changed\\.anti:13: `ages` was changed while `for` walked it: changed at sorted_changed\\.anti:15"
-    ON DEV lang mem text collection reflect collection/sorted)
+    ON DEV lang mem text collection collection/sorted)
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
     ON DEV lang mem text collection collection/map)
@@ -1961,10 +1935,10 @@ antic_check_test(bitset_shrink_changed "was changed while"
     ON DEV lang mem text collection collection/map collection/set)
 antic_check_test(sorted_reserve_changed "was changed while"
     "sorted_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at sorted_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection reflect collection/sorted)
+    ON DEV lang mem text collection collection/sorted)
 antic_check_test(sorted_shrink_changed "was changed while"
     "sorted_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at sorted_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection reflect collection/sorted)
+    ON DEV lang mem text collection collection/sorted)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -3100,17 +3074,6 @@ foreach(case without_key other_key same_key)
             -P "${ANTIC_RUNNERS}/run_fuzz_lang_object.cmake")
 endforeach()
 
-# Programs of the classes area once more under an option that takes a part
-# of the class away. --no-reflect drops the field lists, and the default
-# `equals` and `hash`, `is`, `as` and `dup` give what they give with them.
-# Each takes the expected output of its matrix tests.
-foreach(name equality field_kinds conversions copies
-        call_through_a_function_field)
-    antic_program_test(matrix_classes_${name}_no_reflect
-        "${MATRIX}/classes_${name}.anti"
-        OPTIONS "--no-reflect"
-        WORK "${MATRIX_WORK}/no-reflect")
-endforeach()
 # Programs of more than one module, the library files and the refusals
 # at the boundary of a module.
 
@@ -3234,37 +3197,21 @@ add_test(NAME classlib
         -P "${ANTIC_RUNNERS}/run_classlib.cmake")
 
 # A program of two modules holds one descriptor and one table per class,
-# so `is`, `==`, `equals` and `reflect.new` agree whichever module made
+# so `is`, `==`, `equals` and `Object.deserialize` agree whichever module made
 # the object, in release mode and in dev mode
 antic_modules_test(shared_class
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/shared"
     LIBRARIES points
     PROGRAM client
-    STD lang mem text reflect
+    STD lang mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/shared")
-# reflect.call of a function of a class of a library whose parameter is
-# an enum of the library, with numbers that the enum does not declare
-antic_modules_test(reflect_enum
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/reflect_enum"
-    LIBRARIES fans
-    PROGRAM client
-    STD lang mem text reflect
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/reflect-enum")
-# reflect.call of a function whose parameter is an enum of a library whose
-# name starts with the name of an enum of another library and a dot
-antic_modules_test(reflect_enum_names
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/reflect_enum_names"
-    LIBRARIES fans fans/speed
-    PROGRAM client
-    STD lang mem text reflect
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/reflect-enum-names")
-# Two modules declare a class of one name, and `reflect.new` finds it by
+# Two modules declare a class of one name, and `Object.deserialize` finds it by
 # its module path alone
 antic_modules_test(same_name
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/same_name"
     LIBRARIES left right
     PROGRAM pick
-    STD lang mem text reflect
+    STD lang mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/same-name")
 # A chain of classes over three modules, each naming its base with the
 # module it comes from
@@ -3509,7 +3456,7 @@ antic_modules_test(classes
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/classes"
     LIBRARIES classes
     PROGRAM client
-    STD lang mem reflect text
+    STD lang mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/classes-modules")
 
 # A public static field and a public constant of a class of a library
@@ -4657,7 +4604,7 @@ add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
 # lists the options of the modes and the checks.
 add_test(NAME antic_usage_lists_options
     COMMAND "${CMAKE_COMMAND}" "-DCOMMAND=$<TARGET_FILE:antic>,--help"
-            "-DLISTS=--help|--no-reflect|--asserts|--no-asserts|--checks|--no-checks"
+            "-DLISTS=--help|--asserts|--no-asserts|--checks|--no-checks"
             -DNAME=antic -P "${ANTIC_RUNNERS}/run_usage.cmake")
 # R142 of "Rules of 2026-10-13" in docs/decisions.md: `--help` of antic
 # among other arguments prints the usage and ends with 0, and antic
@@ -5341,8 +5288,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "enum_values|--front-end,enum_values.anti"
         "switch_arm_values|--front-end,switch_arm_values.anti"
         "overloads|--front-end,overloads.anti"
-        "no_reflect|--front-end,--no-reflect,--runtime,${ANTIC_RUNTIME_DIR},no_reflect.anti"
-        "no_reflect_after_a_message|--front-end,--no-reflect,--runtime,${ANTIC_RUNTIME_DIR},no_reflect_after_a_message.anti"
         "direct_imports|--front-end,--runtime,${ANTIC_RUNTIME_DIR},direct_imports.anti"
         "walk_interfaces|--front-end,--runtime,${ANTIC_RUNTIME_DIR},walk_interfaces.anti"
         "handles|--front-end,--runtime,${ANTIC_RUNTIME_DIR},handles.anti"

@@ -5,9 +5,10 @@
 //! hash comes from the runtime, so opt cannot decide the comparison while it
 //! compiles. It prints `0 0 0 0` and `14`.
 
-import anti.reflect;
-
 extern fn printf(format: ?*byte, ...) -> c_int;
+
+/// The descriptor of the class of `object`, which the runtime gives.
+extern fn anti_rt_descriptor(object: ?*byte) -> ?*byte;
 
 fn one(n: int) -> int
 {
@@ -37,8 +38,8 @@ fn main() -> int
 	let b = Second { };
 	let p: *Object = &a;
 	let q: *Object = &b;
-	let d = reflect.describe(&a as *byte);
-	let e = reflect.describe(&b as *byte);
+	let d = anti_rt_descriptor(&a as ?*byte);
+	let e = anti_rt_descriptor(&b as ?*byte);
 	printf("%d %d %d %d\n".ptr, (f.hash() == g.hash()) as c_int,
 		(d.hash() == e.hash()) as c_int, (p is *Second) as c_int,
 		(q is *First) as c_int);

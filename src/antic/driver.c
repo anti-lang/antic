@@ -593,12 +593,6 @@ static void dump_tokens(const char *source, const struct token_list *tokens)
     }
 }
 
-/* The options of lowering that the command line sets. */
-static unsigned lower_options(const struct options *o)
-{
-    return (o->no_reflect ? LOWER_NO_REFLECT : 0u) | (o->dev ? LOWER_DEV : 0u);
-}
-
 /* The path a failed assertion or a failed dev-mode check names: the
    input under the first search root that holds it, in memory of arena. */
 static const char *recorded_file(const struct options *o,
@@ -619,13 +613,13 @@ static const char *recorded_file(const struct options *o,
    names. */
 static bool lower_checked(const char *input, const char *file,
                           struct module *tree, const char *module,
-                          struct ir_module *ir, unsigned options)
+                          struct ir_module *ir, bool dev)
 {
     struct text errors = {0};
     bool ok;
 
     tree->file = file;
-    lower_module(tree, module, ir, options);
+    lower_module(tree, module, ir, dev);
     if (ir->extern_clash != NULL) {
         say_antic("%s declares `extern fn %s` with another "
                   "signature than a library of the program\n",
@@ -644,8 +638,8 @@ static bool lower_checked(const char *input, const char *file,
 /* Run the passes over the whole program and print what they report,
    one line each. Returns false after an error. */
 static bool whole_checked(const char *input, struct ir_module *program,
-                          const char *module, bool release, bool reflect,
-                          bool bundled, bool library, bool dev)
+                          const char *module, bool release, bool bundled,
+                          bool library, bool dev)
 {
     struct whole_options options;
     struct text errors = {0};
@@ -655,7 +649,6 @@ static bool whole_checked(const char *input, struct ir_module *program,
     memset(&options, 0, sizeof options);
     options.entry = module;
     options.release = release;
-    options.reflect = reflect;
     options.bundled = bundled;
     options.library = library;
     options.dev = dev;
@@ -678,19 +671,17 @@ static bool has_main(const struct ir_module *program, const char *module);
    build runs them. Returns 2, the status of a finished dump, on success. */
 static int dump_ir(const char *input, const char *file, struct module *tree,
                    const char *module, struct ir_module *program,
-                   bool optimize, bool release, unsigned options)
+                   bool optimize, bool dev)
 {
-    bool no_reflect = (options & LOWER_NO_REFLECT) != 0;
     struct text out = {0};
     struct text errors = {0};
 
-    if (!lower_checked(input, file, tree, module, program, options)) {
+    if (!lower_checked(input, file, tree, module, program, dev)) {
         return 1;
     }
     if (optimize) {
-        if ((release || has_main(program, module)) &&
-            !whole_checked(input, program, module, release, !no_reflect,
-                           false, false, !release)) {
+        if ((!dev || has_main(program, module)) &&
+            !whole_checked(input, program, module, !dev, false, false, dev)) {
             return 1;
         }
         optimize_program(program, module);
@@ -1148,7 +1139,7 @@ static int back_end(const struct options *o, struct module *tree,
 {
     if (tree != NULL &&
         !lower_checked(o->input, recorded_file(o, program->arena), tree,
-                       module, program, lower_options(o))) {
+                       module, program, o->dev)) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1164,7 +1155,7 @@ static int back_end(const struct options *o, struct module *tree,
                       !(o->tests && o->dev && o->object_count == 0);
     if ((!o->dev || o->lib != LIB_NONE || extras->program) &&
         !whole_checked(o->input, program, module, !o->dev,
-                       !o->no_reflect, o->bundle_runtime,
+                       o->bundle_runtime,
                        o->lib != LIB_NONE, o->dev)) {
         return 1;
     }
@@ -1270,7 +1261,7 @@ static int write_library(const struct options *o, struct module *tree,
 
     ir_module_init(&ir, arena, module);
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
-                      lower_options(o)) &&
+                      o->dev) &&
         own_interface(o, tree, module, arena, &iface)) {
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
             say_antic("%s is too large for a library file\n",
@@ -1423,7 +1414,6 @@ static int compile(const struct options *o, struct text *source,
        copies of itself has its message there alone. `--dump-types` prints
        the tree the program wrote and keeps the copies out. */
     tree->compile_copies = o->library || !o->dump_types;
-    tree->no_reflect = o->no_reflect;
     memset(&in, 0, sizeof in);
     in.module_name = text_cstr(module);
     in.package = o->package_name;
@@ -1484,7 +1474,7 @@ static int compile(const struct options *o, struct text *source,
     if (o->dump_ir || o->dump_opt) {
         status = dump_ir(o->input, recorded_file(o, program.arena), tree,
                          text_cstr(module),
-                         &program, o->dump_opt, !o->dev, lower_options(o));
+                         &program, o->dump_opt, o->dev);
         goto done;
     }
     if (o->lib != LIB_NONE && defines_main(tree)) {

@@ -3,10 +3,9 @@
 //! writes a variant as an object whose one member names the case and holds its
 //! fields, and a `?T` as its value or `null`. `Object.deserialize` reads both
 //! back, and the object it reads is `==` to the one written, with the same
-//! hash. `reflect.field` names the type of each field.
+//! hash.
 import anti.io;
 import anti.mem;
-import anti.reflect;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c_int;
@@ -87,18 +86,6 @@ fn main() -> int
 	printf("equal %d %d %d %d %d %d\n".ptr, b(*d == *same), b(*d == *wide),
 		b(*d == *round_one), b(*d == *moved), b(*d == *nowhere),
 		b(d.hash() == same.hash()));
-
-	let desc = reflect.describe(d as *byte) else {
-		return 2;
-	};
-	let i = 0;
-	while i < reflect.field_count(desc) do {
-		let f = reflect.field(desc, i);
-		printf("%.*s %d\n".ptr, f.name.len as c_int, f.name.ptr,
-			(f.type_id == reflect.TypeId.Variant ||
-			f.type_id == reflect.TypeId.Optional) as c_int);
-		i += 1;
-	}
 	delete(d);
 	delete(empty);
 	delete(circle);

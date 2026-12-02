@@ -271,7 +271,7 @@ The hidden lock is the last field of the first synchronized class of a chain. It
 | The owner | 8 | a value of the thread that holds the lock, or 0 |
 | The depth | 8 | how many times that thread took it |
 
-A `Tally` is the table pointer at offset 0, `count` at 8, `calls` at 16 and the lock at 24. The field has no name a program can spell. It is `transient`, so `serialize`, the field list of reflection and a literal pass over it.
+A `Tally` is the table pointer at offset 0, `count` at 8, `calls` at 16 and the lock at 24. The field has no name a program can spell. It is `transient`, so `serialize`, the field list of the descriptor and a literal pass over it.
 
 antic writes the lock into the function itself. The call is the first instruction of the body, and the unlock is an exit action of the scope around the body. The module below is `take` of the example after opt.
 

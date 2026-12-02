@@ -671,8 +671,7 @@ bool sema_equals(struct checker *c, struct expr *e, struct type *t)
 }
 
 /* DESIGN: the compiler writes the default `equals` and `hash` of each
-   class as code, as it writes the default `==` of a struct. They work in
-   every build, and `--no-reflect` drops nothing they read. The checker
+   class as code, as it writes the default `==` of a struct. The checker
    gives the class a checked `==` and a checked `x.hash()`. Their lists
    hold the call of each operator the fields reach, and lowering writes
    both functions from the type with them. An

@@ -1,11 +1,10 @@
-//! The link step writes a registry of every class of the program. `reflect.new`
-//! builds an object of a class it names, and `Object.deserialize` builds one
-//! from the JSON that `serialize` writes, in memory of an arena that gives it
-//! all back at the end.
+//! The link step writes a registry of every class of the program.
+//! `Object.deserialize` builds an object of a class that a text names, with the
+//! defaults of the fields the text leaves out, and one from the JSON that
+//! `serialize` writes, in memory of an arena that gives it all back at the end.
 import anti.io;
 import anti.lang;
 import anti.mem;
-import anti.reflect;
 import anti.text;
 
 extern fn printf(fmt: ?*byte, ...) -> c_int;
@@ -66,32 +65,29 @@ singleton class Settings
 fn main() -> int
 {
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
-	let o = reflect.new("Point");
+	let o = Object.deserialize("{\"type\":\"Point\"}", &arena);
 	if o == none || !(o is *Point) {
 		return 1;
 	}
 	let p = o as *Point;
 	printf("%d %d\n".ptr, p.x as c_int, p.y as c_int);
-	delete(p);
 
-	let q = reflect.new("registry.Marked");
+	let q = Object.deserialize("{\"type\":\"registry.Marked\"}", &arena);
 	if q == none || !(q is *Marked) {
 		return 2;
 	}
 	let m = q as *Marked;
 	printf("%d %d %d\n".ptr, m.y as c_int, m.tag as c_int, m.small as c_int);
-	delete(m);
 
-	/* No complete value, one instance, arguments to construct, or no
-	   such class. */
-	if reflect.new("Shape") != none || reflect.new("Settings") != none ||
-		reflect.new("Sized") != none || reflect.new("Nothing") != none {
+	/* No complete value, one instance, or no such class. */
+	if Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||
+		Object.deserialize("{\"type\":\"Settings\"}", &arena) != none ||
+		Object.deserialize("{\"type\":\"Nothing\"}", &arena) != none {
 		return 3;
 	}
 	/* A field whose class cannot be written as `T { }` has no value
 	   until a literal names it. */
-	if reflect.new("Holds") != none ||
-		Object.deserialize("{\"type\":\"Holds\"}", &arena) != none {
+	if Object.deserialize("{\"type\":\"Holds\"}", &arena) != none {
 		return 4;
 	}
 

@@ -664,8 +664,7 @@ static void compare_by_operator(struct lowerer *l, const struct item *it,
 }
 
 /* DESIGN: the default `equals` of a class is code the compiler writes,
-   `C.equals`, so it reads no field list and works under `--no-reflect`.
-   The same object is equal to itself. Two objects of different classes
+   `C.equals`, so it reads no field list. The same object is equal to itself. Two objects of different classes
    are never equal, which their descriptors tell. Every field of the chain
    is then compared as the default `==` of a struct compares a part. An
    `own` slice compares element by element, an `own` pointer by what it

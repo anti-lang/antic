@@ -186,18 +186,6 @@ struct ir_operand lower_entry_offset(struct lowerer *l, size_t index)
                                                          ir_scalar(IR_PTR)))));
 }
 
-/* DESIGN: the function record of a descriptor names one public function
-   of the class and where its entry sits. A program reads the list and
-   calls through the table, so reflection needs no name of its own. */
-/* The aggregate of a function list of n records. */
-static uint32_t functions_agg(struct lowerer *l, size_t n)
-{
-    uint32_t record = rt_record_agg(l->m, RT_RECORD_FUNCTION);
-
-    return ir_array_of(l->m, rt_record_name(RT_RECORD_FUNCTION),
-                           ir_aggregate(record), n);
-}
-
 /* The aggregate of an array of n field records. */
 uint32_t lower_fields_agg(struct lowerer *l, size_t n)
 {
@@ -408,8 +396,8 @@ static uint64_t type_id_of(const struct type *t)
        share, and an `own fn` is two words that own a snapshot. Both have
        the type id of a handle, which `equals` and `hash` compare by
        identity. A Regex has one of its own, compared by its text and its
-       mode. `serialize`, `deserialize` and `reflect.get` pass over all of
-       them, since no Value and no text carries one. */
+       mode. `serialize` and `deserialize` pass over all of them, since no
+       text carries one. */
     if (types_is_mutex(t) || types_is_match(t) || types_is_object_lock(t)) {
         return TYPE_ID_NONE;
     }
@@ -420,7 +408,7 @@ static uint64_t type_id_of(const struct type *t)
         return TYPE_ID_REGEX;
     }
     /* A variant and a `?T` of a value carry descriptors of their own,
-       which a walk reads. No Value carries either. */
+       which a walk reads. */
     if (t->kind == TYPE_VARIANT) {
         return TYPE_ID_VARIANT;
     }
@@ -550,8 +538,7 @@ static const struct ir_global *field_descriptor(struct lowerer *l,
    `own` bit. A field of class or struct type carries its descriptor as
    well. So does a pointer or a slice of one. A walk of the list then
    reaches the whole object. A bitfield has type id none, since no offset
-   reaches its bits. `--no-reflect` drops the list and keeps the rest of
-   the descriptor. */
+   reaches its bits. */
 static struct ir_global *class_fields(struct lowerer *l,
                                       const struct type *t)
 {
@@ -664,8 +651,7 @@ static struct ir_global *value_descriptor(struct lowerer *l,
 }
 
 /* Give the descriptor g the field list list of count records, a global
-   of module named name. `--no-reflect` keeps it, as it keeps the list of
-   a struct. */
+   of module named name. */
 static void give_fields(struct lowerer *l, struct ir_global *g,
                         const char *module, const char *name,
                         struct ir_const *list, size_t count)
@@ -1060,267 +1046,6 @@ static struct ir_global *class_ancestors(struct lowerer *l,
     return g;
 }
 
-/* Append the name a signature gives a type that a reflect.Value carries
-   to out, or return false for a type it cannot carry. The C types whose
-   width the target gives and the enums are among them, since T346 of
-   docs/audit/tests-findings.md.
-   DESIGN: the text of reflect.call names `c_long`, `c_ulong` and
-   `c_wchar` by those names and an enum by its qualified name, by 1 of
-   "Answers of 2026-11-21" in docs/decisions.md. The trampoline of such a
-   text refuses a number that the enum does not declare. */
-static bool append_type_name(struct text *out, const struct type *t)
-{
-    static const char *const names[] = {
-        [TYPE_VOID] = "void", [TYPE_BOOL] = "bool", [TYPE_CHAR] = "char",
-        [TYPE_I8] = "i8",     [TYPE_I16] = "i16",   [TYPE_I32] = "i32",
-        [TYPE_I64] = "i64",   [TYPE_U8] = "u8",     [TYPE_U16] = "u16",
-        [TYPE_U32] = "u32",   [TYPE_U64] = "u64",   [TYPE_F32] = "f32",
-        [TYPE_F64] = "f64",   [TYPE_STR] = "str",
-        [TYPE_CLONG] = "c_long", [TYPE_CULONG] = "c_ulong",
-        [TYPE_CWCHAR] = "c_wchar",
-    };
-    const char *name = NULL;
-
-    /* An enum passes as its underlying integer, and a Value carries it
-       as that integer, as reflect.get gives a field of it. */
-    if (t->kind == TYPE_ENUM) {
-        if (t->base == NULL) {
-            return false;
-        }
-        text_appendf(out, "%.*s.%.*s", (int)t->module.length, t->module.text,
-                     (int)t->name.length, t->name.text);
-        return true;
-    }
-    /* A function with its context is two words, which no Value
-       carries, so reflect.call refuses a function that takes one. */
-    if (t->kind == TYPE_POINTER ||
-        (t->kind == TYPE_FN && !t->bound && !t->context)) {
-        name = "ptr";
-    } else if ((size_t)t->kind < sizeof names / sizeof *names) {
-        /* An enum is signed under the ABI of Windows, so the index
-           converts before the comparison. */
-        name = names[t->kind];
-    }
-    if (name == NULL) {
-        return false;
-    }
-    text_append(out, name);
-    return true;
-}
-
-/* DESIGN: the signature of a function names its result and then each
-   parameter after self, joined by dots, as `i64.i32.str`. The pass over
-   the whole program writes one trampoline per such text, so equal
-   signatures share one. A signature holding a type that a Value cannot
-   carry has no text, and reflect.call refuses the function. */
-static bool signature_code(const struct type *fn, struct text *code)
-{
-    size_t i;
-
-    if (fn == NULL || fn->kind != TYPE_FN ||
-        !append_type_name(code, fn->result)) {
-        return false;
-    }
-    for (i = 1; i < fn->param_count; i++) {
-        text_append(code, ".");
-        if (fn->params[i]->kind == TYPE_VOID ||
-            !append_type_name(code, fn->params[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* Whether the function sym names takes a parameter after self with
-   `own`. A pointer of a Value stays its caller's, so an argument there
-   would give the object a second owner, by T348 of
-   docs/audit/tests-findings.md. */
-static bool takes_owned(const struct symbol *sym)
-{
-    size_t i;
-
-    for (i = 1; sym->owned != NULL && i < sym->owned_count; i++) {
-        if (sym->owned[i]) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* The text of the function fn that may fail: `!`, the result it declares
-   and its parameters after self, without the out pointer. */
-static bool failing_code(const struct type *fn, struct text *code)
-{
-    size_t count = fn->has_out ? fn->param_count - 1 : fn->param_count;
-    size_t i;
-
-    text_append(code, "!");
-    if (!fn->has_out) {
-        text_append(code, "void");
-    } else if (fn->params[count]->kind != TYPE_POINTER ||
-               !append_type_name(code, fn->params[count]->element)) {
-        return false;
-    }
-    for (i = 1; i < count; i++) {
-        text_append(code, ".");
-        if (fn->params[i]->kind == TYPE_VOID ||
-            !append_type_name(code, fn->params[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* Write the descriptor of each enum that the text of the function fn
-   names into the module, where the pass over the whole program reads the
-   type of its base and its values for the trampoline. The out pointer of
-   a function that may fail names its result. */
-static void give_enum_descriptors(struct lowerer *l, const struct type *fn)
-{
-    size_t i;
-
-    if (fn->result->kind == TYPE_ENUM) {
-        enum_descriptor(l, fn->result);
-    }
-    for (i = 1; i < fn->param_count; i++) {
-        const struct type *p = fn->params[i];
-        if (fn->may_fail && fn->has_out && i == fn->param_count - 1 &&
-            p->kind == TYPE_POINTER) {
-            p = p->element;
-        }
-        if (p->kind == TYPE_ENUM) {
-            enum_descriptor(l, p);
-        }
-    }
-}
-
-/* The text of the entry fn: that of a function that may fail, or the
-   plain signature. */
-static bool entry_code(const struct type *fn, struct text *code)
-{
-    return fn != NULL && fn->kind == TYPE_FN && fn->may_fail
-               ? failing_code(fn, code)
-               : signature_code(fn, code);
-}
-
-/* DESIGN: the table entry of a function that may fail returns the error
-   and takes an out pointer for its result. Its text is `!` and the
-   signature it declares, as `!i64.i32`, by 5 of "Answers of 2026-11-20"
-   in docs/decisions.md. Its trampoline passes the out pointer, reads the
-   error and passes it on, and reflect.call fails with that error. A
-   function with an `own` parameter has no text, by T348 of
-   docs/audit/tests-findings.md. */
-static const struct ir_global *signature_text(struct lowerer *l,
-                                              const struct symbol *sym)
-{
-    const struct type *fn = sym->type;
-    struct token_text text;
-    struct text code = {0};
-    const struct ir_global *g;
-    bool coded;
-
-    if (fn == NULL || takes_owned(sym)) {
-        return NULL;
-    }
-    coded = entry_code(fn, &code);
-    if (!coded) {
-        text_free(&code);
-        return NULL;
-    }
-    give_enum_descriptors(l, fn);
-    text.bytes = text_cstr(&code);
-    text.length = code.length;
-    g = lower_literal_global(l, &text);
-    text_free(&code);
-    return g;
-}
-
-/* The parameters fn declares, self among them. The out pointer of a
-   function that may fail is no parameter of it, by T347 of
-   docs/audit/tests-findings.md. */
-static size_t declared_params(const struct type *fn)
-{
-    return fn->may_fail && fn->has_out ? fn->param_count - 1
-                                       : fn->param_count;
-}
-
-/* The list of public functions of the chain, in table order. */
-static struct ir_global *class_functions(struct lowerer *l,
-                                         const struct type *t,
-                                         size_t *count_out)
-{
-    struct table table = {0};
-    struct ir_const *value;
-    struct ir_global *g;
-    struct token_text text;
-    char *module;
-    char *name;
-    size_t i;
-
-    table_of(t, &table);
-    *count_out = table.count;
-    if (table.count == 0) {
-        free(table.entries);
-        return NULL;
-    }
-    g = lower_class_global(l, t, "functions", &module, &name);
-    if (g != NULL) {
-        free(table.entries);
-        return g;
-    }
-    value = ir_const_agg(l->m, ir_aggregate(functions_agg(l, table.count)),
-                         table.count);
-    for (i = 0; i < table.count; i++) {
-        struct ir_const *item =
-            ir_const_agg(l->m,
-                         ir_aggregate(rt_record_agg(l->m, RT_RECORD_FUNCTION)),
-                         RT_FUNCTION_ITEM_COUNT);
-        const struct item *fn = table.entries[i].fn;
-        const struct ir_global *signature =
-            fn != NULL && fn->symbol != NULL
-                ? signature_text(l, fn->symbol)
-                : NULL;
-        text.bytes = table.entries[i].name.text;
-        text.length = table.entries[i].name.length;
-        item->items[RT_FUNCTION_NAME].kind = IR_CONST_ADDR;
-        item->items[RT_FUNCTION_NAME].scalar = IR_PTR;
-        item->items[RT_FUNCTION_NAME].global = lower_literal_global(l, &text)->index;
-        item->items[RT_FUNCTION_NAME_LENGTH].kind = IR_CONST_INT;
-        item->items[RT_FUNCTION_NAME_LENGTH].scalar = IR_I64;
-        item->items[RT_FUNCTION_NAME_LENGTH].integer = table.entries[i].name.length;
-        item->items[RT_FUNCTION_SLOT].kind = IR_CONST_INT;
-        item->items[RT_FUNCTION_SLOT].scalar = IR_I64;
-        item->items[RT_FUNCTION_SLOT].integer = i + 1;
-        item->items[RT_FUNCTION_PARAM_COUNT].kind = IR_CONST_INT;
-        item->items[RT_FUNCTION_PARAM_COUNT].scalar = IR_I64;
-        item->items[RT_FUNCTION_PARAM_COUNT].integer =
-            fn != NULL && fn->symbol != NULL &&
-                    fn->symbol->type->kind == TYPE_FN
-                ? declared_params(fn->symbol->type)
-                : 1;
-        item->items[RT_FUNCTION_SIGNATURE].scalar = IR_PTR;
-        item->items[RT_FUNCTION_SIGNATURE_LENGTH].kind = IR_CONST_INT;
-        item->items[RT_FUNCTION_SIGNATURE_LENGTH].scalar = IR_I64;
-        if (signature != NULL) {
-            item->items[RT_FUNCTION_SIGNATURE].kind = IR_CONST_ADDR;
-            item->items[RT_FUNCTION_SIGNATURE].global = signature->index;
-            /* The text without the NUL that ends it for antic. */
-            item->items[RT_FUNCTION_SIGNATURE_LENGTH].integer =
-                signature->size - 1;
-        } else {
-            item->items[RT_FUNCTION_SIGNATURE].kind = IR_CONST_INT;
-            item->items[RT_FUNCTION_SIGNATURE].integer = 0;
-            item->items[RT_FUNCTION_SIGNATURE_LENGTH].integer = 0;
-        }
-        value->items[i] = *item;
-    }
-    free(table.entries);
-    g = ir_global_add_value(l->m, module, name, value);
-    free(module);
-    free(name);
-    return g;
-}
-
 /* DESIGN: the descriptor of a module is a record of its own that holds
    its path, by 1 of "Answers of 2026-11-20" in docs/decisions.md. Every
    class descriptor points at the one of the module that declares the
@@ -1423,55 +1148,18 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
     value->items[RT_DESCRIPTOR_ANCESTORS].global = class_ancestors(l, t)->index;
     value->items[RT_DESCRIPTOR_FIELD_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_FIELD_COUNT].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = l->no_reflect ? 0 : lower_own_fields(t);
+    value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = lower_own_fields(t);
     value->items[RT_DESCRIPTOR_FIELDS].scalar = IR_PTR;
-    if (l->no_reflect || lower_own_fields(t) == 0) {
+    if (lower_own_fields(t) == 0) {
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_INT;
         value->items[RT_DESCRIPTOR_FIELDS].integer = 0;
     } else {
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
         value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
     }
-    /* DESIGN: the destruct body the class declares, and not the one it
-       inherits, because `delete` runs one body per level of the chain.
-       The table holds the last one, which is a different question. */
-    value->items[RT_DESCRIPTOR_DESTRUCT].scalar = IR_PTR;
-    value->items[RT_DESCRIPTOR_DESTRUCT].kind = IR_CONST_INT;
-    value->items[RT_DESCRIPTOR_DESTRUCT].integer = 0;
-    {
-        static const struct name destruct_name = {"destruct", 8};
-        size_t i;
-        for (i = 0; i < t->member_count; i++) {
-            const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN &&
-                lower_same_name(&m->name, &destruct_name) &&
-                m->body != NULL && m->symbol != NULL) {
-                value->items[RT_DESCRIPTOR_DESTRUCT].kind = IR_CONST_FUNC;
-                value->items[RT_DESCRIPTOR_DESTRUCT].global = m->symbol->ir;
-            }
-        }
-    }
     value->items[RT_DESCRIPTOR_OFFSET].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_OFFSET].scalar = IR_I64;
     value->items[RT_DESCRIPTOR_OFFSET].integer = 0;
-    /* The function list names every public function of the chain and
-       the entry of each. `--no-reflect` drops it with the field list. */
-    {
-        size_t function_count = 0;
-        const struct ir_global *list =
-            l->no_reflect ? NULL : class_functions(l, t, &function_count);
-        value->items[RT_DESCRIPTOR_FUNCTION_COUNT].kind = IR_CONST_INT;
-        value->items[RT_DESCRIPTOR_FUNCTION_COUNT].scalar = IR_I64;
-        value->items[RT_DESCRIPTOR_FUNCTION_COUNT].integer = list != NULL ? function_count : 0;
-        value->items[RT_DESCRIPTOR_FUNCTIONS].scalar = IR_PTR;
-        if (list != NULL) {
-            value->items[RT_DESCRIPTOR_FUNCTIONS].kind = IR_CONST_ADDR;
-            value->items[RT_DESCRIPTOR_FUNCTIONS].global = list->index;
-        } else {
-            value->items[RT_DESCRIPTOR_FUNCTIONS].kind = IR_CONST_INT;
-            value->items[RT_DESCRIPTOR_FUNCTIONS].integer = 0;
-        }
-    }
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].scalar = IR_I64;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].integer = 0;
@@ -1544,12 +1232,6 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     value->items[RT_DESCRIPTOR_NAME_LENGTH].integer = t->name.length;
     value->items[RT_DESCRIPTOR_SIZE].kind = IR_CONST_SYM;
     value->items[RT_DESCRIPTOR_SIZE].sym = ir_sym_size_of(l->m, lower_vtype_of(l, t));
-    /* DESIGN: `--no-reflect` drops the field lists of the classes alone.
-       A struct, a variant, a `?T`, a tuple and an array keep theirs,
-       since `to_text` of a collection walks them for the text of an
-       element, which a program under `--no-reflect` calls as well, T175
-       of docs/audit/tests-findings.md. `serialize`, `deserialize` and
-       `anti.reflect` stay refused, and a class keeps no list they read. */
     if (count > 0) {
         value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = count;
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
@@ -1608,7 +1290,7 @@ bool lower_has_body(const struct item *fn)
    class, `Class.destroy` and `Class.copy` in the module that declares it.
    They fill the destruct and the copy entries of its table, and delete,
    destroy and dup reach them through it. Ownership therefore never reads
-   the field list, which --no-reflect drops. A chain that declares `copy`
+   the field list. A chain that declares `copy`
    gets a written copy as well, which calls that function last. Its name
    is `Class.copy:written`, since the declared one is `Class.copy`, and
    no member of a class takes it, by LOWER_WRITTEN. The
@@ -1806,23 +1488,6 @@ struct ir_global *lower_interface_table(struct lowerer *l,
     return g;
 }
 
-/* Whether the class declares a `construct` that takes arguments. */
-static bool constructs_with_arguments(const struct type *t)
-{
-    static const struct name construct_name = {"construct", 9};
-    size_t i;
-
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && lower_same_name(&m->name, &construct_name) &&
-            m->symbol != NULL && m->symbol->type->kind == TYPE_FN &&
-            m->symbol->type->param_count > 1) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Whether a field of the chain of t holds a class value inline that no
    default fills. Only a literal that names it then makes the class. */
 static bool requires_class_field(const struct type *t)
@@ -1862,7 +1527,6 @@ void lower_class_record(struct lowerer *l, const struct item *it)
     c->flags = (it->is_abstract ? IR_CLASS_ABSTRACT : 0u) |
                (t->is_final ? IR_CLASS_FINAL : 0u) |
                (it->is_singleton ? IR_CLASS_SINGLETON : 0u) |
-               (constructs_with_arguments(t) ? IR_CLASS_ARGS : 0u) |
                (requires_class_field(t) ? IR_CLASS_REQUIRED : 0u);
     c->descriptor = lower_class_descriptor(l, t)->index;
     c->base = lower_class_descriptor(l, t->base)->index;

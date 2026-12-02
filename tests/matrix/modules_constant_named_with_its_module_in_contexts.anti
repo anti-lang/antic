@@ -6,10 +6,10 @@
 //! nested type. Each place is a function of its own, and the program prints one
 //! line per place and input.
 
+import anti.args;
 import anti.graphics;
 import anti.lang;
 import anti.math;
-import anti.reflect;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -34,7 +34,7 @@ fn in_function(e: *Env, k: int) -> int
 	let c = graphics.PINK.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
 	acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-	if reflect.BAD_INDEX.hash() == one.hash() {
+	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
 	if math.PI.hash() == pi.hash() {
@@ -55,7 +55,7 @@ class Host
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -75,7 +75,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -97,7 +97,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let c = graphics.PINK.fade(0.5);
 			acc += c.a as int + graphics.PINK.r as int;
 			acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-			if reflect.BAD_INDEX.hash() == one.hash() {
+			if args.UNKNOWN_OPTION.hash() == one.hash() {
 				acc += 1000;
 			}
 			if math.PI.hash() == pi.hash() {
@@ -126,7 +126,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -149,7 +149,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -170,7 +170,7 @@ fn in_undo(e: *Env, k: int, out: *int) may fail
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -196,7 +196,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -221,7 +221,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -239,7 +239,7 @@ worker fn in_worker(t: *Task) -> int
 	let c = graphics.PINK.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
 	acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-	if reflect.BAD_INDEX.hash() == one.hash() {
+	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
 	if math.PI.hash() == pi.hash() {
@@ -272,7 +272,7 @@ fn in_dispatch(e: *Env, start: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -293,7 +293,7 @@ fn in_sync(e: *Env, k: int) -> int
 		let c = graphics.PINK.fade(0.5);
 		acc += c.a as int + graphics.PINK.r as int;
 		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if reflect.BAD_INDEX.hash() == one.hash() {
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
 			acc += 1000;
 		}
 		if math.PI.hash() == pi.hash() {
@@ -318,7 +318,7 @@ fn in_select(e: *Env, start: int) -> int
 			let c = graphics.PINK.fade(0.5);
 			acc += c.a as int + graphics.PINK.r as int;
 			acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-			if reflect.BAD_INDEX.hash() == one.hash() {
+			if args.UNKNOWN_OPTION.hash() == one.hash() {
 				acc += 1000;
 			}
 			if math.PI.hash() == pi.hash() {
@@ -337,7 +337,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let c = graphics.PINK.fade(0.5);
 	acc += c.a as int + graphics.PINK.r as int;
 	acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-	if reflect.BAD_INDEX.hash() == one.hash() {
+	if args.UNKNOWN_OPTION.hash() == one.hash() {
 		acc += 1000;
 	}
 	if math.PI.hash() == pi.hash() {
@@ -360,7 +360,7 @@ class Outer
 			let c = graphics.PINK.fade(0.5);
 			acc += c.a as int + graphics.PINK.r as int;
 			acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-			if reflect.BAD_INDEX.hash() == one.hash() {
+			if args.UNKNOWN_OPTION.hash() == one.hash() {
 				acc += 1000;
 			}
 			if math.PI.hash() == pi.hash() {

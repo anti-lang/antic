@@ -494,7 +494,7 @@ A release build of antic compiles the whole program in one run. The program hold
 The whole-program pass uses that view in these steps, which [chapter 9]({{% relref "09-classes" %}}) describes.
 
 - A call through a class table becomes a direct call where one function alone can be its target.
-- The class registry that `anti.reflect` reads is written.
+- The class registry that `Object.deserialize` reads is written.
 - The singleton check runs, `check_singletons` of `src/antic/whole.c`.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
@@ -522,7 +522,7 @@ antic reads one directory beside its own executable. That directory is the runti
 
 antic looks for the archive in two places, in this order: the directory above its own `bin/`, then the data directory of the user. The option `--runtime <dir>` names another. `user_runtime_archive` of `src/antic/userdirs.c` holds the rule.
 
-`libanti_rt.a` is the runtime, written in C under `src/rt/`. It holds the entry point, the failure routines of the checks, the output functions, the thread pool and reflection. A program calls its functions as `anti_rt_*`. One runtime exists per target and processor level, so a program built with `--cpu v1` links a runtime compiled for `v1`.
+`libanti_rt.a` is the runtime, written in C under `src/rt/`. It holds the entry point, the failure routines of the checks, the output functions, the thread pool and the reader and the writer of JSON. A program calls its functions as `anti_rt_*`. One runtime exists per target and processor level, so a program built with `--cpu v1` links a runtime compiled for `v1`.
 
 A Linux program links statically against the C library musl, and its allocator is mimalloc. The archive `lib/<target>/<level>/libmimalloc.a` stands before `libc.a` on the link line. `malloc`, `free`, `calloc`, `realloc` and `aligned_alloc` of the program, the runtime and musl therefore resolve to mimalloc. `link_command` of `src/antic/linker.c` writes that line. A program that names a library with `link linux` links dynamically against glibc 2.35 and keeps the allocator of glibc.
 

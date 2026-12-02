@@ -1090,9 +1090,6 @@ struct module {
     /* Set by the driver on a build past the front end: the checker
        makes a compiled copy for every use of a generic. */
     bool compile_copies;
-    /* Set by the driver under --no-reflect, which drops the field lists
-       that serialize, deserialize and reflect read. */
-    bool no_reflect;
     /* The items sema_strip_generics took out: the generics, every `type`
        and every `constraint`. The interface of the module carries them. */
     struct item **stripped;

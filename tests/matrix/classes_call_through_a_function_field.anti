@@ -1,6 +1,5 @@
 //! A call through a function that a field holds and through one that a local
-//! holds. Neither names a function of the program, and `--no-reflect` takes
-//! both.
+//! holds. Neither names a function of the program.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

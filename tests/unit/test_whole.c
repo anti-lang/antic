@@ -1,7 +1,6 @@
 /* The pass over the whole program of src/antic/whole.c: what it reaches,
    the entries and the joined modules, devirtualisation and the facts of
-   a table, the class registry, the singleton check and the trampolines of
-   reflection. */
+   a table, the class registry and the singleton check. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -39,11 +38,9 @@ static void close_program(struct program *p)
     compilation_close(&p->front);
 }
 
-/* Check and lower source as module name into out, with the options of
-   lowering given. */
-static struct module *compile_with(struct program *p, const char *name,
-                                   const char *source, struct ir_module *out,
-                                   unsigned options)
+/* Check and lower source as module name into out. */
+static struct module *compile(struct program *p, const char *name,
+                              const char *source, struct ir_module *out)
 {
     bool ok;
     struct module *module =
@@ -57,15 +54,8 @@ static struct module *compile_with(struct program *p, const char *name,
                 source);
         return NULL;
     }
-    lower_module(module, name, out, options);
+    lower_module(module, name, out, false);
     return module;
-}
-
-/* Check and lower source as module name into out. */
-static struct module *compile(struct program *p, const char *name,
-                              const char *source, struct ir_module *out)
-{
-    return compile_with(p, name, source, out, 0);
 }
 
 /* Compile a library on its own, write its library file and read the
@@ -435,7 +425,7 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.48\n"
+           "    %14 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -447,7 +437,7 @@ static void devirtualises(void)
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.48\n"
+           "    %21 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
@@ -459,7 +449,7 @@ static void devirtualises(void)
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.48\n"
+           "    %28 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -481,7 +471,7 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.48\n"
+           "    %14 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -493,7 +483,7 @@ static void devirtualises(void)
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.48\n"
+           "    %21 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
@@ -505,7 +495,7 @@ static void devirtualises(void)
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.48\n"
+           "    %28 = addr @main.26\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -534,8 +524,7 @@ static void print_lines(struct text *out, const struct ir_module *m,
 
 /* Run the passes over a program that reads the registry when reads is
    set, and compare the printed globals of the registry. */
-static void registry(bool reads, bool reflect, bool bundled,
-                     const char *expected)
+static void registry(bool reads, bool bundled, const char *expected)
 {
     struct program p;
     struct text errors = {0};
@@ -550,17 +539,16 @@ static void registry(bool reads, bool reflect, bool bundled,
                          "}\n");
     if (reads) {
         text_append(&source,
-                    "extern fn anti_rt_reflect_new(name: ?*byte, length: int)"
-                    " -> ?*Object;\n"
-                    "fn make() -> ?*Object\n"
+                    "extern fn anti_lang_Object_deserialize(input: ?*byte)"
+                    " -> ?*byte;\n"
+                    "fn make() -> ?*byte\n"
                     "{\n"
-                    "    return anti_rt_reflect_new(\"Tile\".ptr, 4);\n"
+                    "    return anti_lang_Object_deserialize(none);\n"
                     "}\n");
     }
     open_program(&p);
     compile(&p, "main", text_cstr(&source), &p.ir);
     memset(&options, 0, sizeof options);
-    options.reflect = reflect;
     options.bundled = bundled;
     CHECK(whole_program(&p.ir, &options, &errors));
     print_lines(&out, &p.ir, "global anti.rt.");
@@ -572,15 +560,14 @@ static void registry(bool reads, bool reflect, bool bundled,
     close_program(&p);
 }
 
-/* The registry lists every class that `reflect.new` may build. That is
-   each complete class that is not a singleton, with its descriptor, the
+/* The registry lists every class that `Object.deserialize` may build. That
+   is each complete class that is not a singleton, with its descriptor, the
    function that prepares an object and the path of its module. A program
-   that never reads the registry gets none, and `--no-reflect` leaves it
-   empty. A library with the runtime bundled holds the readers whatever it
-   reads, and gets an empty one. */
+   that never reads the registry gets none. A library with the runtime
+   bundled holds the reader whatever it reads, and gets an empty one. */
 static void writes_registry(void)
 {
-    registry(true, true, false,
+    registry(true, false,
              "global anti.rt.registry.0 size 5 align 1 bytes 6d 61 69 6e 00\n"
              "global anti.rt.registry.classes [2]anti.rt.Class { "
              "anti.rt.Class { @main.Square.descriptor:written, "
@@ -589,11 +576,8 @@ static void writes_registry(void)
              "@main.Tile.init:written, @anti.rt.registry.0, i64 4, i64 0 } }\n"
              "global anti_rt_registry anti.rt.Registry { i64 2, "
              "@anti.rt.registry.classes }\n");
-    registry(true, false, false,
-             "global anti_rt_registry anti.rt.Registry { i64 0, "
-             "ptr 0 }\n");
-    registry(false, true, false, "");
-    registry(false, true, true,
+    registry(false, false, "");
+    registry(false, true,
              "global anti_rt_registry anti.rt.Registry { i64 0, "
              "ptr 0 }\n");
 }
@@ -699,152 +683,6 @@ static void checks_singletons(void)
     close_program(&p);
 }
 
-/* The part of anti.reflect that the trampolines read: the value, its
-   kinds and the call into the runtime. */
-static const char reflect_module[] =
-    "pub enum ValueKind: u8 { None, Int, Uint, Float, Bool, Char, Str, Ptr }\n"
-    "pub union Payload\n"
-    "{\n"
-    "    i: int,\n"
-    "    u: uint,\n"
-    "    f: f64,\n"
-    "    b: bool,\n"
-    "    c: char,\n"
-    "    s: str,\n"
-    "    p: *byte,\n"
-    "}\n"
-    "pub struct Value\n"
-    "{\n"
-    "    kind: ValueKind,\n"
-    "    data: Payload,\n"
-    "}\n"
-    "extern fn anti_rt_reflect_call(object: ?*Object, index: int,\n"
-    "    args: ?*Value, count: int, result: ?*Value) -> int;\n"
-    "pub fn call(object: *Object, index: int, args: []Value,\n"
-    "    result: *Value) -> int\n"
-    "{\n"
-    "    return anti_rt_reflect_call(object, index, args.ptr, args.len,\n"
-    "        result);\n"
-    "}\n";
-
-/* Run the passes over a program that calls through reflection when calls
-   is set, and print what the passes wrote under prefix. */
-static void reflect_calls(bool calls, bool reflect, const char *prefix,
-                          const char *expected)
-{
-    struct program p;
-    struct text errors = {0};
-    struct text out = {0};
-    struct text source = {0};
-    struct whole_options options;
-
-    open_program(&p);
-    load_library(&p, "anti.reflect", reflect_module);
-    text_append(&source, "import anti.reflect;\n");
-    text_append(&source, shapes);
-    text_append(&source, "fn main() -> int\n"
-                         "{\n"
-                         "    let t = alloc Tile { };\n");
-    if (calls) {
-        text_append(&source,
-                    "    let v = reflect.Value { kind: reflect.ValueKind.None,"
-                    " data: reflect.Payload { i: 0 } };\n"
-                    "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
-                    "    reflect.call(t, 7, no_args, &v);\n");
-    }
-    text_append(&source, "    return 0;\n"
-                         "}\n");
-    /* `--no-reflect` drops the function lists where lowering writes
-       them, and the pass then finds none. */
-    compile_with(&p, "main", text_cstr(&source), &p.ir,
-                 reflect ? 0 : LOWER_NO_REFLECT);
-    memset(&options, 0, sizeof options);
-    options.entry = "main";
-    options.reflect = reflect;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    print_lines(&out, &p.ir, prefix);
-    CHECK_STR(text_cstr(&out), expected);
-    text_free(&errors);
-    text_free(&out);
-    text_free(&source);
-    close_program(&p);
-}
-
-/* DESIGN: a program that calls through reflection gets one trampoline per
-   signature that its function lists name. A table maps the text of each
-   signature to its trampoline. A program that never calls gets none.
-   `--no-reflect` drops the function lists and leaves the table empty. */
-static void writes_trampolines(void)
-{
-    reflect_calls(true, true, "fn anti.rt.trampoline.",
-                  "fn anti.rt.trampoline.str(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.bool.ptr(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.u64(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.void.ptr(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.void(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.i64(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n");
-    reflect_calls(true, true, "global anti_rt_trampolines",
-                  "global anti_rt_trampolines anti.rt.Trampolines "
-                  "{ i64 6, @anti.rt.trampolines.list }\n");
-    reflect_calls(false, true, "global anti_rt_trampolines", "");
-    reflect_calls(true, false, "global anti_rt_trampolines",
-                  "global anti_rt_trampolines anti.rt.Trampolines "
-                  "{ i64 0, ptr 0 }\n");
-}
-
-/* The trampolines that the pass writes pass the verifier of the IR, as
-   every function that lowering writes does: a comparison gives an i8,
-   and a branch tests one. The optimizer and `--dump-opt` read the IR
-   after the pass. The signatures of Gear hold a number, a text and an
-   enum, whose trampoline checks the values it declares. */
-static void trampolines_pass_the_verifier(void)
-{
-    static const char gears[] =
-        "import anti.reflect;\n"
-        "pub enum Speed: u8 { Off, Low = 4, High = 9 }\n"
-        "pub class Gear\n"
-        "{\n"
-        "    pub fn level(self, s: Speed) -> int\n"
-        "    {\n"
-        "        return s as int;\n"
-        "    }\n"
-        "    pub fn named(self, s: str) -> str\n"
-        "    {\n"
-        "        return s;\n"
-        "    }\n"
-        "}\n"
-        "fn main() -> int\n"
-        "{\n"
-        "    let g = alloc Gear { };\n"
-        "    let v = reflect.Value { kind: reflect.ValueKind.None,"
-        " data: reflect.Payload { i: 0 } };\n"
-        "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
-        "    reflect.call(g, 7, no_args, &v);\n"
-        "    return 0;\n"
-        "}\n";
-    struct program p;
-    struct text errors = {0};
-    struct whole_options options;
-
-    open_program(&p);
-    load_library(&p, "anti.reflect", reflect_module);
-    compile(&p, "main", gears, &p.ir);
-    memset(&options, 0, sizeof options);
-    options.entry = "main";
-    options.reflect = true;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    CHECK(ir_verify(&p.ir, &errors));
-    CHECK_STR(text_cstr(&errors), "");
-    text_free(&errors);
-    close_program(&p);
-}
-
 /* Whether the program holds a global of that name without a module. */
 static bool has_runtime_global(const struct ir_module *m, const char *name)
 {
@@ -885,7 +723,7 @@ static struct ir_function *reads_registry_in(struct ir_module *m,
                                              const char *unit)
 {
     struct ir_function *reader =
-        ir_extern_add(m, "anti_rt_reflect_new", IR_PTR, false);
+        ir_extern_add(m, "anti_lang_Object_deserialize", IR_PTR, false);
     struct ir_function *f = ir_function_add(m, module, name, IR_PTR,
                                             IR_NO_AGG);
     struct ir_block *b = ir_block_add(f);
@@ -1266,257 +1104,6 @@ static void keeps_unlike_copies(void)
     }
 }
 
-/* Rewrite the text of the global whose bytes are from, with its NUL, to
-   to, which has the same length. */
-static void rewrite_text(struct ir_module *m, const char *from,
-                         const char *to)
-{
-    size_t length = strlen(from) + 1;
-    size_t i;
-
-    for (i = 0; i < m->global_count; i++) {
-        struct ir_global *g = m->globals[i];
-        if (g->bytes != NULL && g->size == length &&
-            memcmp(g->bytes, from, length) == 0) {
-            memcpy(g->bytes, to, length);
-            return;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no global holds the text %s\n", from);
-}
-
-/* How damaged_signature damages the record of `odd` of the class Odd, or
-   the descriptor of Odd, before the pass. */
-enum signature_damage {
-    SIGNATURE_INTACT,
-    SIGNATURE_NO_BYTES,     /* the text of the signature has no bytes. */
-    SIGNATURE_EMPTY,        /* the text of the signature is empty. */
-    SIGNATURE_NO_NUL,       /* the text of the signature ends in no NUL. */
-    SIGNATURE_RECORD_SCALAR, /* the record of the function is an integer. */
-    SIGNATURE_RECORD_SHORT, /* the record of the function lacks the text. */
-    SIGNATURE_NOT_ADDRESS,  /* the text of the signature is an integer. */
-    FUNCTIONS_NOT_ADDRESS,  /* the function list of Odd is an integer. */
-    FUNCTIONS_SHORT         /* the descriptor of Odd lacks its list. */
-};
-
-/* The record of the public function of Odd whose signature is text, in
-   the function list of its descriptor. */
-static struct ir_const *odd_record(struct ir_module *m, const char *text)
-{
-    size_t i;
-    size_t k;
-
-    for (i = 0; i < m->class_count; i++) {
-        const struct ir_class *c = m->classes[i];
-        struct ir_const *list;
-        if (strcmp(c->name, "Odd") != 0) {
-            continue;
-        }
-        list = m->globals[m->globals[c->descriptor]
-                              ->value->items[RT_DESCRIPTOR_FUNCTIONS]
-                              .global]
-                   ->value;
-        for (k = 0; k < list->item_count; k++) {
-            struct ir_global *g =
-                m->globals[list->items[k].items[RT_FUNCTION_SIGNATURE].global];
-            if (g->bytes != NULL && strcmp((const char *)g->bytes, text) == 0) {
-                return &list->items[k];
-            }
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no record of Odd with the signature %s\n", text);
-    return NULL;
-}
-
-/* The function list of a descriptor may come from a library file written
-   by hand, so a record or a text that the pass cannot read names no
-   signature, and the pass writes no trampoline for it. The signature of
-   `odd` is the one no other function of the program has. */
-static void damaged_signature(enum signature_damage damage)
-{
-    static const char odd[] =
-        "import anti.reflect;\n"
-        "pub class Odd\n"
-        "{\n"
-        "    pub fn odd(self, a: f32, b: f32) -> f64\n"
-        "    {\n"
-        "        return (a + b) as f64;\n"
-        "    }\n"
-        "}\n"
-        "fn main() -> int\n"
-        "{\n"
-        "    let o = alloc Odd { };\n"
-        "    let v = reflect.Value { kind: reflect.ValueKind.None,"
-        " data: reflect.Payload { i: 0 } };\n"
-        "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
-        "    reflect.call(o, 7, no_args, &v);\n"
-        "    return 0;\n"
-        "}\n";
-    struct program p;
-    struct text errors = {0};
-    struct text out = {0};
-    struct whole_options options;
-    struct ir_const *record;
-    struct ir_global *text;
-    struct ir_const *descriptor = NULL;
-    size_t i;
-
-    open_program(&p);
-    load_library(&p, "anti.reflect", reflect_module);
-    compile(&p, "main", odd, &p.ir);
-    record = odd_record(&p.ir, "f64.f32.f32");
-    for (i = 0; i < p.ir.class_count; i++) {
-        if (strcmp(p.ir.classes[i]->name, "Odd") == 0) {
-            descriptor = p.ir.globals[p.ir.classes[i]->descriptor]->value;
-        }
-    }
-    if (record == NULL || descriptor == NULL) {
-        close_program(&p);
-        return;
-    }
-    text = p.ir.globals[record->items[RT_FUNCTION_SIGNATURE].global];
-    switch (damage) {
-    case SIGNATURE_INTACT:
-        break;
-    case SIGNATURE_NO_BYTES:
-        text->bytes = NULL;
-        text->size = 0;
-        break;
-    case SIGNATURE_EMPTY:
-        text->size = 0;
-        break;
-    case SIGNATURE_NO_NUL:
-        text->bytes[text->size - 1] = 'x';
-        break;
-    case SIGNATURE_RECORD_SCALAR:
-        record->kind = IR_CONST_INT;
-        break;
-    case SIGNATURE_RECORD_SHORT:
-        record->item_count = RT_FUNCTION_SIGNATURE;
-        break;
-    case SIGNATURE_NOT_ADDRESS:
-        record->items[RT_FUNCTION_SIGNATURE].kind = IR_CONST_INT;
-        break;
-    case FUNCTIONS_NOT_ADDRESS:
-        descriptor->items[RT_DESCRIPTOR_FUNCTIONS].kind = IR_CONST_INT;
-        break;
-    case FUNCTIONS_SHORT:
-        descriptor->item_count = RT_DESCRIPTOR_FUNCTIONS;
-        break;
-    }
-    memset(&options, 0, sizeof options);
-    options.entry = "main";
-    options.reflect = true;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    CHECK_STR(text_cstr(&errors), "");
-    print_lines(&out, &p.ir, "fn anti.rt.trampoline.f64");
-    CHECK_STR(text_cstr(&out),
-              damage == SIGNATURE_INTACT
-                  ? "fn anti.rt.trampoline.f64.f32.f32(%0: ptr, %1: ptr, "
-                    "%2: ptr, %3: i64, %4: ptr) -> i8 {\n"
-                  : "");
-    text_free(&errors);
-    text_free(&out);
-    close_program(&p);
-}
-
-static void skips_damaged_signatures(void)
-{
-    damaged_signature(SIGNATURE_INTACT);
-    damaged_signature(SIGNATURE_NO_BYTES);
-    damaged_signature(SIGNATURE_EMPTY);
-    damaged_signature(SIGNATURE_NO_NUL);
-    damaged_signature(SIGNATURE_RECORD_SCALAR);
-    damaged_signature(SIGNATURE_RECORD_SHORT);
-    damaged_signature(SIGNATURE_NOT_ADDRESS);
-    damaged_signature(FUNCTIONS_NOT_ADDRESS);
-    damaged_signature(FUNCTIONS_SHORT);
-}
-
-/* DESIGN: a signature that a reflect.Value cannot carry has no text, and
-   reflect.call refuses its function. The pass writes no trampoline for a
-   text that names more than the result and 63 parameters, or a name that
-   no Value carries. Lowering writes no such text, and a library file
-   written by hand does, which the two texts rewritten here stand for:
-   `i9` is no name, and `void` names no parameter. The functions of
-   `Object` keep their trampolines, and those of Odd get none. */
-static void skips_signatures(void)
-{
-    struct program p;
-    struct text errors = {0};
-    struct text out = {0};
-    struct text source = {0};
-    struct whole_options options;
-    size_t i;
-
-    text_append(&source, "import anti.reflect;\n"
-                         "struct Pair\n"
-                         "{\n"
-                         "    a: int,\n"
-                         "}\n"
-                         "pub class Odd\n"
-                         "{\n"
-                         "    pub fn take(self, p: Pair) -> int\n"
-                         "    {\n"
-                         "        return p.a;\n"
-                         "    }\n"
-                         "    pub fn pick(self, a: f32, b: u16) -> i8\n"
-                         "    {\n"
-                         "        return 1;\n"
-                         "    }\n"
-                         "    pub fn mark(self, a: u32, b: i16) -> u8\n"
-                         "    {\n"
-                         "        return 2;\n"
-                         "    }\n"
-                         "    pub fn wide(self");
-    for (i = 0; i < 64; i++) {
-        text_appendf(&source, ", a%zu: int", i);
-    }
-    text_append(&source, ") -> int\n"
-                         "    {\n"
-                         "        return a0;\n"
-                         "    }\n"
-                         "}\n"
-                         "fn main() -> int\n"
-                         "{\n"
-                         "    let t = alloc Odd { };\n"
-                         "    let v = reflect.Value { kind: "
-                         "reflect.ValueKind.None, data: reflect.Payload "
-                         "{ i: 0 } };\n"
-                         "    let no_args = []reflect.Value { ptr: none, "
-                         "len: 0 };\n"
-                         "    reflect.call(t, 7, no_args, &v);\n"
-                         "    return 0;\n"
-                         "}\n");
-    open_program(&p);
-    load_library(&p, "anti.reflect", reflect_module);
-    compile(&p, "main", text_cstr(&source), &p.ir);
-    rewrite_text(&p.ir, "i8.f32.u16", "i9.f32.u16");
-    rewrite_text(&p.ir, "u8.u32.i16", "u8.void.i1");
-    memset(&options, 0, sizeof options);
-    options.entry = "main";
-    options.reflect = true;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    print_lines(&out, &p.ir, "fn anti.rt.trampoline.");
-    CHECK_STR(text_cstr(&out),
-              "fn anti.rt.trampoline.str(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.bool.ptr(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.u64(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.void.ptr(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.void(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n");
-    text_free(&errors);
-    text_free(&out);
-    text_free(&source);
-    close_program(&p);
-}
-
 void test_whole(void)
 {
     reach_follows_declarations();
@@ -1527,10 +1114,6 @@ void test_whole(void)
     decides_table_facts();
     writes_registry();
     checks_singletons();
-    writes_trampolines();
-    trampolines_pass_the_verifier();
     merges_copies();
     keeps_unlike_copies();
-    skips_signatures();
-    skips_damaged_signatures();
 }

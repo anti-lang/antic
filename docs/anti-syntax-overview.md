@@ -27,7 +27,7 @@ Contents:
 - [Ownership](#ownership)
 - [Pointers](#pointers)
 - [Optional values](#optional-values)
-- [Reflection](#reflection)
+- [Descriptors and JSON](#descriptors-and-json)
 - [Operators on classes](#operators-on-classes)
 - [Static fields and singletons](#static-fields-and-singletons)
 - [Threads](#threads)
@@ -1069,7 +1069,7 @@ Not built yet: the cache of copies in a dev build. A library file carries no fun
 
 ## Ownership
 
-`own` on a pointer or slice field says the object owns the memory. `destruct`, `dup`, `equals` and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call, so `--no-reflect` loses nothing about ownership. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, `destroy` and `dup` trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
+`own` on a pointer or slice field says the object owns the memory. `destruct`, `dup`, `equals` and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, `destroy` and `dup` trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
 
 `transient` on a `?*T` or `?fn(...)` field marks derived state, such as a cache. `dup` gives the copy `none` there, and the default `equals`, `hash` and `serialize` pass over the field. The class frees it in its own `destruct`.
 
@@ -1217,38 +1217,11 @@ if let a = ages.get("Ann") { }
 let first = queue.first() else { return 1; };
 ```
 
-## Reflection
+## Descriptors and JSON
 
-Every class has a descriptor: name, module, parent, size, fields with name, offset, type and ownership, functions with their table slot. `anti.reflect` reads it. `describe` gives the descriptor of an object, `parent` the descriptor of its base and `name` the class name. `field_count` and `field` read the field list as `Field` values with `name`, `offset`, `type_id`, `element` and `owned`, and `function_count` and `function` the function list as `Function` values with `name`, `slot` and `param_count`. `TypeId` names the kind of a field. `get` and `set` read and write a field by its index as a `Value`, which `nothing`, `of_int`, `of_uint`, `of_float`, `of_bool`, `of_char`, `of_str` and `of_ptr` build. `call` calls a function by its index, and `new` builds an object of a class it names, or gives `none`. `set` and `call` fail with the codes `BAD_INDEX`, `NOT_CARRIED`, `WRONG_KIND` and `WRONG_COUNT`, and `call` of a function that may fail fails with the error of the function. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
+Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `is`, `as`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-<!-- overview: context, docs-style:ignore
-```anti
-import anti.io;
-import anti.reflect;
-class Circle
-{
-	pub r: f64 = 1.0,
-
-	pub fn area(self) -> f64 { return 3.14 * self.r * self.r; }
-}
-let obj = alloc Circle { };
-let no_args: [1]reflect.Value = [reflect.nothing()];
-```
--->
-```anti
-let d = reflect.describe(obj as *byte) else { return 1; };
-io.println(reflect.name(d));
-let base = reflect.parent(d);
-for i in 0..reflect.field_count(d) {
-	io.println(reflect.field(d, i).name);
-	let v = reflect.get(obj as *byte, d, i);
-}
-reflect.set(obj as *byte, d, 0, reflect.of_float(3.0)) catch fatal;
-let r = reflect.call(obj, 0, no_args[0..0]) catch fatal;
-let fresh = reflect.new("Circle");
-```
-
-`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that `dup` has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A variant, a tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level. `--no-reflect` drops the field and function lists.
+`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that `dup` has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A variant, a tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -2006,7 +1979,6 @@ The 24 modules, with their public items and the functions among them that may fa
 | `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
-| `anti.reflect` | `TypeId`, `Field`, `Function`, `describe`, `parent`, `name`, `field_count`, `field`, `function_count`, `function`, `get`, `set`, `new`, `call`, `ValueKind`, `Value` with its union `Payload`, `nothing`, `of_int`, `of_uint`, `of_float`, `of_bool`, `of_char`, `of_str`, `of_ptr`, `BAD_INDEX`, `NOT_CARRIED`, `WRONG_KIND`, `WRONG_COUNT` | `set`, `call` |
 | `anti.random` | `Random` | |
 | `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `Changed`, `Snapshot<T>`, `allocator`, `equal`, the hashing helpers `hash_in_order`, `hash_in_order_by`, `hash_in_any_order`, `hash_sum` and `hash_of_sum`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection, `set_if_version` of `Pool`, of the synchronized collections and of `ConcurrentMap`, and `find_one_versioned` of the synchronized ones |
 | `anti.toml` | `Document`, `int_value`, `bool_value` | `Document.read`, `Document.open` |
@@ -2089,7 +2061,6 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--dev` | Dev mode: the module alone into its object, linked when it defines `main`. Without it a build is a release build. |
 | `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` and `fixtures` blocks kept. |
 | `--checks`, `--no-checks`, `--asserts`, `--no-asserts` | The run-time checks and the assertions, against the mode. |
-| `--no-reflect` | Drops the field and function lists of the descriptors. |
 | `--memory-checks` | The checks of AddressSanitizer at every load and store. |
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
 | `--lto full\|thin\|none` | The link of the program and the runtime as bitcode, full by default in a release build, or as objects. |

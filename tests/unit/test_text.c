@@ -91,9 +91,9 @@ void test_name_size(void)
     char expected[TEXT_NAME_SIZE];
     int n;
 
-    n = snprintf(expected, sizeof expected, "trampolines.%zu",
+    n = snprintf(expected, sizeof expected, "parallel.%zu",
                  (size_t)SIZE_MAX);
     CHECK(n > 0 && (size_t)n < sizeof expected);
-    text_format_name(name, sizeof name, "trampolines.%zu", (size_t)SIZE_MAX);
+    text_format_name(name, sizeof name, "parallel.%zu", (size_t)SIZE_MAX);
     CHECK_STR(name, expected);
 }

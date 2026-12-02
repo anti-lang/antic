@@ -1,9 +1,9 @@
 //! Every way to make an object writes the same defaults through one
-//! preparation: a literal, `T(args)`, the init that `reflect.new` calls and the
-//! `get` of a singleton. A bitfield goes into its unit, and an `own fn` field
-//! without a default holds no snapshot before `construct` writes it, whatever
-//! the memory held before.
-import anti.reflect;
+//! preparation: a literal, `T(args)`, the init that `Object.deserialize` calls
+//! and the `get` of a singleton. A bitfield goes into its unit, and an `own fn`
+//! field without a default holds no snapshot before `construct` writes it,
+//! whatever the memory held before.
+import anti.mem;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 extern fn malloc(size: u64) -> ?*byte;
@@ -93,12 +93,13 @@ fn main() -> int
 	let m = Made(12);
 	show("construct", m.low, m.flag, m.high, m.call());
 	dirty();
-	let o = reflect.new("object_defaults.Plain");
+	let o = Object.deserialize("{\"type\":\"object_defaults.Plain\"}",
+		mem.LibcAllocator.get());
 	if o == none || !(o is *Plain) {
 		return 1;
 	}
 	let r = o as *Plain;
-	show("reflect", r.low, r.flag, r.high, r.call());
+	show("deserialize", r.low, r.flag, r.high, r.call());
 	delete(r);
 	dirty();
 	let b = Bits.get();

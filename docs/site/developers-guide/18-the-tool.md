@@ -229,7 +229,7 @@ Five more rules complete the table.
 - A class and the classes nested in it reach the private members of each other, in both directions.
 - An `operator fn` at module level reaches the private and protected members of the classes of its module, and gives them their `==`, hash and order. An ordinary function of the module does not.
 - A class of another module that inherits a class reaches its protected members.
-- Visibility is checked by name. `reflect` reaches every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
+- Visibility is checked by name. `serialize` writes every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
 The program below holds a private function, a protected field, a nested class that reads both, and a class below that writes the field.
 

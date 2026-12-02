@@ -186,7 +186,6 @@ struct lowerer {
     size_t received_count;
     size_t received_capacity;
     bool may_fail;              /* the function was written `may fail` */
-    bool no_reflect;            /* --no-reflect: no field list */
     bool dev;                   /* --dev: every dispatch checks its table */
     /* DESIGN: R025 of "Rules of 2026-10-13". The `construct` that may
        fail under lowering, or NULL. base_call is its call of the

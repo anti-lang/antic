@@ -40,8 +40,6 @@ static int usage(FILE *out)
           "  --lib static|shared  write a library for C and its header\n"
           "  --bundle-runtime     put the runtime into the static library\n"
           "  --soname             give the shared library the major version\n"
-          "  --no-reflect         drop the field and function lists of\n"
-          "                       the descriptors\n"
           "  --checks             keep the run-time checks, which release\n"
           "                       mode drops\n"
           "  --no-checks          drop the run-time checks of dev mode\n"
@@ -314,9 +312,6 @@ static int run(int argc, char **argv, const struct lists *l)
             continue;
         } else if (strcmp(arg, "--tests") == 0) {
             options.tests = true;
-            continue;
-        } else if (strcmp(arg, "--no-reflect") == 0) {
-            options.no_reflect = true;
             continue;
         } else if (strcmp(arg, "--asserts") == 0) {
             options.asserts = ASSERTS_ON;

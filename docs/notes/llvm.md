@@ -41,8 +41,6 @@ design the back end was built from.
   spills and the callee saves.
 - A `bool` is an `i8` in memory and in a temporary. A comparison widens its
   `i1` to the type of its instruction, and a branch truncates the byte back.
-  The trampolines of `whole_tables.c` compare with the type `i64`, a word of 0
-  or 1, and the branch after it reads the low byte.
 - A branch into the failure arm of an assertion or a check carries branch
   weights that mark that side cold.
 - A function takes the symbol of `target_c_symbol` or `target_mangle`, which

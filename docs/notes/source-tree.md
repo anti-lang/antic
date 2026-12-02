@@ -139,7 +139,7 @@ and the pass over the whole program.
 | `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the singleton check, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
-| `src/antic/whole_tables.c` | The tables the runtime reads: the registry, the default of the backtraces and the trampolines. |
+| `src/antic/whole_tables.c` | The tables the runtime reads: the registry and the default of the backtraces. |
 
 ### The back end and the driver
 
@@ -296,7 +296,6 @@ reads as well says so in its row.
 | `src/rt/atomic.c` | The atomic operations at a width that comes with the address, by the builtins of the compiler. |
 | `src/rt/atomic.h` | The calls of `atomic.c`. |
 | `src/rt/backtrace.c` | Whether `fail` captures frames, alone so a program that never fails links no default. |
-| `src/rt/call.c` | `reflect.call` over the trampolines of a program. |
 | `src/rt/cast.c` | The traps of a failed checked cast and of an object whose table is not set. |
 | `src/rt/check.c` | The traps of a failed dev-mode check and of a collection changed during a walk. |
 | `src/rt/conf.c` | The keys, the layers, the options and the file of the runtime configuration. |
@@ -332,11 +331,9 @@ reads as well says so in its row.
 | `src/rt/platform_posix.c` | The platform layer on macOS and Linux. |
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
-| `src/rt/reflect.c` | The walks of a descriptor behind `anti.reflect`, with `get` and `set` of a field. |
-| `src/rt/reflect.h` | The layout of `Value`, the reasons, the calls of `reflect.c` and the trampoline table. |
 | `src/rt/regex.c` | The compile of a text and a byte pattern with PCRE2, the rewrite of a byte pattern, and the groups and template pieces. |
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the groups, the template pieces, the literals, the layouts of `Match` and of `anti.regex` and the codes of a search, each group under the file that defines it. |
-| `src/rt/registry.c` | `reflect.new` and `Object.deserialize` over the registry of classes. |
+| `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
 | `src/rt/registry.h` | The records of the registry and its two calls. |
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace that the configuration sets. |
 | `src/rt/signal.c` | The functions a program registers for signals, and their delivery. |
@@ -396,7 +393,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/mem.anti` | The interface `Allocator`, its two implementations, and `Shared<T>`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
-| `src/std/anti/reflect.anti` | Reading the descriptor of a class: fields, functions, `get`, `set`, `new`, `call` and `Value`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
 | `src/std/anti/runtime.anti` | `configure` and `get` of the runtime configuration. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |

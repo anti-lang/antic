@@ -19,9 +19,7 @@
 /* DESIGN: of the default bodies of anti.lang.Object, serialize walks the
    field list of the descriptor. It is slow by design: a class that needs
    speed replaces it with a concrete function. The compiler writes equals
-   and hash as code, and to_text and type_name give the class name. A
-   build with --no-reflect has no field list, and antic refuses a call of
-   the default serialize there. */
+   and hash as code, and to_text and type_name give the class name. */
 
 /* DESIGN: the descriptor of the root belongs to the runtime. Every
    module of a program refers to this one, so `p is *Object` compares the
@@ -37,7 +35,7 @@ const struct anti_descriptor *const anti_lang_Object_ancestors[1] = {
 
 const struct anti_descriptor anti_lang_Object_descriptor = {
     object_name, 6, NULL, (int64_t)sizeof(struct anti_object), 0,
-    anti_lang_Object_ancestors, 0, NULL, NULL, 0, 0, NULL, 0, NULL,
+    anti_lang_Object_ancestors, 0, NULL, 0, 0, NULL,
     &anti_rt_lang_module
 };
 
@@ -145,7 +143,7 @@ static uint64_t sign_extended(uint64_t v, int bits)
     return (v ^ sign) - sign;
 }
 
-uint64_t anti_rt_load_integer(const void *bytes, int64_t type)
+static uint64_t load_integer(const void *bytes, int64_t type)
 {
     int sign = anti_rt_type_signed(type);
 
@@ -236,7 +234,7 @@ static const struct anti_field *variant_case(const unsigned char *bytes,
     if (d == NULL || d->field_count < 1) {
         return NULL;
     }
-    tag = anti_rt_load_integer(bytes + d->fields[0].offset, d->fields[0].type);
+    tag = load_integer(bytes + d->fields[0].offset, d->fields[0].type);
     for (i = 1; i < d->field_count; i++) {
         if ((uint64_t)d->fields[i].owned == tag) {
             return &d->fields[i];
@@ -246,7 +244,7 @@ static const struct anti_field *variant_case(const unsigned char *bytes,
 }
 
 /* Whether the `?T` of descriptor d at bytes holds a value. A descriptor
-   without its list, under `--no-reflect`, gives 0. */
+   without its list gives 0. */
 static int optional_has(const unsigned char *bytes,
                         const struct anti_descriptor *d)
 {
@@ -313,8 +311,8 @@ int64_t anti_rt_array_shape(int64_t type, const struct anti_descriptor *d,
    class as code, and a class that replaces one fills its entry. The root
    functions stay for C code, which calls them by name, and each calls
    the entry of the object's own table. The runtime keeps no walk of the
-   fields for either, and its walk serves serialize, deserialize and
-   reflect alone. */
+   fields for either, and its walk serves serialize and deserialize
+   alone. */
 int8_t anti_lang_Object_equals(struct anti_object *self,
                                struct anti_object *other)
 {
@@ -518,7 +516,7 @@ int anti_rt_enum_holds(const struct anti_descriptor *d, int64_t type,
     if (d == NULL) {
         return 1;
     }
-    value = anti_rt_load_integer(bytes, type);
+    value = load_integer(bytes, type);
     for (i = 0; i < d->field_count; i++) {
         if ((uint64_t)d->fields[i].owned == value) {
             return 1;
@@ -747,9 +745,9 @@ static void put_value(struct anti_builder *b, const void *bytes,
         if (anti_rt_type_size(t) == 0) {
             put(b, "null");
         } else if (anti_rt_type_signed(t)) {
-            put_signed(b, (int64_t)anti_rt_load_integer(bytes, t));
+            put_signed(b, (int64_t)load_integer(bytes, t));
         } else {
-            put_integer(b, anti_rt_load_integer(bytes, t), false);
+            put_integer(b, load_integer(bytes, t), false);
         }
         return;
     }
@@ -1126,7 +1124,7 @@ void anti_lang_Object_copy(struct anti_object *self, struct anti_object *to)
 /* DESIGN: delete, destroy and dup call the teardown and the copy that
    the compiler writes for every class. The destruct and copy entries of
    the table hold them. Ownership therefore never depends on the field
-   list, which --no-reflect drops. A copy keeps the place a pointer to an
+   list. A copy keeps the place a pointer to an
    interface points at, in the new object. Memory that runs out for the
    copy ends the program, by decision 4 of "Decisions of 2026-10-11". */
 void *anti_rt_dup(void *object, const struct anti_descriptor *type)

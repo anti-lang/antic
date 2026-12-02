@@ -3,9 +3,3 @@ exit 0
 back 1 1
 differ 0 0
 counts 1 1 1 1 1
-pair 1
-nested 1
-counts 0
-grid 0
-path 0
-rows 0

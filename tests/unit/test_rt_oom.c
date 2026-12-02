@@ -92,7 +92,7 @@ int main(int argc, char **argv)
     } else if (strcmp(name, "dup") == 0) {
         static const struct anti_descriptor one = {
             (const unsigned char *)"One", 3, NULL, 24, 0, NULL, 0, NULL,
-            NULL, 0, 0, NULL, 0, NULL, NULL
+            0, 0, NULL, NULL
         };
         const void *table[ANTI_ENTRY_COUNT] = {0};
         struct anti_object object;

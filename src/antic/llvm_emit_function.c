@@ -372,9 +372,8 @@ static void intrinsic(struct emitter *e, const char *result, const char *name,
 /* An operation of two operands of one type: the plain instructions, the
    shifts with the count modulo the width, the guarded divisions and the
    comparisons, which widen their i1 to the i8 of a bool.
-   DESIGN: a comparison widens its i1 to the type of the instruction. The
-   trampolines of whole_tables.c write ne with the type i64, a word of 0
-   or 1, and the branch after it reads the low byte of that word. */
+   DESIGN: a comparison widens its i1 to the type of the instruction, the
+   i8 of a `bool`. */
 static void binary(struct emitter *e, const struct ir_inst *inst)
 {
     enum ir_type type = comparison(inst->op) != NULL

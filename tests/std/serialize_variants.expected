@@ -6,7 +6,3 @@ back 1 1
 {"type":"serialize_variants.Drawing","shape":{"Circle":{"r":2}},"at":null,"size":4,"label":""}
 back 1 1
 equal 1 0 0 0 0 1
-shape 1
-at 1
-size 1
-label 0

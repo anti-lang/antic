@@ -3,8 +3,8 @@
 Choices made inside the passes over the IR of the whole program. The file
 `src/antic/whole.c` holds the class model and the singleton check. It also holds
 devirtualisation, the merge of identical copies and the table facts. The file
-`src/antic/whole_tables.c` writes the tables the runtime reads: the registry, the
-default of the backtraces and the trampolines. They describe the inside of
+`src/antic/whole_tables.c` writes the tables the runtime reads: the registry and the
+default of the backtraces. They describe the inside of
 the compiler. `docs/decisions.md` holds what a reader of the language or a user of the
 tools can observe.
 
@@ -26,10 +26,9 @@ tools can observe.
 - Lowering writes a class record for each class a module declares. It names the
   descriptor, the base's descriptor, the primary table and the aggregate. It names the
   table of each interface sub-object with the interface's descriptor, and the `mutable`
-  fields of a singleton. It carries five flags: abstract, final, singleton, a
-  `construct` with arguments and a required field, an inline class field that no
-  default fills. The registry writes the last
-  two as `ANTI_CLASS_ARGS` and `ANTI_CLASS_REQUIRED` of `src/rt/registry.h`.
+  fields of a singleton. It carries four flags: abstract, final, singleton and a
+  required field, an inline class field that no default fills. The registry writes
+  the last one as `ANTI_CLASS_REQUIRED` of `src/rt/registry.h`.
 - A `worker fn` keeps its mark on its IR function.
 - A call through a table names the descriptor of its static class in operand `c` and the
   slot in `field`. The back ends read neither.
@@ -55,18 +54,17 @@ tools can observe.
   `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. An export class keeps its C name
   `anti_<Class>_init`. The class record names it.
 - The pass asks what the entries of the program reach, the way the optimizer's removal of
-  unused functions marks them. When `anti_rt_reflect_new` or
-  `anti_lang_Object_deserialize` is among them, `whole_reads_registry` says so and the
-  pass writes `anti_rt_registry`. A dev build writes the registry
+  unused functions marks them. When `anti_lang_Object_deserialize` is among them,
+  `whole_reads_registry` says so and the pass writes `anti_rt_registry`. A dev build writes the registry
   whatever the reach says, since its objects carry every function of their modules, and
   so does a library for C with the runtime bundled. The registry is an exported global with a count and an array of
   `anti.rt.Class` records. Each record holds the descriptor, the init function, the
-  module path and the two flags of the class record.
+  module path and the flag of a class with a required field.
 - The module paths are byte globals of module `anti.rt`, one per module, named
   `registry.<n>`.
-- `src/rt/registry.c` holds the two readers of reflection and every use of
-  `anti_rt_registry`. A program that reaches neither of the two readers gets no registry and links no `registry.c`, so the symbol is never
-  missing.
+- `src/rt/registry.c` holds the reader and every use of `anti_rt_registry`. A program
+  that does not reach the reader gets no registry and links no `registry.c`, so the
+  symbol is never missing.
 - `Object.deserialize` is the eighth member of the root. It is not `pub`, which keeps it
   out of every table and every header, and its visibility level is `pub`, which lets any
   module call it.
@@ -92,33 +90,6 @@ tools can observe.
 - Two sub-objects of one interface in two classes give two thunks, even when both reach
   one body. The call stays indirect.
 - A call whose static class no concrete class serves keeps its table call.
-
-## The trampolines of reflect.call
-
-- Lowering gives each record of a function list the text of its signature, a byte global
-  of the module. The pass reads the texts from the function lists of the class records,
-  so it sees the classes of every module.
-- A trampoline is `anti.rt.trampoline.<text>`, and the declaration whose parameters its
-  call follows is `anti.rt.signature.<text>`. It checks the count and the kind of every
-  `Value`, reads each argument at the type of its parameter, narrowing from the width the
-  `Value` holds, calls the entry and widens the result back into a `Value`.
-- A text names an enum by its qualified name, by 1 of "Answers of 2026-11-21". Lowering
-  writes the descriptor `enum.<name>.descriptor` of each enum that the text of a function
-  names. The pass reads the type of its base and its values from those descriptors. A name with dots reads as an enum where the rest of the text then reads.
-  The trampoline compares each enum argument, narrowed to its base, with the values, and
-  gives 0 for a number that the enum does not declare. A text that names an enum without
-  values has a trampoline that gives 0 at once.
-- `src/rt/call.c` checks the index, the entry, the signature and the count before it calls the
-  trampoline. A trampoline that refuses the call therefore found a wrong kind.
-- A `str` argument passes the address of its bytes inside the `Value`, as lowering passes
-  an aggregate.
-- The layout of a `Value` is the aggregate `anti.reflect.Value`, so the trampolines hold
-  symbolic sizes and offsets alone. A program without that aggregate gets an empty table.
-- The table is `anti_rt_trampolines`: a count and an array of `anti.rt.Trampoline`
-  records, each the text and the trampoline. The texts are byte globals `trampolines.<n>`
-  of module `anti.rt`.
-- In dev mode the optimizer keeps the functions of module `anti.rt` in the object that
-  links, as it keeps that module's data.
 
 ## The merge of identical copies
 

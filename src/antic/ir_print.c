@@ -468,7 +468,6 @@ static void class_record(struct text *out, const struct ir_module *m,
     text_append(out, (c->flags & IR_CLASS_FINAL) != 0 ? " final" : "");
     text_append(out,
                 (c->flags & IR_CLASS_SINGLETON) != 0 ? " singleton" : "");
-    text_append(out, (c->flags & IR_CLASS_ARGS) != 0 ? " args" : "");
     text_append(out,
                 (c->flags & IR_CLASS_REQUIRED) != 0 ? " required" : "");
     global_ref(out, m, "descriptor", c->descriptor);

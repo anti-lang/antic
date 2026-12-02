@@ -42,7 +42,6 @@ size_t whole_entries(struct whole *w, uint32_t descriptor, uint32_t slot,
 struct whole_options {
     const char *entry;              /* the main module */
     bool release;                   /* optimise the code as well */
-    bool reflect;                   /* list the classes in the registry */
     bool bundled;                   /* the runtime joins the output */
     bool dev;                       /* one object per module. */
     bool library;                   /* a library for C */

@@ -375,7 +375,6 @@ void test_optimize(void)
               "type main.Box = struct { super: anti.lang.Object, n: i64 }\n"
               "type [2]ptr = array 2 of ptr\n"
               "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
-              "type [7]anti.rt.Function = array 7 of anti.rt.Function\n"
               "type str = struct { ptr: ptr, len: i64 }\n"
               "global anti_lang_Object_descriptor size 0 align 1 "
               "bytes\n"

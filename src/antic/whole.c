@@ -879,7 +879,6 @@ bool whole_program(struct ir_module *program,
     struct ir_reach reach;
     bool backtrace;
     bool partial;
-    bool calls;
     bool ok;
 
     /* DESIGN: a dev build links one object per module. An object
@@ -898,7 +897,7 @@ bool whole_program(struct ir_module *program,
        it. */
     ir_reach(program, options->entry, false, &reach);
     if (whole_reads_registry(program, &reach) || partial) {
-        whole_write_registry(program, options->reflect);
+        whole_write_registry(program, true);
     } else if (options->bundled) {
         whole_write_registry(program, false);
     }
@@ -907,7 +906,6 @@ bool whole_program(struct ir_module *program,
     if (backtrace) {
         whole_write_backtrace_default(program, options->release);
     }
-    calls = whole_calls_through_reflection(program, &reach);
     ir_reach_free(&reach);
     /* DESIGN: the registry names the functions of every class, and one of
        them may fail where nothing the reach above saw does. The reach is
@@ -920,12 +918,6 @@ bool whole_program(struct ir_module *program,
             whole_write_backtrace_default(program, options->release);
         }
         ir_reach_free(&reach);
-    }
-    /* The trampolines come after every reader of the reach, because they
-       add functions that it does not cover. */
-    if (calls || options->bundled || partial) {
-        whole_write_trampolines(program,
-                                (calls || partial) && options->reflect);
     }
     if (options->release) {
         devirtualise(w, program);

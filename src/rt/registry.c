@@ -1,5 +1,5 @@
-/* reflect.new and Object.deserialize, which read the registry of the
-   classes of a program. */
+/* Object.deserialize, which reads the registry of the classes of a
+   program. */
 
 #include <stdbool.h>
 #include <stdlib.h>
@@ -74,37 +74,6 @@ static const struct anti_class *registry_find(const unsigned char *name,
         }
     }
     return found;
-}
-
-/* A zeroed object of the class, prepared as a literal of it would be.
-   Memory that runs out for it stops the program, by decision 4 of
-   "Decisions of 2026-10-11" in docs/decisions.md, as for every list of
-   the reader below. An allocator of `Object.deserialize` that gives none
-   is no such case: the read then gives none. */
-static void *build(const struct anti_class *c)
-{
-    void *object =
-        ANTI_FAULT(ALLOC, NULL, calloc(1, (size_t)c->descriptor->size));
-
-    if (object == NULL) {
-        anti_rt_out_of_memory(c->descriptor->size);
-    }
-    c->init(object);
-    return object;
-}
-
-void *anti_rt_reflect_new(const unsigned char *name, int64_t length)
-{
-    const struct anti_class *c = registry_find(name, length);
-    void *made = NULL;
-
-    /* A construct with arguments has none to take here, and a required
-       class field has no value. */
-    if (c != NULL &&
-        (c->flags & (ANTI_CLASS_ARGS | ANTI_CLASS_REQUIRED)) == 0) {
-        made = build(c);
-    }
-    return made;
 }
 
 /* Reading JSON */

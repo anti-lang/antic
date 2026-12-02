@@ -746,8 +746,7 @@ pub fn hash_of_sum(count: int, sum: u64) -> u64
 /// pairs, `[[1,10],[2,20]]`.
 ///
 /// DESIGN: the runtime reads the record, so no module of the library copies the
-/// layout of `struct anti_field` or the numbers of the types, and none imports
-/// `anti.reflect` for them.
+/// layout of `struct anti_field` or the numbers of the types.
 pub fn text_keys(arg: ?*byte) -> bool
 {
 	return anti_rt_arg_is_str(arg) != 0;

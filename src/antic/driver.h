@@ -59,8 +59,6 @@ struct options {
        and the path of one segment. */
     bool front_end;
     bool dev;                   /* --dev, one module into its own object. */
-    bool no_reflect;            /* --no-reflect, no field list in a
-                                   class descriptor. */
     /* DESIGN: -g writes the source positions of the program and keeps the
        debug sections of the link. anti build passes it in dev mode, and
        in release mode for the one link that the stripped program and its

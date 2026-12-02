@@ -286,7 +286,6 @@ The writers of the runtime tables, sorted by batch 3c of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `whole_write_trampolines` | A count of the items of the function lists that no `size_t` holds. | The lists lie in memory, so their items add up to less than the address space. |
 
 ## `src/antic/lower_place.c`
 
@@ -1303,31 +1302,13 @@ since it reads the tokens alone. The other sides of `src/anti/fmt.c` stay
 as batches 3l and 3q sorted them, beside the code of the fixes of batch
 3ad.
 
-## The sides of batch 3af
-
-Batch 3af of the third phase read the reflection runtime of
-`src/rt/reflect.c` and `src/rt/call.c` against the records of the
-descriptors that `src/antic/lower_desc.c` writes and the trampolines of
-`src/antic/whole_tables.c`. It fixed T346 to T348 there and T349 in
-`src/antic/lower.c`, and tested `get` and `set` over a field of each
-width and an index below zero.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `anti_rt_reflect_class_name`, `anti_rt_reflect_parent`, `anti_rt_reflect_field_count`, `field_at`, `anti_rt_reflect_function_count` and `function_at` of `src/rt/reflect.c` | A descriptor that is `NULL`. | Every function of `anti.reflect` takes the descriptor as `*byte`, which never holds `none`, and C alone could pass one. |
-| `field_at` and `function_at` of `src/rt/reflect.c` | A descriptor without its list of fields or of functions. | `--no-reflect` drops the lists, and antic refuses a call of `anti.reflect` in such a build. |
-| `anti_rt_reflect_get` and `anti_rt_reflect_set` of `src/rt/reflect.c` | An object that is `NULL`. | `get` and `set` take the object as `*byte`, which never holds `none`. |
-| `append_type_name` of `src/antic/lower_desc.c` | An enum without its underlying integer. | The checker gives every enum a base, `int` when it names none. |
-| `signature_text` of `src/antic/lower_desc.c` | A function without a type, and a type that is no function type. | `class_functions` passes the symbol of a function of the table, which the checker typed. |
-
 ## The sides of batch 3ag
 
 Batch 3ag of the third phase read the facts that the LLVM text gives
 opt, in `src/antic/llvm_emit_facts.c`, `src/antic/llvm_emit_nan.c` and
 `src/antic/llvm_emit_call.c`, against the rules that allow them, and
-the readers of the runtime that write an enum, `src/rt/registry.c` and
-`src/rt/reflect.c`. It fixed T363 in `src/antic/lower_desc.c` and
-`src/rt/registry.c` and T364 in `src/rt/reflect.c`.
+the reader of the runtime that writes an enum, `src/rt/registry.c`. It
+fixed T363 in `src/antic/lower_desc.c` and `src/rt/registry.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1786,16 +1767,10 @@ the batch, at `0ff649a3`.
 | `type_id_of` and `lower_struct_descriptor` of `src/antic/lower_desc.c`, lines 418, 1682 and 1684 | A field of a `Job` and of the lock of an object. | No declaration names either type. A `Job` stands in a local that `dispatch` gives, and the lock of a synchronized class is a `transient` field, which no field list holds. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `variant_descriptor` of `src/antic/lower_desc.c`, line 739 | A field list of a variant without its descriptor. | The module writes the descriptor and its list together, and it finds the descriptor first. |
-| `append_type_name` of `src/antic/lower_desc.c`, line 1110 | A parameter of a bound function. | No declaration writes the type of a bound function. |
-| `signature_code` and `failing_code` of `src/antic/lower_desc.c`, lines 1139 and 1179 | A parameter of type `void`. | `void` names no type, so antic says `` unknown type `void` ``. |
-| `failing_code` and `give_enum_descriptors` of `src/antic/lower_desc.c`, lines 1173 and 1201 | An out pointer that is no pointer. | The type of a function that may fail takes a pointer to its result. |
-| `entry_code` of `src/antic/lower_desc.c`, line 1215 | No type, and a type that is no function type. | The caller passes the type of a function, which the checker gives every function of a table. |
-| `class_functions` and `lower_class_table` of `src/antic/lower_desc.c`, lines 1294, 1311, 1312, 1401, 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
-| `lower_class_descriptor` of `src/antic/lower_desc.c`, line 1594 | A `destruct` without a body or a symbol. | A class declares `destruct` with a body, and a descriptor is written by the module that declares the class or the copy. |
+| `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
 | `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`, and `transient` stands in a class body alone. |
 | `lower_interface_table` of `src/antic/lower_desc.c`, lines 1955 and 1960 | A function of the class or of the interface without a symbol or a body. | The checker gives every member its symbol and refuses a class that leaves an abstract function of its interface without a body. |
-| `constructs_with_arguments` of `src/antic/lower_desc.c`, line 1985 | A `construct` without its symbol or its function type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type. |
 | `requires_class_field` and `lower_class_record` of `src/antic/lower_desc.c`, lines 1999 and 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
 | `lower_static_descriptor` of `src/antic/lower_desc.c`, line 2111 | A type other than a class and a pointer to one. | The checker refuses `delete`, `destroy` and `dup` of any other type, as `` `delete` needs a class pointer, found `*Point` ``, and the teardown of an owned buffer asks for a class alone. |
 
@@ -2175,11 +2150,6 @@ sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `base_of` of `src/antic/whole_tables.c`, line 259 | The base of an enum that no integer type of the table names. | `lower_desc.c` writes the record of every value of an enum with the type id of its base, an integer type, and the table holds every integer type of Anti and of C. |
-| `program_enums` of `src/antic/whole_tables.c`, lines 308 and 309 | A list of values that holds no constant or no record. | `lower_desc.c` writes the list of an enum only where the enum declares a value, and an enum without values gets a descriptor with no list. |
-| `function_list` of `src/antic/whole_tables.c`, line 691 | The descriptor of a class record that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. Only a library file written by hand reaches it, and the unit test of the pass damages the items after it. |
-| `add_signatures` of `src/antic/whole_tables.c`, line 716 | A list of texts that is full. | The room holds the count of the records of every function list of the program, one text per record at most. |
-| `whole_write_trampolines` of `src/antic/whole_tables.c`, line 759 | A program that holds `anti.reflect.Value` and no aggregate `str`. | The payload of a `Value` holds a `str`, so the aggregate stands in every program that holds the `Value`. |
 | `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | `src/rt/registry.c` passes no class alone for an object it prepared, whose table is set. |
 | `anti_rt_pointee_type` of `src/rt/object.c`, line 479 | An array of levels whose record carries no descriptor or one of no level. | `lower_desc.c` writes the descriptor of every array of levels, one record per level, by T338. |
 | `anti_rt_pointee_size` of `src/rt/object.c`, line 496 | An array of levels whose record carries no descriptor. | The same as line 479. |

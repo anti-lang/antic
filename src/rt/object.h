@@ -1,5 +1,5 @@
-/* The root class of the object model and the data behind reflection. The
-   compiler builds a descriptor and a table for every class. It lays both
+/* The root class of the object model and the descriptors that
+   `serialize` and `deserialize` walk. The compiler builds a descriptor and a table for every class. It lays both
    out with the C rules, so these declarations mirror what it writes. */
 
 #ifndef ANTI_RT_OBJECT_H
@@ -95,9 +95,6 @@ int64_t anti_rt_array_shape(int64_t type, const struct anti_descriptor *d,
 /* Whether the type id is a signed integer, an enum over one among them. */
 int anti_rt_type_signed(int64_t type);
 
-/* The integer of the type id at bytes, widened to 64 bits by its sign. */
-uint64_t anti_rt_load_integer(const void *bytes, int64_t type);
-
 /* Store the low bytes of value as an integer of the type id. */
 void anti_rt_store_integer(void *bytes, int64_t type, uint64_t value);
 
@@ -156,20 +153,6 @@ struct anti_field {
     const struct anti_descriptor *descriptor;
 };
 
-/* One public function of the chain of a class, with the entry of the
-   table that holds it. A program reads the list and calls through the
-   table, so reflection needs no name of its own. The signature names
-   the result and the parameters after self, as `i64.i32.str`. It is
-   NULL with length 0 where a reflect.Value cannot carry one of them. */
-struct anti_function {
-    const unsigned char *name;
-    int64_t name_length;
-    int64_t slot;
-    int64_t param_count;
-    const unsigned char *signature;
-    int64_t signature_length;
-};
-
 /* DESIGN: the descriptor of a module holds its path, by 1 of "Answers
    of 2026-11-20" in docs/decisions.md. A program holds one per module,
    and every class descriptor points at the one of its module, so
@@ -179,9 +162,7 @@ struct anti_module {
     int64_t path_length;
 };
 
-/* The record at entry 0 of the table of a class. The destruct entry is the
-   body the class declares, not the one it inherits. The teardown that the
-   compiler writes for a class calls the body of each level. */
+/* The record at entry 0 of the table of a class. */
 struct anti_descriptor {
     const unsigned char *name;
     int64_t name_length;
@@ -191,13 +172,10 @@ struct anti_descriptor {
     const struct anti_descriptor *const *ancestors;
     int64_t field_count;
     const struct anti_field *fields;
-    void (*destruct)(struct anti_object *self);
     /* How far the sub-object of an interface sits from the start of the
        object. The descriptor of a class has zero here, and the one an
        interface table points at has the offset of its sub-object. */
     int64_t offset;
-    int64_t function_count;
-    const struct anti_function *functions;
     /* The type arguments of a copy of a generic class, one record each,
        whose offset holds the size of the argument. A constant argument
        has type id none. None for every other class. */

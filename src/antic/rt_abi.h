@@ -22,13 +22,12 @@
    records_check_kinds and records_type_ids of test_lower.c hold. The
    order of sema_root_fns is that of enum anti_entry, which
    records_root_entries holds. whole_tables.c takes the flags
-   of a class from src/rt/registry.h and the kinds of a reflect.Value
-   from src/rt/reflect.h themselves, so those numbers stand once. antic
+   of a class from src/rt/registry.h itself, so those numbers stand once.
+   antic
    declares anti.lang.Match and the hidden lock of a synchronized class,
    which match_layout and object_lock_layout compare with their structs.
    The modules of the standard library declare the frames of anti.lang,
-   the walk, the growing bytes and the codes of anti.regex, and the
-   Value, its kinds, the type ids and the codes of anti.reflect, and
+   the walk, the growing bytes and the codes of anti.regex, and
    tests/unit/test_contract.c compares each with src/rt/. */
 
 #include <stdbool.h>
@@ -57,15 +56,11 @@
    descriptor of the root, under this name. */
 #define RUNTIME_LANG_MODULE "anti_rt_lang_module"
 
-/* The runtime functions that a module of the standard library declares
-   with `extern fn` and that antic finds by name. RT_FUNCTIONS leaves them
-   out, since the Anti declaration is the one antic reads, and the unit
-   test library_names of tests/unit/test_contract.c finds each in its
-   module. REFLECT_NEW builds a class by its name and reads the registry,
-   REFLECT_CALL is the call of `reflect.call`, and MEM_ALLOC gives fresh
-   memory to `LibcAllocator`. */
-#define REFLECT_NEW "anti_rt_reflect_new"
-#define REFLECT_CALL "anti_rt_reflect_call"
+/* The runtime function that gives fresh memory to `LibcAllocator`, which
+   anti.mem declares with `extern fn` and antic finds by name. RT_FUNCTIONS
+   leaves it out, since the Anti declaration is the one antic reads, and
+   the unit test library_names of tests/unit/test_contract.c finds it in
+   its module. */
 #define MEM_ALLOC "anti_rt_mem_alloc"
 
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
@@ -306,10 +301,7 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_DESCRIPTOR_ANCESTORS, ancestors, PTR)                             \
     F(RT_DESCRIPTOR_FIELD_COUNT, field_count, I64)                         \
     F(RT_DESCRIPTOR_FIELDS, fields, PTR)                                   \
-    F(RT_DESCRIPTOR_DESTRUCT, destruct, PTR)                               \
     F(RT_DESCRIPTOR_OFFSET, offset, I64)                                   \
-    F(RT_DESCRIPTOR_FUNCTION_COUNT, function_count, I64)                   \
-    F(RT_DESCRIPTOR_FUNCTIONS, functions, PTR)                             \
     F(RT_DESCRIPTOR_TYPE_ARG_COUNT, type_arg_count, I64)                   \
     F(RT_DESCRIPTOR_TYPE_ARGS, type_args, PTR)                             \
     F(RT_DESCRIPTOR_MODULE, module, PTR)
@@ -328,16 +320,6 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_FIELD_OWNED, owned, I64)                                          \
     F(RT_FIELD_DESCRIPTOR, descriptor, PTR)
 
-/* struct anti_function of src/rt/object.h, one public function of the
-   chain of a class. */
-#define RT_FUNCTION_RECORD(F)                                              \
-    F(RT_FUNCTION_NAME, name, PTR)                                         \
-    F(RT_FUNCTION_NAME_LENGTH, name_length, I64)                           \
-    F(RT_FUNCTION_SLOT, slot, I64)                                         \
-    F(RT_FUNCTION_PARAM_COUNT, param_count, I64)                           \
-    F(RT_FUNCTION_SIGNATURE, signature, PTR)                               \
-    F(RT_FUNCTION_SIGNATURE_LENGTH, signature_length, I64)
-
 /* struct anti_class of src/rt/registry.h, one class of the registry. */
 #define RT_CLASS_RECORD(F)                                                 \
     F(RT_CLASS_DESCRIPTOR, descriptor, PTR)                                \
@@ -355,17 +337,6 @@ bool rt_without_effects(const char *name, size_t length);
 #define RT_BACKTRACE_DEFAULT_RECORD(F)                                     \
     F(RT_BACKTRACE_DEFAULT_ON, on, I64)
 
-/* struct anti_trampoline of src/rt/reflect.h. */
-#define RT_TRAMPOLINE_RECORD(F)                                            \
-    F(RT_TRAMPOLINE_SIGNATURE, signature, PTR)                             \
-    F(RT_TRAMPOLINE_SIGNATURE_LENGTH, signature_length, I64)               \
-    F(RT_TRAMPOLINE_CALL, call, PTR)
-
-/* struct anti_trampolines of src/rt/reflect.h. */
-#define RT_TRAMPOLINES_RECORD(F)                                           \
-    F(RT_TRAMPOLINES_COUNT, count, I64)                                    \
-    F(RT_TRAMPOLINES_ITEMS, items, PTR)
-
 /* Every record, as R(id, IR name, C struct, list, count). The IR name
    names the aggregate in the IR and in an array of the record. */
 #define RT_RECORDS(R)                                                      \
@@ -375,19 +346,13 @@ bool rt_without_effects(const char *name, size_t length);
       RT_MODULE_ITEM_COUNT)                                                \
     R(RT_RECORD_FIELD, "anti.rt.Field", anti_field, RT_FIELD_RECORD,       \
       RT_FIELD_ITEM_COUNT)                                                 \
-    R(RT_RECORD_FUNCTION, "anti.rt.Function", anti_function,               \
-      RT_FUNCTION_RECORD, RT_FUNCTION_ITEM_COUNT)                          \
     R(RT_RECORD_CLASS, "anti.rt.Class", anti_class, RT_CLASS_RECORD,       \
       RT_CLASS_ITEM_COUNT)                                                 \
     R(RT_RECORD_REGISTRY, "anti.rt.Registry", anti_registry,               \
       RT_REGISTRY_RECORD, RT_REGISTRY_ITEM_COUNT)                          \
     R(RT_RECORD_BACKTRACE_DEFAULT, "anti.rt.BacktraceDefault",             \
       anti_backtrace_default, RT_BACKTRACE_DEFAULT_RECORD,                 \
-      RT_BACKTRACE_DEFAULT_ITEM_COUNT)                                     \
-    R(RT_RECORD_TRAMPOLINE, "anti.rt.Trampoline", anti_trampoline,         \
-      RT_TRAMPOLINE_RECORD, RT_TRAMPOLINE_ITEM_COUNT)                      \
-    R(RT_RECORD_TRAMPOLINES, "anti.rt.Trampolines", anti_trampolines,      \
-      RT_TRAMPOLINES_RECORD, RT_TRAMPOLINES_ITEM_COUNT)
+      RT_BACKTRACE_DEFAULT_ITEM_COUNT)
 
 #define RT_ITEM_ENUM(id, member, type) id,
 #define RT_RECORD_ITEM_ENUM(id, ir_name, c_struct, list, count)            \

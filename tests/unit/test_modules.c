@@ -226,7 +226,7 @@ static void lowers_imports(void)
     CHECK(ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
-        lower_module(module, "main", &ir, 0);
+        lower_module(module, "main", &ir, false);
     }
     ir_print(&out, &ir);
     CHECK_STR(text_cstr(&out),
@@ -273,7 +273,7 @@ static bool build_changed(struct compilation *s, const char *name,
     }
     ir_module_init(&ir, &s->arena, name);
     if (ok) {
-        lower_module(module, name, &ir, 0);
+        lower_module(module, name, &ir, false);
     }
     if (!ok) {
         check_failures++;
@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 107, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 108, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -464,9 +464,7 @@ static void round_trip(void)
                   "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
                   "type vec.Hidden = struct { v: vec.V2, next: ptr }\n"
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 "
-                  "2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
-                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -474,9 +472,7 @@ static void round_trip(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, "
-                  "i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, "
-                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
                   "global vec.7 size 2 align 1 bytes 76 00\n"
                   "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
@@ -586,7 +582,7 @@ static void keeps_symbolic_sizes(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_module(module, "main", &program, 0);
+        lower_module(module, "main", &program, false);
     }
     ir_print(&ir, &program);
     CHECK_STR(text_cstr(&ir),
@@ -786,7 +782,7 @@ static void write_with(struct compilation *s, const char *source,
     ir_module_init(&ir, &s->arena, "com.example.geo");
     CHECK(ok);
     if (ok) {
-        lower_module(module, "com.example.geo", &ir, 0);
+        lower_module(module, "com.example.geo", &ir, false);
     }
     sema_interface(module, "com.example.geo", &s->arena, iface);
     if (package != NULL) {
@@ -1172,7 +1168,7 @@ static void keeps_literals(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_module(module, "main", &program, 0);
+        lower_module(module, "main", &program, false);
     }
     ir_print_own(&ir, &program);
     CHECK_STR(text_cstr(&ir),
@@ -1252,7 +1248,7 @@ static void keeps_constants(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_module(module, "main", &program, 0);
+        lower_module(module, "main", &program, false);
     }
     ir_print(&ir, &program);
     CHECK(strstr(text_cstr(&ir),
@@ -1530,9 +1526,7 @@ static void dependencies(void)
                   "type shapes.Box = struct { corner: vec.V2 }\n"
                   "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
-                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 "
-                  "2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
-                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, @vec.V2.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -1540,9 +1534,7 @@ static void dependencies(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, "
-                  "i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, "
-                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, @vec.Hidden.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
                   "global vec.7 size 2 align 1 bytes 76 00\n"
                   "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
@@ -1551,9 +1543,7 @@ static void dependencies(void)
                   "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
                   "offset_of vec.Hidden.next, i64 5393, i64 0, "
                   "@vec.Hidden.descriptor } }\n"
-                  "global shapes.Box.descriptor anti.rt.Descriptor { "
-                  "@shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, "
-                  "i64 1, @shapes.Box.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global shapes.Box.descriptor anti.rt.Descriptor { @shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, i64 1, @shapes.Box.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
                   "global shapes.1 size 4 align 1 bytes 42 6f 78 00\n"
                   "global shapes.2 size 7 align 1 bytes 63 6f 72 6e 65 72 00\n"
                   "global vec.V2.descriptor size 0 align 1 bytes\n"
@@ -1760,9 +1750,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 108;
+    copy[4] = 109;
     refuses_file(copy, sizeof copy,
-                 "has format version 108, and antic reads version 107");
+                 "has format version 109, and antic reads version 108");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2796,7 +2786,7 @@ static void keeps_classes(void)
     module = compilation_check(&a, "shapes", source, true, &ok);
     ir_module_init(&ir, &a.arena, "shapes");
     if (ok) {
-        lower_module(module, "shapes", &ir, 0);
+        lower_module(module, "shapes", &ir, false);
     }
     CHECK(ok);
     iface = arena_alloc(&a.arena, sizeof *iface);
@@ -2869,7 +2859,7 @@ static void one_struct_descriptor(void)
     module = compilation_check(&s, "vec", vec, true, &ok);
     ir_module_init(&lib, &s.arena, "vec");
     if (ok) {
-        lower_module(module, "vec", &lib, 0);
+        lower_module(module, "vec", &lib, false);
     }
     CHECK(ok);
     g = global_in(&lib, "vec", "V2.descriptor");
@@ -2886,7 +2876,7 @@ static void one_struct_descriptor(void)
     module = compilation_check(&s, "main", source, true, &ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
-        lower_module(module, "main", &ir, 0);
+        lower_module(module, "main", &ir, false);
     }
     CHECK(ok);
     g = global_in(&ir, "vec", "V2.descriptor");

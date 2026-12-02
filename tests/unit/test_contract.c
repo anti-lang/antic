@@ -28,7 +28,6 @@
 #include "types.h"
 
 #include "object.h"
-#include "reflect.h"
 #include "regex.h"
 #include "trace.h"
 
@@ -112,7 +111,7 @@ static bool library_load(struct library *lib, const char *name,
     }
     /* The generics leave the module before lowering, as in the driver. */
     sema_strip_generics(module, &lib->front.arena);
-    lower_module(module, name, ir, 0);
+    lower_module(module, name, ir, false);
     sema_interface(module, name, &lib->front.arena, iface);
     compilation_add(&lib->front, iface);
     return true;
@@ -161,46 +160,6 @@ static void constant_is(const struct library *lib, const char *module,
         fprintf(stderr, "%s.%s is %lld in the module and %lld in src/rt/\n",
                 module, name, (long long)(int64_t)s->value->as.integer,
                 (long long)value);
-    }
-}
-
-/* One name of an enum and the number the runtime gives it. */
-struct enum_expect {
-    const char *name;
-    uint64_t number;
-};
-
-/* The enum name of module holds the names of expect, in that order and
-   with those numbers, and no other. */
-static void enum_is(const struct library *lib, const char *module,
-                    const char *name, const struct enum_expect *expect,
-                    size_t count)
-{
-    const struct symbol *s = library_item(lib, module, name);
-    const struct type *t = s != NULL ? s->type : NULL;
-    size_t i;
-
-    if (t == NULL || t->kind != TYPE_ENUM) {
-        check_failures++;
-        fprintf(stderr, "%s.%s is no enum\n", module, name);
-        return;
-    }
-    if (t->field_count != count) {
-        check_failures++;
-        fprintf(stderr, "%s.%s has %zu names, src/rt/ %zu\n", module, name,
-                t->field_count, count);
-    }
-    for (i = 0; i < count && i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        if (f->name.length != strlen(expect[i].name) ||
-            memcmp(f->name.text, expect[i].name, f->name.length) != 0 ||
-            f->number != expect[i].number) {
-            check_failures++;
-            fprintf(stderr, "%s.%s: name %zu is %.*s = %llu, src/rt/ has "
-                    "%s = %llu\n", module, name, i, (int)f->name.length,
-                    f->name.text, (unsigned long long)f->number,
-                    expect[i].name, (unsigned long long)expect[i].number);
-        }
     }
 }
 
@@ -355,65 +314,6 @@ static void regex_contract(void)
     library_close(&lib);
 }
 
-/* DESIGN: anti.reflect declares the Value that src/rt/reflect.h reads as
-   struct anti_value, the kinds of enum anti_value_kind, the codes of
-   enum anti_reflect_reason and the type ids of enum anti_type of
-   src/rt/object.h. */
-static void reflect_contract(void)
-{
-    static const struct c_member value[] = {
-        C_MEMBER(anti_value, kind),
-        C_MEMBER(anti_value, data)
-    };
-    static const struct c_struct value_c = C_STRUCT(anti_value, value);
-    static const struct enum_expect kinds[] = {
-        {"None", ANTI_VALUE_NONE}, {"Int", ANTI_VALUE_INT},
-        {"Uint", ANTI_VALUE_UINT}, {"Float", ANTI_VALUE_FLOAT},
-        {"Bool", ANTI_VALUE_BOOL}, {"Char", ANTI_VALUE_CHAR},
-        {"Str", ANTI_VALUE_STR}, {"Ptr", ANTI_VALUE_PTR}
-    };
-    static const struct enum_expect type_ids[] = {
-        {"None", ANTI_TYPE_NONE}, {"Bool", ANTI_TYPE_BOOL},
-        {"Char", ANTI_TYPE_CHAR}, {"I8", ANTI_TYPE_I8},
-        {"I16", ANTI_TYPE_I16}, {"I32", ANTI_TYPE_I32},
-        {"I64", ANTI_TYPE_I64}, {"CLong", ANTI_TYPE_CLONG},
-        {"U8", ANTI_TYPE_U8}, {"U16", ANTI_TYPE_U16},
-        {"U32", ANTI_TYPE_U32}, {"U64", ANTI_TYPE_U64},
-        {"CULong", ANTI_TYPE_CULONG}, {"CWchar", ANTI_TYPE_CWCHAR},
-        {"F32", ANTI_TYPE_F32}, {"F64", ANTI_TYPE_F64},
-        {"Str", ANTI_TYPE_STR}, {"Ptr", ANTI_TYPE_PTR},
-        {"Fn", ANTI_TYPE_FN}, {"Slice", ANTI_TYPE_SLICE},
-        {"Array", ANTI_TYPE_ARRAY}, {"Struct", ANTI_TYPE_STRUCT},
-        {"Union", ANTI_TYPE_UNION}, {"Enum", ANTI_TYPE_ENUM},
-        {"Class", ANTI_TYPE_CLASS},
-        {"Variant", ANTI_TYPE_VARIANT}, {"Optional", ANTI_TYPE_OPTIONAL},
-        {"Handle", ANTI_TYPE_HANDLE}, {"Regex", ANTI_TYPE_REGEX},
-        {"Tuple", ANTI_TYPE_TUPLE}
-    };
-    struct library lib;
-
-    library_open(&lib);
-    if (library_load(&lib, "anti.lang", NULL) &&
-        library_load(&lib, "anti.mem", NULL) &&
-        library_load(&lib, "anti.text", NULL) &&
-        library_load(&lib, "anti.reflect", NULL)) {
-        layout_is(&lib, "anti.reflect", "Value", &value_c);
-        enum_is(&lib, "anti.reflect", "ValueKind", kinds,
-                sizeof kinds / sizeof kinds[0]);
-        enum_is(&lib, "anti.reflect", "TypeId", type_ids,
-                sizeof type_ids / sizeof type_ids[0]);
-        constant_is(&lib, "anti.reflect", "BAD_INDEX",
-                    ANTI_REFLECT_BAD_INDEX);
-        constant_is(&lib, "anti.reflect", "NOT_CARRIED",
-                    ANTI_REFLECT_NOT_CARRIED);
-        constant_is(&lib, "anti.reflect", "WRONG_KIND",
-                    ANTI_REFLECT_WRONG_KIND);
-        constant_is(&lib, "anti.reflect", "WRONG_COUNT",
-                    ANTI_REFLECT_WRONG_COUNT);
-    }
-    library_close(&lib);
-}
-
 /* The lowered module calls the C function name, the form in which antic
    finds it in the IR of a program. */
 static void declares_extern(const struct library *lib, const char *module,
@@ -438,22 +338,18 @@ static void declares_extern(const struct library *lib, const char *module,
     fprintf(stderr, "%s declares no extern fn %s\n", module, name);
 }
 
-/* DESIGN: antic finds three runtime functions by name that a module of
-   the standard library declares with `extern fn`, which RT_FUNCTIONS
-   leaves out. src/antic/rt_abi.h names each once, and each module
-   declares the name antic looks for. */
+/* DESIGN: antic finds one runtime function by name that a module of the
+   standard library declares with `extern fn`, which RT_FUNCTIONS leaves
+   out. src/antic/rt_abi.h names it once, and the module declares the name
+   antic looks for. */
 static void library_names(void)
 {
     struct library lib;
 
     library_open(&lib);
     if (library_load(&lib, "anti.lang", NULL) &&
-        library_load(&lib, "anti.mem", NULL) &&
-        library_load(&lib, "anti.text", NULL) &&
-        library_load(&lib, "anti.reflect", NULL)) {
+        library_load(&lib, "anti.mem", NULL)) {
         declares_extern(&lib, "anti.mem", MEM_ALLOC);
-        declares_extern(&lib, "anti.reflect", REFLECT_NEW);
-        declares_extern(&lib, "anti.reflect", REFLECT_CALL);
     }
     library_close(&lib);
 }
@@ -462,6 +358,5 @@ void test_contract(void)
 {
     lang_frames();
     regex_contract();
-    reflect_contract();
     library_names();
 }

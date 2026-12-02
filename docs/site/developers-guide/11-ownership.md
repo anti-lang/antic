@@ -445,7 +445,7 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 `own` reaches the code through two functions that antic writes for every class: a teardown named `<Class>.destroy` and a copy named `<Class>.copy`. The table of the class holds both. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #1 {
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #0 {
 b0:
   %v1.i = atomicrmw sub ptr @owners.Sprite.live, i64 1 seq_cst, align 8
   %v2 = getelementptr i8, ptr %p0, i64 24
@@ -1158,7 +1158,7 @@ b11:
 ```
 
 ```llvm excerpt=moves target=linux-x86_64 mode=release
-define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #9 {
+define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #8 {
 b0:
   tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(24) %p1, ptr noundef nonnull align 1 dereferenceable(24) %p0, i64 24, i1 false)
   %v3 = getelementptr i8, ptr %p0, i64 8
@@ -1606,13 +1606,15 @@ A temporary that lives to the end of its statement may be made on one path of th
 
 The teardown of the class is the function of the section on `own`. For `Res` it is one call.
 
-```llvm excerpt=teardown target=linux-x86_64 mode=release
-define internal void @teardown.Res.destroy(ptr nofree noundef nonnull readonly captures(none) %p0, ptr nofree readnone captures(none) %p1) #1 {
+```ir excerpt=teardown target=linux-x86_64 mode=release
+fn teardown.Res.destroy(%0: ptr, %1: ptr) {
 b0:
-  tail call void @teardown.Res.destruct(ptr %p0)
-  ret void
+    call void @teardown.Res.destruct(%0)
+    ret
 }
 ```
+
+In a release build `opt` inlines the body of `destruct` there, since this call is its only one.
 
 `destroy(k)` of a heap object is `anti_rt_destroy(k, descriptor)`, which calls the same function through the table. `delete(h)` is `anti_rt_delete(h, descriptor)`, which does the same and then calls `free`.
 
@@ -2712,18 +2714,20 @@ b2:
 - `atomicrmw add` at offset 8 of the cell is the count going up, one atomic instruction with the order `seq_cst`.
 - The `insertvalue` builds the new handle in two registers: its table pointer and the same cell pointer. No memory is allocated.
 
-The teardown of a handle is its `destruct`.
+The teardown of a handle is its `destruct`, which a release build inlines into the `destroy` of the class.
 
 ```llvm excerpt=shared target=linux-x86_64 mode=release
-b2:
-  store ptr null, ptr %v1, align 8
-  %v13 = getelementptr inbounds nuw i8, ptr %v3, i64 8
-  %v15 = atomicrmw sub ptr %v13, i64 1 seq_cst, align 8
-  %v17 = icmp eq i64 %v15, 1
-  br i1 %v17, label %b3, label %common.ret
-
-b3:
-  tail call void @anti_rt_delete(ptr nonnull %v3, ptr nonnull @"anti.mem.Cell$3cshared.Circle$3e.descriptor$3awritten")
+define internal void @"anti.mem.Shared$3cshared.Circle$3e.destroy"(
+...
+b2.i:
+  store ptr null, ptr %v1.i, align 8
+  %v13.i = getelementptr inbounds nuw i8, ptr %v3.i, i64 8
+  %v15.i = atomicrmw sub ptr %v13.i, i64 1 seq_cst, align 8
+  %v17.i = icmp eq i64 %v15.i, 1
+  br i1 %v17.i, label %b3.i,
+...
+b3.i:
+  tail call void @anti_rt_delete(ptr nonnull %v3.i, ptr nonnull @"anti.mem.Cell$3cshared.Circle$3e.descriptor$3awritten")
 ```
 
 - The `store` writes `none` into the handle, so the teardown of its `own` field, which follows `destruct`, frees nothing.
@@ -2733,15 +2737,15 @@ b3:
 The two count operations are one instruction each on x86-64.
 
 ```asm excerpt=shared target=linux-x86_64 mode=release
-<anti.mem.Shared$3cshared.Circle$3e.destruct>:
-movq %rdi, %rax
+<anti.mem.Shared$3cshared.Circle$3e.destroy>:
+...
 movq 0x8(%rdi), %rdi
 testq %rdi, %rdi
-je 0x27 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x27>
-movq $0x0, 0x8(%rax)
+je 0x37 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x37>
+movq $0x0, 0x8(%rbx)
 lock
 decq 0x8(%rdi)
-jne 0x27 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x27>
+jne 0x37 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x37>
 ```
 
 `lock decq 0x8(%rdi)` is the count going down, and `jne` reads its zero flag. `share()` holds `lock incq 0x8(%rdx)` at the same place.
@@ -2749,16 +2753,15 @@ jne 0x27 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x27>
 linux-arm64 defaults to the level `armv8.0`, which has no atomic add in one instruction. The count is a loop there.
 
 ```asm excerpt=shared target=linux-arm64 mode=release
-<anti.mem.Shared$3cshared.Circle$3e.destruct>:
-mov x8, x0
-ldr x0, [x0, #0x8]
-cbz x0, 0x34 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x34>
-str xzr, [x8, #0x8]
+<anti.mem.Shared$3cshared.Circle$3e.destroy>:
+...
+cbz x0, 0x44 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x44>
 add x8, x0, #0x8
+str xzr, [x19, #0x8]
 ldaxr x9, [x8]
 subs x9, x9, #0x1
 stlxr w10, x9, [x8]
-cbnz w10, 0x14 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x14>
+cbnz w10, 0x24 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x24>
 ```
 
 `ldaxr` loads the count and marks the address, `stlxr` stores the new count if no other thread wrote in between, and `cbnz` tries again otherwise. [Chapter 20]({{% relref "20-targets" %}}) holds the levels at which arm64 has the one instruction.

@@ -24,8 +24,8 @@ bool lower_has_default(const struct struct_field *field)
    default of every field of the chain, as a literal of the class does.
    Then it runs construct when that takes no arguments. An export
    class gives it to C as `anti_<Class>_init`. The registry that
-   `reflect.new` reads names it for the others as `<Class>.init:written`,
-   by LOWER_WRITTEN, so a function of the class named `init` keeps its
+   `Object.deserialize` reads names it for the others as
+   `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class named `init` keeps its
    own name. An abstract class has no complete value and therefore none. */
 void lower_init_name(const struct type *t, bool exported, struct text *out)
 {

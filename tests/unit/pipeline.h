@@ -99,14 +99,13 @@ struct lowered {
     bool ok;
 };
 
-/* Check source as the module main and lower it into l with no options
-   of lower_module, as lowered_run_with does. */
+/* Check source as the module main and lower it into l for a
+   release build, as lowered_run_with does. */
 void lowered_run(struct lowered *l, const char *source);
 
-/* lowered_run with the options of lower_module, LOWER_DEV among them. A
-   source that does not check is not lowered, and its ir stays empty. */
-void lowered_run_with(struct lowered *l, const char *source,
-                      unsigned options);
+/* lowered_run with the dev of lower_module. A source that does not check is
+   not lowered, and its ir stays empty. */
+void lowered_run_with(struct lowered *l, const char *source, bool dev);
 
 /* Free the IR and the checked source of l, whatever lowered_run gave. */
 void lowered_release(struct lowered *l);

@@ -1619,10 +1619,7 @@ void optimize_module(struct ir_module *program, const char *module)
         if (f->is_extern) {
             continue;
         }
-        /* The passes over the whole program write the functions of the
-           runtime module, and the object that links holds them. */
-        if (!ir_in_unit(f->module, f->unit, module) &&
-            strcmp(f->module, RUNTIME_MODULE) != 0) {
+        if (!ir_in_unit(f->module, f->unit, module)) {
             drop_body(f);
         } else {
             optimize_function(program, f);

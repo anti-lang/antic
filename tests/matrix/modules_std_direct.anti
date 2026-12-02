@@ -3,7 +3,7 @@
 //! `anti.license` would clash with the module `anti.text`, so that one is a
 //! plain import.
 
-import anti.args.{Parser};
+import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.collection.{Iterable};
 import anti.collection.concurrent.{ConcurrentMap};
 import anti.collection.deque.{Deque};
@@ -29,7 +29,6 @@ import anti.log.{Level};
 import anti.mem.{Allocator};
 import anti.os.{INTERRUPT};
 import anti.random.{Random};
-import anti.reflect.{BAD_INDEX, NOT_CARRIED};
 import anti.regex.{BadPattern};
 import anti.runtime.{get};
 import anti.text.{equal};
@@ -45,7 +44,7 @@ fn main() -> int
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
 	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c_int);
-	printf("reflect %d\n".ptr, (BAD_INDEX != NOT_CARRIED) as c_int);
+	printf("args %d\n".ptr, (UNKNOWN_OPTION != MISSING_VALUE) as c_int);
 	let numbers = List<int>.new();
 	numbers.push(4);
 	numbers.push(5);

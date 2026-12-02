@@ -1359,7 +1359,7 @@ static void note_generic_copy(struct lowerer *l, const struct item *it)
 }
 
 void lower_module(struct module *module, const char *module_name,
-                  struct ir_module *out, unsigned options)
+                  struct ir_module *out, bool dev)
 {
     struct lowerer l;
     /* Every function of the module sits past the ones the library files
@@ -1375,8 +1375,7 @@ void lower_module(struct module *module, const char *module_name,
     l.first_global = out->global_count;
     l.file = module->file != NULL ? module->file : module_name;
     l.file_index = ir_file_add(out, l.file);
-    l.no_reflect = (options & LOWER_NO_REFLECT) != 0;
-    l.dev = (options & LOWER_DEV) != 0;
+    l.dev = dev;
     /* A function of a struct body is a function of the module with one
        more segment in its name. It is declared and lowered like a free
        function. */

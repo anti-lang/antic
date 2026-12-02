@@ -1,8 +1,5 @@
 //! The text of a collection whose elements are values with parts, a struct and
-//! a `?T` that holds a number. `to_text` writes each part, in every build.
-//! `std_collection_text_values_no_reflect` runs the program under
-//! `--no-reflect`, which drops the field lists of the descriptors, and expects
-//! the same text.
+//! a `?T` that holds a number. `to_text` writes each part.
 
 import anti.collection.list.{List};
 import anti.io;

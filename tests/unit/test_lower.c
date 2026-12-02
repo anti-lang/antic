@@ -21,7 +21,6 @@
 #include "atomic.h"
 #include "hash.h"
 #include "layout.h"
-#include "reflect.h"
 #include "regex.h"
 #include "registry.h"
 #include "rt.h"
@@ -369,7 +368,7 @@ static void fills_access_types(void)
 /* Lower source and check that every call of the failure routine names
    kind or also, and that one names each. also is kind for a source with
    one check. */
-static void checks_kinds_with(const char *source, unsigned options, int kind,
+static void checks_kinds_with(const char *source, bool dev, int kind,
                               int also)
 {
     struct lowered l;
@@ -379,7 +378,7 @@ static void checks_kinds_with(const char *source, unsigned options, int kind,
     size_t b;
     size_t k;
 
-    lowered_run_with(&l, source, options);
+    lowered_run_with(&l, source, dev);
     CHECK(l.ok);
     for (i = 0; i < l.ir.function_count; i++) {
         const struct ir_function *f = l.ir.functions[i];
@@ -408,7 +407,7 @@ static void checks_kinds_with(const char *source, unsigned options, int kind,
 
 static void checks_kinds_of(const char *source, int kind, int also)
 {
-    checks_kinds_with(source, 0, kind, also);
+    checks_kinds_with(source, false, kind, also);
 }
 
 static void checks_kind_of(const char *source, int kind)
@@ -443,7 +442,7 @@ static void records_check_kinds(void)
                       "worker fn w(t: *T) -> int { return t.n; }\n"
                       "fn f(t: *T) -> int { let j = dispatch t -> w(); "
                       "return join(j); }",
-                      LOWER_DEV, ANTI_CHECK_TEXT, ANTI_CHECK_TEXT);
+                      true, ANTI_CHECK_TEXT, ANTI_CHECK_TEXT);
 }
 
 static void records_classes(void)
@@ -1212,17 +1211,13 @@ static void object_lock_layout(void)
 static void runtime_types(void)
 {
     static const char *const lines[] = {
-        "type anti.rt.Descriptor = struct { name: ptr, name_length: i64, "
-        "parent: ptr, size: i64, depth: i64, ancestors: ptr, "
-        "field_count: i64, fields: ptr, destruct: ptr, offset: i64, "
-        "function_count: i64, functions: ptr, type_arg_count: i64, "
-        "type_args: ptr, module: ptr }\n",
+        ("type anti.rt.Descriptor = struct { name: ptr, name_length: i64, "
+         "parent: ptr, size: i64, depth: i64, ancestors: ptr, "
+         "field_count: i64, fields: ptr, offset: i64, "
+         "type_arg_count: i64, type_args: ptr, module: ptr }\n"),
         "type anti.rt.Module = struct { path: ptr, path_length: i64 }\n",
-        "type anti.rt.Field = struct { name: ptr, name_length: i64, "
-        "offset: i64, type: i64, owned: i64, descriptor: ptr }\n",
-        "type anti.rt.Function = struct { name: ptr, name_length: i64, "
-        "slot: i64, param_count: i64, signature: ptr, "
-        "signature_length: i64 }\n",
+        ("type anti.rt.Field = struct { name: ptr, name_length: i64, "
+         "offset: i64, type: i64, owned: i64, descriptor: ptr }\n"),
     };
     struct lowered l;
     struct text out = {0};
@@ -1290,7 +1285,7 @@ void test_lower(void)
            "type main.Flags = struct { visible: i32 : 1 zeroext, level: i8 : 3 signext }\n"
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-           "global main.Flags.descriptor anti.rt.Descriptor { @main.1, i64 5, ptr 0, size_of main.Flags, i64 0, ptr 0, i64 2, @main.Flags.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.Flags.descriptor anti.rt.Descriptor { @main.1, i64 5, ptr 0, size_of main.Flags, i64 0, ptr 0, i64 2, @main.Flags.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 6 align 1 bytes 46 6c 61 67 73 00\n"
            "global main.2 size 8 align 1 bytes 76 69 73 69 62 6c 65 00\n"
            "global main.3 size 6 align 1 bytes 6c 65 76 65 6c 00\n"
@@ -1333,12 +1328,12 @@ void test_lower(void)
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
            "type [1]anti.rt.Field = array 1 of anti.rt.Field\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-           "global main.P.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.P, i64 0, ptr 0, i64 2, @main.P.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.P.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.P, i64 0, ptr 0, i64 2, @main.P.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 2 align 1 bytes 50 00\n"
            "global main.2 size 2 align 1 bytes 61 00\n"
            "global main.3 size 2 align 1 bytes 62 00\n"
            "global main.P.fields [2]anti.rt.Field { anti.rt.Field { @main.2, i64 1, offset_of main.P.a, i64 8, i64 0, ptr 0 }, anti.rt.Field { @main.3, i64 1, offset_of main.P.b, i64 5, i64 0, ptr 0 } }\n"
-           "global main.A.descriptor anti.rt.Descriptor { @main.6, i64 1, ptr 0, size_of main.A, i64 0, ptr 0, i64 1, @main.A.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.A.descriptor anti.rt.Descriptor { @main.6, i64 1, ptr 0, size_of main.A, i64 0, ptr 0, i64 1, @main.A.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.6 size 2 align 1 bytes 41 00\n"
            "global main.A.fields [1]anti.rt.Field { anti.rt.Field { @main.2, i64 1, offset_of main.A.a, i64 8, i64 0, ptr 0 } }\n"
            "fn main.f(%0: ptr nonnull deref(size_of main.P), %1: agg main.A) -> i32 {\n"
@@ -1438,7 +1433,7 @@ void test_lower(void)
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
            "type [size_of(main.H) - 4]byte = array sub i64(size_of main.H, 4) of i8\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-           "global main.H.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.H, i64 0, ptr 0, i64 2, @main.H.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.H.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.H, i64 0, ptr 0, i64 2, @main.H.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 2 align 1 bytes 48 00\n"
            "global main.2 size 4 align 1 bytes 74 61 67 00\n"
            "global main.3 size 2 align 1 bytes 6e 00\n"
@@ -2086,7 +2081,7 @@ void test_lower(void)
            "type main.P = struct { x: i64, y: i32 }\n"
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
-           "global main.P.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.P, i64 0, ptr 0, i64 2, @main.P.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.P.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.P, i64 0, ptr 0, i64 2, @main.P.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 2 align 1 bytes 50 00\n"
            "global main.2 size 2 align 1 bytes 78 00\n"
            "global main.3 size 2 align 1 bytes 79 00\n"
@@ -2124,7 +2119,7 @@ void test_lower(void)
            "}\n",
            "type main.V = struct { x: f64, y: f64 }\n"
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
-           "global main.V.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.V, i64 0, ptr 0, i64 2, @main.V.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.V.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.V, i64 0, ptr 0, i64 2, @main.V.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 2 align 1 bytes 56 00\n"
            "global main.2 size 2 align 1 bytes 78 00\n"
            "global main.3 size 2 align 1 bytes 79 00\n"
@@ -2252,18 +2247,14 @@ void test_lower(void)
            "type main.Gap = struct { a: i8, b: i32 }\n"
            "type main.Pair = struct { one: main.Gap, two: main.Gap }\n"
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
-           "global main.Gap.descriptor anti.rt.Descriptor { @main.1, i64 3, "
-           "ptr 0, size_of main.Gap, i64 0, ptr 0, i64 2, @main.Gap.fields, "
-           "ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.Gap.descriptor anti.rt.Descriptor { @main.1, i64 3, ptr 0, size_of main.Gap, i64 0, ptr 0, i64 2, @main.Gap.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 4 align 1 bytes 47 61 70 00\n"
            "global main.2 size 2 align 1 bytes 61 00\n"
            "global main.3 size 2 align 1 bytes 62 00\n"
            "global main.Gap.fields [2]anti.rt.Field { anti.rt.Field { @main.2, "
            "i64 1, offset_of main.Gap.a, i64 8, i64 0, ptr 0 }, anti.rt.Field "
            "{ @main.3, i64 1, offset_of main.Gap.b, i64 5, i64 0, ptr 0 } }\n"
-           "global main.Pair.descriptor anti.rt.Descriptor { @main.6, i64 4, "
-           "ptr 0, size_of main.Pair, i64 0, ptr 0, i64 2, @main.Pair.fields, "
-           "ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.Pair.descriptor anti.rt.Descriptor { @main.6, i64 4, ptr 0, size_of main.Pair, i64 0, ptr 0, i64 2, @main.Pair.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.6 size 5 align 1 bytes 50 61 69 72 00\n"
            "global main.7 size 4 align 1 bytes 6f 6e 65 00\n"
            "global main.8 size 4 align 1 bytes 74 77 6f 00\n"
@@ -2293,7 +2284,7 @@ void test_lower(void)
            "type main.V = struct { x: f64, y: f64 }\n"
            "type [2]anti.rt.Field = array 2 of anti.rt.Field\n"
            "extern fn add(agg main.V, agg main.V) -> agg main.V\n"
-           "global main.V.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.V, i64 0, ptr 0, i64 2, @main.V.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.V.descriptor anti.rt.Descriptor { @main.1, i64 1, ptr 0, size_of main.V, i64 0, ptr 0, i64 2, @main.V.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 2 align 1 bytes 56 00\n"
            "global main.2 size 2 align 1 bytes 78 00\n"
            "global main.3 size 2 align 1 bytes 79 00\n"
@@ -2467,7 +2458,7 @@ void test_lower(void)
            "extern fn main.fn.0(i32) -> i32\n"
            "extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never\n"
            "extern fn main.fn.1(i8 signext) -> i8\n"
-           "global main.Ops.descriptor anti.rt.Descriptor { @main.1, i64 3, ptr 0, size_of main.Ops, i64 0, ptr 0, i64 2, @main.Ops.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+           "global main.Ops.descriptor anti.rt.Descriptor { @main.1, i64 3, ptr 0, size_of main.Ops, i64 0, ptr 0, i64 2, @main.Ops.fields, i64 0, i64 0, ptr 0, ptr 0 }\n"
            "global main.1 size 4 align 1 bytes 4f 70 73 00\n"
            "global main.2 size 6 align 1 bytes 75 6e 61 72 79 00\n"
            "global main.3 size 7 align 1 bytes 6e 61 72 72 6f 77 00\n"
