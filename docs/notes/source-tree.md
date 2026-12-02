@@ -495,7 +495,7 @@ The data files of a directory have no row of their own.
 | `tests/programs/` | Programs whose subject is one feature, with their expected exit status and output, and the notice that `program_licenses` expects. |
 | `tests/raw/` | A C program and an Anti program that write a CR, an LF and a NUL. |
 | `tests/std/` | Programs whose subject is a module of the standard library, with their expected output. |
-| `tests/trace/` | Programs of hooks, tracing and stack traces with the patterns their output must match, and `symbols_probe.c`, which reads the symbols of a binary of another target. |
+| `tests/trace/` | Programs of hooks, tracing and stack traces with the patterns their output must match, `symbols_probe.c`, which reads the symbols of a binary of another target, and `unloaded_library.c`, which `unloaded.anti` opens and closes. |
 | `tests/traps/` | Programs that must stop: the dev-mode checks and the programs of `--memory-checks`. |
 
 ### The tables of messages

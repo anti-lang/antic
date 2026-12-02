@@ -1,0 +1,68 @@
+//! The texts of a frame outlive the module of the frame. The program opens the
+//! library of its first argument, takes the frame of an address in it and the
+//! name of its function, and closes the library. It reads the path, the build
+//! id and the name again with the library out of memory, and makes the text of
+//! the trace. S306 of docs/audit/summary.md.
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+extern fn dlopen(path: ?*byte, mode: c_int) -> ?*byte;
+extern fn dlsym(handle: ?*byte, name: ?*byte) -> u64;
+extern fn dlclose(handle: ?*byte) -> c_int;
+extern fn strstr(text: ?*byte, part: ?*byte) -> ?*byte;
+extern fn dladdr(address: u64, info: ?*DlInfo) -> c_int;
+extern fn anti_rt_trace_frame(address: u64, out: ?*lang.RawFrame);
+extern fn anti_rt_trace_text(frames: ?*lang.RawFrame, count: int) -> ?*byte;
+extern fn anti_rt_trace_symbolize(frame: ?*lang.RawFrame, out: ?*lang.Frame);
+
+/// `Dl_info` of the C library.
+struct DlInfo
+{
+	path: ?*byte,
+	base: u64,
+	name: ?*byte,
+	symbol: u64,
+}
+
+/// `RTLD_NOW` of the C library.
+const NOW: c_int = 2;
+
+// Print one fact and free its text.
+fn line(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+// Whether `address` lies in a module that is loaded.
+fn loaded(address: u64) -> bool
+{
+	let info = DlInfo { path: none, base: 0, name: none, symbol: 0 };
+	return dladdr(address, &info) != 0;
+}
+
+fn main(args: []str) -> int
+{
+	let path = args[1];
+	let handle = dlopen(path.ptr, NOW);
+	let at = dlsym(handle, "unloaded_twice".ptr);
+	let raw = lang.RawFrame { address: 0, module: "", build_id: "", base: 0 };
+	anti_rt_trace_frame(at + 1, &raw);
+	let named = lang.Frame { address: 0, function: "", file: "", line: 0 };
+	anti_rt_trace_symbolize(&raw, &named);
+	let module = f"{raw.module}";
+	let id = f"{raw.build_id}";
+	let function = f"{named.function}";
+	line(f"loaded {loaded(at)}, module {module.len > 0}");
+	line(f"build id {id}, function {function}");
+	let closed = dlclose(handle);
+	line(f"closed {closed == 0}, loaded {loaded(at)}");
+	line(f"module the same {text.equal(module, raw.module)}");
+	line(f"build id the same {text.equal(id, raw.build_id)}");
+	line(f"function the same {text.equal(function, named.function)}");
+	let whole = anti_rt_trace_text(&raw, 1);
+	line(f"the text names the build id {strstr(whole, id.ptr) != none}");
+	return 0;
+}

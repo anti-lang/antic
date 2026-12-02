@@ -1,0 +1,8 @@
+exit 0
+loaded true, module true
+build id 5306, function unloaded_twice
+closed true, loaded false
+module the same true
+build id the same true
+function the same true
+the text names the build id true

@@ -32,7 +32,7 @@
 #   ENVIRONMENT optional variables NAME=value of the environment of the
 #             program, separated by commas, for a case of FAULT
 #   ARGUMENTS optional arguments of the program after those of the .args
-#             file, separated by commas, for a case of FAULT
+#             file, separated by commas
 #   LIBRARY   optional source of a library module that the program
 #             imports, under LIBRARY_ROOT, which gives its module path.
 #             It is compiled to its library file in WORK first, and with

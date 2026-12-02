@@ -6224,6 +6224,23 @@ foreach(target windows-x86_64 windows-arm64)
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
 
+# The texts of a frame outlive the module of the frame. The program opens a
+# library with dlopen, closes it and reads them again. S306 of
+# docs/audit/summary.md. An Anti program carries no sanitizer, so the library
+# it opens takes none.
+if(ANTIC_HOST_OS STREQUAL "macos")
+    add_library(unloaded_library SHARED trace/unloaded_library.c)
+    target_compile_options(unloaded_library PRIVATE -fno-sanitize=all)
+    target_link_options(unloaded_library PRIVATE -fno-sanitize=all)
+    add_test(NAME trace_unloaded
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/trace/unloaded.anti"
+            "-DARGUMENTS=$<TARGET_FILE:unloaded_library>"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/trace-unloaded"
+            -P "${ANTIC_RUNNERS}/run_program.cmake")
+endif()
+
 # antic writes the same LLVM text for every test program on every host.
 add_test(NAME emit_identity
     COMMAND "${CMAKE_COMMAND}"
