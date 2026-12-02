@@ -297,6 +297,8 @@ function values
       type ?
         type int
       none
+    let_stmt v
+      float_lit 1.0
     simple_stmt
       delete
         ident p

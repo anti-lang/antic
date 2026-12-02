@@ -115,6 +115,7 @@ fn values(own p: *Tagged, from: *Allocator) -> int
 	let d = descriptor_of(Tagged);
 	let r = re"a+";
 	let o: ?int = none;
+	let v = 1.0;
 	delete(p, from);
 	destroy(p, from);
 	delete(p);
