@@ -9490,6 +9490,18 @@ add_test(NAME overview_examples
         "-DDOCUMENTS=${PROJECT_SOURCE_DIR}/docs/anti-syntax-overview.md"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/overview"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
+# Every example of docs/v2-spec.md compiles, and a program that a `text`
+# block follows prints it, apart from the examples that
+# spec-examples-open.txt lists. An example is named by its rule id and its
+# place under the rule, as the runner states under "The specification".
+add_test(NAME spec_examples
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DDOCUMENTS=${PROJECT_SOURCE_DIR}/docs/v2-spec.md"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/spec-examples"
+        -DSPECIFICATION=ON
+        "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/spec-examples-open.txt"
+        -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
 
 antic_test_area(compiler runtime std)
 # Every page of the developer's guide, through the same runner and its

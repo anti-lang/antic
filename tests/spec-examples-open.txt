@@ -1,0 +1,57 @@
+# The examples of docs/v2-spec.md that do not pass yet. The test
+# spec_examples reads this list beside the specification, and
+# tests/runners/run_document_examples.cmake states how, under "The
+# specification".
+#
+# One line per example: its key, the rule id it stands under, a `.` and
+# its place among the `anti` blocks of that rule, counted from 1. The
+# comment before a key names the first error antic gives for it on the
+# day the line was written, which is why it is open.
+#
+# A line leaves the list in the commit that makes its example pass. The
+# test fails for a listed example that passes, for an example that does
+# not pass and stands in no line, and for a line that names no example.
+
+# A `switch` arm that lists two values, `Dir.Left, Dir.Right =>`.
+S-15.1
+
+# `List` of `anti.collection` through a direct import, and `keep` on a
+# pointer parameter.
+M-14.1
+
+# A `may fail` signature without `import anti.lang;`.
+F-6.1
+
+# `interface` as an item, and `implements` after `inherits` and on a
+# struct.
+C-21.1
+
+# A struct field without a default.
+E-12.1
+
+# `import anti.thread;`, whose name the parser does not take.
+G-7.1
+
+# A generic parameter of type `T` read without `own`, which antic takes
+# for a move.
+G-12.1
+
+# A module variable, `let calls: int = 0;` at module level.
+P-5.1
+
+# `import anti.thread;`, `thread.Atomic<int>` and `alloc [1000]int`.
+K-11.1
+
+# `find`, `find_all` and `split` as functions of a pattern literal, and
+# `delete` of a compiled pattern.
+R-7.1
+
+# `f"..."` as an argument without `import anti.text;`.
+W-8.1
+
+# `List` of `anti.collection`, `text.Builder { }`, `mem.Arena` and
+# `json.read`.
+J-7.1
+
+# The module `anti.audio`.
+LIB-26.1

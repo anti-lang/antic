@@ -471,6 +471,7 @@ The files directly under `tests/`.
 | `tests/pinned_clang.cmake` | Puts the pinned clang of the build first on `PATH` for a runner whose cases run `anti bind --clang`. |
 | `tests/program_output.cmake` | The functions a runner includes to run antic, `anti` and a program with the output in files, to compare the status and the bytes, and to fake a release. |
 | `tests/release_copy.cmake` | The clone of the tree with a bare origin and a bumped version that the tests `release_*` run `./r` on, and its first `./r --dry-run`. |
+| `tests/spec-examples-open.txt` | The examples of `docs/v2-spec.md` that do not pass yet, each with the error that keeps it open, which `spec_examples` reads. |
 | `tests/test-areas.txt` | The areas of the tests, which `./c test changed` selects by, and what a change of each path of the repository selects. |
 | `tests/test_areas.cmake` | Reads the areas and the lines of `tests/test-areas.txt`, and gives each test of a section its areas with `antic_test_area`. Run as a script, it gives `./c test changed` the words of each changed path and the tests of the changed lines of a list of tests or of a list of cases, and those of the registrations a change adds. |
 
@@ -679,7 +680,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_diagnostics_covered_self.cmake` | Tests `run_diagnostics_covered.cmake` on made-up trees. |
 | `tests/runners/run_direct_calls.cmake` | Refuses an indirect call in one function of a release build. |
 | `tests/runners/run_distinct_addresses.cmake` | Checks that distinct functions keep distinct addresses under a link mode. |
-| `tests/runners/run_document_examples.cmake` | Compiles every `anti` block of a document through the front end of antic. |
+| `tests/runners/run_document_examples.cmake` | Compiles every `anti` block of a document through the front end of antic, and the examples of `docs/v2-spec.md` against their open list. |
 | `tests/runners/run_done_covered.cmake` | Refuses a cell of the definition of done of `docs/v2-spec.md` that no test names and `tests/done-open.txt` does not list. |
 | `tests/runners/run_done_covered_self.cmake` | Tests `run_done_covered.cmake` on made-up trees. |
 | `tests/runners/run_downloads_once.cmake` | Refuses a download of the build that does not go through `antic_download` of `tools/download.cmake`. |

@@ -13,6 +13,10 @@
 #                 release build
 #   LLVM_MC       llvm-mc of the pinned tools, for an `asm` excerpt
 #   LLVM_OBJDUMP  llvm-objdump of the pinned tools, for an `asm` excerpt
+#   SPECIFICATION ON for docs/v2-spec.md, whose blocks the run reads as
+#                 "The specification" below says
+#   OPEN          with SPECIFICATION, the examples that do not pass yet,
+#                 tests/spec-examples-open.txt
 #
 # A block is a mix of items and statements. A line that starts with a
 # word that opens an item, such as `fn`, `class` or `import`, begins an
@@ -96,6 +100,34 @@
 #       of a token there, so a token of the excerpt matches by its
 #       column, its kind and its text.
 #
+# The specification. With SPECIFICATION=ON the run reads a document as
+# docs/v2-spec.md writes it, without the marks above:
+#   - An example is named by the rule it stands under and its place among
+#     the `anti` blocks of that rule, counted from 1. `S-15.1` is the
+#     first block after the paragraph that opens with `S-15`. and before
+#     the next such paragraph or heading. A block under a heading with no
+#     rule before it stops the run.
+#   - A block is a whole module. It is written as it stands, with no
+#     import added and no statement moved into a function, to `app.anti`
+#     in a directory named after the example. Its module path is `app`,
+#     which the outputs of the specification name, as in `app.Level`.
+#   - An example passes when its block passes the front end with no
+#     warning. A program passes when its release build succeeds with no
+#     output and, when a `text` block after it holds its output, it prints
+#     that output and exits with 0. A `refused` block passes when it gives
+#     the error it names.
+#   - OPEN holds one key per line, such as `S-15.1`, and comment lines
+#     that start with `#`. The run fails for an example that does not pass
+#     and that OPEN does not list, for an example OPEN lists that passes,
+#     for a line that names no example of the documents, for a key that
+#     stands twice and for a line that is no key.
+#
+# DESIGN: a program of the specification without an output block is built
+# and not run. Such programs open a window, read a file that the run does
+# not write, or end with a status of their own, such as the `return
+# wave[0].hp` of `M-3`, and the specification gives no output to compare.
+# A program of the overview and the guide runs in every case, as above.
+#
 # DESIGN: what --keep-llvm keeps, read from driver_compile_llvm of
 # src/antic/driver.c and llvm_run of src/antic/llvm_run.c. It keeps
 # <output>.ll, the LLVM text antic writes, with <output> the path of -o as
@@ -172,12 +204,95 @@ if(documents STREQUAL "")
     message(FATAL_ERROR "no document to read in `${DOCUMENTS}`")
 endif()
 
+# The keys OPEN lists, and the keys of the examples the run found among
+# them.
+set(open_keys "")
+set(open_seen "")
+set(open_wrong "")
+if(SPECIFICATION)
+    if(NOT DEFINED OPEN)
+        message(FATAL_ERROR "SPECIFICATION=ON needs OPEN, the list of the examples that do not pass yet")
+    endif()
+    file(STRINGS "${OPEN}" open_lines)
+    foreach(line IN LISTS open_lines)
+        string(STRIP "${line}" line)
+        if(line STREQUAL "" OR line MATCHES "^#")
+            continue()
+        endif()
+        if(NOT line MATCHES "^[A-Z]+-[0-9]+\\.[0-9]+$")
+            string(APPEND open_wrong "\nthe line `${line}` of ${OPEN} is no key such as `S-15.1`")
+        elseif(line IN_LIST open_keys)
+            string(APPEND open_wrong "\nthe key `${line}` stands twice in ${OPEN}")
+        else()
+            list(APPEND open_keys "${line}")
+        endif()
+    endforeach()
+endif()
+
+# Record what the example `key`, written at `where`, gave: "" when it
+# passes, and the reason when it does not. The run fails for an example
+# that does not pass and that OPEN does not list, and for one that passes
+# and that OPEN lists.
+function(settle_example key where result)
+    set(text "${failures}")
+    list(FIND open_keys "${key}" at)
+    if(at EQUAL -1)
+        if(NOT result STREQUAL "")
+            string(APPEND text
+                "\nthe example ${key} at ${where} does not pass, and ${OPEN} does not list it:\n${result}")
+        endif()
+    else()
+        set(seen ${open_seen} "${key}")
+        set(open_seen "${seen}" PARENT_SCOPE)
+        if(result STREQUAL "")
+            string(APPEND text
+                "\nthe example ${key} at ${where} passes, so its line leaves ${OPEN}")
+        endif()
+    endif()
+    set(failures "${text}" PARENT_SCOPE)
+endfunction()
+
+# Build the program `module` of the specification into `exe`, and set
+# `out` to "" when it passes and to the reason otherwise. With `run` TRUE
+# the program runs, prints `wanted` and exits with 0. Nothing here stops
+# the run, so an example that OPEN lists may fail.
+function(spec_program out module exe wanted run)
+    antic_run(status stdout stderr COMMAND --runtime "${RUNTIME}" -o "${exe}" "${module}")
+    # The two lines of a sanitizer build of antic, as antic_build of
+    # program_output.cmake drops them.
+    string(REGEX REPLACE
+           "==[0-9]+==WARN: No external symbolizers found[^\n]*\n==[0-9]+==HINT: Is PATH set[^\n]*\n"
+           "" stderr "${stderr}")
+    if(NOT status EQUAL 0 OR NOT stdout STREQUAL "" OR NOT stderr STREQUAL "")
+        set(${out} "the release build gave ${status} and printed:\n${stdout}${stderr}" PARENT_SCOPE)
+        return()
+    endif()
+    if(NOT run)
+        set(${out} "" PARENT_SCOPE)
+        return()
+    endif()
+    # The output goes to a file and is compared as its bytes, by the rule
+    # of run_raw_output.cmake.
+    execute_process(COMMAND "${exe}" RESULT_VARIABLE code TIMEOUT 60
+                    OUTPUT_FILE "${exe}.stdout" ERROR_FILE "${exe}.stderr")
+    file(READ "${exe}.stdout" got_hex HEX)
+    string(HEX "${wanted}" wanted_hex)
+    if(NOT code EQUAL 0 OR NOT got_hex STREQUAL wanted_hex)
+        file(READ "${exe}.stdout" got)
+        file(READ "${exe}.stderr" got_err)
+        set(${out} "the program gave `${code}` and printed:\n${got}${got_err}\nwhere the document holds:\n${wanted}" PARENT_SCOPE)
+        return()
+    endif()
+    set(${out} "" PARENT_SCOPE)
+endfunction()
+
 set(item_start "^(import|pub|internal|const|fn|extern|export|struct|packed|union|enum|variant|class|abstract|final|singleton|simd|trace|worker|provides|link|tests|fixtures|constraint|type|operator|synchronized|concurrent)( |$)")
 set(checked 0)
 set(skipped 0)
 set(programs 0)
 set(refusals 0)
 set(excerpts 0)
+set(spec_blocks 0)
 set(failures "")
 
 # Split `text`, a list of lines, into items and statements, and write the
@@ -486,6 +601,14 @@ foreach(document IN LISTS documents)
     set(excerpt_target "")
     set(excerpt_mode "")
     set(excerpt_option "")
+    # With SPECIFICATION: the rule the blocks stand under, the number of
+    # its blocks so far, whether a fence of another kind is open, and the
+    # key and the place of the program that waits for its output.
+    set(rule "")
+    set(rule_blocks 0)
+    set(other_fence FALSE)
+    set(pending_key "")
+    set(pending_where "")
     foreach(line IN LISTS lines)
         math(EXPR number "${number} + 1")
         if(state STREQUAL "output")
@@ -551,7 +674,13 @@ foreach(document IN LISTS documents)
                 set(output_host windows)
                 continue()
             endif()
-            run_program("${pending_module}" "${pending_exe}" "${pending_wanted}")
+            if(SPECIFICATION)
+                spec_program(result "${pending_module}" "${pending_exe}"
+                             "${pending_wanted}" ${pending_output})
+                settle_example("${pending_key}" "${pending_where}" "${result}")
+            else()
+                run_program("${pending_module}" "${pending_exe}" "${pending_wanted}")
+            endif()
             set(pending_module "")
             set(pending_output FALSE)
             set(pending_wanted "")
@@ -604,6 +733,62 @@ foreach(document IN LISTS documents)
                 endif()
                 set(first FALSE)
             endforeach()
+            if(SPECIFICATION)
+                if(rule STREQUAL "")
+                    message(FATAL_ERROR
+                        "the block at line ${block_line} of ${document} stands under no rule")
+                endif()
+                math(EXPR rule_blocks "${rule_blocks} + 1")
+                set(key "${rule}.${rule_blocks}")
+                set(where "line ${block_line} of ${document}")
+                math(EXPR spec_blocks "${spec_blocks} + 1")
+                file(MAKE_DIRECTORY "${dir}/${key}")
+                set(module "${dir}/${key}/app.anti")
+                set(exe "${dir}/${key}/app")
+                list(JOIN source "\n" text)
+                restore(text "${text}")
+                file(WRITE "${module}" "${text}\n")
+                antic_run(status out err COMMAND --front-end --tests --runtime
+                          "${RUNTIME}" "${module}")
+                set(result "")
+                if(refuse)
+                    if(error_text STREQUAL "")
+                        message(FATAL_ERROR
+                            "the refused block at line ${block_line} of ${document} names no error: write `//! error: <text>`")
+                    endif()
+                    if(status EQUAL 0)
+                        set(later -S -o "${exe}.s")
+                        if("${source}" MATCHES "(^|;)fn main\\(")
+                            set(later -o "${exe}")
+                        endif()
+                        antic_run(status out err COMMAND --runtime "${RUNTIME}"
+                                  ${later} "${module}")
+                    endif()
+                    restore(error_text "${error_text}")
+                    string(REGEX MATCH "(^|\n)[^\n]*error:[^\n]*" first_error "${err}")
+                    if(first_error STREQUAL "")
+                        set(first_error "${err}")
+                    endif()
+                    string(FIND "${first_error}" "${error_text}" at)
+                    if(status EQUAL 0)
+                        set(result "it is marked `refused` and compiles")
+                    elseif(at EQUAL -1)
+                        set(result "it fails with another error than `${error_text}`:\n${err}")
+                    endif()
+                    settle_example("${key}" "${where}" "${result}")
+                elseif(NOT status EQUAL 0 OR err MATCHES "warning")
+                    settle_example("${key}" "${where}" "${err}")
+                elseif("${source}" MATCHES "(^|;)fn main\\(")
+                    set(pending_module "${module}")
+                    set(pending_exe "${exe}")
+                    set(pending_key "${key}")
+                    set(pending_where "${where}")
+                else()
+                    settle_example("${key}" "${where}" "")
+                endif()
+                set(block "")
+                continue()
+            endif()
             if(name STREQUAL "")
                 set(module "${dir}/block_${block_line}.anti")
                 set(exe "${dir}/block_${block_line}")
@@ -699,9 +884,27 @@ foreach(document IN LISTS documents)
         elseif(line MATCHES "^```" AND NOT context_line EQUAL 0)
             message(FATAL_ERROR
                 "the context at line ${context_line} of ${document} stands before a block that is not `anti`")
+        elseif(SPECIFICATION AND line MATCHES "^```")
+            # A fence of another kind, such as the list of reserved words,
+            # opens or closes. A line inside it opens no rule.
+            if(other_fence)
+                set(other_fence FALSE)
+            else()
+                set(other_fence TRUE)
+            endif()
+        elseif(SPECIFICATION AND NOT other_fence AND
+               line MATCHES "^`([A-Z]+-[0-9]+)`\\.")
+            set(rule "${CMAKE_MATCH_1}")
+            set(rule_blocks 0)
+        elseif(SPECIFICATION AND NOT other_fence AND line MATCHES "^#")
+            set(rule "")
         endif()
     endforeach()
-    if(NOT pending_module STREQUAL "")
+    if(NOT pending_module STREQUAL "" AND SPECIFICATION)
+        spec_program(result "${pending_module}" "${pending_exe}"
+                     "${pending_wanted}" ${pending_output})
+        settle_example("${pending_key}" "${pending_where}" "${result}")
+    elseif(NOT pending_module STREQUAL "")
         run_program("${pending_module}" "${pending_exe}" "${pending_wanted}")
     endif()
     if(NOT context_line EQUAL 0)
@@ -713,6 +916,23 @@ foreach(document IN LISTS documents)
             "the block at line ${block_line} of ${document} does not close")
     endif()
 endforeach()
+if(SPECIFICATION)
+    foreach(key IN LISTS open_keys)
+        if(NOT key IN_LIST open_seen)
+            string(APPEND open_wrong "\nthe key `${key}` of ${OPEN} names no example of ${DOCUMENTS}")
+        endif()
+    endforeach()
+    if(spec_blocks EQUAL 0)
+        message(FATAL_ERROR "no `anti` block in ${DOCUMENTS}")
+    endif()
+    if(failures OR open_wrong)
+        message(FATAL_ERROR "the examples of the specification:${failures}${open_wrong}")
+    endif()
+    list(LENGTH open_keys n_open)
+    math(EXPR n_pass "${spec_blocks} - ${n_open}")
+    message(STATUS "${n_pass} examples pass and ${n_open} stand in ${OPEN}")
+    return()
+endif()
 if(checked EQUAL 0 AND refusals EQUAL 0)
     message(FATAL_ERROR "no `anti` block in ${DOCUMENTS}")
 endif()
