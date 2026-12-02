@@ -132,9 +132,10 @@
 #     stands twice and for a line that is no key.
 #
 # DESIGN: a program of the specification without an output block is built
-# and not run. Such programs open a window, read a file that the run does
-# not write, or end with a status of their own, such as the `return
-# wave[0].hp` of `M-3`, and the specification gives no output to compare.
+# and not run. Such programs open a window, as `LIB-26` does, or read a
+# file that the run does not write, as `E-12` does, and the specification
+# gives no output to compare. Every other program prints its result, by
+# answer 1 of the fifth set of 2026-12-02 in docs/v2-decisions.md.
 # A program of the overview and the guide runs in every case, as above.
 #
 # DESIGN: what --keep-llvm keeps, read from driver_compile_llvm of

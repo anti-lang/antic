@@ -357,6 +357,9 @@ Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is
   `tests/runners/run_document_examples.cmake` with `SPECIFICATION=ON`. An example is
   its rule id, a `.` and its place under the rule, as `S-15.1`.
   `tests/spec-examples-open.txt` lists the examples that do not pass yet.
+- A program of the specification prints its result, has a `text` block with the output
+  and exits with 0, so `spec_examples` runs it. `E-12` reads a file and `LIB-26` opens a
+  window. Both have no `text` block and are built alone.
 - `spec_rules_named` reads every file under `tests/` for a rule id in square brackets,
   through `tests/runners/run_spec_rules.cmake`. An Anti source names a rule with the
   comment `// [S-15]`, and a CMake file with `# [S-15]`. `tests/spec-rules-open.txt`

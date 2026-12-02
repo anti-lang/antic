@@ -410,17 +410,26 @@ literal or a repeat whose elements are `T { }` or `T()`. Each element is
 made in place. The class of an element has the default of `T-15`.
 
 ```anti
+import anti.io;
+
 class Enemy
 {
-	pub hp: int = 10,
+	pub state: str = "asleep",
 }
 
 fn main() -> int
 {
 	let wave = [Enemy { }; 8];
-	wave[0].hp = 3;
-	return wave[0].hp;
+	wave[0].state = "awake";
+	io.println(wave[0].state);
+	io.println(wave[1].state);
+	return 0;
 }
+```
+
+```text
+awake
+asleep
 ```
 
 `M-4`. A class value made by a `let` is torn down at the exit of its block,
@@ -1004,6 +1013,8 @@ its own". A `worker fn` takes none either.
 `G-12`. `f"{x}"` with `x: T` needs `T: Text`.
 
 ```anti
+import anti.io;
+
 fn max<T: lt>(a: T, b: T) -> T
 {
 	if a < b { return b; }
@@ -1019,8 +1030,13 @@ struct Pair<A, B>
 fn main() -> int
 {
 	let p = Pair<int, str> { first: 3, second: "three" };
-	return max(p.first, 2);
+	io.println(f"{max(p.first, 2)} {p.second}");
+	return 0;
 }
+```
+
+```text
+3 three
 ```
 
 ## Modules, library files and C
