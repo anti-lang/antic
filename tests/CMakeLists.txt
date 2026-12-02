@@ -1254,7 +1254,8 @@ endforeach()
 # target. graphics_tree and graphics_colors draw without a window. The
 # others open one over the Recorder, which they name with
 # `graphics.set_display`.
-set(antic_graphics_programs tree colors recorder thread window window_flags)
+set(antic_graphics_programs tree colors recorder thread window window_flags
+    display)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
     antic_dev_imports(modules "${source}")

@@ -1,0 +1,9 @@
+exit 0
+frame 1: first open true drawn 1 circles 1, second open false drawn 0 circles 0
+frame 2: first open true drawn 2 circles 1, second open false drawn 0 circles 0
+frame 3: first open true drawn 3 circles 1, second open false drawn 0 circles 0
+both windows: first open true drawn 3 circles 1, second open true drawn 1 circles 1
+both closed: first open false drawn 3 circles 1, second open false drawn 1 circles 1
+named twice: first open false drawn 3 circles 1, second open true drawn 0 circles 1
+named again in use: first open false drawn 3 circles 1, second open true drawn 0 circles 1
+closed: first open false drawn 3 circles 1, second open false drawn 0 circles 1

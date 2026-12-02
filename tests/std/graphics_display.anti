@@ -1,0 +1,72 @@
+//! `graphics.set_display` while a display is in use. An open window stays on
+//! the display it was made over, and the next window goes to the one the call
+//! named. Two recorders show which of them each call reached.
+import anti.graphics;
+import anti.io;
+
+// Print the text of an f"..." and free it.
+fn line(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+fn show(when: str, a: *graphics.Recorder, b: *graphics.Recorder)
+{
+	let shape = graphics.Shape.Circle;
+	line(f"{when}: first open {a.opened} drawn {a.drawn} circles {a.count(shape)}, second open {b.opened} drawn {b.drawn} circles {b.count(shape)}");
+}
+
+// Run a window over the display of the moment, and name `next` as the display
+// in the middle of its second frame.
+fn switch_inside(a: *graphics.Recorder, b: *graphics.Recorder, next: *graphics.Recorder)
+{
+	let w = graphics.open("Switch") catch e {
+		e.fatal();
+	};
+	let n = 0;
+	for f in w.frames() {
+		n += 1;
+		f.circle(graphics.xy(0.5, 0.5), 0.25, graphics.PINK);
+		if n == 2 {
+			graphics.set_display(next);
+		}
+		let when = f"frame {n}";
+		show(when, a, b);
+		free(when.ptr);
+	}
+	let other = graphics.open("Other") catch e {
+		e.fatal();
+	};
+	for f in other.frames() {
+		f.circle(graphics.xy(0.5, 0.5), 0.5, graphics.LIME);
+	}
+	show("both windows", a, b);
+}
+
+// Name one display and then the other before anything is made.
+fn named_twice(a: *graphics.Recorder, b: *graphics.Recorder)
+{
+	graphics.set_display(a);
+	graphics.set_display(b);
+	let w = graphics.open("Twice") catch e {
+		e.fatal();
+	};
+	show("named twice", a, b);
+	graphics.set_display(b);
+	show("named again in use", a, b);
+}
+
+fn main() -> int
+{
+	let a = graphics.Recorder.new(1.0);
+	let b = graphics.Recorder.new(2.0);
+	a.frames = 3;
+	b.frames = 1;
+	graphics.set_display(&a);
+	switch_inside(&a, &b, &b);
+	show("both closed", &a, &b);
+	named_twice(&a, &b);
+	show("closed", &a, &b);
+	return 0;
+}
