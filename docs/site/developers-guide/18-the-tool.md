@@ -1143,7 +1143,7 @@ A release program carries no symbol data, and a trace it prints is a list of add
 | `anti symbols check --conf <config.toml> [--symbols <symbols.zip>]...` | reports per binary whether its symbols are present, stale or missing |
 | `anti symbols resolve <trace.txt> --symbols <symbols.zip>...` | prints a raw trace with the function and the line of each frame |
 
-The commands start from the runtime configuration of [chapter 15]({{% relref "15-hooks" %}}). They find the program in the directory of the configuration, and the libraries that its `plugins` key and its `[injections]` table name. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
+The commands start from the runtime configuration of [chapter 15]({{% relref "15-hooks" %}}). They find the programs in the directory of the configuration. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
 
 The deployment of the example is one directory with three files: the program `tracer` of `tests/anti-symbols`, its archive `tracer-symbols.zip` and the configuration `tracer.toml`.
 
@@ -1201,6 +1201,6 @@ The first frame gains its function and its line from the debug link of the archi
 
 The trace is resolved by its offsets, so it may come from another machine and another run. The address a module was loaded at does not enter.
 
-A shared library and a plugin have no symbols archive written by `anti build`. `resolve` leaves a frame of a Windows program raw, since it reads no PDB.
+A shared library has no symbols archive written by `anti build`. `resolve` leaves a frame of a Windows program raw, since it reads no PDB.
 
 Where it lives: `src/anti/syms.c`, with `src/anti/symmap.c` for the map and `src/anti/zip.c` for the archives.

@@ -161,7 +161,6 @@ bool parser_starts_member(const struct parser *p);
 struct constraint_ref *parser_constraint_list(struct parser *p,
                                               size_t *count);
 bool parser_type_params(struct parser *p, struct item *it);
-bool parser_compatible_line(struct parser *p, struct item *it);
 bool parser_inherits_in_body(struct parser *p, const struct item *it);
 bool parser_starts_nested(const struct parser *p);
 bool parser_nested_type(struct parser *p, struct list *nested);

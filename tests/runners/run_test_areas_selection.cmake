@@ -56,7 +56,7 @@ selection_case(words
 
 # The lines of tests/known-failures.txt. Each names a test of the tree by
 # its first word.
-file(WRITE "${WORK}/names.txt" "plugin_trace\nunit_modules\nclib_created\n")
+file(WRITE "${WORK}/names.txt" "trace_nested\nunit_modules\nclib_created\n")
 function(lines_case name expected diff)
     file(WRITE "${WORK}/${name}.diff" "${diff}")
     selection_case(${name} "${expected}" lines

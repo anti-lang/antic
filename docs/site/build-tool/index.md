@@ -451,7 +451,7 @@ The runtime in `src/rt/` and the standard library in `src/std/` are 0BSD. The co
 
 A release program carries no symbol data, and a trace it prints is a list of addresses. The command `anti symbols` keeps the symbols archives of a deployment together and turns such a trace into names and lines.
 
-- `anti symbols inventory --conf <config.toml>` reads the runtime configuration and finds the program beside it, the libraries of its `plugins` directories and those of `[injections]`. It folds the symbols archive of each into one archive keyed by build id, with an index of module, id, version and source. `--from <dir>` names the directory of the archives, which otherwise stand beside each binary, and `--out <symbols.zip>` the archive it writes.
+- `anti symbols inventory --conf <config.toml>` finds the programs beside the runtime configuration. It folds the symbols archive of each into one archive keyed by build id, with an index of module, id, version and source. `--from <dir>` names the directory of the archives, which otherwise stand beside each binary, and `--out <symbols.zip>` the archive it writes.
 - `anti symbols check --conf <config.toml>` reports per binary whether its symbols are present, stale or missing, and exits with 1 unless every one is present. Each `--symbols <symbols.zip>` names an archive to read.
 - `anti symbols resolve <trace.txt> --symbols <symbols.zip>` prints a raw trace with the function and the line of every frame whose build id an archive holds, and leaves every other frame raw.
 

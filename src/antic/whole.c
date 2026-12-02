@@ -234,14 +234,7 @@ size_t whole_entries(struct whole *w, uint32_t descriptor, uint32_t slot,
    program then replaces it for the static type of the call. Dev mode
    compiles one module against objects it does not see, so it keeps the
    call through the table. A call with no concrete class to read keeps
-   it as well.
-
-   A program that can load a library, and the library itself, see no
-   more than dev mode does: an object may come from a class of another
-   library, whose table the IR does not hold. That class may inherit any
-   class that is not final, concrete ones included, and replace its
-   functions. whole_program therefore runs this pass on neither, and
-   every call there that lowering left in the table stays in it. */
+   it as well. */
 static void devirtualise(struct whole *w, struct ir_module *m)
 {
     size_t i;
@@ -786,8 +779,8 @@ static uint32_t allocator_class(const struct ir_module *m)
      them, since its memory holds objects of several classes in turn;
    - a class outside the standard library inherits anti.mem.Allocator, which
      may hand out memory that held an object of another class again.
-   A dev object, a plugin, a library for C and a program that may load a
-   plugin share their objects with code the pass does not see. */
+   A dev object and a library for C share their objects with code the pass
+   does not see. */
 static bool tables_written_once(const struct whole *w)
 {
     const struct ir_module *m = w->m;
@@ -816,27 +809,6 @@ static bool tables_written_once(const struct whole *w)
                !whole_at_or_below(w, (uint32_t)i, allocator);
     }
     return once;
-}
-
-/* DESIGN: a program that injects an interface or loads a library is a
-   host. Its symbols are what a plugin resolves against, so the link
-   exports them and the emitter writes every name global. `--closed`
-   turns both off, and the program then loads no plugin. */
-bool whole_hosts_plugins(const struct ir_module *m)
-{
-    size_t i;
-
-    for (i = 0; i < m->class_count; i++) {
-        if (m->classes[i]->inject_count > 0) {
-            return true;
-        }
-    }
-    for (i = 0; i < m->function_count; i++) {
-        if (strcmp(m->functions[i]->name, PLUGIN_LOAD) == 0) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /* Whether the classes a and b have one symbol, the module path and the
@@ -916,49 +888,29 @@ bool whole_program(struct ir_module *program,
     /* What the program reaches, as the optimizer that follows decides
        it. */
     ir_reach(program, options->entry, false, &reach);
-    if (options->plugin) {
-        /* The host holds the registry, the default of the backtraces and
-           the slots. A plugin reads all three through the host. */
-    } else if (whole_reads_registry(program, &reach) || partial) {
+    if (whole_reads_registry(program, &reach) || partial) {
         whole_write_registry(program, options->reflect);
     } else if (options->bundled) {
         whole_write_registry(program, false);
     }
-    backtrace = !options->plugin &&
-                (whole_asks_backtrace(program, &reach) || options->bundled ||
-                 partial);
+    backtrace = whole_asks_backtrace(program, &reach) || options->bundled ||
+                partial;
     if (backtrace) {
         whole_write_backtrace_default(program, options->release);
     }
     calls = whole_calls_through_reflection(program, &reach);
-    /* The loader reads the table, and the runtime archive puts the
-       loader in every program. Every program therefore carries a table,
-       empty where its calls reach no slot. A library for C with the
-       runtime bundled carries the loader too. */
-    if (!options->library && !options->plugin) {
-        whole_write_slots(w, program, &reach, calls && options->reflect, true);
-    } else if (options->bundled && !options->plugin) {
-        whole_write_slots(w, program, &reach, false, true);
-    }
     /* The providers of a library for C are resolved as a program's are.
        Its host is C and cannot fill a slot. */
     inject_errors = errors->length;
-    /* A plugin fills no slot: the host holds them, and its own `inject`
-       fields read the host's. It carries the table of what it provides
-       instead. */
-    if (options->plugin) {
-        whole_write_provides(w, program, errors);
-    } else {
-        whole_write_injections(w, program, options, errors);
-    }
+    whole_write_injections(w, program, options, errors);
     ok = ok && errors->length == inject_errors;
     ir_reach_free(&reach);
-    /* DESIGN: the table of the injections names every provider, and a
+    /* DESIGN: the slots of the injections name every provider, and a
        provider may fail where nothing the reach above saw does. The
-       reach is taken again with the table in it, and a program that
+       reach is taken again with the slots filled, and a program that
        reaches the reader of the default through a provider alone gets
        the default as well, by T104 of docs/audit/tests-findings.md. */
-    if (!options->plugin && !backtrace) {
+    if (!backtrace) {
         ir_reach(program, options->entry, false, &reach);
         if (whole_asks_backtrace(program, &reach)) {
             whole_write_backtrace_default(program, options->release);
@@ -972,12 +924,8 @@ bool whole_program(struct ir_module *program,
                                 (calls || partial) && options->reflect);
     }
     if (options->release) {
-        if (!options->plugin &&
-            (options->closed || !whole_hosts_plugins(program))) {
-            devirtualise(w, program);
-            program->table_facts = !options->library &&
-                                   tables_written_once(w);
-        }
+        devirtualise(w, program);
+        program->table_facts = !options->library && tables_written_once(w);
         merge_copies(program);
     }
     whole_free(w);

@@ -5,16 +5,12 @@
 #   ANTIC    the antic executable
 #   RUNTIME  the runtime archive
 #   FIXTURE  tests/anti-symbols
-#   PLUGIN   tests/plugin
-#   SUFFIX   the suffix of a plugin on this host, empty where a program
-#            loads none
 #   HOST     the target name of this host
 #   WORK     a directory this run writes into
 #
 # The deployment is the program, its symbols archive and a runtime
-# configuration that includes another file. On a host that loads
-# plugins it also holds a plugin in a `plugins` directory, named once
-# more by `[injections]`, with an archive of its own.
+# configuration. It also holds a second program, with an archive of its
+# own.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -23,7 +19,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 set(project "${WORK}/tracer")
 set(deploy "${WORK}/deploy")
 file(REMOVE_RECURSE "${WORK}")
-file(MAKE_DIRECTORY "${deploy}/plugins" "${WORK}/net/example")
+file(MAKE_DIRECTORY "${deploy}")
 file(COPY "${FIXTURE}/tracer" DESTINATION "${WORK}")
 
 # Run `anti symbols` in the deployment, and give its status and output.
@@ -58,54 +54,30 @@ file(COPY "${dist}/tracer" "${dist}/tracer-symbols.zip"
      DESTINATION "${deploy}")
 build_id("${deploy}/tracer" program_id)
 
-file(WRITE "${deploy}/base.toml" "[runtime]\nplugins = ['plugins']\n")
-if(SUFFIX STREQUAL "")
-    file(WRITE "${deploy}/app.toml" "include = 'base.toml'\n")
-    file(WRITE "${deploy}/plugins/anti-plugins.toml" "")
-    set(modules 1)
-else()
-    # The plugin and its debug twin, which carry one build id. Its archive
-    # is packed by another tool, which compresses what it holds.
-    set(library "libfancy${SUFFIX}")
-    antic_build(-c -I "${PLUGIN}" -o "${WORK}/net/example/greet.antl"
-                "${PLUGIN}/net/example/greet.anti")
-    antic_build(--lib shared --no-runtime --runtime "${RUNTIME}"
-                -I "${PLUGIN}" -I "${WORK}" -o
-                "${deploy}/plugins/${library}"
-                "${PLUGIN}/net/example/fancy.anti")
-    file(MAKE_DIRECTORY "${WORK}/twin")
-    antic_build(-g --lib shared --no-runtime --runtime "${RUNTIME}"
-                -I "${PLUGIN}" -I "${WORK}" -o
-                "${WORK}/twin/libfancy.debug"
-                "${PLUGIN}/net/example/fancy.anti")
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf
-                            "${deploy}/plugins/libfancy-symbols.zip"
-                            --format=zip libfancy.debug
-                    WORKING_DIRECTORY "${WORK}/twin" RESULT_VARIABLE status)
-    if(NOT status EQUAL 0)
-        message(FATAL_ERROR "the archive of the plugin was not written")
-    endif()
-    build_id("${deploy}/plugins/${library}" plugin_id)
-    file(WRITE "${deploy}/app.toml"
-         "include = 'base.toml'\n\n[injections]\n"
-         "'net.example.greet.Greeter' = 'plugins/${library}'\n")
-    set(modules 2)
+file(WRITE "${deploy}/app.toml" "[runtime]\nthreads = 2\n")
+# The second program and its debug twin, which carry one build id. Its
+# archive is packed by another tool, which compresses what it holds.
+file(WRITE "${WORK}/second.anti" "fn main() -> int\n{\n\treturn 0;\n}\n")
+antic_build(--runtime "${RUNTIME}" -o "${deploy}/second"
+            "${WORK}/second.anti")
+file(MAKE_DIRECTORY "${WORK}/twin")
+antic_build(-g --runtime "${RUNTIME}" -o "${WORK}/twin/second.debug"
+            "${WORK}/second.anti")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf
+                        "${deploy}/second-symbols.zip" --format=zip
+                        second.debug
+                WORKING_DIRECTORY "${WORK}/twin" RESULT_VARIABLE status)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "the archive of the second program was not written")
 endif()
+build_id("${deploy}/second" second_id)
 
-# The inventory folds each archive into one, keyed by build id, and
-# names the plugin once although two keys reach it.
+# The inventory folds each archive into one, keyed by build id.
 symbols(status text inventory --conf app.toml --out "${WORK}/all.zip")
 if(NOT status EQUAL 0 OR NOT text MATCHES "present [^\n]*tracer ${program_id}\n"
-   OR NOT text MATCHES "with ${modules} of ${modules} modules")
+   OR NOT text MATCHES "present [^\n]*second ${second_id}\n"
+   OR NOT text MATCHES "with 2 of 2 modules")
     message(FATAL_ERROR "the inventory gave ${status}\n${text}")
-endif()
-if(DEFINED plugin_id)
-    string(REGEX MATCHALL "${library}" named "${text}")
-    list(LENGTH named times)
-    if(NOT text MATCHES "present [^\n]*${library} ${plugin_id}\n" OR
-       NOT times EQUAL 1)
-        message(FATAL_ERROR "the inventory missed the plugin\n${text}")
-    endif()
 endif()
 file(ARCHIVE_EXTRACT INPUT "${WORK}/all.zip" DESTINATION "${WORK}/all")
 if(NOT EXISTS "${WORK}/all/${program_id}/tracer.debug" OR
@@ -116,9 +88,8 @@ file(READ "${WORK}/all/index.toml" index)
 if(NOT index MATCHES "module = 'tracer'\nid = '${program_id}'\nversion = '1.2.0'\nsource = '[^\n]*tracer-symbols.zip'")
     message(FATAL_ERROR "the index names the program wrongly\n${index}")
 endif()
-if(DEFINED plugin_id AND
-   NOT EXISTS "${WORK}/all/${plugin_id}/libfancy.debug")
-    message(FATAL_ERROR "the inventory holds no symbols of the plugin")
+if(NOT EXISTS "${WORK}/all/${second_id}/second.debug")
+    message(FATAL_ERROR "the inventory holds no symbols of the second program")
 endif()
 
 # Every module has its symbols, beside it and in the inventory.
@@ -136,11 +107,8 @@ endif()
 # does every frame when no archive holds its module.
 program_expect("trace" COMMAND "${deploy}/tracer" ANY_OUT)
 set(trace "${program_stdout}")
-set(archives --symbols "${WORK}/all.zip")
-if(DEFINED plugin_id)
-    list(APPEND archives --symbols "${deploy}/plugins/libfancy-symbols.zip")
-endif()
-symbols(status text resolve "${WORK}/trace.stdout" ${archives})
+symbols(status text resolve "${WORK}/trace.stdout" --symbols
+        "${WORK}/all.zip" --symbols "${deploy}/second-symbols.zip")
 set(frame "0x[0-9a-f]+ 0\\+0x[0-9a-f]+")
 # Release mode inlines inner, the copy and outer into main, as the entry
 # on inlined frames in docs/decisions.md says. The one frame of the
@@ -168,13 +136,11 @@ foreach(line IN LISTS raw_lines)
         endif()
     endif()
 endforeach()
-if(DEFINED plugin_id)
-    symbols(status text resolve "${WORK}/trace.stdout" --symbols
-            "${deploy}/plugins/libfancy-symbols.zip")
-    if(NOT status EQUAL 0 OR NOT text STREQUAL trace)
-        message(FATAL_ERROR "an archive that matches no frame changed the "
-                            "trace\n${text}")
-    endif()
+symbols(status text resolve "${WORK}/trace.stdout" --symbols
+        "${deploy}/second-symbols.zip")
+if(NOT status EQUAL 0 OR NOT text STREQUAL trace)
+    message(FATAL_ERROR "an archive that matches no frame changed the trace\n"
+                        "${text}")
 endif()
 
 # A rebuilt program leaves both archives stale, and a program without an

@@ -1388,8 +1388,7 @@ static void note_generic_copy(struct lowerer *l, const struct item *it)
 
 void lower_module(struct module *module, const char *module_name,
                   struct ir_module *out, unsigned options,
-                  const char *const *patterns, size_t pattern_count,
-                  const char *version)
+                  const char *const *patterns, size_t pattern_count)
 {
     struct lowerer l;
     /* Every function of the module sits past the ones the library files
@@ -1412,7 +1411,6 @@ void lower_module(struct module *module, const char *module_name,
     l.trace_writes = l.hooks && (options & LOWER_TRACE_WRITES) != 0;
     l.patterns = patterns;
     l.pattern_count = patterns != NULL ? pattern_count : 0;
-    l.version = version != NULL ? version : PACKAGE_VERSION_DEFAULT;
     /* A function of a struct body is a function of the module with one
        more segment in its name. It is declared and lowered like a free
        function. */
@@ -1477,7 +1475,7 @@ void lower_module(struct module *module, const char *module_name,
         }
         if (it->kind == ITEM_CLASS && it->symbol != NULL &&
             it->symbol->type != NULL) {
-            lower_class_record(&l, module, it);
+            lower_class_record(&l, it);
         }
         if (it->kind == ITEM_STRUCT && it->symbol != NULL &&
             it->symbol->type != NULL) {

@@ -492,9 +492,6 @@ static void check_expr(struct verify *v, const struct expr *e)
             need(v, e->as.simd.lanes[i] < simd->field_count);
         }
         break;
-    case EXPR_DESCRIPTOR:
-        need(v, e->as.descriptor_of != NULL);
-        break;
     case EXPR_FN:
         need(v, e->as.fn != NULL);
         break;

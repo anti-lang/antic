@@ -1,4 +1,4 @@
-/* A library for C and a plugin: the llvm-ar and join commands, the COFF
+/* A library for C: the llvm-ar and join commands, the COFF
    objects joined into one, the bundled runtime with the marker member of
    Mach-O, the object of the package header copy, and the header, the
    archive or the shared library each build writes. */
@@ -479,10 +479,7 @@ static void append_exports(struct text *out, const struct extras *extras,
 /* DESIGN: the exported surface of a shared library for C is the export
    functions and anti_licenses. Windows takes it as a .def file and macOS
    as an -exported_symbols_list. Linux takes --exclude-libs, because the
-   runtime is an archive. A Windows plugin exports its table, the list
-   of the places the loader fills with the addresses of the host and
-   anti_licenses, whose build id the trace of the host reads by the
-   export, T136 of docs/audit/tests-findings.md. */
+   runtime is an archive. */
 
 /* Write the file of the exported surface of a shared library in dir, at
    exported on macOS and at def on Windows, and name it in s. */
@@ -495,7 +492,7 @@ static bool write_exports(const struct options *o, const struct extras *extras,
     struct text content = {0};
     bool ok = true;
 
-    if (os == OS_MACOS && !s->plugin) {
+    if (os == OS_MACOS) {
         text_appendf(exported, "%s%s%s", dir, name, EXPORTED_SUFFIX);
         append_exports(&content, extras, "_");
         text_append(&content, "_anti_licenses\n");
@@ -504,14 +501,8 @@ static bool write_exports(const struct options *o, const struct extras *extras,
     } else if (os == OS_WINDOWS) {
         text_appendf(def, "%s%s%s", dir, name, DEF_SUFFIX);
         text_appendf(&content, "LIBRARY %s\nEXPORTS\n", name);
-        if (s->plugin) {
-            text_append(&content, "    anti_rt_provides DATA\n"
-                                  "    anti_rt_imports DATA\n"
-                                  "    anti_licenses DATA\n");
-        } else {
-            append_exports(&content, extras, "    ");
-            text_append(&content, "    anti_licenses DATA\n");
-        }
+        append_exports(&content, extras, "    ");
+        text_append(&content, "    anti_licenses DATA\n");
         ok = driver_write_file(text_cstr(def), &content);
         s->def_file = text_cstr(def);
     }
@@ -519,14 +510,14 @@ static bool write_exports(const struct options *o, const struct extras *extras,
     return ok;
 }
 
-/* Link the shared library or the plugin at path from object, in dir. */
+/* Link the shared library at path from object, in dir. */
 static bool build_shared(const struct options *o, const char *object,
                          const struct extras *extras, const char *dir,
                          const char *path)
 {
     struct link_inputs in;
     struct link_command c;
-    struct shared_options s = {NULL, NULL, NULL, NULL, driver_is_plugin(o)};
+    struct shared_options s = {NULL, NULL, NULL, NULL};
     struct link_facts facts;
     struct windows_link w;
     struct text major = {0};
@@ -534,19 +525,12 @@ static bool build_shared(const struct options *o, const char *object,
     struct text def = {0};
     struct text exported = {0};
     struct native_inputs natives;
-    const char *const *extra = o->objects;
-    const char **owned = NULL;
-    size_t extra_count = o->object_count;
-    bool ok = true;
+    const char **extra = NULL;
+    size_t extra_count = 0;
+    bool ok;
 
-    /* A library for C links the native libraries as a program does. A
-       plugin links no runtime, and the libraries it calls are the
-       host's. */
-    memset(&natives, 0, sizeof natives);
-    if (!s.plugin) {
-        ok = driver_native_inputs(o, extras, &natives, &owned, &extra_count);
-        extra = owned;
-    }
+    /* A library for C links the native libraries as a program does. */
+    ok = driver_native_inputs(o, extras, &natives, &extra, &extra_count);
     memset(&in, 0, sizeof in);
     memset(&facts, 0, sizeof facts);
     ok = ok && soname_parts(o, path, &s, &major, &versioned);
@@ -573,16 +557,12 @@ static bool build_shared(const struct options *o, const char *object,
             say_antic("cannot write %s\n", path);
         }
     }
-    if (ok && s.plugin) {
-        ok = driver_write_plugin_index(dir, platform_file_name(path), path,
-                                       &extras->provides);
-    }
     driver_link_facts_free(&facts);
     text_free(&major);
     text_free(&versioned);
     text_free(&def);
     text_free(&exported);
-    free(owned);
+    free(extra);
     driver_native_free(&natives);
     return ok;
 }
@@ -615,10 +595,7 @@ bool driver_build_c_library(const struct options *o, const char *object,
                      text_cstr(&dir), name);
     }
     text_appendf(&header, "%s%s%s", text_cstr(&dir), name, HEADER_SUFFIX);
-    /* A plugin is loaded by an Anti host and never by C, so it carries
-       no header of its own. */
-    ok = driver_is_plugin(o) ||
-         driver_write_file(text_cstr(&header), &extras->header);
+    ok = driver_write_file(text_cstr(&header), &extras->header);
     if (ok && o->lib == LIB_STATIC) {
         ok = build_static(o, object, base, extras, text_cstr(&dir),
                           text_cstr(&path));

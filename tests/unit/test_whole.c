@@ -1,7 +1,7 @@
 /* The pass over the whole program of src/antic/whole.c: what it reaches,
    the entries and the joined modules, devirtualisation and the facts of
-   a table, the class registry, the singleton check, the used slots, the
-   trampolines of reflection and the interfaces a library provides. */
+   a table, the class registry, the singleton check, the trampolines of
+   reflection and the slots of injection. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -178,9 +178,9 @@ static const char shapes[] =
     "}\n";
 
 /* The table facts of the program of main and of a library, after the
-   passes run with release, plugin and library set as given. */
+   passes run with release and library set as given. */
 static bool table_facts(const char *library, const char *main_source,
-                        bool release, bool plugin, bool for_c)
+                        bool release, bool for_c)
 {
     struct program p;
     struct text errors = {0};
@@ -196,11 +196,8 @@ static bool table_facts(const char *library, const char *main_source,
     options.entry = "main";
     options.release = release;
     options.dev = !release;
-    options.plugin = plugin;
     options.library = for_c;
-    /* A plugin without a `provides` line is refused, and the facts are
-       read all the same. */
-    CHECK(whole_program(&p.ir, &options, &errors) || plugin);
+    CHECK(whole_program(&p.ir, &options, &errors));
     facts = p.ir.table_facts;
     text_free(&errors);
     close_program(&p);
@@ -211,8 +208,7 @@ static bool table_facts(const char *library, const char *main_source,
    table facts unless a function may give an object another table than the
    one it holds, a library file among them, a union holds a class value,
    or a class outside the standard library hands out memory as an
-   allocator. A dev build, a plugin and a library for C are no whole
-   program. */
+   allocator. A dev build and a library for C are no whole program. */
 static void decides_table_facts(void)
 {
     static const char plain[] =
@@ -265,23 +261,22 @@ static void decides_table_facts(void)
         "    return 0;\n"
         "}\n";
 
-    CHECK(table_facts(NULL, plain, true, false, false));
-    CHECK(!table_facts(NULL, plain, false, false, false));
-    CHECK(!table_facts(NULL, plain, true, true, false));
-    CHECK(!table_facts(NULL, plain, true, false, true));
+    CHECK(table_facts(NULL, plain, true, false));
+    CHECK(!table_facts(NULL, plain, false, false));
+    CHECK(!table_facts(NULL, plain, true, true));
     CHECK(!table_facts(rewrites, "import anti.mem;\n"
                                  "fn main() -> int\n"
                                  "{\n"
                                  "    return 0;\n"
                                  "}\n",
-                       true, false, false));
+                       true, false));
     CHECK(table_facts(allocator, "import anti.mem;\n"
                                  "fn main() -> int\n"
                                  "{\n"
                                  "    return 0;\n"
                                  "}\n",
-                      true, false, false));
-    CHECK(!table_facts(allocator, reuses, true, false, false));
+                      true, false));
+    CHECK(!table_facts(allocator, reuses, true, false));
     CHECK(!table_facts(NULL,
                        "class Shape\n"
                        "{\n"
@@ -297,7 +292,7 @@ static void decides_table_facts(void)
                        "    let e = Either { k: 1 };\n"
                        "    return e.k;\n"
                        "}\n",
-                       true, false, false));
+                       true, false));
 }
 
 /* A call through the table of a class reaches the entry at its slot in
@@ -440,7 +435,7 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.64\n"
+           "    %14 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -452,7 +447,7 @@ static void devirtualises(void)
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.64\n"
+           "    %21 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
@@ -464,7 +459,7 @@ static void devirtualises(void)
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.64\n"
+           "    %28 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -486,7 +481,7 @@ static void devirtualises(void)
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.64\n"
+           "    %14 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
@@ -498,7 +493,7 @@ static void devirtualises(void)
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.64\n"
+           "    %21 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
@@ -510,7 +505,7 @@ static void devirtualises(void)
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.64\n"
+           "    %28 = addr @main.59\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -704,58 +699,6 @@ static void checks_singletons(void)
     close_program(&p);
 }
 
-/* The program keeps, per abstract class, the table slots that its calls
-   can reach, as a bitmap with bit k for slot k. A call through a class
-   reaches the slot in every abstract class at or below it, so a call
-   through `*Object` marks every interface. A call in a function the
-   entries never reach marks nothing. */
-static void records_slots(void)
-{
-    struct program p;
-    struct text errors = {0};
-    struct text out = {0};
-    struct text source = {0};
-    struct whole_options options;
-
-    text_append(&source, shapes);
-    text_append(&source,
-                "fn calls(s: *Shape, n: *Named, o: *Object) -> int\n"
-                "{\n"
-                "    let t = o.to_text();\n"
-                "    return s.area() + n.label() + t.len;\n"
-                "}\n"
-                "fn unused(s: *Shape) -> int\n"
-                "{\n"
-                "    return s.name();\n"
-                "}\n"
-                "fn main() -> int\n"
-                "{\n"
-                "    let t = Tile { };\n"
-                "    return calls(&t, &t, &t);\n"
-                "}\n");
-    open_program(&p);
-    compile(&p, "main", text_cstr(&source), &p.ir);
-    memset(&options, 0, sizeof options);
-    options.entry = "main";
-    CHECK(whole_program(&p.ir, &options, &errors));
-    print_lines(&out, &p.ir, "global anti.rt.");
-    print_lines(&out, &p.ir, "global anti_rt_slots");
-    CHECK_STR(text_cstr(&out),
-              "global anti.rt.slots.0 size 3 align 1 bytes 04 00 02\n"
-              "global anti.rt.slots.1 size 3 align 1 bytes 04 00 02\n"
-              "global anti.rt.slots.list [2]anti.rt.Slots { "
-              "anti.rt.Slots { @main.Shape.descriptor:written, i64 18, "
-              "@anti.rt.slots.0 }, "
-              "anti.rt.Slots { @main.Named.descriptor:written, i64 18, "
-              "@anti.rt.slots.1 } }\n"
-              "global anti_rt_slots anti.rt.SlotTable { i64 2, "
-              "@anti.rt.slots.list, i64 0 }\n");
-    text_free(&errors);
-    text_free(&out);
-    text_free(&source);
-    close_program(&p);
-}
-
 /* The part of anti.reflect that the trampolines read: the value, its
    kinds and the call into the runtime. */
 static const char reflect_module[] =
@@ -904,244 +847,6 @@ static void trampolines_pass_the_verifier(void)
     CHECK_STR(text_cstr(&errors), "");
     text_free(&errors);
     close_program(&p);
-}
-
-/* DESIGN: a call through reflection may reach any slot of any interface,
-   because it takes the slot at run time. The bitmaps hold the slots the
-   program's own calls reach, and the flag `reflect` of the table says
-   that reflection may reach the rest. The loader then fills such a slot
-   with a stub rather than refusing the library. */
-static void reflection_marks_the_table(void)
-{
-    reflect_calls(true, true, "global anti_rt_slots",
-                  "global anti_rt_slots anti.rt.SlotTable { i64 0, "
-                  "ptr 0, i64 1 }\n");
-    reflect_calls(false, true, "global anti_rt_slots",
-                  "global anti_rt_slots anti.rt.SlotTable { i64 0, "
-                  "ptr 0, i64 0 }\n");
-}
-
-/* The ways a library file can damage the interface a plugin provides.
-   The plugin copies the chain of the interface into its own image. It
-   reads the length, the source, the size and the version from the
-   descriptor. */
-enum damage {
-    INTACT,
-    CHAIN_TOO_LONG,         /* the length passes the items of the chain. */
-    CHAIN_NOT_ADDRESS,      /* the chain is an integer, no global. */
-    CHAIN_NO_VALUE,         /* the chain names a global of bytes. */
-    CHAIN_ITEM_ADDRESS,     /* a hash of the chain is an address. */
-    SIZE_FLOAT,             /* the size of the interface is a float. */
-    FIELDS_ADDRESS,         /* the field count is an address. */
-    VERSION_TOO_LONG,       /* the version length passes its bytes. */
-    CHAIN_EMPTY,            /* the length of the chain is zero. */
-    LENGTH_FLOAT,           /* the length of the chain is a float. */
-    VERSIONS_INTEGER,       /* the record of the versions is an integer. */
-    VERSION_INTEGER,        /* the version of the package is no text. */
-    NO_INIT,                /* the class that provides has no init. */
-    VERSION_LENGTH_FLOAT,   /* the length of the version is a float. */
-    VERSION_NO_BYTES,       /* the text of the version has no bytes. */
-    RECORD_SHORT,           /* the record of the versions lacks a length. */
-    CHAIN_SCALAR,           /* the chain is one integer, no array. */
-    DESCRIPTOR_SHORT        /* the descriptor ends before its size. */
-};
-
-/* The global named name that holds a constant. */
-static struct ir_global *value_named(const struct ir_module *m,
-                                     const char *name)
-{
-    size_t i;
-
-    for (i = 0; i < m->global_count; i++) {
-        if (m->globals[i]->value != NULL &&
-            strcmp(m->globals[i]->name, name) == 0) {
-            return m->globals[i];
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no global %s with a value\n", name);
-    return NULL;
-}
-
-/* The first global that holds bytes and no constant. The reader bounds
-   every address of a library file, so a damaged chain still names a
-   global of the program. */
-static uint32_t bytes_global(const struct ir_module *m)
-{
-    size_t i;
-
-    for (i = 0; i < m->global_count; i++) {
-        if (m->globals[i]->value == NULL) {
-            return (uint32_t)i;
-        }
-    }
-    check_failures++;
-    fprintf(stderr, "no global of bytes\n");
-    return 0;
-}
-
-/* Build a plugin that provides the interface of a library, with the
-   descriptor of the interface damaged as damage says. A damaged one
-   is reported and read no further. */
-static void provides_from_library(enum damage damage)
-{
-    static const char greet[] =
-        "pub abstract class Greeter\n"
-        "{\n"
-        "    pub abstract fn words(self) -> int;\n"
-        "}\n";
-    static const char fancy[] =
-        "import greet;\n"
-        "\n"
-        "provides greet.Greeter as Fancy;\n"
-        "\n"
-        "pub class Fancy\n"
-        "{\n"
-        "    implements g: greet.Greeter,\n"
-        "\n"
-        "    pub concrete fn words(self) -> int\n"
-        "    {\n"
-        "        return 1;\n"
-        "    }\n"
-        "}\n";
-    struct program p;
-    struct text errors = {0};
-    struct whole_options options;
-    struct ir_global *versions;
-    struct ir_global *descriptor;
-    struct ir_const *record;
-    struct ir_const *chain;
-    const char *expected;
-    size_t i;
-    bool ok;
-
-    open_program(&p);
-    load_library(&p, "greet", greet);
-    compile(&p, "fancy", fancy, &p.ir);
-    versions = value_named(&p.ir, "Greeter.versions:written");
-    descriptor = value_named(&p.ir, "Greeter.descriptor:written");
-    if (versions == NULL || descriptor == NULL) {
-        close_program(&p);
-        return;
-    }
-    record = versions->value;
-    chain = p.ir.globals[record->items[0].global]->value;
-    switch (damage) {
-    case INTACT:
-        break;
-    case CHAIN_TOO_LONG:
-        record->items[1].integer = 1000;
-        break;
-    case CHAIN_NOT_ADDRESS:
-        record->items[0].kind = IR_CONST_INT;
-        break;
-    case CHAIN_NO_VALUE:
-        record->items[0].global = bytes_global(&p.ir);
-        break;
-    case CHAIN_ITEM_ADDRESS:
-        chain->items[1].kind = IR_CONST_ADDR;
-        break;
-    case SIZE_FLOAT:
-        descriptor->value->items[3].kind = IR_CONST_FLOAT;
-        break;
-    case FIELDS_ADDRESS:
-        descriptor->value->items[6].kind = IR_CONST_ADDR;
-        break;
-    case VERSION_TOO_LONG:
-        descriptor->value->items[13].integer = 1000;
-        break;
-    case CHAIN_EMPTY:
-        record->items[1].integer = 0;
-        break;
-    case LENGTH_FLOAT:
-        record->items[1].kind = IR_CONST_FLOAT;
-        break;
-    case VERSIONS_INTEGER:
-        descriptor->value->items[RT_DESCRIPTOR_VERSIONS].kind = IR_CONST_INT;
-        break;
-    case VERSION_INTEGER:
-        descriptor->value->items[RT_DESCRIPTOR_VERSION].kind = IR_CONST_INT;
-        break;
-    case VERSION_LENGTH_FLOAT:
-        descriptor->value->items[RT_DESCRIPTOR_VERSION_LENGTH].kind =
-            IR_CONST_FLOAT;
-        break;
-    case VERSION_NO_BYTES:
-        p.ir.globals[descriptor->value->items[RT_DESCRIPTOR_VERSION].global]
-            ->bytes = NULL;
-        break;
-    case RECORD_SHORT:
-        record->item_count = RT_VERSIONS_CHAIN_LENGTH;
-        break;
-    case CHAIN_SCALAR:
-        chain->kind = IR_CONST_INT;
-        break;
-    case DESCRIPTOR_SHORT:
-        descriptor->value->item_count = RT_DESCRIPTOR_SIZE;
-        break;
-    case NO_INIT:
-        for (i = 0; i < p.ir.class_count; i++) {
-            if (strcmp(p.ir.classes[i]->name, "Fancy") == 0) {
-                p.ir.classes[i]->init = IR_NO_INDEX;
-            }
-        }
-        break;
-    }
-    memset(&options, 0, sizeof options);
-    options.entry = "fancy";
-    options.library = true;
-    options.plugin = true;
-    ok = whole_program(&p.ir, &options, &errors);
-    CHECK(ok == (damage == INTACT));
-    switch (damage) {
-    case INTACT:
-        expected = "";
-        break;
-    case VERSIONS_INTEGER:
-    case VERSION_INTEGER:
-    case VERSION_NO_BYTES:
-    case RECORD_SHORT:
-    case DESCRIPTOR_SHORT:
-        expected = "`fancy.Fancy` provides `greet.Greeter`, and this build "
-                   "reads no version of it\n"
-                   "a plugin has at least one `provides` line\n";
-        break;
-    case NO_INIT:
-        expected = "`fancy.Fancy` provides `greet.Greeter` and is no such "
-                   "interface\n"
-                   "a plugin has at least one `provides` line\n";
-        break;
-    default:
-        expected = "`fancy.Fancy` provides `greet.Greeter`, and the "
-                   "library file that describes it is damaged\n"
-                   "a plugin has at least one `provides` line\n";
-        break;
-    }
-    CHECK_STR(text_cstr(&errors), expected);
-    text_free(&errors);
-    close_program(&p);
-}
-
-static void checks_provided_interfaces(void)
-{
-    provides_from_library(INTACT);
-    provides_from_library(CHAIN_TOO_LONG);
-    provides_from_library(CHAIN_NOT_ADDRESS);
-    provides_from_library(CHAIN_NO_VALUE);
-    provides_from_library(CHAIN_ITEM_ADDRESS);
-    provides_from_library(SIZE_FLOAT);
-    provides_from_library(FIELDS_ADDRESS);
-    provides_from_library(VERSION_TOO_LONG);
-    provides_from_library(CHAIN_EMPTY);
-    provides_from_library(LENGTH_FLOAT);
-    provides_from_library(VERSIONS_INTEGER);
-    provides_from_library(VERSION_INTEGER);
-    provides_from_library(NO_INIT);
-    provides_from_library(VERSION_LENGTH_FLOAT);
-    provides_from_library(VERSION_NO_BYTES);
-    provides_from_library(RECORD_SHORT);
-    provides_from_library(CHAIN_SCALAR);
-    provides_from_library(DESCRIPTOR_SHORT);
 }
 
 /* Whether the program holds a global of that name without a module. */
@@ -1887,11 +1592,9 @@ static void adds_a_missing_slot(void)
 }
 
 /* DESIGN: the reach that decides the default of the backtraces is taken
-   again with the table of the injections in it, by T104. The provider
+   again with the slots of the injections filled, by T104. The provider
    alone reads whether backtraces are on, as a provider that may fail
-   does, and a program whose start reaches every function, one that can
-   host a plugin, never gets this far. The pass writes the default from
-   the second reach. */
+   does. The pass writes the default from the second reach. */
 static void defaults_backtraces_for_a_provider(void)
 {
     static const char *const inject[] = {"main.Clock=main.the_clock"};
@@ -1937,7 +1640,6 @@ static void defaults_backtraces_for_a_provider(void)
     memset(&options, 0, sizeof options);
     options.entry = "main";
     options.release = true;
-    options.closed = true;
     options.inject = inject;
     options.inject_count = 1;
     CHECK(whole_program(&p.ir, &options, &errors));
@@ -2017,11 +1719,8 @@ void test_whole(void)
     decides_table_facts();
     writes_registry();
     checks_singletons();
-    records_slots();
     writes_trampolines();
     trampolines_pass_the_verifier();
-    reflection_marks_the_table();
-    checks_provided_interfaces();
     merges_copies();
     keeps_unlike_copies();
     skips_signatures();

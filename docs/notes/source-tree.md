@@ -64,7 +64,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/pattern.h` | The interface of `pattern.c`. |
 | `src/antic/sema.c` | The shared helpers of the checker, the resolution of types and signatures, the passes over the function bodies and over what crosses to C, and `sema_check`, which runs every pass in order. |
 | `src/antic/sema.h` | The interface of the checker to the driver, lowering and the header: symbols, constants, the interface of a module, `sema_check` and the queries of the later passes. |
-| `src/antic/sema_call.c` | Checks calls and members: fields and their visibility, the functions of a class, `construct`, errors and their handlers, `mul_high` and the calls of a plugin library. |
+| `src/antic/sema_call.c` | Checks calls and members: fields and their visibility, the functions of a class, `construct`, errors and their handlers and `mul_high`. |
 | `src/antic/sema_chain.c` | Takes a chain of declarations that name each other apart and resolves them leaves first. |
 | `src/antic/sema_checker.h` | The state of the checker and the functions its files share, each under the file that defines it. |
 | `src/antic/sema_class.c` | Checks the class model of every type with fields once the module is declared, with the fields a `construct` sets, and gives lowering and the C header the primary table. |
@@ -142,7 +142,7 @@ and the pass over the whole program.
 | `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the singleton check, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
-| `src/antic/whole_tables.c` | The tables the runtime reads: the registry, the default of the backtraces, the trampolines, the slots, the injections and the provides table. |
+| `src/antic/whole_tables.c` | The tables the runtime reads: the registry, the default of the backtraces, the trampolines and the slots of injection. |
 
 ### The back end and the driver
 
@@ -158,15 +158,14 @@ and the driver that runs a compilation.
 | `src/antic/applesdk.c` | The newest SDK of the Command Line Tools that ld64.lld reads. |
 | `src/antic/applesdk.h` | The interface of `applesdk.c`. |
 | `src/antic/attributes.h` | The format attribute of antic, so that clang checks the arguments of every function that formats like printf. |
-| `src/antic/coff.c` | The join of COFF objects into one relocatable object, and the names the linked members of a COFF archive define. |
+| `src/antic/coff.c` | The join of COFF objects into one relocatable object. |
 | `src/antic/coff.h` | The interface of `coff.c`. |
 | `src/antic/cpu.c` | The table of the processor levels, their features, their clang arch and the default of each target. |
 | `src/antic/cpu.h` | The interface of `cpu.c`. |
 | `src/antic/docpage.c` | The records of the page of `anti doc`, built from the interface or the syntax tree of a module. |
 | `src/antic/driver.c` | The files of a compilation and the run of it through the front end, lowering, the passes and the back end, ending with the text, the library file or the header. |
 | `src/antic/driver.h` | The options and the entry points of the driver, which `anti` compiles through. |
-| `src/antic/driver_index.c` | The plugin index beside a plugin, written with the entries of the other libraries kept. |
-| `src/antic/driver_library.c` | A library for C or a plugin: the archive with its package header and bundled runtime, or the shared library with its exports. |
+| `src/antic/driver_library.c` | A library for C: the archive with its package header and bundled runtime, or the shared library with its exports. |
 | `src/antic/driver_link.c` | The link of a program: its facts, inputs, Windows paths, host exports and native libraries. |
 | `src/antic/driver_parts.h` | What the files of the driver share, each under the file that defines it. |
 | `src/antic/driver_search.c` | The library files of a compilation, found under the roots and loaded in dependency order, with the link lines they carry. |
@@ -176,7 +175,7 @@ and the driver that runs a compilation.
 | `src/antic/linker.h` | The interface of `linker.c`. |
 | `src/antic/llvm_debug.c` | The debug metadata of the LLVM text: the compile unit, the files, the subprograms and the locations, and the spans the build id leaves out. |
 | `src/antic/llvm_debug.h` | The interface of `llvm_debug.c`. |
-| `src/antic/llvm_emit.c` | The module of LLVM IR text: the names of the symbols, the globals, the imports of a COFF plugin, the declarations, the metadata, the roots and the constructors, with the small texts of a package header, a bundle marker, a notice and the names of a `.def` file. |
+| `src/antic/llvm_emit.c` | The module of LLVM IR text: the names of the symbols, the globals, the declarations, the metadata, the roots and the constructors, with the small texts of a package header, a bundle marker and a notice. |
 | `src/antic/llvm_emit.h` | The interface of the translation of a laid-out module of the IR into LLVM IR text, which `llvm_emit.c` and its three files beside it define. |
 | `src/antic/llvm_emit_call.c` | The C convention of the LLVM text: the classification, the parameters and the prologue of a function, the arguments and the result of a call, the atomic calls, the signature and the linkage. |
 | `src/antic/llvm_emit_facts.c` | The facts for opt: the ranges of the loads, the `!tbaa` tree, the facts of the tables, the weights of a cold branch and the functions whose frame a stack trace keeps. |
@@ -303,9 +302,8 @@ reads as well says so in its row.
 | `src/rt/call.c` | `reflect.call` over the trampolines of a program. |
 | `src/rt/cast.c` | The traps of a failed checked cast and of an object whose table is not set. |
 | `src/rt/check.c` | The traps of a failed dev-mode check and of a collection changed during a walk. |
-| `src/rt/conf.c` | The keys, the layers, the options and the file of the runtime configuration, which hands each line of `[injections]` to `inject.c`. |
+| `src/rt/conf.c` | The keys, the layers, the options and the file of the runtime configuration. |
 | `src/rt/conf.h` | The keys of `[runtime]`, the layer each value came from and the options under `--anti.` that name them. |
-| `src/rt/conf_include.h` | The bounds and the messages of the include walk, shared with `anti symbols`. |
 | `src/rt/cpu.c` | The table of processor levels, and the check of the machine against the level of the runtime. |
 | `src/rt/cpu_level.h` | The processor levels, shared by antic and the runtime. |
 | `src/rt/digest.c` | SHA-256 for the runtime, antic and `anti`. |
@@ -323,8 +321,7 @@ reads as well says so in its row.
 | `src/rt/hooks.c` | What a hook site does: the installed handler, then the object's own hook. |
 | `src/rt/hooks.h` | The calls of the nine hooks and of `Trace.install`. |
 | `src/rt/init.c` | The start flag of the runtime and the option of the backtrace. |
-| `src/rt/inject.c` | The start of the injections: the lines that name a library for an interface, and the providers the loader takes from those libraries before `main`. |
-| `src/rt/inject.h` | The interface of `inject.c`, with the interfaces a program injects. |
+| `src/rt/inject.h` | The slot of an injectable interface, which the pass over the whole program fills. |
 | `src/rt/io.c` | The write and the exit of `anti.io` through the C streams. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
 | `src/rt/json.h` | A scanner of JSON text at the level of tokens and positions. |
@@ -333,7 +330,6 @@ reads as well says so in its row.
 | `src/rt/license.c` | The licence text and the runtime version, read from the notice of the program. |
 | `src/rt/license.h` | The markers of the notice and its build id line, shared with antic and `anti`. |
 | `src/rt/license_stub.c` | The empty licence text and version of a bundled static library. |
-| `src/rt/loaded.c` | The slots of the open libraries, their lock and the count of live objects of each. |
 | `src/rt/lock.c` | The Mutex, the hidden lock of a synchronized object and the lock orders of a dev build. |
 | `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end and `anti_rt_grow`. |
 | `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and delete, destroy, dup and give. |
@@ -344,9 +340,6 @@ reads as well says so in its row.
 | `src/rt/platform_posix.c` | The platform layer on macOS and Linux. |
 | `src/rt/platform_stdio.c` | The printf and scanf families and `atexit` of a Windows target, weak and never bitcode. |
 | `src/rt/platform_windows.c` | The platform layer on Windows, and the static part of the C runtime. |
-| `src/rt/plugin.c` | Loading a library that provides interfaces: the checks, the objects and discovery through the index. |
-| `src/rt/plugin.h` | The table a plugin carries, the slots of the host and the calls of the loader. |
-| `src/rt/plugin_index.h` | The file name of the index of plugins, shared with antic and `anti`. |
 | `src/rt/reflect.c` | The walks of a descriptor behind `anti.reflect`, with `get` and `set` of a field. |
 | `src/rt/reflect.h` | The layout of `Value`, the reasons, the calls of `reflect.c` and the trampoline table. |
 | `src/rt/regex.c` | The compile of a text and a byte pattern with PCRE2, the rewrite of a byte pattern, and the groups and template pieces. |
@@ -365,7 +358,6 @@ reads as well says so in its row.
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
 | `src/rt/sync.c` | The channels of `chan T` and `select`. |
 | `src/rt/sync.h` | The calls of locking and channels that generated code makes. |
-| `src/rt/tables_stub.c` | The empty tables of the configuration that the line of a static library for C without the runtime names. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool behind `parallel`, `dispatch` and `join`. |
 | `src/rt/threads.h` | The calls of `parallel`, `dispatch` and `join`. |
@@ -411,7 +403,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
 | `src/std/anti/mem.anti` | The interface `Allocator`, its two implementations, and `Shared<T>`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
-| `src/std/anti/plugin.anti` | Loading a shared library and asking it for the class it provides. |
 | `src/std/anti/random.anti` | The generator `Random`, the interface `Source` and the shared default. |
 | `src/std/anti/reflect.anti` | Reading the descriptor of a class: fields, functions, `get`, `set`, `new`, `call` and `Value`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
@@ -503,7 +494,6 @@ The data files of a directory have no row of their own.
 | `tests/matrix/` | The matrix of constructs and contexts: a program with its expected output or a refusal with its messages, each registered by its file name. |
 | `tests/modules/` | Programs of more than one module, two library files as hex and `poke_byte.c`. |
 | `tests/opt/` | Sources with their expected IR before and after the optimizer. |
-| `tests/plugin/` | The hosts and the libraries of the plugin tests, with the versions of one interface. |
 | `tests/programs/` | Programs whose subject is one feature, with their expected exit status and output, and the notice that `program_licenses` expects. |
 | `tests/raw/` | A C program and an Anti program that write a CR, an LF and a NUL. |
 | `tests/std/` | Programs whose subject is a module of the standard library, with their expected output. |
@@ -538,15 +528,14 @@ Each holds one case per message of a command, which
 | `tests/unit/path_rules.h` | The cases of the path rules that both platform layers are run over. |
 | `tests/unit/pipeline.c` | The stages that `pipeline.h` declares. |
 | `tests/unit/pipeline.h` | The stages the unit tests run a source through, for one module or a compilation of more than one, and the IR print without the types of the runtime. |
-| `tests/unit/plugin_bad.c` | A shared library with a writable plugin table, which `test_plugin_table.c` damages and loads and `test_plugin_stub.c` binds to a larger interface. |
-| `tests/unit/plugin_table.c` | A shared library with an empty plugin table, which `test_plugin_race.c` and `test_platform.c` load. |
 | `tests/unit/syms.err` | The standard error that the group `syms` of `test_syms.c` writes, which `unit_syms_messages` compares. |
 | `tests/unit/test_abi.c` | `abi_classify`, one case per rule of the calling conventions. |
+| `tests/unit/shared_library.c` | A shared library with one symbol, which `test_platform.c` loads. |
 | `tests/unit/test_alloc_oom.c` | A program that asks one allocation helper of antic for more memory than a host gives, for `run_alloc_oom.cmake`. |
 | `tests/unit/test_arith.c` | The upper half of a product and the saturating operations of `arith.c` at every width. |
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
-| `tests/unit/test_coff.c` | The join of COFF objects and the exports of an archive. |
-| `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`, and a plugin built through `driver_run`. |
+| `tests/unit/test_coff.c` | The join of COFF objects. |
+| `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |
 | `tests/unit/test_conf_race.c` | `rt.configure` replacing a value while another thread reads it. |
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |
@@ -580,9 +569,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_parser.c` | The tree the parser builds, its errors and its depth limit. |
 | `tests/unit/test_pattern.c` | The reader of a pattern literal of `src/antic/pattern.c`: the fewest bytes a match or a group can take. |
 | `tests/unit/test_platform.c` | The platform layer of the runtime on the host. |
-| `tests/unit/test_plugin_race.c` | The table of open libraries under threads that load and unload at once. |
-| `tests/unit/test_plugin_stub.c` | A program that calls the stub of the loader of plugins in a slot a library lacks, for `run_plugin_stub.cmake`. |
-| `tests/unit/test_plugin_table.c` | The loader of the runtime against a damaged plugin table and a damaged index. |
 | `tests/unit/test_project.c` | `anti new` and the sources of a project, of `src/anti/project.c`. |
 | `tests/unit/test_regex.c` | The rewriter of a byte pattern of `src/rt/regex.c` on every prefix of one pattern, and a group named by a text that holds a NUL. |
 | `tests/unit/test_rt_bounds.c` | The growth of a block, the size of a text builder and each atomic operation of the runtime at each width. |
@@ -664,7 +650,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |
-| `tests/runners/run_conf_include_depth.cmake` | Checks that the runtime and `anti symbols` stop at the same include depth. |
+| `tests/runners/run_conf_include_depth.cmake` | Checks the depth and the count of files at which the runtime stops the includes of a configuration. |
 | `tests/runners/run_coverage_report.cmake` | Tests the coverage report on a program of three files that two runs reach. |
 | `tests/runners/run_cpu_archive.cmake` | Checks that each target of the archive has a runtime per level. |
 | `tests/runners/run_cpu_check.cmake` | Runs a program above the level of the machine and expects the refusal. |
@@ -733,7 +719,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_linux_link_recipe.cmake` | Checks that the link of a Linux program of a release stands in `antic_host_linux_link` of `tools/host-compile.cmake` alone. |
 | `tests/runners/run_linux_modes.cmake` | Builds a static and a dynamic Linux program and reads their ELF headers. |
 | `tests/runners/run_llvm_atomics.cmake` | Requires atomic instructions in the dev LLVM text of six targets. |
-| `tests/runners/run_llvm_coff_plugin.cmake` | Checks the imports and exports of a Windows plugin and its host. |
 | `tests/runners/run_llvm_datalayout_pin.cmake` | Compares the data layout and the features antic prints with the pinned clang. |
 | `tests/runners/run_llvm_inline_lines.cmake` | Checks that an inlined callee keeps its line under `-g`. |
 | `tests/runners/run_llvm_names.cmake` | Checks that `get-llvm.cmake` does not rewrite an lld name in place. |
@@ -799,10 +784,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_pinned_compiler.cmake` | Checks that the cache names the pinned clang and no runner a compiler or a binary tool of the host. |
 | `tests/runners/run_pinned_tools.cmake` | Runs the tool check of the configure step on the cache and on changed copies. |
 | `tests/runners/run_platform_layer.cmake` | Refuses a host `#if` outside the platform files. |
-| `tests/runners/run_plugin.cmake` | Builds a plugin and its hosts and checks loading and injection. |
-| `tests/runners/run_plugin_kinds.cmake` | Builds a host and a plugin whose interface takes and gives every kind of value, and runs the host. |
-| `tests/runners/run_plugin_stub.cmake` | Runs each case of `test_plugin_stub.c` and expects the stop of the stub with its message. |
-| `tests/runners/run_plugin_versions.cmake` | Loads libraries of one interface, each built against another version of it, into hosts of other versions, to check the version rules. |
 | `tests/runners/run_presets.cmake` | Reads the settings of `CMakePresets.json` that the answers of 2026-10-24 decide. |
 | `tests/runners/run_pre_commit.cmake` | Drives the pre-commit hook in a scratch repository. |
 | `tests/runners/run_probe.cmake` | Compares the ABI probe in C with the one in Anti. |
@@ -890,7 +871,7 @@ the data the scripts read.
 | `tools/check-cpu.cmake` | Refuses a package whose runtime levels are not those of `tools/cpu-levels`. |
 | `tools/check-libc.cmake` | Refuses a Linux program that needs a glibc above 2.35. |
 | `tools/check-llvm.cmake` | Checks that the LLVM tools of a directory are the release of `tools/llvm-version`. |
-| `tools/check-offline.cmake` | Builds a program of `anti.raylib`, a plugin host and five cross links from an install alone. |
+| `tools/check-offline.cmake` | Builds a program of `anti.raylib` and five cross links from an install alone. |
 | `tools/check-pdb.cmake` | Checks the CodeView record of a Windows executable against the GUID of its PDB. |
 | `tools/check-release.cmake` | Checks the directory of a release: the files its signed manifest names, with their digests, and nothing else. |
 | `tools/clang-release.cmake` | Gives the version, the tag and the release page of the pinned clang to the build of `anti`. |

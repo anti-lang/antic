@@ -3,8 +3,7 @@
    and `anti run` of src/anti/check.c, doc.c and build.c, and `anti test`
    of test.c. Each compiles through driver_run of antic, so the search of
    the library files, the run of opt and llc and the link of a program
-   run as well. A plugin built through driver_run writes its library and
-   the index beside it, and a dev object of a module without main gives
+   run as well. A dev object of a module without main gives
    DRIVER_OBJECT_ONLY. ANTIC_TEST_RUNTIME is the runtime archive of the
    build. */
 
@@ -103,44 +102,6 @@ static void builds_and_tests(void)
     CHECK(test_run(&t) == 0);
 }
 
-/* A plugin: a library linked without the runtime, whose index names the
-   interface it provides. */
-static void plugin(void)
-{
-    struct options o;
-    struct text index = {0};
-
-    write_text("greeter.anti",
-               "//! A plugin that provides its own interface.\n"
-               "provides Greeter as Plain;\n"
-               "/// A greeting.\n"
-               "pub abstract class Greeter\n"
-               "{\n"
-               "    /// The words.\n"
-               "    pub abstract fn words(self) -> str;\n"
-               "}\n"
-               "/// The plain greeting.\n"
-               "pub class Plain\n"
-               "{\n"
-               "    implements g: Greeter,\n"
-               "    /// The words.\n"
-               "    pub concrete fn words(self) -> str { return \"hi\"; }\n"
-               "}\n");
-    memset(&o, 0, sizeof o);
-    o.input = "greeter.anti";
-    o.output = "greeter-plugin";
-    o.runtime = ANTIC_TEST_RUNTIME;
-    o.lib = LIB_SHARED;
-    o.no_runtime = true;
-    CHECK(target_host(&o.target));
-    o.cpu = cpu_default(o.target);
-    CHECK(driver_run(&o) == 0);
-    CHECK(files_read("anti-plugins.toml", &index));
-    CHECK(strstr(text_cstr(&index), "interfaces = ['greeter.Greeter']") !=
-          NULL);
-    text_free(&index);
-}
-
 /* A dev build of a module without main stops at its object, and
    driver_run says so with DRIVER_OBJECT_ONLY, by Q2 of "Answers of
    2026-11-11". */
@@ -169,6 +130,5 @@ void test_commands(void)
     CHECK(project_new("com.example.cmd") == 0);
     checks_and_docs();
     builds_and_tests();
-    plugin();
     dev_object_only();
 }

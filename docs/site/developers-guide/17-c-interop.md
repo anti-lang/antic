@@ -1,13 +1,13 @@
 ---
 title: "C interop"
-description: "extern fn, the C types, the ABI of a call, anti bind, link, libraries for C with --lib and --bundle-runtime, and plugins across the boundary."
-summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, libraries for C with `--lib` and `--bundle-runtime`, and plugins across the boundary, each with how antic builds it and what it costs."
+description: "extern fn, the C types, the ABI of a call, anti bind, link, and libraries for C with --lib and --bundle-runtime."
+summary: "`extern fn` and the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib` and `--bundle-runtime`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 170
 tags: [compilers, programming-languages]
-keywords: [foreign function interface, extern, C ABI, bindings, link, static library, shared library, plugins]
+keywords: [foreign function interface, extern, C ABI, bindings, link, static library, shared library]
 ---
 
 Anti calls a C function with one call instruction and is called from C the same way. Every Anti function uses the C convention of its target and every struct has C layout, so no value is converted at the boundary. `extern fn` declares a C function, `export` gives an Anti item its plain C name, and `antic --lib` writes a library with its header.
@@ -309,7 +309,6 @@ The other ways to reach code that C compiled:
 
 - An `extern fn` written by hand suits a few functions of the C library, as `strlen` or `qsort`. Nothing checks it against a header.
 - `anti bind` writes the declarations of a whole header and a probe that checks every layout. It suits a library of more than a few functions, and an inline function needs its shim.
-- A plugin of Anti, the last section, is the form for code that is Anti on both sides. Its calls go through a table, two loads and an indirect call each, where a call of C is one `call`.
 
 `text.from_c(p)` is one call of `anti_rt_text_from_c`, which runs `strlen` and copies no byte. The `str` it gives is a view of the C string.
 
@@ -995,7 +994,6 @@ A C library is an archive of objects or a shared object, and a header that decla
 | `--lib shared` | a shared library: `lib<name>.so`, `lib<name>.dylib`, or `<name>.dll` with its import library |
 | `--bundle-runtime` | with `--lib static`: put the runtime into the archive |
 | `--soname` | with `--lib shared`: give the library the major version of the package. It needs `--package-version` |
-| `--no-runtime` | with `--lib shared`: a plugin, which the last section describes |
 
 Both forms write `<name>.h` beside the library. The header holds every `export` item of the module: the structs and unions, the constants, and a prototype per function. A `///` comment of an exported item becomes a `/** */` comment above it. The header is written again by every build.
 
@@ -1071,7 +1069,6 @@ antic refuses a library form it cannot write, with one message each.
 | `--lib shared --soname` | `antic: --soname needs --package-version` |
 | `--lib static --soname` | `antic: --soname gives a library of --lib shared its major version, and a library of --lib static has none` |
 | `--lib shared --bundle-runtime` | `antic: --bundle-runtime puts the runtime into a library of --lib static, and a library of --lib shared links it` |
-| `--lib static --no-runtime` | `antic: --no-runtime builds a plugin, which is a library of --lib shared` |
 | `--lib static --dev` | `antic: --lib static builds in release mode, without --dev` |
 
 A module that exports nothing gets the warning `nothing-exported` from `--lib static`, which the release build of a library refuses as it refuses every warning: `the module exports nothing, and --lib static writes a library for C`. `allow(nothing-exported, "reason")` at the top of the file silences it.
@@ -1157,131 +1154,3 @@ For a C++ programmer:
 - The header is C. A class of Anti is a struct with a table pointer and free functions, and no C++ class.
 - Two shared libraries of Anti in one process hold two runtimes, two pools of threads and two hash seeds.
 - A static library carries every symbol of its objects. The names of functions that are not exported hold a dot and cannot collide with C names.
-
-## Plugins across the boundary
-
-### What you know
-
-A plugin in C is a shared object opened with `dlopen`, and a table of function pointers found with `dlsym`. C++ plugins share classes with the host only when both were built by the same compiler with the same headers. Java loads a jar through a class loader and checks the classes as it links them.
-
-### The feature
-
-A plugin is the third kind of shared library antic writes. It is for an Anti program and not for C. [Chapter 15]({{% relref "15-hooks" %}}) holds how a module provides an interface with `provides Interface as Class;`, how a host loads the library with `plugin.load` and what the load checks. This section holds what crosses the boundary between the two binaries.
-
-| Shared output | Built with | Holds a runtime | Visible symbols | Loaded by |
-|---|---|---|---|---|
-| A library for C | `--lib shared` | its own, hidden | the `export` items | the dynamic linker, for a C program |
-| A plugin | `--lib shared --no-runtime` | none | `anti_rt_provides`, `anti_rt_plugin_modules` and `anti_licenses` | `plugin.load` of an Anti program |
-| A host program | no option. `--closed` turns it off | its own, visible | its functions and data | the system |
-
-A plugin holds the code of its own module and nothing else. Every function of the runtime, the root class and the descriptor of each interface are names it leaves open. The loader of the system binds them to the host when the plugin loads. A plugin and its host therefore share one runtime, one allocator, one pool of threads and one set of class descriptors.
-
-What crosses is objects and not C functions. The host calls the plugin through the table of an object the plugin made, and the plugin calls the host through the open names. Both sides were compiled by antic, and both use the C convention, so a call across is an ordinary dispatch.
-
-A plugin may hold `extern fn` declarations and `link` lines of its own. It takes the link facts of a program of its module: the frameworks, the libraries of `link linux` and the glibc mode.
-
-A program that calls `plugin.load` or injects an interface is a host, and it is built to be bound against. On Linux it links dynamically against glibc, since loading a library needs the dynamic linker. `--closed` builds a program that no plugin can bind against, and on Linux that program is static again.
-
-```anti
-//! name: plugs
-import anti.io;
-
-pub abstract class Greeter
-{
-	pub abstract fn greet(self, name: str);
-}
-
-class Fancy inherits Greeter
-{
-	concrete fn greet(self, name: str)
-	{
-		io.println(name);
-	}
-}
-
-provides Greeter as Fancy;
-```
-
-In a real plugin the interface stands in a module of its own that the host imports as well. The block holds both so that it compiles alone.
-
-The checker refuses a `provides` line whose first name is no interface.
-
-```anti refused
-//! error: `Plain` is not abstract, and a `provides` line names an interface
-class Plain
-{
-	pub n: int = 0,
-}
-
-class Fancy inherits Plain
-{
-}
-
-provides Plain as Fancy;
-```
-
-### How antic builds it
-
-The object of a plugin is the object of one module. The function a host reaches and the table it reaches it through, in the module of the example:
-
-```llvm excerpt=plugs target=linux-x86_64 mode=dev
-define hidden void @plugs.Fancy.greet(ptr noundef nonnull dereferenceable(8) %p0, i64 %p1.0, i64 %p1.1)
-...
-@plugs.Fancy.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @plugs.Fancy.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text,
-...
-declare void @anti_lang_Object_created(ptr noundef nonnull dereferenceable(8))
-```
-
-- `greet` takes `self` as a pointer and the `str` as two words, a pointer and a length. That is the C convention, and the host calls it through the table with the same three registers.
-- The function is `hidden`, so no symbol of it leaves the library. The host finds it through entry 17 of the table of the object.
-- The table has 18 entries: the descriptor, the seven functions of the root, the nine hooks and `greet`. Its second and third entries name functions of the root class, which the plugin does not define.
-- The `declare` line is one of those open names. In a program the runtime in the same link defines it. In a plugin the loader binds it to the host.
-
-The plugin of `tests/plugin`, the class `Fancy` of `net.example.fancy`, built for linux-x86_64 with its host by antic of `b165ca8c`:
-
-| Binary | Bytes | Dynamic symbols | Needed libraries |
-|---|---:|---|---|
-| `libfancy.so`, the plugin | 15,448 | 3 defined, 20 left open | none |
-| the host | 330,512 | 913 defined, 85 left open | `ld-linux-x86-64.so.2`, `libc.so.6`, `libm.so.6` |
-| the host with `--closed` | 388,216 | none | none |
-
-The 20 open names of the plugin are `anti_rt_descriptor`, `anti_rt_hook`, the descriptor of `Greeter`, the descriptor of the root class and its 16 functions. The three names it defines are `anti_rt_provides`, the table `plugin.load` reads, `anti_rt_plugin_modules`, the modules the plugin reaches, and `anti_licenses`.
-
-The closed host is larger than the open one because it is static. It holds musl and the allocator, where the open host takes the C library of the system.
-
-Where it lives: `whole_hosts_plugins` and the test before `devirtualise` in `src/antic/whole.c`, `whole_write_provides` of `src/antic/whole_tables.c`, `src/antic/driver_link.c` and `src/antic/linker.c` for the three links, and `src/rt/plugin.c` and `src/rt/loaded.c` for the load.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| A call from the host into a plugin | one dispatch through the table of the object: two loads and an indirect call |
-| A call from a plugin into the runtime | one call through the procedure linkage table of the plugin |
-| Bytes of the plugin of the example | 15,448, since it holds no runtime |
-| Bytes a host pays to be bound against | its dynamic symbol table, 998 names in the example |
-| A Linux host | dynamic against glibc 2.35 or newer, where a closed program is static |
-| Heap allocations of an instance | one, of the size the descriptor of the class gives |
-| Atomic operations and locks | those of `plugin.load` and of the count of live objects, which [chapter 15]({{% relref "15-hooks" %}}) counts |
-| Checks at load | the runtime version, the hash chain of each interface and the slots the host calls, once per load |
-| Devirtualisation | none. A release build of a host or of a plugin skips the pass, so every call through a table stays a dispatch |
-
-`--closed` gives a program the static link of Linux and the devirtualisation of a release build, and gives up plugins. `--no-hooks` is refused for a host and for a plugin, since the count of live objects of a library is kept in the hooks.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A plugin is checked once, when it loads. A library built against another version of an interface is refused then, and never at a call.
-- `unload` refuses while an object of the library is alive. Nothing collects the objects.
-
-For a C programmer:
-
-- A plugin is no library for C. It has no runtime, and a C program that opens it with `dlopen` finds 20 names it cannot bind.
-- A plugin and its host share `malloc`. Memory that one side allocates may be freed by the other.
-- A Linux host is dynamic. It does not run on a system without glibc, where a closed program does.
-
-For a C++ programmer:
-
-- The load compares the runtime version and the hash chain of each interface. It does not compare compilers or flags.
-- No call across the boundary is inlined, and no exception exists to cross it. A `may fail` function of a plugin returns its error as a pointer.
-- A release host keeps every dispatch, since the whole-program pass does not devirtualise a host. `--closed` gives the pass back.

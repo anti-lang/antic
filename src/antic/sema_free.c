@@ -839,7 +839,6 @@ static void walk_expr(struct free_walk *w, const struct expr *e)
     case EXPR_SIZE_OF:
     case EXPR_HERE:
     case EXPR_PATTERN:
-    case EXPR_DESCRIPTOR:
         return;
     }
 }

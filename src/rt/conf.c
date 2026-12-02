@@ -1,14 +1,12 @@
 /* The keys, the layers, the options and the file of the runtime
-   configuration, which hands each line of [injections] to inject.c.
+   configuration.
 
    DESIGN: a program reads a configuration file only when --anti.conf or
    ANTI_CONF names one, or when main calls rt.configure. The runtime
    never searches for a file. Without one the program runs as it was
    built. The layers are the command line, then the file with its
    includes, then the build. A key takes the value of the highest layer
-   that named it. A line of [injections] or of --anti.inject goes to
-   src/rt/inject.c, which takes the providers from libraries after the
-   configuration has been read. */
+   that named it. */
 
 #include <errno.h>
 #include <limits.h>
@@ -18,13 +16,12 @@
 #include <string.h>
 
 #include "conf.h"
-#include "conf_include.h"
 #include "fail.h"
 #include "hash.h"
-#include "inject.h"
 #include "platform.h"
 
 #include "rt.h"
+#include "std.h"
 #include "toml.h"
 
 #include "atomic.h"
@@ -46,7 +43,6 @@ static struct key keys[] = {
     {"backtrace", NULL, 0, NULL, LAYER_BUILD},
     {"hash_seed", NULL, 0, NULL, LAYER_BUILD},
     {"logger", NULL, 0, NULL, LAYER_BUILD},
-    {"plugins", NULL, 0, NULL, LAYER_BUILD},
     {"threads", NULL, 0, NULL, LAYER_BUILD},
     {"trace", NULL, 0, NULL, LAYER_BUILD}
 };
@@ -65,10 +61,8 @@ static const struct option options[] = {
     {"conf", "=<path>", "read the configuration file"},
     {"hash_seed", "=<number>", "the seed of the hashing collections"},
     {"help", "", "print these options and end"},
-    {"inject", "=<interface>=<path>", "take an interface from a library"},
     {"inspect", "", "print the effective configuration and end"},
     {"logger", "=<path>", "the configuration file of anti.log"},
-    {"plugins", "=<dir:dir>", "where a plugin is loaded from"},
     {"threads", "=<count>", "the threads of the worker pool"},
     {"trace", "=<what>", "what the runtime traces"}
 };
@@ -329,15 +323,6 @@ void anti_rt_conf_option(const char *name, int64_t length, const char *value)
     } else if (n == 4 && memcmp(name, "help", n) == 0) {
         no_value(where, value);
         help_asked = 1;
-    } else if (n == 6 && memcmp(name, "inject", n) == 0) {
-        const char *at = value == NULL ? NULL : strchr(value, '=');
-        if (at == NULL) {
-            startup_error("%s takes an interface and the path of a library, "
-                          "as --anti.inject=Interface=path",
-                          where);
-        }
-        anti_rt_inject_line(value, (size_t)(at - value), at + 1, where,
-                            LAYER_COMMAND);
     } else {
         k = key_of(name, n);
         if (k == NULL) {
@@ -372,6 +357,20 @@ static char *resolve(const char *base, const char *path)
     return out;
 }
 
+/* The most files that may stand above one file of the configuration. A
+   file below more of them counts as a cycle. */
+#define INCLUDE_DEPTH 32
+
+/* The message of a cycle and of a file below more than INCLUDE_DEPTH
+   others, with the path of the file. */
+#define INCLUDE_CYCLE "the configuration files include one another at %s"
+
+/* The most files one configuration may read, the file it starts at
+   included. A file read again counts again, so includes that fan out,
+   each file naming the next ten times, end here rather than read 10^32
+   files. */
+#define INCLUDE_FILES 256
+
 /* One file of the file layer, with the files that include it, so that a
    cycle names the path it closes on, and the count of the files the
    configuration has read. */
@@ -381,14 +380,7 @@ struct including {
     int *files;
 };
 
-/* When a file is read. DESIGN: the slots of [injections] are filled
-   before main, and rt.configure runs in main, so a file it reads, or one
-   that file includes, may not hold the table. Eddie decided this on
-   2026-09-30. */
-enum reading { AT_START, IN_MAIN };
-
-static void read_file(char *path, const struct including *from, int *files,
-                      enum reading when);
+static void read_file(char *path, const struct including *from, int *files);
 
 /* Whether the key is the word, or starts with it and a dot. */
 static int key_under(struct anti_text key, const char *word)
@@ -420,7 +412,7 @@ static char *value_text(const struct anti_toml *doc, int64_t index,
 /* The includes of the document, in order, each relative to the file
    that names it. */
 static void read_includes(const struct anti_toml *doc, const char *path,
-                          const struct including *from, enum reading when)
+                          const struct including *from)
 {
     int64_t count = anti_rt_toml_count(doc);
     int64_t i;
@@ -431,107 +423,17 @@ static void read_includes(const struct anti_toml *doc, const char *path,
             continue;
         }
         value = value_text(doc, i, path);
-        read_file(resolve(path, value), from, from->files, when);
+        read_file(resolve(path, value), from, from->files);
         free(value);
     }
 }
 
-/* Whether every one of the length bytes at text is a digit, and there is
-   one. */
-static int digits_only(const unsigned char *text, size_t length)
-{
-    size_t i;
-
-    for (i = 0; i < length; i++) {
-        if (text[i] < '0' || text[i] > '9') {
-            return 0;
-        }
-    }
-    return length > 0;
-}
-
-/* The element number of the key, which is the name of a key of
-   [runtime] and `.<digits>`, and name_length the bytes of that name.
-   Gives 0 for a key without a number. */
-static int element_of(struct anti_text name, size_t *name_length)
-{
-    const unsigned char *dot = memchr(name.ptr, '.', (size_t)name.len);
-    size_t before;
-
-    *name_length = (size_t)name.len;
-    if (dot == NULL) {
-        return 0;
-    }
-    before = (size_t)(dot - name.ptr);
-    if (!digits_only(dot + 1, (size_t)name.len - before - 1)) {
-        return 0;
-    }
-    *name_length = before;
-    return 1;
-}
-
-/* The elements of an array value, joined with the separator of a list
-   of directories, which --anti.plugins=dir:dir writes, `;` on Windows.
-   The reader numbers the elements, so
-   they stand in order under the keys runtime.<name>.0 and further. The
-   length of the result goes to length, and the caller frees it with
-   free.
-
-   T305 of docs/audit/tests-findings.md: the separator stands before
-   every element after the first, an empty one as well, so an empty first
-   element stays the empty directory before the first separator, which
-   is the working directory, as an empty element after it is. */
-static char *join_elements(const struct anti_toml *doc, int64_t from,
-                           const char *name, const char *path,
-                           size_t *length)
-{
-    size_t name_length = strlen(name);
-    int64_t count = anti_rt_toml_count(doc);
-    char *out = copy("", 0);
-    size_t held = 0;
-    int64_t i;
-
-    for (i = from; i < count; i++) {
-        struct anti_text key = anti_rt_toml_key(doc, i);
-        char *value;
-        size_t value_length;
-        size_t element;
-        char *grown;
-        if (!key_under(key, "runtime") || key.len <= 8) {
-            break;
-        }
-        key.ptr += 8;
-        key.len -= 8;
-        if (!element_of(key, &element) || element != name_length ||
-            memcmp(key.ptr, name, name_length) != 0) {
-            break;
-        }
-        value = value_text(doc, i, path);
-        value_length = strlen(value);
-        grown = anti_rt_start_alloc(held + value_length + 2);
-        memcpy(grown, out, held);
-        if (i > from) {
-            grown[held++] = anti_rt_path_list_separator();
-        }
-        memcpy(grown + held, value, value_length);
-        held += value_length;
-        grown[held] = '\0';
-        free(value);
-        free(out);
-        out = grown;
-    }
-    *length = held;
-    return out;
-}
-
-/* The key at index of [runtime], or [injections], of the document. It
-   ends the program on any other. */
+/* The key at index of [runtime] of the document. It ends the program on
+   any other. */
 static void read_key(const struct anti_toml *doc, int64_t i,
-                     const char *path, const char *position,
-                     enum reading when)
+                     const char *path, const char *position)
 {
     struct anti_text name = anti_rt_toml_key(doc, i);
-    size_t length;
     char *value;
     char *where;
     struct key *k;
@@ -539,58 +441,31 @@ static void read_key(const struct anti_toml *doc, int64_t i,
     if (name.len > INT_MAX) {
         startup_error("%s: the key is too long", position);
     }
-    if (key_under(name, "injections") && when == IN_MAIN) {
-        startup_error("%s: injections are fixed at start, before "
-                      "rt.configure runs. Name the file with --anti.conf or "
-                      "ANTI_CONF",
-                      position);
-    }
-    if (key_under(name, "injections") && name.len > 11) {
-        value = value_text(doc, i, path);
-        anti_rt_inject_line((const char *)name.ptr + 11,
-                            (size_t)name.len - 11, value, position,
-                            LAYER_FILE);
-        free(value);
-        return;
-    }
     if (!key_under(name, "runtime") || name.len <= 8) {
         startup_error("%s: %.*s is no key of the runtime configuration, "
-                      "which takes include, the table injections and "
-                      "the keys%s of the table runtime",
+                      "which takes include and the keys%s of the table "
+                      "runtime",
                       position, (int)name.len, (const char *)name.ptr,
                       key_names());
     }
-    /* An array value stands as <key>.0, <key>.1 and further. The first
-       element takes the whole array, and the rest of them are then
-       done. */
     name.ptr += 8;
     name.len -= 8;
-    element_of(name, &length);
-    k = key_of((const char *)name.ptr, length);
+    k = key_of((const char *)name.ptr, (size_t)name.len);
     if (k == NULL) {
         startup_error("%s: %.*s is no key of the table runtime, which "
                       "takes%s",
-                      position, (int)length, (const char *)name.ptr,
+                      position, (int)name.len, (const char *)name.ptr,
                       key_names());
     }
     where = format_text("%s: %s", position, k->name);
-    if (length == (size_t)name.len) {
-        value = value_text(doc, i, path);
-        set_key(k, value, strlen(value), LAYER_FILE, path, where);
-        free(value);
-    } else if (same_word((const char *)name.ptr + length + 1,
-                         (size_t)name.len - length - 1, "0")) {
-        size_t joined;
-        value = join_elements(doc, i, k->name, path, &joined);
-        set_key(k, value, joined, LAYER_FILE, path, where);
-        free(value);
-    }
+    value = value_text(doc, i, path);
+    set_key(k, value, strlen(value), LAYER_FILE, path, where);
+    free(value);
     free(where);
 }
 
 /* The keys of the document, after its includes. */
-static void read_keys(const struct anti_toml *doc, const char *path,
-                      enum reading when)
+static void read_keys(const struct anti_toml *doc, const char *path)
 {
     int64_t count = anti_rt_toml_count(doc);
     int64_t i;
@@ -602,7 +477,7 @@ static void read_keys(const struct anti_toml *doc, const char *path,
         }
         position = format_text("%s:%lld", path,
                                (long long)anti_rt_toml_line(doc, i));
-        read_key(doc, i, path, position, when);
+        read_key(doc, i, path, position);
         free(position);
     }
 }
@@ -611,8 +486,7 @@ static void read_keys(const struct anti_toml *doc, const char *path,
    order, depth first, then its own keys. The including file therefore
    wins per key. The path is the one the caller resolved, and the reader
    keeps it. files counts the files the configuration has read. */
-static void read_file(char *path, const struct including *from, int *files,
-                      enum reading when)
+static void read_file(char *path, const struct including *from, int *files)
 {
     struct retired *kept;
     struct including here;
@@ -624,15 +498,17 @@ static void read_file(char *path, const struct including *from, int *files,
 
     for (up = from; up != NULL; up = up->from) {
         if (strcmp(up->path, path) == 0) {
-            startup_error(ANTI_CONF_INCLUDE_CYCLE, path);
+            startup_error(INCLUDE_CYCLE, path);
         }
         depth++;
     }
-    if (depth > ANTI_CONF_INCLUDE_DEPTH) {
-        startup_error(ANTI_CONF_INCLUDE_CYCLE, path);
+    if (depth > INCLUDE_DEPTH) {
+        startup_error(INCLUDE_CYCLE, path);
     }
-    if (*files == ANTI_CONF_INCLUDE_FILES) {
-        startup_error(ANTI_CONF_INCLUDE_MANY, ANTI_CONF_INCLUDE_FILES, path);
+    if (*files == INCLUDE_FILES) {
+        startup_error("the configuration reads more than %d files, the "
+                      "last at %s",
+                      INCLUDE_FILES, path);
     }
     (*files)++;
     errno = 0;
@@ -656,8 +532,8 @@ static void read_file(char *path, const struct including *from, int *files,
     here.path = path;
     here.from = from;
     here.files = files;
-    read_includes(doc, path, &here, when);
-    read_keys(doc, path, when);
+    read_includes(doc, path, &here);
+    read_keys(doc, path);
     anti_rt_toml_free(doc);
     free(bytes);
     anti_rt_atomic_store(&file_read, (int64_t)sizeof file_read, 1);
@@ -691,12 +567,8 @@ static void inspect(void)
         printf("%s = %s (%s)\n", keys[i].name,
                keys[i].value == NULL ? "" : keys[i].value, layer);
     }
-    anti_rt_inject_inspect();
 }
 
-/* DESIGN: every `:` of the form of an option's value stands for the
-   separator of a list of directories, so the help of a Windows program
-   shows `<dir;dir>`, the list its discovery splits. */
 static void help(void)
 {
     size_t i;
@@ -707,12 +579,8 @@ static void help(void)
         size_t used = sizeof "--anti." - 1 + strlen(options[i].name) +
                       strlen(options[i].value);
         int pad = used < 34 ? 34 - (int)used : 0;
-        const char *at;
-        printf("  --anti.%s", options[i].name);
-        for (at = options[i].value; *at != '\0'; at++) {
-            putchar(*at == ':' ? anti_rt_path_list_separator() : *at);
-        }
-        printf("%*s %s\n", pad, "", options[i].what);
+        printf("  --anti.%s%s%*s %s\n", options[i].name, options[i].value,
+               pad, "", options[i].what);
     }
 }
 
@@ -725,18 +593,14 @@ void anti_rt_conf_start(void)
         exit(0);
     }
     if (conf_path != NULL) {
-        read_file(copy(conf_path, strlen(conf_path)), NULL, &files,
-                  AT_START);
+        read_file(copy(conf_path, strlen(conf_path)), NULL, &files);
     } else {
         char *path = environment_path();
 
         if (path != NULL) {
-            read_file(path, NULL, &files, AT_START);
+            read_file(path, NULL, &files);
         }
     }
-    anti_rt_inject_start(
-        (const char *)anti_rt_conf_get((const unsigned char *)"plugins", 7)
-            .ptr);
     if (inspect_asked) {
         inspect();
         exit(0);
@@ -758,8 +622,7 @@ void anti_rt_conf_configure(const unsigned char *path, int64_t length)
                       "byte",
                       (const char *)path);
     }
-    read_file(copy((const char *)path, (size_t)length), NULL, &files,
-              IN_MAIN);
+    read_file(copy((const char *)path, (size_t)length), NULL, &files);
 }
 
 /* DESIGN: the count is read digit by digit against its bound, so every

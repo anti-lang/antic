@@ -1896,7 +1896,7 @@ Every value of a variant has the size of its largest case. A variant with one la
 The choice among the forms that hold one of a set of kinds:
 
 - A variant is a value of the size of its largest case and its tag. It lives in the frame, in an array or inline in its owner. A `switch` is one load of the tag and a compare per arm, and the checker holds it complete. The set of cases is closed: a new case is a change of the declaration and of every `switch` without `else`.
-- An abstract class of [chapter 9]({{% relref "09-classes" %}}) with one class per kind is open. Another module, or a plugin, adds a kind without a change of the base. Each object costs its table pointer, and an allocation when it lives on the heap behind a pointer. Each use is a call through the table, two loads and an indirect call.
+- An abstract class of [chapter 9]({{% relref "09-classes" %}}) with one class per kind is open. Another module adds a kind without a change of the base. Each object costs its table pointer, and an allocation when it lives on the heap behind a pointer. Each use is a call through the table, two loads and an indirect call.
 - A struct with a union and a tag field written by hand costs the same bytes as a variant and has none of its checks. It suits a layout that C fixes.
 
 ### Pitfalls

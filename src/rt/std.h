@@ -146,8 +146,8 @@ int64_t anti_rt_fs_size(void *file);
 /* The bytes of the file at path, a NUL path, with a NUL after them and
    their count in length, or NULL. errno is ENOMEM when the memory ran
    out. The caller frees the bytes with free. anti.fs does not call it:
-   the readers of the runtime do, for the configuration, the index of a
-   directory of plugins and the debug files of a trace. */
+   the readers of the runtime do, for the configuration and the debug
+   files of a trace. */
 unsigned char *anti_rt_fs_read(const char *path, int64_t *length);
 
 /* The names of the directory, without `.` and `..`, in one block that the

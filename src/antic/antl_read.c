@@ -796,8 +796,8 @@ static void read_members(struct reader *r, struct field_refs *s)
     }
 }
 
-/* The marks of the struct t: its flags, its thread safety, the version
-   it stays compatible with and its alignment. */
+/* The marks of the struct t: its flags, its thread safety and its
+   alignment. */
 static void read_struct_marks(struct reader *r, struct type *t)
 {
     uint8_t flags = antl_get_u8(r);
@@ -816,7 +816,6 @@ static void read_struct_marks(struct reader *r, struct type *t)
     if ((safety & 3) > SAFETY_CONCURRENT || safety > 7) {
         antl_damaged(r);
     }
-    t->compatible = antl_get_name(r);
     t->align = antl_get_u64(r);
     if (flags > 127 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);

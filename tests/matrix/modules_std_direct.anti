@@ -28,7 +28,6 @@ import anti.license;
 import anti.log.{Level};
 import anti.mem.{Allocator};
 import anti.os.{INTERRUPT};
-import anti.plugin.{IN_USE, NOT_LOADED};
 import anti.random.{Random};
 import anti.reflect.{BAD_INDEX, NOT_CARRIED};
 import anti.regex.{BadPattern};
@@ -48,7 +47,6 @@ fn main() -> int
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
 	printf("trace %d\n".ptr, (PROFILE_SLOTS > 0) as c_int);
-	printf("plugin %d\n".ptr, (NOT_LOADED != IN_USE) as c_int);
 	printf("reflect %d\n".ptr, (BAD_INDEX != NOT_CARRIED) as c_int);
 	let numbers = List<int>.new();
 	numbers.push(4);

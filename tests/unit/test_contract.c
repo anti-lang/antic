@@ -438,7 +438,7 @@ static void declares_extern(const struct library *lib, const char *module,
     fprintf(stderr, "%s declares no extern fn %s\n", module, name);
 }
 
-/* DESIGN: antic finds four runtime functions by name that a module of
+/* DESIGN: antic finds three runtime functions by name that a module of
    the standard library declares with `extern fn`, which RT_FUNCTIONS
    leaves out. src/antic/rt_abi.h names each once, and each module
    declares the name antic looks for. */
@@ -450,12 +450,10 @@ static void library_names(void)
     if (library_load(&lib, "anti.lang", NULL) &&
         library_load(&lib, "anti.mem", NULL) &&
         library_load(&lib, "anti.text", NULL) &&
-        library_load(&lib, "anti.reflect", NULL) &&
-        library_load(&lib, "anti.plugin", NULL)) {
+        library_load(&lib, "anti.reflect", NULL)) {
         declares_extern(&lib, "anti.mem", MEM_ALLOC);
         declares_extern(&lib, "anti.reflect", REFLECT_NEW);
         declares_extern(&lib, "anti.reflect", REFLECT_CALL);
-        declares_extern(&lib, "anti.plugin", PLUGIN_LOAD);
     }
     library_close(&lib);
 }

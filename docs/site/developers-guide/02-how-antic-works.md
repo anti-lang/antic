@@ -100,7 +100,7 @@ The keywords are reserved everywhere: `abstract alloc as assert atomic break cat
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `simd`, `trace`, `compatible`, `concurrent`, `synchronized`, `allow` and `unchecked` are such words. So are `inject` before a field, `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `simd`, `trace`, `concurrent`, `synchronized`, `allow` and `unchecked` are such words. So are `inject` before a field, `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 
@@ -476,7 +476,7 @@ The mode is release for `antic` unless `--dev` is given, and dev for `anti build
 | Checks of dev mode | kept | dropped, and `--checks` keeps them |
 | `assert` | kept | dropped, and `--asserts` keeps them |
 | Tracing of a `trace` class | on | off, and `--trace` turns it on |
-| Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal`, and global in a program that hosts plugins |
+| Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal` |
 | `opt` | not run | `default<O3>` or `lto-pre-link<O3>`, inline threshold 225 |
 | `llc` | `-O1` | `-O2`, or none under LTO |
 | LTO with the runtime | none | full, and `--lto thin` or `--lto none` choose another |
@@ -497,13 +497,12 @@ The whole-program pass uses that view in these steps, which [chapter 9]({{% relr
 - A call through a class table becomes a direct call where one function alone can be its target.
 - The class registry that `anti.reflect` reads is written.
 - The singleton check runs, `check_singletons` of `src/antic/whole.c`.
-- The bitmaps of the table slots the program uses are written.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
 
 The link of a release build is a full LTO link: link-time optimization over the program and the runtime together. `opt` runs `lto-pre-link<O3>` and writes bitcode as the object. `lld` then links that bitcode with the runtime. The archive holds the runtime as bitcode in `lib/<target>/<level>/bitcode/full/`. LLVM then runs its passes over the program and the runtime as one module, at `--lto-O3`. A call of `anti_rt_write` may then be inlined like a call of a function of the program.
 
-Dev mode, `-S`, `-c`, `--lib` and `--linker platform` link objects or link nothing, and refuse `--lto`. A build with `--memory-checks` links objects unless `--lto` is given, and a macOS build with `--memory-checks` refuses `--lto`. A Windows program that hosts plugins links objects and refuses `--lto`, since the names it exports come from a COFF object. `--lto none` asks for the link of objects in release mode. That link runs `opt` with `default<O3>` into `<output>.bc` and `llc -O2` on the bitcode. `lto_mode` and `lto_usable` of `src/antic/driver.c` hold the rule.
+Dev mode, `-S`, `-c`, `--lib` and `--linker platform` link objects or link nothing, and refuse `--lto`. A build with `--memory-checks` links objects unless `--lto` is given, and a macOS build with `--memory-checks` refuses `--lto`. `--lto none` asks for the link of objects in release mode. That link runs `opt` with `default<O3>` into `<output>.bc` and `llc -O2` on the bitcode. `lto_mode` and `lto_usable` of `src/antic/driver.c` hold the rule.
 
 Every link drops the functions and data that nothing reaches, with `--gc-sections`, `-dead_strip` or `/OPT:REF`. For that, `llc` writes each function and each datum into a section of its own on ELF and COFF.
 

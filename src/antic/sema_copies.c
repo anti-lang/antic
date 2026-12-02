@@ -1307,10 +1307,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
         n->as.simd.args = xlist(cl, e->as.simd.args, e->as.simd.arg_count);
         n->as.simd.simd = ty(cl, e->as.simd.simd, e->pos);
         break;
-    case EXPR_DESCRIPTOR:
-        n->as.descriptor_of =
-            ty(cl, e->as.descriptor_of, e->pos);
-        break;
     case EXPR_COLLECT:
         xiter(cl, &n->as.collect, &e->as.collect);
         break;

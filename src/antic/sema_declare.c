@@ -4,7 +4,7 @@
    the cases of the variants, the constants of the bodies, the fields,
    the types of the functions, the members of every body, and the
    defaults and the `own` parameters of the signatures. It checks the
-   `provides` and `link` lines and the declaration of a simd struct,
+   `link` lines and the declaration of a simd struct,
    which stand at module level beside the items. */
 
 #include <stdint.h>
@@ -737,75 +737,6 @@ void sema_check_link_names(struct checker *c, const struct link_name *names,
     }
 }
 
-/* DESIGN: `provides Interface as Class;` says what a library offers.
-   The interface is an abstract class of the module being checked or of
-   one it imports. The class is a complete class of the module that
-   inherits the interface or implements it. A host reaches it through
-   the interface alone, so one line per interface is all it may ask
-   for. */
-void sema_check_provides(struct checker *c, struct module *module)
-{
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < module->provides_count; i++) {
-        struct provides *pr = &module->provides[i];
-        const struct type *iface =
-            sema_interface_named(c, &pr->qualifier, &pr->interface,
-                                 pr->interface_pos);
-        const struct symbol *sym =
-            sema_scope_find_local(&c->module_scope, &pr->class_name);
-        const struct item *it = sym != NULL ? sym->item : NULL;
-
-        for (j = 0; j < i; j++) {
-            if (module->provides[j].type != NULL &&
-                module->provides[j].type == iface) {
-                sema_error_at(c, pr->interface_pos,
-                              "`%s` is provided twice",
-                              sema_tn(iface));
-            }
-        }
-        if (iface == NULL) {
-            continue;
-        }
-        if (iface->kind != TYPE_CLASS || !iface->has_abstract) {
-            sema_error_at(c, pr->interface_pos, "`%s` is not abstract, and a "
-                          "`provides` line names an interface",
-                          sema_tn(iface));
-            continue;
-        }
-        if (it == NULL || it->kind != ITEM_CLASS || sym->type == NULL) {
-            sema_error_at(c, pr->class_pos,
-                          "the module declares no class `%.*s`",
-                          (int)pr->class_name.length, pr->class_name.text);
-            continue;
-        }
-        if (it->is_abstract || sym->type->has_abstract) {
-            sema_error_at(c, pr->class_pos,
-                          "`%.*s` is abstract, and a `provides` "
-                          "line names a complete class",
-                          (int)pr->class_name.length, pr->class_name.text);
-            continue;
-        }
-        /* A singleton has one instance, which its `get` makes. A
-           library that offered one would hand the host a second. */
-        if (it->is_singleton) {
-            sema_error_at(c, pr->class_pos, "`%.*s` is a singleton, and a "
-                          "`provides` line names a class the host builds",
-                          (int)pr->class_name.length, pr->class_name.text);
-            continue;
-        }
-        if (!sema_fills(sym->type, iface)) {
-            sema_error_at(c, pr->class_pos, "`%.*s` neither inherits `%s` nor "
-                          "implements it", (int)pr->class_name.length,
-                          pr->class_name.text, sema_tn(iface));
-            continue;
-        }
-        pr->type = iface;
-        pr->class_type = sym->type;
-    }
-}
-
 struct name sema_shared_name(struct arena *arena, const struct name *op,
                              const struct name *type)
 {
@@ -933,14 +864,6 @@ void sema_declare_items(struct checker *c)
             it->symbol->type->is_final = it->is_final;
             it->symbol->type->is_singleton = it->is_singleton;
             sema_safety_declare(it);
-            /* DESIGN: `compatible` names the floor of a plugin's
-               version, which only an abstract class has a table for. */
-            if (it->compatible.length > 0 && !it->is_abstract) {
-                sema_error_at(c, it->compatible_pos,
-                              "`compatible` names the versions a plugin may "
-                              "carry, and belongs to an abstract class");
-            }
-            it->symbol->type->compatible = it->compatible;
         } else if (it->kind == ITEM_VARIANT) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_VARIANT;

@@ -1,6 +1,5 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `p?.x`,\n`to_slice` of an iterator, the built-ins of a simd struct, `mul_high`, a\ncall whose error the `catch` of its block takes, and the bound names of a\n`switch` on a variant and of a `select`, the descriptor of the interface\nthat `instance` of a library takes and `take` of an `own` field."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `p?.x`,\n`to_slice` of an iterator, the built-ins of a simd struct, `mul_high`, a\ncall whose error the `catch` of its block takes, and the bound names of a\n`switch` on a variant and of a `select` and `take` of an `own` field."
 import anti.lang
-import anti.plugin
 struct_decl Vec4
   simd
   field x                  f32
@@ -286,23 +285,6 @@ function taken             fn(*Holder) -> ?*Node
       take                 ?*Node
         field item         ?*Node
           ident h          *Holder
-function provided          fn(*Library) -> int
-  param lib                *Library
-    type *
-      type plugin.Library
-  result
-    type int
-  block
-    let_stmt n             *Named
-      call                 *Named
-        ident Library.instance_at fn(*Library, *byte) -> *Object may fail
-        ident lib          *Library
-        descriptor Named   *byte
-        catch_fatal
-    return_stmt
-      call                 int
-        ident Named.name   fn(*Named) -> int
-        ident n            *Named
 function main              fn() -> int
   result
     type int

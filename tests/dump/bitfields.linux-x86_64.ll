@@ -143,8 +143,6 @@ b0:
 
 @anti.rt.main = alias i64 (), ptr @bitfields.main
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @bitfields.main], section "llvm.metadata"
 
 declare void @llvm.lifetime.start.p0(ptr)

@@ -1,7 +1,5 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: `provides`, the\nmarks of a parameter and of a function type, the handlers of a failing call,\n`yield`, `try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`,\n`sync` on two objects, `select`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete` and `destroy` with an\nallocator. Then the marks the parser reads that a later stage decides on: an\n`own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep\nown` of a function type, the note of a variant case, the case after `is`,\n`as?` against `as` and the pattern of a `for`. The parser takes the file and\nthe checker would refuse it, so `--dump-ast` is its one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`, `sync` on\ntwo objects, `select`, a walk by pointer, `here`, an anonymous function with\na result, a pattern and `delete` and `destroy` with an allocator. Then the\nmarks the parser reads that a later stage decides on: an `own` parameter,\n`lent` before a tuple element, `?fn`, `may fail` and `keep own` of a\nfunction type, the note of a variant case, the case after `is`, `as?`\nagainst `as` and the pattern of a `for`. The parser takes the file and the\nchecker would refuse it, so `--dump-ast` is its one use."
 import anti.lang
-provides Named as Tagged
-provides lang.Named as Tagged
 type_decl Keeper
   type fn
     type keep fn

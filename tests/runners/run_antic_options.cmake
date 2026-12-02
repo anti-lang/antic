@@ -65,16 +65,10 @@
 #                         and the library file of a module with main,
 #                         whose dev build writes its object and links no
 #                         program
-#   output_plugin         -o of a plugin without a directory: the index
-#                         stands beside the library and names it
 #   output_native_library -o with the separators of the host, `\` on
 #                         Windows: every file of a static library, of a
 #                         Linux library of --soname and of a Windows DLL
 #                         stands in the directory of the output
-#   output_native_plugin  -o of a plugin and, on Windows, of its host with
-#                         the separators of the host: the index names the
-#                         plugin by its file name, and the .def file of
-#                         the host names the program alone
 #   linker_lld            --linker lld beside the default
 #   bundle_package_name   --package-name beside --bundle-runtime for
 #                         macOS: the marker of the archive names the
@@ -900,55 +894,6 @@ if(CASE STREQUAL "output_native_library")
     endif()
     return()
 endif()
-if(CASE STREQUAL "output_native_plugin")
-    set(plugins "${SOURCES}/plugin")
-    file(MAKE_DIRECTORY "${WORK}/plugin/sub" "${WORK}/net/example")
-    antic_in(plugin -c -I "${plugins}" -o "${WORK}/net/example/greet.antl"
-             "${plugins}/net/example/greet.anti")
-    set(host "")
-    if(CMAKE_HOST_WIN32)
-        file(MAKE_DIRECTORY "${WORK}/plugin/host")
-        file(TO_NATIVE_PATH "host/host.exe" program)
-        antic_in(plugin -I "${plugins}" -I "${WORK}" -o "${program}"
-                 "${plugins}/host.anti" "${WORK}/net/example/greet.antl")
-        file(STRINGS "${WORK}/plugin/host/host.def" def LIMIT_COUNT 1)
-        if(NOT def STREQUAL "NAME host.exe")
-            message(FATAL_ERROR "the .def file of the host starts with "
-                                "`${def}`")
-        endif()
-        set(host "${WORK}/plugin/host/host.lib")
-    endif()
-    file(TO_NATIVE_PATH "sub/bare.so" plugin)
-    antic_in(plugin --lib shared --no-runtime -I "${plugins}" -I "${WORK}"
-             -o "${plugin}" "${plugins}/net/example/fancy.anti" ${host})
-    wrote(plugin sub/bare.so)
-    wrote(plugin sub/anti-plugins.toml)
-    file(READ "${WORK}/plugin/sub/anti-plugins.toml" index)
-    holds("${index}" "path = 'bare.so'" "the index beside the plugin")
-    return()
-endif()
-if(CASE STREQUAL "output_plugin")
-    set(plugins "${SOURCES}/plugin")
-    file(MAKE_DIRECTORY "${WORK}/plugin" "${WORK}/net/example")
-    antic_in(plugin -c -I "${plugins}" -o "${WORK}/net/example/greet.antl"
-             "${plugins}/net/example/greet.anti")
-    set(host "")
-    if(CMAKE_HOST_WIN32)
-        # A plugin of Windows links against the import library of its host.
-        file(MAKE_DIRECTORY "${WORK}/host")
-        antic_in(host -I "${plugins}" -I "${WORK}" -o "${WORK}/host/host.exe"
-                 "${plugins}/host.anti" "${WORK}/net/example/greet.antl")
-        set(host "${WORK}/host/host.lib")
-    endif()
-    antic_in(plugin --lib shared --no-runtime -I "${plugins}" -I "${WORK}"
-             -o bare.so "${plugins}/net/example/fancy.anti" ${host})
-    wrote(plugin bare.so)
-    wrote(plugin anti-plugins.toml)
-    file(READ "${WORK}/plugin/anti-plugins.toml" index)
-    holds("${index}" "path = 'bare.so'" "the index beside the plugin")
-    return()
-endif()
-
 if(CASE STREQUAL "linker_lld")
     set(source "${SOURCES}/programs/return42.anti")
     foreach(copy plain option)

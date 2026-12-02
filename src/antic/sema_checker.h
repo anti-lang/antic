@@ -5,7 +5,7 @@
    holds the helpers every file uses, scopes and lookup, and the
    resolution of types and signatures, and runs the passes over the
    items. sema_declare.c declares the items of a module and checks the
-   `provides` and `link` lines and the declaration of a simd struct.
+   `link` lines and the declaration of a simd struct.
    sema_class.c checks the class model: the
    tables, the contracts and the bodies that fill them, the interfaces,
    the hooks and the operators. sema_chain.c takes chains of
@@ -488,9 +488,8 @@ void sema_declare_all_fields(struct checker *c);
 void sema_declare_function_types(struct checker *c);
 void sema_declare_all_members(struct checker *c);
 void sema_check_signatures(struct checker *c);
-/* The checks of the `provides` lines and of the names of one kind of
-   `link` line of a module, which check_boundary of sema.c runs. */
-void sema_check_provides(struct checker *c, struct module *module);
+/* The check of the names of one kind of `link` line of a module, which
+   check_boundary of sema.c runs. */
 void sema_check_link_names(struct checker *c, const struct link_name *names,
                            size_t count, const char *kind, const char *what);
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos);

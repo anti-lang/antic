@@ -7,15 +7,10 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include "../rt/plugin_index.h"
 #include "text.h"
 
 /* The minimum macOS version of both macOS targets. */
 enum { MACOS_MIN_MAJOR = 11, MACOS_MIN_MINOR = 0 };
-
-/* The index file that `antic --lib shared --no-runtime` writes beside a
-   plugin is ANTI_PLUGIN_INDEX of src/rt/plugin_index.h, which the runtime
-   and anti read as well. */
 
 enum target {
     TARGET_LINUX_X86_64,

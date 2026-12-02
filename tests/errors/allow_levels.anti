@@ -16,7 +16,7 @@ fn close_it(n: int) may fail
 }
 
 abstract class Shape
-	allow(unfilled-abstract, "a plugin fills it")
+	allow(unfilled-abstract, "another module fills it")
 {
 	abstract fn area(self) -> int;
 }

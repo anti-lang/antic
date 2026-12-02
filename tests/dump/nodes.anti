@@ -1,18 +1,15 @@
-//! The nodes of the parsed tree that no other dump of it holds: `provides`, the
-//! marks of a parameter and of a function type, the handlers of a failing call,
-//! `yield`, `try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`,
-//! `sync` on two objects, `select`, a walk by pointer, `here`, an anonymous
-//! function with a result, a pattern and `delete` and `destroy` with an
-//! allocator. Then the marks the parser reads that a later stage decides on: an
-//! `own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep
-//! own` of a function type, the note of a variant case, the case after `is`,
-//! `as?` against `as` and the pattern of a `for`. The parser takes the file and
-//! the checker would refuse it, so `--dump-ast` is its one use.
+//! The nodes of the parsed tree that no other dump of it holds: the marks of a
+//! parameter and of a function type, the handlers of a failing call, `yield`,
+//! `try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`, `sync` on
+//! two objects, `select`, a walk by pointer, `here`, an anonymous function with
+//! a result, a pattern and `delete` and `destroy` with an allocator. Then the
+//! marks the parser reads that a later stage decides on: an `own` parameter,
+//! `lent` before a tuple element, `?fn`, `may fail` and `keep own` of a
+//! function type, the note of a variant case, the case after `is`, `as?`
+//! against `as` and the pattern of a `for`. The parser takes the file and the
+//! checker would refuse it, so `--dump-ast` is its one use.
 
 import anti.lang;
-
-provides Named as Tagged;
-provides lang.Named as Tagged;
 
 type Keeper = fn(keep fn(int) -> int) -> int;
 type Runner = fn(concurrent fn(int) -> int) -> int;

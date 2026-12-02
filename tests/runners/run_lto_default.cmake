@@ -1,13 +1,10 @@
 # A release build links the program and the runtime as bitcode through
 # full LTO by default, and `--lto none` links both as objects, the link of
-# before. A build with a profile takes the default as well. A Windows
-# program that hosts plugins, which LTO cannot serve without being asked,
-# keeps the objects.
+# before. A build with a profile takes the default as well.
 # Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory
 #   SOURCE    a program that exits with 42
-#   HOSTING   a program that hosts plugins
 #   WORK      a directory for the output
 
 cmake_minimum_required(VERSION 3.21)
@@ -88,9 +85,3 @@ expect_bitcode("${WORK}/checks.o" NOT)
 antic(--target linux-x86_64 --memory-checks --lto full
       -o "${WORK}/checks-full" "${SOURCE}")
 expect_bitcode("${WORK}/checks-full.o")
-
-# The .def file of a Windows host lists the COFF symbols of its object.
-if(EXISTS "${RUNTIME}/sysroot/windows-x86_64")
-    antic(--target windows-x86_64 -o "${WORK}/host.exe" "${HOSTING}")
-    expect_bitcode("${WORK}/host.exe.obj" NOT)
-endif()

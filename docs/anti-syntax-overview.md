@@ -35,7 +35,6 @@ Contents:
 - [Concurrent classes](#concurrent-classes)
 - [Hooks and tracing](#hooks-and-tracing)
 - [Injection](#injection)
-- [Plugins](#plugins)
 - [Runtime configuration](#runtime-configuration)
 - [Tests](#tests)
 - [C interop](#c-interop)
@@ -1601,11 +1600,11 @@ fn main() -> int
 }
 ```
 
-`--no-hooks` drops every site, the five always-on ones as well. Instrumentation is a build option and never a change to an object's layout. A program that loads plugins cannot be built with `--no-hooks`, since `unload` counts a library's objects in the hooks. antic refuses the combination with a message that names both. A plugin cannot be built with it either, because its own classes call those hooks. Not built yet: the cost of one load and one compare at a site without a handler.
+`--no-hooks` drops every site, the five always-on ones as well. Instrumentation is a build option and never a change to an object's layout. Not built yet: the cost of one load and one compare at a site without a handler.
 
 ## Injection
 
-A class declares what it needs, the manifest says who provides it, the run-time configuration may replace it.
+A class declares what it needs, and the manifest says who provides it.
 
 ```anti
 import anti.log;
@@ -1625,48 +1624,9 @@ class Renderer
 "anti.log.Logger" = "net.niese.tests.FakeLogger.get"
 ```
 
-`inject name: *Interface` marks a field that the provider of its interface fills before `construct` runs, and `inject final` one that the run-time configuration may not replace. A provider is a module function that gives a pointer of the interface, or the `get` of a singleton that implements it. The name of that singleton alone names its `get`. The `[inject]` and `[inject.test]` tables of the manifest reach `antic` as `--inject Interface=Provider`, and `anti test` passes them. One slot per interface holds the provider, and every site calls through it. The link refuses an interface with no provider, a provider that is no function of the program or is no such interface, and a cycle through the providers.
+`inject name: *Interface` marks a field that the provider of its interface fills before `construct` runs. `inject final` marks one the same way. A provider is a module function that gives a pointer of the interface, or the `get` of a singleton that implements it. The name of that singleton alone names its `get`. The `[inject]` and `[inject.test]` tables of the manifest reach `antic` as `--inject Interface=Provider`, and `anti test` passes them. One slot per interface holds the provider, and every site calls through it. The link refuses an interface with no provider, a provider that is no function of the program or is no such interface, and a cycle through the providers.
 
-Six standard interfaces ship, each an abstract class with a default implementation and a default provider, so an `inject` field of one needs no entry in the manifest: `anti.log.Logger` with `SinkLogger`, `anti.time.Clock` with `SystemClock`, `anti.random.Source` with `SharedRandom`, `anti.fs.FileSystem` with `SystemFileSystem`, `anti.mem.Allocator` with `LibcAllocator` and `anti.config.Config` with `FileConfig`. The default provider of an interface is a static function `default` of it, which the manifest overrides. `anti.mem` also holds `ArenaAllocator`, which hands out memory from blocks and gives them all back at once, and `Object.deserialize` and `Builder.take_in(from)` of `anti.text` take an `Allocator`. `f"..."` takes none. The language's `alloc` and `free` stay bound to the C library. Every collection of `anti.collection` takes an `Allocator` when it is made, and the C library without one. The run-time replacement and `--closed` stand under [Plugins](#plugins). Not built yet: the interfaces for services.
-
-## Plugins
-
-A shared library declares what it provides. A host loads it and asks by interface. The run-time configuration can replace a provider without the author's help.
-
-<!-- overview: context, docs-style:ignore
-```anti
-import anti.log;
-pub class FancyLogger
-{
-	implements logger: log.Logger,
-
-	pub concrete fn log(self, level: log.Level, message: str) { }
-}
-```
--->
-```anti
-provides anti.log.Logger as FancyLogger;
-```
-
-<!-- overview: context, docs-style:ignore
-```anti
-import anti.log;
-import anti.plugin;
-```
--->
-```anti
-let lib = plugin.load("plugins/fancy.so") catch fatal;
-let logger = lib.instance(log.Logger) catch fatal;
-```
-
-```toml
-[injections]
-"anti.log.Logger" = "lib/CISOLogger.so"
-```
-
-`provides Interface as Class;` stands at module level, and `antic --lib shared --no-runtime` writes the library: the object of its own module alone, linked without the runtime and bound against the host that loads it. `plugin.load` gives a `Library`, `lib.instance(Interface)` builds the class it provides or fails with the reason it could not, `lib.supports(Interface, "f")` reads its functions, and `lib.unload()` refuses while an object of the library is alive. The load checks the runtime version exactly and that every interface is the host's. The classes of a library join the registry, so `reflect.new` finds one by name. antic writes `anti-plugins.toml` beside a library, with the interfaces, the runtime version and the digest of each library of the directory. `"plugin:path"` and `"discover"` of the manifest take a provider from a library, discovery reads the index and checks the digest, and `[injections]` and `--anti.inject` replace a provider at start. `--closed` builds a program without the exports a plugin binds against. A program loads a library on macOS, Linux and Windows. On Linux a program that can load one links dynamically against glibc. On Windows its link writes an import library, and a plugin links against the import library of the program that loads it.
-
-Versions are checked at load. Every class descriptor carries the version of the package that declared it, `--package-version` and `0.0.0` without one. An abstract class carries the chain of its structural hashes and the floor a `compatible <version>;` line names, and a plugin carries the chain, the fields, the size and the version of each interface it was built against. The load compares the two chains at the length of the shorter, refuses a field added between the two versions, refuses a slot the program's calls reach and the library lacks, and fills a slot that `reflect.call` alone may reach with a stub that names the plugin.
+Six standard interfaces ship, each an abstract class with a default implementation and a default provider, so an `inject` field of one needs no entry in the manifest: `anti.log.Logger` with `SinkLogger`, `anti.time.Clock` with `SystemClock`, `anti.random.Source` with `SharedRandom`, `anti.fs.FileSystem` with `SystemFileSystem`, `anti.mem.Allocator` with `LibcAllocator` and `anti.config.Config` with `FileConfig`. The default provider of an interface is a static function `default` of it, which the manifest overrides. `anti.mem` also holds `ArenaAllocator`, which hands out memory from blocks and gives them all back at once, and `Object.deserialize` and `Builder.take_in(from)` of `anti.text` take an `Allocator`. `f"..."` takes none. The language's `alloc` and `free` stay bound to the C library. Every collection of `anti.collection` takes an `Allocator` when it is made, and the C library without one. Not built yet: the interfaces for services.
 
 ## Runtime configuration
 
@@ -1679,14 +1639,11 @@ include = ["base.toml"]
 threads = 4
 trace = "leaks,calls"
 backtrace = true
-
-[injections]
-"anti.log.Logger" = "lib/CISOLogger.so"
 ```
 
-`--anti.conf=<path>`, `ANTI_CONF` and `rt.configure(path)` of `anti.runtime` name the configuration file, which holds `include`, `[runtime]` and `[injections]`. The includes run first and in order, so the including file wins per key. Every key of `[runtime]` is an option of the same name, `--anti.inspect` prints the effective value of each with the layer it came from and the version and the used slots of each injectable interface, and `--anti.help` lists the options. Precedence per key is the command line, the file, the build. The `--anti.` options are the runtime's and are consumed before `main`, and `rt.get(key)` gives the effective value of a key. Injections are fixed at start, so `rt.configure` refuses a table `[injections]`, in its file and in every file that file includes, and names `--anti.conf` and `ANTI_CONF` instead.
+`--anti.conf=<path>`, `ANTI_CONF` and `rt.configure(path)` of `anti.runtime` name the configuration file, which holds `include` and `[runtime]`. The includes run first and in order, so the including file wins per key. Every key of `[runtime]` is an option of the same name, `--anti.inspect` prints the effective value of each with the layer it came from, and `--anti.help` lists the options. Precedence per key is the command line, the file, the build. The `--anti.` options are the runtime's and are consumed before `main`, and `rt.get(key)` gives the effective value of a key.
 
-The six keys of `[runtime]` are `threads`, the size of the worker pool, `logger`, the TOML file of `anti.log`, `plugins`, the directories that discovery reads, separated by `:`, or by `;` on Windows, `trace`, the handlers of [Hooks and tracing](#hooks-and-tracing), `backtrace`, the frames of an error in a release build, and `hash_seed`, the seed of the hashing collections. A key the runtime does not know, a value a key does not take, a file that cannot be read and a cycle of includes end the program with status 70 and a message that names the file and the line, and so does a line of `[injections]` that names no injectable interface of the program.
+The five keys of `[runtime]` are `threads`, the size of the worker pool, `logger`, the TOML file of `anti.log`, `trace`, the handlers of [Hooks and tracing](#hooks-and-tracing), `backtrace`, the frames of an error in a release build, and `hash_seed`, the seed of the hashing collections. A key the runtime does not know, a value a key does not take, a file that cannot be read and a cycle of includes end the program with status 70 and a message that names the file and the line.
 
 ```anti
 import anti.io;
@@ -1834,7 +1791,7 @@ let x: i8 = 100 + 100;
 
 `--memory-checks`, for `antic`, `anti build`, `anti test` and `anti run`, makes a build find a use after free, a double free and a read or write outside a heap block while the program runs, and report the leaks at exit with where each block was allocated. The back end emits the checks of AddressSanitizer around every load and store, and the build links the runtime of AddressSanitizer from the runtime archive. The option is off by default, since the program runs two to three times slower, and is refused on windows-arm64, which has no such runtime. `anti run` and `anti test` put the report through Anti's own symbolizer, so every frame reads as a name, a file and a line, and the leak report leaves out what the runtime keeps from start to exit on purpose. A pointer into a collection kept across a change of its size is a use after free, and the option finds it.
 
-Not built yet: the variables of `-g`, the symbols archive of a shared library and of a plugin, the names of a Windows frame in `resolve` and the leak report on windows-x86_64. `anti build` writes the archive for a program alone, `resolve` reads no PDB and leaves a Windows frame raw, and the runtime of AddressSanitizer for windows-x86_64 has no leak check.
+Not built yet: the variables of `-g`, the symbols archive of a shared library, the names of a Windows frame in `resolve` and the leak report on windows-x86_64. `anti build` writes the archive for a program alone, `resolve` reads no PDB and leaves a Windows frame raw, and the runtime of AddressSanitizer for windows-x86_64 has no leak check.
 
 ## Processor levels
 
@@ -2171,7 +2128,6 @@ The 25 modules, with their public items and the functions among them that may fa
 | `anti.runtime` | `configure`, `get` | |
 | `anti.simd` | nothing of its own: the compiler knows `select`, `any` and `all` by name | |
 | `anti.trace` | `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal`, `Composite`, `start`, `install`, `PROFILE_SLOTS`, `JOURNAL_SLOTS`, `MESSAGE_BYTES`, `COMPOSITE_SLOTS` | |
-| `anti.plugin` | `Library` with `instance_at`, `supports_at`, `live` and `unload`, which the forms `lib.instance(I)` and `lib.supports(I, "f")` call, `load`, `NOT_LOADED`, `IN_USE` | `load`, `instance_at`, `unload` |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
@@ -2250,7 +2206,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
 | `--lto full\|thin\|none` | The link of the program and the runtime as bitcode, full by default in a release build, or as objects. |
 | `--profile-generate`, `--profile-use <file>` | Instrument a program, and build with the profile that `llvm-profdata merge` wrote. |
-| `--lib static\|shared`, `--bundle-runtime`, `--soname`, `--no-runtime`, `--closed` | A library for C with its header, the runtime inside the static one, the major version as the soname of the shared one, a plugin without the runtime, and a program without the exports a plugin binds against. `--bundle-runtime` beside `--lib shared`, `--no-runtime` and `--soname` beside `--lib static` and `--lib static` beside `--dev` are refused. |
+| `--lib static\|shared`, `--bundle-runtime`, `--soname` | A library for C with its header, the runtime inside the static one and the major version as the soname of the shared one. `--bundle-runtime` beside `--lib shared`, `--soname` beside `--lib static` and `--lib static` beside `--dev` are refused. |
 | `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
 | `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
 | `--inject <I=P>`, `--package-name`, `--package-version` | The provider of an injectable interface, and the package of a library file. |
@@ -2268,9 +2224,9 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected provides pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f16 f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f16 f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable trace compatible simd snapshot keep concurrent synchronized unchecked allow lent`, `inject` and `inject final` before a field, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`, and `alloc` and `free` name an `inject` field as well, as `inject final alloc: *mem.Allocator`. `super`, `destroy` and `select` name a member after `.` alone: `self.super`, `m.destroy()` of a Mutex and `simd.select`.
+Contextual words: `packed align by in final own transient operator mutable trace simd snapshot keep concurrent synchronized unchecked allow lent`, `inject` and `inject final` before a field, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`, and `alloc` and `free` name an `inject` field as well, as `inject final alloc: *mem.Allocator`. `super`, `destroy` and `select` name a member after `.` alone: `self.super`, `m.destroy()` of a Mutex and `simd.select`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *% <<%`, the saturating forms `+| -| *|`, their compound assignments `+%= -%= *%= <<%= +|= -|= *|=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

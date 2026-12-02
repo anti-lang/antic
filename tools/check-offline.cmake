@@ -1,6 +1,6 @@
 # Build what the test of a release builds from a fresh install: a raylib
-# program and a plugin host for the host, both run, and a hello program
-# for each of the other five targets.
+# program for the host, which runs, and a hello program for each of the
+# other five targets.
 #
 #   cmake -DBIN=<dir> -DARCHIVE=<dir> -DROOT=<tree> -DHOST=<target>
 #         -DWORK=<dir> -P tools/check-offline.cmake
@@ -28,8 +28,7 @@
 # and GLFW and opens no window, since a machine of a release check may have
 # no display. It imports anti.raylib of the archive, and antic links raylib,
 # miniaudio and the system libraries of raylib with no option, as a user's
-# program does. The plugin is the one of tests/plugin, and the host prints
-# what the test plugin_host expects.
+# program does.
 cmake_minimum_required(VERSION 3.21)
 
 foreach(name BIN ARCHIVE ROOT HOST WORK)
@@ -48,12 +47,8 @@ if(NOT HOST IN_LIST targets)
     message(FATAL_ERROR "check-offline: ${HOST} is no target")
 endif()
 set(exe "")
-set(shared ".dylib")
-if(HOST MATCHES "^linux-")
-    set(shared ".so")
-elseif(HOST MATCHES "^windows-")
+if(HOST MATCHES "^windows-")
     set(exe ".exe")
-    set(shared ".dll")
 endif()
 foreach(program antic anti)
     if(NOT EXISTS "${BIN}/${program}${exe}")
@@ -104,35 +99,6 @@ if(NOT alone_out MATCHES "no click\n$")
                         "'${alone_out}'")
 endif()
 message("a raylib program of ${HOST} builds and runs")
-
-# The plugin host. The interface is a library file that both sides import,
-# and a Windows plugin links against the import library of its host.
-set(sources "${ROOT}/tests/plugin")
-set(plugin "${WORK}/plugin")
-file(MAKE_DIRECTORY "${plugin}/net/example" "${plugin}/lib")
-alone("antic -c of the interface of the plugin" "${plugin}" "${antic}" -c
-      -I "${sources}" -o "${plugin}/net/example/greet.antl"
-      "${sources}/net/example/greet.anti")
-alone("the link of a plugin host for ${HOST}" "${plugin}" "${antic}"
-      --target "${HOST}" -I "${sources}" -I "${plugin}"
-      -o "${plugin}/host${exe}" "${sources}/host.anti")
-set(import_library "")
-if(HOST MATCHES "^windows-")
-    set(import_library "${plugin}/host.lib")
-endif()
-alone("the link of a plugin for ${HOST}" "${plugin}" "${antic}"
-      --target "${HOST}" --lib shared --no-runtime -I "${sources}"
-      -I "${plugin}" -o "${plugin}/lib/libfancy${shared}"
-      "${sources}/net/example/fancy.anti" ${import_library})
-alone("the plugin host" "${plugin}" "${plugin}/host${exe}"
-      "${plugin}/lib/libfancy${shared}")
-file(READ "${sources}/host.expected" expected)
-string(REPLACE "\r\n" "\n" expected "${expected}")
-if(NOT alone_out STREQUAL expected)
-    message(FATAL_ERROR "check-offline: the plugin host prints\n${alone_out}"
-                        "and tests/plugin/host.expected holds\n${expected}")
-endif()
-message("a plugin host of ${HOST} loads its plugin")
 
 # A hello program for each of the other five targets. llvm-readobj of the
 # archive names the format of the file the link wrote.

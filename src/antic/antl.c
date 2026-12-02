@@ -20,7 +20,7 @@ _Static_assert(TYPE_OPTIONAL == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOL_CONSTRAINT == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(CONST_SYMBOLIC == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOLIC_CAST == 4, "raise ANTL_VERSION, then update this");
-_Static_assert(TOKEN_KIND_COUNT == 180, "raise ANTL_VERSION, then update this");
+_Static_assert(TOKEN_KIND_COUNT == 179, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_LOCK == 11, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_UNREACHABLE == 88, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_FAIL_GUARD == 3, "raise ANTL_VERSION, then update this");

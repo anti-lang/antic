@@ -57,7 +57,7 @@ b2:
   ret i64 %v22
 
 b3:
-  store ptr @params.6, ptr %t10, align 8
+  store ptr @params.5, ptr %t10, align 8
   %v23 = load ptr, ptr %t10, align 8
   %v24 = load i64, ptr %t4, align 8
   %v25 = load i64, ptr %t6, align 8
@@ -124,13 +124,12 @@ b0:
   ret ptr %v1
 }
 
-@params.Gap.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [32 x i8], ptr, [40 x i8] }> <{ ptr @params.1, [48 x i8] c"\03\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.fields, [32 x i8] zeroinitializer, ptr @params.package.version, [40 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@params.Gap.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @params.1, [48 x i8] c"\03\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @params.Gap.fields, [56 x i8] zeroinitializer }>, align 8
 @params.1 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Gap\00" }>, align 1
 @params.2 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"a\00" }>, align 1
 @params.3 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"b\00" }>, align 1
 @params.Gap.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @params.2, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @params.3, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@params.package.version = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"0.0.0\00" }>, align 1
-@params.6 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:19: overflow in +\00" }>, align 1
+@params.5 = hidden constant <{ [30 x i8] }> <{ [30 x i8] c"params.anti:19: overflow in +\00" }>, align 1
 
 declare noalias noundef ptr @anti_rt_mem_alloc(i64 noundef, i64 noundef) #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1

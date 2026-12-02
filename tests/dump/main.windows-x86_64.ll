@@ -25,8 +25,6 @@ b0:
 
 @_A4anti2rt_main = alias i64 (), ptr @_A4main_main
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @_A4main_main], section "llvm.metadata"
 
 attributes #0 = { nounwind uwtable(sync) "frame-pointer"="none" "stack-probe-size"="4096" "target-cpu"="x86-64-v3" "target-features"="+avx,+avx2,+bmi,+bmi2,+cmov,+crc32,+cx16,+cx8,+f16c,+fma,+fxsr,+lzcnt,+mmx,+movbe,+popcnt,+sahf,+sse,+sse2,+sse3,+sse4.1,+sse4.2,+ssse3,+x87,+xsave" }

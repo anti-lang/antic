@@ -268,7 +268,7 @@ b2:
 - The three `type` lines are the whole layout: the table pointer, then the fields of each class down the chain.
 - `alloc Circle { r: r }` is a call of `malloc` with the size of the class. A null result ends the program in `anti_rt_out_of_memory`, which is why `alloc` gives a `*Circle` and no `?*Circle`.
 - `store ptr %3, %1 !table` writes the address of the table of `Circle` into the first 8 bytes. That store is what makes the memory an object.
-- The stores that follow write the named field and then every default of the chain. The last instruction of the function, not shown, is `call void @anti_rt_hook(%1, 256)`, the `created` hook of [chapter 15]({{% relref "15-hooks" %}}). The hook is 0. The bit 256 marks an object at the start of memory of its own on the heap. The count of the objects of a plugin reads it.
+- The stores that follow write the named field and then every default of the chain. The last instruction of the function, not shown, is `call void @anti_rt_hook(%1, 0)`, the `created` hook of [chapter 15]({{% relref "15-hooks" %}}).
 
 The table is one read-only global per class. Its entries are pointers.
 
@@ -297,7 +297,7 @@ The last line is cut from the global `@anti_Circle_vtable`, which holds 19 point
 movl $0x28, %edi
 callq 0x18 <fresh+0x18>
 testq %rax, %rax
-je 0x73 <fresh+0x73>
+je 0x70 <fresh+0x70>
 leaq (%rip), %rcx
 movq %rcx, (%rax)
 vmovaps -0x20(%rbp), %xmm2
@@ -692,7 +692,7 @@ b0:
     %4 = ptradd %1, offset_of build.Meter.total
     store i64 0, %4
     call void @build.Meter.construct(%1, %0)
-    call void @anti_rt_hook(%1, 256)
+    call void @anti_rt_hook(%1, 0)
     ret ptr %1
 }
 export fn build.end(%0: ptr nonnull deref(size_of build.Meter) own) {
@@ -1179,7 +1179,7 @@ retq
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions before the select of the canonical NaN.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
 
-This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and relies on `final`. It also leaves the calls alone in a plugin and in a program that loads a plugin or injects a provider. A class the compiler never saw may fill an entry there. `--closed` builds a program that loads no plugin, and the pass runs for it.
+This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and relies on `final`.
 
 Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table and writes the dev check. `devirtualise` of `src/antic/whole.c`. `docs/notes/whole-program.md` holds the choices of the pass.
 
@@ -1610,7 +1610,7 @@ For a C++ programmer:
 
 - `implements` is a named member. `self.dr.layer` says which sub-object a field belongs to, so two interfaces with a field of one name do not clash.
 - No virtual inheritance exists. Implementing one interface twice, directly or through the chain, is refused.
-- A release build of a whole program devirtualises across modules. A plugin host keeps every dispatch.
+- A release build of a whole program devirtualises across modules.
 
 ## Static fields and singletons
 
@@ -1680,7 +1680,7 @@ letter z, half 1.5, size 24
 - Its `construct` takes no parameters, and the class declares no `get`, which the compiler writes.
 - No class inherits a singleton, and a singleton is never copied: `dup(Config.get())` and `*Config.get()` are refused.
 - `delete` and `destroy` take no part of a singleton, which lives as long as the program.
-- `[injections]` and `--inject` of [chapter 15]({{% relref "15-hooks" %}}) refuse the `get` of a singleton as a provider, since the path names more than one function.
+- `[inject]` and `--inject` of [chapter 15]({{% relref "15-hooks" %}}) refuse the `get` of a singleton as a provider, since the path names more than one function.
 - A field without a marker is read-only after creation. `construct` sets it, and nothing else does.
 - An `atomic` field has the operations above.
 - A `mutable` field is an ordinary field that the program writes anywhere, except in a `worker fn` of [chapter 13]({{% relref "13-threads" %}}) and in what one calls. The whole-program pass checks that in every build.
@@ -1885,7 +1885,7 @@ b2:
     %17 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
 ...
     call void @statics.Config.construct(%4)
-    call void @anti_rt_hook(%4, 256)
+    call void @anti_rt_hook(%4, 0)
     %2 = copy ptr %4
     %15 = call i8 @anti_rt_atomic_compare_swap(%0, size_of ptr, 0, %4)
     branch %15, b3, b2
@@ -2613,7 +2613,7 @@ fn grow(c: *Circle) -> f64
 The descriptor is a constant record that the module of the class writes once per program, with two lists behind it.
 
 ```ir excerpt=mirror target=linux-x86_64 mode=release
-type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, destruct: ptr, offset: i64, function_count: i64, functions: ptr, version: ptr, version_length: i64, versions: ptr, type_arg_count: i64, type_args: ptr, module: ptr }
+type anti.rt.Descriptor = struct { name: ptr, name_length: i64, parent: ptr, size: i64, depth: i64, ancestors: ptr, field_count: i64, fields: ptr, destruct: ptr, offset: i64, function_count: i64, functions: ptr, type_arg_count: i64, type_args: ptr, module: ptr }
 ...
 type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i64, owned: i64, descriptor: ptr }
 ...
@@ -2622,7 +2622,7 @@ type anti.rt.Function = struct { name: ptr, name_length: i64, slot: i64, param_c
 type anti.rt.Module = struct { path: ptr, path_length: i64 }
 ```
 
-- A descriptor has 18 words, 144 bytes. `depth` and `ancestors` serve `is` and `as`. `offset` is the distance from an interface part to its object. `version` and `versions` serve the plugin loader of [chapter 15]({{% relref "15-hooks" %}}). `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
+- A descriptor has 15 words, 120 bytes. `depth` and `ancestors` serve `is` and `as`. `offset` is the distance from an interface part to its object. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
 - A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
 - A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
 - A function record has 6 words, 48 bytes: the name, the slot in the table, the count of parameters and the signature with its length.
@@ -2650,9 +2650,7 @@ b0:
 
 `reflect.new` reads `anti_rt_registry`, a list of every class of the program with its descriptor and a function that prepares an object. The whole-program pass writes it at link time.
 
-A release build removes what nothing reaches, and a slot that only reflection may reach is kept. The pass records the slots that calls of the program use in `anti_rt_slots`, with a flag for a program that calls `reflect.call`.
-
-Where it lives: `src/antic/lower_desc.c` writes descriptors, field lists and function lists. `whole_write_trampolines`, `whole_write_registry` and `whole_write_slots` of `src/antic/whole_tables.c`. `src/rt/reflect.c` holds the readers, `src/rt/call.c` holds `anti_rt_reflect_call`, and `src/std/anti/reflect.anti` is the module.
+Where it lives: `src/antic/lower_desc.c` writes descriptors, field lists and function lists. `whole_write_trampolines` and `whole_write_registry` of `src/antic/whole_tables.c`. `src/rt/reflect.c` holds the readers, `src/rt/call.c` holds `anti_rt_reflect_call`, and `src/std/anti/reflect.anti` is the module.
 
 ### What it costs
 

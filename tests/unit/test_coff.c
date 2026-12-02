@@ -966,90 +966,6 @@ static void test_associative_parent(void)
     text_free(&error);
 }
 
-/* The header of an archive member: its name, then a size field of ten
-   bytes, and zeros and spaces in the other fields. */
-static void member_header(struct text *t, const char *name, const char *size)
-{
-    char header[61];
-
-    snprintf(header, sizeof header, "%-16s%-12s%-6s%-6s%-8s%-10s`\n", name,
-             "0", "0", "0", "644", size);
-    text_append_bytes(t, header, 60);
-}
-
-/* An archive whose index names foo in one member and bar in the next. The
-   member of foo needs bar, and the member of bar defines the absolute
-   symbol limit as well. Its members follow without padding, since
-   both objects are of even size. */
-static void build_archive(struct text *out, size_t *index_at, size_t *foo_at,
-                          size_t *bar_at)
-{
-    struct t_object foo = {AMD64, {{".text", CODE, call, 8, {{1, 1}}, 1}}, 1,
-                           {{"foo", 0, 1, EXTERNAL, false, 0, 0},
-                            {"bar", 0, 0, EXTERNAL, false, 0, 0}}, 2};
-    struct t_object bar = {AMD64, {{".text", CODE, call, 8, {{0}}, 0}}, 1,
-                           {{"bar", 0, 1, EXTERNAL, false, 0, 0},
-                            {"baz", 0, 1, STATIC, false, 0, 0},
-                            {"limit", 0x40, -1, EXTERNAL, false, 0, 0}}, 3};
-    struct text first = {0};
-    struct text second = {0};
-    char size[16];
-    unsigned char word[4];
-    size_t at;
-
-    build(&foo, &first);
-    build(&bar, &second);
-    CHECK(first.length % 2 == 0 && second.length % 2 == 0);
-    text_append(out, "!<arch>\n");
-    *index_at = out->length;
-    member_header(out, "/", "20");
-    at = 8 + 60 + 20;
-    *foo_at = at;
-    *bar_at = at + 60 + first.length;
-    word[0] = 0;
-    word[1] = 0;
-    word[2] = 0;
-    word[3] = 2;
-    text_append_bytes(out, word, 4);
-    word[3] = (unsigned char)*foo_at;
-    text_append_bytes(out, word, 4);
-    word[3] = (unsigned char)*bar_at;
-    word[2] = (unsigned char)(*bar_at >> 8);
-    text_append_bytes(out, word, 4);
-    text_append_bytes(out, "foo\0bar\0", 8);
-    snprintf(size, sizeof size, "%zu", first.length);
-    member_header(out, "foo.obj/", size);
-    text_append_bytes(out, first.data, first.length);
-    snprintf(size, sizeof size, "%zu", second.length);
-    member_header(out, "bar.obj/", size);
-    text_append_bytes(out, second.data, second.length);
-    text_free(&first);
-    text_free(&second);
-}
-
-/* The exports of the first size bytes of archive, copied into memory of
-   exactly that size, for an object that needs foo. */
-static bool exports_of(const struct text *archive, size_t size,
-                       struct text *out)
-{
-    struct t_object user = {AMD64, {{".text", CODE, call, 8, {{1, 0}}, 1}}, 1,
-                            {{"foo", 0, 0, EXTERNAL, false, 0, 0}}, 1};
-    struct text object = {0};
-    unsigned char *copy = alloc_zeroed(size, 1);
-    bool ok;
-
-    if (size > 0) {
-        memcpy(copy, archive->data, size);
-    }
-    build(&user, &object);
-    out->length = 0;
-    ok = coff_archive_exports(copy, size, (const unsigned char *)object.data,
-                              object.length, out);
-    free(copy);
-    text_free(&object);
-    return ok;
-}
-
 /* A join of no object is refused, since the header of the join takes the
    machine of the first. */
 static void test_no_input(void)
@@ -1061,101 +977,6 @@ static void test_no_input(void)
     CHECK(strstr(text_cstr(&error), "no object") != NULL);
     text_free(&out);
     text_free(&error);
-}
-
-/* The archive index of coff_archive_exports: the closure from the object
-   through the index, then every damage of the index and of a member
-   header. */
-static void test_archive_index(void)
-{
-    static const char *const sizes[] = {"+%zu", " %zu", "%zux", "%zu 1",
-                                        "-%zu", "", "0x%zx", "99999999999"};
-    struct text archive = {0};
-    struct text damaged = {0};
-    struct text out = {0};
-    size_t index_at;
-    size_t foo_at;
-    size_t bar_at;
-    size_t cut;
-    size_t i;
-
-    build_archive(&archive, &index_at, &foo_at, &bar_at);
-    CHECK(exports_of(&archive, archive.length, &out));
-    CHECK_STR(text_cstr(&out), "foo\nbar\n");
-    /* Every archive cut short loses a member that the closure reads. */
-    for (cut = 0; cut < archive.length; cut++) {
-        CHECK(!exports_of(&archive, cut, &out));
-    }
-
-#define DAMAGE(at, bytes, n)                                    \
-    do {                                                        \
-        damaged.length = 0;                                     \
-        text_append_bytes(&damaged, archive.data, archive.length); \
-        memcpy(damaged.data + (at), bytes, n);                  \
-    } while (0)
-
-    /* A section number from 0xFF00 to 0xFFFD, which names no section and
-       no special value, here on bar of the member of foo. */
-    DAMAGE(foo_at + 60 + get(&archive, foo_at + 60 + 8, 4) + 18 + 12,
-           "\x00\xff", 2);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(foo_at + 60 + get(&archive, foo_at + 60 + 8, 4) + 18 + 12,
-           "\xfd\xff", 2);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* No archive, and a first member that is no index. */
-    DAMAGE(0, "!<arch>?", 8);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(index_at, "x ", 2);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* A count of names past the index, and names without their NUL. */
-    DAMAGE(index_at + 60, "\0\0\0\4", 4);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(index_at + 60, "\xff\xff\xff\xff", 4);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(index_at + 60 + 19, "x", 1);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* An index shorter than its count field. */
-    DAMAGE(index_at + 48, "3         ", 10);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* A member offset past the archive, and one whose header would end
-       past it. */
-    DAMAGE(index_at + 60 + 8, "\xff\xff\xff\xf0", 4);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(index_at + 60 + 8, "\0\0\0\0", 4);
-    damaged.data[index_at + 60 + 8 + 2] = (char)((archive.length - 30) >> 8);
-    damaged.data[index_at + 60 + 8 + 3] = (char)(archive.length - 30);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* A size field of a member that is no plain decimal, each around the
-       size of the member, or past the archive. */
-    for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++) {
-        char size[32];
-        char field[11];
-        snprintf(size, sizeof size, sizes[i], archive.length - bar_at - 60);
-        snprintf(field, sizeof field, "%-10s", size);
-        DAMAGE(bar_at + 48, field, 10);
-        if (exports_of(&damaged, damaged.length, &out)) {
-            check_failures++;
-            fprintf(stderr, "the size field `%s` was read\n", field);
-        }
-    }
-    /* A member whose size cuts its object short. */
-    DAMAGE(bar_at + 48, "40        ", 10);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* A member shorter than the header of an object. */
-    DAMAGE(bar_at + 48, "19        ", 10);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    /* A long name of bar in the member of foo, at an offset inside the
-       size field of the string table and at one past the table. */
-    DAMAGE(foo_at + 60 + get(&archive, foo_at + 60 + 8, 4) + 18,
-           "\0\0\0\0\2\0\0\0", 8);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-    DAMAGE(foo_at + 60 + get(&archive, foo_at + 60 + 8, 4) + 18,
-           "\0\0\0\0\x40\0\0\0", 8);
-    CHECK(!exports_of(&damaged, damaged.length, &out));
-#undef DAMAGE
-    text_free(&archive);
-    text_free(&damaged);
-    text_free(&out);
 }
 
 /* A join where no object defines a symbol, so the table of definitions
@@ -1428,47 +1249,6 @@ static void test_auxiliary_records(void)
     text_free(&error);
 }
 
-/* The exports of the archive for the object user, which may be damaged. */
-static bool exports_for(const struct text *archive, const struct text *user,
-                        struct text *out)
-{
-    out->length = 0;
-    return coff_archive_exports((const unsigned char *)archive->data,
-                                archive->length,
-                                (const unsigned char *)user->data,
-                                user->length, out);
-}
-
-/* The object a program links names what it needs by its undefined
-   symbols. A common symbol, undefined with a size, needs no member, and
-   an object shorter than its header or with more symbols than its table
-   holds is refused. The absolute symbol of the member of bar is no
-   export. */
-static void test_archive_object(void)
-{
-    struct t_object user = {AMD64, {{".text", CODE, call, 8, {{1, 0}}, 1}}, 1,
-                            {{"foo", 0, 0, EXTERNAL, false, 0, 0},
-                             {"bar", 8, 0, EXTERNAL, false, 0, 0}}, 2};
-    struct text archive = {0};
-    struct text object = {0};
-    struct text out = {0};
-    size_t index_at;
-    size_t foo_at;
-    size_t bar_at;
-
-    build_archive(&archive, &index_at, &foo_at, &bar_at);
-    build(&user, &object);
-    CHECK(exports_for(&archive, &object, &out));
-    CHECK_STR(text_cstr(&out), "foo\nbar\n");
-    patch32(&object, 12, (uint32_t)((object.length - get(&object, 8, 4)) / 18 + 1));
-    CHECK(!exports_for(&archive, &object, &out));
-    object.length = 19;
-    CHECK(!exports_for(&archive, &object, &out));
-    text_free(&archive);
-    text_free(&object);
-    text_free(&out);
-}
-
 void test_coff(void)
 {
     test_across();
@@ -1484,7 +1264,6 @@ void test_coff(void)
     test_truncated();
     test_damaged_bytes();
     test_associative_parent();
-    test_archive_index();
     test_no_input();
     test_nothing_defined();
     test_directive_tokens();
@@ -1494,5 +1273,4 @@ void test_coff(void)
     test_long_names_full();
     test_reloc_overflow();
     test_auxiliary_records();
-    test_archive_object();
 }

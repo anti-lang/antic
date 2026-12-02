@@ -9,8 +9,6 @@
 //! implements an interface.
 
 import anti.lang;
-import anti.text;
-import anti.plugin;
 
 abstract class Runner
 {
@@ -94,9 +92,6 @@ fn main() -> int
 	let Regex = 1;
 	let r = Regex.compile("a");
 	let ob = Object.nothing;
-	let lib = plugin.load("x") catch fatal;
-	let i1 = lib.instance(text.Missing);
-	let i2 = lib.instance(text.equal);
 	let v = Vec4.splat(1.0);
 	let w = Vec4.missing();
 	let a = v.x();

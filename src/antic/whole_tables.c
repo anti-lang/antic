@@ -1,7 +1,6 @@
 /* The tables of the whole program that the runtime reads: the registry
    of classes, the default of the backtraces, the trampolines of
-   reflection, the used-slot bitmaps, the slots of injection and the
-   table of what a plugin provides. */
+   reflection and the slots of injection. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,11 +14,9 @@
 #include "text.h"
 #include "whole_parts.h"
 
-/* The runtime functions that read the registry. The loader is one of
-   them. It adds the classes of a library to the registry, so a program
-   that loads one carries the table those classes join. */
+/* The runtime functions that read the registry. */
 static const char *const registry_readers[] = {
-    REFLECT_NEW, RUNTIME_ROOT "deserialize", PLUGIN_LOAD
+    REFLECT_NEW, RUNTIME_ROOT "deserialize"
 };
 
 bool whole_reads_registry(const struct ir_module *m, const struct ir_reach *r)
@@ -806,147 +803,6 @@ void whole_write_trampolines(struct ir_module *m, bool full)
     free(parts);
 }
 
-/* The slots of one abstract class that the calls of the program reach,
-   bit k of byte k / 8 for slot k. */
-struct slots {
-    uint8_t *bits;
-    uint32_t count;                 /* the highest slot reached, plus one */
-};
-
-static void mark_slot(struct slots *s, uint32_t slot)
-{
-    if (slot >= s->count) {
-        uint32_t bytes = slot / 8 + 1;
-        uint8_t *grown = alloc_resize(s->bits, bytes, 1);
-        memset(grown + (s->count + 7) / 8, 0, bytes - (s->count + 7) / 8);
-        s->bits = grown;
-        s->count = slot + 1;
-    }
-    s->bits[slot / 8] = (uint8_t)(s->bits[slot / 8] | (1u << (slot % 8)));
-}
-
-/* Mark the slot of every call of f through a table in the bitmap of
-   each abstract class at or below the class of the call. */
-static void mark_calls(struct whole *w, const struct ir_module *m,
-                       const struct ir_function *f, struct slots *slots)
-{
-    size_t b;
-    size_t k;
-
-    for (b = 0; b < f->block_count; b++) {
-        for (k = 0; k < f->blocks[b]->count; k++) {
-            const struct ir_inst *inst = &f->blocks[b]->insts[k];
-            uint32_t above;
-            size_t c;
-            if (inst->op != IR_CALL || inst->c.kind != IR_GLOBAL) {
-                continue;
-            }
-            above = whole_record_of(w, inst->c.as.index);
-            for (c = 0; above != IR_NO_INDEX && c < m->class_count; c++) {
-                if ((m->classes[c]->flags & IR_CLASS_ABSTRACT) != 0 &&
-                    whole_at_or_below(w, (uint32_t)c, above)) {
-                    mark_slot(&slots[c], inst->field);
-                }
-            }
-        }
-    }
-}
-
-/* The table `anti_rt_slots`: a bitmap for each of the emitted abstract
-   classes whose slots a call reaches, and the flag of reflection. */
-static void write_slot_table(struct ir_module *m, const struct slots *slots,
-                         size_t emitted, bool every)
-{
-    size_t classes = m->class_count;
-    size_t i;
-    uint32_t slot_agg = rt_record_agg(m, RT_RECORD_SLOTS);
-    uint32_t table_agg = rt_record_agg(m, RT_RECORD_SLOT_TABLE);
-    char name[TEXT_NAME_SIZE];
-    struct ir_const *list;
-    struct ir_const *value;
-    struct ir_global *g;
-    size_t n = 0;
-
-    list = emitted > 0
-               ? ir_const_agg(m, ir_aggregate(ir_array_of(
-                                     m, rt_record_name(RT_RECORD_SLOTS),
-                                     ir_aggregate(slot_agg), emitted)),
-                              emitted)
-               : NULL;
-    for (i = 0; list != NULL && i < classes; i++) {
-        struct ir_const *item;
-        uint32_t bits;
-        if (slots[i].count == 0) {
-            continue;
-        }
-        text_format_name(name, sizeof name, "slots.%zu", n);
-        bits = ir_global_add(m, RUNTIME_MODULE, name, slots[i].bits,
-                             (slots[i].count + 7) / 8, 1)->index;
-        item = ir_const_agg(m, ir_aggregate(slot_agg),
-                            RT_SLOTS_ITEM_COUNT);
-        const_addr(&item->items[RT_SLOTS_DESCRIPTOR], m->classes[i]->descriptor);
-        const_int(&item->items[RT_SLOTS_SLOT_COUNT], IR_I64, slots[i].count);
-        const_addr(&item->items[RT_SLOTS_BITS], bits);
-        list->items[n++] = *item;
-    }
-    value = ir_const_agg(m, ir_aggregate(table_agg),
-                         RT_SLOT_TABLE_ITEM_COUNT);
-    const_int(&value->items[RT_SLOT_TABLE_COUNT], IR_I64, emitted);
-    if (list != NULL) {
-        const_addr(&value->items[RT_SLOT_TABLE_INTERFACES],
-                   ir_global_add_value(m, RUNTIME_MODULE, "slots.list",
-                                       list)->index);
-    } else {
-        const_int(&value->items[RT_SLOT_TABLE_INTERFACES], IR_PTR, 0);
-    }
-    const_int(&value->items[RT_SLOT_TABLE_REFLECT], IR_I64, every ? 1 : 0);
-    g = ir_global_add_value(m, NULL, "anti_rt_slots", value);
-    g->exported = true;
-}
-
-/* DESIGN: a plugin that provides an interface must fill every slot the
-   program can call through it. The program therefore carries the slots
-   its calls reach, per abstract class. A call at a slot through a class
-   reaches that slot in every abstract class at or below the class. A
-   pointer to one converts to a pointer to the other at the same address.
-   The pass counts the calls of the functions that the entries reach,
-   before devirtualisation makes any of them direct. Every abstract class
-   stands for an injectable interface until `inject` exists. The table
-   `anti_rt_slots` lists each abstract class with a slot reached. Every
-   program carries the table, empty where its calls reach none, because
-   the loader of a library reads it. A library for C has none, because
-   its host program carries it. */
-/* DESIGN: `reflect.call` may reach any slot of any interface, because it
-   takes the index at run time. The bitmaps hold the slots the calls of
-   the program reach, and the flag `reflect` of the table says that
-   reflection may reach every other one. The loader refuses a plugin that
-   misses a slot of a bitmap, and fills a slot that reflection alone
-   reaches with a stub. */
-void whole_write_slots(struct whole *w, struct ir_module *m,
-                       const struct ir_reach *r, bool every, bool force)
-{
-    size_t classes = m->class_count;
-    struct slots *slots = alloc_zeroed(classes, sizeof *slots);
-    size_t emitted = 0;
-    size_t i;
-
-    for (i = 0; i < m->function_count; i++) {
-        if (r->functions[i]) {
-            mark_calls(w, m, m->functions[i], slots);
-        }
-    }
-    for (i = 0; i < classes; i++) {
-        emitted += slots[i].count > 0 ? 1 : 0;
-    }
-    if (emitted > 0 || force) {
-        write_slot_table(m, slots, emitted, every);
-    }
-    for (i = 0; i < classes; i++) {
-        free(slots[i].bits);
-    }
-    free(slots);
-}
-
 /* DESIGN: `inject name: *Interface` fills a field from the provider of
    its interface before `construct` runs. The program holds one slot per
    interface, a pointer that holds the provider, and every site calls
@@ -961,23 +817,8 @@ struct injectable {
     const char *name;
     const char *field;
     uint32_t descriptor;            /* the interface's descriptor */
-    bool final;                     /* an `inject final` field names it */
     uint32_t slot;                  /* the global that holds the provider */
     uint32_t provider;              /* the function the slot points at */
-    /* DESIGN: `plugin:<path>` and `discover` name a library rather than
-       a function of the program. The slot is then zero at the link and
-       the runtime fills it before `main`, from the library the path
-       names or from the first one of the search directories that
-       provides the interface. */
-    const char *library;            /* the path, or NULL */
-    bool discover;
-    /* DESIGN: a provider that comes from a library is an object, and a
-       slot holds a function. Every injectable interface therefore
-       carries one holder and one thunk. The runtime stores the object
-       in the holder and puts the thunk in the slot. A replacement at
-       start then needs no code of its own. */
-    uint32_t holder;                /* the global that holds the object */
-    uint32_t thunk;                 /* the function that gives it */
 };
 
 /* The injectable interface of path, added to the list when it is new. */
@@ -1000,9 +841,7 @@ static struct injectable *injectable_of(struct injectable *list, size_t *count,
 
 /* The `inject` fields of every class of the program, one entry per
    interface. The first class that names an interface is the one an
-   error names. `inject final` anywhere makes the slot final: one slot
-   serves every field of the interface, so a replacement that one field
-   refuses is refused for all. */
+   error names. */
 static size_t collect_injectables(const struct ir_module *m,
                                   struct injectable *list)
 {
@@ -1021,7 +860,6 @@ static size_t collect_injectables(const struct ir_module *m,
                 in->field = c->injects[j].field;
                 in->descriptor = c->injects[j].descriptor;
             }
-            in->final = in->final || c->injects[j].final;
         }
     }
     return count;
@@ -1171,7 +1009,7 @@ static uint32_t write_provider_thunk(struct ir_module *m, uint32_t provider,
 }
 
 /* Write the slot of in as a mutable `anti.rt.InjectSlot` that holds the
-   function provider, or a null pointer for IR_NO_INDEX. */
+   function provider. */
 static void write_slot(struct ir_module *m, struct injectable *in,
                        uint32_t provider)
 {
@@ -1180,13 +1018,9 @@ static void write_slot(struct ir_module *m, struct injectable *in,
         ir_const_agg(m, ir_aggregate(agg), RT_INJECT_SLOT_ITEM_COUNT);
     struct ir_global *g = m->globals[in->slot];
 
-    if (provider == IR_NO_INDEX) {
-        const_int(&value->items[RT_INJECT_SLOT_PROVIDER], IR_PTR, 0);
-    } else {
-        value->items[RT_INJECT_SLOT_PROVIDER].kind = IR_CONST_FUNC;
-        value->items[RT_INJECT_SLOT_PROVIDER].scalar = IR_PTR;
-        value->items[RT_INJECT_SLOT_PROVIDER].global = provider;
-    }
+    value->items[RT_INJECT_SLOT_PROVIDER].kind = IR_CONST_FUNC;
+    value->items[RT_INJECT_SLOT_PROVIDER].scalar = IR_PTR;
+    value->items[RT_INJECT_SLOT_PROVIDER].global = provider;
     g->bytes = NULL;
     g->size = 0;
     g->align = 0;
@@ -1267,41 +1101,6 @@ static void resolve_named_provider(struct whole *w, struct ir_module *m,
    overrides. The six standard interfaces are written that way, so
    `inject log: *Logger` needs no entry in the manifest. A library ships
    its own interface with a default the same way. */
-/* The holder of the object a library provides and the thunk that gives
-   it, which a replacement at start puts in the slot. */
-static void write_replacement(struct ir_module *m, struct injectable *in)
-{
-    struct text name = {0};
-    struct ir_function *f;
-    struct ir_block *b;
-    struct ir_global *g;
-    uint32_t load;
-    uint32_t at;
-
-    text_appendf(&name, "plugin.%s", in->interface);
-    g = ir_global_add_value(m, RUNTIME_MODULE, text_cstr(&name),
-                            ir_const_int(m, IR_PTR, 0));
-    g->mutable = true;
-    in->holder = g->index;
-    name.length = 0;
-    text_appendf(&name, "provided.%s", in->interface);
-    f = ir_function_add(m, RUNTIME_MODULE, text_cstr(&name), IR_PTR,
-                        IR_NO_AGG);
-    text_free(&name);
-    b = ir_block_add(f);
-    at = ir_addr(f, b, ir_global_op(g));
-    load = ir_load(f, b, IR_PTR, ir_temp_op(f, at));
-    ir_ret(f, b, IR_PTR, ir_temp_op(f, load));
-    in->thunk = f->index;
-}
-
-/* Write the slot as a mutable pointer holding nothing, which the
-   runtime fills before `main`. */
-static void empty_slot(struct ir_module *m, struct injectable *in)
-{
-    write_slot(m, in, IR_NO_INDEX);
-}
-
 static void resolve_provider(struct whole *w, struct ir_module *m,
                              const struct whole_options *o,
                              struct injectable *in, struct text *errors)
@@ -1310,32 +1109,6 @@ static void resolve_provider(struct whole *w, struct ir_module *m,
     bool own = named == NULL;
     struct text fallback = {0};
 
-    /* A library is named where a function of the program would be. */
-    if (named != NULL && (strcmp(named, PROVIDER_DISCOVER) == 0 ||
-                          strncmp(named, PROVIDER_PLUGIN,
-                                  sizeof PROVIDER_PLUGIN - 1) == 0) &&
-        o->closed) {
-        text_appendf(errors, "the provider `%s` of `%s` names a library, and "
-                             "`--closed` loads none\n", named, in->interface);
-        return;
-    }
-    if (named != NULL && strcmp(named, PROVIDER_DISCOVER) == 0) {
-        in->discover = true;
-        in->library = "";
-        empty_slot(m, in);
-        return;
-    }
-    if (named != NULL &&
-        strncmp(named, PROVIDER_PLUGIN, sizeof PROVIDER_PLUGIN - 1) == 0) {
-        in->library = named + sizeof PROVIDER_PLUGIN - 1;
-        if (in->library[0] == '\0') {
-            text_appendf(errors, "the provider `%s` of `%s` names no "
-                                 "library\n", named, in->interface);
-            return;
-        }
-        empty_slot(m, in);
-        return;
-    }
     if (own) {
         text_appendf(&fallback, "%s.default", in->interface);
         named = text_cstr(&fallback);
@@ -1468,91 +1241,6 @@ static void check_cycles(const struct ir_module *m, struct injectable *list,
     free(stack);
 }
 
-/* DESIGN: the program names the interfaces it injects. The runtime then
-   reports what a line of `[injections]` may replace, and refuses one
-   that names an interface the program has not or an `inject final`
-   field. The table stands in every program, empty where nothing
-   injects, because the runtime reads it before `main`. */
-static void write_injectable(struct ir_module *m,
-                             const struct injectable *list, size_t count)
-{
-    uint32_t item_agg = rt_record_agg(m, RT_RECORD_INJECTABLE);
-    uint32_t table_agg = rt_record_agg(m, RT_RECORD_INJECTABLES);
-    struct ir_const *value =
-        ir_const_agg(m, ir_aggregate(table_agg), RT_INJECTABLES_ITEM_COUNT);
-    struct ir_global *g;
-    size_t i;
-
-    const_int(&value->items[RT_INJECTABLES_COUNT], IR_I64, count);
-    if (count > 0) {
-        struct ir_const *list_value;
-        uint32_t array;
-        array = ir_array_of(m, rt_record_name(RT_RECORD_INJECTABLE),
-                            ir_aggregate(item_agg), count);
-        list_value = ir_const_agg(m, ir_aggregate(array), count);
-        for (i = 0; i < count; i++) {
-            struct ir_const *item = ir_const_agg(m, ir_aggregate(item_agg),
-                                                 RT_INJECTABLE_ITEM_COUNT);
-            struct text name = {0};
-            char global[TEXT_NAME_SIZE];
-            uint32_t text;
-            text_format_name(global, sizeof global, "injectable.%zu.name", i);
-            text = ir_global_add(m, RUNTIME_MODULE, global,
-                                 (const uint8_t *)list[i].interface,
-                                 strlen(list[i].interface) + 1, 1)->index;
-            const_addr(&item->items[RT_INJECTABLE_NAME], text);
-            text_appendf(&name, "%s.%s", list[i].module, list[i].name);
-            text_format_name(global, sizeof global, "injectable.%zu.class", i);
-            text = ir_global_add(m, RUNTIME_MODULE, global,
-                                 (const uint8_t *)text_cstr(&name),
-                                 name.length + 1, 1)->index;
-            text_free(&name);
-            const_addr(&item->items[RT_INJECTABLE_OWNER], text);
-            text_format_name(global, sizeof global, "injectable.%zu.field", i);
-            text = ir_global_add(m, RUNTIME_MODULE, global,
-                                 (const uint8_t *)list[i].field,
-                                 strlen(list[i].field) + 1, 1)->index;
-            const_addr(&item->items[RT_INJECTABLE_FIELD], text);
-            const_int(&item->items[RT_INJECTABLE_FINAL], IR_I64, list[i].final ? 1 : 0);
-            const_addr(&item->items[RT_INJECTABLE_SLOT], list[i].slot);
-            if (list[i].library != NULL && list[i].library[0] != '\0') {
-                text_format_name(global, sizeof global,
-                                 "injectable.%zu.library", i);
-                text = ir_global_add(m, RUNTIME_MODULE, global,
-                                     (const uint8_t *)list[i].library,
-                                     strlen(list[i].library) + 1, 1)->index;
-                const_addr(&item->items[RT_INJECTABLE_LIBRARY], text);
-                const_int(&item->items[RT_INJECTABLE_LIBRARY_LENGTH], IR_I64, strlen(list[i].library));
-            } else {
-                const_int(&item->items[RT_INJECTABLE_LIBRARY], IR_PTR, 0);
-                const_int(&item->items[RT_INJECTABLE_LIBRARY_LENGTH], IR_I64, 0);
-            }
-            const_int(&item->items[RT_INJECTABLE_DISCOVER], IR_I64,
-                      list[i].discover || list[i].library != NULL ? 1 : 0);
-            if (list[i].holder != IR_NO_INDEX) {
-                const_addr(&item->items[RT_INJECTABLE_HOLDER], list[i].holder);
-                item->items[RT_INJECTABLE_THUNK].kind = IR_CONST_FUNC;
-                item->items[RT_INJECTABLE_THUNK].scalar = IR_PTR;
-                item->items[RT_INJECTABLE_THUNK].global = list[i].thunk;
-            } else {
-                const_int(&item->items[RT_INJECTABLE_HOLDER], IR_PTR, 0);
-                const_int(&item->items[RT_INJECTABLE_THUNK], IR_PTR, 0);
-            }
-            /* `--anti.inspect` reads the version and the used slots of
-               the interface through its descriptor. */
-            const_addr(&item->items[RT_INJECTABLE_DESCRIPTOR], list[i].descriptor);
-            list_value->items[i] = *item;
-        }
-        const_addr(&value->items[RT_INJECTABLES_INTERFACES],
-                   ir_global_add_value(m, RUNTIME_MODULE, "injectable.list",
-                                       list_value)->index);
-    } else {
-        const_int(&value->items[RT_INJECTABLES_INTERFACES], IR_PTR, 0);
-    }
-    g = ir_global_add_value(m, NULL, "anti_rt_injectable", value);
-    g->exported = true;
-}
-
 /* The whole of the injection pass: the interfaces, their slots, their
    providers and the cycle check. */
 void whole_write_injections(struct whole *w, struct ir_module *m,
@@ -1571,290 +1259,10 @@ void whole_write_injections(struct whole *w, struct ir_module *m,
     count = collect_injectables(m, list);
     for (i = 0; i < count; i++) {
         list[i].slot = slot_global(m, list[i].interface);
-        list[i].holder = IR_NO_INDEX;
-        list[i].thunk = IR_NO_INDEX;
-        /* A closed program takes no provider from a library, so it
-           carries no place to put one. */
-        if (!o->closed) {
-            write_replacement(m, &list[i]);
-        }
     }
     for (i = 0; i < count; i++) {
         resolve_provider(w, m, o, &list[i], errors);
     }
     check_cycles(m, list, count, errors);
-    /* DESIGN: the table of the interfaces belongs to the program the
-       runtime starts. A library for C has one only where it carries the
-       runtime. The configuration reads the table before `main`, and
-       that copy of the runtime is the one that runs. */
-    if (!o->library || o->bundled) {
-        write_injectable(m, list, count);
-    }
     free(list);
-}
-
-/* DESIGN: a plugin carries one table of what it provides. An entry
-   names the interface by its path. It holds the descriptor of the
-   interface and of the class, the function that prepares an object and
-   the offset of the interface sub-object. The loader allocates the size
-   the class descriptor gives. It calls that function and moves the
-   pointer by the offset. The table carries the version of the runtime
-   the library was built against. It carries the classes of the library
-   as well, which the host's registry takes over. */
-/* The constant of the global g, or NULL where it has none. A plugin
-   reads the descriptor of an interface of another module, which its
-   library file carries. */
-static const struct ir_const *global_value(const struct ir_module *m,
-                                           uint32_t g)
-{
-    return g < m->global_count ? m->globals[g]->value : NULL;
-}
-
-/* Item at of the descriptor global, or NULL where the build cannot read
-   it. */
-static const struct ir_const *descriptor_item(const struct ir_module *m,
-                                              uint32_t descriptor, size_t at)
-{
-    const struct ir_const *value = global_value(m, descriptor);
-
-    if (value == NULL || value->kind != IR_CONST_AGG ||
-        value->item_count <= at) {
-        return NULL;
-    }
-    return &value->items[at];
-}
-
-/* Whether c is an integer, or a symbolic value where sym is set. */
-static bool is_integer(const struct ir_const *c, bool sym)
-{
-    return c->kind == IR_CONST_INT || (sym && c->kind == IR_CONST_SYM);
-}
-
-/* The chain of hashes the version record names, or NULL where the
-   library file that carries it is damaged. It is damaged where the record
-   is no address and a length, or the length is zero. It is damaged as
-   well where the global holds no array of that many integers. */
-static const struct ir_const *chain_of(const struct ir_module *m,
-                                       const struct ir_const *record)
-{
-    const struct ir_const *from;
-    uint64_t n;
-    size_t i;
-
-    if (record->kind != IR_CONST_AGG || record->item_count <= RT_VERSIONS_CHAIN_LENGTH ||
-        record->items[RT_VERSIONS_CHAIN].kind != IR_CONST_ADDR ||
-        record->items[RT_VERSIONS_CHAIN_LENGTH].kind != IR_CONST_INT) {
-        return NULL;
-    }
-    from = global_value(m, record->items[RT_VERSIONS_CHAIN].global);
-    n = record->items[RT_VERSIONS_CHAIN_LENGTH].integer;
-    if (from == NULL || from->kind != IR_CONST_AGG || n == 0 ||
-        n > from->item_count) {
-        return NULL;
-    }
-    for (i = 0; i < n; i++) {
-        if (from->items[i].kind != IR_CONST_INT) {
-            return NULL;
-        }
-    }
-    return from;
-}
-
-/* DESIGN: a plugin copies the chain and the version of the interface it
-   was built against into its own image. A reference to the interface's
-   own globals would resolve against the host at load. It would then give
-   the host's numbers, which are what the check compares against. */
-static uint32_t copy_chain(struct ir_module *m, const struct ir_const *from,
-                           size_t n, size_t at)
-{
-    struct ir_const *value;
-    char name[TEXT_NAME_SIZE];
-    size_t i;
-
-    value = ir_const_agg(
-        m, ir_aggregate(ir_array_of(m, "i64", ir_scalar(IR_I64), n)), n);
-    for (i = 0; i < n; i++) {
-        const_int(&value->items[i], IR_I64, from->items[i].integer);
-    }
-    text_format_name(name, sizeof name, "provides.chain.%zu", at);
-    return ir_global_add_value(m, RUNTIME_MODULE, name, value)->index;
-}
-
-/* What the interface j that the class c provides looked like where the
-   library was built: its chain, its fields, its size and the version of
-   its package, into item. The loader compares each with the host's. n
-   numbers the record. Returns false after reporting an error. */
-static bool provided_versions(struct ir_module *m, const struct ir_class *c,
-                              size_t j, size_t n, struct ir_const *item,
-                              struct text *errors)
-{
-    const struct ir_const *record =
-        descriptor_item(m, c->provides[j].descriptor, RT_DESCRIPTOR_VERSIONS);
-    const struct ir_const *fields =
-        descriptor_item(m, c->provides[j].descriptor, RT_DESCRIPTOR_FIELD_COUNT);
-    const struct ir_const *size =
-        descriptor_item(m, c->provides[j].descriptor, RT_DESCRIPTOR_SIZE);
-    const struct ir_const *version =
-        descriptor_item(m, c->provides[j].descriptor, RT_DESCRIPTOR_VERSION);
-    const struct ir_const *length =
-        descriptor_item(m, c->provides[j].descriptor, RT_DESCRIPTOR_VERSION_LENGTH);
-    const struct ir_const *chain =
-        record != NULL && record->kind == IR_CONST_ADDR
-            ? global_value(m, record->global)
-            : NULL;
-    const struct ir_global *built =
-        version != NULL && version->kind == IR_CONST_ADDR &&
-                version->global < m->global_count
-            ? m->globals[version->global]
-            : NULL;
-    const struct ir_const *hashes;
-    char name[TEXT_NAME_SIZE];
-
-    if (chain == NULL || chain->item_count <= RT_VERSIONS_CHAIN_LENGTH ||
-        fields == NULL || size == NULL || length == NULL ||
-        built == NULL || built->bytes == NULL) {
-        text_appendf(errors, "`%s.%s` provides `%s`, and this "
-                     "build reads no version of it\n", c->module,
-                     c->name, c->provides[j].interface);
-        return false;
-    }
-    /* The descriptor comes from the library file of another
-       module, so each value is checked before it is read. */
-    hashes = chain_of(m, chain);
-    if (hashes == NULL || !is_integer(fields, false) ||
-        !is_integer(size, true) || !is_integer(length, false) ||
-        length->integer > built->size) {
-        text_appendf(errors, "`%s.%s` provides `%s`, and the "
-                     "library file that describes it is "
-                     "damaged\n", c->module, c->name,
-                     c->provides[j].interface);
-        return false;
-    }
-    const_addr(&item->items[RT_PROVIDES_CHAIN],
-               copy_chain(m, hashes,
-                          (size_t)chain->items[RT_VERSIONS_CHAIN_LENGTH].integer, n));
-    const_int(&item->items[RT_PROVIDES_CHAIN_LENGTH], IR_I64,
-              (uint64_t)chain->items[RT_VERSIONS_CHAIN_LENGTH].integer);
-    item->items[RT_PROVIDES_FIELDS] = *fields;
-    item->items[RT_PROVIDES_FIELDS].scalar = IR_I64;
-    item->items[RT_PROVIDES_SIZE] = *size;
-    item->items[RT_PROVIDES_SIZE].scalar = IR_I64;
-    text_format_name(name, sizeof name, "provides.built.%zu", n);
-    const_addr(&item->items[RT_PROVIDES_BUILT],
-               ir_global_add(m, RUNTIME_MODULE, name,
-                             built->bytes, built->size,
-                             1)->index);
-    item->items[RT_PROVIDES_BUILT_LENGTH] = *length;
-    item->items[RT_PROVIDES_BUILT_LENGTH].scalar = IR_I64;
-    return true;
-}
-
-/* The record of the interface j that the class record provides: its
-   path, its descriptor, the class, its init, the offset of the
-   interface in the object and the versions it was built against. n
-   numbers the record. NULL after reporting an error. */
-static struct ir_const *provided_record(struct whole *w, struct ir_module *m,
-                                        uint32_t record, size_t j, size_t n,
-                                        struct text *errors)
-{
-    const struct ir_class *c = m->classes[record];
-    uint32_t offset = interface_offset(w, m, record,
-                                       c->provides[j].descriptor);
-    struct ir_const *item;
-    char name[TEXT_NAME_SIZE];
-    uint32_t text;
-
-    if (c->init == IR_NO_INDEX || offset == IR_NO_INDEX) {
-        text_appendf(errors, "`%s.%s` provides `%s` and is no such "
-                     "interface\n", c->module, c->name,
-                     c->provides[j].interface);
-        return NULL;
-    }
-    text_format_name(name, sizeof name, "provides.%zu", n);
-    text = ir_global_add(m, RUNTIME_MODULE, name,
-                         (const uint8_t *)c->provides[j].interface,
-                         strlen(c->provides[j].interface) + 1,
-                         1)->index;
-    item = ir_const_agg(m, ir_aggregate(rt_record_agg(m, RT_RECORD_PROVIDES)),
-                        RT_PROVIDES_ITEM_COUNT);
-    const_addr(&item->items[RT_PROVIDES_PATH], text);
-    const_int(&item->items[RT_PROVIDES_PATH_LENGTH], IR_I64,
-              strlen(c->provides[j].interface));
-    const_addr(&item->items[RT_PROVIDES_DESCRIPTOR], c->provides[j].descriptor);
-    const_addr(&item->items[RT_PROVIDES_CLASS_OF], c->descriptor);
-    item->items[RT_PROVIDES_INIT].kind = IR_CONST_FUNC;
-    item->items[RT_PROVIDES_INIT].scalar = IR_PTR;
-    item->items[RT_PROVIDES_INIT].global = c->init;
-    if (offset == INJECT_AT_ZERO) {
-        const_int(&item->items[RT_PROVIDES_OFFSET], IR_I64, 0);
-    } else {
-        item->items[RT_PROVIDES_OFFSET].kind = IR_CONST_SYM;
-        item->items[RT_PROVIDES_OFFSET].scalar = IR_I64;
-        item->items[RT_PROVIDES_OFFSET].sym = offset;
-    }
-    const_int(&item->items[RT_PROVIDES_FLAGS], IR_I64,
-              ((c->flags & IR_CLASS_ARGS) != 0 ? 1 : 0) |
-                  ((c->flags & IR_CLASS_REQUIRED) != 0 ? 2 : 0));
-    return provided_versions(m, c, j, n, item, errors) ? item : NULL;
-}
-
-void whole_write_provides(struct whole *w, struct ir_module *m,
-                          struct text *errors)
-{
-    uint32_t entry_agg = rt_record_agg(m, RT_RECORD_PROVIDES);
-    uint32_t table_agg = rt_record_agg(m, RT_RECORD_PROVIDED);
-    size_t total = 0;
-    struct ir_const *items;
-    struct ir_const *value;
-    struct ir_global *g;
-    size_t classes = 0;
-    uint32_t list_global;
-    size_t n = 0;
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < m->class_count; i++) {
-        total += m->classes[i]->provides_count;
-    }
-    items = alloc_zeroed(total + 1, sizeof *items);
-    for (i = 0; i < m->class_count; i++) {
-        for (j = 0; j < m->classes[i]->provides_count; j++) {
-            struct ir_const *item =
-                provided_record(w, m, (uint32_t)i, j, n, errors);
-            if (item != NULL) {
-                items[n++] = *item;
-            }
-        }
-    }
-    if (n == 0) {
-        text_append(errors, "a plugin has at least one `provides` line\n");
-    }
-    list_global = write_class_list(m, true, &classes);
-    value = ir_const_agg(m, ir_aggregate(table_agg), RT_PROVIDED_ITEM_COUNT);
-    const_int(&value->items[RT_PROVIDED_COUNT], IR_I64, n);
-    if (n > 0) {
-        uint32_t array = ir_array_of(m, rt_record_name(RT_RECORD_PROVIDES),
-                                     ir_aggregate(entry_agg), n);
-        struct ir_const *list = ir_const_agg(m, ir_aggregate(array), n);
-        memcpy(list->items, items, n * sizeof *items);
-        const_addr(&value->items[RT_PROVIDED_ENTRIES],
-                   ir_global_add_value(m, RUNTIME_MODULE, "provides.entries",
-                                       list)->index);
-    } else {
-        const_int(&value->items[RT_PROVIDED_ENTRIES], IR_PTR, 0);
-    }
-    const_addr(&value->items[RT_PROVIDED_VERSION],
-               ir_global_add(m, RUNTIME_MODULE, "provides.version",
-                             (const uint8_t *)ANTIC_VERSION,
-                             strlen(ANTIC_VERSION) + 1, 1)->index);
-    const_int(&value->items[RT_PROVIDED_VERSION_LENGTH], IR_I64, strlen(ANTIC_VERSION));
-    const_int(&value->items[RT_PROVIDED_CLASS_COUNT], IR_I64, classes);
-    if (list_global != IR_NO_INDEX) {
-        const_addr(&value->items[RT_PROVIDED_CLASSES], list_global);
-    } else {
-        const_int(&value->items[RT_PROVIDED_CLASSES], IR_PTR, 0);
-    }
-    g = ir_global_add_value(m, NULL, "anti_rt_provides", value);
-    g->exported = true;
-    free(items);
 }

@@ -114,8 +114,6 @@ b0:
 
 @strings.2 = internal constant <{ [6 x i8] }> <{ [6 x i8] c"hello\00" }>, align 1
 @strings.3 = internal constant <{ [3 x i8] }> <{ [3 x i8] c"hi\00" }>, align 1
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @strings.main], section "llvm.metadata"
 
 declare noundef i32 @puts(ptr noundef) #1

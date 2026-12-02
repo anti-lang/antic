@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 38, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_TAKE == 37, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_SELECT == 21, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
@@ -1133,9 +1133,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         for (i = 0; i < lanes && !failed(io); i++) {
             io_u32(io, &e->as.simd.lanes[i]);
         }
-        break;
-    case EXPR_DESCRIPTOR:
-        io_type(io, &e->as.descriptor_of);
         break;
     case EXPR_COLLECT:
         io_iteration(io, &e->as.collect);

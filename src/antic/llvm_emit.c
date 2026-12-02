@@ -1,9 +1,9 @@
 /* The module of LLVM IR text and the small texts beside it. It writes
-   the names of the symbols, the globals, the imports of a COFF plugin,
-   the alias of main, the declarations, the attributes, the metadata, the
-   roots and the constructors, and llvm_emit_module puts the parts in
-   order. The texts of a package header, a bundle marker, a notice and the
-   names of a .def file stand here as well. */
+   the names of the symbols, the globals, the alias of main, the
+   declarations, the attributes, the metadata, the roots and the
+   constructors, and llvm_emit_module puts the parts in order. The texts
+   of a package header, a bundle marker and a notice stand here as
+   well. */
 
 #include "llvm_emit.h"
 
@@ -17,7 +17,6 @@
 #include "llvm_target.h"
 #include "rt_abi.h"
 #include "shared.h"
-#include "../rt/plugin_index.h"
 
 /* Whether name is an LLVM identifier that needs no quotes. */
 static bool plain_name(const char *name)
@@ -185,142 +184,6 @@ static bool global_once(const struct emitter *e, const struct ir_global *g)
     return e->o->one_module && ir_is_copy_name(g->name);
 }
 
-/* Whether the text is a COFF plugin, which reaches the names of its
-   host through the __imp_ entries of the import library of the host. */
-bool llvm_emit_imports(const struct emitter *e)
-{
-    return e->m->plugin &&
-           target_info(e->o->target)->format == FORMAT_COFF;
-}
-
-/* Whether relocation r of a global names a function or a datum of the
-   host of a COFF plugin. */
-static bool imported(const struct emitter *e, const struct ir_reloc *r)
-{
-    return llvm_emit_imports(e) &&
-           (r->fn ? e->m->functions[r->global]->is_extern
-                  : e->m->globals[r->global]->is_extern);
-}
-
-/* DESIGN: a COFF plugin holds the address of the __imp_ entry of a name
-   of its host where its data holds an address of the host. The loader
-   replaces it with the address the entry holds, at each place
-   anti_rt_imports lists. Append the entry of r, which global g holds at
-   its offset, to values, and record the place. */
-static void import_place(struct emitter *e, struct text *values,
-                         const struct ir_global *g, const struct ir_reloc *r)
-{
-    struct text entry = {0};
-    struct text line = {0};
-
-    text_append(&entry, "__imp_");
-    if (r->fn) {
-        function_symbol(&entry, e->o->target, e->m->functions[r->global]);
-    } else {
-        global_name(&entry, e->o->target, e->m->globals[r->global]);
-    }
-    llvm_name(values, '@', text_cstr(&entry));
-    text_appendf(&line, "\n%s\n", text_cstr(&entry));
-    if (strstr(text_cstr(&e->imports), text_cstr(&line)) == NULL) {
-        text_appendf(&e->imports, "%s%s\n", e->imports.length == 0 ? "\n" : "",
-                     text_cstr(&entry));
-    }
-    text_append(&e->places, e->place_count++ > 0 ? ", ptr " : "ptr ");
-    if (r->offset == 0) {
-        llvm_emit_global_symbol(&e->places, e->o->target, g);
-    } else {
-        text_append(&e->places, "getelementptr (i8, ptr ");
-        llvm_emit_global_symbol(&e->places, e->o->target, g);
-        text_appendf(&e->places, ", i64 %" PRIu64 ")", r->offset);
-    }
-    text_free(&entry);
-    text_free(&line);
-}
-
-/* The declaration of every __imp_ entry the data of a COFF plugin names,
-   and the table anti_rt_imports of the places that hold one. The table
-   stands in every COFF plugin, since its .def file exports it, and in
-   writable data, since the loader marks it done. */
-static void import_table(struct emitter *e)
-{
-    const char *p = text_cstr(&e->imports);
-
-    if (!llvm_emit_imports(e)) {
-        return;
-    }
-    while (*p != '\0') {
-        const char *end;
-        struct text entry = {0};
-        if (*p == '\n') {
-            p++;
-            continue;
-        }
-        end = strchr(p, '\n');
-        text_append_bytes(&entry, p, (size_t)(end - p));
-        llvm_name(e->out, '@', text_cstr(&entry));
-        text_append(e->out, " = external global ptr\n");
-        text_free(&entry);
-        p = end;
-    }
-    if (e->place_count == 0) {
-        text_append(e->out, "@anti_rt_imports = dso_local global <{ i64, "
-                            "i64 }> <{ i64 0, i64 0 }>, align 8\n");
-        return;
-    }
-    text_appendf(e->out, "@anti_rt_imports = dso_local global <{ i64, i64, "
-                         "[%zu x ptr] }> <{ i64 %zu, i64 0, [%zu x ptr] "
-                         "[%s] }>, align 8\n",
-                 e->place_count, e->place_count, e->place_count,
-                 text_cstr(&e->places));
-}
-
-/* Whether module is among the count entries of list. */
-static bool listed(const char *const *list, size_t count, const char *module)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        if (strcmp(list[i], module) == 0) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* The list of the modules a plugin reaches, every module of its
-   functions and globals in the order they come, which
-   src/rt/plugin_index.h describes. */
-static void plugin_modules(struct emitter *e, const struct ir_module *m)
-{
-    const char **list;
-    struct text bytes = {0};
-    size_t count = 0;
-    size_t i;
-
-    if (!m->plugin) {
-        return;
-    }
-    list = alloc_zeroed(m->function_count + m->global_count + 1, sizeof *list);
-    for (i = 0; i < m->function_count + m->global_count; i++) {
-        const char *module = i < m->function_count
-                                 ? m->functions[i]->module
-                                 : m->globals[i - m->function_count]->module;
-        if (module != NULL && !listed(list, count, module)) {
-            list[count++] = module;
-        }
-    }
-    text_append(&bytes, ANTI_PLUGIN_MODULES);
-    for (i = 0; i < count; i++) {
-        text_appendf(&bytes, " %s", list[i]);
-    }
-    text_appendf(e->out, "@%s = dso_local constant [%zu x i8] c\"%s\\00\", "
-                         "align 1\n",
-                 ANTI_PLUGIN_MODULES_SYMBOL, bytes.length + 1,
-                 text_cstr(&bytes));
-    text_free(&bytes);
-    free(list);
-}
-
 /* DESIGN: a global is a packed struct, so its size and its offsets are
    the ones layout_data computed, whatever the data layout string says.
    The section "Globals, sections and constructors" of
@@ -341,7 +204,6 @@ static void global(struct emitter *e, const struct ir_global *g, bool twin)
     struct ir_reloc *relocs;
     uint64_t from = 0;
     bool zero = true;
-    bool writable = false;
     size_t i;
 
     if (g->is_extern && twin) {
@@ -349,14 +211,13 @@ static void global(struct emitter *e, const struct ir_global *g, bool twin)
     }
     llvm_emit_global_symbol(e->out, t, g);
     if (g->is_extern) {
-        text_appendf(e->out, " = external %sglobal [%" PRIu64 " x i8], "
+        text_appendf(e->out, " = external global [%" PRIu64 " x i8], "
                              "align %" PRIu64 "\n",
-                     llvm_emit_imports(e) ? "dllimport " : "", g->size,
-                     g->align > 0 ? g->align : 1);
+                     g->size, g->align > 0 ? g->align : 1);
         return;
     }
     text_append(e->out, " = ");
-    if (!g->exported && !e->o->one_module && !e->o->exports) {
+    if (!g->exported && !e->o->one_module) {
         text_append(e->out, "internal ");
     } else {
         if (global_once(e, g)) {
@@ -364,7 +225,7 @@ static void global(struct emitter *e, const struct ir_global *g, bool twin)
         }
         if (g->exported) {
             text_append(e->out, "dso_local ");
-        } else if (e->o->one_module && !e->o->exports && !coff) {
+        } else if (e->o->one_module && !coff) {
             text_append(e->out, "hidden ");
         }
     }
@@ -379,10 +240,7 @@ static void global(struct emitter *e, const struct ir_global *g, bool twin)
         }
         text_appendf(&types, "%sptr", types.length > 0 ? ", " : "");
         text_appendf(&values, "%sptr ", values.length > 0 ? ", " : "");
-        if (imported(e, &relocs[i])) {
-            import_place(e, &values, g, &relocs[i]);
-            writable = true;
-        } else if (relocs[i].fn) {
+        if (relocs[i].fn) {
             llvm_emit_function_name(&values, t,
                                     e->m->functions[relocs[i].global]);
         } else {
@@ -398,8 +256,7 @@ static void global(struct emitter *e, const struct ir_global *g, bool twin)
         zero = zero && g->bytes[i] == 0;
     }
     text_appendf(e->out, "%s <{ %s }> ",
-                 g->mutable || writable ? "global" : "constant",
-                 text_cstr(&types));
+                 g->mutable ? "global" : "constant", text_cstr(&types));
     if (zero && g->reloc_count == 0) {
         text_append(e->out, "zeroinitializer");
     } else {
@@ -442,8 +299,7 @@ static void entry(struct emitter *e, const struct ir_module *m)
 static void declaration(struct emitter *e, const struct ir_function *f)
 {
     e->f = f;
-    text_append(e->out,
-                llvm_emit_imports(e) ? "declare dllimport " : "declare ");
+    text_append(e->out, "declare ");
     if (llvm_emit_signature(e, f, false, NULL)) {
         llvm_emit_effects(e->out, f->effects, f->guarantees);
         text_append(e->out, f->never_returns ? " noreturn cold #1\n"
@@ -659,21 +515,6 @@ static void roots(struct emitter *e, const struct ir_module *m)
         text_free(&symbol);
         count++;
     }
-    /* DESIGN: a plugin converts an f16 through the runtime of its host,
-       below x86-64-v3, as the host does. A host whose level converts
-       through the runtime refers to both conversions, so its link takes
-       them and exports them whether it converts one itself or not, by
-       T121. */
-    if (e->o->exports && llvm_emit_f16_calls(e)) {
-        llvm_emit_runtime_function(e, "float", RT_FN_F16_TO_F32, "i32");
-        llvm_emit_runtime_function(e, "i32", RT_FN_F32_TO_F16, "float");
-        text_appendf(e->out, "@anti.f16 = private constant [2 x ptr] "
-                             "[ptr @%s, ptr @%s]\n",
-                     rt_name(RT_FN_F16_TO_F32), rt_name(RT_FN_F32_TO_F16));
-        text_append(&entries, count > 0 ? ", ptr " : "ptr ");
-        text_append(&entries, "@anti.f16");
-        count++;
-    }
     for (i = 0; i < m->function_count; i++) {
         const struct ir_function *f = m->functions[i];
         if ((f->by_name && !f->is_extern) || llvm_emit_local_export(e, f)) {
@@ -786,25 +627,6 @@ void llvm_emit_bundle_marker(struct text *out, enum target t,
     text_append(out, " = hidden constant i8 0\n");
 }
 
-void llvm_emit_names(struct text *out, enum target t,
-                     const struct ir_module *m)
-{
-    size_t i;
-
-    for (i = 0; i < m->function_count; i++) {
-        if (!m->functions[i]->is_extern) {
-            function_symbol(out, t, m->functions[i]);
-            text_append(out, "\n");
-        }
-    }
-    for (i = 0; i < m->global_count; i++) {
-        if (!m->globals[i]->is_extern) {
-            global_name(out, t, m->globals[i]);
-            text_append(out, " DATA\n");
-        }
-    }
-}
-
 void llvm_emit_licenses(struct text *out, enum target t, const char *bytes,
                         size_t length)
 {
@@ -911,8 +733,6 @@ bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,
         text_free(&symbols[i]);
     }
     free(symbols);
-    import_table(&e);
-    plugin_modules(&e, m);
     constructors(&e, m);
     roots(&e, m);
     if (!e.failed) {
@@ -934,8 +754,6 @@ bool llvm_emit_module(struct text *out, const struct llvm_emit_options *o,
     text_free(&declarations);
     text_free(&e.intrinsics);
     text_free(&e.entry);
-    text_free(&e.places);
-    text_free(&e.imports);
     free(e.keeps_frame);
     llvm_emit_nan_free(&e);
     free(e.ranges);

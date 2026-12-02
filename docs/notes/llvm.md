@@ -21,8 +21,8 @@ design the back end was built from.
   again on each function that had a symbolic value. It puts the checks in
   with `memcheck_function` and translates the module. The translation never sees a
   symbolic size.
-- Release mode translates the whole program into one text, dev mode one
-  module, and a plugin its own module alone. `--dump-llvm` prints the text
+- Release mode translates the whole program into one text, and dev mode one
+  module. `--dump-llvm` prints the text
   and stops. Otherwise `driver_compile_llvm` writes the text to
   `<output>.ll`, and `llvm_run` takes it from there.
 - The build id digests the text before the notice goes in, since the notice
@@ -48,8 +48,7 @@ design the back end was built from.
 - A function takes the symbol of `target_c_symbol` or `target_mangle`, which
   the runtime, the C headers and the symbolizer read. The text drops the
   leading `_` of Mach-O, which llc writes again from the triple.
-- A whole program keeps every function `internal`, unless it is an export fn
-  or the program hosts plugins. An object of one module makes every function
+- A whole program keeps every function `internal`, unless it is an export fn. An object of one module makes every function
   global and `hidden`, and a copy of a generic `weak_odr`, in a COMDAT on
   COFF, which has no hidden symbols. An export fn is `dso_local`.
 - A global is a packed struct of the bytes `layout_data` computed, with each
@@ -122,8 +121,7 @@ rules, and the tests named there pin each fact.
   `lib/<target>/<level>/bitcode/full/` at `--lto-O3` and the same threshold,
   `/opt:lldlto=3` on Windows. `--lto thin` takes `bitcode/thin/`, and
   `--lto none` the link of objects below. Dev mode, `-S`, `-c`, `--lib`,
-  `--linker platform`, `--memory-checks` and a Windows program that hosts
-  plugins keep the objects.
+  `--linker platform` and `--memory-checks` keep the objects.
 - The runtime as bitcode of a Linux target carries no unwind tables. A release
   program is the one link with `-g` that its symbols archive holds. It is
   stripped by `llvm-strip`, so both hold the same code. A macOS link of that

@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 101, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 102, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -466,7 +466,7 @@ static void round_trip(void)
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
                   "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 "
                   "2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
-                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, @vec.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -474,15 +474,15 @@ static void round_trip(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.package.version size 6 align 1 bytes 30 2e 30 2e 30 00\nglobal vec.Hidden.descriptor anti.rt.Descriptor { @vec.7, "
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, "
                   "i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, "
-                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, @vec.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }\n"
-                  "global vec.7 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
-                  "global vec.8 size 2 align 1 bytes 76 00\n"
-                  "global vec.9 size 5 align 1 bytes 6e 65 78 74 00\n"
+                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
+                  "global vec.7 size 2 align 1 bytes 76 00\n"
+                  "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
                   "global vec.Hidden.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.8, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
-                  "@vec.V2.descriptor }, anti.rt.Field { @vec.9, i64 4, "
+                  "@vec.7, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
+                  "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
                   "offset_of vec.Hidden.next, i64 5393, i64 0, "
                   "@vec.Hidden.descriptor } }\n"
                   "fn vec.make() -> ptr {\n"
@@ -1256,7 +1256,7 @@ static void keeps_constants(void)
     }
     ir_print(&ir, &program);
     CHECK(strstr(text_cstr(&ir),
-                 "global pair.6 pair.Pair { i8 7, i32 11 }\n") != NULL);
+                 "global pair.5 pair.Pair { i8 7, i32 11 }\n") != NULL);
     text_free(&bytes);
     text_free(&ir);
     ir_module_free(&program);
@@ -1577,7 +1577,7 @@ static void dependencies(void)
                   "extern fn anti_rt_alloc_aligned(i64, i64, i64, i64) -> ptr\n"
                   "global vec.V2.descriptor anti.rt.Descriptor { @vec.1, i64 "
                   "2, ptr 0, size_of vec.V2, i64 0, ptr 0, i64 2, "
-                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, @vec.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "@vec.V2.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
                   "global vec.1 size 3 align 1 bytes 56 32 00\n"
                   "global vec.2 size 2 align 1 bytes 78 00\n"
                   "global vec.3 size 2 align 1 bytes 79 00\n"
@@ -1585,27 +1585,27 @@ static void dependencies(void)
                   "@vec.2, i64 1, offset_of vec.V2.x, i64 6, i64 0, ptr 0 }, "
                   "anti.rt.Field { @vec.3, i64 1, offset_of vec.V2.y, i64 6, "
                   "i64 0, ptr 0 } }\n"
-                  "global vec.package.version size 6 align 1 bytes 30 2e 30 2e 30 00\nglobal vec.Hidden.descriptor anti.rt.Descriptor { @vec.7, "
+                  "global vec.Hidden.descriptor anti.rt.Descriptor { @vec.6, "
                   "i64 6, ptr 0, size_of vec.Hidden, i64 0, ptr 0, i64 2, "
-                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, @vec.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }\n"
-                  "global vec.7 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
-                  "global vec.8 size 2 align 1 bytes 76 00\n"
-                  "global vec.9 size 5 align 1 bytes 6e 65 78 74 00\n"
+                  "@vec.Hidden.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "global vec.6 size 7 align 1 bytes 48 69 64 64 65 6e 00\n"
+                  "global vec.7 size 2 align 1 bytes 76 00\n"
+                  "global vec.8 size 5 align 1 bytes 6e 65 78 74 00\n"
                   "global vec.Hidden.fields [2]anti.rt.Field { anti.rt.Field { "
-                  "@vec.8, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
-                  "@vec.V2.descriptor }, anti.rt.Field { @vec.9, i64 4, "
+                  "@vec.7, i64 1, offset_of vec.Hidden.v, i64 21, i64 0, "
+                  "@vec.V2.descriptor }, anti.rt.Field { @vec.8, i64 4, "
                   "offset_of vec.Hidden.next, i64 5393, i64 0, "
                   "@vec.Hidden.descriptor } }\n"
                   "global shapes.Box.descriptor anti.rt.Descriptor { "
                   "@shapes.1, i64 3, ptr 0, size_of shapes.Box, i64 0, ptr 0, "
-                  "i64 1, @shapes.Box.fields, ptr 0, i64 0, i64 0, ptr 0, @shapes.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }\n"
+                  "i64 1, @shapes.Box.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }\n"
                   "global shapes.1 size 4 align 1 bytes 42 6f 78 00\n"
                   "global shapes.2 size 7 align 1 bytes 63 6f 72 6e 65 72 00\n"
                   "global vec.V2.descriptor size 0 align 1 bytes\n"
                   "global shapes.Box.fields [1]anti.rt.Field { anti.rt.Field { "
                   "@shapes.2, i64 6, offset_of shapes.Box.corner, i64 21, i64 "
                   "0, @vec.V2.descriptor } }\n"
-                  "global shapes.package.version size 6 align 1 bytes 30 2e 30 2e 30 00\nfn vec.make() -> ptr {\n"
+                  "fn vec.make() -> ptr {\n"
                   "b0:\n"
                   "    %0 = call ptr @anti_rt_alloc_aligned(1, size_of vec.V2, 16, "
                   "0)\n"
@@ -1805,9 +1805,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 102;
+    copy[4] = 103;
     refuses_file(copy, sizeof copy,
-                 "has format version 102, and antic reads version 101");
+                 "has format version 103, and antic reads version 102");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2234,12 +2234,12 @@ static bool verifies_poke(const struct text *bytes, size_t at,
 }
 
 /* The flags of the struct whose first field is field, in the type table.
-   Between them stand the byte of its thread safety, its empty
-   `compatible` line, its alignment and the count of its fields. */
+   Between them stand the byte of its thread safety, its alignment and the
+   count of its fields. */
 static size_t type_flags(const struct text *bytes, const char *field)
 {
-    return name_end(bytes, field, false) - strlen(field) - 4 - 4 - 8 - 4 -
-           1 - 1;
+    return name_end(bytes, field, false) - strlen(field) - 4 - 4 - 8 - 1 -
+           1;
 }
 
 /* The flags of the aggregate of the IR whose first field is field.
@@ -2367,15 +2367,15 @@ static void damaged_simd(void)
     refuses_poke(&bytes, agg_flags(&bytes, "za"), value, 1);
     refuses_poke(&bytes, agg_flags(&bytes, "zo"), value, 1);
     /* S24 of the second audit: `ZV` packed, and `ZV` aligned to 16, in both
-       tables. The alignment follows the flags, the safety and the empty
-       `compatible` line in the type table, and the flags in the IR. */
+       tables. The alignment follows the flags and the safety in the type
+       table, and the flags in the IR. */
     value[0] = 16 | 2;
     refuses_poke(&bytes, type_flags(&bytes, "zq"), value, 1);
     value[0] = 2 | 1;
     refuses_poke(&bytes, agg_flags(&bytes, "zq"), value, 1);
     memset(value, 0, sizeof value);
     value[0] = 16;
-    refuses_poke(&bytes, type_flags(&bytes, "zq") + 1 + 1 + 4, value, 8);
+    refuses_poke(&bytes, type_flags(&bytes, "zq") + 1 + 1, value, 8);
     refuses_poke(&bytes, agg_flags(&bytes, "zq") + 1, value, 8);
 
     /* The count of the lanes of `ZV` in the IR, one short, one over and
@@ -3247,7 +3247,6 @@ static void struct_chain(struct text *b, uint32_t n, bool forward)
         put_u8(b, 0);                   /* a plain struct */
         put_u8(b, 0);
         put_u8(b, 0);
-        put_str(b, "");
         put_u64(b, 0);
         put_u32(b, 1);
         put_str(b, "f");
@@ -3486,7 +3485,6 @@ static void field_of_kind(struct text *b, uint8_t kind, uint8_t holder,
     put_u8(b, 0);                       /* a plain struct */
     put_u8(b, 0);
     put_u8(b, 0);
-    put_str(b, "");
     put_u64(b, 0);
     put_u32(b, 1);
     put_str(b, "f");
@@ -4298,8 +4296,8 @@ static void truncated_trees(void)
 }
 
 /* A class of each record that a class of the IR carries: the sub-object
-   of an interface, an `inject` field, a `mutable` field of a singleton
-   and a `provides` line. */
+   of an interface, an `inject` field and a `mutable` field of a
+   singleton. */
 static const char class_records_source[] =
     "pub abstract class Speaker\n"
     "{\n"
@@ -4330,19 +4328,11 @@ static const char class_records_source[] =
     "    {\n"
     "        return self.score;\n"
     "    }\n"
-    "}\n"
-    "pub class Cat inherits Speaker\n"
-    "{\n"
-    "    concrete fn speak(self) -> int\n"
-    "    {\n"
-    "        return 2;\n"
-    "    }\n"
-    "}\n"
-    "provides Speaker as Cat;\n";
+    "}\n";
 
 /* Every prefix of a file whose class records hold a sub-object, an
-   `inject` field, a `mutable` field and a `provides` line is refused, so
-   a file that ends inside one of those records is. */
+   `inject` field and a `mutable` field is refused, so a file that ends
+   inside one of those records is. */
 static void truncated_class_records(void)
 {
     struct compilation s;
@@ -5288,7 +5278,6 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_u8(e, 0);                       /* a plain struct */
     put_u8(e, s->flags);
     put_u8(e, s->safety);
-    put_str(e, "");
     put_u64(e, 0);
     put_u32(e, 1);
     put_str(e, "f");
@@ -5886,8 +5875,7 @@ static void defined_twice(void)
 
 /* The class records of the IR, each with one part that names nothing:
    the sub-object of an interface and a `mutable` field past the fields of
-   the class, and an `inject` field and a `provides` line of an empty
-   path. */
+   the class, and an `inject` field of an empty path. */
 /* The record of `Cell`, the one class of the module. */
 static struct ir_class *cell_record(struct ir_module *ir)
 {
@@ -5921,13 +5909,6 @@ static void inject_without_path(struct ir_module *ir)
     ir_class_inject(ir, c, "", "log", c->descriptor, false);
 }
 
-static void provides_without_path(struct ir_module *ir)
-{
-    struct ir_class *c = cell_record(ir);
-
-    ir_class_provides(ir, c, "", c->descriptor);
-}
-
 static void init_past_functions(struct ir_module *ir)
 {
     cell_record(ir)->init = 99;
@@ -5950,7 +5931,7 @@ static void damaged_class_records(void)
                                  "}\n";
     void (*const damages[])(struct ir_module *) = {
         NULL, subtable_past_fields, mutable_past_fields, inject_without_path,
-        provides_without_path, init_past_functions, class_without_module};
+        init_past_functions, class_without_module};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {

@@ -68,7 +68,7 @@ b0:
   br i1 %v9, label %b2, label %b1, !prof !4
 
 b1:
-  store ptr @fatal_guard.5, ptr %t4, align 8
+  store ptr @fatal_guard.4, ptr %t4, align 8
   %v10 = load ptr, ptr %t4, align 8
   %v11 = load i64, ptr %t0, align 8
   call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v10, i64 47, i32 2, i64 %v11, i64 0)
@@ -85,12 +85,11 @@ b2:
 
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @anti_rt_lang_module = external global [0 x i8], align 1
-@fatal_guard.Cell.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [32 x i8], ptr, [40 x i8] }> <{ ptr @fatal_guard.1, [48 x i8] c"\04\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @fatal_guard.Cell.fields, [32 x i8] zeroinitializer, ptr @fatal_guard.package.version, [40 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@fatal_guard.Cell.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @fatal_guard.1, [48 x i8] c"\04\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @fatal_guard.Cell.fields, [56 x i8] zeroinitializer }>, align 8
 @fatal_guard.1 = hidden constant <{ [5 x i8] }> <{ [5 x i8] c"Cell\00" }>, align 1
 @fatal_guard.2 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"v\00" }>, align 1
 @fatal_guard.Cell.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @fatal_guard.2, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@fatal_guard.package.version = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"0.0.0\00" }>, align 1
-@fatal_guard.5 = hidden constant <{ [48 x i8] }> <{ [48 x i8] c"fatal_guard.anti:23: value out of range for i32\00" }>, align 1
+@fatal_guard.4 = hidden constant <{ [48 x i8] }> <{ [48 x i8] c"fatal_guard.anti:23: value out of range for i32\00" }>, align 1
 
 declare void @anti_rt_exit(i32 noundef) noreturn cold #1
 declare void @anti.lang.Error.fatal(ptr noundef nonnull dereferenceable(128)) noreturn cold #1

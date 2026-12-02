@@ -2,9 +2,8 @@
 //! atomic` field, `trace` before `synchronized class`, the marks `keep` and
 //! `keep own` before a function type in a list of types, `else if let` after a
 //! plain `if`, a `<` before a parenthesis and before a bracket, a precision of
-//! two digits, a `compatible` line of three numbers, a `let` with `else`
-//! declared as `*T` and as a function type, and `==` on two functions. The
-//! program prints one line per form.
+//! two digits, a `let` with `else` declared as `*T` and as a function type, and
+//! `==` on two functions. The program prints one line per form.
 //#! The forms stand in one program, since each needs no more than a line.
 
 import anti.lang;
@@ -30,8 +29,6 @@ trace synchronized class Gauge
 
 abstract class Shape
 {
-	compatible 1.1.2;
-
 	abstract fn area(self) -> int;
 }
 
@@ -131,7 +128,7 @@ fn main() -> int
 	let digits = f"{third:.12}";
 	printf("fields %d %d\n".ptr, counter.n as c_int, (counter.link.load() == none) as c_int);
 	printf("trace synchronized %d\n".ptr, gauge.get() as c_int);
-	printf("compatible %d\n".ptr, square.area() as c_int);
+	printf("abstract %d\n".ptr, square.area() as c_int);
 	printf("marks %d %d %d\n".ptr, kept(twice) as c_int, (owned == none) as c_int, (maybe == none) as c_int);
 	printf("else if let %d %d %d\n".ptr, chain(9) as c_int, chain(2) as c_int, chain(0) as c_int);
 	printf("less %d %d\n".ptr, (a < (b + c)) as c_int, (a < [1, 2, 3].len as int) as c_int);

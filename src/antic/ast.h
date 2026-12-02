@@ -156,7 +156,6 @@ enum expr_kind {
     EXPR_OPTIONAL,                  /* `p?.x` and `p?.f(args)`, checked */
     EXPR_SYNC_OP,                   /* an operation of a mutex or a channel */
     EXPR_SIMD,                      /* a built-in of a simd struct */
-    EXPR_DESCRIPTOR,                /* the descriptor of a class, as `*byte` */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
     EXPR_PATTERN,                   /* `re"..."`, its bytes in text */
@@ -539,10 +538,6 @@ struct expr {
             struct type *simd;
             uint32_t *lanes;
         } simd;                     /* EXPR_SIMD */
-        /* EXPR_DESCRIPTOR: the class whose descriptor the expression
-           gives. `lib.instance(I)` and `lib.supports(I, n)` write one,
-           and no source text does. */
-        struct type *descriptor_of;
         /* EXPR_FN: the anonymous function, an ITEM_FN whose enclosing
            names the function it is written in. */
         struct item *fn;
@@ -972,11 +967,6 @@ struct item {
        `inherits Iterable<T>`. */
     struct type_expr **base_args;
     size_t base_arg_count;
-    /* `compatible <version>;` in the body of an abstract class: the
-       lowest version a plugin may have been built for. Empty where the
-       body has no such line. */
-    struct name compatible;         /* ITEM_CLASS */
-    struct pos compatible_pos;
     bool is_abstract;               /* ITEM_CLASS, or ITEM_FN in a body */
     bool is_final;                  /* ITEM_CLASS, ITEM_FN */
     bool is_static;                 /* a static atomic field of a class. */
@@ -1078,22 +1068,6 @@ struct import {
     size_t name_count;
 };
 
-/* `provides Interface as Class;` at module level: one interface a
-   library offers and the class it gives for it. The interface is one
-   path, qualified by a module alias, by a whole module path, or by
-   nothing. */
-struct provides {
-    struct pos pos;
-    struct name qualifier;          /* empty when the path has one name */
-    struct name interface;
-    struct pos interface_pos;
-    struct name class_name;
-    struct pos class_pos;
-    /* Filled by the checker: the interface and the class it names. */
-    const struct type *type;
-    const struct type *class_type;
-};
-
 /* A doc comment that no item, field or module took. Its text is lost, so
    `--doc-warnings` reports it. */
 struct dropped_doc {
@@ -1151,8 +1125,6 @@ struct module {
     size_t import_count;
     struct item **items;
     size_t item_count;
-    struct provides *provides;
-    size_t provides_count;
     struct link_name *frameworks;
     size_t framework_count;
     struct link_name *linux_libraries;

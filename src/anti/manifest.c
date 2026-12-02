@@ -567,9 +567,8 @@ bool manifest_read(const char *path, bool tests, struct manifest *out)
                  "target\n", path, text_cstr(&out->program));
         goto done;
     }
-    /* The version goes into every class descriptor, where the loader of a
-       plugin compares it, and into the index the resolver reads. Both
-       read it alike only in the form the resolver takes. */
+    /* The version goes into the index the resolver reads, which takes
+       this form alone. */
     if (out->version.length > 0 &&
         !manifest_version_valid(text_cstr(&out->version))) {
         say_anti("%s: [package] version `%s` is no version of "

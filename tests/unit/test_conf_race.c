@@ -3,7 +3,7 @@
    sets `threads` again. A thread reads the key and its bytes the whole
    time. The sanitizer builds report a value freed under that reader. The
    runtime of an Anti program carries no sanitizer, so the check stands
-   here, with the loader replaced by stand-ins. */
+   here. */
 
 #if defined(__APPLE__)
 #define _DARWIN_C_SOURCE
@@ -18,8 +18,6 @@
 #include "../binary_stdio.h"
 #include "../../src/rt/atomic.h"
 #include "../../src/rt/conf.h"
-#include "../../src/rt/inject.h"
-#include "../../src/rt/plugin.h"
 #include "../../src/rt/rt.h"
 #include "check.h"
 
@@ -31,42 +29,15 @@
 
 int check_failures;
 
-/* The stand-ins of what src/rt/conf.c and src/rt/inject.c call outside
-   themselves. */
+/* The stand-ins of what src/rt/conf.c calls outside itself. */
 
 int anti_rt_option_backtrace = -1;
-const struct anti_injectables anti_rt_injectable = {0, NULL};
 
 struct anti_text anti_rt_runtime_version(void)
 {
     struct anti_text text = {(const unsigned char *)"0.0.0", 5};
 
     return text;
-}
-
-void *anti_rt_plugin_provider(const unsigned char *path, int64_t path_length,
-                              const unsigned char *library,
-                              int64_t library_length, const char *dirs)
-{
-    (void)path;
-    (void)path_length;
-    (void)library;
-    (void)library_length;
-    (void)dirs;
-    return NULL;
-}
-
-struct anti_text anti_rt_plugin_message(void)
-{
-    struct anti_text text = {(const unsigned char *)"", 0};
-
-    return text;
-}
-
-const struct anti_slots *anti_rt_plugin_slots(const struct anti_descriptor *d)
-{
-    (void)d;
-    return NULL;
 }
 
 static int64_t started;

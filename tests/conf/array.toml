@@ -1,7 +1,3 @@
-# An array value of a key, which --anti.plugins writes with the same
-# separator.
+# A key takes one value, and an array is none.
 [runtime]
-plugins = [
-	'/opt/some_program/lib',
-	'/usr/lib/some_program',
-]
+threads = [2]

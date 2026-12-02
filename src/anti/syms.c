@@ -20,11 +20,9 @@
 
 #include "files.h"
 #include "platform.h"
-#include "conf_include.h"
 #include "cursor.h"
 #include "license.h"
 #include "licensing.h"
-#include "plugin_index.h"
 #include "say.h"
 #include "symbols.h"
 #include "symmap.h"
@@ -80,16 +78,6 @@ static void directory_of(const char *path, struct text *out)
         if (out->length == 0) {
             text_append(out, "/");
         }
-    }
-}
-
-/* path, resolved against the directory dir unless it is absolute. */
-static void resolved(const char *dir, const char *path, struct text *out)
-{
-    if (platform_path_is_absolute(path)) {
-        text_append(out, path);
-    } else {
-        text_appendf(out, "%s/%s", dir, path);
     }
 }
 
@@ -194,151 +182,31 @@ static void add_binary(struct binaries *list, const char *path)
     text_free(&bytes);
 }
 
-/* What the runtime configuration names: the directories of `plugins`
-   and the libraries of `[injections]`, each by interface. */
-struct configuration {
-    int files;
-    struct text dir;
-    struct texts plugins;
-    struct texts interfaces;
-    struct texts libraries;
-};
-
-static void configuration_free(struct configuration *c)
-{
-    text_free(&c->dir);
-    texts_free(&c->plugins);
-    texts_free(&c->interfaces);
-    texts_free(&c->libraries);
-}
-
-/* The file at path and the files that include it. */
-struct including {
-    const char *path;
-    const struct including *from;
-};
-
-/* Read one file of the configuration. Its includes come first, each
-   relative to the file that names it, so the including file wins per
-   key, as it does for the runtime. */
-static bool read_configuration(struct configuration *c, const char *path,
-                               const struct including *from, int depth)
-{
-    const struct including *on;
-    struct including here;
-    struct text bytes = {0};
-    struct text dir = {0};
-    struct anti_toml *doc;
-    int64_t count;
-    int64_t i;
-    bool ok = true;
-
-    /* depth counts the files above this one. The bound and the message
-       are the runtime's, from src/rt/conf_include.h. */
-    for (on = from; on != NULL; on = on->from) {
-        if (strcmp(on->path, path) == 0) {
-            break;
-        }
-    }
-    if (on != NULL || depth > ANTI_CONF_INCLUDE_DEPTH) {
-        say_anti(ANTI_CONF_INCLUDE_CYCLE "\n", path);
-        return false;
-    }
-    if (c->files == ANTI_CONF_INCLUDE_FILES) {
-        say_anti(ANTI_CONF_INCLUDE_MANY "\n",
-                 ANTI_CONF_INCLUDE_FILES, path);
-        return false;
-    }
-    c->files++;
-    if (!files_read_file(path, &bytes)) {
-        say_anti("cannot read %s\n", path);
-        return false;
-    }
-    doc = anti_rt_toml_read((const unsigned char *)bytes.data,
-                            (int64_t)bytes.length);
-    text_free(&bytes);
-    if (doc == NULL) {
-        say_anti("%s is no runtime configuration\n", path);
-        return false;
-    }
-    here.path = path;
-    here.from = from;
-    directory_of(path, &dir);
-    count = anti_rt_toml_count(doc);
-    for (i = 0; ok && i < count; i++) {
-        const char *key = (const char *)anti_rt_toml_key(doc, i).ptr;
-        const char *value = (const char *)anti_rt_toml_value(doc, i).ptr;
-        if (strcmp(key, "include") == 0 || strncmp(key, "include.", 8) == 0) {
-            struct text include = {0};
-            resolved(text_cstr(&dir), value, &include);
-            ok = read_configuration(c, text_cstr(&include), &here, depth + 1);
-            text_free(&include);
-        }
-    }
-    for (i = 0; ok && i < count; i++) {
-        const char *key = (const char *)anti_rt_toml_key(doc, i).ptr;
-        const char *value = (const char *)anti_rt_toml_value(doc, i).ptr;
-        size_t k;
-        /* The array of `plugins` stands as plugins.0 and further, and a
-           file that sets it replaces what an include gave. A text holds
-           the directories as `--anti.plugins` writes them. An empty text
-           names no directory, and an empty directory before, between or
-           after the separators stays, as the runtime reads it. T306 of
-           docs/audit/tests-findings.md. */
-        if (strcmp(key, "runtime.plugins") == 0 ||
-            strcmp(key, "runtime.plugins.0") == 0) {
-            texts_free(&c->plugins);
-        }
-        if (strcmp(key, "runtime.plugins") == 0) {
-            const char *at = value;
-            bool more = *at != '\0';
-            while (more) {
-                size_t length = strcspn(at, ":");
-                texts_add(&c->plugins, at, length);
-                more = at[length] != '\0';
-                at += length + (more ? 1 : 0);
-            }
-        } else if (strncmp(key, "runtime.plugins.", 16) == 0) {
-            texts_add(&c->plugins, value, strlen(value));
-        } else if (strncmp(key, "injections.", 11) == 0) {
-            const char *name = key + 11;
-            for (k = 0; k < c->interfaces.count; k++) {
-                if (strcmp(text_cstr(&c->interfaces.items[k]), name) == 0) {
-                    break;
-                }
-            }
-            if (k == c->interfaces.count) {
-                texts_add(&c->interfaces, name, strlen(name));
-                texts_add(&c->libraries, "", 0);
-            }
-            c->libraries.items[k].length = 0;
-            text_append(&c->libraries.items[k], value);
-        }
-    }
-    anti_rt_toml_free(doc);
-    text_free(&dir);
-    return ok;
-}
-
 /* DESIGN: the configuration names no program. It stands beside the
    program it configures, so the program is every executable of Anti in
-   the directory of the file. A relative path of `plugins` and of
-   `[injections]` is read against that directory, where a deployment
-   runs its program from. */
+   the directory of the file. */
 static bool find_binaries(const char *conf, struct binaries *out)
 {
-    struct configuration c;
+    struct text read = {0};
+    struct text dir = {0};
     struct files_list files = {0};
-    size_t programs;
+    struct anti_toml *doc;
     size_t i;
 
-    memset(&c, 0, sizeof c);
-    directory_of(conf, &c.dir);
-    if (!read_configuration(&c, conf, NULL, 0)) {
-        configuration_free(&c);
+    if (!files_read_file(conf, &read)) {
+        say_anti("cannot read %s\n", conf);
         return false;
     }
-    files_list_dir(text_cstr(&c.dir), &files);
+    doc = anti_rt_toml_read((const unsigned char *)read.data,
+                            (int64_t)read.length);
+    text_free(&read);
+    if (doc == NULL) {
+        say_anti("%s is no runtime configuration\n", conf);
+        return false;
+    }
+    anti_rt_toml_free(doc);
+    directory_of(conf, &dir);
+    files_list_dir(text_cstr(&dir), &files);
     for (i = 0; i < files.count; i++) {
         struct text bytes = {0};
         struct text id = {0};
@@ -353,65 +221,13 @@ static bool find_binaries(const char *conf, struct binaries *out)
         text_free(&id);
         text_free(&version);
     }
-    programs = out->count;
-    if (programs == 0) {
+    if (out->count == 0) {
         printf("missing the program: %s holds no program of Anti\n",
-               text_cstr(&c.dir));
+               text_cstr(&dir));
         out->problems++;
     }
     files_list_free(&files);
-    for (i = 0; i < c.plugins.count; i++) {
-        struct text dir = {0};
-        struct text index = {0};
-        struct text bytes = {0};
-        struct anti_toml *doc = NULL;
-        /* An empty directory is the one the program runs in, which is
-           the directory of the configuration. */
-        if (c.plugins.items[i].length == 0) {
-            text_append(&dir, text_cstr(&c.dir));
-        } else {
-            resolved(text_cstr(&c.dir), text_cstr(&c.plugins.items[i]), &dir);
-        }
-        text_appendf(&index, "%s/%s", text_cstr(&dir), ANTI_PLUGIN_INDEX);
-        if (files_read_file(text_cstr(&index), &bytes)) {
-            doc = anti_rt_toml_read((const unsigned char *)bytes.data,
-                                    (int64_t)bytes.length);
-        }
-        if (doc == NULL) {
-            printf("missing %s: no index of plugins\n", text_cstr(&index));
-            out->problems++;
-        } else {
-            int64_t n;
-            for (n = 0; n < anti_rt_toml_count(doc); n++) {
-                const char *key = (const char *)anti_rt_toml_key(doc, n).ptr;
-                if (strncmp(key, "library.", 8) == 0 &&
-                    files_ends_with(key, ".path")) {
-                    struct text library = {0};
-                    resolved(text_cstr(&dir),
-                             (const char *)anti_rt_toml_value(doc, n).ptr,
-                             &library);
-                    add_binary(out, text_cstr(&library));
-                    text_free(&library);
-                }
-            }
-            anti_rt_toml_free(doc);
-        }
-        text_free(&dir);
-        text_free(&index);
-        text_free(&bytes);
-    }
-    /* An empty value is `discover`, whose library one of the `plugins`
-       directories holds. */
-    for (i = 0; i < c.libraries.count; i++) {
-        if (c.libraries.items[i].length > 0) {
-            struct text library = {0};
-            resolved(text_cstr(&c.dir), text_cstr(&c.libraries.items[i]),
-                     &library);
-            add_binary(out, text_cstr(&library));
-            text_free(&library);
-        }
-    }
-    configuration_free(&c);
+    text_free(&dir);
     return true;
 }
 
@@ -735,8 +551,7 @@ static enum state state_of(const struct binary *b,
     return MISSING;
 }
 
-/* Write a string of TOML in quotes it does not hold, as index_string of
-   src/antic/driver_index.c writes one. The subset of src/rt/toml.c reads
+/* Write a string of TOML in quotes it does not hold. The subset of src/rt/toml.c reads
    the bytes between the quotes as they stand, so a path of Windows keeps
    its backslashes, and a name that holds `'` stands in double quotes, by
    T336 of docs/audit/tests-findings.md. The subset knows no escapes, so

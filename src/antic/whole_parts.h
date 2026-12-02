@@ -6,9 +6,8 @@
    release devirtualisation, the merge of identical copies, the singleton
    check, and whole_program, which runs the passes. whole_tables.c writes
    the tables the runtime reads: the registry of classes, the default of
-   the backtraces, the trampolines of reflection, the used-slot bitmaps,
-   the slots of injection and the table of what a plugin provides. No
-   other file includes this one. */
+   the backtraces, the trampolines of reflection and the slots of
+   injection. No other file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -58,19 +57,9 @@ bool whole_calls_through_reflection(const struct ir_module *m,
                                     const struct ir_reach *r);
 /* Write `anti_rt_trampolines`, empty unless full is set. */
 void whole_write_trampolines(struct ir_module *m, bool full);
-/* Write the used-slot bitmaps of the calls of the reach r. every says
-   that reflection may reach every other slot, and force writes the
-   table where no call reaches a slot. */
-void whole_write_slots(struct whole *w, struct ir_module *m,
-                       const struct ir_reach *r, bool every, bool force);
 /* The injection pass: the interfaces, their slots, their providers and
    the cycle check. Each error goes to errors as one line. */
 void whole_write_injections(struct whole *w, struct ir_module *m,
                             const struct whole_options *o,
                             struct text *errors);
-/* Write the table of what a plugin provides. Each error goes to errors
-   as one line. */
-void whole_write_provides(struct whole *w, struct ir_module *m,
-                          struct text *errors);
-
 #endif

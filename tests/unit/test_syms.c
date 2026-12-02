@@ -296,31 +296,20 @@ static void object_no_file(void)
 #endif
 }
 
-/* A path the configuration names, or one that stands beside it, is read
-   when it is a regular file alone. A FIFO without a writer is refused,
-   never waited on: as an include, beside the configuration and as the
-   index of a directory of plugins. Windows makes no FIFO, so there the
-   paths are missing and the messages the same. */
+/* The configuration, and a path that stands beside it, is read when it is
+   a regular file alone. A FIFO without a writer is refused, never waited
+   on. Windows makes no FIFO, so there the paths are missing and the
+   messages the same. */
 static void configuration_fifo(void)
 {
-    static const char *const confs[] = {
-        "include = [\"fifo\"]\n",
-        "[runtime]\nthreads = 2\n",
-        "[runtime]\nplugins = \"plugins\"\n",
-    };
-    size_t i;
-
     CHECK(files_remove_tree(CONF_DIR));
     CHECK(platform_make_dir(CONF_DIR));
-    CHECK(platform_make_dir(CONF_DIR "/plugins"));
 #if !defined(_WIN32)
     CHECK(mkfifo(CONF_DIR "/fifo", 0600) == 0);
-    CHECK(mkfifo(CONF_DIR "/plugins/anti-plugins.toml", 0600) == 0);
 #endif
-    for (i = 0; i < sizeof confs / sizeof confs[0]; i++) {
-        write_file(CONF_DIR "/conf.toml", confs[i]);
-        CHECK(syms_check(CONF_DIR "/conf.toml", NULL, 0) == 1);
-    }
+    CHECK(syms_check(CONF_DIR "/fifo", NULL, 0) == 1);
+    write_file(CONF_DIR "/conf.toml", "[runtime]\nthreads = 2\n");
+    CHECK(syms_check(CONF_DIR "/conf.toml", NULL, 0) == 1);
     CHECK(files_remove_tree(CONF_DIR));
 }
 

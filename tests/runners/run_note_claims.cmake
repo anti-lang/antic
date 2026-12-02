@@ -17,8 +17,8 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The files the documents name that the tree does not hold. Each is
-# outside the repository or gone with the native back end, which the
-# history of docs/decisions.md describes.
+# outside the repository, or gone with the native back end or with the
+# plugins of v1, which the history of docs/decisions.md describes.
 set(outside
     # mimalloc, under build/deps/.
     src/libc.c
@@ -28,7 +28,10 @@ set(outside
     math.h
     # The native back end.
     src/antic/arm64.c
-    src/antic/x86_64.c)
+    src/antic/x86_64.c
+    # The plugins of v1.
+    src/rt/loaded.c
+    src/rt/plugin.c)
 
 set(documents "")
 file(GLOB notes RELATIVE "${ROOT}" "${ROOT}/docs/notes/*.md")

@@ -1549,7 +1549,7 @@ Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, 
 The choice among the forms of a library that serves many types:
 
 - A generic in a library costs each user a copy and nothing at run time. It suits containers and algorithms whose speed depends on the type.
-- A function of the library over an interface pointer is compiled once, into the library, and every user calls the same code through the table. It suits behaviour whose cost lies in the work and not in the call. It also suits a plugin boundary of [chapter 15]({{% relref "15-hooks" %}}), where code that the library does not know joins later.
+- A function of the library over an interface pointer is compiled once, into the library, and every user calls the same code through the table. It suits behaviour whose cost lies in the work and not in the call.
 - `export type IntList = List<int>;` puts one named copy into a library for C, as the section on copies shows, since C has no open generic.
 
 ### Pitfalls

@@ -1,14 +1,13 @@
 type lanes_and_flags.Vec4 = simd struct { x: f32, y: f32, z: f32, w: f32 }
 type [4]anti.rt.Field = array 4 of anti.rt.Field
 type anti.lang.Flags = struct { overflow: i8, carry: i8, zero: i8, negative: i8 }
-global lanes_and_flags.Vec4.descriptor anti.rt.Descriptor { @lanes_and_flags.1, i64 4, ptr 0, size_of lanes_and_flags.Vec4, i64 0, ptr 0, i64 4, @lanes_and_flags.Vec4.fields, ptr 0, i64 0, i64 0, ptr 0, @lanes_and_flags.package.version, i64 5, ptr 0, i64 0, ptr 0, ptr 0 }
+global lanes_and_flags.Vec4.descriptor anti.rt.Descriptor { @lanes_and_flags.1, i64 4, ptr 0, size_of lanes_and_flags.Vec4, i64 0, ptr 0, i64 4, @lanes_and_flags.Vec4.fields, ptr 0, i64 0, i64 0, ptr 0, i64 0, ptr 0, ptr 0 }
 global lanes_and_flags.1 size 5 align 1 bytes 56 65 63 34 00
 global lanes_and_flags.2 size 2 align 1 bytes 78 00
 global lanes_and_flags.3 size 2 align 1 bytes 79 00
 global lanes_and_flags.4 size 2 align 1 bytes 7a 00
 global lanes_and_flags.5 size 2 align 1 bytes 77 00
 global lanes_and_flags.Vec4.fields [4]anti.rt.Field { anti.rt.Field { @lanes_and_flags.2, i64 1, offset_of lanes_and_flags.Vec4.x, i64 14, i64 0, ptr 0 }, anti.rt.Field { @lanes_and_flags.3, i64 1, offset_of lanes_and_flags.Vec4.y, i64 14, i64 0, ptr 0 }, anti.rt.Field { @lanes_and_flags.4, i64 1, offset_of lanes_and_flags.Vec4.z, i64 14, i64 0, ptr 0 }, anti.rt.Field { @lanes_and_flags.5, i64 1, offset_of lanes_and_flags.Vec4.w, i64 14, i64 0, ptr 0 } }
-global lanes_and_flags.package.version size 6 align 1 bytes 30 2e 30 2e 30 00
 fn lanes_and_flags.negate(%0: agg lanes_and_flags.Vec4) -> agg lanes_and_flags.Vec4 {
 b0:
     %1 = slot lanes_and_flags.Vec4

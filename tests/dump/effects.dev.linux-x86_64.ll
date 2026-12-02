@@ -21,7 +21,7 @@ b0:
   br i1 %v5, label %b1, label %b2, !prof !3
 
 b1:
-  store ptr @effects.5, ptr %t3, align 8
+  store ptr @effects.4, ptr %t3, align 8
   %v6 = load ptr, ptr %t3, align 8
   %v7 = load i64, ptr %t1, align 8
   call void (ptr, i64, i32, i64, i64) @anti_rt_check_failed(ptr %v6, i64 30, i32 1, i64 %v7, i64 1)
@@ -421,12 +421,11 @@ b0:
   ret void
 }
 
-@effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [32 x i8], ptr, [40 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [32 x i8] zeroinitializer, ptr @effects.package.version, [40 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [56 x i8] zeroinitializer }>, align 8
 @effects.1 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Count\00" }>, align 1
 @effects.2 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"at\00" }>, align 1
 @effects.Count.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @effects.2, [40 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@effects.package.version = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"0.0.0\00" }>, align 1
-@effects.5 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:14: overflow in +\00" }>, align 1
+@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:14: overflow in +\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noundef i32 @anti_rt_same_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1

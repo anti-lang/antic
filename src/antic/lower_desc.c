@@ -215,10 +215,6 @@ uint32_t lower_fields_agg(struct lowerer *l, size_t n)
    which is what `is`, `as`, `delete` and identity need. The descriptor of
    a class has zero there.
 
-   DESIGN: every descriptor carries the version of the package that
-   declared the class. An abstract class points at the record of its
-   chain and its floor. The loader of a plugin reads both.
-
    DESIGN: a copy of a generic class records its type arguments, one
    field record each. The offset of a record holds the size of its
    argument. A generic collection then writes, copies and tears down its
@@ -506,7 +502,6 @@ static struct ir_const *field_record(struct lowerer *l, const struct name *name,
                                      uint32_t agg, uint32_t index,
                                      uint64_t type, uint64_t word,
                                      const struct type *reach);
-static const struct ir_global *version_global(struct lowerer *l);
 
 /* The descriptor a field of type t carries. It is the one of its class,
    struct or enum, or of the one that a pointer or a slice reaches.
@@ -666,9 +661,6 @@ static struct ir_global *value_descriptor(struct lowerer *l,
     value->items[RT_DESCRIPTOR_NAME_LENGTH].integer = text->length;
     value->items[RT_DESCRIPTOR_SIZE].kind = IR_CONST_SYM;
     value->items[RT_DESCRIPTOR_SIZE].sym = ir_sym_size_of(l->m, lower_vtype_of(l, t));
-    value->items[RT_DESCRIPTOR_VERSION].kind = IR_CONST_ADDR;
-    value->items[RT_DESCRIPTOR_VERSION].global = version_global(l)->index;
-    value->items[RT_DESCRIPTOR_VERSION_LENGTH].integer = (uint64_t)strlen(l->version);
     return g;
 }
 
@@ -1073,14 +1065,10 @@ static struct ir_global *class_ancestors(struct lowerer *l,
    to out, or return false for a type it cannot carry. The C types whose
    width the target gives and the enums are among them, since T346 of
    docs/audit/tests-findings.md.
-   DESIGN: the structural hash of an interface names `c_long`, `c_ulong`
-   and `c_wchar` by those names and an enum by its qualified name, by 7
-   of "Answers of 2026-11-20" in docs/decisions.md. Each interface with
-   such an entry has a new chain, and a swap of one enum for another of
-   the same width changes it. The text of reflect.call names an enum by
-   its qualified name as well, by 1 of "Answers of 2026-11-21", so the
-   two texts are one. The trampoline of such a text refuses a number
-   that the enum does not declare. */
+   DESIGN: the text of reflect.call names `c_long`, `c_ulong` and
+   `c_wchar` by those names and an enum by its qualified name, by 1 of
+   "Answers of 2026-11-21" in docs/decisions.md. The trampoline of such a
+   text refuses a number that the enum does not declare. */
 static bool append_type_name(struct text *out, const struct type *t)
 {
     static const char *const names[] = {
@@ -1208,8 +1196,7 @@ static void give_enum_descriptors(struct lowerer *l, const struct type *fn)
 }
 
 /* The text of the entry fn: that of a function that may fail, or the
-   plain signature. The text of `reflect.call` and the structural hash
-   read the same one, by T408 of docs/audit/tests-findings.md. */
+   plain signature. */
 static bool entry_code(const struct type *fn, struct text *code)
 {
     return fn != NULL && fn->kind == TYPE_FN && fn->may_fail
@@ -1335,137 +1322,6 @@ static struct ir_global *class_functions(struct lowerer *l,
     return g;
 }
 
-/* The global that holds the version of the package being built, one per
-   module. It has a name of its own rather than a number, so that adding
-   it moves no literal of the module. */
-static const struct ir_global *version_global(struct lowerer *l)
-{
-    static const char name[] = "package.version";
-    struct ir_module *m = l->m;
-    size_t length = strlen(l->version);
-    struct ir_global *g = lower_find_global(m, l->module_name, name);
-    uint8_t *bytes;
-
-    if (g != NULL) {
-        return g;
-    }
-    bytes = arena_alloc(m->arena, length + 1);
-    memcpy(bytes, l->version, length + 1);
-    return ir_global_add(m, l->module_name, name, bytes, length + 1, 1);
-}
-
-/* DESIGN: the structural hash of an abstract class covers the entries of
-   its table in order, each with its name and its signature. The hash
-   after k entries is the hash of the version whose table held k of them.
-   The array of the hashes is therefore the chain of its earlier versions
-   with the slots each had. A plugin records the chain of the interface
-   it was built against, and the loader compares the two at the length of
-   the shorter. An entry whose signature no reflect.Value carries hashes
-   its count of parameters instead. That still tells two entries of one
-   name apart. */
-/* The chain of an abstract class: one hash per prefix of its table, the
-   empty prefix first. Entry k is the hash of a table of k entries. */
-static struct ir_global *class_chain(struct lowerer *l, const struct type *t,
-                                     size_t *count_out)
-{
-    struct table table = {0};
-    struct ir_const *value;
-    struct ir_global *g;
-    char *module;
-    char *name;
-    uint64_t h = IR_HASH_START;
-    size_t i;
-
-    table_of(t, &table);
-    *count_out = table.count + 1;
-    g = lower_class_global(l, t, "chain", &module, &name);
-    if (g != NULL) {
-        free(table.entries);
-        return g;
-    }
-    value = ir_const_agg(l->m,
-                         ir_aggregate(ir_array_of(l->m, "i64",
-                                                  ir_scalar(IR_I64),
-                                                  table.count + 1)),
-                         table.count + 1);
-    value->items[0].kind = IR_CONST_INT;
-    value->items[0].scalar = IR_I64;
-    value->items[0].integer = h;
-    for (i = 0; i < table.count; i++) {
-        const struct item *fn = table.entries[i].fn;
-        struct text code = {0};
-        char params[TEXT_NAME_SIZE];
-        h = ir_hash_bytes(h, table.entries[i].name.text,
-                       table.entries[i].name.length);
-        h = ir_hash_bytes(h, ":", 1);
-        if (fn != NULL && fn->symbol != NULL &&
-            entry_code(fn->symbol->type, &code)) {
-            h = ir_hash_bytes(h, text_cstr(&code), code.length);
-        } else {
-            text_format_name(params, sizeof params, "%zu",
-                             table.entries[i].params);
-            h = ir_hash_bytes(h, params, strlen(params));
-        }
-        text_free(&code);
-        h = ir_hash_bytes(h, ";", 1);
-        value->items[i + 1].kind = IR_CONST_INT;
-        value->items[i + 1].scalar = IR_I64;
-        value->items[i + 1].integer = h;
-    }
-    free(table.entries);
-    g = ir_global_add_value(l->m, module, name, value);
-    free(module);
-    free(name);
-    return g;
-}
-
-/* DESIGN: the version record of an abstract class holds its chain and
-   the floor a `compatible` line names. The descriptor of a class that
-   is no interface points at none. */
-static struct ir_global *class_versions(struct lowerer *l,
-                                        const struct type *t)
-{
-    struct ir_const *value;
-    struct ir_global *g;
-    const struct ir_global *chain;
-    char *module;
-    char *name;
-    size_t count = 0;
-
-    g = lower_class_global(l, t, "versions", &module, &name);
-    if (g != NULL) {
-        return g;
-    }
-    chain = class_chain(l, t, &count);
-    value = ir_const_agg(l->m,
-                         ir_aggregate(rt_record_agg(l->m, RT_RECORD_VERSIONS)),
-                         RT_VERSIONS_ITEM_COUNT);
-    value->items[RT_VERSIONS_CHAIN].kind = IR_CONST_ADDR;
-    value->items[RT_VERSIONS_CHAIN].scalar = IR_PTR;
-    value->items[RT_VERSIONS_CHAIN].global = chain->index;
-    value->items[RT_VERSIONS_CHAIN_LENGTH].kind = IR_CONST_INT;
-    value->items[RT_VERSIONS_CHAIN_LENGTH].scalar = IR_I64;
-    value->items[RT_VERSIONS_CHAIN_LENGTH].integer = count;
-    value->items[RT_VERSIONS_FLOOR].scalar = IR_PTR;
-    value->items[RT_VERSIONS_FLOOR_LENGTH].kind = IR_CONST_INT;
-    value->items[RT_VERSIONS_FLOOR_LENGTH].scalar = IR_I64;
-    value->items[RT_VERSIONS_FLOOR_LENGTH].integer = t->compatible.length;
-    if (t->compatible.length > 0) {
-        struct token_text floor;
-        floor.bytes = t->compatible.text;
-        floor.length = t->compatible.length;
-        value->items[RT_VERSIONS_FLOOR].kind = IR_CONST_ADDR;
-        value->items[RT_VERSIONS_FLOOR].global = lower_literal_global(l, &floor)->index;
-    } else {
-        value->items[RT_VERSIONS_FLOOR].kind = IR_CONST_INT;
-        value->items[RT_VERSIONS_FLOOR].integer = 0;
-    }
-    g = ir_global_add_value(l->m, module, name, value);
-    free(module);
-    free(name);
-    return g;
-}
-
 /* DESIGN: the descriptor of a module is a record of its own that holds
    its path, by 1 of "Answers of 2026-11-20" in docs/decisions.md. Every
    class descriptor points at the one of the module that declares the
@@ -1497,9 +1353,8 @@ struct ir_global *lower_module_descriptor(struct lowerer *l,
     value = ir_const_agg(l->m, ir_aggregate(rt_record_agg(l->m,
                                                           RT_RECORD_MODULE)),
                          RT_MODULE_ITEM_COUNT);
-    /* The path has a name of its own rather than a number, as the
-       version of the package has, so adding it moves no literal of the
-       module. */
+    /* The path has a name of its own rather than a number, so adding it
+       moves no literal of the module. */
     length = strlen(module);
     bytes = arena_alloc(l->m->arena, length + 1);
     memcpy(bytes, module, length + 1);
@@ -1618,24 +1473,6 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
             value->items[RT_DESCRIPTOR_FUNCTIONS].integer = 0;
         }
     }
-    /* The version of the package that declares the class. The module
-       that declares it writes the descriptor, and every other module
-       refers to the one it wrote. The version of this build is then the
-       class's own. */
-    value->items[RT_DESCRIPTOR_VERSION].kind = IR_CONST_ADDR;
-    value->items[RT_DESCRIPTOR_VERSION].scalar = IR_PTR;
-    value->items[RT_DESCRIPTOR_VERSION].global = version_global(l)->index;
-    value->items[RT_DESCRIPTOR_VERSION_LENGTH].kind = IR_CONST_INT;
-    value->items[RT_DESCRIPTOR_VERSION_LENGTH].scalar = IR_I64;
-    value->items[RT_DESCRIPTOR_VERSION_LENGTH].integer = (uint64_t)strlen(l->version);
-    value->items[RT_DESCRIPTOR_VERSIONS].scalar = IR_PTR;
-    if (t->has_abstract) {
-        value->items[RT_DESCRIPTOR_VERSIONS].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_VERSIONS].global = class_versions(l, t)->index;
-    } else {
-        value->items[RT_DESCRIPTOR_VERSIONS].kind = IR_CONST_INT;
-        value->items[RT_DESCRIPTOR_VERSIONS].integer = 0;
-    }
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].kind = IR_CONST_INT;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].scalar = IR_I64;
     value->items[RT_DESCRIPTOR_TYPE_ARG_COUNT].integer = 0;
@@ -1719,9 +1556,6 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
         value->items[RT_DESCRIPTOR_FIELDS].global = lower_class_fields(l, t)->index;
     }
-    value->items[RT_DESCRIPTOR_VERSION].kind = IR_CONST_ADDR;
-    value->items[RT_DESCRIPTOR_VERSION].global = version_global(l)->index;
-    value->items[RT_DESCRIPTOR_VERSION_LENGTH].integer = (uint64_t)strlen(l->version);
     return g;
 }
 
@@ -2010,8 +1844,7 @@ static bool requires_class_field(const struct type *t)
 
 /* The record of a class that the module being lowered declares, for the
    passes over the whole program. */
-void lower_class_record(struct lowerer *l, const struct module *module,
-                        const struct item *it)
+void lower_class_record(struct lowerer *l, const struct item *it)
 {
     const struct type *t = it->symbol->type;
     struct text symbol = {0};
@@ -2078,23 +1911,6 @@ void lower_class_record(struct lowerer *l, const struct module *module,
             free(field);
             text_free(&path);
         }
-    }
-    /* DESIGN: a `provides` line stands at module level and names a class
-       of the module, so its record carries the interfaces the library
-       offers for it. The pass over the whole program then writes one
-       table, and nothing of the line reaches a function body. */
-    for (k = 0; k < module->provides_count; k++) {
-        const struct provides *pr = &module->provides[k];
-        struct text path = {0};
-        if (pr->class_type != t || pr->type == NULL) {
-            continue;
-        }
-        text_appendf(&path, "%.*s.%.*s", (int)pr->type->module.length,
-                     pr->type->module.text, (int)pr->type->name.length,
-                     pr->type->name.text);
-        ir_class_provides(l->m, c, text_cstr(&path),
-                          lower_class_descriptor(l, pr->type)->index);
-        text_free(&path);
     }
     free(module_path);
 }

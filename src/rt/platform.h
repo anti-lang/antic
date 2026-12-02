@@ -174,7 +174,6 @@ struct anti_rt_monitor;
    stands in the platform file. A new one is a new name here. */
 enum anti_rt_lock {
     ANTI_RT_LOCK_CONF,          /* the keys of src/rt/conf.c */
-    ANTI_RT_LOCK_PLUGINS,       /* the slots of src/rt/loaded.c */
     ANTI_RT_LOCK_SIGNALS,       /* the functions of src/rt/signal.c */
     ANTI_RT_LOCK_POOL,          /* the pool and its jobs, src/rt/threads.c */
     ANTI_RT_LOCK_SELECT,        /* the selects that wait, src/rt/sync.c */
@@ -283,12 +282,6 @@ int anti_rt_path_is_absolute(const char *path);
    none. `/` on every system, and `\` as well on Windows. */
 const char *anti_rt_path_last_separator(const char *path);
 
-/* The separator of a list of directories, as in PATH: `;` on Windows,
-   where `:` follows the letter of a drive, and `:` elsewhere. The value
-   of the key `plugins` splits at it, by decision 6 of "Decisions of
-   2026-10-11". */
-char anti_rt_path_list_separator(void);
-
 /* DESIGN: a path in the calls of files below is UTF-8 ended by a NUL.
    Each call reports a failure through errno alone, so anti.fs builds
    every error with SystemError.from_errno on every system. Windows takes
@@ -337,31 +330,6 @@ int anti_rt_directory_list(const char *path,
                                        const unsigned char *name,
                                        size_t length),
                            void *context);
-
-/* The system's loader of shared libraries. Open the library at path, in
-   UTF-8, or give NULL when it fails, and anti_rt_library_error then
-   gives the reason. The handle belongs to the caller, and
-   anti_rt_library_close gives it back. */
-void *anti_rt_library_open(const char *path);
-
-/* Give back the handle of anti_rt_library_open. The code and the data
-   of the library may be gone after it. */
-void anti_rt_library_close(void *handle);
-
-/* The address of the symbol name of the library of handle, or NULL when
-   it holds none. */
-void *anti_rt_library_symbol(void *handle, const char *name);
-
-/* The reason the last call of the loader on the thread failed. macOS
-   and Linux give the text that dlerror keeps per thread, or "cannot open
-   the file" when it keeps none. Windows writes the number of the error
-   into text, of size bytes, and gives text. */
-const char *anti_rt_library_error(char *text, size_t size);
-
-/* The base of the image of the program or of a library that address
-   lies in, or NULL when it lies in none. The loader of the system holds
-   a lock of its own while it answers. */
-const void *anti_rt_library_image(const void *address);
 
 /* DESIGN: a stack trace asks the system three things: the walk of the
    frames, the module an address lies in and, on Windows, the debugger

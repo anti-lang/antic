@@ -141,9 +141,6 @@ b0:
   ret i64 %v31
 }
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
-
 declare i64 @llvm.fptoui.sat.i64.f64(double)
 declare i32 @llvm.fptosi.sat.i32.f64(double)
 declare i32 @llvm.fptoui.sat.i32.f32(float)

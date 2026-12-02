@@ -1,6 +1,6 @@
 //! The forms of a library file that no other library holds: a constant that is
 //! the negative and one that is the complement of a size, a struct that names
-//! its own copy, a singleton, a `provides` line and an `inject final` field.
+//! its own copy, a singleton and an `inject final` field.
 
 import anti.lang;
 
@@ -43,7 +43,7 @@ pub singleton class Console inherits Greeter
 	}
 }
 
-/// The class a host builds for a `Greeter`.
+/// Another greeter.
 pub class Plain inherits Greeter
 {
 	pub concrete fn greeting(self) -> int
@@ -51,8 +51,6 @@ pub class Plain inherits Greeter
 		return 9;
 	}
 }
-
-provides Greeter as Plain;
 
 /// A class whose greeter no run replaces.
 pub class Keeper

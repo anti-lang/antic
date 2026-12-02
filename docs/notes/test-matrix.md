@@ -103,7 +103,7 @@ asks for it with `parser_is_word`:
 | `parser_clause.c` | `allow`, `unchecked` |
 | `parser_decl.c` | `allow`, `by`, `concurrent`, `final`, `guarded`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed`, `simd`, `trace` |
 | `parser_expr.c` | `by`, `in`, `snapshot` |
-| `parser_item.c` | `align`, `compatible`, `concurrent`, `final`, `inject`, `may`, `mutable`, `operator`, `own`, `packed`, `simd`, `synchronized`, `trace`, `transient` |
+| `parser_item.c` | `align`, `concurrent`, `final`, `inject`, `may`, `mutable`, `operator`, `own`, `packed`, `simd`, `synchronized`, `trace`, `transient` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -117,7 +117,6 @@ asks for it with `parser_is_word`:
 | `//!` and `//#!` at the top of the file | the doc of the module | `parser.c` |
 | `allow(...)` or `unchecked(...)` at the top of the file | `CLAUSE_FILE` | `parser.c` |
 | `import a.b;`, `import a.b as c;`, `import a.b.{x, y};` | an import | `parser.c` |
-| `provides Interface as Class;` | a provides line | `parser.c` |
 | `link framework "Name";`, `link linux "Name";` | a link line | `parser.c` |
 | `tests { }` and `fixtures { }` | `BLOCK_TESTS`, `BLOCK_FIXTURES` | `parser.c` |
 | `fn f<T>(a: A) -> R may fail { }` | `ITEM_FN` | `parser_item.c`, `parser_decl.c` |
@@ -148,7 +147,6 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
 | `final fn`, `static fn`, `operator fn`, `trace fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
-| `compatible 1.1;` | the compatible line |
 | a nested `struct`, `enum` or `class` | the item, named `Outer.Inner` |
 
 The parts of a signature, from `parser_decl.c`:
@@ -237,7 +235,7 @@ A call takes a handler, from `enum handler_kind`:
 | `chan T(n)`, `send(c, v)`, `recv(c)` | `EXPR_SYNC_OP` |
 | `fn(x) { }`, `fn(x: T) -> R { }`, `snapshot fn` | `EXPR_FN` |
 
-The checker makes five more kinds of a call or a field, which no parser file
+The checker makes four more kinds of a call or a field, which no parser file
 builds, and three operations of `EXPR_SYNC_OP`. `src/antic/ast.h` and `src/antic/ast_dump.c` name them:
 
 | Form | Node kind |
@@ -247,7 +245,6 @@ builds, and three operations of `EXPR_SYNC_OP`. `src/antic/ast.h` and `src/antic
 | `splat`, `load`, `store`, `shuffle`, `sum`, `min`, `max`, `dot`, `select`, `any`, `all` of a simd struct | `EXPR_SIMD` |
 | a `?T` read as its value | `EXPR_OPTIONAL` |
 | `it.to_slice()` of an iterator | `EXPR_COLLECT` |
-| the descriptor of a class, as `*byte` | `EXPR_DESCRIPTOR` |
 
 ### Operators
 
@@ -1476,7 +1473,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `inject final` field | `inject/service` | none |
 | `transient` field | `programs/transient` | none |
 | `trace class` and `trace fn` | `programs/hook_trace` | none |
-| `compatible` line | `plugin/versions/floor/net/example/greet` | none |
 
 The step `classes` filled the table above on 2026-10-12. `tests/matrix/`
 holds its sources under the names `classes_*`. The rows of the table are
@@ -1591,7 +1587,6 @@ Where two rules meet, and where three do:
 | `export` item | module level `abi/abi_structs`, class body `clib/com/example/canvas`, library module `clib/com/example/geo`, generic `errors/generics` | none |
 | `extern fn` | module level `programs/alias_access`, library module `modules/chain/com/example/animal` | none |
 | variadic `extern fn` | `programs/alias_access` | none |
-| `provides I as C` | `dump/devirt_plugin` | none |
 | module doc comment `//!` | `programs/alias_access` | none |
 | doc comment `///` | `programs/alias_access` | none |
 | note `//#` | `modules/blocks/com/example/geo` | none |
@@ -1607,7 +1602,7 @@ The step `modules` filled the table above on 2026-10-12. `tests/matrix/`
 holds its sources of one file under the names `modules_*`. What crosses
 a library file stands in `tests/modules/`. The refusals at that boundary
 stand in `tests/errors/` under the names `modules_*`. C stands in
-`tests/abi/` and `tests/clib/`, and the plugins in `tests/plugin/`. The
+`tests/abi/` and `tests/clib/`. The
 rows of the table are items and lines of a module, and the programs below
 hold what stands in a function.
 
@@ -1747,12 +1742,6 @@ C in both directions:
   program calls a library that takes and gives every C type, built with
   `--lib static`, with `--lib shared` and with `--bundle-runtime`.
 
-Plugins:
-
-- `plugin_kinds`: a function of a library per kind of value, called
-  through the table of the interface.
-- `plugin_locals`, T092, and `plugin_unused`, T093.
-
 Where two rules meet, and where three do:
 
 - A class of a library, a field of type `?T` and its default:
@@ -1769,10 +1758,6 @@ Where two rules meet, and where three do:
   asks for: `error_modules_type_nested_in_a_generic_class`, T095.
 - Two libraries, a generic of a third and one type argument:
   `modules_diamond`.
-- A plugin, a local object and a class without `destruct`:
-  `plugin_locals`, T092.
-- A plugin, a module of the standard library and a host that imports and
-  does not use it: `plugin_unused`, T093.
 - An `extern fn`, a function pointer and a closure:
   `matrix/modules_extern_function_takes_a_closure` and
   `modules_extern_function_takes_a_snapshot`.

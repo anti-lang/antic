@@ -9,7 +9,6 @@
 #include "fault.h"
 #include "grow.h"
 #include "json.h"
-#include "plugin.h"
 #include "registry.h"
 #include "std.h"
 #include "utf.h"
@@ -45,69 +44,8 @@ static const struct anti_class *find_in(const struct anti_registry *r,
     return found;
 }
 
-/* The class whose module is the dot - 1 bytes of name and whose
-   descriptor holds the rest, or of any module where dot is 0, as
-   registry_find reads a name. *two says the bare name named two. */
-static const struct anti_class *find_cut(const unsigned char *name,
-                                         int64_t length, int64_t dot,
-                                         struct anti_plugin **slot,
-                                         bool *two)
-{
-    const struct anti_class *found;
-    struct anti_plugin *in = NULL;
-    int64_t i;
-
-    *two = false;
-    found = find_in(&anti_rt_registry, name, length, dot, two);
-    if (*two || anti_rt_plugin_open() == 0) {
-        return *two ? NULL : found;
-    }
-    /* DESIGN: a loaded library brings classes of its own, and
-       `reflect.new` finds one by name as it finds a class of the
-       program. The loader holds the table of each open library. A lookup
-       walks them after the program's own, under the lock of the slots.
-       No unload takes a table away during the walk. A class it finds
-       counts one object against its library before the lock is given
-       back, as the loader does for `instance`. An unload on another
-       thread then refuses while the caller reads the descriptor and runs
-       the code of the class. The `created` hook counts the object once
-       `init` has run, and the caller then gives its own count back. */
-    anti_rt_plugin_hold();
-    for (i = 0; i < ANTI_PLUGIN_MAX && !*two; i++) {
-        const struct anti_registry *r = anti_rt_plugin_registry(i);
-        const struct anti_class *c;
-        if (r == NULL) {
-            continue;
-        }
-        c = find_in(r, name, length, dot, two);
-        if (c == NULL) {
-            continue;
-        }
-        if (dot > 0) {
-            found = c;
-            in = anti_rt_plugin_at(i);
-            break;
-        }
-        if (found != NULL) {
-            *two = true;
-            break;
-        }
-        found = c;
-        in = anti_rt_plugin_at(i);
-    }
-    if (!*two && in != NULL) {
-        anti_rt_atomic_add(&in->live, (int64_t)sizeof in->live, 1);
-        *slot = in;
-    }
-    anti_rt_plugin_release();
-    return *two ? NULL : found;
-}
-
 /* The class named `Class`, `Outer.Inner` or `module.Class`, or NULL when
-   the registry holds none or holds two of the bare name. *slot is the
-   slot of the library the class lies in, with one object counted against
-   it, or NULL for a class of the program. The caller gives the count back
-   with given once the object is built or the lookup came to nothing.
+   the registry holds none or holds two of the bare name.
 
    DESIGN: the whole name is read as the name a descriptor holds first,
    which two modules may both declare. It finds a class when one class
@@ -119,33 +57,23 @@ static const struct anti_class *find_cut(const unsigned char *name,
    docs/audit/tests-findings.md and item 11 of "Answers of 2026-11-19" in
    docs/decisions.md. */
 static const struct anti_class *registry_find(const unsigned char *name,
-                                             int64_t length,
-                                             struct anti_plugin **slot)
+                                             int64_t length)
 {
     const struct anti_class *found;
     bool two = false;
     int64_t dot = length;
 
-    *slot = NULL;
-    found = find_cut(name, length, 0, slot, &two);
+    found = find_in(&anti_rt_registry, name, length, 0, &two);
     while (found == NULL && !two && dot > 0) {
         dot--;
         while (dot > 0 && name[dot - 1] != '.') {
             dot--;
         }
         if (dot > 0) {
-            found = find_cut(name, length, dot, slot, &two);
+            found = find_in(&anti_rt_registry, name, length, dot, &two);
         }
     }
     return found;
-}
-
-/* Give back the count registry_find took against the slot. */
-static void given(struct anti_plugin *slot)
-{
-    if (slot != NULL) {
-        anti_rt_atomic_sub(&slot->live, (int64_t)sizeof slot->live, 1);
-    }
 }
 
 /* A zeroed object of the class, prepared as a literal of it would be.
@@ -167,8 +95,7 @@ static void *build(const struct anti_class *c)
 
 void *anti_rt_reflect_new(const unsigned char *name, int64_t length)
 {
-    struct anti_plugin *slot;
-    const struct anti_class *c = registry_find(name, length, &slot);
+    const struct anti_class *c = registry_find(name, length);
     void *made = NULL;
 
     /* A construct with arguments has none to take here, and a required
@@ -177,7 +104,6 @@ void *anti_rt_reflect_new(const unsigned char *name, int64_t length)
         (c->flags & (ANTI_CLASS_ARGS | ANTI_CLASS_REQUIRED)) == 0) {
         made = build(c);
     }
-    given(slot);
     return made;
 }
 
@@ -296,9 +222,7 @@ static void owned_by(struct made *m, void *object, unsigned char *owner)
    every block go back to the allocator. Each owning field is cleared
    first. The teardown of an object then reaches none of the objects the
    reader made for it, which have their own place on the list. The
-   teardowns give nothing back, since the blocks go back afterwards. The
-   `created` hook counted each object against its library, so each counts
-   off once its teardown has returned, as `delete` does. */
+   teardowns give nothing back, since the blocks go back afterwards. */
 static void give_back(struct reader *r)
 {
     void (*give)(struct anti_object *, void *) =
@@ -315,9 +239,7 @@ static void give_back(struct reader *r)
     }
     while (m->object_count > 0) {
         void *object = m->objects[--m->object_count].object;
-        const void *table = ((struct anti_object *)object)->table;
         anti_rt_destroy_from(object, NULL, &anti_rt_give_nothing);
-        anti_rt_plugin_destroyed(table);
     }
     while (m->count > 0) {
         give(r->from, m->blocks[--m->count]);
@@ -960,26 +882,22 @@ static void *read_object(struct reader *r,
 {
     size_t length;
     const struct anti_class *c;
-    struct anti_plugin *slot;
     void *object;
 
     if (!type_of(*r, &length)) {
         return NULL;
     }
-    c = registry_find(r->names->bytes, (int64_t)length, &slot);
+    c = registry_find(r->names->bytes, (int64_t)length);
     if (c == NULL || !descends(c->descriptor, expected) ||
         (c->flags & ANTI_CLASS_REQUIRED) != 0) {
-        given(slot);
         return NULL;
     }
     room_for_object(r->made);
     object = lend(r, (size_t)c->descriptor->size, OBJECT_ALIGN);
     if (object == NULL) {
-        given(slot);
         return NULL;
     }
     c->init(object);
-    given(slot);
     r->made->objects[r->made->object_count].object = object;
     r->made->objects[r->made->object_count].owner = NULL;
     r->made->object_count++;

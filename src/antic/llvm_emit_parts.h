@@ -80,12 +80,6 @@ struct emitter {
     uint32_t overflow;
     uint32_t overflow_result;
     struct llvm_debug debug;        /* the metadata of -g */
-    /* The places of a COFF plugin that hold an __imp_ entry, as the
-       entries of anti_rt_imports, and the __imp_ entries they name, one
-       per line. */
-    struct text places;
-    size_t place_count;
-    struct text imports;
     /* Per function, whether its frame stays, see llvm_emit_frames_kept. */
     bool *keeps_frame;
     /* The ranges the loads of the module read, each once, with the
@@ -121,7 +115,6 @@ void llvm_emit_function_name(struct text *out, enum target t,
                              const struct ir_function *f);
 void llvm_emit_global_symbol(struct text *out, enum target t,
                              const struct ir_global *g);
-bool llvm_emit_imports(const struct emitter *e);
 
 /* llvm_emit_function.c */
 void llvm_emit_frame_add(struct emitter *e, uint64_t size, uint64_t align);
@@ -138,7 +131,6 @@ void llvm_emit_effects(struct text *out, enum ir_effects kind,
                        uint8_t guarantees);
 void llvm_emit_runtime_function(struct emitter *e, const char *result,
                                 enum rt_function f, const char *parameters);
-bool llvm_emit_f16_calls(const struct emitter *e);
 void llvm_emit_copy_bytes(struct emitter *e, const char *dst, const char *src,
                           uint64_t size);
 bool llvm_emit_is_main(const struct emitter *e, const struct ir_function *f);

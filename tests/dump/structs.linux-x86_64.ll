@@ -98,9 +98,6 @@ b0:
   ret { i64, double } %v37
 }
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
-
 declare { i64, double } @take(i64, double, ptr byval([24 x i8]) align 8, i64, <2 x float>) #1
 declare void @make(ptr sret([24 x i8]) align 8, i64 noundef) #1
 declare void @llvm.lifetime.start.p0(ptr)

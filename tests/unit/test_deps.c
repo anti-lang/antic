@@ -233,8 +233,7 @@ static void manifest_layout(void)
    no version and one naming a repository that `[repositories]` does not.
    A file whose dependencies stand without `[package] name` is no
    manifest either, by Q6 of "Answers of 2026-11-01", and neither is one
-   whose `[package] version` the resolver would not read: the loader
-   of a plugin compared `1.0.0.1` above `1.0.0`, and the resolver equal. */
+   whose `[package] version` the resolver would not read. */
 static void manifest_refusals(void)
 {
     static const char both[] =

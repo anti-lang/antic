@@ -204,7 +204,7 @@ void lowered_release(struct lowered *l)
 void lower_as(struct module *module, const char *name, struct ir_module *out,
               unsigned options)
 {
-    lower_module(module, name, out, options, NULL, 0, PACKAGE_VERSION_DEFAULT);
+    lower_module(module, name, out, options, NULL, 0);
 }
 
 void compilation_open(struct compilation *c)

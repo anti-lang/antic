@@ -747,7 +747,7 @@ The fourth refusal above follows from the first rule. `peek` reads `units` with 
 
 It leaves the following to the programmer.
 
-- The order of the locks beyond what the safety check `lock-order` sees. The check refuses two `Mutex` fields taken in both orders, as its section below shows. It does not see two objects of one class or a `Mutex` that no field names. It does not follow a call through a table, a function value or a plugin. The dev build reports such orders when a run takes them.
+- The order of the locks beyond what the safety check `lock-order` sees. The check refuses two `Mutex` fields taken in both orders, as its section below shows. It does not see two objects of one class or a `Mutex` that no field names. It does not follow a call through a table or a function value. The dev build reports such orders when a run takes them.
 - Which fields belong together. Two fields with two locks may each be right and wrong as a pair.
 - A sequence of atomic operations. `load` and then `store` are two operations, and another thread may run between them.
 - A guard of the class around a nested type. `guarded by People.lock` accepts a `sync` on the `lock` of any `People` object, and the checker does not know which list holds the node.
@@ -1132,7 +1132,7 @@ An edge leads from lock A to lock B wherever code that holds A takes B.
 - A function of a synchronized class that takes the hidden lock holds it in its whole body. That is a function with `self` that is not private, `construct` and `destruct` apart.
 - A call takes every lock its callee takes, itself or through the calls it names.
 
-The check follows a call by its name. It reads the body of a function of the module, and the library file of a library records the locks each of its functions takes. It follows no call through a table. That is a call through an interface, a function value or a plugin. It is also a call through a pointer of a `pub` function that is not `final`, of a class that is not `final`. A class below may replace that function. Such a call of a function of a synchronized class still takes the hidden lock of the object. Every function that may run there takes it.
+The check follows a call by its name. It reads the body of a function of the module, and the library file of a library records the locks each of its functions takes. It follows no call through a table. That is a call through an interface or a function value. It is also a call through a pointer of a `pub` function that is not `final`, of a class that is not `final`. A class below may replace that function. Such a call of a function of a synchronized class still takes the hidden lock of the object. Every function that may run there takes it.
 
 Four places add no edge.
 

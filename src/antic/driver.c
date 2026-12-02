@@ -48,8 +48,6 @@ static void extras_free(struct extras *e)
     text_free(&e->marker);
     text_free(&e->notice);
     text_free(&e->exports);
-    text_free(&e->provides);
-    text_free(&e->host_names);
     text_free(&e->frameworks);
     text_free(&e->linux_libraries);
 }
@@ -289,13 +287,6 @@ static bool module_name(const struct options *o, struct text *out,
     return true;
 }
 
-/* Whether the build writes a plugin: a shared library that links no
-   runtime and is bound against the host that loads it. */
-bool driver_is_plugin(const struct options *o)
-{
-    return o->lib == LIB_SHARED && o->no_runtime;
-}
-
 /* Whether the command ends with a link, rather than a dump, a library
    file or an assembly file. */
 static bool links(const struct options *o)
@@ -334,8 +325,7 @@ static bool can_link(const struct options *o)
    objects, and the platform linker has no LTO of the pinned release, so
    each of those keeps LTO_NONE. So does a build of --memory-checks,
    whose options hook the AddressSanitizer runtime of macOS does not find
-   under LTO, and a Windows program that hosts plugins, which driver_run
-   learns after the front end. Each of them refuses --lto full or thin
+   under LTO. Each of them refuses --lto full or thin
    when it is given, and --memory-checks refuses them on macOS. A build
    with a profile takes the default as well, see profile_usable. */
 static enum lto lto_mode(const struct options *o)
@@ -640,14 +630,13 @@ static const char *recorded_file(const struct options *o,
 static bool lower_checked(const char *input, const char *file,
                           struct module *tree, const char *module,
                           struct ir_module *ir, unsigned options,
-                          const char *const *patterns, size_t pattern_count,
-                          const char *version)
+                          const char *const *patterns, size_t pattern_count)
 {
     struct text errors = {0};
     bool ok;
 
     tree->file = file;
-    lower_module(tree, module, ir, options, patterns, pattern_count, version);
+    lower_module(tree, module, ir, options, patterns, pattern_count);
     if (ir->extern_clash != NULL) {
         say_antic("%s declares `extern fn %s` with another "
                   "signature than a library of the program\n",
@@ -682,8 +671,6 @@ static bool whole_checked(const char *input, struct ir_module *program,
     options.bundled = bundled;
     options.library = library;
     options.dev = dev;
-    options.plugin = driver_is_plugin(o);
-    options.closed = o->closed;
     options.inject = o->inject;
     options.inject_count = o->inject_count;
     ok = whole_program(program, &options, &errors);
@@ -714,7 +701,7 @@ static int dump_ir(const char *input, const char *file, struct module *tree,
     struct text errors = {0};
 
     if (!lower_checked(input, file, tree, module, program, options, patterns,
-                       pattern_count, o->package_version)) {
+                       pattern_count)) {
         return 1;
     }
     if (optimize) {
@@ -894,8 +881,7 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
     emit.target = o->target;
     emit.cpu = o->cpu;
     emit.module = module;
-    emit.one_module = o->dev || driver_is_plugin(o);
-    emit.exports = extras->hosts_plugins;
+    emit.one_module = o->dev;
     emit.local_exports = driver_links_musl(o, extras) && extras->program &&
                          o->object_count == 0;
     emit.debug = o->debug;
@@ -903,9 +889,8 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
     emit.spans = &spans;
     /* A library for C starts the runtime from a constructor that runs at
        load, so no function it exports checks per call, by decision 5 of
-       "Decisions of 2026-10-11". The host has run the runtime's start
-       already, so a plugin brings no constructor of its own. */
-    if (o->lib != LIB_NONE && !driver_is_plugin(o)) {
+       "Decisions of 2026-10-11". */
+    if (o->lib != LIB_NONE) {
         emit.constructor = rt_name(RT_FN_INIT);
     }
     /* The notice stays out of --dump-llvm, so its goldens do not follow
@@ -919,13 +904,6 @@ static int llvm_back_end(const struct options *o, struct ir_module *program,
                                             : NULL;
     ok = ok && llvm_emit_module(&out, &emit, program, &layouts, error,
                                 sizeof error);
-    /* A COFF program that hosts plugins exports every name it defines
-       through its .def file. Its functions are not internal, so opt keeps
-       each of them. */
-    if (ok && !o->dump_llvm && extras->hosts_plugins &&
-        target_info(o->target)->format == FORMAT_COFF) {
-        llvm_emit_names(&extras->host_names, o->target, program);
-    }
     if (ok && o->dump_llvm) {
         fputs(text_cstr(&out), stdout);
         status = 2;
@@ -1185,13 +1163,11 @@ static int back_end(const struct options *o, struct module *tree,
                     const char *module, struct ir_module *program,
                     struct text *llvm_text, struct extras *extras)
 {
-    size_t i;
-
     if (tree != NULL &&
         !lower_checked(o->input, recorded_file(o, program->arena), tree,
                        module, program,
                        lower_options(o), o->trace_patterns,
-                       o->trace_pattern_count, o->package_version)) {
+                       o->trace_pattern_count)) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1205,30 +1181,10 @@ static int back_end(const struct options *o, struct module *tree,
        at the object as a module without main does. */
     extras->program = has_main(program, module) && tree != NULL &&
                       !(o->tests && o->dev && o->object_count == 0);
-    /* A program that injects an interface or loads a library exports
-       its names, and keeps every one of them. This is read before the
-       passes over the whole program, which reach what it keeps, and
-       before the optimizer, which drops the class records it reads. */
-    program->hosts = !o->closed && o->lib == LIB_NONE && !o->library &&
-                     whole_hosts_plugins(program);
     if ((!o->dev || o->lib != LIB_NONE || extras->program) &&
         !whole_checked(o->input, program, module, !o->dev,
                        !o->no_reflect, o->bundle_runtime,
                        o->lib != LIB_NONE, o->dev, o)) {
-        return 1;
-    }
-    /* The `provides` lines of a plugin are read here, because the
-       optimizer drops the class records that carry them. */
-    extras->hosts_plugins = program->hosts;
-    /* DESIGN: a program that loads libraries keeps the hooks as well,
-       which Eddie decided for audit finding S29. A closed one loads
-       none. */
-    if (o->no_hooks && extras->hosts_plugins) {
-        fprintf(stderr,
-                "%s: error: the program loads libraries, and `--no-hooks` "
-                "drops the hooks that count their objects for `unload`; "
-                "build it without `--no-hooks`, or with `--closed`\n",
-                o->input);
         return 1;
     }
     /* The notice names PCRE2 where the link takes it, and musl where
@@ -1239,14 +1195,6 @@ static int back_end(const struct options *o, struct module *tree,
         !build_notice(o, extras, program->arena, &extras->notice)) {
         return 1;
     }
-    for (i = 0; driver_is_plugin(o) && i < program->class_count; i++) {
-        const struct ir_class *c = program->classes[i];
-        size_t j;
-        for (j = 0; j < c->provides_count; j++) {
-            text_appendf(&extras->provides, "%s\t%s.%s\n",
-                         c->provides[j].interface, c->module, c->name);
-        }
-    }
     /* The build that compiles the program decides, so an assertion of a
        library file follows this build and not the one that wrote it. */
     if (o->asserts == ASSERTS_OFF ||
@@ -1256,10 +1204,7 @@ static int back_end(const struct options *o, struct module *tree,
     if (o->checks == CHECKS_OFF || (o->checks == CHECKS_MODE && !o->dev)) {
         optimize_drop_failures(program, IR_FAIL_CHECK);
     }
-    /* A plugin holds the code of its own module alone. Every other
-       module of the program it was checked against belongs to the host,
-       which defines it. */
-    if (o->dev || driver_is_plugin(o)) {
+    if (o->dev) {
         optimize_module(program, module);
     } else {
         optimize_program(program, module);
@@ -1270,7 +1215,6 @@ static int back_end(const struct options *o, struct module *tree,
                   o->input);
         return 1;
     }
-    program->plugin = driver_is_plugin(o);
     if (o->memory_checks) {
         memcheck_declare(program, module,
                          o->lib == LIB_NONE && extras->program, o->target);
@@ -1346,7 +1290,7 @@ static int write_library(const struct options *o, struct module *tree,
     ir_module_init(&ir, arena, module);
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
                       lower_options(o), o->trace_patterns,
-                      o->trace_pattern_count, o->package_version) &&
+                      o->trace_pattern_count) &&
         own_interface(o, tree, module, arena, &iface)) {
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
             say_antic("%s is too large for a library file\n",
@@ -2022,23 +1966,18 @@ bool driver_compile_llvm(const struct options *o, const struct text *text,
     return ok;
 }
 
-/* DESIGN: four options do not stand beside the kind of library they
+/* DESIGN: three options do not stand beside the kind of library they
    meet, by R132 and R150 of "Rules of 2026-10-13". --bundle-runtime puts
-   the runtime into an archive, and a shared library links it.
-   --no-runtime builds a plugin, a shared library. A library for C is a
-   release build, as --lto and the profiles are, so neither kind takes
-   --dev, by Q8 of "Answers of 2026-11-10" for a shared library. --soname
-   names the major version of a shared library, and an archive has none. */
+   the runtime into an archive, and a shared library links it. A library
+   for C is a release build, as --lto and the profiles are, so neither
+   kind takes --dev, by Q8 of "Answers of 2026-11-10" for a shared
+   library. --soname names the major version of a shared library, and an
+   archive has none. */
 static bool library_options_usable(const struct options *o)
 {
     if (o->lib == LIB_SHARED && o->bundle_runtime) {
         say_antic("--bundle-runtime puts the runtime into a library of "
                   "--lib static, and a library of --lib shared links it\n");
-        return false;
-    }
-    if (o->lib == LIB_STATIC && o->no_runtime) {
-        say_antic("--no-runtime builds a plugin, which is a library of "
-                  "--lib shared\n");
         return false;
     }
     if (o->lib == LIB_STATIC && o->soname) {
@@ -2103,14 +2042,6 @@ int driver_run(const struct options *given)
         !profile_usable(o)) {
         return 2;
     }
-    /* DESIGN: `unload` refuses while an object of the library is alive,
-       and the `created` and `destroyed` hooks count them. The code of the
-       library's own classes calls both, so a plugin keeps its hooks. */
-    if (o->no_hooks && driver_is_plugin(o)) {
-        say_antic("`--no-hooks` drops the hooks that count the objects of a "
-                  "plugin for `unload`, and `--no-runtime` builds a plugin\n");
-        return 2;
-    }
     if (!library_options_usable(o)) {
         return 2;
     }
@@ -2170,12 +2101,6 @@ int driver_run(const struct options *given)
         break;
     default:
         goto done;
-    }
-    /* The .def file of a Windows host lists the COFF symbols of its
-       object, which LTO would make bitcode. See lto_mode. */
-    if (!o->lto_given && extras.hosts_plugins &&
-        target_info(o->target)->os == OS_WINDOWS) {
-        resolved.lto = LTO_NONE;
     }
     if (o->dev && !object_only && !o->assembly_only &&
         (o->runtime == NULL || !can_link(o))) {

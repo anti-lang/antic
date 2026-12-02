@@ -4,8 +4,7 @@ Choices made inside the passes over the IR of the whole program. The file
 `src/antic/whole.c` holds the class model and the singleton check. It also holds
 devirtualisation, the merge of identical copies and the table facts. The file
 `src/antic/whole_tables.c` writes the tables the runtime reads: the registry, the
-default of the backtraces, the trampolines and the used-slot bitmaps. It also writes the
-slots of injection and the table of what a plugin provides. They describe the inside of
+default of the backtraces, the trampolines and the slots of injection. They describe the inside of
 the compiler. `docs/decisions.md` holds what a reader of the language or a user of the
 tools can observe.
 
@@ -29,7 +28,7 @@ tools can observe.
   table of each interface sub-object with the interface's descriptor, and the `mutable`
   fields of a singleton. It carries five flags: abstract, final, singleton, a
   `construct` with arguments and a required field, an inline class field that no
-  default fills. The registry and the table of what a plugin provides write the last
+  default fills. The registry writes the last
   two as `ANTI_CLASS_ARGS` and `ANTI_CLASS_REQUIRED` of `src/rt/registry.h`.
 - A `worker fn` keeps its mark on its IR function.
 - A call through a table names the descriptor of its static class in operand `c` and the
@@ -56,21 +55,17 @@ tools can observe.
   `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. An export class keeps its C name
   `anti_<Class>_init`. The class record names it.
 - The pass asks what the entries of the program reach, the way the optimizer's removal of
-  unused functions marks them. When `anti_rt_reflect_new`,
-  `anti_lang_Object_deserialize` or the plugin loader `anti_rt_plugin_load` is among
-  them, `whole_reads_registry` says so and the pass writes `anti_rt_registry`. The loader
-  adds the classes of a library to the registry. A dev build writes the registry
+  unused functions marks them. When `anti_rt_reflect_new` or
+  `anti_lang_Object_deserialize` is among them, `whole_reads_registry` says so and the
+  pass writes `anti_rt_registry`. A dev build writes the registry
   whatever the reach says, since its objects carry every function of their modules, and
-  so does a library for C with the runtime bundled. A plugin writes none and reads the
-  registry of its host. The registry is an exported global with a count and an array of
+  so does a library for C with the runtime bundled. The registry is an exported global with a count and an array of
   `anti.rt.Class` records. Each record holds the descriptor, the init function, the
   module path and the two flags of the class record.
 - The module paths are byte globals of module `anti.rt`, one per module, named
   `registry.<n>`.
 - `src/rt/registry.c` holds the two readers of reflection and every use of
-  `anti_rt_registry`, and reads the classes of a loaded library through
-  `anti_rt_plugin_registry` of `src/rt/loaded.c`. A program that reaches none of the
-  three readers gets no registry and links no `registry.c`, so the symbol is never
+  `anti_rt_registry`. A program that reaches neither of the two readers gets no registry and links no `registry.c`, so the symbol is never
   missing.
 - `Object.deserialize` is the eighth member of the root. It is not `pub`, which keeps it
   out of every table and every header, and its visibility level is `pub`, which lets any
@@ -88,20 +83,6 @@ tools can observe.
 - A report is one line per field and worker, printed by the driver as
   `<file>: error: <message>`.
 
-## The used-slot bitmaps
-
-- The pass walks the functions that the entries reach and takes every table call there,
-  before devirtualisation. The slot of the call is set in the bitmap of every abstract
-  class at or below its static class. A call through the root sets it in all of them.
-- A bitmap has bit k of byte k / 8 for slot k, and its length is the highest slot reached,
-  plus one, which `slot_count` holds. The table itself is `anti_rt_slots`, an
-  `anti.rt.SlotTable` of three items: a count, an array of `anti.rt.Slots` records of
-  descriptor, slot count and bits, and the flag `reflect`, set for a program that calls
-  `reflect.call`. Its byte globals are `slots.<n>` of module `anti.rt`.
-- The plugin loader reads the table. Every program that is no library carries one, empty
-  where its calls reach no slot, because the runtime archive puts the loader in every
-  program. `docs/notes/versions.md` describes what the loader does with it.
-
 ## Devirtualisation
 
 - `devirtualise` runs in release mode alone. A table call becomes direct when every table
@@ -111,12 +92,6 @@ tools can observe.
 - Two sub-objects of one interface in two classes give two thunks, even when both reach
   one body. The call stays indirect.
 - A call whose static class no concrete class serves keeps its table call.
-- It does not run for a plugin, nor for a program that injects an interface or calls
-  `plugin.load` and is not built with `--closed`. An object there may come from a class
-  of a library the IR does not hold, and that class may replace any function of a class
-  that is not final. `tests/dump/devirt_plugin.opt` pins the plugin side. The host of
-  `tests/plugin/` and the program with an injected provider each hold a class of their
-  own that implements `Greeter`, and print the library's words through it.
 
 ## The trampolines of reflect.call
 
@@ -158,8 +133,7 @@ tools can observe.
 ## The table facts
 
 - `tables_written_once` decides `table_facts` of the module in release mode. It runs for
-  a program that is no library and no plugin. A host of a plugin takes it only when built
-  with `--closed`. The facts hold when no function writes tables, no union holds a class
+  a program that is no library. The facts hold when no function writes tables, no union holds a class
   value and no class outside the standard library inherits `anti.mem.Allocator`. The
   DESIGN above the function gives the reasons, and "Tables and dispatch" in
   `docs/work-order-llvm-optimization.md` what the LLVM text then says.
@@ -169,13 +143,11 @@ tools can observe.
 - `whole_write_backtrace_default` writes `anti_rt_backtrace_default`, on in dev mode and
   off in release. It goes into a program that reaches the runtime's reader of it, which
   `whole_asks_backtrace` finds. A dev build gets it whatever the reach says, and so does a
-  library for C with the runtime bundled. A plugin reads the one of its host. The reach is
+  library for C with the runtime bundled. The reach is
   taken again after the slots of injection. A program that reaches the reader through a
   provider alone then gets the default as well.
 
-## Injection and plugins
+## Injection
 
-- `whole_write_injections` writes the slots of injection for every build that is no
-  plugin, and `whole_write_provides` the table of what a plugin provides.
-  `docs/notes/injection.md` and `docs/notes/plugins.md` describe both, and
-  `docs/notes/versions.md` the chains and the slots a plugin records.
+- `whole_write_injections` writes the slots of injection.
+  `docs/notes/injection.md` describes them.

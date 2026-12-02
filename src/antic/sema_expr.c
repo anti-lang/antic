@@ -2785,9 +2785,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
     case EXPR_HERE:
         t = sema_location_type(c, e->pos);
         return t != NULL ? t : sema_builtin(c, TYPE_ERROR);
-    case EXPR_DESCRIPTOR:
-        /* The checker writes the node with its class already set. */
-        return types_pointer(c->types, sema_builtin(c, TYPE_U8));
     case EXPR_FORMAT:
         return check_format(c, e);
     case EXPR_PATTERN:

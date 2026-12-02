@@ -6,12 +6,10 @@
    the passes, the back end, opt and llc, and the library file, the
    header and the interface it writes. driver_link.c plans and runs the
    link of a program: the facts of the target, Apple's SDK, the Windows
-   paths, the exports of a host and the native libraries. driver_search.c
-   finds the library files of the imports and loads them in order.
-   driver_library.c writes a library for C or a plugin: the joined COFF
-   objects, the bundled runtime and the copy of the package header.
-   driver_index.c writes the plugin index beside a plugin. No other file
-   includes this one. */
+   paths and the native libraries. driver_search.c finds the library files
+   of the imports and loads them in order. driver_library.c writes a
+   library for C: the joined COFF objects, the bundled runtime and the
+   copy of the package header. No other file includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -39,15 +37,6 @@ struct extras {
     struct text marker;
     struct text notice;
     struct text exports;
-    /* The program can host a plugin, so the link exports its symbols.
-       The compilation decides it and the link reads it. */
-    bool hosts_plugins;
-    /* The `provides` lines of a plugin, one per line as
-       `<interface>\t<class>`, which the index file carries. */
-    struct text provides;
-    /* The names a Windows program that can host a plugin defines, as
-       emit_names writes them, which its .def file exports. */
-    struct text host_names;
     /* The program holds `anti.regex`, so the link adds PCRE2. */
     bool regex;
     /* The program holds `anti.math`, so its notice names musl, whose
@@ -136,7 +125,6 @@ struct types;
 bool driver_read_bytes(const char *path, struct text *out);
 bool driver_read_bytes_quietly(const char *path, struct text *out);
 bool driver_write_file(const char *path, const struct text *content);
-bool driver_is_plugin(const struct options *o);
 bool driver_file_exists(const char *path);
 /* Write text, the LLVM IR of the back end, to <base>.ll, and run opt and
    llc of llvm_run.c on it into output: the object, or the assembly under
@@ -197,11 +185,5 @@ bool driver_load_libraries(const struct paths *paths, const char *module,
 void driver_bundle_marker(struct text *out, const char *package);
 bool driver_build_c_library(const struct options *o, const char *object,
                             const char *base, const struct extras *extras);
-
-/* driver_index.c */
-
-bool driver_write_plugin_index(const char *dir, const char *name,
-                               const char *library,
-                               const struct text *provides);
 
 #endif

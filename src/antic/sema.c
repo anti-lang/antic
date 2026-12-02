@@ -1435,7 +1435,7 @@ static void report_program(struct checker *c)
 }
 
 /* The checks of what crosses to C: every exported item, every
-   `extern fn`, `provides`, `link framework` and `link linux`. */
+   `extern fn`, `link framework` and `link linux`. */
 static void check_boundary(struct checker *c)
 {
     struct module *module = c->module;
@@ -1457,7 +1457,6 @@ static void check_boundary(struct checker *c)
             sema_check_extern_fn(c, module->items[i]);
         }
     }
-    sema_check_provides(c, module);
     sema_check_link_names(c, module->frameworks, module->framework_count,
                           "framework", "framework");
     sema_check_link_names(c, module->linux_libraries,

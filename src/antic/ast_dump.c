@@ -291,12 +291,6 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
                      e->spelling.bytes);
         end(d, start, type);
         break;
-    case EXPR_DESCRIPTOR:
-        text_appendf(d->out, "descriptor %.*s",
-                     (int)e->as.descriptor_of->name.length,
-                     e->as.descriptor_of->name.text);
-        end(d, start, type);
-        break;
     /* An anonymous function shows its parameters, its result and its
        body, as a function item does. */
     case EXPR_FN:
@@ -1003,17 +997,6 @@ static void dump_module(struct dumper *d, const struct module *module)
                          imp->names[j].name.text);
         }
         text_append(d->out, imp->name_count > 0 ? "}\n" : "\n");
-    }
-    for (i = 0; i < module->provides_count; i++) {
-        const struct provides *pr = &module->provides[i];
-        text_append(d->out, "provides ");
-        if (pr->qualifier.length > 0) {
-            text_appendf(d->out, "%.*s.", (int)pr->qualifier.length,
-                         pr->qualifier.text);
-        }
-        text_appendf(d->out, "%.*s as %.*s\n", (int)pr->interface.length,
-                     pr->interface.text, (int)pr->class_name.length,
-                     pr->class_name.text);
     }
     for (i = 0; i < module->item_count; i++) {
         const struct item *it = module->items[i];

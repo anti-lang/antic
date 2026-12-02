@@ -2,11 +2,9 @@
 //! tree cannot hold: the read and the write of an atomic field, `p?.x`,
 //! `to_slice` of an iterator, the built-ins of a simd struct, `mul_high`, a
 //! call whose error the `catch` of its block takes, and the bound names of a
-//! `switch` on a variant and of a `select`, the descriptor of the interface
-//! that `instance` of a library takes and `take` of an `own` field.
+//! `switch` on a variant and of a `select` and `take` of an `own` field.
 
 import anti.lang;
-import anti.plugin;
 
 simd struct Vec4 { x: f32, y: f32, z: f32, w: f32 }
 
@@ -140,12 +138,6 @@ class Holder
 fn taken(h: *Holder) -> ?*Node
 {
 	return take(h.item);
-}
-
-fn provided(lib: *plugin.Library) -> int
-{
-	let n = lib.instance(Named) catch fatal;
-	return n.name();
 }
 
 fn main() -> int

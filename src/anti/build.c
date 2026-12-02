@@ -122,11 +122,10 @@ struct build {
    DESIGN: defect 1 of docs/audit/anti-tool.md. The key held the input,
    the compiler, the target, the level and three marks, so a build with
    --strip-docs took the cached library file with its doc text, and a new
-   version in anti.toml left the library files and the objects as they
-   were. "Versions" in docs/decisions.md puts that version in every class
-   descriptor. Every option a compile takes from the manifest is in the
-   key, and the frameworks and the Linux libraries, which the link alone
-   reads, are not. */
+   version in anti.toml left the library files as they were, whose header
+   holds that version. Every option a compile takes from the manifest is
+   in the key, and the frameworks and the Linux libraries, which the link
+   alone reads, are not. */
 static bool options_key(const struct options *o, struct text *out)
 {
     size_t i;

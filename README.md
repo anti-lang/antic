@@ -31,7 +31,7 @@ two Windows sysroots are the headers and the import libraries of mingw-w64. The
 script writes them from the pinned source release with the pinned clang and llvm-ar.
 antic links programs for all six targets on every host, so the build needs the sysroots
 of all six. A Linux program that names a library
-with `link linux`, or that can load a plugin, links against glibc, so each Linux target
+with `link linux` links against glibc, so each Linux target
 also takes the sysroot `linux-<cpu>-glibc`.
 
 On Windows the configure step takes `-G Ninja`, because the Visual Studio generator

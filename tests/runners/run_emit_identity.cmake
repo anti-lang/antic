@@ -12,9 +12,7 @@
 #         -P tests/runners/run_emit_identity.cmake
 #
 # The text names the version of antic in its ident line, which the digest
-# reads as VERSION. It names the version of the standard library in the
-# constant anti.lang.package.version too, which the digest keeps, so a new
-# version writes the manifest again. WRITE=yes writes the manifest, on the
+# reads as VERSION. WRITE=yes writes the manifest, on the
 # Mac, after a change to antic that changes its output.
 #
 # DESIGN: PINNED, under the build tree, keeps the texts of the manifest

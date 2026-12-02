@@ -20,12 +20,9 @@ struct llvm_emit_options {
     enum target target;
     enum cpu_level cpu;
     const char *module;     /* the module that the object compiles */
-    /* The object holds one module, a dev object or a plugin, and not the
-       whole program. Its definitions are then global for the other
+    /* The object holds one module, a dev object, and not the whole program. Its definitions are then global for the other
        objects. */
     bool one_module;
-    /* The program loads plugins, which resolve its symbols against it. */
-    bool exports;
     /* The object links into a program that links statically against
        musl, where an export fn of its module is a local symbol. */
     bool local_exports;
@@ -69,12 +66,6 @@ void llvm_emit_package(struct text *out, enum target t, const char *bytes,
    defines, and of symbol, which the object of this library refers to. */
 void llvm_emit_bundle_marker(struct text *out, enum target t,
                              const char *symbol);
-
-/* Append the names a COFF host of plugins exports through its .def file,
-   one per line: the symbol of each function m defines, and of each
-   datum with DATA after it. */
-void llvm_emit_names(struct text *out, enum target t,
-                     const struct ir_module *m);
 
 /* Append to the text of a program or a shared library the notice
    anti_licenses: the bytes and a NUL, in the read-only section. The

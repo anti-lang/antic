@@ -20,7 +20,6 @@
 #include "../binary_stdio.h"
 #include "fail.h"
 #include "object.h"
-#include "plugin.h"
 #include "snapshot.h"
 #include "std.h"
 
@@ -37,18 +36,6 @@ void *refused_malloc(size_t size)
 void *refused_realloc(void *p, size_t size)
 {
     return refusing ? NULL : realloc(p, size);
-}
-
-/* The stand-ins of what src/rt/object.c calls in the loader of plugins,
-   which counts the objects of a library. No table here is a library's. */
-void anti_rt_plugin_created(const void *table)
-{
-    (void)table;
-}
-
-void anti_rt_plugin_destroyed(const void *table)
-{
-    (void)table;
 }
 
 /* The copy entry of the class below, which copies the table alone. */
@@ -98,8 +85,7 @@ int main(int argc, char **argv)
     } else if (strcmp(name, "dup") == 0) {
         static const struct anti_descriptor one = {
             (const unsigned char *)"One", 3, NULL, 24, 0, NULL, 0, NULL,
-            NULL, 0, 0, NULL, (const unsigned char *)"0.0.0", 5, NULL, 0,
-            NULL, NULL
+            NULL, 0, 0, NULL, 0, NULL, NULL
         };
         const void *table[ANTI_ENTRY_HOOK] = {0};
         struct anti_object object;

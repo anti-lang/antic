@@ -1496,7 +1496,6 @@ static void fill_copy(struct checker *c, struct type *copy)
     copy->traced = g->traced;
     copy->safety = g->safety;
     copy->unchecked_fields = g->unchecked_fields;
-    copy->compatible = g->compatible;
     if (g->kind == TYPE_VARIANT) {
         struct type **payloads =
             types_alloc_array(c->arena, g->param_count + 1, sizeof *payloads);

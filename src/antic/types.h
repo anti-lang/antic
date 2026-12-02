@@ -253,14 +253,6 @@ struct type {
     /* The TYPE_U32 that is the word of a Mutex, which lowering gives the
        IR type of the lock word of each target. */
     bool lock_word;
-    /* DESIGN: `compatible 1.1;` in the body of an abstract class names
-       the lowest version a plugin may have been built for. The
-       descriptor of the class carries it, so the loader reads it where
-       the program runs. A library file carries it, so every module
-       writes the same descriptor. It is empty where the body has no
-       such line. */
-    struct name compatible;         /* TYPE_CLASS: `compatible <version>` */
-
     /* DESIGN: a `simd struct` is a struct whose fields are its lanes, of
        one primitive type. The checker gives its operators, and the back
        end its alignment and its registers. A comparison of two of them

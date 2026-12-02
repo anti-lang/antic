@@ -28,12 +28,9 @@ enum lower_option {
    its slot address when the address is taken. For a function it holds the
    IR function index. Semantic analysis rejects every module that lowering
    cannot translate, so lowering reports nothing. patterns holds the `--trace <pattern>` arguments, which instrument a
-   package or a class by name whether it asked or not. version is the
-   version of the package being built, `--package-version`, which the
-   descriptor of every class the module declares carries. */
+   package or a class by name whether it asked or not. */
 void lower_module(struct module *module, const char *module_name,
                   struct ir_module *out, unsigned options,
-                  const char *const *patterns, size_t pattern_count,
-                  const char *version);
+                  const char *const *patterns, size_t pattern_count);
 
 #endif

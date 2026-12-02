@@ -10,9 +10,8 @@
 # distribution" in docs/decisions.md and decision 8 of
 # docs/work-order-distribution.md places in step 5 of ./r. That step runs
 # tools/check-offline.cmake on each VM, and this runs the same script on
-# the package of this host: a raylib program and a plugin host build and
-# run for the host, and a hello program links for each of the other five
-# targets. The script names every tool by its path and gives each a PATH
+# the package of this host: a raylib program builds and runs for the host,
+# and a hello program links for each of the other five targets. The script names every tool by its path and gives each a PATH
 # of bin/ of the package alone.
 
 cmake_minimum_required(VERSION 3.21)
@@ -38,7 +37,6 @@ if(NOT status EQUAL 0)
                         "${HOST} with ${status}\n${offline_out}")
 endif()
 set(offline_lines "a raylib program of ${HOST} builds and runs"
-    "a plugin host of ${HOST} loads its plugin"
     "the install builds for ${HOST} and links for the other five targets")
 include("${CMAKE_CURRENT_LIST_DIR}/../../tools/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../../tools/cpu-levels")

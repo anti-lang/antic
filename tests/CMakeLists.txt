@@ -415,15 +415,13 @@ endif()
 set(MODULES "${CMAKE_CURRENT_SOURCE_DIR}/modules")
 set(LIBS "${CMAKE_CURRENT_BINARY_DIR}/modules")
 
-# The suffix of a shared library and of a program of the host, which
-# the tests of plugins and of a library for C name.
-set(plugin_suffix ".dylib")
-set(plugin_exe "")
+# The suffix of a shared library of the host, which the tests of a library
+# for C name.
+set(shared_suffix ".dylib")
 if(ANTIC_HOST_OS STREQUAL "linux")
-    set(plugin_suffix ".so")
+    set(shared_suffix ".so")
 elseif(ANTIC_HOST_OS STREQUAL "windows")
-    set(plugin_suffix ".dll")
-    set(plugin_exe ".exe")
+    set(shared_suffix ".dll")
 endif()
 
 set(MATRIX "${CMAKE_CURRENT_SOURCE_DIR}/matrix")
@@ -581,7 +579,7 @@ add_test(NAME unit_signal COMMAND rt_signal_tests)
 # rt.configure while another thread reads the keys, in a program of its own
 # with stand-ins for the loader. The runtime of an Anti program carries no
 # sanitizer, and this program does in the sanitizer builds.
-antic_rt_sources(conf_sources conf inject assert toml atomic fs hash mem utf
+antic_rt_sources(conf_sources conf assert toml atomic fs hash mem utf
     platform_posix platform_windows)
 add_executable(rt_conf_tests unit/test_conf_race.c ${conf_sources})
 target_link_libraries(rt_conf_tests PRIVATE Threads::Threads
@@ -611,83 +609,30 @@ target_link_libraries(rt_object_tests PRIVATE Threads::Threads
     ${CMAKE_DL_LIBS})
 add_test(NAME unit_object COMMAND rt_object_tests)
 
-# The loader of the runtime under threads that load at once, in a program
-# of its own with stand-ins for the rest of the runtime. It loads two
-# libraries that each carry an empty table of a plugin.
-foreach(which one two)
-    add_library(plugin_table_${which} SHARED unit/plugin_table.c)
-endforeach()
-antic_rt_sources(plugin_sources plugin assert loaded atomic digest text toml
-    utf platform_posix platform_windows object json cast mem hash)
-add_executable(rt_plugin_tests unit/test_plugin_race.c ${plugin_sources})
-target_link_libraries(rt_plugin_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-# Fifteen copies of the first library, each in a directory of its own,
-# fill every slot beside it.
-set(plugin_copies "${CMAKE_CURRENT_BINARY_DIR}/plugin-copies")
-foreach(copy RANGE 1 15)
-    add_custom_command(TARGET rt_plugin_tests POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E make_directory "${plugin_copies}/${copy}"
-        COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:plugin_table_one>"
-            "${plugin_copies}/${copy}/$<TARGET_FILE_NAME:plugin_table_one>"
-        VERBATIM)
-endforeach()
-target_compile_definitions(rt_plugin_tests PRIVATE
-    "PLUGIN_ONE=\"$<TARGET_FILE:plugin_table_one>\""
-    "PLUGIN_TWO=\"$<TARGET_FILE:plugin_table_two>\""
-    "PLUGIN_COPIES=\"${plugin_copies}\""
-    "PLUGIN_NAME=\"$<TARGET_FILE_NAME:plugin_table_one>\"")
-add_dependencies(rt_plugin_tests plugin_table_one plugin_table_two)
-add_test(NAME unit_plugin_race COMMAND rt_plugin_tests)
-
 # The platform layer of the runtime on the host. Both platform files go
 # in, and the one of the other system compiles to nothing. The test starts
-# threads of the layer. The library of
-# an empty plugin table is copied into a directory whose name is outside
-# ASCII, which a loader that takes the ANSI code page cannot open.
+# threads of the layer. A shared library is copied into a directory whose
+# name is outside ASCII, where the test asks for the module of a symbol of
+# it.
 antic_rt_sources(platform_sources assert utf platform_posix platform_windows)
+add_library(shared_library SHARED unit/shared_library.c)
 add_executable(rt_platform_tests unit/test_platform.c ${platform_sources})
 target_link_libraries(rt_platform_tests PRIVATE Threads::Threads
     ${CMAKE_DL_LIBS})
-set(platform_plugin "${CMAKE_CURRENT_BINARY_DIR}/platform-ü")
+set(platform_library "${CMAKE_CURRENT_BINARY_DIR}/platform-ü")
 add_custom_command(TARGET rt_platform_tests POST_BUILD
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${platform_plugin}"
-    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:plugin_table_one>"
-        "${platform_plugin}/$<TARGET_FILE_NAME:plugin_table_one>"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${platform_library}"
+    COMMAND "${CMAKE_COMMAND}" -E copy "$<TARGET_FILE:shared_library>"
+        "${platform_library}/$<TARGET_FILE_NAME:shared_library>"
     VERBATIM)
 target_compile_definitions(rt_platform_tests PRIVATE
-    "PLUGIN_DIR=\"${CMAKE_CURRENT_BINARY_DIR}\""
-    "PLUGIN_NAME=\"$<TARGET_FILE_NAME:plugin_table_one>\"")
-add_dependencies(rt_platform_tests plugin_table_one)
+    "LIBRARY_DIR=\"${CMAKE_CURRENT_BINARY_DIR}\""
+    "LIBRARY_NAME=\"$<TARGET_FILE_NAME:shared_library>\"")
+add_dependencies(rt_platform_tests shared_library)
 # The arguments after the name of the program are the ones
 # test_platform.c reads back, one with a blank and one outside ASCII.
 add_test(NAME unit_platform COMMAND rt_platform_tests one "two words" "ü")
 
-# The loader against a table of a plugin with one value damaged at a time.
-add_library(plugin_bad SHARED unit/plugin_bad.c)
-add_executable(rt_plugin_table_tests unit/test_plugin_table.c
-    ${plugin_sources})
-target_link_libraries(rt_plugin_table_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-target_compile_definitions(rt_plugin_table_tests PRIVATE
-    "PLUGIN_BAD=\"$<TARGET_FILE:plugin_bad>\"")
-add_dependencies(rt_plugin_table_tests plugin_bad)
-add_test(NAME unit_plugin_table COMMAND rt_plugin_table_tests)
-# The stub of the loader in a slot that only `reflect.call` may reach, by
-# Q2 of "Answers of 2026-11-09, third set", in a program of its own, since
-# each case ends the process. It loads plugin_bad against an interface of
-# one function more than the library was built with.
-add_executable(rt_plugin_stub_tests unit/test_plugin_stub.c ${plugin_sources})
-target_link_libraries(rt_plugin_stub_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-target_compile_definitions(rt_plugin_stub_tests PRIVATE
-    "PLUGIN_BAD=\"$<TARGET_FILE:plugin_bad>\"")
-add_dependencies(rt_plugin_stub_tests plugin_bad)
-add_test(NAME unit_plugin_stub
-    COMMAND "${CMAKE_COMMAND}"
-        "-DPROGRAM=$<TARGET_FILE:rt_plugin_stub_tests>"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-stub"
-        -P "${ANTIC_RUNNERS}/run_plugin_stub.cmake")
 # S312 and M301. The text builder, the copy of an object and the copy of
 # an owned buffer when the C library refuses their memory, in a program of
 # its own, since each case ends the process. The files of the runtime it
@@ -732,14 +677,13 @@ target_link_libraries(rt_hash_draw_tests PRIVATE Threads::Threads
 add_test(NAME unit_hash_draw COMMAND rt_hash_draw_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
-antic_coverage(rt_signal_tests rt_conf_tests rt_plugin_tests rt_object_tests
-    rt_deserialize_tests rt_platform_tests rt_plugin_table_tests rt_plugin_stub_tests
-    rt_oom_runtime rt_oom_tests
+antic_coverage(rt_signal_tests rt_conf_tests rt_object_tests
+    rt_deserialize_tests rt_platform_tests rt_oom_runtime rt_oom_tests
     rt_hash_draw_runtime rt_hash_draw_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
 # dev objects of the standard library, the checks of a dev build, the
-# traps, the runtime configuration, injection, plugins, traces, libraries
+# traps, the runtime configuration, injection, traces, libraries
 # for C, the benchmarks and the matrix.
 antic_test_area(compiler runtime std)
 
@@ -1384,9 +1328,8 @@ if(ANTIC_FAULTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/${kind}/*.faults")
         foreach(list IN LISTS fault_lists)
             get_filename_component(name "${list}" NAME_WE)
-            # A new case of a list configures the tree again, as one of
-            # tests/plugin/<host>.faults does, by item 11 of "Answers of
-            # 2026-11-29".
+            # A new case of a list configures the tree again, by item 11 of
+            # "Answers of 2026-11-29".
             set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
                          "${list}")
             file(STRINGS "${list}" cases REGEX "^[^#]")
@@ -2637,23 +2580,20 @@ endforeach()
 
 # The runtime configuration: the options under --anti., the file that
 # --anti.conf, ANTI_CONF or rt.configure names, the includes of that file
-# and the file of the logger that the key `logger` names. A case is a name, the source in tests/conf, the options of antic
-# and the arguments of the program, then the pattern files of the output
-# and of the error output and the exit status. A pattern file NAME.pattern
-# has NAME.win32.pattern beside it where a Windows program prints `;`,
-# the separator of a list of directories there. The runner is the one of
-# the trace tests, because the layer of a key names an absolute path
-# that a comparison cannot hold.
+# and the file of the logger that the key `logger` names. A case is a
+# name, the source in tests/conf, the options of antic and the arguments
+# of the program, then the pattern files of the output and of the error
+# output and the exit status. The runner is the one of the trace tests,
+# because the layer of a key names an absolute path that a comparison
+# cannot hold.
 set(CONF "${CMAKE_CURRENT_SOURCE_DIR}/conf")
 foreach(case
         "inspect_build|report||--anti.inspect|inspect.build.pattern||0"
-        "inspect_options|report||--anti.backtrace,--anti.hash_seed=42,--anti.logger=log.toml,--anti.plugins=a:b,--anti.threads=4,--anti.trace=leaks,--anti.inspect|inspect.options.pattern||0"
+        "inspect_options|report||--anti.backtrace,--anti.hash_seed=42,--anti.logger=log.toml,--anti.threads=4,--anti.trace=leaks,--anti.inspect|inspect.options.pattern||0"
         "inspect_file|report||--anti.conf=${CONF}/basic.toml,--anti.inspect|inspect.file.pattern||0"
         "precedence|report||--anti.conf=${CONF}/basic.toml,--anti.threads=9,--anti.inspect|inspect.precedence.pattern||0"
         "include|report||--anti.conf=${CONF}/outer.toml,--anti.inspect|inspect.include.pattern||0"
-        "array|report||--anti.conf=${CONF}/array.toml,--anti.inspect|inspect.array.pattern||0"
-        "array_key|report||--anti.conf=${CONF}/array-key.toml,--anti.inspect|inspect.array-key.pattern||0"
-        "array_empty|report||--anti.conf=${CONF}/array-empty.toml,--anti.inspect|inspect.array-empty.pattern||0"
+        "array|report||--anti.conf=${CONF}/array.toml|empty.pattern|array.pattern|70"
         "conf_no_value|report||--anti.conf|empty.pattern|conf-no-value.pattern|70"
         "environment|report||--anti.inspect|inspect.file.pattern||0"
         "environment_option|report||--anti.conf=${CONF}/outer.toml,--anti.inspect|inspect.include.pattern||0"
@@ -2670,15 +2610,12 @@ foreach(case
         "configure_missing|configure||${CONF}/nowhere.toml|empty.pattern|missing.pattern|70"
         "configure_nul|configure_nul||${CONF}/basic.toml|empty.pattern|configure-nul.pattern|70"
         "configure_empty|configure_empty|||empty.pattern|configure-empty.pattern|70"
-        "configure_injections|configure||${CONF}/injection.toml|empty.pattern|configure-injections.pattern|70"
-        "configure_injections_include|configure||${CONF}/include-injection.toml|empty.pattern|configure-injections.pattern|70"
         "file_missing|report||--anti.conf=${CONF}/nowhere.toml|empty.pattern|missing.pattern|70"
         "include_missing|report||--anti.conf=${CONF}/missing.toml|empty.pattern|missing.pattern|70"
         "include_cycle|report||--anti.conf=${CONF}/cycle.toml|empty.pattern|cycle.pattern|70"
         "unknown_option|report||--anti.nonsense|empty.pattern|unknown-option.pattern|70"
         "unknown_option_four|report||--anti.abcd|empty.pattern|unknown-four.pattern|70"
         "long_option|report||--anti.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|empty.pattern|long-option.pattern|70"
-        "inject_no_value|report||--anti.inject|empty.pattern|inject-no-value.pattern|70"
         "threads_no_value|report||--anti.threads|empty.pattern|threads-no-value.pattern|70"
         "hash_seed_empty|report||--anti.hash_seed=|empty.pattern|seed-empty.pattern|70"
         "element_key|report||--anti.conf=${CONF}/element-key.toml|empty.pattern|element-key.pattern|70"
@@ -2686,11 +2623,7 @@ foreach(case
         "unknown_key|report||--anti.conf=${CONF}/unknown-key.toml|empty.pattern|unknown-key.pattern|70"
         "outside_key|report||--anti.conf=${CONF}/outside-key.toml|empty.pattern|outside-key.pattern|70"
         "runtimes_key|report||--anti.conf=${CONF}/runtimes-key.toml|empty.pattern|runtimes-key.pattern|70"
-        "injections_key|report||--anti.conf=${CONF}/injections-key.toml|empty.pattern|injections-key.pattern|70"
         "runtime_key|report||--anti.conf=${CONF}/runtime-key.toml|empty.pattern|runtime-key.pattern|70"
-        "element_dash|report||--anti.conf=${CONF}/element-dash.toml|empty.pattern|element-dash.pattern|70"
-        "array_table|report||--anti.conf=${CONF}/array-table.toml|empty.pattern|array-table.pattern|70"
-        "arrays|report||--anti.conf=${CONF}/arrays.toml,--anti.inspect|inspect.arrays.pattern||0"
         "empty_value|report||--anti.conf=${CONF}/empty-value.toml,--anti.inspect|inspect.empty-value.pattern||0"
         "include_absolute|report||--anti.conf=${CONF}/include-absolute.toml|empty.pattern|missing.pattern|70"
         "bad_value|report||--anti.conf=${CONF}/bad-value.toml|empty.pattern|bad-value.pattern|70"
@@ -2706,8 +2639,6 @@ foreach(case
         "threads_zero|report||--anti.threads=0|empty.pattern|threads-zero.pattern|70"
         "threads_sign|report||--anti.threads=-1|empty.pattern|threads-sign.pattern|70"
         "threads_letter|report||--anti.threads=x|empty.pattern|threads-letter.pattern|70"
-        "injection|report||--anti.conf=${CONF}/injection.toml|empty.pattern|injection.pattern|70"
-        "inject_option|report||--anti.inject=anti.log.Logger=lib/x.so|empty.pattern|inject-option.pattern|70"
         "hash_seed_option|seed||--anti.hash_seed=42|seed.fixed.pattern||0"
         "hash_seed_file|seed||--anti.conf=${CONF}/seed.toml|seed.file.pattern||0"
         "hash_seed_configure|seed||${CONF}/seed.toml|seed.configure.pattern||0"
@@ -2726,10 +2657,6 @@ foreach(case
     list(GET parts 4 expected)
     list(GET parts 5 errors)
     list(GET parts 6 status)
-    string(REGEX REPLACE "[.]pattern$" ".win32.pattern" win32 "${expected}")
-    if(ANTIC_HOST_OS STREQUAL "windows" AND EXISTS "${CONF}/${win32}")
-        set(expected "${win32}")
-    endif()
     set(error_patterns "")
     if(NOT errors STREQUAL "")
         set(error_patterns "-DERRORS=${CONF}/${errors}")
@@ -2773,19 +2700,14 @@ add_test(NAME conf_include_relative
 set_tests_properties(conf_include_relative PROPERTIES
     WORKING_DIRECTORY "${CONF}")
 
-antic_test_area(compiler runtime std tool)
-# The runtime and `anti symbols` stop a chain of includes at one depth,
-# with one message.
+# The runtime stops a chain of includes at one depth, with one message.
 add_test(NAME conf_include_depth
     COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DANTI=$<TARGET_FILE:anti>"
-        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CONF}/report.anti"
         "-DHOST=${ANTIC_HOST_TARGET}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/conf-include-depth"
         -P "${ANTIC_RUNNERS}/run_conf_include_depth.cmake")
-antic_test_area(compiler runtime std)
 
 # The seed of the hashing collections without a fixed one: two runs of one
 # program choose two seeds.
@@ -2800,83 +2722,15 @@ add_test(NAME conf_hash_seed_random
 # a provider of each from --inject: the `get` of a singleton that
 # implements the interface, a module function, and the name of a
 # singleton that inherits the interface, whose `get` the provider is.
-# One field is called `alloc`, which the
-# example of the overview writes. `inject final` then refuses a
-# replacement at start, and --anti.inspect lists what it injects. The
-# program imports nothing, and the case plugin shows that its start opens
-# the library that --anti.inject names through the loader of the runtime,
-# which every program links, S328 of docs/audit/summary.md. The case
-# layers names the library of the second of two lines of the command
-# line, over the line of a file for the same interface. The case
-# after_array reads the line of the table injections that follows an array
-# value of the table runtime. The runner
-# is the one of the configuration tests, because a pattern file holds the
-# output of each.
+# One field is called `alloc`, which the example of the overview writes.
 set(INJECT "${CMAKE_CURRENT_SOURCE_DIR}/inject")
-set(INJECT_OPTIONS "--inject,service.Logger=service.Console.get,--inject,service.Clock=service.the_clock,--inject,service.Allocator=service.Memory")
-foreach(case
-        "service|${INJECT_OPTIONS}||service.pattern||0"
-        "inspect|${INJECT_OPTIONS}|--anti.inspect|inspect.pattern||0"
-        "final|${INJECT_OPTIONS}|--anti.inject=service.Clock=lib/x.so|empty.pattern|final.pattern|70"
-        "unknown|${INJECT_OPTIONS}|--anti.inject=other.Thing=lib/x.so|empty.pattern|unknown.pattern|70"
-        "plugin|${INJECT_OPTIONS}|--anti.inject=service.Logger=lib/x.so|empty.pattern|plugin.pattern|70"
-        "layers|${INJECT_OPTIONS}|--anti.inject=service.Logger=lib/x.so,--anti.inject=service.Logger=lib/y.so,--anti.conf=${INJECT}/logger.toml|empty.pattern|layers.pattern|70"
-        "after_array|${INJECT_OPTIONS}|--anti.conf=${INJECT}/array-logger.toml|empty.pattern|array-logger.pattern|70")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 name)
-    list(GET parts 1 options)
-    list(GET parts 2 arguments)
-    list(GET parts 3 expected)
-    list(GET parts 4 errors)
-    list(GET parts 5 status)
-    set(error_patterns "")
-    if(NOT errors STREQUAL "")
-        set(error_patterns "-DERRORS=${INJECT}/${errors}")
-    endif()
-    add_test(NAME inject_${name}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${INJECT}/service.anti"
-            "-DOPTIONS=${options}"
-            "-DARGS=${arguments}"
-            "-DEXPECTED=${INJECT}/${expected}"
-            ${error_patterns}
-            "-DSTATUS=${status}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/inject-${name}"
-            -P "${ANTIC_RUNNERS}/run_trace.cmake")
-endforeach()
-
-# The configuration at start takes at most sixteen interfaces from
-# libraries, and a seventeenth line is a startup error before any library
-# loads.
-set(many_args "")
-foreach(n One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve
-          Thirteen Fourteen Fifteen Sixteen Seventeen)
-    list(APPEND many_args "--anti.inject=many.${n}=lib/x.so")
-endforeach()
-list(JOIN many_args "," many_args)
-add_test(NAME inject_many
+add_test(NAME inject_service
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${INJECT}/many.anti"
-        "-DARGS=${many_args}"
-        "-DEXPECTED=${INJECT}/empty.pattern"
-        "-DERRORS=${INJECT}/many.pattern"
-        "-DSTATUS=70"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/inject-many"
-        -P "${ANTIC_RUNNERS}/run_trace.cmake")
-# A program built with `--closed` loads no library, so it has no place
-# for a provider that one would give.
-add_test(NAME inject_closed
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${INJECT}/many.anti"
-        "-DOPTIONS=--closed"
-        "-DARGS=--anti.inject=many.One=lib/x.so"
-        "-DEXPECTED=${INJECT}/empty.pattern"
-        "-DERRORS=${INJECT}/closed.pattern"
-        "-DSTATUS=70"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/inject-closed"
+        "-DSOURCE=${INJECT}/service.anti"
+        "-DOPTIONS=--inject,service.Logger=service.Console.get,--inject,service.Clock=service.the_clock,--inject,service.Allocator=service.Memory"
+        "-DEXPECTED=${INJECT}/service.pattern"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/inject-service"
         -P "${ANTIC_RUNNERS}/run_trace.cmake")
 
 antic_test_area(compiler runtime std tool)
@@ -2953,313 +2807,6 @@ add_test(NAME graphics_signatures
     COMMAND "${CMAKE_COMMAND}"
         "-DSOURCE=${ANTIC_STD_SOURCE_DIR}/graphics.anti"
         -P "${ANTIC_RUNNERS}/run_graphics_signatures.cmake")
-
-# Plugins. The library of tests/plugin is built with --lib shared
-# --no-runtime, so it carries no runtime and is bound against the host
-# that loads it. The host asks it for the interface, counts what it made
-# and closes it, and two programs take the provider of an injected field
-# from it, one by path and one through the index of its directory.
-#
-# DESIGN: a Linux host links dynamically against glibc, because it can
-# host a plugin, and a Windows plugin links against the import library of
-# its host. The test runs on all three systems.
-add_test(NAME plugin_host
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/host.expected"
-        "-DPROVIDED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/provided.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin.cmake")
-
-# A plugin whose interface takes and gives every kind of value: the host
-# calls each function through the table of the interface, hands the
-# library a closure and an object of its own, and ends an object the
-# library made.
-add_test(NAME plugin_kinds
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-kinds"
-        "-DHOST=kinds_host"
-        "-DLIBRARY=busy"
-        "-DINTERFACE=kinds"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/kinds_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-
-# The objects of a library that `live` counts and `unload` waits for: a
-# local object of a class of the library is gone when its function
-# returns, with a `destruct` and without one. T092 of
-# docs/audit/tests-findings.md.
-add_test(NAME plugin_locals
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-locals"
-        "-DHOST=locals_host"
-        "-DLIBRARY=locals"
-        "-DINTERFACE=tasks"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/locals_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-
-# An object of a library on the heap that holds an object of the library
-# as a value counts once: its `created` hook marks the memory on the heap,
-# and that of the value inside it does not, so the library unloads once
-# the host ended what it holds.
-add_test(NAME plugin_nested
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-nested"
-        "-DHOST=nested_host"
-        "-DLIBRARY=nested"
-        "-DINTERFACE=tasks"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/nested_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-
-# An unload while another thread runs the code of the library: while
-# `reflect.new` runs the `construct` of a class of the library, and while
-# `delete` runs the `destruct` of an object of it. Each is refused. S307
-# and S308 of docs/audit/summary.md.
-add_test(NAME plugin_stages
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-stages"
-        "-DHOST=stages_host"
-        "-DLIBRARY=stalls"
-        "-DINTERFACE=stages"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/stages_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-
-# A trace whose innermost frame lies in a library, read again after the
-# unload of the library: its build id, the name of its function and the
-# text of the trace. S306 of docs/audit/summary.md.
-add_test(NAME plugin_trace
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-trace"
-        "-DHOST=trace_host"
-        "-DLIBRARY=tracer"
-        "-DINTERFACE=traced"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/trace_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-
-# A library that uses two modules of the standard library which its host
-# imports and does not use itself. The library resolves them against the
-# host. T093 of docs/audit/tests-findings.md.
-add_test(NAME plugin_unused
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-unused"
-        "-DHOST=stdlib_host"
-        "-DLIBRARY=stdlib"
-        "-DINTERFACE=tasks"
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/stdlib_host.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-# R133 of "Rules of 2026-10-13" in docs/decisions.md: a library that uses
-# two modules of the standard library which its host does not import fails
-# to load, and the host handles the failure. A Windows plugin links against
-# the import library of its host, where the same lack stops the link of
-# the library, so the test runs on the other hosts.
-if(NOT ANTIC_HOST_OS STREQUAL "windows")
-    add_test(NAME plugin_module_not_imported
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-module-not-imported"
-            "-DHOST=bare_host"
-            "-DLIBRARY=stdlib"
-            "-DINTERFACE=tasks"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/bare_host.expected"
-            -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-endif()
-# R133 of "Rules of 2026-10-13": the message of such a load names the
-# module the host lacks. The library uses `anti.time` alone, which imports
-# nothing, so one module is missing on every host.
-if(NOT ANTIC_HOST_OS STREQUAL "windows")
-    add_test(NAME plugin_module_named
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-module-named"
-            "-DHOST=named_host"
-            "-DLIBRARY=clock"
-            "-DINTERFACE=tasks"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/named_host.expected"
-            -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-endif()
-# A shared library built with its own runtime and without --no-runtime
-# carries no table of what it provides, and the load refuses it as no
-# plugin. The message follows the path of the library.
-add_test(NAME plugin_no_plugin
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-no-plugin"
-        "-DHOST=named_host"
-        "-DLIBRARY=clock"
-        "-DINTERFACE=tasks"
-        -DPLAIN=ON
-        "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/named_host.plain.expected"
-        -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-# The loader when a call of the system fails. A file <host>.faults of
-# tests/plugin holds one case per line, its name and the value of
-# ANTI_FAULT, as the files of tests/programs do, and the case runs the
-# host with the library clock, which uses anti.time, as
-# plugin_<host>_fault_<case>. faults_host imports anti.time and runs
-# without a fault as plugin_faults_host. named_host does not import it, so
-# the loader reads the library for the name of the module. A Windows
-# plugin that lacks a module of its host does not link, as above. A file
-# <host>.<case>.pattern beside the list holds a pattern of the output of a
-# case that names the path of the library, in place of its expected file.
-if(NOT ANTIC_HOST_OS STREQUAL "windows")
-    add_test(NAME plugin_faults_host
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-faults-host"
-            "-DHOST=faults_host"
-            "-DLIBRARY=clock"
-            "-DINTERFACE=tasks"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/faults_host.expected"
-            -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-endif()
-if(ANTIC_FAULTS AND NOT ANTIC_HOST_OS STREQUAL "windows")
-    foreach(host faults_host named_host)
-        set(list "${CMAKE_CURRENT_SOURCE_DIR}/plugin/${host}.faults")
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-                     "${list}")
-        file(STRINGS "${list}" cases REGEX "^[^#]")
-        foreach(line IN LISTS cases)
-            if(NOT line MATCHES "^([a-z0-9_]+) ([a-z]+:[0-9]+:[A-Z]+)$")
-                message(FATAL_ERROR "${list}: `${line}` is no "
-                                    "<case> <kind>:<n>:<error>")
-            endif()
-            set(case "${CMAKE_MATCH_1}")
-            set(base "${CMAKE_CURRENT_SOURCE_DIR}/plugin/${host}.${case}")
-            set(errors "")
-            if(EXISTS "${base}.err")
-                set(errors "-DERRORS=${base}.err")
-            endif()
-            if(EXISTS "${base}.pattern")
-                list(APPEND errors "-DPATTERN=${base}.pattern")
-            endif()
-            add_test(NAME plugin_${host}_fault_${case}
-                COMMAND "${CMAKE_COMMAND}"
-                    "-DANTIC=$<TARGET_FILE:antic>"
-                    "-DRUNTIME=${ANTIC_FAULTS_RUNTIME_DIR}"
-                    "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-                    "-DSUFFIX=${plugin_suffix}"
-                    "-DEXE=${plugin_exe}"
-                    "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-faults/${host}-${case}"
-                    "-DHOST=${host}"
-                    "-DLIBRARY=clock"
-                    "-DINTERFACE=tasks"
-                    "-DEXPECTED=${base}.expected"
-                    "-DFAULT=${CMAKE_MATCH_2}"
-                    ${errors}
-                    -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-        endforeach()
-    endforeach()
-endif()
-# A provided class that the loader cannot build without arguments: one
-# whose `construct` takes one, and one that holds such a class in a field
-# no default fills. `instance` fails for each with the reason of the
-# loader, by R134 of "Answers of 2026-10-18", and the link of the library
-# succeeds.
-foreach(library needy holder)
-    add_test(NAME plugin_refused_${library}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-refused-${library}"
-            "-DHOST=refused_host"
-            "-DLIBRARY=${library}"
-            "-DINTERFACE=tasks"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/refused_host_${library}.expected"
-            -P "${ANTIC_RUNNERS}/run_plugin_kinds.cmake")
-endforeach()
-# The three checks of "Versions": the chain of the interface, the
-# fields it declares and the slots the program reaches through it.
-add_test(NAME plugin_versions
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-versions"
-        -P "${ANTIC_RUNNERS}/run_plugin_versions.cmake")
-# T220. A floor of nine parts.
-add_test(NAME plugin_versions_parts
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DPARTS=yes"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-versions-parts"
-        -P "${ANTIC_RUNNERS}/run_plugin_versions.cmake")
-# T408. An entry that may fail, whose result changes between versions.
-add_test(NAME plugin_versions_failing
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DSUFFIX=${plugin_suffix}"
-        "-DEXE=${plugin_exe}"
-        "-DFAILING=yes"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-versions-failing"
-        -P "${ANTIC_RUNNERS}/run_plugin_versions.cmake")
-# The table of stubs of a load when memory runs out, as the cases of
-# <host>.faults above.
-if(ANTIC_FAULTS AND NOT ANTIC_HOST_OS STREQUAL "windows")
-    add_test(NAME plugin_host_fault_index_memory
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DFAULT_RUNTIME=${ANTIC_FAULTS_RUNTIME_DIR}"
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-faults-index"
-            "-DEXPECTED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/host.expected"
-            "-DPROVIDED=${CMAKE_CURRENT_SOURCE_DIR}/plugin/provided.expected"
-            -P "${ANTIC_RUNNERS}/run_plugin.cmake")
-    add_test(NAME plugin_versions_fault_stubs_memory
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DFAULT_RUNTIME=${ANTIC_FAULTS_RUNTIME_DIR}"
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DSUFFIX=${plugin_suffix}"
-            "-DEXE=${plugin_exe}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/plugin-versions-faults"
-            -P "${ANTIC_RUNNERS}/run_plugin_versions.cmake")
-endif()
 
 # ANTI_CONF names the file when the command line names none, and the
 # command line wins when both name one. It is the one environment
@@ -4284,8 +3831,7 @@ antic_modules_test(generic_class_constant
 
 # The forms of a library file that no other library holds: a constant that
 # is the negative and one that is the complement of a size, a struct that
-# names its own copy, a singleton, a `provides` line and an `inject final`
-# field.
+# names its own copy, a singleton and an `inject final` field.
 antic_modules_test(library_forms
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/library_forms"
     LIBRARIES parts
@@ -4311,16 +3857,6 @@ antic_modules_test(generic_loops
     LIBRARIES loops
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-loops-modules")
-
-# `supports` of a library of plugins in a generic function of a library
-# module, whose copy the client compiles. The checked tree in the library
-# file carries the descriptor of the interface the call names.
-antic_modules_test(generic_plugin
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_plugin"
-    LIBRARIES hosts
-    PROGRAM client
-    STD plugin lang
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-plugin-modules")
 
 # The origin of a `fail` and the position of a `here` in a generic function
 # of a library module, whose copy the client compiles. T043 of
@@ -5096,21 +4632,11 @@ add_expect_test(error_modules_library_exports_nothing STATUS 1
 # alone.
 add_expect_test(modules_library_exports_a_member STATUS 0
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^(cc main\\.c )?[^ ]*modules_library_exports_a_member\\.a [^ ]*anti_rt_license_stub\\.(o|obj) [^ ]*anti_rt_tables_stub\\.(o|obj) [^ ]*anti_rt\\.(a|lib)[^a-z]*$"
+    PATTERN "^(cc main\\.c )?[^ ]*modules_library_exports_a_member\\.a [^ ]*anti_rt_license_stub\\.(o|obj) [^ ]*anti_rt\\.(a|lib)[^a-z]*$"
     COMMAND "$<TARGET_FILE:antic>" --lib static
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_library_exports_a_member.a"
             modules_library_exports_a_member.anti)
-
-# A plugin needs a `provides` line, and a module without a class has
-# none to give.
-add_expect_test(error_modules_plugin_without_a_class STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "modules_plugin_without_a_class\\.anti: error: a plugin has at least one `provides` line"
-    COMMAND "$<TARGET_FILE:antic>" --lib shared --no-runtime
-            --runtime "${ANTIC_RUNTIME_DIR}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_plugin_without_a_class${plugin_suffix}"
-            modules_plugin_without_a_class.anti)
 
 add_expect_test(error_modules_library_kind STATUS 2
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
@@ -5124,7 +4650,7 @@ add_expect_test(error_modules_soname_without_a_version STATUS 1
     PATTERN "--soname needs --package-version"
     COMMAND "$<TARGET_FILE:antic>" --lib shared --soname
             --runtime "${ANTIC_RUNTIME_DIR}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_soname${plugin_suffix}"
+            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_soname${shared_suffix}"
             modules_library_options.anti)
 
 # An import that forms a cycle. The library file of `one` imports `two`,
@@ -5476,8 +5002,8 @@ set(antic_option_cases checks_by_mode checks_last_decides asserts_by_mode
     warn_undocumented
     strict_library strict_front_end strict_dev bundle_static bundle_shared
     output_assembly output_library output_program keep_llvm
-    output_static output_shared output_dev_library output_plugin
-    output_native_library output_native_plugin linker_lld framework_static
+    output_static output_shared output_dev_library
+    output_native_library linker_lld framework_static
     bundle_package_name)
 if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/linux-x86_64")
     list(APPEND antic_option_cases soname_linux bundle_static_linux)
@@ -6071,10 +5597,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "inject_prefix|-S,--inject,inject_prefix.Logger=inject_prefix.Console.get,-o,${LISTINGS}/inject_prefix.s,inject_prefix.anti"
         "inject_cycle|-S,--inject,inject_cycle.Logger=inject_cycle.Console.get,--inject,inject_cycle.Clock=inject_cycle.Watch.get,-o,${LISTINGS}/inject_cycle.s,inject_cycle.anti"
         "inject_cycle_outside|-S,--inject,inject_cycle_outside.Store=inject_cycle_outside.Disk.get,--inject,inject_cycle_outside.Logger=inject_cycle_outside.Console.get,--inject,inject_cycle_outside.Clock=inject_cycle_outside.Watch.get,-o,${LISTINGS}/inject_cycle_outside.s,inject_cycle_outside.anti"
-        "inject_plugin_empty|-S,--inject,inject_plugin_empty.Logger=plugin:,-o,${LISTINGS}/inject_plugin_empty.s,inject_plugin_empty.anti"
-        "provides_lines|-S,-o,${LISTINGS}/provides_lines.s,provides_lines.anti"
-        "plugin_calls|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/plugin_calls.s,plugin_calls.anti"
-        "no_hooks_plugins|-S,--no-hooks,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/no_hooks_plugins.s,no_hooks_plugins.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
         "allow_names|-S,-o,${LISTINGS}/allow_names.s,allow_names.anti"
@@ -6146,9 +5668,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "moved_into_no_name|--front-end,moved_into_no_name.anti"
         "patch_argument_count|--front-end,patch_argument_count.anti"
         "patch_finds_an_int|--front-end,patch_finds_an_int.anti"
-        "plugin_instance_of_a_value|--front-end,--runtime,${ANTIC_RUNTIME_DIR},plugin_instance_of_a_value.anti"
-        "plugin_instance_of_a_long_path|--front-end,--runtime,${ANTIC_RUNTIME_DIR},plugin_instance_of_a_long_path.anti"
-        "plugin_instance_of_an_optional_path|--front-end,--runtime,${ANTIC_RUNTIME_DIR},plugin_instance_of_an_optional_path.anti"
         "simd_lanes_compared|--front-end,simd_lanes_compared.anti"
         "simd_shuffle_of_a_variable|--front-end,simd_shuffle_of_a_variable.anti"
         "switch_refused_returns|--front-end,switch_refused_returns.anti"
@@ -6324,36 +5843,6 @@ foreach(target IN LISTS ANTIC_TARGETS)
     set_tests_properties(direct_calls_${target} PROPERTIES
         SKIP_REGULAR_EXPRESSION "SKIP: ")
 endforeach()
-
-# A COFF host of plugins exports every name its plugin imports, and the
-# plugin lists as many places as its table counts. The VM run runs both.
-foreach(target windows-x86_64 windows-arm64)
-    add_test(NAME llvm_coff_plugin_${target}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DREADOBJ=${ANTIC_RUNTIME_READOBJ}"
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "-DTARGET=${target}"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/llvm-coff-plugin/${target}"
-            -P "${ANTIC_RUNNERS}/run_llvm_coff_plugin.cmake")
-    set_tests_properties(llvm_coff_plugin_${target} PROPERTIES
-        SKIP_REGULAR_EXPRESSION "SKIP: ")
-endforeach()
-# A library that keeps an `f16` converts it through two functions of the
-# runtime below x86-64-v3, and takes them from its host as it takes every
-# other one.
-add_test(NAME llvm_coff_plugin_f16
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DREADOBJ=${ANTIC_RUNTIME_READOBJ}"
-        "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-        "-DTARGET=windows-x86_64"
-        "-DCPU=v2"
-        "-DLIBRARY=halves"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/llvm-coff-plugin/f16"
-        -P "${ANTIC_RUNNERS}/run_llvm_coff_plugin.cmake")
-set_tests_properties(llvm_coff_plugin_f16 PROPERTIES
-    SKIP_REGULAR_EXPRESSION "SKIP: ")
 
 # The archive holds a runtime per level, so that a program built with --cpu
 # below its target's default links a runtime of that level.
@@ -6711,7 +6200,6 @@ add_test(NAME lto_default
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti"
-        "-DHOSTING=${CMAKE_CURRENT_SOURCE_DIR}/programs/inject_default.anti"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/lto-default"
         -P "${ANTIC_RUNNERS}/run_lto_default.cmake")
 
@@ -6734,17 +6222,6 @@ foreach(case "dev|--dev" "assembly|-S" "library|-c" "lib|--lib|static"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/lto_refused_${what}"
                 "${CMAKE_CURRENT_SOURCE_DIR}/programs/return42.anti")
 endforeach()
-# The .def file of a Windows program that hosts plugins lists the COFF
-# symbols of its object, which --lto makes bitcode.
-if(EXISTS "${ANTIC_RUNTIME_DIR}/sysroot/windows-x86_64")
-    add_expect_test(lto_refused_windows_host STATUS 1
-        PATTERN "^antic: --lto links no Windows program that hosts plugins"
-        COMMAND $<TARGET_FILE:antic> --runtime "${ANTIC_RUNTIME_DIR}"
-                --target windows-x86_64 --lto full
-                -o "${CMAKE_CURRENT_BINARY_DIR}/lto_refused_windows_host.exe"
-                "${CMAKE_CURRENT_SOURCE_DIR}/programs/inject_default.anti")
-endif()
-
 add_expect_test(lto_no_bitcode STATUS 2
     PATTERN "^antic: --lto thin needs .*/lib/${ANTIC_HOST_TARGET}/[^/]+/bitcode/thin/[^/]+, the runtime as bitcode"
     COMMAND $<TARGET_FILE:antic> --runtime "${CMAKE_CURRENT_BINARY_DIR}"
@@ -7154,7 +6631,6 @@ foreach(case "types|symbolic||symbolic.types|${DUMP}/symbolic.anti"
         "ir|devirt_dev||devirt.dev.ir|--dev,${DUMP}/devirt.anti"
         "opt|devirt||devirt.opt|${DUMP}/devirt.anti"
         "opt|devirt_dev||devirt.dev.opt|--dev,${DUMP}/devirt.anti"
-        "opt|devirt_plugin||devirt_plugin.opt|--lib,shared,--no-runtime,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/devirt_plugin.anti"
         "opt|copies_merge||copies_merge.opt|${DUMP}/copies_merge.anti"
         "opt|copies_merge_dev||copies_merge.dev.opt|--dev,${DUMP}/copies_merge.anti"
         "ir|forward||forward.ir|${DUMP}/forward.anti"
@@ -7175,8 +6651,7 @@ foreach(case "types|symbolic||symbolic.types|${DUMP}/symbolic.anti"
         "llvm|params|macos-arm64|params.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/params.anti"
         "llvm|arith|macos-arm64|arith.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/arith.anti"
         "llvm|tbaa|macos-arm64|tbaa.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/tbaa.anti"
-        "llvm|init_declared|macos-arm64|init_declared.macos-arm64.ll|--lib,shared,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/init_declared.anti"
-        "llvm|plugin_host_f16|macos-x86_64|plugin_host_f16.dev.macos-x86_64.ll|--dev,--cpu,v2,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/plugin_host_f16.anti")
+        "llvm|init_declared|macos-arm64|init_declared.macos-arm64.ll|--lib,shared,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/init_declared.anti")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 stage)
     list(GET parts 1 subject)
@@ -7707,24 +7182,16 @@ add_test(NAME anti_internal
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-internal"
         -P "${ANTIC_RUNNERS}/run_anti_internal.cmake")
 
-# `anti symbols` over a deployment of a release program, with a plugin
-# on a macOS host. It takes the inventory, the check of present, stale
+# `anti symbols` over a deployment of a release program. It takes the inventory, the check of present, stale
 # and missing symbols and a release trace resolved into names and lines. A
 # Windows program keeps its functions in the PDB, which only DbgHelp
 # reads, so the test runs on the other hosts.
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
-    if(ANTIC_HOST_OS STREQUAL "macos")
-        set(anti_symbols_plugin "-DSUFFIX=.dylib")
-    else()
-        set(anti_symbols_plugin "-DSUFFIX=")
-    endif()
     add_test(NAME anti_symbols
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
             ${ANTIC_AND_RUNTIME}
             "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/anti-symbols"
-            "-DPLUGIN=${CMAKE_CURRENT_SOURCE_DIR}/plugin"
-            "${anti_symbols_plugin}"
             "-DHOST=${ANTIC_HOST_TARGET}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-symbols"
             -P "${ANTIC_RUNNERS}/run_anti_symbols.cmake")
@@ -9369,7 +8836,7 @@ add_test(NAME note_claims_runner
         -P "${ANTIC_RUNNERS}/run_note_claims_self.cmake")
 
 # A name that the tools and the runtime both spell, the markers of the
-# notice, the index of plugins, the suffix of a symbols archive and the
+# notice, the suffix of a symbols archive and the
 # sysroot directory, stands in one header.
 add_test(NAME names_once
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"

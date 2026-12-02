@@ -94,25 +94,6 @@ A call through a table names no function in the IR and is not followed.
 The graph therefore misses a cycle that runs through a dispatch, and it
 never refuses a program that has none.
 
-## What the runtime reads
-
-`anti_rt_injectable` names every interface the program injects, with the
-class and the field that need it and whether it is final. Every program
-carries it, empty where nothing injects, because `src/rt/inject.c` reads it
-before `main`. A `[injections]` line and a `--anti.inject` that name an
-interface the program has not are a startup error naming the ones it
-does have. One that names an `inject final` field says so. One that
-passes both names the library that the start opens once the
-configuration has been read, through the loader of `src/rt/plugin.c`.
-Every program links the loader for that reason.
-
-`--anti.inspect` prints one line per interface after the keys,
-`anti_rt_inject_inspect` of `src/rt/inject.c`. The line holds its path,
-the class, the field and `final` in brackets, then the version of the
-interface and the count of its slots the program's calls reach. The
-list `loaded plugins` follows, one line per interface that a line of
-`[injections]` or a `--anti.inject` names, with the library it names.
-
 ## The manifest
 
 `anti test` reads `anti.toml` of the directory it runs in with the

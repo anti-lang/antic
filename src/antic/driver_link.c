@@ -1,7 +1,7 @@
 /* The link of a program: the facts of the target, Apple's SDK and the
    glibc start files, the inputs every link of a module takes, the paths
-   of a Windows link, the exports of a host of plugins, the native
-   libraries of the runtime archive and the command that links. */
+   of a Windows link, the native libraries of the runtime archive and the
+   command that links. */
 
 #include "driver_parts.h"
 
@@ -11,7 +11,6 @@
 
 #include "alloc.h"
 #include "applesdk.h"
-#include "coff.h"
 #include "platform.h"
 #include "say.h"
 #include "shared.h"
@@ -310,7 +309,7 @@ static bool links_glibc(const struct options *o, const struct extras *extras)
 {
     return target_info(o->target)->os == OS_LINUX &&
            (o->linux_library_count > 0 || extras->raylib ||
-            extras->hosts_plugins || o->memory_checks);
+            o->memory_checks);
 }
 
 bool driver_links_musl(const struct options *o, const struct extras *extras)
@@ -320,8 +319,8 @@ bool driver_links_musl(const struct options *o, const struct extras *extras)
 }
 
 /* DESIGN: every link of a module takes its inputs from
-   driver_link_inputs_of: a program, a library for C, a plugin and the
-   join of a bundled runtime alike. The frameworks, the libraries of
+   driver_link_inputs_of: a program, a library for C and the join of a
+   bundled runtime alike. The frameworks, the libraries of
    `link linux`, the glibc mode and the memory checks of the module then
    reach each of them. A shared library once filled its own and lost all
    four. */
@@ -350,7 +349,6 @@ bool driver_link_inputs_of(const struct options *o, const struct extras *extras,
         o->linux_libraries, o->linux_library_count, &extras->linux_libraries,
         &f->linux_names, &f->linux_libraries);
     in->linux_libraries = f->linux_libraries;
-    in->exports = extras->hosts_plugins;
     in->glibc = links_glibc(o, extras);
     in->memory_checks = o->memory_checks;
     in->lto = o->lto;
@@ -463,60 +461,6 @@ bool driver_run_link(const struct windows_link *w, const struct link_command *c)
         return false;
     }
     return true;
-}
-
-/* DESIGN: a Windows program that can host a plugin exports the names of
-   its own object and of the runtime it links. A .def file beside it
-   lists them. The link writes the import library <program>.lib, which
-   its plugins link against. A plugin then names the executable in its
-   imports, and Windows binds it to the program that loads it. */
-static bool host_exports(const struct options *o, const char *object,
-                         const char *executable, const struct text *names,
-                         struct text *def, struct text *implib)
-{
-    const char *suffix = target_info(o->target)->executable_suffix;
-    const char *file = platform_file_name(executable);
-    size_t n = strlen(executable);
-    struct text library = {0};
-    struct text bytes = {0};
-    struct text program = {0};
-    struct text all = {0};
-    struct text content = {0};
-    const char *p;
-    bool ok;
-
-    if (n >= strlen(suffix) && strcmp(executable + n - strlen(suffix),
-                                      suffix) == 0) {
-        n -= strlen(suffix);
-    }
-    text_appendf(def, "%.*s%s", (int)n, executable, DEF_SUFFIX);
-    text_appendf(implib, "%.*s%s", (int)n, executable,
-                 LINK_COFF_ARCHIVE_SUFFIX);
-    link_runtime_library(&library, o->runtime, o->target, o->cpu);
-    text_append(&all, text_cstr(names));
-    ok = driver_read_bytes(text_cstr(&library), &bytes) &&
-         driver_read_bytes(object, &program);
-    if (ok && !coff_archive_exports((const unsigned char *)bytes.data,
-                                    bytes.length,
-                                    (const unsigned char *)program.data,
-                                    program.length, &all)) {
-        say_antic("cannot read the symbols of %s and %s\n",
-                  text_cstr(&library), object);
-        ok = false;
-    }
-    text_appendf(&content, "NAME %s\nEXPORTS\n", file);
-    for (p = text_cstr(&all); ok && *p != '\0';) {
-        size_t line = strcspn(p, "\n");
-        text_appendf(&content, "    %.*s\n", (int)line, p);
-        p += line + (p[line] == '\n');
-    }
-    ok = ok && driver_write_file(text_cstr(def), &content);
-    text_free(&library);
-    text_free(&bytes);
-    text_free(&program);
-    text_free(&all);
-    text_free(&content);
-    return ok;
 }
 
 /* Whether the native libraries of module, built for the default level of
@@ -649,8 +593,6 @@ bool driver_link_program(const struct options *o, const char *object,
     struct link_command command;
     struct link_facts facts;
     struct windows_link w;
-    struct text def = {0};
-    struct text implib = {0};
     enum target_os os = target_info(o->target)->os;
     bool ok;
 
@@ -663,24 +605,7 @@ bool driver_link_program(const struct options *o, const char *object,
     ok = driver_link_inputs_of(o, extras, object, executable, &in, &facts);
     in.extra = extra;
     in.extra_count = extra_count;
-    /* DESIGN: the .def file of a Windows host lists the names of the COFF
-       symbols of its object, and under --lto the object is bitcode. */
-    if (ok && in.exports && os == OS_WINDOWS && o->lto != LTO_NONE) {
-        say_antic("--lto links no Windows program that hosts plugins, "
-                  "since the names it exports come from a COFF object\n");
-        ok = false;
-    }
-    if (ok && in.exports && os == OS_WINDOWS) {
-        ok = host_exports(o, object, executable, &extras->host_names, &def,
-                          &implib);
-        in.def_file = text_cstr(&def);
-        in.import_library = text_cstr(&implib);
-    }
-    ok = ok &&
-         (os != OS_WINDOWS || driver_windows_link_paths(&w, &in, &in.def_file));
-    if (ok && in.import_library != NULL) {
-        in.import_library = windows_path(&w, in.import_library, true);
-    }
+    ok = ok && (os != OS_WINDOWS || driver_windows_link_paths(&w, &in, NULL));
     if (ok) {
         link_command(&command, o->target, &in);
         ok = driver_run_link(&w, &command);
@@ -691,8 +616,6 @@ bool driver_link_program(const struct options *o, const char *object,
     }
     driver_windows_link_free(&w);
     driver_link_facts_free(&facts);
-    text_free(&def);
-    text_free(&implib);
     free(extra);
     driver_native_free(&natives);
     return ok;

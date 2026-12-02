@@ -182,14 +182,6 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
             parser_inherits_in_body(p, it);
             continue;
         }
-        if (parser_is_word(p, parser_peek(p), "compatible") &&
-            (parser_peek_at(p, 1)->kind == TOKEN_INT ||
-             parser_peek_at(p, 1)->kind == TOKEN_FLOAT)) {
-            if (!parser_compatible_line(p, it)) {
-                return false;
-            }
-            continue;
-        }
         field_marks(p, &field);
         /* An `inject` field may be called `alloc` or `free`, as the
            example of `docs/anti-syntax-overview.md` writes it. A name

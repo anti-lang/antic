@@ -144,8 +144,6 @@ b0:
 
 @anti.rt.main = alias i64 (), ptr @closure_floats.main
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @closure_floats.main], section "llvm.metadata"
 
 declare noundef float @closure_floats.fn.0(float noundef, ptr noundef) #1

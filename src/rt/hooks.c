@@ -7,7 +7,6 @@
 #include "atomic.h"
 #include "hooks.h"
 #include "object.h"
-#include "plugin.h"
 #include "str.h"
 
 /* DESIGN: the one handler lives in an atomic word of the runtime and not
@@ -74,21 +73,9 @@ void anti_rt_hook(struct anti_object *self, int64_t hook)
     typedef void (*handler_fn)(struct anti_object *, struct anti_object *);
     typedef void (*object_fn)(struct anti_object *);
     struct anti_object *h = handler();
-    bool on_heap = (hook & ANTI_HOOK_ON_HEAP) != 0;
-    handler_fn taken;
-    object_fn own;
+    handler_fn taken = (handler_fn)handler_hook(h, hook);
+    object_fn own = (object_fn)own_hook(self, hook);
 
-    hook &= ~(int64_t)ANTI_HOOK_ON_HEAP;
-    taken = (handler_fn)handler_hook(h, hook);
-    own = (object_fn)own_hook(self, hook);
-    /* DESIGN: the objects of a loaded library on the heap are counted
-       from the `created` hook of one built there until anti_rt_delete_from
-       has ended it, so `unload` refuses to take the code of a live object
-       away. A program with no library open pays one load and one
-       compare. */
-    if (on_heap) {
-        anti_rt_plugin_created(self != NULL ? self->table : NULL);
-    }
     if (taken != NULL) {
         taken(h, self);
     }

@@ -10,8 +10,6 @@ cmake_minimum_required(VERSION 3.21)
 set(names
     # The markers of the licence notice.
     "ANTI_LICENSES_|src/rt/license.h"
-    # The index of plugins, as a string.
-    "\"anti-plugins\\.toml\"|src/rt/plugin_index.h"
     # The suffix of a symbols archive, as the end of a string.
     "-symbols\\.zip\"|src/anti/syms.h"
     # The sysroot directory of the runtime archive inside a path.

@@ -171,21 +171,6 @@ struct anti_function {
     int64_t signature_length;
 };
 
-/* DESIGN: the chain of an abstract class holds one hash per prefix of
-   its table, the empty prefix first. Entry k is the hash of the version
-   whose table held k entries. A plugin records the chain of the
-   interface it was built against, and the loader compares the two at the
-   length of the shorter. Equal there, the plugin's structure is the one
-   this program carries. floor is the version a `compatible` line names,
-   the lowest a plugin may have been built for. It is NULL without
-   one. */
-struct anti_versions {
-    const int64_t *chain;
-    int64_t chain_length;
-    const unsigned char *floor;
-    int64_t floor_length;
-};
-
 /* DESIGN: the descriptor of a module holds its path, by 1 of "Answers
    of 2026-11-20" in docs/decisions.md. A program holds one per module,
    and every class descriptor points at the one of its module, so
@@ -214,13 +199,6 @@ struct anti_descriptor {
     int64_t offset;
     int64_t function_count;
     const struct anti_function *functions;
-    /* The version of the package that declared the class, which the
-       module that declares it writes. */
-    const unsigned char *version;
-    int64_t version_length;
-    /* The chain and the floor of an abstract class, NULL for every
-       other. */
-    const struct anti_versions *versions;
     /* The type arguments of a copy of a generic class, one record each,
        whose offset holds the size of the argument. A constant argument
        has type id none. None for every other class. */
@@ -274,16 +252,6 @@ enum anti_hook {
     ANTI_HOOK_CHANGED,
     ANTI_HOOK_COUNT
 };
-
-/* DESIGN: the bit the compiler adds to ANTI_HOOK_CREATED where it builds
-   an object at the start of memory of its own on the heap: an `alloc`
-   and the function that prepares an object for the runtime. The runtime
-   counts such an object for the library its class lies in, until
-   anti_rt_delete_from ends it. A value in a frame or inside another
-   value counts nowhere: a value of a class without a teardown ends with
-   no event, and a copy of one starts with none, so no pair of hooks
-   could count it. */
-#define ANTI_HOOK_ON_HEAP 0x100
 
 /* The entry of the hook h in the table of a class. The second gives its
    entry in the table of an anti.lang.TraceHandler, which declares the

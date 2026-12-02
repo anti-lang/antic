@@ -558,15 +558,6 @@ struct ir_inject {
     bool final;
 };
 
-/* One `provides Interface as Class;` line of the module that declares
-   the class: the path of the interface and the global of its
-   descriptor. The factory is written by the pass over the whole
-   program, so the record carries what that pass needs and no more. */
-struct ir_provides {
-    const char *interface;
-    uint32_t descriptor;            /* the interface's descriptor */
-};
-
 /* A class record. The descriptor, the base's descriptor and the tables
    are globals. The table of an abstract class is IR_NO_INDEX. The init
    function sets the tables of an object, writes the defaults and runs
@@ -586,8 +577,6 @@ struct ir_class {
     size_t mutable_count;
     struct ir_inject *injects;      /* the `inject` fields it declares */
     size_t inject_count;
-    struct ir_provides *provides;   /* the interfaces it is provided for */
-    size_t provides_count;
 };
 
 /* DESIGN: by the second answer of "Answers of 2026-11-12" in
@@ -677,17 +666,6 @@ struct ir_module {
     struct ir_class **classes;
     size_t class_count;
     size_t class_capacity;
-    /* DESIGN: the object of a plugin, whose functions and data of other
-       modules the host defines. On ELF the code reaches each of them
-       through the GOT, and on COFF through the __imp_ entry the import
-       library of the host gives. */
-    bool plugin;
-    /* The program is a host of plugins, see whole_hosts_plugins. Every
-       function and every datum it defines is then an entry of ir_reach,
-       since a plugin resolves against any name of a module the host
-       imports. The driver sets it before the passes over the whole
-       program. */
-    bool hosts;
     /* --memory-checks: memcheck_function puts a check before every load
        and store, a call of one of these two functions. memcheck_declare
        of src/antic/memcheck.c sets all three. */
@@ -928,11 +906,6 @@ void ir_class_subtable(struct ir_class *c, uint32_t interface,
    `mutable`, which the singleton check of the pass over the whole program
    reads. */
 void ir_class_mutable(struct ir_class *c, uint32_t field);
-
-/* Add to c an interface its module provides it for, by the path of the
-   interface and the global of its descriptor. */
-void ir_class_provides(struct ir_module *m, struct ir_class *c,
-                       const char *interface, uint32_t descriptor);
 
 /* Add to c an `inject` field it declares: the path of the interface, the
    name of the field, the global of the interface's descriptor and whether

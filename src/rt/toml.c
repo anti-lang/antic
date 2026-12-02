@@ -2,11 +2,10 @@
    text that writes a flat list of keys.
 
    DESIGN: the runtime holds the parser because it reads the runtime
-   configuration in conf.c and the plugin index in plugin.c before `main`
-   runs, where no Anti code has started. One parser then serves every
-   reader: the runtime, the module anti.toml, which is a face over this
-   list and which anti.log reads its file with, antic for the plugin
-   index, and anti for the manifest, the lock file, the index of a
+   configuration in conf.c before `main` runs, where no Anti code has
+   started. One parser then serves every reader: the runtime, the module
+   anti.toml, which is a face over this list and which anti.log reads its
+   file with, and anti for the manifest, the lock file, the index of a
    repository and the files `anti symbols` reads.
 
    DESIGN: memory that runs out stops the run through

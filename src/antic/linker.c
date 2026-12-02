@@ -352,13 +352,11 @@ static void profile_hook(struct link_command *c, const struct link_inputs *in)
 
    The roots each linker keeps by itself: the entry, the constructors of
    llvm.global_ctors and the runtime, what llvm.used names, and every
-   name a program that hosts plugins exports, or a shared library shows.
-   llvm.used holds the package header, the notice anti_licenses and the
-   options hook of --memory-checks, which are reached by name alone. The
-   tables the runtime reads, such as anti_rt_slots and
-   anti_rt_injectable, are reached by a direct reference from the code
-   that reads them, and anti_rt_provides and anti_rt_imports are exports
-   of a plugin.
+   name a shared library shows. llvm.used holds the package header, the
+   notice anti_licenses and the options hook of --memory-checks, which
+   are reached by name alone. The tables the runtime reads, such as
+   anti_rt_registry, are reached by a direct reference from the code that
+   reads them.
 
    Both Windows linkers turn /OPT:REF off under the /DEBUG every link
    passes, so it is named, and named alone it turns on the folding of
@@ -464,11 +462,6 @@ static void macos(struct link_command *c, enum target t,
             add(c, "-oso_prefix");
             add(c, text_cstr(prefix));
         }
-    }
-    /* DESIGN: a plugin is bound against the host at load, so the host
-       keeps every name its own objects define in its export table. */
-    if (in->exports) {
-        add(c, "-export_dynamic");
     }
     add_inputs(c, in);
     add(c, text_cstr(library));
@@ -582,8 +575,7 @@ static void glibc_libraries(struct link_command *c, enum target t,
    the absolute paths of the linker script libc.so name files of the
    sysroot. The libraries of `link linux` come before libm and libc. Every
    program of the mode takes libm, because musl carries it in libc.a and
-   a program of the static mode reaches it there. A program that can host
-   a plugin exports its names with --export-dynamic. */
+   a program of the static mode reaches it there. */
 static void linux_glibc(struct link_command *c, enum target t,
                         const struct link_inputs *in)
 {
@@ -604,9 +596,6 @@ static void linux_glibc(struct link_command *c, enum target t,
     add(c, text_cstr(sysroot));
     add(c, "-pie");
     add(c, text_cstr(interpreter));
-    if (in->exports) {
-        add(c, "--export-dynamic");
-    }
     if (!in->debug) {
         add(c, "--strip-debug");
     }
@@ -821,9 +810,8 @@ static void windows_libpath(struct link_command *c,
    docs/work-order-distribution.md names them, and nothing of Microsoft.
    The entry point, the stack probe and the printf family, which the
    static libraries of Microsoft gave, stand in the runtime, in
-   src/rt/platform_windows.c. A plugin takes them from the import library
-   of its host among its inputs. The platform linker takes the C runtime
-   of Visual Studio, with the static one left out of a program of
+   src/rt/platform_windows.c. The platform linker takes the C runtime of
+   Visual Studio, with the static one left out of a program of
    --profile-generate, whose runtime names it. */
 static void windows_libraries(struct link_command *c,
                               const struct link_inputs *in)
@@ -866,9 +854,6 @@ static void linux_ld(struct link_command *c, enum target t,
     text_appendf(crtn, "%s/crtn.o", in->crt_dir);
     add(c, program(c, in, t));
     add(c, "-pie");
-    if (in->exports) {
-        add(c, "--export-dynamic");
-    }
     if (!in->debug) {
         add(c, "--strip-debug");
     }
@@ -931,18 +916,6 @@ static void windows(struct link_command *c, enum target t,
                                               : "/MACHINE:X64");
     lto_level(c, t, in);
     windows_output(c, in);
-    /* DESIGN: a program that can host a plugin exports the names of the
-       .def file. The link writes the import library its plugins link
-       against. A plugin then imports the runtime, the descriptors and
-       the functions from the executable by name. */
-    if (in->exports && in->def_file != NULL) {
-        struct text *def = next(c);
-        struct text *implib = next(c);
-        text_appendf(def, "/DEF:%s", in->def_file);
-        text_appendf(implib, "/IMPLIB:%s", in->import_library);
-        add(c, text_cstr(def));
-        add(c, text_cstr(implib));
-    }
     windows_libpath(c, in);
     windows_memcheck(c, t, in);
     add_inputs(c, in);
@@ -1029,12 +1002,6 @@ static void macos_shared(struct link_command *c, enum target t,
         add(c, "-current_version");
         add(c, s->version);
     }
-    /* A plugin names what the host defines, so the link leaves
-       every such name to the loader. */
-    if (s->plugin) {
-        add(c, "-undefined");
-        add(c, "dynamic_lookup");
-    }
     /* A shared library for C shows its export functions and
        anti_licenses, and no name of the runtime. */
     if (s->exported_file != NULL) {
@@ -1042,9 +1009,7 @@ static void macos_shared(struct link_command *c, enum target t,
         add(c, s->exported_file);
     }
     add_inputs(c, in);
-    if (!s->plugin) {
-        add(c, text_cstr(library));
-    }
+    add(c, text_cstr(library));
     macos_memcheck(c, t, in);
     add(c, "-lSystem");
     macos_frameworks(c, in);
@@ -1068,10 +1033,8 @@ static void linux_shared(struct link_command *c, enum target t,
     add(c, "-shared");
     /* The runtime comes from an archive, and a shared library for C
        shows its export functions alone. */
-    if (!s->plugin) {
-        add(c, "--exclude-libs");
-        add(c, "ALL");
-    }
+    add(c, "--exclude-libs");
+    add(c, "ALL");
     if (!in->debug) {
         add(c, "--strip-debug");
     }
@@ -1083,9 +1046,7 @@ static void linux_shared(struct link_command *c, enum target t,
         add(c, platform_file_name(in->executable));
     }
     add_inputs(c, in);
-    if (!s->plugin) {
-        add(c, text_cstr(library));
-    }
+    add(c, text_cstr(library));
     /* The platform linker searches the C library beside the start
        files. crt_dir is set for it alone, and lld links no C
        library outside the glibc mode. */
@@ -1122,21 +1083,14 @@ static void windows_shared(struct link_command *c, enum target t,
     if (in->linker == LINKER_LLD) {
         add(c, "/Brepro");
     }
-    /* DESIGN: a plugin links no C runtime startup, so it has no entry
-       point. The host's runtime has started before the load, and
-       the loader registers what the plugin carries. */
-    if (s->plugin) {
-        add(c, "/NOENTRY");
-    }
     add(c, target_info(t)->arch == ARCH_ARM64 ? "/MACHINE:ARM64"
                                               : "/MACHINE:X64");
     windows_output(c, in);
     add(c, text_cstr(def));
     /* DESIGN: lld-link writes the import library of a DLL in its mingw
        mode only when asked, so a library for C asks for it by the name
-       lld-link gives it otherwise, beside the DLL. A plugin has none,
-       since nothing links against a plugin. */
-    if (!s->plugin && in->linker == LINKER_LLD) {
+       lld-link gives it otherwise, beside the DLL. */
+    if (in->linker == LINKER_LLD) {
         struct text *implib = next(c);
         text_append(implib, "/IMPLIB:");
         link_import_library_path(implib, in->executable);
@@ -1144,22 +1098,8 @@ static void windows_shared(struct link_command *c, enum target t,
     }
     windows_libpath(c, in);
     windows_memcheck(c, t, in);
-    /* The inputs of a plugin hold the import library of its host,
-       which names every symbol of the runtime and the program. */
     add_inputs(c, in);
-    if (!s->plugin) {
-        add(c, text_cstr(library));
-    }
-    if (s->plugin && in->linker != LINKER_LLD) {
-        /* link.exe: a plugin links no msvcrt.lib, the start of a program,
-           and the rest of the C runtime of Visual Studio. */
-        size_t i;
-        for (i = 1; i < sizeof platform_windows_libraries /
-                            sizeof platform_windows_libraries[0]; i++) {
-            add(c, platform_windows_libraries[i]);
-        }
-        return;
-    }
+    add(c, text_cstr(library));
     windows_libraries(c, in);
 }
 
@@ -1176,9 +1116,7 @@ void link_shared_command(struct link_command *c, enum target t,
 
     start(c);
     library = next(c);
-    if (!s->plugin) {
-        runtime_library(library, in->runtime, t, in->cpu, glibc, LTO_NONE);
-    }
+    runtime_library(library, in->runtime, t, in->cpu, glibc, LTO_NONE);
     switch (target_info(t)->os) {
     case OS_MACOS: macos_shared(c, t, in, s, library); break;
     case OS_LINUX: linux_shared(c, t, in, s, library, glibc); break;
@@ -1300,17 +1238,14 @@ void link_line(struct text *out, enum target t, const char *library,
         link_native_library(out, runtime, t, NATIVE_PCRE2);
     }
     /* DESIGN: a static library for C is no program, so it carries no
-       notice and neither table of the configuration, and the runtime
-       defines none of the three, so a program that lost one fails to
-       link. The line names the licence stub and the object of empty
-       tables before the runtime library, which a C program of the
-       library links with, by item 14 of "Answers of 2026-11-29". A
-       bundled runtime carries the stub and the tables already. */
+       notice, and the runtime defines none, so a program that lost its
+       notice fails to link. The line names the licence stub before the
+       runtime library, which a C program of the library links with, by
+       item 14 of "Answers of 2026-11-29". A bundled runtime carries the
+       stub already. */
     if (!bundled) {
         text_append(out, " ");
         runtime_object(out, runtime, t, cpu, RUNTIME_LICENSE_STUB);
-        text_append(out, " ");
-        runtime_object(out, runtime, t, cpu, RUNTIME_TABLES_STUB);
         text_append(out, " ");
         link_runtime_library(out, runtime, t, cpu);
     }
@@ -1318,4 +1253,3 @@ void link_line(struct text *out, enum target t, const char *library,
         text_append(out, " -lpthread -lm");
     }
 }
-

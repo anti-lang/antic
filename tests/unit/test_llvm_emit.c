@@ -46,8 +46,7 @@ static void end(struct fixture *x)
 }
 
 /* Lay the module out for t as the driver does and translate it. */
-static bool run_with(struct fixture *x, enum target t, bool one_module,
-                     bool exports)
+static bool run_with(struct fixture *x, enum target t, bool one_module)
 {
     struct llvm_emit_options o;
     struct layouts l;
@@ -59,7 +58,6 @@ static bool run_with(struct fixture *x, enum target t, bool one_module,
     o.cpu = cpu_default(t);
     o.module = "main";
     o.one_module = one_module;
-    o.exports = exports;
     o.constructor = x->constructor;
     o.debug = x->debug;
     o.spans = &x->spans;
@@ -79,7 +77,7 @@ static bool run_with(struct fixture *x, enum target t, bool one_module,
 
 static bool run(struct fixture *x, enum target t)
 {
-    return run_with(x, t, false, false);
+    return run_with(x, t, false);
 }
 
 static bool holds(const struct fixture *x, const char *part)
@@ -299,84 +297,6 @@ static void debug_spans(void)
     debug_spans_of(TARGET_MACOS_ARM64);
     debug_spans_of(TARGET_WINDOWS_X86_64);
     debug_spans_of(TARGET_WINDOWS_ARM64);
-}
-
-/* A COFF plugin reaches each name of its host through the __imp_ entry
-   of the import library: a declaration is dllimport, and an address in
-   its data holds the __imp_ entry, which anti_rt_imports lists for the
-   loader. A global that holds one stays writable, so opt reads no
-   address out of it. */
-static void coff_plugin(void)
-{
-    static const uint8_t zeros[24] = {0};
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_function *h;
-    struct ir_global *g;
-    struct ir_global *table;
-    struct ir_block *b;
-
-    begin(&x);
-    x.m.plugin = true;
-    h = ir_declare_add(&x.m, "host", "h", IR_VOID, IR_NO_AGG);
-    g = ir_global_add(&x.m, "host", "data", zeros, 8, 8);
-    g->is_extern = true;
-    f = ir_function_add(&x.m, "main", "f", IR_VOID, IR_NO_AGG);
-    b = ir_block_add(f);
-    ir_call(f, b, IR_VOID, ir_func_op(h), NULL, 0);
-    ir_ret(f, b, IR_VOID, ir_int_op(IR_VOID, 0));
-    table = ir_global_add(&x.m, "main", "table", zeros, 24, 8);
-    ir_global_reloc_fn(&x.m, table, 0, h->index);
-    ir_global_reloc(&x.m, table, 8, g->index);
-    ir_global_reloc_fn(&x.m, table, 16, f->index);
-    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true, false));
-    CHECK(holds(&x, "declare dllimport void @_A4host_h() #1\n"));
-    CHECK(holds(&x, "@_A4host_data = external dllimport global [8 x i8], "
-                    "align 8\n"));
-    CHECK(holds(&x, "@_A4main_table = global <{ ptr, ptr, ptr }> "
-                    "<{ ptr @__imp__A4host_h, ptr @__imp__A4host_data, "
-                    "ptr @_A4main_f }>, align 8\n"));
-    CHECK(holds(&x, "@__imp__A4host_h = external global ptr\n"));
-    CHECK(holds(&x, "@__imp__A4host_data = external global ptr\n"));
-    CHECK(holds(&x, "@anti_rt_imports = dso_local global <{ i64, i64, "
-                    "[2 x ptr] }> <{ i64 2, i64 0, [2 x ptr] [ptr "
-                    "@_A4main_table, ptr getelementptr (i8, ptr "
-                    "@_A4main_table, i64 8)] }>, align 8\n"));
-    /* Another format reaches the host through the GOT of the linker. */
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, true, false));
-    CHECK(lacks(&x, "dllimport"));
-    CHECK(lacks(&x, "__imp_"));
-    CHECK(lacks(&x, "anti_rt_imports"));
-    end(&x);
-
-    begin(&x);
-    x.m.plugin = true;
-    returns(&x, "f", IR_VOID, ir_int_op(IR_VOID, 0));
-    CHECK(run_with(&x, TARGET_WINDOWS_ARM64, true, false));
-    CHECK(holds(&x, "@anti_rt_imports = dso_local global <{ i64, i64 }> "
-                    "<{ i64 0, i64 0 }>, align 8\n"));
-    end(&x);
-}
-
-/* The names a COFF host of plugins exports through its .def file: the
-   symbol of each function it defines, and of each datum with DATA. */
-static void coff_names(void)
-{
-    static const uint8_t zeros[8] = {0};
-    struct fixture x;
-    struct ir_global *g;
-    struct text names = {0};
-
-    begin(&x);
-    returns(&x, "f", IR_VOID, ir_int_op(IR_VOID, 0));
-    ir_declare_add(&x.m, "other", "h", IR_VOID, IR_NO_AGG);
-    ir_global_add(&x.m, "main", "count", zeros, 8, 8);
-    g = ir_global_add(&x.m, "other", "root", NULL, 0, 1);
-    g->is_extern = true;
-    llvm_emit_names(&names, TARGET_WINDOWS_X86_64, &x.m);
-    CHECK(strcmp(text_cstr(&names), "_A4main_f\n_A4main_count DATA\n") == 0);
-    text_free(&names);
-    end(&x);
 }
 
 /* A function that walks the stack from its own frame keeps that frame,
@@ -608,9 +528,9 @@ static void tune_cpu(void)
 }
 
 /* The linkage of a definition follows the object: internal in a whole
-   program, hidden and global in an object of one module, global for a
-   program that hosts plugins, and default for an export fn. A copy of a
-   generic in an object of one module is weak, in a COMDAT on COFF. */
+   program, hidden and global in an object of one module, and default for
+   an export fn. A copy of a generic in an object of one module is weak,
+   in a COMDAT on COFF. */
 static void linkage(void)
 {
     struct fixture x;
@@ -623,28 +543,22 @@ static void linkage(void)
     f->exported = true;
     ir_ret(f, ir_block_add(f), IR_VOID, ir_int_op(IR_VOID, 0));
 
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, false, false));
+    CHECK(run_with(&x, TARGET_LINUX_X86_64, false));
     CHECK(holds(&x, "define internal void @main.f() #0 {\n"));
     CHECK(holds(&x, "define internal void @main.List$3cint$3e.push() #0 {\n"));
     CHECK(holds(&x, "define dso_local void @Point_area() #0 {\n"));
 
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, false, true));
-    CHECK(holds(&x, "define void @main.f() #0 {\n"));
-
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, true, false));
+    CHECK(run_with(&x, TARGET_LINUX_X86_64, true));
     CHECK(holds(&x, "define hidden void @main.f() #0 {\n"));
     CHECK(holds(&x, "define weak_odr hidden void "
                     "@main.List$3cint$3e.push() #0 {\n"));
     CHECK(holds(&x, "define dso_local void @Point_area() #0 {\n"));
 
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, true, true));
-    CHECK(holds(&x, "define void @main.f() #0 {\n"));
-
-    CHECK(run_with(&x, TARGET_MACOS_ARM64, true, false));
+    CHECK(run_with(&x, TARGET_MACOS_ARM64, true));
     CHECK(holds(&x, "define hidden void @main.f() #0 {\n"));
     CHECK(holds(&x, "define dso_local void @Point_area() #0 {\n"));
 
-    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true, false));
+    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true));
     CHECK(holds(&x, "$_A4main_List$3cint$3e.push = comdat any\n"));
     CHECK(holds(&x, "define void @_A4main_f() #0 !dbg !"));
     CHECK(holds(&x, "define weak_odr void @_A4main_List$3cint$3e.push() "
@@ -947,7 +861,7 @@ static void entry(void)
     CHECK(holds(&x, "}\n\n@anti.rt.main = alias i64 (), ptr @main.main\n"));
     CHECK(holds(&x, "@llvm.compiler.used = appending global [1 x ptr] "
                     "[ptr @main.main], section \"llvm.metadata\"\n"));
-    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true, false));
+    CHECK(run_with(&x, TARGET_WINDOWS_X86_64, true));
     CHECK(holds(&x, "@_A4anti2rt_main = alias i64 (), ptr @_A4main_main\n"));
     end(&x);
 
@@ -988,7 +902,7 @@ static void globals(void)
                     "zeroinitializer, align 8\n"
                     "@main.empty = internal constant <{ [0 x i8] }> "
                     "zeroinitializer, align 1\n\n"));
-    CHECK(run_with(&x, TARGET_LINUX_X86_64, true, false));
+    CHECK(run_with(&x, TARGET_LINUX_X86_64, true));
     CHECK(holds(&x, "@main.bytes = hidden constant <{ [3 x i8] }> "));
     end(&x);
 }
@@ -2813,8 +2727,6 @@ void test_llvm_emit(void)
     vector_moves();
     debug_lines();
     debug_spans();
-    coff_plugin();
-    coff_names();
     frames_kept();
     untranslated();
     aggregate_operations();

@@ -1,7 +1,7 @@
 /* The parser of a module and the helpers its files share: the stream of
    tokens, the errors and the depth of nesting, the lists, the doc comments
    and the recovery after an error. parser_parse reads the imports, the
-   clauses of the whole file, the `provides` and `link` lines and the
+   clauses of the whole file, the `link` lines and the
    `tests` and `fixtures` blocks, and hands every other item to
    parser_item. */
 
@@ -702,46 +702,6 @@ static bool test_block(struct parser *p, struct list *items,
     return parser_expect(p, TOKEN_RBRACE);
 }
 
-/* `provides Interface as Class;` at module level. The interface is one
-   dotted path. The last name is the interface. The names before it are
-   its module, written as an alias or as the whole path. */
-static bool provides_line(struct parser *p, struct list *out)
-{
-    struct provides pr;
-    struct name path;
-    size_t dot;
-
-    memset(&pr, 0, sizeof pr);
-    pr.pos = parser_pos_of(parser_peek(p));
-    parser_next(p);
-    pr.interface_pos = parser_pos_of(parser_peek(p));
-    if (!module_path(p, &path)) {
-        return false;
-    }
-    dot = path.length;
-    while (dot > 0 && path.text[dot - 1] != '.') {
-        dot--;
-    }
-    if (dot > 0) {
-        pr.qualifier.text = path.text;
-        pr.qualifier.length = dot - 1;
-        pr.interface.text = path.text + dot;
-        pr.interface.length = path.length - dot;
-    } else {
-        pr.interface = path;
-    }
-    if (!parser_expect(p, TOKEN_AS)) {
-        return false;
-    }
-    pr.class_pos = parser_pos_of(parser_peek(p));
-    if (!parser_expect_name(p, &pr.class_name) ||
-        !parser_expect(p, TOKEN_SEMICOLON)) {
-        return false;
-    }
-    parser_list_push(out, &pr);
-    return true;
-}
-
 /* DESIGN: `link framework "Name";` names a framework of Apple's SDK at
    module level, and `link linux "Name";` a library of the glibc sysroot.
    `link`, `framework` and `linux` are contextual words there alone, so
@@ -811,7 +771,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     struct module *m = arena_alloc(arena, sizeof *m);
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
     struct list items = {NULL, 0, 0, sizeof(struct item *)};
-    struct list provides = {NULL, 0, 0, sizeof(struct provides)};
     struct list frameworks = {NULL, 0, 0, sizeof(struct link_name)};
     struct list linux_libraries = {NULL, 0, 0, sizeof(struct link_name)};
     struct token *kept = alloc_zeroed(tokens->count, sizeof *kept);
@@ -878,12 +837,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
             sync_item(&p);
             continue;
         }
-        if (parser_check(&p, TOKEN_PROVIDES)) {
-            if (!provides_line(&p, &provides)) {
-                recover_item(&p, before);
-            }
-            continue;
-        }
         if (parser_is_word(&p, parser_peek(&p), "link") &&
             parser_is_word(&p, parser_peek_at(&p, 1), "framework")) {
             if (!link_line(&p, &frameworks, "framework")) {
@@ -917,7 +870,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     }
     m->imports = parser_list_finish(&p, &imports, &m->import_count);
     m->items = parser_list_finish(&p, &items, &m->item_count);
-    m->provides = parser_list_finish(&p, &provides, &m->provides_count);
     m->frameworks = parser_list_finish(&p, &frameworks, &m->framework_count);
     m->linux_libraries = parser_list_finish(&p, &linux_libraries,
                                             &m->linux_library_count);

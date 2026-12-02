@@ -23,7 +23,6 @@ import anti.mem as a_mem;
 import anti.runtime as a_runtime;
 import anti.simd as a_simd;
 import anti.trace as a_trace;
-import anti.plugin as a_plugin;
 import anti.regex as a_regex;
 import anti.collection.list as c_list;
 import anti.collection.deque as c_deque;
@@ -47,7 +46,6 @@ fn main() -> int
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
 	printf("trace %d\n".ptr, (a_trace.PROFILE_SLOTS > 0) as c_int);
-	printf("plugin %d\n".ptr, (a_plugin.NOT_LOADED != a_plugin.IN_USE) as c_int);
 	printf("reflect %d\n".ptr, (a_reflect.BAD_INDEX != a_reflect.NOT_CARRIED) as c_int);
 	let numbers = c_list.List<int>.new();
 	numbers.push(4);

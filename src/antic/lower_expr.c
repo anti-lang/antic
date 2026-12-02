@@ -2111,12 +2111,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         return lower_simd(l, e);
     case EXPR_TAKE:
         return lower_take(l, e);
-    /* The address of the descriptor of a class, which `lib.instance(I)`
-       and `lib.supports(I, f)` pass to the loader. */
-    case EXPR_DESCRIPTOR:
-        return lower_temp(l, ir_addr(l->f, l->b,
-                                     ir_global_op(lower_class_descriptor(
-                                         l, e->as.descriptor_of))));
     case EXPR_FIELD:
         if (e->symbol != NULL && e->symbol->kind == SYMBOL_CONST) {
             return lower_constant(l, e->symbol->value, type);
@@ -2159,7 +2153,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
            into it. The count form multiplies by the element size. */
         if (e->as.alloc.value != NULL) {
             const struct expr *call = e->as.alloc.value;
-            struct ir_operand before;
             v = lower_new_memory(l, e->type->element,
                                  lower_size_operand(l, e->type->element));
             /* `alloc T(args) catch e { }` as an operand: the pointer lies
@@ -2172,18 +2165,14 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
                     l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
                 struct ir_operand err;
                 ir_store(l->f, l->b, IR_PTR, v, slot);
-                before = lower_build_on_heap(l, v);
                 err = lower_construct(l, call, v);
-                lower_build_on_heap(l, before);
                 if (err.kind == IR_NONE) {
                     return v;
                 }
                 lower_handle_converted(l, call, err, slot, true, v, e);
                 return lower_temp(l, ir_load(l->f, l->b, IR_PTR, slot));
             }
-            before = lower_build_on_heap(l, v);
             lower_build_into(l, e->as.alloc.value, v);
-            lower_build_on_heap(l, before);
             return v;
         }
         v = lower_expr(l, e->as.alloc.count);

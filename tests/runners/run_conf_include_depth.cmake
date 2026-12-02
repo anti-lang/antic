@@ -1,11 +1,9 @@
-# The runtime and `anti symbols` read the includes of a runtime
-# configuration with walks of their own, and both stop at one depth with
-# one message. A file may stand below 32 others, and a file below 33
-# others ends both. Both also stop at one count of files read for one
-# configuration, so includes that fan out end: 256 files may be read,
-# and the 257th ends both. Run with cmake -P and these values:
+# The runtime stops the includes of a runtime configuration at one depth.
+# A file may stand below 32 others, and a file below 33 others ends the
+# program. It also stops at one count of files read for one configuration,
+# so includes that fan out end: 256 files may be read, and the 257th ends
+# the program. Run with cmake -P and these values:
 #   ANTIC    the antic executable
-#   ANTI     the anti executable
 #   RUNTIME  the runtime archive
 #   SOURCE   a program that ends with status 0
 #   HOST     the target name of this host
@@ -21,7 +19,6 @@ include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
-set(failures "")
 
 # The program of SOURCE as dir/report.
 function(compile_report dir)
@@ -76,9 +73,8 @@ function(write_doubling dir count)
     compile_report("${dir}")
 endfunction()
 
-# Run the program and the inventory over the chain in dir. status is
-# the status the program ends with, and message the one both print, or
-# empty for none.
+# Run the program over the chain in dir. status is the status the program
+# ends with, and message the one it prints, or empty for none.
 function(expect_chain dir status message)
     get_filename_component(label "${dir}" NAME)
     if(message STREQUAL "")
@@ -89,21 +85,6 @@ function(expect_chain dir status message)
                        "--anti.conf=${dir}/c0.toml" STATUS ${status}
                        ERR_MATCH "${message}")
     endif()
-    execute_process(
-        COMMAND "${ANTI}" symbols inventory --conf "${dir}/c0.toml"
-                --out "${dir}/all.zip"
-        RESULT_VARIABLE got OUTPUT_VARIABLE out ERROR_VARIABLE err
-        ENCODING NONE)
-    if(message STREQUAL "" AND NOT got EQUAL 0)
-        string(APPEND failures
-               "the inventory over ${dir} ended with ${got}\n${out}${err}\n")
-    endif()
-    if(NOT message STREQUAL "" AND
-       (got EQUAL 0 OR NOT err MATCHES "${message}"))
-        string(APPEND failures
-               "the inventory over ${dir} ended with ${got}\n${err}\n")
-    endif()
-    set(failures "${failures}" PARENT_SCOPE)
 endfunction()
 
 # 33 files: the last one stands below 32 others.
@@ -116,7 +97,7 @@ expect_chain("${WORK}/deeper" 70
 # c0.toml and 255 includes of one leaf: 256 files read.
 write_wide("${WORK}/wide" 255)
 expect_chain("${WORK}/wide" 0 "")
-# c0.toml and 256 includes: the 257th file read ends both.
+# c0.toml and 256 includes: the 257th file read ends the program.
 write_wide("${WORK}/wider" 256)
 expect_chain("${WORK}/wider" 70
              "anti: the configuration reads more than 256 files, the last at [^\n]*leaf\\.toml")
@@ -125,6 +106,3 @@ expect_chain("${WORK}/wider" 70
 write_doubling("${WORK}/doubling" 32)
 expect_chain("${WORK}/doubling" 70
              "anti: the configuration reads more than 256 files")
-if(NOT failures STREQUAL "")
-    message(FATAL_ERROR "${failures}")
-endif()

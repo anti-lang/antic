@@ -395,17 +395,14 @@ void llvm_emit_effects(struct text *out, enum ir_effects kind,
 }
 
 /* Declare the function f of the runtime once, with the result and the
-   parameters of the text and the memory effects of its row. A COFF
-   plugin takes it from its host. */
+   parameters of the text and the memory effects of its row. */
 void llvm_emit_runtime_function(struct emitter *e, const char *result,
                                 enum rt_function f, const char *parameters)
 {
     const struct rt_signature *s = rt_signature(f);
     struct text line = {0};
 
-    text_appendf(&line, "declare %s%s @%s(%s)",
-                 llvm_emit_imports(e) ? "dllimport " : "", result, s->name,
-                 parameters);
+    text_appendf(&line, "declare %s @%s(%s)", result, s->name, parameters);
     llvm_emit_effects(&line, s->effects, s->guarantees);
     text_append(&line, "\n");
     if (strstr(text_cstr(&e->intrinsics), text_cstr(&line)) == NULL) {
@@ -499,7 +496,7 @@ static const char *float_suffix(enum ir_type type)
    runtime, as the entry on f16 in docs/decisions.md says. They are the
    functions antic folds constants with, so a folded conversion and one at
    run time agree. */
-bool llvm_emit_f16_calls(const struct emitter *e)
+static bool f16_calls(const struct emitter *e)
 {
     return cpu_arch(e->o->cpu) == ARCH_X86_64 && !cpu_has(e->o->cpu, CPU_F16C);
 }
@@ -537,7 +534,7 @@ static void conversion(struct emitter *e, const struct ir_inst *inst)
     }
     case IR_HEXT: {
         uint32_t half = llvm_emit_fresh(e);
-        if (llvm_emit_f16_calls(e)) {
+        if (f16_calls(e)) {
             llvm_emit_runtime_function(e, "float", RT_FN_F16_TO_F32, "i32");
             text_appendf(e->out, "  %%v%" PRIu32 " = zext %s %s to i32\n",
                          half, source, text_cstr(&a));
@@ -562,7 +559,7 @@ static void conversion(struct emitter *e, const struct ir_inst *inst)
             llvm_emit_canonical(e, from, &a);
         }
         half = llvm_emit_fresh(e);
-        if (llvm_emit_f16_calls(e)) {
+        if (f16_calls(e)) {
             llvm_emit_runtime_function(e, "i32", RT_FN_F32_TO_F16, "float");
             text_appendf(e->out, "  %%v%" PRIu32 " = call i32 @%s(%s %s)\n",
                          half, rt_name(RT_FN_F32_TO_F16), source,
@@ -1954,7 +1951,7 @@ void llvm_emit_definition(struct emitter *e, const struct ir_function *f)
         text_append(out, " comdat");
     }
     llvm_debug_open(&e->debug, out, f,
-                    !f->exported && !e->o->one_module && !e->o->exports);
+                    !f->exported && !e->o->one_module);
     text_append(out, " {\nb0:\n");
     for (t = 0; t < f->temp_count && !e->failed; t++) {
         const char *name = llvm_emit_value_type(e, f->temps[t]);

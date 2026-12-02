@@ -68,21 +68,12 @@
    with `extern fn` and that antic finds by name. RT_FUNCTIONS leaves them
    out, since the Anti declaration is the one antic reads, and the unit
    test library_names of tests/unit/test_contract.c finds each in its
-   module. PLUGIN_LOAD is the function that `anti.plugin.load` calls. A
-   program that holds it can host a plugin, so the link exports its
-   symbols. REFLECT_NEW builds a class by its name and reads the registry,
+   module. REFLECT_NEW builds a class by its name and reads the registry,
    REFLECT_CALL is the call of `reflect.call`, and MEM_ALLOC gives fresh
    memory to `LibcAllocator`. */
-#define PLUGIN_LOAD "anti_rt_plugin_load"
 #define REFLECT_NEW "anti_rt_reflect_new"
 #define REFLECT_CALL "anti_rt_reflect_call"
 #define MEM_ALLOC "anti_rt_mem_alloc"
-
-/* The two providers of the manifest that name a library rather than a
-   function of the program. `plugin:` carries the path after it, and
-   `discover` searches the directories of the `plugins` key. */
-#define PROVIDER_PLUGIN "plugin:"
-#define PROVIDER_DISCOVER "discover"
 
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
 #define RT_PARAMS_MAX 9
@@ -351,9 +342,6 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_DESCRIPTOR_OFFSET, offset, I64)                                   \
     F(RT_DESCRIPTOR_FUNCTION_COUNT, function_count, I64)                   \
     F(RT_DESCRIPTOR_FUNCTIONS, functions, PTR)                             \
-    F(RT_DESCRIPTOR_VERSION, version, PTR)                                 \
-    F(RT_DESCRIPTOR_VERSION_LENGTH, version_length, I64)                   \
-    F(RT_DESCRIPTOR_VERSIONS, versions, PTR)                               \
     F(RT_DESCRIPTOR_TYPE_ARG_COUNT, type_arg_count, I64)                   \
     F(RT_DESCRIPTOR_TYPE_ARGS, type_args, PTR)                             \
     F(RT_DESCRIPTOR_MODULE, module, PTR)
@@ -381,14 +369,6 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_FUNCTION_PARAM_COUNT, param_count, I64)                           \
     F(RT_FUNCTION_SIGNATURE, signature, PTR)                               \
     F(RT_FUNCTION_SIGNATURE_LENGTH, signature_length, I64)
-
-/* struct anti_versions of src/rt/object.h, the chain and the floor of an
-   abstract class. */
-#define RT_VERSIONS_RECORD(F)                                              \
-    F(RT_VERSIONS_CHAIN, chain, PTR)                                       \
-    F(RT_VERSIONS_CHAIN_LENGTH, chain_length, I64)                         \
-    F(RT_VERSIONS_FLOOR, floor, PTR)                                       \
-    F(RT_VERSIONS_FLOOR_LENGTH, floor_length, I64)
 
 /* struct anti_class of src/rt/registry.h, one class of the registry. */
 #define RT_CLASS_RECORD(F)                                                 \
@@ -418,65 +398,9 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_TRAMPOLINES_COUNT, count, I64)                                    \
     F(RT_TRAMPOLINES_ITEMS, items, PTR)
 
-/* struct anti_slots of src/rt/plugin.h. */
-#define RT_SLOTS_RECORD(F)                                                 \
-    F(RT_SLOTS_DESCRIPTOR, descriptor, PTR)                                \
-    F(RT_SLOTS_SLOT_COUNT, slot_count, I64)                                \
-    F(RT_SLOTS_BITS, bits, PTR)
-
-/* struct anti_slot_table of src/rt/plugin.h. */
-#define RT_SLOT_TABLE_RECORD(F)                                            \
-    F(RT_SLOT_TABLE_COUNT, count, I64)                                     \
-    F(RT_SLOT_TABLE_INTERFACES, interfaces, PTR)                           \
-    F(RT_SLOT_TABLE_REFLECT, reflect, I64)
-
 /* struct anti_inject_slot of src/rt/inject.h. */
 #define RT_INJECT_SLOT_RECORD(F)                                           \
     F(RT_INJECT_SLOT_PROVIDER, provider, PTR)
-
-/* struct anti_injectable of src/rt/inject.h. */
-#define RT_INJECTABLE_RECORD(F)                                            \
-    F(RT_INJECTABLE_NAME, name, PTR)                                       \
-    F(RT_INJECTABLE_OWNER, owner, PTR)                                     \
-    F(RT_INJECTABLE_FIELD, field, PTR)                                     \
-    F(RT_INJECTABLE_FINAL, final, I64)                                     \
-    F(RT_INJECTABLE_SLOT, slot, PTR)                                       \
-    F(RT_INJECTABLE_LIBRARY, library, PTR)                                 \
-    F(RT_INJECTABLE_LIBRARY_LENGTH, library_length, I64)                   \
-    F(RT_INJECTABLE_DISCOVER, discover, I64)                               \
-    F(RT_INJECTABLE_HOLDER, holder, PTR)                                   \
-    F(RT_INJECTABLE_THUNK, thunk, PTR)                                     \
-    F(RT_INJECTABLE_DESCRIPTOR, descriptor, PTR)
-
-/* struct anti_injectables of src/rt/inject.h. */
-#define RT_INJECTABLES_RECORD(F)                                           \
-    F(RT_INJECTABLES_COUNT, count, I64)                                    \
-    F(RT_INJECTABLES_INTERFACES, interfaces, PTR)
-
-/* struct anti_provides of src/rt/plugin.h. */
-#define RT_PROVIDES_RECORD(F)                                              \
-    F(RT_PROVIDES_PATH, path, PTR)                                         \
-    F(RT_PROVIDES_PATH_LENGTH, path_length, I64)                           \
-    F(RT_PROVIDES_DESCRIPTOR, descriptor, PTR)                             \
-    F(RT_PROVIDES_CLASS_OF, class_of, PTR)                                 \
-    F(RT_PROVIDES_INIT, init, PTR)                                         \
-    F(RT_PROVIDES_OFFSET, offset, I64)                                     \
-    F(RT_PROVIDES_FLAGS, flags, I64)                                       \
-    F(RT_PROVIDES_CHAIN, chain, PTR)                                       \
-    F(RT_PROVIDES_CHAIN_LENGTH, chain_length, I64)                         \
-    F(RT_PROVIDES_FIELDS, fields, I64)                                     \
-    F(RT_PROVIDES_SIZE, size, I64)                                         \
-    F(RT_PROVIDES_BUILT, built, PTR)                                       \
-    F(RT_PROVIDES_BUILT_LENGTH, built_length, I64)
-
-/* struct anti_provided of src/rt/plugin.h. */
-#define RT_PROVIDED_RECORD(F)                                              \
-    F(RT_PROVIDED_COUNT, count, I64)                                       \
-    F(RT_PROVIDED_ENTRIES, entries, PTR)                                   \
-    F(RT_PROVIDED_VERSION, version, PTR)                                   \
-    F(RT_PROVIDED_VERSION_LENGTH, version_length, I64)                     \
-    F(RT_PROVIDED_CLASS_COUNT, class_count, I64)                           \
-    F(RT_PROVIDED_CLASSES, classes, PTR)
 
 /* Every record, as R(id, IR name, C struct, list, count). The IR name
    names the aggregate in the IR and in an array of the record. */
@@ -489,8 +413,6 @@ bool rt_without_effects(const char *name, size_t length);
       RT_FIELD_ITEM_COUNT)                                                 \
     R(RT_RECORD_FUNCTION, "anti.rt.Function", anti_function,               \
       RT_FUNCTION_RECORD, RT_FUNCTION_ITEM_COUNT)                          \
-    R(RT_RECORD_VERSIONS, "anti.rt.Versions", anti_versions,               \
-      RT_VERSIONS_RECORD, RT_VERSIONS_ITEM_COUNT)                          \
     R(RT_RECORD_CLASS, "anti.rt.Class", anti_class, RT_CLASS_RECORD,       \
       RT_CLASS_ITEM_COUNT)                                                 \
     R(RT_RECORD_REGISTRY, "anti.rt.Registry", anti_registry,               \
@@ -502,20 +424,8 @@ bool rt_without_effects(const char *name, size_t length);
       RT_TRAMPOLINE_RECORD, RT_TRAMPOLINE_ITEM_COUNT)                      \
     R(RT_RECORD_TRAMPOLINES, "anti.rt.Trampolines", anti_trampolines,      \
       RT_TRAMPOLINES_RECORD, RT_TRAMPOLINES_ITEM_COUNT)                    \
-    R(RT_RECORD_SLOTS, "anti.rt.Slots", anti_slots, RT_SLOTS_RECORD,       \
-      RT_SLOTS_ITEM_COUNT)                                                 \
-    R(RT_RECORD_SLOT_TABLE, "anti.rt.SlotTable", anti_slot_table,          \
-      RT_SLOT_TABLE_RECORD, RT_SLOT_TABLE_ITEM_COUNT)                      \
     R(RT_RECORD_INJECT_SLOT, "anti.rt.InjectSlot", anti_inject_slot,       \
-      RT_INJECT_SLOT_RECORD, RT_INJECT_SLOT_ITEM_COUNT)                    \
-    R(RT_RECORD_INJECTABLE, "anti.rt.Injectable", anti_injectable,         \
-      RT_INJECTABLE_RECORD, RT_INJECTABLE_ITEM_COUNT)                      \
-    R(RT_RECORD_INJECTABLES, "anti.rt.Injectables", anti_injectables,      \
-      RT_INJECTABLES_RECORD, RT_INJECTABLES_ITEM_COUNT)                    \
-    R(RT_RECORD_PROVIDES, "anti.rt.Provides", anti_provides,               \
-      RT_PROVIDES_RECORD, RT_PROVIDES_ITEM_COUNT)                          \
-    R(RT_RECORD_PROVIDED, "anti.rt.Provided", anti_provided,               \
-      RT_PROVIDED_RECORD, RT_PROVIDED_ITEM_COUNT)
+      RT_INJECT_SLOT_RECORD, RT_INJECT_SLOT_ITEM_COUNT)
 
 #define RT_ITEM_ENUM(id, member, type) id,
 #define RT_RECORD_ITEM_ENUM(id, ir_name, c_struct, list, count)            \

@@ -6,8 +6,7 @@
 
 /* The state of the runtime. An executable initialises it in main. A
    static or a shared library for C initialises it in a constructor that
-   runs when it loads, and a plugin takes the state of its host. A call
-   after the first does nothing. */
+   runs when it loads. A call after the first does nothing. */
 void anti_rt_init(void);
 
 /* 1 after anti_rt_init, else 0. The one caller is geo_ready of the

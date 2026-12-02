@@ -80,7 +80,6 @@ static struct anti_rt_monitor monitors[] = {
     MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
     MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
     MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
-    MONITOR_INIT,
 };
 
 _Static_assert(sizeof monitors / sizeof monitors[0] == ANTI_RT_LOCK_COUNT,
@@ -298,11 +297,6 @@ const char *anti_rt_path_last_separator(const char *path)
     return strrchr(path, '/');
 }
 
-char anti_rt_path_list_separator(void)
-{
-    return ':';
-}
-
 FILE *anti_rt_file_open(const char *path, int mode)
 {
     static const char *const modes[] = {"rb", "wb", "ab"};
@@ -379,40 +373,6 @@ int anti_rt_directory_list(const char *path,
     closedir(dir);
     errno = saved;
     return status;
-}
-
-void *anti_rt_library_open(const char *path)
-{
-    return ANTI_FAULT(OPEN, NULL, dlopen(path, RTLD_NOW | RTLD_LOCAL));
-}
-
-void anti_rt_library_close(void *handle)
-{
-    dlclose(handle);
-}
-
-void *anti_rt_library_symbol(void *handle, const char *name)
-{
-    return dlsym(handle, name);
-}
-
-const char *anti_rt_library_error(char *text, size_t size)
-{
-    const char *reason = dlerror();
-
-    (void)text;
-    (void)size;
-    return reason != NULL ? reason : "cannot open the file";
-}
-
-const void *anti_rt_library_image(const void *address)
-{
-    Dl_info info;
-
-    if (dladdr(address, &info) == 0) {
-        return NULL;
-    }
-    return info.dli_fbase;
 }
 
 /* The lowest and the highest address of the stack of this thread. */

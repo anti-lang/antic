@@ -1,10 +1,9 @@
 /* The platform layer of the runtime, src/rt/platform.h, on the host. It
    checks the steps of a long sleep and the environment in full length
    and in UTF-8. It also checks the path rules every system shares, the
-   forms of a Windows path, the clocks, the entropy and a library opened
-   from a path outside ASCII. Then the locks, the condition variables,
-   the threads and the word of a Mutex across threads it starts, and the
-   image an address lies in. Last the files and the directories under a
+   forms of a Windows path, the clocks and the entropy. Then the locks,
+   the condition variables, the threads and the word of a Mutex across
+   threads it starts. Last the files and the directories under a
    name outside ASCII, the walk of the stack, the module of an address and
    the debugger library of the system. Then the memory at an alignment,
    the arguments and the environment of the process and what the
@@ -30,13 +29,15 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#else
+#include <dlfcn.h>
 #endif
 
 int check_failures;
 
-#define PLUGIN_UTF8 PLUGIN_DIR "/platform-\xc3\xbc/" PLUGIN_NAME
-#define FILE_UTF8 PLUGIN_DIR "/platform-\xc3\xbc/file-\xc3\xa9.txt"
-#define MOVED_UTF8 PLUGIN_DIR "/platform-\xc3\xbc/moved-\xc3\xa9.txt"
+#define LIBRARY_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/" LIBRARY_NAME
+#define FILE_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/file-\xc3\xa9.txt"
+#define MOVED_UTF8 LIBRARY_DIR "/platform-\xc3\xbc/moved-\xc3\xa9.txt"
 
 /* The nanoseconds a wait of total sleeps in its steps, which is at least
    total and less than a millisecond more. Each step waits at most a day
@@ -149,17 +150,6 @@ static void paths(void)
     }
 }
 
-/* A list of directories splits as PATH does: at `;` on Windows, where
-   `:` follows the letter of a drive, and at `:` elsewhere. */
-static void path_lists(void)
-{
-#if defined(_WIN32)
-    CHECK(anti_rt_path_list_separator() == ';');
-#else
-    CHECK(anti_rt_path_list_separator() == ':');
-#endif
-}
-
 /* The monotonic clock never goes back, and the wall clock stands after
    2026-01-01. A sleep of a millisecond passes at least one on the
    monotonic clock. The entropy fills every byte it is asked for, and two
@@ -181,26 +171,6 @@ static void clocks_and_entropy(void)
     CHECK(anti_rt_entropy(two, 5) == 0);
     CHECK(anti_rt_entropy(two + 5, sizeof two - 5) == 0);
     CHECK(memcmp(one, two, sizeof one) != 0);
-}
-
-/* The library of an empty plugin table, copied by the build into a
-   directory whose name is outside ASCII. */
-static void library_outside_ascii(void)
-{
-    char text[64];
-    void *handle = anti_rt_library_open(PLUGIN_UTF8);
-
-    if (handle == NULL) {
-        fprintf(stderr, "%s: %s\n", PLUGIN_UTF8,
-                anti_rt_library_error(text, sizeof text));
-    }
-    CHECK(handle != NULL);
-    if (handle != NULL) {
-        CHECK(anti_rt_library_symbol(handle, "anti_rt_provides") != NULL);
-        anti_rt_library_close(handle);
-    }
-    CHECK(anti_rt_library_open(PLUGIN_UTF8 ".missing") == NULL);
-    CHECK(strlen(anti_rt_library_error(text, sizeof text)) > 0);
 }
 
 /* The state the threads below share. stage moves 0, 1, 2 under the
@@ -291,31 +261,11 @@ static void locks_and_threads(void)
     }
 }
 
-/* Two variables of this program lie in one image, and a symbol of a
-   library lies in another. */
-static void images(void)
-{
-    void *handle = anti_rt_library_open(PLUGIN_UTF8);
-    const void *program = anti_rt_library_image((const void *)&shared);
-
-    CHECK(program != NULL);
-    CHECK(anti_rt_library_image((const void *)&stage) == program);
-    CHECK(handle != NULL);
-    if (handle != NULL) {
-        const void *symbol =
-            anti_rt_library_symbol(handle, "anti_rt_provides");
-        const void *library = anti_rt_library_image(symbol);
-        CHECK(library != NULL);
-        CHECK(library != program);
-        anti_rt_library_close(handle);
-    }
-}
-
 /* What a listing saw: the two names the test looks for, and the count
    of entries after which it stops. */
 struct seen {
     int file;
-    int plugin;
+    int library;
     int stop_after;
     int entries;
 };
@@ -329,9 +279,9 @@ static int saw(void *context, const unsigned char *name, size_t length)
         memcmp(name, "file-\xc3\xa9.txt", length) == 0) {
         s->file++;
     }
-    if (length == strlen(PLUGIN_NAME) &&
-        memcmp(name, PLUGIN_NAME, length) == 0) {
-        s->plugin++;
+    if (length == strlen(LIBRARY_NAME) &&
+        memcmp(name, LIBRARY_NAME, length) == 0) {
+        s->library++;
     }
     if (s->entries == s->stop_after) {
         errno = ENOMEM;
@@ -398,7 +348,7 @@ static void drive_relative(void)
 #else
 #define RAW_NAME "raw-\xff.txt"
 #endif
-#define RAW_DIR PLUGIN_DIR "/platform-\xc3\xbc"
+#define RAW_DIR LIBRARY_DIR "/platform-\xc3\xbc"
 
 static int saw_raw(void *context, const unsigned char *name, size_t length)
 {
@@ -501,19 +451,19 @@ static void files(void)
     CHECK(anti_rt_file_open(FILE_UTF8, -1) == NULL);
     CHECK(errno == EINVAL);
 
-    CHECK(anti_rt_directory_list(PLUGIN_DIR "/platform-\xc3\xbc", saw, &s) ==
+    CHECK(anti_rt_directory_list(LIBRARY_DIR "/platform-\xc3\xbc", saw, &s) ==
           0);
     CHECK(s.file == 1);
-    CHECK(s.plugin == 1);
+    CHECK(s.library == 1);
     s.entries = 0;
     s.stop_after = 1;
     errno = 0;
-    CHECK(anti_rt_directory_list(PLUGIN_DIR "/platform-\xc3\xbc", saw, &s) ==
+    CHECK(anti_rt_directory_list(LIBRARY_DIR "/platform-\xc3\xbc", saw, &s) ==
           -1);
     CHECK(errno == ENOMEM);
     CHECK(s.entries == 1);
     errno = 0;
-    CHECK(anti_rt_directory_list(PLUGIN_DIR "/platform-missing", saw, &s) ==
+    CHECK(anti_rt_directory_list(LIBRARY_DIR "/platform-missing", saw, &s) ==
           -1);
     CHECK(errno == ENOENT);
     errno = 0;
@@ -525,7 +475,7 @@ static void files(void)
     CHECK(errno == ENOTDIR);
 
     /* POSIX opens a directory as a stream, and Windows opens none. */
-    dir = anti_rt_file_open(PLUGIN_DIR, ANTI_FILE_READ);
+    dir = anti_rt_file_open(LIBRARY_DIR, ANTI_FILE_READ);
     if (dir != NULL) {
         CHECK(anti_rt_is_windows() == 0);
         CHECK(anti_rt_file_is_directory(dir) == 1);
@@ -598,22 +548,46 @@ static void deep_traces(void)
     CHECK(anti_rt_trace_walk(first, -1, 0) == 0);
 }
 
+/* The address of the symbol of the shared library of the build, loaded
+   from its path outside ASCII through the loader of the system, or 0.
+   The program holds the library until it ends. */
+static uint64_t library_symbol(void)
+{
+#if defined(_WIN32)
+    union {
+        FARPROC from;
+        const void *to;
+    } cast;
+    wchar_t path[MAX_PATH];
+    HMODULE handle;
+
+    MultiByteToWideChar(CP_UTF8, 0, LIBRARY_UTF8, -1, path, MAX_PATH);
+    handle = LoadLibraryW(path);
+    if (handle == NULL) {
+        return 0;
+    }
+    cast.from = GetProcAddress(handle, "shared_library_value");
+    return (uint64_t)(uintptr_t)cast.to;
+#else
+    void *handle = dlopen(LIBRARY_UTF8, RTLD_NOW | RTLD_LOCAL);
+
+    return handle == NULL
+               ? 0
+               : (uint64_t)(uintptr_t)dlsym(handle, "shared_library_value");
+#endif
+}
+
 static void traces(void)
 {
     struct anti_rt_module program;
     struct anti_rt_module library;
     struct anti_rt_debug_answer answer;
-    const void *image = anti_rt_library_image((const void *)&shared);
     uint64_t frames[8];
     uint64_t here = (uint64_t)(uintptr_t)traces;
     int64_t n = anti_rt_trace_walk(frames, 8, 0);
-    void *handle;
+    uint64_t symbol = library_symbol();
 
     CHECK(n >= 1);
-    if (n >= 1) {
-        CHECK(anti_rt_library_image((const void *)(uintptr_t)(frames[0] -
-                                                              1)) == image);
-    }
     CHECK(anti_rt_trace_walk(frames, 0, 0) == 0);
     CHECK(anti_rt_trace_walk(frames, 8, 1) == n - 1 || n == 8);
 
@@ -621,13 +595,15 @@ static void traces(void)
     CHECK(anti_rt_module_at(here, &program));
     CHECK(strstr(program.path, "rt_platform_tests") != NULL);
     CHECK(program.base != 0 || program.format == ANTI_RT_IMAGE_ELF);
+    if (n >= 1) {
+        CHECK(anti_rt_module_at(frames[0] - 1, &library));
+        CHECK(library.base == program.base);
+    }
 #if defined(__APPLE__)
     CHECK(program.format == ANTI_RT_IMAGE_MACHO);
-    CHECK(program.base == (uint64_t)(uintptr_t)image);
     CHECK(!program.notice_read);
 #elif defined(_WIN32)
     CHECK(program.format == ANTI_RT_IMAGE_PE);
-    CHECK(program.base == (uint64_t)(uintptr_t)image);
     /* The program has no notice, and the linker takes the empty default
        of the platform file. */
     CHECK(program.notice_read);
@@ -639,20 +615,14 @@ static void traces(void)
     CHECK(program.notice == NULL);
 #endif
 
-    handle = anti_rt_library_open(PLUGIN_UTF8);
-    CHECK(handle != NULL);
-    if (handle != NULL) {
-        uint64_t symbol = (uint64_t)(uintptr_t)anti_rt_library_symbol(
-            handle, "anti_rt_provides");
-        CHECK(anti_rt_module_at(symbol, &library));
-        CHECK(strstr(library.path, PLUGIN_NAME) != NULL);
-        CHECK(strstr(library.path, "platform-\xc3\xbc") != NULL);
-        CHECK(library.base != program.base);
-        CHECK(library.format == program.format);
-        CHECK(library.notice_read == (library.format == ANTI_RT_IMAGE_PE));
-        CHECK(library.notice == NULL);
-        anti_rt_library_close(handle);
-    }
+    CHECK(symbol != 0);
+    CHECK(anti_rt_module_at(symbol, &library));
+    CHECK(strstr(library.path, LIBRARY_NAME) != NULL);
+    CHECK(strstr(library.path, "platform-\xc3\xbc") != NULL);
+    CHECK(library.base != program.base);
+    CHECK(library.format == program.format);
+    CHECK(library.notice_read == (library.format == ANTI_RT_IMAGE_PE));
+    CHECK(library.notice == NULL);
 
     anti_rt_debug_lookup(here, program.base, &answer);
     if (program.format != ANTI_RT_IMAGE_PE) {
@@ -791,11 +761,8 @@ int main(int argc, char **argv)
     sleep_steps();
     environment();
     paths();
-    path_lists();
     clocks_and_entropy();
-    library_outside_ascii();
     locks_and_threads();
-    images();
     files();
     names_kept();
 #if defined(_WIN32)

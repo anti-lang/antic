@@ -222,12 +222,11 @@ file(REMOVE_RECURSE "${dir}")
 
 if(CASE STREQUAL "static")
     library(geo static "${dir}")
-    # The printed line links main.c with the archive, the licence stub,
-    # the empty tables of the configuration and the runtime, by item 14
-    # of "Answers of 2026-11-29".
+    # The printed line links main.c with the archive, the licence stub and
+    # the runtime.
     string(STRIP "${tool_stdout}" line)
     set(level_dir "${RUNTIME}/lib/[a-z0-9_-]+/[a-z0-9.]+")
-    if(NOT line MATCHES "^${LEAD}${library_file} ${level_dir}/anti_rt_license_stub[.a-z]+ ${level_dir}/anti_rt_tables_stub[.a-z]+ ${level_dir}/${RUNTIME_LIBRARY}")
+    if(NOT line MATCHES "^${LEAD}${library_file} ${level_dir}/anti_rt_license_stub[.a-z]+ ${level_dir}/${RUNTIME_LIBRARY}")
         message(FATAL_ERROR "unexpected link line: ${line}")
     endif()
     # The archive keeps the copy of the package header in an object.

@@ -576,11 +576,6 @@ static void put_type(struct writer *w, const struct type *t)
                its header. */
             antl_put_u8(w, (uint8_t)((unsigned)t->safety |
                                      (unsigned)t->unchecked_fields << 2));
-            /* The `compatible` line of an abstract class, empty where
-               the body has none. Every module that names the class
-               writes the same descriptor, so the floor travels with
-               it. */
-            antl_put_bytes(w, t->compatible.text, t->compatible.length);
             antl_put_u64(w, t->align);
             antl_put_count(w, t->field_count);
             for (i = 0; i < t->field_count; i++) {
@@ -1071,13 +1066,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             put_str(w, c->injects[j].field);
             antl_put_u32(w, c->injects[j].descriptor);
             antl_put_u8(w, (uint8_t)(c->injects[j].final ? 1 : 0));
-        }
-        /* The `provides` lines, so a library file carries what its
-           module offers to a host that loads it. */
-        antl_put_count(w, c->provides_count);
-        for (j = 0; j < c->provides_count; j++) {
-            put_str(w, c->provides[j].interface);
-            antl_put_u32(w, c->provides[j].descriptor);
         }
     }
     /* The functions the code reads from the tables of classes of other

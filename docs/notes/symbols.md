@@ -6,16 +6,9 @@ in `docs/decisions.md` under "The symbols command".
 
 ## Finding the binaries
 
-The runtime configuration is read the way `src/rt/conf.c` reads it, with
-`anti_rt_toml_read`. The includes of a file come before its own keys and
-resolve against the directory of the file that names them. A file that
-sets `plugins` replaces what an include gave, and a line of
-`[injections]` replaces the line of the same interface. A cycle of
-includes, or a file below more than thirty-two others, ends the command
-with the message the runtime gives. The walk is a copy of the runtime's,
-and the bound and the message stand once in `src/rt/conf_include.h`,
-which both read. `conf_include_depth` runs both over a chain of 33 files
-and one of 34.
+The runtime configuration names no binary. It stands beside the programs it
+configures, so `find_binaries` reads it to refuse a path that is no
+configuration and takes the directory of the file.
 
 The program is found in the directory of the configuration. A Mach-O
 file says in its header whether it is an executable. ELF writes a static

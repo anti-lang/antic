@@ -188,18 +188,13 @@ anti_message(library_exports_nothing_allowed STATUS 0 ANY_OUT
     ARGS ${tools} --lib static -I "${PROJECT}" -o lib.a
          "${PROJECT}/com/example/lib.anti")
 
-# R132 of "Rules of 2026-10-13": three options that do not stand beside
-# the kind of library are refused, each with its message.
+# R132 of "Rules of 2026-10-13": an option that does not stand beside the
+# kind of library is refused with its message.
 anti_message(library_shared_bundles_the_runtime STATUS 2
     FILES com/example/lib.anti "${exporting}"
     ARGS ${tools} --lib shared --bundle-runtime -I "${PROJECT}" -o lib.so
          "${PROJECT}/com/example/lib.anti"
     ERR "antic: --bundle-runtime puts the runtime into a library of --lib static, and a library of --lib shared links it")
-anti_message(library_static_without_the_runtime STATUS 2
-    FILES com/example/lib.anti "${exporting}"
-    ARGS ${tools} --lib static --no-runtime -I "${PROJECT}" -o lib.a
-         "${PROJECT}/com/example/lib.anti"
-    ERR "antic: --no-runtime builds a plugin, which is a library of --lib shared")
 # R150 of "Rules of 2026-10-13": --soname gives a shared library its major
 # version, and an archive has none, so --lib static refuses it.
 anti_message(library_static_with_a_soname STATUS 2
@@ -270,7 +265,7 @@ anti_message(library_static_frameworks_once STATUS 0
     FILES exp.anti "${exporting}"
     ARGS ${tools} --target macos-arm64 --framework IOKit --framework Cocoa
          --framework IOKit --lib static -o libexp.a exp.anti
-    OUT "cc main.c libexp.a ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/anti_rt_license_stub.o ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/anti_rt_tables_stub.o ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/libanti_rt.a -framework IOKit -framework Cocoa")
+    OUT "cc main.c libexp.a ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/anti_rt_license_stub.o ${RUNTIME}/lib/macos-arm64/${ANTIC_CPU_LEVEL_macos-arm64}/libanti_rt.a -framework IOKit -framework Cocoa")
 # The files a library for C writes beside it, driver_build_c_library and
 # write_exports of driver_library.c: the header, and on macOS the list of
 # the exported names. A directory of the same name stands in the way.
@@ -390,24 +385,6 @@ anti_message(provider_names_two_functions
          --inject com.example.app.Logger=com.example.app.console.get
          -o main.s main.anti
     ERR "main.anti: error: the provider `com.example.app.console.get` of `com.example.app.Logger` names more than one function of the program")
-
-# The index beside a plugin holds the name of the library as a TOML string
-# of one line, which takes a name with one kind of quote. Windows has no
-# file name with a `"`.
-if(NOT CMAKE_HOST_WIN32)
-    set(plugins "${CMAKE_CURRENT_LIST_DIR}/plugin")
-    function(compile_the_interface)
-        antic_runs(-c -I "${plugins}" -o "${PROJECT}/net/example/greet.antl"
-                   "${plugins}/net/example/greet.anti")
-    endfunction()
-    anti_message(plugin_name_with_both_quotes
-        DIRECTORIES net/example
-        SETUP compile_the_interface
-        ARGS ${tools} --lib shared --no-runtime -I "${plugins}"
-             -I "${PROJECT}" -o "we\"ir'd.so"
-             "${plugins}/net/example/fancy.anti"
-        ERR "antic: anti-plugins.toml cannot hold a name with both quotes or a line break: we\"ir'd.so")
-endif()
 
 # Fault injection: each case makes one call of the system fail in
 # antic_faults, through the variable ANTI_FAULT of src/rt/fault.h. A count
@@ -588,18 +565,6 @@ anti_message(fault_soname_not_linked
     ARGS ${tools} --target linux-x86_64 --lib shared --soname
          --package-version 1.2.3 -o libexp.so exp.anti
     ERR "antic: cannot write libexp.so")
-# The digest of a plugin for its index, driver_write_plugin_index of
-# driver_index.c, which opens the library as the sixteenth file.
-if(NOT CMAKE_HOST_WIN32)
-    anti_message(fault_plugin_unread
-        DIRECTORIES net/example
-        SETUP compile_the_interface
-        FAULT open:16:EACCES
-        ARGS ${tools} --lib shared --no-runtime -I "${plugins}"
-             -I "${PROJECT}" -o libfancy.dylib
-             "${plugins}/net/example/fancy.anti"
-        ERR "antic: cannot read libfancy.dylib")
-endif()
 # The linker of the Mac, which xcrun names, platform_capture of
 # platform.c and xcrun of driver_link.c. opt and llc run first.
 if(CMAKE_HOST_APPLE)
@@ -807,67 +772,31 @@ anti_message(native_level_arm64
     ARGS ${tools} --target macos-arm64 --cpu armv8.2 main.anti
     ERR "antic: anti.regex is built for armv8.5, this program targets armv8.2")
 
-# A Windows program that can host a plugin, host_exports and
-# driver_windows_link_paths of driver_link.c. It links its object, not
-# bitcode, and writes the .def file of its exports beside it.
-include("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels.cmake")
-antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../tools/cpu-levels")
-set(windows_level "${ANTIC_CPU_LEVEL_windows-x86_64}")
-set(plugin_host "import anti.plugin;\n\nfn main(args: []str) -> int\n{\n\tlet lib = plugin.load(args[1]) catch {\n\t\treturn 1;\n\t};\n\tdelete(lib);\n\treturn 0;\n}\n")
-set(windows_host --target windows-x86_64)
+# A Windows program, driver_windows_link_paths of driver_link.c.
+set(windows_program --target windows-x86_64)
 # The directory of the program, the third and the fourth stat, and a path
 # of the link that keeps its form when the fifth and the sixth fail.
 anti_message(fault_windows_directory_not_found
-    FILES host.anti "${plugin_host}"
+    FILES main.anti "${program}"
     FAULT stat:3:EACCES,stat:4:EACCES
-    ARGS ${tools} ${windows_host} -o host.exe host.anti
-    ERR "antic: cannot find the directory of host.exe")
+    ARGS ${tools} ${windows_program} -o main.exe main.anti
+    ERR "antic: cannot find the directory of main.exe")
 anti_message(fault_windows_path_kept STATUS 0
-    FILES host.anti "${plugin_host}"
+    FILES main.anti "${program}"
     FAULT stat:5:EACCES,stat:6:EACCES
-    ARGS ${tools} ${windows_host} -o host.exe host.anti)
-# The runtime library and the object, whose symbols the .def file lists,
-# the nineteenth and the twentieth open, and the .def file, the second
-# write. The program has no .exe, so the .def file takes its whole name.
-anti_message(fault_windows_host_runtime_unread
-    FILES host.anti "${plugin_host}"
-    FAULT open:19:EACCES
-    ARGS ${tools} ${windows_host} -o host.exe host.anti
-    ERR "antic: cannot open ${RUNTIME}/lib/windows-x86_64/${windows_level}/anti_rt.lib")
-anti_message(fault_windows_host_object_unread
-    FILES host.anti "${plugin_host}"
-    FAULT open:20:EACCES
-    ARGS ${tools} ${windows_host} -o host.exe host.anti
-    ERR "antic: cannot open host.exe.obj")
-anti_message(fault_windows_host_exports_not_written
-    FILES host.anti "${plugin_host}"
-    FAULT write:2:EACCES
-    ARGS ${tools} ${windows_host} -o host host.anti
-    ERR "antic: cannot write host.def")
-# A runtime library that is no COFF archive.
-if(NOT CMAKE_HOST_WIN32)
-    function(runtime_without_symbols)
-        stand_in_runtime("lib/windows-x86_64/${windows_level}/anti_rt.lib")
-        file(WRITE "${stand_in}/lib/windows-x86_64/${windows_level}/anti_rt.lib" "")
-    endfunction()
-    anti_message(windows_host_runtime_without_symbols
-        FILES host.anti "${plugin_host}"
-        SETUP runtime_without_symbols
-        ARGS --runtime "${stand_in}" ${windows_host} -o host.exe host.anti
-        ERR "antic: cannot read the symbols of ${stand_in}/lib/windows-x86_64/${windows_level}/anti_rt.lib and host.exe.obj")
-endif()
+    ARGS ${tools} ${windows_program} -o main.exe main.anti)
 # A Windows program of --memory-checks in the directory of the run, beside
 # which the link copies the DLL of AddressSanitizer: its open, the
 # eleventh, and its write, the second.
 anti_message(fault_memory_dll_unread
     FILES main.anti "${program}"
     FAULT open:11:EACCES
-    ARGS ${tools} ${windows_host} --memory-checks -o main.exe main.anti
+    ARGS ${tools} ${windows_program} --memory-checks -o main.exe main.anti
     ERR "antic: cannot open ${RUNTIME}/lib/windows-x86_64/clang_rt.asan_dynamic.dll")
 anti_message(fault_memory_dll_not_written
     FILES main.anti "${program}"
     FAULT write:2:EACCES
-    ARGS ${tools} ${windows_host} --memory-checks -o main.exe main.anti
+    ARGS ${tools} ${windows_program} --memory-checks -o main.exe main.anti
     ERR "antic: cannot write clang_rt.asan_dynamic.dll")
 # A macOS program of --memory-checks names the runtime directory of its
 # target in its rpath, driver_link_inputs_of of driver_link.c, which the

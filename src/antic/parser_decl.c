@@ -1,6 +1,6 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
-   their constraints, the `compatible` line and `inherits` in a body, the
+   their constraints, `inherits` in a body, the
    members and nested types of a body, and the guard, the clauses and the
    struct-only refusal of a field. parser_item.c reads the fields. */
 
@@ -484,70 +484,6 @@ struct item *parser_member(struct parser *p, const struct item *owner)
     parser_close_clauses(p, mark,
                          m != NULL ? parser_declaration_start(m) : from);
     return m;
-}
-
-/* Whether the token t is a number written in decimal digits, with the dot
-   of a float, as each part of a version is. The load of a plugin reads
-   the digits of a part alone, so `0x2`, `1_0` and `1.5e3` would name
-   another floor than the number, T456 of docs/audit/tests-findings.md. */
-static bool decimal_number(const struct parser *p, const struct token *t)
-{
-    size_t i;
-
-    if (t->kind != TOKEN_INT && t->kind != TOKEN_FLOAT) {
-        return false;
-    }
-    for (i = 0; i < t->length; i++) {
-        char c = p->source[t->offset + i];
-        if ((c < '0' || c > '9') && c != '.') {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* Refuse the token at the parser as the version of a `compatible` line. */
-static bool no_version(struct parser *p)
-{
-    parser_error_here(p, "`compatible` names a version, as `compatible 1.1;`");
-    return false;
-}
-
-/* DESIGN: `compatible 1.1;` in the body of an abstract class names the
-   lowest version a plugin may have been built for. `compatible` is a
-   contextual word in that position alone, so a field may still carry
-   the name. The version is the source text of the number the lexer read
-   as an integer or a float, with any further `.<integer>` parts after
-   it, since `1.1.0` is no number of Anti. */
-bool parser_compatible_line(struct parser *p, struct item *it)
-{
-    const struct token *start;
-    size_t end;
-
-    parser_next(p);
-    if (it->compatible.length > 0) {
-        parser_error_here(p, "a class has one `compatible` line");
-        return false;
-    }
-    it->compatible_pos = parser_pos_of(parser_peek(p));
-    start = parser_peek(p);
-    if (!decimal_number(p, start)) {
-        return no_version(p);
-    }
-    parser_next(p);
-    end = start->offset + start->length;
-    while (parser_check(p, TOKEN_DOT) &&
-           parser_peek_at(p, 1)->kind == TOKEN_INT) {
-        parser_next(p);
-        if (!decimal_number(p, parser_peek(p))) {
-            return no_version(p);
-        }
-        end = parser_peek(p)->offset + parser_peek(p)->length;
-        parser_next(p);
-    }
-    it->compatible.text = p->source + start->offset;
-    it->compatible.length = end - start->offset;
-    return parser_expect(p, TOKEN_SEMICOLON);
 }
 
 /* `inherits` in a class body, where the base stood before it moved to

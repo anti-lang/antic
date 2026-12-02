@@ -407,8 +407,8 @@ foreach(host IN LISTS HOSTS)
     endforeach()
     # DESIGN: every package holds the two glibc sysroots with their X11 and
     # OpenGL development files, and the glibc runtime of both Linux
-    # targets, so a program of `link linux`, raylib, miniaudio or a plugin
-    # host links for Linux from any host. Eddie decided this on 2026-09-27
+    # targets, so a program of `link linux`, raylib or miniaudio links for
+    # Linux from any host. Eddie decided this on 2026-09-27
     # under "Binary distribution" in docs/decisions.md. Both come from the
     # runtime archive, copied as it holds them, as the step glibc of
     # docs/work-order-distribution.md says.

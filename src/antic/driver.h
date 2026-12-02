@@ -115,16 +115,6 @@ struct options {
     enum { LIB_NONE, LIB_STATIC, LIB_SHARED } lib; /* --lib static|shared */
     bool bundle_runtime;        /* --bundle-runtime, with --lib static. */
     bool soname;                /* --soname, with --lib shared. */
-    /* DESIGN: --no-runtime, with --lib shared, writes a plugin. It links
-       no runtime and no standard library. The host it is loaded into
-       holds both, and the loader resolves every symbol of the plugin
-       against the host at load. The library then carries the table of
-       what it provides and nothing of the runtime. */
-    bool no_runtime;
-    /* DESIGN: --closed builds a program without the dynamic exports of
-       its runtime symbols and its descriptors. It then loads no plugin,
-       because a plugin resolves those symbols against its host. */
-    bool closed;
     /* --llvm-ar. NULL: llvm-ar of bin/ of the runtime archive, refused
        as opt is when the archive lacks it. */
     const char *llvm_ar;
@@ -147,9 +137,8 @@ struct options {
        llvm-profdata merge wrote. */
     const char *profile_use;
     /* DESIGN: whether a program links the C library of musl, and mimalloc
-       with it, is a fact of the whole program: a class with an `inject`
-       field or a call of plugin.load makes it a plugin host, which links
-       against glibc. The call that links the program writes the answer
+       with it, is a fact of the whole program: a library file that names
+       a library with `link linux` makes it link against glibc. The call that links the program writes the answer
        here, so `anti` names in NOTICE.txt what the link took and decides
        nothing a second time. NULL: nobody asks. */
     bool *links_musl;

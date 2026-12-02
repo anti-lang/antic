@@ -1233,7 +1233,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
         uint32_t subtables;
         uint32_t mutables;
         uint32_t injects;
-        uint32_t provides;
         struct ir_class *c;
 
         if (r->failed ||
@@ -1291,17 +1290,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
             }
             ir_class_inject(program, c, path, named,
                             map_global(r, maps, of, false), last != 0);
-        }
-        provides = antl_get_count(r, 8);
-        for (j = 0; j < provides && !r->failed; j++) {
-            const char *path = antl_get_cstr(r);
-            uint32_t of = antl_get_u32(r);
-            if (r->failed || path[0] == '\0') {
-                antl_damaged(r);
-                return;
-            }
-            ir_class_provides(program, c, path, map_global(r, maps, of,
-                                                           false));
         }
         /* The record of a copy of a generic that the program has
            already stays behind. */
@@ -1609,9 +1597,8 @@ static bool same_entry(const char *signature, const struct text *later)
    the code of the file reads the slot it was built with. It never binds
    the call to the other slot. The IR of the file holds the slot in the
    offset of a load, and a slot that moved means the table changed in a
-   way the file was not built for, as a chain that diverges does for a
-   plugin under "Versions". A module that no file of the program holds
-   is not judged here, as declares_missing does not judge it. */
+   way the file was not built for. A module that no file of the program
+   holds is not judged here, as declares_missing does not judge it. */
 static void check_table_read(struct reader *r, const char *module,
                              const char *class_name, const char *function,
                              uint32_t params, uint32_t slot,

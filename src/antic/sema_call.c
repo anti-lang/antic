@@ -1,7 +1,6 @@
 /* The checks of calls and members: fields, functions of a class,
-   visibility, `construct`, errors and their handlers, `mul_high`, the
-   calls of a plugin library, and the cases and the field inits of a
-   literal. */
+   visibility, `construct`, errors and their handlers, `mul_high`, and
+   the cases and the field inits of a literal. */
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -1436,15 +1435,10 @@ void sema_check_handler(struct checker *c, struct handler *h,
    one, because an error that nothing reads is a bug the checker can
    see. */
 static struct type *check_handled(struct checker *c, struct expr *e,
-                                  struct type *fn, struct type *expected,
-                                  struct type *provided)
+                                  struct type *fn, struct type *expected)
 {
     struct handler *h = &e->as.call.handler;
-    /* R134 of "Answers of 2026-10-18": `lib.instance(I)` may fail, and
-       the object it gives is the `*I` the call names. */
-    struct type *result = provided != NULL
-                              ? types_pointer(c->types, provided)
-                              : handled_result(c, e, fn);
+    struct type *result = handled_result(c, e, fn);
     const struct symbol *callee = function_symbol(e->as.call.callee);
     struct type *yields = NULL;
     struct scope scope;
@@ -1716,7 +1710,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         sema_append_defaults(c, e, m->symbol, fn, given + 1, filled);
     }
     if (m->may_fail) {
-        return check_handled(c, e, fn, expected, NULL);
+        return check_handled(c, e, fn, expected);
     }
     return handled_result(c, e, fn);
 }
@@ -1751,10 +1745,9 @@ static struct type *check_mul_high(struct checker *c, struct expr *e,
     return sema_check_binary(c, e, expected);
 }
 
-/* The class a dotted path names. It is a class of the module being
-   checked when the qualifier is empty, and a pub class of another
-   module otherwise. The qualifier names that module by its alias or by
-   its whole path. NULL when neither answers. */
+/* The pub class of another module that a dotted path names. The
+   qualifier names that module by its alias or by its whole path. NULL
+   when neither answers. */
 struct type *sema_interface_named(struct checker *c,
                                   const struct name *qualifier,
                                   const struct name *name, struct pos pos)
@@ -1762,15 +1755,6 @@ struct type *sema_interface_named(struct checker *c,
     const struct interface *lib;
     struct symbol *sym;
 
-    if (qualifier->length == 0) {
-        sym = sema_module_find(c, name);
-        if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
-            sema_error_at(c, pos, "cannot find class `%.*s`", (int)name->length,
-                          name->text);
-            return NULL;
-        }
-        return sym->type;
-    }
     sym = sema_scope_find_local(&c->module_scope, qualifier);
     lib = sym != NULL && sym->kind == SYMBOL_MODULE
               ? sym->home
@@ -1790,114 +1774,6 @@ struct type *sema_interface_named(struct checker *c,
         return NULL;
     }
     return sym->type;
-}
-
-/* The module and the class of `anti.plugin.Library`, whose two calls
-   the compiler carries because each names an interface. */
-#define PLUGIN_MODULE "anti.plugin"
-
-#define PLUGIN_LIBRARY "Library"
-
-static bool plugin_library(const struct type *t)
-{
-    return t != NULL && t->kind == TYPE_CLASS &&
-           sema_name_is(&t->name, PLUGIN_LIBRARY) &&
-           sema_name_is(&t->module, PLUGIN_MODULE);
-}
-
-/* The dotted path an expression of names spells, as `anti.log.Logger`
-   writes one. The last name goes to `last` and the ones before it to
-   `qualifier`. Returns false for any other expression. */
-enum { PATH_PARTS = 8 };
-
-static bool name_path(struct checker *c, const struct expr *e,
-                      struct name *qualifier, struct name *last)
-{
-    const struct name *parts[PATH_PARTS];
-    struct text path = {0};
-    size_t count = 0;
-    size_t length;
-    size_t dot;
-    char *copy;
-    size_t i;
-
-    for (; e->kind == EXPR_FIELD && !e->as.field.optional;
-         e = e->as.field.base) {
-        if (count == PATH_PARTS) {
-            return false;
-        }
-        parts[count++] = &e->as.field.name;
-    }
-    if (e->kind != EXPR_NAME) {
-        return false;
-    }
-    text_appendf(&path, "%.*s", (int)e->as.name.length, e->as.name.text);
-    for (i = count; i > 0; i--) {
-        text_appendf(&path, ".%.*s", (int)parts[i - 1]->length,
-                     parts[i - 1]->text);
-    }
-    length = path.length;
-    copy = arena_alloc(c->arena, length + 1);
-    memcpy(copy, text_cstr(&path), length + 1);
-    text_free(&path);
-    dot = length;
-    while (dot > 0 && copy[dot - 1] != '.') {
-        dot--;
-    }
-    qualifier->text = copy;
-    qualifier->length = dot > 0 ? dot - 1 : 0;
-    last->text = copy + dot;
-    last->length = length - dot;
-    return true;
-}
-
-/* DESIGN: `lib.instance(I)` and `lib.supports(I, "f")` name an
-   interface where a value stands, so the compiler carries them. Each
-   becomes the call of an ordinary function of `anti.plugin.Library`
-   with the descriptor of the interface in the place of the name.
-   `instance` may fail, by R134 of "Answers of 2026-10-18", and gives the
-   `*I` the call names. */
-static struct type *plugin_call(struct checker *c, struct expr *e, bool *ok)
-{
-    struct expr *callee = e->as.call.callee;
-    bool instance = sema_name_is(&callee->as.field.name, "instance");
-    size_t wanted = instance ? 1 : 2;
-    struct expr *argument;
-    struct type *iface;
-    struct name qualifier;
-    struct name last;
-    struct expr *given;
-
-    *ok = false;
-    if (e->as.call.arg_count != wanted) {
-        sema_error_at(c, e->pos,
-                      "`%s` of a library takes %zu argument%s, found "
-                      "%zu", instance ? "instance" : "supports", wanted,
-                      wanted == 1 ? "" : "s", e->as.call.arg_count);
-        return NULL;
-    }
-    given = e->as.call.args[0];
-    if (!name_path(c, given, &qualifier, &last)) {
-        sema_error_at(c, given->pos, "the first argument names an interface");
-        return NULL;
-    }
-    iface = sema_interface_named(c, &qualifier, &last, given->pos);
-    if (iface == NULL) {
-        return NULL;
-    }
-    if (iface->kind != TYPE_CLASS || !iface->has_abstract) {
-        sema_error_at(c, given->pos, "`%s` is not abstract, and a library "
-                      "provides an interface", sema_tn(iface));
-        return NULL;
-    }
-    argument = sema_new_node(c, EXPR_DESCRIPTOR, given->pos);
-    argument->as.descriptor_of = iface;
-    e->as.call.args[0] = argument;
-    callee->as.field.name.text = instance ? "instance_at" : "supports_at";
-    /* Both names are 11 bytes long. */
-    callee->as.field.name.length = sizeof "instance_at" - 1;
-    *ok = true;
-    return instance ? iface : NULL;
 }
 
 static struct type *check_call(struct checker *c, struct expr *e,
@@ -2034,9 +1910,6 @@ struct callee_form {
     struct type *fn;            /* the type of the callee */
     size_t fixed;               /* the arguments a rewrite put first */
     bool variadic;              /* takes the variadic arguments of C */
-    /* `lib.instance(I)` gives `?*I`, which the function it becomes does
-       not say. NULL for every other call. */
-    struct type *provided;
     struct type *result;        /* the type of a call that ends early */
 };
 
@@ -2140,8 +2013,7 @@ static bool type_callee(struct checker *c, struct expr *e,
 }
 
 /* `v.f(args)` on a value: a function of its type, a built-in of a Mutex,
-   a simd struct or a plugin library, a hook, or a function pointer in
-   field f. */
+   or a simd struct, a hook, or a function pointer in field f. */
 static bool method_callee(struct checker *c, struct expr *e,
                           struct generic_call *g, struct callee_form *form)
 {
@@ -2203,16 +2075,6 @@ static bool method_callee(struct checker *c, struct expr *e,
         !sema_simd_method_declared(c, s, &callee->as.field.name)) {
         form->result = sema_check_simd_value(c, e, base, s);
         return true;
-    }
-    if (plugin_library(s) &&
-        (sema_name_is(&callee->as.field.name, "instance") ||
-         sema_name_is(&callee->as.field.name, "supports"))) {
-        bool rewritten;
-        form->provided = plugin_call(c, e, &rewritten);
-        if (!rewritten) {
-            form->result = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
     }
     /* DESIGN: a union has no methods, so v.f(args) on a union is
        always a call of the function pointer in field f. A field and a
@@ -2397,8 +2259,7 @@ void sema_refuse_try_on_optional(struct checker *c, struct pos at)
 /* The type of a call of fn that cannot fail, whose handler, if it has
    one, guards a `?*T` result. */
 static struct type *unfailing_result(struct checker *c, struct expr *e,
-                                     const struct type *fn,
-                                     struct type *provided)
+                                     const struct type *fn)
 {
     /* A call that cannot fail may still give a `?*T`, and a `catch` on
        it guards the pointer rather than an error. The `let` that holds
@@ -2410,7 +2271,7 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.call.handler.kind == HANDLE_TRY &&
-        (types_is_nullable(fn->result) || provided != NULL)) {
+        types_is_nullable(fn->result)) {
         sema_refuse_try_on_optional(c, e->as.call.handler.pos);
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -2442,9 +2303,6 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
             return sema_builtin(c, TYPE_ERROR);
         }
         e->as.call.guards_pointer = true;
-    }
-    if (provided != NULL) {
-        return types_with_none(c->types, types_pointer(c->types, provided));
     }
     /* The match of a pattern literal knows its groups. */
     if (e->as.call.pattern != NULL && types_is_maybe_match(fn->result)) {
@@ -2561,9 +2419,9 @@ static struct type *check_call(struct checker *c, struct expr *e,
         sema_append_defaults(c, e, sym, fn, given, filled);
     }
     if (is_failing(fn)) {
-        return check_handled(c, e, fn, expected, form.provided);
+        return check_handled(c, e, fn, expected);
     }
-    return unfailing_result(c, e, fn, form.provided);
+    return unfailing_result(c, e, fn);
 }
 
 /* DESIGN: the function or constant that the body of t declares under

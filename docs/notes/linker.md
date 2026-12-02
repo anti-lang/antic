@@ -47,8 +47,7 @@ tools can observe.
   of the initialisers that `.CRT$XCU` constructors land in, the directory of
   thread-local storage, `_fltused`, `__chkstk`, the cookie of the stack check,
   `atexit` and the printf family, stands in `src/rt/platform_windows.c`, so every
-  program and every C library of a Windows target links `anti_rt.lib`. A plugin
-  reaches those names through the import library of its host, and the packer links
+  program and every C library of a Windows target links `anti_rt.lib`. The packer links
   antic and anti of a Windows host with the runtime of the lowest level for them.
 - The C of a Windows target compiles for the gnu triple with `-fms-extensions
   -fno-auto-import -nostdinc -D__USE_MINGW_ANSI_STDIO=0`, the headers of clang before

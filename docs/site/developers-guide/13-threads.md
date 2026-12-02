@@ -2089,7 +2089,7 @@ Code holds a lock in two places.
 - Inside a `sync` block, on any operand: a `Mutex` field, a `Mutex` local or parameter, a synchronized object and `sync a, b`.
 - In a function of a synchronized class that takes the hidden lock: a function with `self` that is not private, `construct` and `destruct` apart. [Chapter 14]({{% relref "14-concurrent-classes" %}}) describes the hidden lock.
 
-A call of a function that reaches a wait gets the warning as well, where the call stands under the lock. The checker follows the calls a program names. It reads a function of the module, and the library file of a library records the first wait each of its functions reaches. It does not follow a call through a table. That is a call through an interface, a function value or a plugin. It is also a call through a pointer of a `pub` function that is not `final`, of a class that is not `final`. The function that runs there is not known. The body of an anonymous function and a worker hold no lock at their start, since they run later or on another thread.
+A call of a function that reaches a wait gets the warning as well, where the call stands under the lock. The checker follows the calls a program names. It reads a function of the module, and the library file of a library records the first wait each of its functions reaches. It does not follow a call through a table. That is a call through an interface or a function value. It is also a call through a pointer of a `pub` function that is not `final`, of a class that is not `final`. The function that runs there is not known. The body of an anonymous function and a worker hold no lock at their start, since they run later or on another thread.
 
 The message names the innermost lock the code holds, in one of three forms.
 

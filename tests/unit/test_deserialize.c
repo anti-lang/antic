@@ -6,8 +6,8 @@
    heap copy without a NUL, so AddressSanitizer reports a read past its
    end. The allocator counts its blocks, so a refused text that keeps
    one fails, and each class counts the objects prepared and torn down.
-   The classes, the registry and the loader are stand-ins for what antic
-   writes into a program. */
+   The classes and the registry are stand-ins for what antic writes into a
+   program. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -19,54 +19,11 @@
 #include "../binary_stdio.h"
 #include "../../src/rt/json.h"
 #include "../../src/rt/object.h"
-#include "../../src/rt/plugin.h"
 #include "../../src/rt/registry.h"
 #include "../../src/rt/std.h"
 #include "check.h"
 
 int check_failures;
-
-/* The stand-ins of the loader of plugins. No library is open. */
-
-void anti_rt_plugin_hold(void)
-{
-}
-
-void anti_rt_plugin_release(void)
-{
-}
-
-int64_t anti_rt_plugin_open(void)
-{
-    return 0;
-}
-
-struct anti_plugin *anti_rt_plugin_at(int64_t index)
-{
-    (void)index;
-    return NULL;
-}
-
-const struct anti_registry *anti_rt_plugin_registry(int64_t index)
-{
-    (void)index;
-    return NULL;
-}
-
-/* The objects whose teardown has returned, which the loader counts off
-   their library. */
-static int64_t destroyed;
-
-void anti_rt_plugin_created(const void *table)
-{
-    (void)table;
-}
-
-void anti_rt_plugin_destroyed(const void *table)
-{
-    (void)table;
-    destroyed++;
-}
 
 /* The allocator, an anti.mem.Allocator whose table holds alloc and
    free. Every block it gives out stays on its list until free or the
@@ -231,11 +188,11 @@ struct node {
 #define VALUE(name, size, fields)                                         \
     {TEXT(name), NULL, (int64_t)(size), 0, NULL,                          \
      (int64_t)(sizeof(fields) / sizeof(fields)[0]), fields, NULL, 0, 0,   \
-     NULL, NULL, 0, NULL, 0, NULL, NULL}
+     NULL, 0, NULL, NULL}
 /* A class below the root, at depth 1. */
 #define CLASS(name, size, ancestors, fields, count)                      \
     {TEXT(name), &anti_lang_Object_descriptor, (int64_t)(size), 1,       \
-     ancestors, count, fields, NULL, 0, 0, NULL, NULL, 0, NULL, 0, NULL, NULL}
+     ancestors, count, fields, NULL, 0, 0, NULL, 0, NULL, NULL}
 
 static const struct anti_field point_fields[] = {
     FIELD("x", struct point, x, ANTI_TYPE_I64, 0, NULL),
@@ -526,7 +483,6 @@ static bool read_bytes(const char *text, size_t len, struct anti_builder *out)
     struct anti_text input;
     int64_t made = prepared;
     int64_t gone = torn_down;
-    int64_t counted = destroyed;
     void *object;
 
     if (copy == NULL) {
@@ -544,7 +500,6 @@ static bool read_bytes(const char *text, size_t len, struct anti_builder *out)
     if (object == NULL) {
         CHECK(allocator->live == 0);
         CHECK(torn_down - gone == prepared - made);
-        CHECK(destroyed - counted == prepared - made);
         free_all(allocator);
         return false;
     }

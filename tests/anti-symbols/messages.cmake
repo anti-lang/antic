@@ -13,10 +13,6 @@ anti_message(configuration_not_there
 anti_message(configuration_in_the_root_not_there
     ARGS symbols check --conf /nowhere.toml
     ERR "anti: cannot read /nowhere.toml")
-anti_message(configuration_include_not_there
-    FILES conf.toml "include = [\"more.toml\"]\n"
-    ARGS symbols inventory --conf conf.toml
-    ERR "anti: cannot read ./more.toml")
 
 # The lines of `inventory` and `check` for a configuration that names what
 # is not there. They go to the standard output, and `inventory` writes its
@@ -53,61 +49,6 @@ anti_message(check_build_id_with_another_letter
           prog "${notice_head}0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg\npackage com.example.app 1.0 MIT\n"
     ARGS symbols check --conf conf.toml
     OUT "missing the program: . holds no program of Anti")
-# A text of `plugins` holds its directories as `--anti.plugins` takes
-# them, with `:` between two. An empty one is the directory the program
-# runs in, which is the directory of the configuration, as the runtime
-# reads it.
-anti_message(inventory_plugins_as_a_text
-    STATUS 0
-    FILES conf.toml "[runtime]\nplugins = \"one:two::three\"\n"
-    ARGS symbols inventory --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./one/anti-plugins.toml: no index of plugins"
-        "missing ./two/anti-plugins.toml: no index of plugins"
-        "missing ./anti-plugins.toml: no index of plugins"
-        "missing ./three/anti-plugins.toml: no index of plugins"
-        "wrote symbols.zip with 0 of 5 modules")
-# A text of `plugins` splits at `:`, the separator of the runtime of
-# macOS, so a `;` stays in a directory, by item 14 of "Answers of
-# 2026-11-19".
-anti_message(inventory_plugins_text_with_a_semicolon
-    STATUS 0
-    FILES conf.toml "[runtime]\nplugins = \"one;two:three\"\n"
-    ARGS symbols inventory --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./one\;two/anti-plugins.toml: no index of plugins"
-        "missing ./three/anti-plugins.toml: no index of plugins"
-        "wrote symbols.zip with 0 of 3 modules")
-anti_message(inventory_plugins_text_ending_with_a_separator
-    STATUS 0
-    FILES conf.toml "[runtime]\nplugins = \"one:\"\n"
-    ARGS symbols inventory --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./one/anti-plugins.toml: no index of plugins"
-        "missing ./anti-plugins.toml: no index of plugins"
-        "wrote symbols.zip with 0 of 3 modules")
-anti_message(inventory_plugins_empty_element
-    STATUS 0
-    FILES conf.toml "[runtime]\nplugins = ['', 'one']\n"
-    ARGS symbols inventory --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./anti-plugins.toml: no index of plugins"
-        "missing ./one/anti-plugins.toml: no index of plugins"
-        "wrote symbols.zip with 0 of 3 modules")
-# The file that includes wins per interface, so `app.Logger` names one
-# library, and the line of the include alone names the other.
-anti_message(inventory_injection_of_an_include
-    STATUS 0
-    FILES conf.toml
-          "include = [\"more.toml\"]\n[injections]\n\"app.Logger\" = \"first.plugin\"\n"
-          more.toml
-          "[injections]\n\"app.Logger\" = \"second.plugin\"\n\"app.Clock\" = \"third.plugin\"\n"
-    ARGS symbols inventory --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./first.plugin: no such file"
-        "missing ./third.plugin: no such file"
-        "wrote symbols.zip with 0 of 3 modules")
-
 # A symbols archive. The files of a case under archive/ are its entries.
 function(pack_archive)
     file(GLOB entries RELATIVE "${PROJECT}/archive" "${PROJECT}/archive/*")
@@ -306,21 +247,6 @@ anti_message(check_archive_no_zip
     FILES conf.toml "[runtime]\nthreads = 2\n" symbols.zip "A text where the archive belongs.\n"
     ARGS symbols check --conf conf.toml --symbols symbols.zip
     ERR "anti: symbols.zip is no zip archive")
-# A library of `[injections]` named by an absolute path, and one that is
-# no binary of Anti.
-anti_message(check_injection_absolute_and_no_binary
-    FILES conf.toml "[injections]\n\"app.Logger\" = \"${PROJECT}/none.plugin\"\n\"app.Clock\" = \"first.plugin\"\n"
-          first.plugin "A text where a library belongs.\n"
-    ARGS symbols check --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ${PROJECT}/none.plugin: no such file"
-        "missing ./first.plugin: it carries no build id of Anti")
-# Two files that include each other, named by the same path.
-anti_message(configuration_include_cycle
-    FILES conf.toml "include = [\"more.toml\"]\n" more.toml "include = [\"conf.toml\"]\n"
-    ARGS symbols inventory --conf ./conf.toml
-    ERR "anti: the configuration files include one another at ./conf.toml")
-
 # Fault injection: each case makes one call of the system fail in
 # anti_faults, through the variable ANTI_FAULT of src/rt/fault.h. A count
 # names the call among those of its kind in the run. `inventory` and
@@ -572,24 +498,9 @@ anti_message(check_files_with_a_header_of_mach_o_cut_short
     SETUP write_cut_headers
     ARGS symbols check --conf conf.toml
     OUT "missing the program: . holds no program of Anti")
-# A key of an index of plugins outside its `[library.<name>]` tables
-# names no library.
-anti_message(check_plugins_index_key_outside_the_libraries
-    FILES conf.toml "[runtime]\nplugins = \"p\"\n"
-          p/anti-plugins.toml "version = 1\n[library.a]\npath = \"a.plugin\"\n"
-    ARGS symbols check --conf conf.toml
-    OUT "missing the program: . holds no program of Anti"
-        "missing ./p/a.plugin: no such file")
-# An injection with an empty value is `discover`, whose library one of
-# the `plugins` directories holds, so it names no file of its own.
-anti_message(check_injection_of_an_empty_value
-    FILES conf.toml "[injections]\n\"app.Logger\" = \"\"\n"
-    ARGS symbols check --conf conf.toml
-    OUT "missing the program: . holds no program of Anti")
 # The index of an archive of a deployment holds no name that its TOML
-# cannot hold, a name with both quotes or a line break, as
-# anti-plugins.toml holds none, by item 16 of "Answers of 2026-11-19". The
-# version of the program holds both.
+# cannot hold, a name with both quotes or a line break, by item 16 of
+# "Answers of 2026-11-19". The version of the program holds both.
 function(pack_program_archive)
     execute_process(COMMAND "${CMAKE_COMMAND}" -E tar cf
                             "${PROJECT}/prog-symbols.zip" --format=zip

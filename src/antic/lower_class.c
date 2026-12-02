@@ -234,9 +234,7 @@ void lower_singleton_get(struct lowerer *l, const struct item *it)
     args[0] = lower_size_operand(l, t);
     made = lower_new_memory(l, t, args[0]);
     lower_prepare_object(l, t, NULL, made);
-    lower_build_on_heap(l, made);
     lower_run_construct(l, t, made);
-    lower_build_on_heap(l, lower_none());
     ir_assign(l->f, l->b, result, made);
     args[0] = address;
     args[1] = ir_sym_operand(l->m, width);
@@ -268,11 +266,7 @@ void lower_class_init(struct lowerer *l, const struct item *it)
     l->b = entry;
     self = lower_temp(l, f->params[0].temp);
     lower_prepare_object(l, t, NULL, self);
-    /* The runtime calls this function on memory of its own on the
-       heap, for `instance`, `reflect.new` and a singleton. */
-    lower_build_on_heap(l, self);
     lower_run_construct(l, t, self);
-    lower_build_on_heap(l, lower_none());
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }
 
@@ -325,10 +319,8 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
     self = lower_temp(l, f->params[0].temp);
     /* The steps of the init stand here apart from its `created` hook,
        which runs once `construct` succeeded, as `Class(args)` runs it, by
-       T441 of docs/audit/tests-findings.md. The runtime counts the
-       object as the init counts it. */
+       T441 of docs/audit/tests-findings.md. */
     lower_prepare_object(l, t, NULL, self);
-    lower_build_on_heap(l, self);
     lower_run_construct_bodies(l, t, self);
     args = alloc_zeroed(f->param_count, sizeof *args);
     for (i = 0; i < f->param_count; i++) {
@@ -340,7 +332,6 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
     free(args);
     if (sig->result->kind == TYPE_VOID) {
         lower_hook_object(l, HOOK_CREATED, self);
-        lower_build_on_heap(l, lower_none());
         ir_ret(l->f, l->b, IR_VOID, lower_none());
         return;
     }
@@ -357,7 +348,6 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
         ir_jump(l->f, l->b, after);
         l->b = after;
     }
-    lower_build_on_heap(l, lower_none());
     ir_ret(l->f, l->b, IR_PTR, error);
 }
 

@@ -895,8 +895,7 @@ bool llvm_emit_link_once(const struct emitter *e, const struct ir_function *f)
 }
 
 /* DESIGN: the linkage of a function. A whole program keeps every
-   function internal, unless it is an export fn or the program hosts
-   plugins. An object of one module makes every function global and
+   function internal, unless it is an export fn. An object of one module makes every function global and
    hidden for the other objects, and a copy of a generic weak, in a COMDAT
    on COFF, which has no hidden symbols. An export fn is dso_local with
    default visibility. */
@@ -926,7 +925,7 @@ void llvm_emit_linkage(struct emitter *e, const struct ir_function *f)
         text_append(e->out, "internal ");
         return;
     }
-    if (!f->exported && !e->o->one_module && !e->o->exports) {
+    if (!f->exported && !e->o->one_module) {
         text_append(e->out, "internal ");
         return;
     }
@@ -935,7 +934,7 @@ void llvm_emit_linkage(struct emitter *e, const struct ir_function *f)
     }
     if (f->exported) {
         text_append(e->out, "dso_local ");
-    } else if (e->o->one_module && !e->o->exports && !coff) {
+    } else if (e->o->one_module && !coff) {
         text_append(e->out, "hidden ");
     }
 }

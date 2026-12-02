@@ -37,7 +37,7 @@ The name of a target is also the name of its directories in the runtime archive,
 | windows-x86_64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `v3` |
 | windows-arm64 | `ucrtbase.dll`, through the import libraries of mingw-w64 | `lld-link` | `armv8.2` |
 
-A Linux program that reaches a `link linux` line, or that loads a plugin, links dynamically against glibc 2.35 instead. [Chapter 17]({{% relref "17-c-interop" %}}) describes that mode. `int` is 64 bits on all six targets. `c_long` is 32 bits on the two Windows targets and 64 bits on the other four.
+A Linux program that reaches a `link linux` line links dynamically against glibc 2.35 instead. [Chapter 17]({{% relref "17-c-interop" %}}) describes that mode. `int` is 64 bits on all six targets. `c_long` is 32 bits on the two Windows targets and 64 bits on the other four.
 
 The program of this chapter has one function per difference between the levels.
 
@@ -458,7 +458,7 @@ The code of such a build passes through `opt` and then through either `llc` or t
 
 Every release pipeline runs with `-inline-threshold=225`, in `opt` and in the LTO of `lld`. `lld-link` takes the level as `/opt:lldlto=3`. Under full LTO the runtime is part of the one module that LLVM compiles. A call of a runtime function is then inlined like a call of a function of the program.
 
-A library of `--lib`, a link with `--linker platform`, a build with `--memory-checks` and a Windows program that loads plugins take no LTO. Each links objects as `--lto none` does.
+A library of `--lib`, a link with `--linker platform` and a build with `--memory-checks` take no LTO. Each links objects as `--lto none` does.
 
 The function attributes carry the level into LLVM. The module of the release build names the processor of `v3`.
 

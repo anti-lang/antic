@@ -24,10 +24,9 @@
 #define SYMS_PDB_SUFFIX ".pdb"
 #define SYMS_DWARF_SUFFIX ".dwarf"
 
-/* Read the runtime configuration at conf. Find the program beside it,
-   the libraries of the `plugins` directories and those of
-   `[injections]`. Fold the symbols archive of each into the archive
-   out, keyed by build id, with an `index.toml`. from names the
+/* Find the programs beside the runtime configuration at conf. Fold the
+   symbols archive of each into the archive out, keyed by build id, with
+   an `index.toml`. from names the
    directory that holds the archives, or NULL for the directory of each
    binary. Returns the exit status of the command, 0 or 1. */
 int syms_inventory(const char *conf, const char *from, const char *out);

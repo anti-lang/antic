@@ -21,40 +21,39 @@ static const char *const extra_windows[] = {"shapes.obj"};
 
 static const struct link_inputs unix_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/x86_64-linux-gnu",
-    NULL, 0, LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false, false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 static const struct link_inputs windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, NULL, 0,
-    LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false, false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 static const struct link_inputs extra_inputs = {
     "prog.o", "prog", "/rt", "/sdk", "15.4", "/usr/lib/aarch64-linux-gnu",
     extra_unix, 2, LINKER_PLATFORM, CPU_ARMV8_5, NULL, NULL, NULL, 0, false,
-    false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 static const struct link_inputs extra_windows_inputs = {
     "prog.obj", "prog.exe", "C:/rt", NULL, NULL, NULL, extra_windows, 1,
-    LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false, false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    LINKER_PLATFORM, CPU_V3, NULL, NULL, NULL, 0, false,
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 /* lld of the runtime archive with the sysroot of the target. */
 static const struct link_inputs lld_inputs = {
     "prog.o", "prog", "/rt", NULL, "26.5", NULL, extra_unix, 1, LINKER_LLD,
-    CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false, false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 static const struct link_inputs lld_windows_inputs = {
     "prog.obj", "prog.exe", "/rt", NULL, NULL, NULL, NULL, 0, LINKER_LLD,
-    CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false, false,
-    NULL, 0, false, NULL, NULL, false, NULL, LTO_NONE, false, NULL
+    CPU_V3, "/rt/sysroot/t", "/rt/bin", NULL, 0, false,
+    NULL, 0, false, false, NULL, LTO_NONE, false, NULL
 };
 
 /* Build the command line of target t and compare it, joined by spaces.
@@ -111,7 +110,7 @@ static void strips_debug(void)
         TARGET_LINUX_X86_64, TARGET_LINUX_ARM64, TARGET_MACOS_X86_64,
         TARGET_MACOS_ARM64, TARGET_WINDOWS_X86_64, TARGET_WINDOWS_ARM64
     };
-    struct shared_options none = {NULL, NULL, NULL, NULL, false};
+    struct shared_options none = {NULL, NULL, NULL, NULL};
     size_t i;
 
     for (i = 0; i < sizeof targets / sizeof targets[0]; i++) {
@@ -201,8 +200,8 @@ static void strips_debug(void)
    out\dir.pdb and the soname with its directories, M335. */
 static void host_separators(void)
 {
-    struct shared_options none = {NULL, NULL, NULL, NULL, false};
-    struct shared_options soname = {NULL, "2", "2.0.1", NULL, false};
+    struct shared_options none = {NULL, NULL, NULL, NULL};
+    struct shared_options soname = {NULL, "2", "2.0.1", NULL};
     struct link_inputs in;
     struct link_command c;
     struct text out = {0};
@@ -433,9 +432,9 @@ static void libraries(void)
     static const char *const members[] = {"geo.o", "geo.package.o"};
     static const char *const joined_inputs[] = {"geo.o", "init.c.o",
                                                 "utf.c.o"};
-    struct shared_options none = {NULL, NULL, NULL, NULL, false};
-    struct shared_options versioned = {NULL, "1", "1.2.4", NULL, false};
-    struct shared_options def = {"geo.def", NULL, NULL, NULL, false};
+    struct shared_options none = {NULL, NULL, NULL, NULL};
+    struct shared_options versioned = {NULL, "1", "1.2.4", NULL};
+    struct shared_options def = {"geo.def", NULL, NULL, NULL};
     struct link_inputs in = unix_inputs;
     struct link_inputs win = windows_inputs;
     struct link_command c;
@@ -526,13 +525,10 @@ static void libraries(void)
 
     link_line(&line, TARGET_LINUX_X86_64, "libgeo.a", "/rt", CPU_V3, false,
               false);
-    /* The licence stub and the empty tables of the configuration stand
-       before the runtime library, by item 14 of "Answers of
-       2026-11-29". */
+    /* The licence stub stands before the runtime library. */
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/linux-x86_64/v3/anti_rt_license_stub.o "
-              "/rt/lib/linux-x86_64/v3/anti_rt_tables_stub.o "
               "/rt/lib/linux-x86_64/v3/libanti_rt.a -lpthread -lm");
     text_free(&line);
     /* A program of a lower level links the runtime of that level. */
@@ -541,7 +537,6 @@ static void libraries(void)
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/linux-x86_64/v1/anti_rt_license_stub.o "
-              "/rt/lib/linux-x86_64/v1/anti_rt_tables_stub.o "
               "/rt/lib/linux-x86_64/v1/libanti_rt.a -lpthread -lm");
     text_free(&line);
     link_line(&line, TARGET_MACOS_ARM64, "libgeo.a", "/rt", CPU_ARMV8_5,
@@ -549,7 +544,6 @@ static void libraries(void)
     CHECK_STR(text_cstr(&line),
               "cc main.c libgeo.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
-              "/rt/lib/macos-arm64/armv8.5/anti_rt_tables_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
     text_free(&line);
     /* A line of Windows names the libraries alone, by Q8 of "Answers of
@@ -562,7 +556,6 @@ static void libraries(void)
               false, false);
     CHECK_STR(text_cstr(&line),
               "geo.lib C:/rt/lib/windows-arm64/armv8.2/anti_rt_license_stub.obj "
-              "C:/rt/lib/windows-arm64/armv8.2/anti_rt_tables_stub.obj "
               "C:/rt/lib/windows-arm64/armv8.2/anti_rt.lib");
     text_free(&line);
     /* A library that holds anti.regex names the glue and PCRE2, which
@@ -573,7 +566,6 @@ static void libraries(void)
               "cc main.c libgeo.a /rt/lib/macos-arm64/libanti_rt_regex.a "
               "/rt/lib/macos-arm64/libpcre2-8.a "
               "/rt/lib/macos-arm64/armv8.5/anti_rt_license_stub.o "
-              "/rt/lib/macos-arm64/armv8.5/anti_rt_tables_stub.o "
               "/rt/lib/macos-arm64/armv8.5/libanti_rt.a");
     text_free(&line);
     /* A library that holds anti.raylib names raylib, miniaudio and the
@@ -674,16 +666,13 @@ static void musl_allocator(void)
     link_command_free(&c);
 }
 
-/* A Linux program that names a library with `link linux`, or that can
-   host a plugin, links dynamically against the glibc sysroot and the
-   glibc runtime. The platform linker takes the libraries too. A Windows
-   program that can host a plugin exports the names of its .def file and
-   writes the import library of its plugins. */
+/* A Linux program that names a library with `link linux` links
+   dynamically against the glibc sysroot and the glibc runtime. The
+   platform linker takes the libraries too. */
 static void dynamic_modes(void)
 {
     static const char *const names[] = {"X11", "GL"};
     struct link_inputs in = lld_inputs;
-    struct link_command c;
 
     in.linux_libraries = names;
     in.linux_library_count = 2;
@@ -700,11 +689,10 @@ static void dynamic_modes(void)
           "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a "
           "/rt/sysroot/t/usr/lib/aarch64-linux-gnu/crtn.o");
     in.linux_library_count = 0;
-    in.exports = true;
     in.debug = true;
     links(TARGET_LINUX_X86_64, &in,
           "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -pie "
-          "--dynamic-linker=/lib64/ld-linux-x86-64.so.2 --export-dynamic "
+          "--dynamic-linker=/lib64/ld-linux-x86-64.so.2 "
           "--gc-sections --icf=safe -o prog "
           "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/Scrt1.o "
           "/rt/sysroot/t/usr/lib/x86_64-linux-gnu/crti.o prog.o shapes.o "
@@ -724,37 +712,6 @@ static void dynamic_modes(void)
           "/rt/lib/linux-arm64/armv8.0/libanti_rt.a "
           "-L/usr/lib/aarch64-linux-gnu -l X11 -lc "
           "/usr/lib/aarch64-linux-gnu/crtn.o");
-    in = lld_windows_inputs;
-    in.exports = true;
-    in.def_file = "prog.def";
-    in.import_library = "prog.lib";
-    links(TARGET_WINDOWS_ARM64, &in,
-          "/rt/bin/lld-link /NOLOGO /lldmingw /lldignoreenv /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:oldnames.lib /NODEFAULTLIB:uuid.lib /DEBUG /PDBALTPATH:%_PDB% "
-          "/pdbsourcepath:. /OPT:REF /OPT:SAFEICF "
-          "/SUBSYSTEM:CONSOLE /MACHINE:ARM64 /OUT:prog.exe /PDB:prog.pdb "
-          "/DEF:prog.def /IMPLIB:prog.lib "
-          "/LIBPATH:/rt/sysroot/t/lib prog.obj "
-          "/rt/lib/windows-arm64/armv8.2/anti_rt.lib clang_rt.builtins.lib "
-          "ucrtbase.lib ntdll.lib kernel32.lib");
-    /* A plugin links the import library of its host among its inputs,
-       no runtime and no start of the C runtime. */
-    {
-        static const char *const host[] = {"host.lib"};
-        struct shared_options plugin = {"fancy.def", NULL, NULL, NULL, true};
-        in = lld_windows_inputs;
-        in.object = "fancy.obj";
-        in.executable = "fancy.dll";
-        in.extra = host;
-        in.extra_count = 1;
-        link_shared_command(&c, TARGET_WINDOWS_ARM64, &in, &plugin);
-        joined(&c, "/rt/bin/lld-link /NOLOGO /lldmingw /lldignoreenv /NODEFAULTLIB:msvcrt.lib /NODEFAULTLIB:libcmt.lib /NODEFAULTLIB:oldnames.lib /NODEFAULTLIB:uuid.lib /DEBUG /PDBALTPATH:%_PDB% "
-                   "/pdbsourcepath:. /OPT:REF /OPT:SAFEICF /DLL /Brepro "
-                   "/NOENTRY /MACHINE:ARM64 /OUT:fancy.dll /PDB:fancy.pdb "
-                   "/DEF:fancy.def /LIBPATH:/rt/sysroot/t/lib fancy.obj "
-                   "host.lib clang_rt.builtins.lib ucrtbase.lib ntdll.lib "
-                   "kernel32.lib");
-        link_command_free(&c);
-    }
 }
 
 /* --memory-checks links the runtime of AddressSanitizer from lib/<target>/
@@ -946,27 +903,14 @@ static void profile_links(void)
 }
 
 /* `--linker platform` links with the linker of the host and its C
-   library. A program that hosts plugins exports its names there too, a
-   Windows program that writes a profile leaves the static C runtime out,
-   and a plugin of link.exe links the C runtime of Visual Studio without
-   the start of a program. The import library of a DLL takes the name of
+   library. A Windows program that writes a profile leaves the static C
+   runtime out. The import library of a DLL takes the name of
    the DLL up to its last dot, and the whole name of one without a dot. */
 static void platform_links(void)
 {
-    static const char *const host[] = {"host.lib"};
-    struct shared_options plugin = {"fancy.def", NULL, NULL, NULL, true};
-    struct shared_options none = {"geo.def", NULL, NULL, NULL, false};
-    struct link_inputs in = extra_inputs;
+    struct shared_options none = {"geo.def", NULL, NULL, NULL};
     struct link_inputs win = extra_windows_inputs;
 
-    in.exports = true;
-    links(TARGET_LINUX_ARM64, &in,
-          "ld -pie --export-dynamic --strip-debug --gc-sections "
-          "--dynamic-linker=/lib/ld-linux-aarch64.so.1 -o prog "
-          "/usr/lib/aarch64-linux-gnu/Scrt1.o "
-          "/usr/lib/aarch64-linux-gnu/crti.o prog.o shapes.o libm.a "
-          "/rt/lib/linux-arm64/armv8.0/libanti_rt.a "
-          "-L/usr/lib/aarch64-linux-gnu -lc /usr/lib/aarch64-linux-gnu/crtn.o");
     win.profile_generate = true;
     links(TARGET_WINDOWS_X86_64, &win,
           "link.exe /NOLOGO /DEBUG /PDBALTPATH:%_PDB% /ignore:4099 /OPT:REF "
@@ -976,16 +920,6 @@ static void platform_links(void)
           "C:/rt/lib/windows-x86_64/clang_rt.profile.lib "
           "/NODEFAULTLIB:libcmt.lib msvcrt.lib libvcruntime.lib ucrt.lib "
           "legacy_stdio_definitions.lib");
-    win = windows_inputs;
-    win.object = "fancy.obj";
-    win.executable = "fancy.dll";
-    win.extra = host;
-    win.extra_count = 1;
-    shared(TARGET_WINDOWS_X86_64, &win, &plugin,
-           "link.exe /NOLOGO /DEBUG /PDBALTPATH:%_PDB% /ignore:4099 /OPT:REF "
-           "/OPT:NOICF /DLL /NOENTRY /MACHINE:X64 /OUT:fancy.dll "
-           "/PDB:fancy.pdb /DEF:fancy.def fancy.obj host.lib "
-           "libvcruntime.lib ucrt.lib legacy_stdio_definitions.lib");
     win = lld_windows_inputs;
     win.object = "geo.obj";
     win.executable = "geo";
@@ -1014,9 +948,8 @@ static void platform_links(void)
 static void shared_modes(void)
 {
     static const char *const names[] = {"X11", "GL"};
-    struct shared_options none = {NULL, NULL, NULL, NULL, false};
-    struct shared_options plugin = {NULL, NULL, NULL, NULL, true};
-    struct shared_options def = {"geo.def", NULL, NULL, NULL, false};
+    struct shared_options none = {NULL, NULL, NULL, NULL};
+    struct shared_options def = {"geo.def", NULL, NULL, NULL};
     struct link_inputs in = lld_inputs;
     struct link_command c;
 
@@ -1032,20 +965,19 @@ static void shared_modes(void)
            "-L/rt/sysroot/t/usr/lib/aarch64-linux-gnu "
            "-L/rt/sysroot/t/lib/aarch64-linux-gnu -l X11 -l GL -lm -lc "
            "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a");
-    in.object = "fancy.o";
-    in.executable = "libfancy.so";
     in.extra_count = 0;
     in.linux_library_count = 1;
-    shared(TARGET_LINUX_X86_64, &in, &plugin,
-           "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -shared --strip-debug "
-           "--gc-sections --icf=safe -o libfancy.so fancy.o "
+    shared(TARGET_LINUX_X86_64, &in, &none,
+           "/rt/bin/ld.lld --sysroot=/rt/sysroot/t -shared --exclude-libs ALL "
+           "--strip-debug --gc-sections --icf=safe -o libgeo.so geo.o "
+           "/rt/lib/linux-x86_64-glibc/v3/libanti_rt.a "
            "-L/rt/sysroot/t/usr/lib/x86_64-linux-gnu "
            "-L/rt/sysroot/t/lib/x86_64-linux-gnu -l X11 -lm -lc "
            "/rt/sysroot/t/usr/lib/libclang_rt.builtins.a");
     in.linux_library_count = 0;
     in.memory_checks = true;
     in.cpu = CPU_V3;
-    link_shared_command(&c, TARGET_LINUX_X86_64, &in, &plugin);
+    link_shared_command(&c, TARGET_LINUX_X86_64, &in, &none);
     CHECK(!holds(&c, "--whole-archive"));
     CHECK(holds(&c, "-lc"));
     link_command_free(&c);

@@ -78,10 +78,6 @@
 /* The object beside the runtime library that a bundled archive carries
    instead of the licence text of src/rt/license.c. */
 #define RUNTIME_LICENSE_STUB "anti_rt_license_stub"
-/* The object beside the runtime library that defines the two tables of
-   the configuration empty, src/rt/tables_stub.c, which the line of a
-   static library for C without the runtime names. */
-#define RUNTIME_TABLES_STUB "anti_rt_tables_stub"
 /* The member of a static library for C that holds the copy of the
    package header is <name>LIBRARY_PACKAGE_SUFFIX and the object suffix of
    the target. `anti license --from-archive` finds the copy by it. */

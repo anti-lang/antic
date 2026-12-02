@@ -3,11 +3,10 @@
 The coverage steps of 2026-11-09 and 2026-11-10 sorted the regions that
 `./c coverage` showed unreached. Most of what stays unreached is a guard.
 A guard tests for a state that the code before it never lets through.
-Eddie kept the guards of this note. `stub` stays by Q2 of "Answers
-of 2026-11-09, third set" in `docs/decisions.md`, the guards of
+Eddie kept the guards of this note, the guards of
 `test.c`, `sema_copies.c` and `driver_link.c` and the `EXPR_FREE` arm of
-`visit_call` by "Answers of 2026-11-11", and the others by "Answers of
-2026-11-10, second set". Those answers keep every guard that no input
+`visit_call` by "Answers of 2026-11-11" in `docs/decisions.md`, and the others by
+"Answers of 2026-11-10, second set". Those answers keep every guard that no input
 reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_generic.c`, `antl_tree.c`, `sema_escape.c`, `whole.c`,
 `whole_tables.c`, `lower_place.c`, `coff.c`, `llvm_emit_call.c`,
@@ -96,23 +95,6 @@ and stand under "Not in this note".
 | `add` | A text that `add_line` freed. | `add_line` never frees it. |
 | `anti_rt_trace_text` | The three returns of NULL after `add_line` gave 0. | `add_line` never gives 0. |
 | `module_number` | The last `return -1`, after the loop over the frames. | The loop returns for every frame with a base, and a frame without one returns before the loop. |
-
-## `src/rt/plugin.c`
-
-Q2 of "Answers of 2026-11-09, third set" and Q4 of the report of the
-second batch.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `stub` | A call of a slot of the sub-object of an older library that only `reflect.call` may reach. | `reflect.call` calls through the table of the object at its start, never through the table of the sub-object. `unit_plugin_stub` calls the slot directly. |
-| `fitted` | A buffer of 3 bytes or less, which has no room for `...`. | The callers pass the sizes 512 and 128 alone. |
-| `checked` | An entry without a descriptor or without a chain of versions. | `damage_in` refuses both before the load checks an entry. |
-| `matches_host` | An entry without a descriptor. | `damage_in` refuses it first. |
-| `missing_module` | A module longer than its buffer. | The module is shorter than the symbol, which `missing_symbol` keeps within the same room. |
-| `joined` | A path that does not fit, and a directory of no length. | The paths of discovery fit their buffers, and `discover` turns an empty directory into `.`. |
-| `index_field` | A key of the index longer than its 64 bytes. | A key is `library.<n>.<field>` with a field of the index, which fits. |
-| `index_lists` | A field longer than its 32 bytes, and the end of the count without an empty value. | `interfaces.<k>` fits, and the walk meets an empty value before the count of the document ends. |
-| `anti_rt_plugin_provider` | A slot that was closed between the load and `reserve`. | That needs a second thread that unloads a handle more often than it loaded it. |
 
 ## `src/rt/object.c`
 
@@ -307,7 +289,6 @@ The writers of the runtime tables, sorted by batch 3c of the third phase.
 |---|---|---|
 | `whole_write_trampolines` | A count of the items of the function lists that no `size_t` holds. | The lists lie in memory, so their items add up to less than the address space. |
 | `reach_calls` | A provider whose walk ran before. | `check_cycles` clears what the walk saw before it walks each provider. |
-| `global_value` | A global past the globals of the program. | The reader bounds every address of a library file, and lowering names globals of the program. |
 
 ## `src/antic/lower_place.c`
 
@@ -420,7 +401,7 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `class_type_args`, `class_ancestors`, `class_functions`, `class_chain`, `class_versions` | A part of a descriptor that the module holds already. | `lower_class_descriptor` builds each part once, after it found no descriptor. A class of another module stops there with a reference. |
+| `class_type_args`, `class_ancestors`, `class_functions` | A part of a descriptor that the module holds already. | `lower_class_descriptor` builds each part once, after it found no descriptor. A class of another module stops there with a reference. |
 | `class_ancestors` | The ancestors of the root. | `lower_class_descriptor` returns the descriptor of the runtime for the root before it asks for any part. |
 | `class_functions` | A class whose table holds no entry. | Every table holds the seven functions of the root. |
 | `interface_descriptor` | A descriptor of a sub-object that the module holds already. | `lower_interface_table` asks for it once, after it found no table of its own. |
@@ -502,7 +483,6 @@ phase.
 | `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a module that does not import `anti.lang` is refused at its declaration, and its body is not checked. |
 | `check_handled` | A handler of the enclosing `try` outside a `try` block. | The handler takes that kind inside a `try` block alone, and the arm before the `switch` returns there. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
-| `unfailing_result` | The interface that `lib.instance` provides on a call that cannot fail. | `instance_at` of `anti.plugin` may fail, so the call goes through `check_handled`. |
 | `check_type_member` | A member without a symbol, and a static field that is not atomic. | The declaration pass gives every member a symbol, and the parser refuses `static` without `atomic`. |
 | `type_namespace` | `Object` that no lookup finds. | `Object.deserialize` is checked as its own call before the namespace of a type. |
 
@@ -565,7 +545,6 @@ The declarations of the parser, sorted by batch 3h of the third phase.
 |---|---|---|
 | `parser_member` | `internal` before a member. | The readers of a class body and of an enum body refuse `internal` before they call it. |
 | `parser_member` | No `fn` after the marks. | The callers call it where `fn`, `const` or `static` follows the marks. |
-| `parser_compatible_line` | A version that is no number. | `tests/diagnostics-open.txt` names the reason. |
 | `parser_members_of` | `inherits` and a nested type in the body. | Its one caller reads an enum body and passes no list of nested types. |
 
 ## `src/antic/lexer.c`
@@ -857,7 +836,6 @@ The runtime configuration, sorted by batch 3m of the third phase.
 | `set_key` | A value of more than `INT_MAX` bytes. | A value comes from an option or from a file the runtime read whole, and a test cannot give a process an argument or a file of 2 GiB. |
 | `read_key` | A key of more than `INT_MAX` bytes. | The same bound on a file the runtime read whole. |
 | `help` | An option whose form is 34 bytes or longer, which takes no padding. | The table of the options is fixed, and its longest form stands below 34 bytes. |
-| `join_elements` | A key after an array that is `runtime` itself or `runtime.` alone. | A key after the array stands under `[runtime]` with a name of its own, or under another table, which the first test turns away. |
 
 ## `src/antic/text.c`
 
@@ -1070,7 +1048,6 @@ hold the probes that reached no side.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `check_handled` | A call that may fail whose result has no type, beside `catch none` and in an expression statement. | A result type that had its message stops the check before the call: the type of a signature ends the check of the bodies, and a local of that type gives no call. |
-| `unfailing_result` | The type an `instance` of a plugin gives, on a call that cannot fail. | `lib.instance(I)` may fail, by R134 of "Answers of 2026-10-18", so its call takes `check_handled`. |
 | `names_param` | A parameter whose type is a case of a variant. | A case of a generic variant has no type syntax, `Maybe<T>.Some` does not parse, and a case of a variant that is not generic names no parameter. |
 | `float_as_literal` | A float below 1 in magnitude, and a last digit 0. | A float that `as` converts to an integer type has a magnitude of 1 or more, since `trunc` gives 0 for a smaller one, which fits every type. The fewest digits that read back as the float end in no 0, or fewer would. |
 | `defined_integer` | `mul_high` of a type whose width the target decides. | The checker refuses it where the generic declares it, as `types_generic_length_of_mul_high_of_a_c_long` shows. |
@@ -1253,19 +1230,14 @@ longer than `inject.` at the test of `interface_of`.
 
 Batch 3ab of the third phase read the readers of `src/rt/`, `src/anti/`
 and `src/antic/` for an entry that a missing key or an empty element ends
-or drops, and fixed T304 to T308 in `src/rt/plugin.c`, `src/rt/conf.c`,
-`src/anti/syms.c`, `src/anti/manifest.c` and `src/rt/toml.c`.
+or drops, and fixed T304 to T308 in `src/rt/conf.c`, `src/anti/syms.c`, `src/anti/manifest.c` and `src/rt/toml.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `index_lists` of `src/rt/plugin.c` | A list of interfaces as long as the document, at the end of its loop, and a field name past 32 bytes. | `discover_in` reads the `path` of the entry first and passes over an entry without one, so the pairs of the document outnumber the interfaces. `interfaces.` and 19 digits fit 32 bytes. |
-| `index_at` of `src/rt/plugin.c` | A key of the index past 64 bytes. | `library.`, 19 digits, a dot and the longest field, `interfaces.` with 19 digits, take 58 bytes. |
 | `read_elements` of `src/rt/registry.c` | An element of a slice without the comma before it. | The scan before it counted the elements with their commas, and it fails the text without one. |
 | `syms_map_lookup` of `src/anti/syms.c` | A name of a line of the map that is blank to its start. | `cursor_blank` passed the blanks before the name, so its first byte is no blank. |
 
-The sides left unsorted: the test `key.len <= 8` of `join_elements` of
-`src/rt/conf.c`, which an empty quoted key after an array of `[runtime]`
-reaches and refuses as a key outside the tables. The test of `inject_of`
+The sides left unsorted: the test of `inject_of`
 of `src/anti/manifest.c` for a key no longer than `inject.`, which a
 short key at the top of the manifest reaches. In `src/rt/toml.c`, a
 comment that runs to the end of the text without its line break and a
@@ -1374,12 +1346,6 @@ width and an index below zero.
 | `anti_rt_reflect_get` and `anti_rt_reflect_set` of `src/rt/reflect.c` | An object that is `NULL`. | `get` and `set` take the object as `*byte`, which never holds `none`. |
 | `append_type_name` of `src/antic/lower_desc.c` | An enum without its underlying integer. | The checker gives every enum a base, `int` when it names none. |
 | `signature_text` of `src/antic/lower_desc.c` | A function without a type, and a type that is no function type. | `class_functions` passes the symbol of a function of the table, which the checker typed. |
-
-The sides left unsorted were those of a `c_long`, a `c_ulong` or a
-`c_wchar` in the structural hash of an interface. By 7 of "Answers of
-2026-11-20" the hash names them, and `append_type_name` of
-`src/antic/lower_desc.c` writes them. `plugin_versions` loads a
-library built against an interface whose entry takes another of them.
 
 ## The sides of batch 3ag
 
@@ -1704,7 +1670,6 @@ fixes of T394 and T395 add the sides of the last four rows.
 | `bitfield_width`, `alignment` and `check_enum_value` of `src/antic/sema_declare.c` | A width, an N of `align(N)` or the value of an enum that the check takes and the evaluation refuses. | The check of an integer expression folds every operator and refuses what does not fold, and the walk refuses a call and, since T394, a function. |
 | `declare_enum_values` of `src/antic/sema_declare.c` | A folded value of an enum that is neither an integer nor a value computed from `size_of`. | The check holds the value to the integer base of the enum. |
 | `check_defaults` of `src/antic/sema_declare.c` | A function whose type is missing, is the error type or has fewer parameters than the item. | `function_type_of` of `src/antic/sema.c` gives every function a type of its parameters, and the error type when one parameter has it, as the row of `check_owned` says. |
-| `sema_check_provides` of `src/antic/sema_declare.c` | A class of the module without a type. | The checker gives every class it declared its type before it checks a `provides` line. |
 | `module_operator` of `src/antic/sema_declare.c` | An `operator fn` among the items of a module that has an owner. | An `operator fn` of a class body is a member of the class and no item of the module. |
 | `first_type_name` of `src/antic/sema_declare.c` | A parameter without a type. | The parser gives every parameter of an `operator fn` its type. |
 | `resolve_base` of `src/antic/sema_declare.c` | A base whose symbol is a struct of the error type. | The checker gives the symbol of a type a type of its kind. |
@@ -1858,8 +1823,8 @@ the batch, at `0ff649a3`.
 | `append_type_name` of `src/antic/lower_desc.c`, line 1110 | A parameter of a bound function. | No declaration writes the type of a bound function. |
 | `signature_code` and `failing_code` of `src/antic/lower_desc.c`, lines 1139 and 1179 | A parameter of type `void`. | `void` names no type, so antic says `` unknown type `void` ``. |
 | `failing_code` and `give_enum_descriptors` of `src/antic/lower_desc.c`, lines 1173 and 1201 | An out pointer that is no pointer. | The type of a function that may fail takes a pointer to its result. |
-| `entry_code` of `src/antic/lower_desc.c`, line 1215 | No type, and a type that is no function type. | Both callers pass the type of a function, which the checker gives every function of a table. |
-| `class_functions`, `class_chain` and `lower_class_table` of `src/antic/lower_desc.c`, lines 1294, 1311, 1312, 1401, 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
+| `entry_code` of `src/antic/lower_desc.c`, line 1215 | No type, and a type that is no function type. | The caller passes the type of a function, which the checker gives every function of a table. |
+| `class_functions` and `lower_class_table` of `src/antic/lower_desc.c`, lines 1294, 1311, 1312, 1401, 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, line 1594 | A `destruct` without a body or a symbol. | A class declares `destruct` with a body, and a descriptor is written by the module that declares the class or the copy. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
 | `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`, and `transient` stands in a class body alone. |
@@ -2032,7 +1997,6 @@ those of the sources after the batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_hook_object` of `src/antic/lower_hook.c`, line 24 | A block that ended before the site, and no object. | Each site follows an instruction of the block it stands in, the call of a `construct`, of `dispatch` or of a teardown, and lowering drops a statement after the end of its path. Each caller passes the temporary of the object. |
-| `lower_hook_object` of `src/antic/lower_hook.c`, lines 27 and 28 | A `created` hook of an object that is no temporary, and an object on the heap that another function records. | Each site of `created` passes the temporary of the address of the object. `lower_build_on_heap` records the function beside the temporary, each caller puts back what it replaced before its function ends, and an anonymous function is queued and lowered after the function that holds it. |
 | `lower_traced_class` of `src/antic/lower_hook.c`, line 76 | No type. | `lower_hook_changed` passes the owner of a place of a field, which `place_address` sets for every field, and `traced_function` passes a class. |
 | `lower_hook_call` and `lower_hook_failed` of `src/antic/lower_hook.c`, lines 101, 116 and 117 | A function that is not instrumented, a block that ended, and an exit that fails without an error. | Both callers call them for an instrumented function alone, after `take_trace_name`. The `enter` stands at the start of the body, the action of `leave` runs at an exit of an open block, and the action of an exit that fails carries the error of that exit. |
 | `lower_hook_copied` of `src/antic/lower_hook.c`, line 134 | A block that ended before the site, and no copy. | The site follows the copy of the object in the same block, and the copy has its temporary. |
@@ -2246,7 +2210,6 @@ are those of the sources after the batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `member_level` of `src/antic/parser_decl.c`, line 358 | `internal` before a member of a body. | `parser_starts_member` takes no `internal`, so a class body reads the word as no member, and `parser_members_of` refuses it before it calls `parser_member`. |
-| `decimal_number` of `src/antic/parser_decl.c`, line 497 | A version that starts with no number, or a part after a dot that is no integer. | The class body calls `parser_compatible_line` only where an integer or a float follows `compatible`, and the loop reads a part only where an integer follows the dot. |
 | `parser_members_of` of `src/antic/parser_decl.c`, lines 683, 687 and 688 | `inherits` in a class body and a type nested in it. | `parser_item.c` calls the function for the body of an enum alone, with no list of nested types. |
 | `native_path` of `src/rt/fs.c`, line 44 | A path of a length below zero or above half of `INT_MAX`. | A `str` has no length below zero, and a path above a gigabyte takes more memory than a test may use. |
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 134 | A file whose size does not fit a `size_t` with its NUL. | The size is an `int64_t`, which stays below `SIZE_MAX`. |
@@ -2268,15 +2231,8 @@ sources after the batch.
 | `function_list` of `src/antic/whole_tables.c`, line 691 | The descriptor of a class record that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. Only a library file written by hand reaches it, and the unit test of the pass damages the items after it. |
 | `add_signatures` of `src/antic/whole_tables.c`, line 716 | A list of texts that is full. | The room holds the count of the records of every function list of the program, one text per record at most. |
 | `whole_write_trampolines` of `src/antic/whole_tables.c`, line 759 | A program that holds `anti.reflect.Value` and no aggregate `str`. | The payload of a `Value` holds a `str`, so the aggregate stands in every program that holds the `Value`. |
-| `mark_calls` of `src/antic/whole_tables.c`, line 845 | A call through a table whose class the pass does not know. | Lowering names the descriptor of a class of the program, or of `Object`, in every call through a table, and `whole_record_of` knows both. |
-| `whole_write_slots` of `src/antic/whole_tables.c`, line 941 | A program whose calls reach no slot and that writes no table. | Both callers in `src/antic/whole.c` pass `force`, since the loader of every program reads the table. |
 | `function_named` of `src/antic/whole_tables.c`, lines 1092 and 1093 | A third function that a provider names, and one function that two splits of the path name. | A function has one module, so one split names it. A third needs a nested type of a class of module `a` whose symbol is that of a class of module `a.b`, and the reader of the library file of `a.b` refuses that program as damaged. |
 | `class_of_function` of `src/antic/whole_tables.c`, line 1111 | A provider without a module. | `function_named` takes a function of a module alone. |
-| `descriptor_item` of `src/antic/whole_tables.c`, line 1620 | The descriptor of an interface that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. |
-| `chain_of` of `src/antic/whole_tables.c`, line 1644 | A record of the versions that is no aggregate or lacks its length. | `provided_versions` refuses a record of fewer items before it calls the function, and a constant that is no aggregate holds no item. |
-| `provided_versions` of `src/antic/whole_tables.c`, line 1707 | A version that names a global past the globals of the program. | The reader bounds every address of a library file, and lowering names globals of the program. |
-| `provided_versions` of `src/antic/whole_tables.c`, line 1714 | A descriptor that holds the record of the versions and lacks its field count, its size or the length of its version. | The three stand before the record of the versions in a descriptor, so a descriptor that holds the record holds them. |
-| `provided_record` of `src/antic/whole_tables.c`, line 1767 | A class of a `provides` line that is no such interface. | `sema_declare.c` refuses a `provides` line whose class neither inherits the interface nor implements it. |
 | `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | `src/rt/registry.c` passes no class alone for an object it prepared, whose table is set. |
 | `anti_rt_pointee_type` of `src/rt/object.c`, line 479 | An array of levels whose record carries no descriptor or one of no level. | `lower_desc.c` writes the descriptor of every array of levels, one record per level, by T338. |
 | `anti_rt_pointee_size` of `src/rt/object.c`, line 496 | An array of levels whose record carries no descriptor. | The same as line 479. |
@@ -2338,8 +2294,7 @@ target and have no row.
 ## The sides of batch 3bp
 
 Batch 3bp of the third phase read the platform layer of `anti` in
-`src/anti/platform.c` and the slots of the open libraries in
-`src/rt/loaded.c`. It found T465, which a missed side of
+`src/anti/platform.c`. It found T465, which a missed side of
 `platform_identity` of `src/anti/platform.c` led to, in
 `archive_digest` of `src/anti/cache.c`, and fixed it. The line numbers
 are those of the sources after the batch. The functions of
@@ -2351,10 +2306,6 @@ row.
 | `platform_open_file` of `src/anti/platform.c`, lines 430 and 431 | A descriptor whose flags cannot be read or set. | The descriptor is the one `open` gave a moment before, and `fcntl` with `F_GETFL` and `F_SETFL` fails for a descriptor that is not open alone. |
 | `platform_open_file` of `src/anti/platform.c`, line 436 | A stream that `fdopen` cannot make. | The descriptor is open for reading and the mode is `rb`, so `fdopen` fails only when it cannot allocate the stream, which no seam of `src/rt/fault.h` reaches. |
 | `platform_identity` of `src/anti/platform.c`, line 449 | A `stat` that fails. | `archive_digest` of `src/anti/cache.c` asks alone, for a path the walk of `src/anti/files.c` listed after its own `stat` through every link, and `cache_runtime` holds the faults of the seam over the whole key. |
-| `anti_rt_plugin_at` of `src/rt/loaded.c`, line 55 | An index below zero or past the last slot. | Each caller in `src/rt/plugin.c` and `src/rt/registry.c` counts from 0 to `ANTI_PLUGIN_MAX`. |
-| `anti_rt_plugin_registry` of `src/rt/loaded.c`, line 70 | An index below zero or past the last slot. | `find_cut` of `src/rt/registry.c` counts from 0 to `ANTI_PLUGIN_MAX`. |
-| `anti_rt_plugin_registry` of `src/rt/loaded.c`, line 71 | An open library that brings no class. | A plugin holds at least one `provides` line, and the checker refuses a singleton, an abstract class and a class the module does not declare there, so the class it names stands in the list of the classes of the library. |
-| `anti_rt_plugin_image` of `src/rt/loaded.c`, line 83 | A thread that asks for an image while it holds the lock of the slots. | Every caller in `src/rt/plugin.c` and `src/rt/loaded.c` asks before it takes the lock or after it gave it back. |
 
 ## The sides of batch 3bq
 
@@ -2544,8 +2495,8 @@ neither file. Each file misses two sides, and each side is a guard.
   whose missing `default` the measurement counts. In `whole.c` they are
   the caps on a chain of bases, a module of no name, a descriptor past
   the globals, a copy without blocks, an entry of no function in the
-  walk of a worker, an extern worker, an aggregate past the list and a
-  plugin with the runtime bundled.
+  walk of a worker, an extern worker and an aggregate past the
+  list.
 - The sides of a condition in `parser_item.c`, `syms.c`, `trace.c` and
   `lower_stmt.c` that batch 3v did not sort. In `syms.c` they need a
   binary of Anti that no case of a table of messages writes: a program

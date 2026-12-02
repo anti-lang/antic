@@ -1,16 +1,16 @@
 ---
 title: "Hooks"
-description: "Hooks and tracing, injection, runtime configuration, plugins, and what --no-hooks and --no-trace remove."
-summary: "The nine hooks of `anti.lang.Object` and the tracing built on them, injection and the standard interfaces, the runtime configuration, plugins, and what `--no-hooks` and `--no-trace` remove, each with how antic builds it and what it costs."
+description: "Hooks and tracing, injection, runtime configuration, and what --no-hooks and --no-trace remove."
+summary: "The nine hooks of `anti.lang.Object` and the tracing built on them, injection and the standard interfaces, the runtime configuration, and what `--no-hooks` and `--no-trace` remove, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 150
 tags: [compilers, programming-languages]
-keywords: [hooks, tracing, dependency injection, runtime configuration, plugins, no-hooks, no-trace]
+keywords: [hooks, tracing, dependency injection, runtime configuration, no-hooks, no-trace]
 ---
 
-A hook is a function of every class that the compiler calls at a fixed moment in the life of an object. A hook site is one call of the runtime, in every build, and `--no-hooks` removes it. Tracing adds two such calls around a function. Injection is one load and one indirect call per object made. A plugin is a shared library that the runtime checks against the program before it loads it.
+A hook is a function of every class that the compiler calls at a fixed moment in the life of an object. A hook site is one call of the runtime, in every build, and `--no-hooks` removes it. Tracing adds two such calls around a function. Injection is one load and one indirect call per object made.
 
 ## Hooks
 
@@ -44,7 +44,7 @@ The rules of the five:
 - `dispatched` runs on the thread that wrote `dispatch`, also when the object is in flight and the job is empty. `joined` runs on the thread that wrote `join`.
 - A hook is an ordinary function. It runs on the thread of its site, and a hook of an object that two threads use needs the care any shared function needs.
 
-`--no-hooks` drops every site from a build, so no hook of any class runs. A program that loads plugins cannot be built with it, and neither can a plugin. The section on plugins gives the reason.
+`--no-hooks` drops every site from a build, so no hook of any class runs.
 
 ```anti
 //! name: hooks
@@ -212,12 +212,12 @@ b2:
   store ptr @anti_Plain_vtable, ptr %v0, align 8
   %v9 = getelementptr i8, ptr %v0, i64 8
   store i64 %p0, ptr %v9, align 8
-  tail call void @anti_rt_hook(ptr nonnull %v0, i64 256)
+  tail call void @anti_rt_hook(ptr nonnull %v0, i64 0)
   ret ptr %v0
 ```
 
 - The two `store` lines write the table pointer and `id`.
-- `anti_rt_hook` with 256 is the site of `created`, 0, with the bit 256 of an object that stands at the start of memory of its own on the heap. The runtime counts such an object for a loaded library its class belongs to, and a local value of a class gives 0 alone. `Plain` declares no hook, and the call stands there all the same. The compiler does not know at this site whether a handler is installed, so it writes no test of its own.
+- `anti_rt_hook` with 0 is the site of `created`. `Plain` declares no hook, and the call stands there all the same. The compiler does not know at this site whether a handler is installed, so it writes no test of its own.
 
 The same function built with `--no-hooks` ends after the stores.
 
@@ -242,17 +242,14 @@ b0:
 
 1. It loads the installed handler, one word of the runtime, with an atomic load. With a handler installed it loads the handler's table and the entry of the hook in it.
 2. It loads the table pointer of the object and entry 8 plus the hook number from the table. It compares the entry with the root's empty function.
-3. For `created` of an object on the heap, the bit 256, it loads the count of open plugins with an atomic load. With a plugin open it finds the library the class belongs to and counts the object.
-4. It calls the handler's function when a handler is installed.
-5. It calls the object's own hook when the compare found one.
-
-The count of `destroyed` stands in `anti_rt_delete`, after the teardown, and is no part of the hook.
+3. It calls the handler's function when a handler is installed.
+4. It calls the object's own hook when the compare found one.
 
 The site of `joined` is in the runtime, since a job holds no type of its object. `join` therefore calls `anti_rt_join_hooked`, and under `--no-hooks` the plain `anti_rt_join`.
 
 arm64 has the same call with the object in `x0` and the number in `x1`.
 
-Where it lives: `lower_hook_object` and `lower_hook_copied` of `src/antic/lower_hook.c`, `sema_root_fns` of `src/antic/sema_class.c`, `enum anti_hook` of `src/rt/object.h`, `anti_rt_hook` of `src/rt/hooks.c`, and the count of `src/rt/loaded.c`.
+Where it lives: `lower_hook_object` and `lower_hook_copied` of `src/antic/lower_hook.c`, `sema_root_fns` of `src/antic/sema_class.c`, `enum anti_hook` of `src/rt/object.h`, and `anti_rt_hook` of `src/rt/hooks.c`.
 
 ### What it costs
 
@@ -263,14 +260,14 @@ The costs are the same in dev and in release.
 | Bytes per object | 0 |
 | Bytes per class | 9 table entries of 8 bytes |
 | A site | one call of the runtime |
-| Inside the call, nothing attached | one atomic load, two loads and one compare. For `created` of an object on the heap one more call, one atomic load and one compare |
+| Inside the call, nothing attached | one atomic load, two loads and one compare |
 | Inside the call, a handler installed | the same, two loads of the handler's table and entry, and one indirect call |
 | Inside the call, a hook of the class | the same, and one indirect call |
-| Allocations and locks | 0. With a plugin open, `created` of an object on the heap and `delete` take the lock of the loaded libraries |
+| Allocations and locks | 0 |
 | Sites per object | one `created` and one `destroyed` at most, one `copied` per `dup`, one `dispatched` and one `joined` per job |
 | With `--no-hooks` | 0 sites, 0 calls |
 
-`--no-hooks` gives up the five hooks of every class of the program, every `TraceHandler`, the stock handlers of `anti.trace` and the loading of plugins.
+`--no-hooks` gives up the five hooks of every class of the program, every `TraceHandler` and the stock handlers of `anti.trace`.
 
 The excerpts show the module before the link. The LTO of a release link may inline `anti_rt_hook` into a site, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes.
 
@@ -306,7 +303,7 @@ A hook costs its site in every build, whether a class declares one or not. Three
 | A hook of the class | one call of the runtime per site, and the call of the hook | nothing |
 | Code in `construct` and `destruct` | the code alone, no call of the runtime | `copied`, `dispatched` and `joined`, and every handler |
 | A struct in place of a class | no table and no site: `alloc` of a struct calls `malloc` and nothing else | the hooks, the table and the rest of [chapter 9]({{% relref "09-classes" %}}) |
-| `--no-hooks` on the whole program | 0 sites | every hook, every handler and the loading of plugins |
+| `--no-hooks` on the whole program | 0 sites | every hook and every handler |
 
 ### Pitfalls
 
@@ -525,13 +522,13 @@ A traced function holds one call of `anti_rt_hook_call` before its first stateme
 ```llvm excerpt=traced target=linux-x86_64 mode=release option=trace
 define internal noundef range(i64 0, -1) i64 @traced.Renderer.draw(ptr noundef nonnull dereferenceable(16) %p0, i64 noundef %p1)
 b0:
-  tail call void @anti_rt_hook_call(ptr nonnull %p0, i64 5, ptr nonnull @traced.61, i64 20)
+  tail call void @anti_rt_hook_call(ptr nonnull %p0, i64 5, ptr nonnull @traced.60, i64 20)
   %v3 = getelementptr inbounds nuw i8, ptr %p0, i64 8
   %v5 = load i64, ptr %v3, align 8
   %v8 = add i64 %v5, %p1
   store i64 %v8, ptr %v3, align 8
   %v2.i = shl i64 %v8, 1
-  tail call void @anti_rt_hook_call(ptr nonnull %p0, i64 6, ptr nonnull @traced.61, i64 20)
+  tail call void @anti_rt_hook_call(ptr nonnull %p0, i64 6, ptr nonnull @traced.60, i64 20)
   ret i64 %v2.i
 ```
 
@@ -668,8 +665,6 @@ Six interfaces of the standard library carry a `default`, so a field of one need
 | `anti.fs.FileSystem` | `SystemFileSystem` |
 | `anti.mem.Allocator` | `LibcAllocator` |
 | `anti.config.Config` | `FileConfig` |
-
-The runtime configuration may replace a provider with a class of a plugin when the program starts. The section on plugins describes it. An `inject final` field refuses that replacement.
 
 A program may assign an `inject` field after the object is made, as any pointer field.
 
@@ -863,41 +858,13 @@ fn main() -> int
 
 The slot is a global of the runtime module, one pointer, named `anti.rt.inject.` and the path of the interface. The pass over the whole program writes the provider into it at the link.
 
-```llvm excerpt=wiring target=linux-x86_64 mode=release
-@anti.rt.inject.wiring.Greeter = global <{ ptr }> <{ ptr @wiring.Greeter.default }>, align 8
-@anti.rt.inject.anti.mem.Allocator = global <{ ptr }> <{ ptr @anti.mem.Allocator.default }>, align 8
-```
-
-An `inject` field is filled where the defaults of the class are written: in a literal, and in the function that prepares an object for `construct`. The lines below are `alloc Service { }` in `main` of the example.
-
-```llvm excerpt=wiring target=linux-x86_64 mode=release
-  store ptr @"wiring.Service.table$3awritten", ptr %v0, align 8
-  %v9 = getelementptr i8, ptr %v0, i64 8
-  %v11 = load ptr, ptr @anti.rt.inject.wiring.Greeter, align 8
-  %v13 = tail call ptr %v11()
-  store ptr %v13, ptr %v9, align 8
-  %v17 = getelementptr i8, ptr %v0, i64 16
-  %v19 = load ptr, ptr @anti.rt.inject.anti.mem.Allocator, align 8
-  %v21 = tail call ptr %v19()
-  store ptr %v21, ptr %v17, align 8
-  %v25 = getelementptr i8, ptr %v0, i64 24
-  store i64 0, ptr %v25, align 8
-  tail call void @anti_rt_hook(ptr nonnull %v0, i64 256)
-```
-
-- The first `load` reads the slot of `Greeter`, the call runs the provider through it, and the `store` writes the result into `out` at offset 8.
-- The next three lines do the same for `from` at offset 16.
-- `calls` at offset 24 is a plain default, and the hook `created` follows.
-
-The call is indirect although the slot is filled at the link. The slot is a writable global, so the runtime may store another provider before `main`.
+An `inject` field is filled where the defaults of the class are written: in a literal, and in the function that prepares an object for `construct`. The code loads the slot, calls the provider through it and stores the result into the field. Nothing writes a slot after the link, so a release build inlines the provider.
 
 The field is an ordinary pointer after that. `self.out.greeting()` is the call through an interface of [chapter 9]({{% relref "09-classes" %}}), with no further load of the slot.
 
 `get` of a singleton makes its object at the first call, with a `compare_swap`, and gives the same object after it.
 
 The link checks the graph of the providers. It walks the direct calls of each provider and draws an edge to every interface whose slot they read. A cycle is refused. A call through a table is not followed, so the check misses a cycle through one.
-
-Every program carries `anti_rt_injectable`, a list of the interfaces it injects with the class and the field of each. The runtime reads it when the program starts, for `--anti.inspect` and for the replacements.
 
 Where it lives: the `inject` marks in `src/antic/parser_item.c`, the fill in the lowering of a literal, `whole_write_injections` and `resolve_provider` of `src/antic/whole_tables.c`, and the `[inject]` table in `src/anti/manifest.c`.
 
@@ -908,12 +875,11 @@ The costs are the same in dev and in release.
 | Cost | Count |
 |---|---|
 | Bytes per `inject` field | 8, one pointer. `Service` is 32: the table pointer, two fields and `calls` |
-| Bytes per interface | one slot of 8 bytes, and one record of the list the runtime reads |
+| Bytes per interface | one slot of 8 bytes |
 | Per object made | one load of the slot, one indirect call of the provider and one store, per `inject` field |
 | Inside a provider that is `get` of a singleton | one atomic load, after the first call |
 | A call through the field | the dispatch of an interface, as for any pointer to an abstract class |
 | Allocations | 0 by the injection. The provider decides its own |
-| At the start of the program | one read of the key `plugins` under the lock of the configuration, and one pass over the list of the injectable interfaces. A program without replacements stores nothing |
 
 A class with three `inject` fields runs three providers for every object. A provider that builds a new object each time builds one per field and per object, and nothing frees it for the class.
 
@@ -943,14 +909,13 @@ Java reads `-D` properties and the environment, and each library adds a file of 
 
 ### The feature
 
-The runtime of a program has six keys, and three layers give a key its value.
+The runtime of a program has five keys, and three layers give a key its value.
 
 | Key | Value | Read by |
 |---|---|---|
 | `backtrace` | `true` or `false` | the capture of the frames of an error, [chapter 6]({{% relref "06-errors" %}}) |
 | `hash_seed` | a number | the hashing collections, [chapter 16]({{% relref "16-collections" %}}) |
 | `logger` | a path | `anti.log`, the file of its sinks |
-| `plugins` | directories, separated by `:`, or by `;` on Windows as in `PATH` | the discovery of plugins |
 | `threads` | a count from 1 | the worker pool, [chapter 13]({{% relref "13-threads" %}}) |
 | `trace` | names of handlers | `trace.start()` of `anti.trace` |
 
@@ -960,27 +925,23 @@ The layers, the strongest first:
 2. The configuration file. `--anti.conf=<path>` names it, or the environment variable `ANTI_CONF`, or a call of `rt.configure(path)` of `anti.runtime`.
 3. The build. A key that no layer set has no value, and its reader keeps its own default.
 
-The file is TOML with three parts.
+The file is TOML with two parts.
 
 ```toml
 include = ["base.toml"]
 
 [runtime]
 threads = 2
-
-[injections]
-"anti.log.Logger" = "plugins/libfancy.so"
 ```
 
-`include` names files that are read first, in order, relative to the file that names them. The including file wins per key. `[runtime]` holds the six keys. `[injections]` replaces the provider of an interface with a library, which the section on plugins describes.
+`include` names files that are read first, in order, relative to the file that names them. The including file wins per key. `[runtime]` holds the five keys.
 
-Three more options are the runtime's own.
+Two more options are the runtime's own.
 
 | Option | Effect |
 |---|---|
 | `--anti.help` | prints the options and ends the program |
-| `--anti.inspect` | prints the value of each key with the layer it came from, the injectable interfaces and the loaded plugins, and ends |
-| `--anti.inject=<interface>=<path>` | replaces one provider, over the file |
+| `--anti.inspect` | prints the value of each key with the layer it came from and ends |
 
 `rt.get(key)` gives the effective value of a key as a `?str`, or `none` where no layer set it.
 
@@ -988,10 +949,8 @@ The runtime refuses each of the following with a message on standard error and t
 
 - An option under `--anti.` that it does not know. The message lists the ones it has.
 - A value a key does not take, such as `--anti.threads=many`.
-- A key in the file outside `include`, `[runtime]` and `[injections]`, and a key of `[runtime]` that is none of the six.
+- A key in the file outside `include` and `[runtime]`, and a key of `[runtime]` that is none of the five.
 - A file that cannot be read, and a cycle of includes.
-- `[injections]` in a file that `rt.configure` reads, or in a file it includes. The providers are fixed before `main`, and `rt.configure` runs after it.
-- A line of `[injections]` that names no injectable interface of the program, or an `inject final` one.
 
 ```anti
 //! name: settings
@@ -1055,11 +1014,8 @@ anti runtime 0.2.0
 backtrace =  (build)
 hash_seed =  (build)
 logger =  (build)
-plugins =  (build)
 threads = 3 (command line)
 trace = leaks (conf/base.toml)
-injectable interfaces: none
-loaded plugins: none
 ```
 
 `threads` is 3 from the command line, over the 2 of `app.toml` and the 8 of `base.toml`. `trace` comes from the included file, which the including file did not overrule.
@@ -1072,7 +1028,7 @@ The start of the runtime walks the arguments once. An argument that does not sta
 
 The table holds one entry per key: the value, the layer that set it and the file of a value from a file. A write is dropped when the entry already stands at a stronger layer. Two writes of the file layer overwrite each other, so a later include wins over an earlier one and the including file over both.
 
-`rt.get` is a call of `anti_rt_conf_get`. It takes one lock of the runtime, finds the key by comparing its name with the six, and gives the text of the value.
+`rt.get` is a call of `anti_rt_conf_get`. It takes one lock of the runtime, finds the key by comparing its name with the five, and gives the text of the value.
 
 ```llvm excerpt=settings target=linux-x86_64 mode=release
   %v9.i = tail call { i64, i64 } @anti_rt_conf_get(ptr %0, i64 range(i64 5, 10) %p0.1)
@@ -1092,14 +1048,14 @@ The costs are the same in dev and in release.
 |---|---|
 | At the start of every program | one walk of the arguments, and one read of the environment for `ANTI_CONF` |
 | With a file | one read and one parse per file, includes among them |
-| `rt.get(key)` | one call of the runtime, one lock, up to six comparisons of text |
+| `rt.get(key)` | one call of the runtime, one lock, up to five comparisons of text |
 | A reader of a key | one such call, when it starts. One per call of a `parallel` without `by` |
-| Bytes in the program | the table of six keys, the option texts and the TOML reader, in every program |
+| Bytes in the program | the table of five keys, the option texts and the TOML reader, in every program |
 | Checks | every option and every key of a file, when the program starts |
 
 No option of antic builds a program without the configuration.
 
-The keys configure the runtime alone, and each reader but `parallel` reads its key once. A program that asks for a key in a loop pays one call, one lock and up to six comparisons of text per turn. It reads the key once into a local. The settings of a program's own go through the modules of the standard library: `anti.args` for its command line and `anti.config` for a file of its own. A setting that never changes after the build is a constant, which costs nothing at run time.
+The keys configure the runtime alone, and each reader but `parallel` reads its key once. A program that asks for a key in a loop pays one call, one lock and up to five comparisons of text per turn. It reads the key once into a local. The settings of a program's own go through the modules of the standard library: `anti.args` for its command line and `anti.config` for a file of its own. A setting that never changes after the build is a constant, which costs nothing at run time.
 
 ### Pitfalls
 
@@ -1117,305 +1073,3 @@ For a C++ programmer:
 
 - `ANTI_CONF` is the one environment variable the runtime reads. Every other setting is a key.
 - The command line wins over the file, also for a file that `rt.configure` reads later in the run.
-
-## Plugins
-
-### What you know
-
-Java loads classes at run time, finds implementations with `ServiceLoader` and checks a class when it links it. C and C++ call `dlopen` and `dlsym` and cast the result. Nothing checks that the library was built against the same header, and a struct that grew by a field corrupts memory at the first call.
-
-### The feature
-
-A plugin is a shared library that provides classes for interfaces of the program that loads it. That program is the host.
-
-The library says what it offers with one line at module level per interface.
-
-```anti
-import anti.io;
-import anti.log;
-import anti.text;
-
-provides anti.log.Logger as FancyLogger;
-
-pub class FancyLogger
-{
-	implements logger: log.Logger,
-	lines: int = 0,
-
-	pub concrete fn log(self, level: log.Level, message: str)
-	{
-		self.lines += 1;
-		let line = f"fancy {self.lines}: {message}";
-		io.println(line);
-		free(line.ptr);
-	}
-}
-```
-
-The interface of a `provides` line is an abstract class. The class is declared in the same module, inherits the interface or implements it, and is neither abstract nor a singleton. An interface is provided once per library.
-
-`antic --lib shared --no-runtime` writes the library. It holds the code of its own module alone. It carries no runtime and no copy of the standard library. Every name it uses of them is left for the host to supply when it loads the library.
-
-```sh
-antic --lib shared --no-runtime -I . -o plugins/libfancy.so acme/fancy.anti
-```
-
-antic writes `anti-plugins.toml` beside the library: the path, the runtime version, the SHA-256 digest and the interfaces of each library of the directory. The index below is the one of the same build on macos-arm64, with `-o plugins/libfancy.dylib`.
-
-```toml
-[[library]]
-path = 'libfancy.dylib'
-runtime = '0.2.0'
-digest = '33f5e79ada38a13e2363f0d99c7a6cbecb76203bb7a576a6e3eb446fc0d9f3d6'
-interfaces = ['anti.log.Logger']
-```
-
-A host reaches a library by hand or as a provider.
-
-| Way | Written |
-|---|---|
-| By hand | `plugin.load(path)` of `anti.plugin`, then `lib.instance(Interface)` |
-| As a provider, by path | `"anti.log.Logger" = "plugin:plugins/libfancy.so"` under `[inject]` of the manifest |
-| As a provider, by discovery | `"anti.log.Logger" = "discover"` under `[inject]`, and the key `plugins` names the directories |
-
-`[injections]` of the configuration file and `--anti.inject` replace a provider with a library when the program starts, without a rebuild.
-
-The functions of a `Library`:
-
-| Function | Gives |
-|---|---|
-| `plugin.load(path)` | a `*Library`, or fails |
-| `lib.instance(Interface)` | a new object of the class the library provides, as a `*Interface`, or fails with the reason |
-| `lib.supports(Interface, "f")` | whether the class of the library has the function `f` |
-| `lib.live()` | the count of objects of the library on the heap that are alive |
-| `lib.unload()` | closes the library, or fails with `IN_USE` while an object of it is alive |
-
-```anti
-//! name: host
-import anti.io;
-import anti.log;
-import anti.plugin;
-import anti.text;
-
-fn speak(path: str) may fail
-{
-	let lib = try plugin.load(path);
-	let logger = try lib.instance(log.Logger);
-	logger.log(log.Level.Info, "first");
-	logger.log(log.Level.Info, "second");
-	let known = lib.supports(log.Logger, "log");
-	let line = f"supports log: {known}, alive: {lib.live()}";
-	io.println(line);
-	free(line.ptr);
-	lib.unload() catch e {
-		io.println(e.message);
-	};
-	delete(logger);
-	try lib.unload();
-	delete(lib);
-}
-```
-
-A host that calls `speak` with the path of the library above prints the four lines below. This is the output of the two builds on macos-arm64, with the library as `plugins/libfancy.dylib`.
-
-```text
-fancy 1: first
-fancy 2: second
-supports log: true, alive: 1
-1 object of the library is alive
-```
-
-The first `unload` fails, since `logger` is alive. The second one closes the library.
-
-The load checks the library before any code of it runs.
-
-- The runtime version of the library equals the host's exactly.
-- Every interface the library provides is the host's own. The library was bound against this host and carries no copy of the interface.
-- The version of each interface fits. Every class carries the version of its package, `--package-version` of the build and `0.0.0` without one. An abstract class carries one hash per prefix of its table. The load compares the hashes of the host and of the library at the length of the shorter table.
-- No field was added to the interface between the two versions.
-- No slot that a call of the host reaches is missing in the library. A slot that `reflect.call` alone may reach is filled with a stub that names the plugin.
-- Every module the library uses is one the host imports. The system refuses to open a library with a name it cannot bind, and the message names the module.
-
-```text
-plugins/libtasks.so uses `anti.time`, which this program does not import
-```
-
-`compatible 1.1;` in the body of an abstract class names the oldest version of a plugin the interface accepts.
-
-The classes of a loaded library join the registry of the host, so `reflect.new` builds one by name.
-
-A program that can load a library exports its own functions and data, so that the library can bind against them. It keeps every function and every datum of its own module and of each module it imports, used or not. A library may use any of them. `--closed` builds a program without those exports. A closed program loads no plugin, and `--inject` of a library path is refused for it.
-
-On Linux a host links dynamically against glibc, since a static program of musl has no loader. On Windows the link of a host writes an import library `<program>.lib`, and a plugin is linked against the import library of its host.
-
-The compiler refuses each of the following.
-
-```anti refused
-//! error: `Plain` is not abstract, and a `provides` line names an interface
-class Plain { pub n: int = 0, }
-
-provides Plain as Plain;
-```
-
-```anti refused
-//! error: the module declares no class `Missing`
-abstract class Greeter { pub abstract fn hi(self) -> str; }
-
-class Loud inherits Greeter
-{
-	pub concrete fn hi(self) -> str { return "HI"; }
-}
-
-provides Greeter as Missing;
-```
-
-```anti refused
-//! error: `Plain` neither inherits `Greeter` nor implements it
-abstract class Greeter { pub abstract fn hi(self) -> str; }
-
-class Loud inherits Greeter
-{
-	pub concrete fn hi(self) -> str { return "HI"; }
-}
-
-class Plain { pub n: int = 0, }
-
-provides Greeter as Plain;
-```
-
-```anti refused
-//! error: `Console` is a singleton, and a `provides` line names a class the host builds
-abstract class Greeter { pub abstract fn hi(self) -> str; }
-
-singleton class Console inherits Greeter
-{
-	pub concrete fn hi(self) -> str { return "hi"; }
-}
-
-provides Greeter as Console;
-```
-
-```anti refused
-//! error: `Greeter` is provided twice
-abstract class Greeter { pub abstract fn hi(self) -> str; }
-
-class Loud inherits Greeter
-{
-	pub concrete fn hi(self) -> str { return "HI"; }
-}
-
-class Soft inherits Greeter
-{
-	pub concrete fn hi(self) -> str { return "hi"; }
-}
-
-provides Greeter as Loud;
-provides Greeter as Soft;
-```
-
-```anti refused
-//! error: `Plain` is not abstract, and a library provides an interface
-import anti.plugin;
-
-class Plain { pub n: int = 0, }
-
-fn take(lib: *plugin.Library) -> bool
-{
-	let p = lib.instance(Plain) catch {
-		return false;
-	};
-	return true;
-}
-```
-
-```anti refused
-//! error: `compatible` names the versions a plugin may carry, and belongs to an abstract class
-class Plain
-{
-	compatible 1.1;
-	pub n: int = 0,
-}
-```
-
-A host built with `--no-hooks` is refused at its link with the message below, and a plugin is refused the same way.
-
-```text
-host.anti: error: the program loads libraries, and `--no-hooks` drops the hooks that count their objects for `unload`; build it without `--no-hooks`, or with `--closed`
-```
-
-### How antic builds it
-
-A plugin is the code of one module and a table that says what it provides. Every other name it uses, of the runtime, of the standard library and of the interfaces, belongs to the host. The loader of the system binds each such name to the host's copy when the library is opened. A call of the host into an object of the plugin goes through the table of the object, as a call of any class does. A call of the plugin back into the host goes through an entry the loader filled.
-
-A build with `--no-runtime` emits the object of the module alone, as a dev build does, and links it with no runtime library. The pass over the whole program writes one table into it, `anti_rt_provides`. It holds the runtime version, the classes of the library and one entry per `provides` line. An entry is the path of the interface and the descriptors of the interface and of the class. It also holds the function that prepares an object and the offset of the interface inside the class.
-
-The library reaches the host through the loader of the system. On Linux and Windows a plugin reaches every function and every datum of the host through an entry the loader fills. That entry is in the GOT on ELF, and among the `__imp_` pointers of the import library on COFF. On macOS the link leaves the names undefined with `-undefined dynamic_lookup`, and the loader binds them.
-
-The host is built to be bound against. Its functions and data are global and none is hidden. The pass over the whole program takes every function and every datum of the host's module and of its imports as an entry. The link then drops none that a plugin may bind. The link passes `-export_dynamic` on macOS and `--export-dynamic` on Linux, and writes a `.def` file and an import library on Windows.
-
-A plugin carries the list of the modules it reaches, as the constant `anti_rt_plugin_modules`. When the system refuses to open it for a name it lacks, the loader reads that list from the bytes of the file. The module whose path starts the missing name is the one the message names.
-
-`plugin.load` opens the library, reads `anti_rt_provides` and runs the checks of the list above. That every interface descriptor lies in the image of the host is the proof that the library was bound against it.
-
-`lib.instance(Interface)` is rewritten by the checker into a call that passes the address of the descriptor of the interface. The lines below are that call in `speak` of the host above, in a dev build.
-
-```ir excerpt=host target=linux-x86_64 mode=dev
-    %7 = addr @anti.log.Logger.descriptor:written
-...
-    %13 = load ptr %12 !entry
-    %14 = call ptr %13 via @host.fn.0(%6, %7, %2) table @anti.plugin.Library.descriptor:written 17
-    %15 = eq i8 %14, 0
-    branch %15, b6, b5
-b5:
-    ret ptr %14
-b6:
-    %16 = load ptr %2 !type ptr
-```
-
-- `addr @anti.log.Logger.descriptor:written` stands where the source names the type `log.Logger`. It is the descriptor of the interface in the host, the same address the loader compared at `plugin.load`.
-- The call goes through entry 17 of the table of the `Library`. That entry is `instance_at` of `anti.plugin`, which hands the handle of the library and the descriptor to `anti_rt_plugin_instance`. The third argument, `%2`, is the slot the object is written to, since `instance_at` may fail.
-- The compare with 0 is the test of a call that may fail. `b5` is the `try`, which hands the error of a library that provides no class for the interface to the caller. `b6` reads the object from the slot.
-
-The runtime allocates the size the descriptor of the class gives, calls the function that prepares the object and adds the offset of the interface.
-
-The count of live objects starts in the hooks. `created` of every object on the heap finds the image that the table of its class lies in, and adds to the count of that library. `delete` takes the object off once its `destroyed` hook, its `destruct` and the teardown of its fields have returned, since all three run code of the library. `unload` reads the count. A build without hooks could not keep it, which is why `--no-hooks` is refused for a host and for a plugin.
-
-A provider that is a library fills a slot of the last section in another way than a function does. The slot holds a function, and what a library gives is an object. Every injectable interface therefore has one holder and one thunk that returns what the holder holds. The runtime stores the object in the holder and the thunk in the slot before `main`.
-
-Discovery reads the `anti-plugins.toml` of each directory of the key `plugins`, in order, and opens no library to learn what is inside. An empty directory of the value, as in `--anti.plugins=:plugins`, is the working directory, as in `PATH`. A library built for another runtime version is passed over. One whose bytes do not match the digest of the index is refused. Two libraries that provide one interface are an error that names both.
-
-Where it lives: `whole_write_provides` of `src/antic/whole_tables.c`, `whole_hosts_plugins` of `src/antic/whole.c`, `driver_write_plugin_index` of `src/antic/driver_index.c`, `src/rt/plugin.c` for the loader and its checks, `src/rt/inject.c` for the providers the start takes from libraries, `src/rt/loaded.c` for the open libraries and their counts, and `src/std/anti/plugin.anti`.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| A call into a plugin | the dispatch of an interface, as a call into a class of the program |
-| A call from a plugin into the host or the runtime | one call through an entry of the loader on Linux and Windows |
-| `plugin.load` | one open of the library by the system, one read of its table, and the checks per interface |
-| `lib.instance` | one allocation of the object, one call of the function that prepares it, the hook `created` |
-| `created` and `destroyed` with a library open | one lookup of the image of the table by the system, one lock of the runtime and one atomic add, for every object of the program |
-| `created` and `destroyed` with no library open | one atomic load and one compare on top of the hook |
-| The exports of a host | the names of its functions and data stay in the executable |
-| LTO | a host keeps every function and datum of its module and of its imports, so the link removes less unused code |
-
-The two programs of the example show the exports. The host measured here has a `main` that calls `speak` with the path of the library and prints the message of a failure. Built by antic of `465f6388` on macos-arm64, it is 309,152 bytes, and the same source built with `--closed` is 151,504 bytes. The library is 59,264 bytes. The closed program fails at `plugin.load` with the message of the loader, which names the first symbol it could not find.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A library is built against one host. It carries no code of its own for the interface, the runtime or the standard library, and loads into no other program.
-- The version check is by the shape of the interface. A function added at the end of an abstract class keeps old plugins loading, and a function inserted in the middle refuses them.
-- `unload` fails while one object of the library is alive. Nothing collects it later.
-
-For a C programmer:
-
-- No `dlsym` and no cast. `lib.instance` gives a typed pointer or fails with the reason, and the checks have run before it.
-- A static program of musl loads nothing. A Linux host is the dynamic link against glibc, with the system's `libc.so.6` at run time.
-
-For a C++ programmer:
-
-- The runtime version of host and plugin match exactly. A plugin is rebuilt for every release of the runtime.
-- A class whose `construct` takes arguments cannot be provided through `instance`. The host has no arguments to give.
-- A host cannot be built with `--no-hooks`, and a plugin neither. A program that wants no hook sites is built `--closed` and loads nothing.

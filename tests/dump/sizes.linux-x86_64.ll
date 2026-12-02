@@ -78,7 +78,7 @@ b5:
   br label %b4
 
 b6:
-  store ptr @sizes.15, ptr %t10, align 8
+  store ptr @sizes.14, ptr %t10, align 8
   %v28 = load ptr, ptr %t10, align 8
   %v29 = load i64, ptr %t4, align 8
   %v30 = call i32 (ptr, ...) @printf(ptr %v28, i64 16, i64 %v29, i64 24)
@@ -88,9 +88,7 @@ b6:
 
 @anti.rt.main = alias i64 (), ptr @sizes.main
 
-@sizes.15 = internal constant <{ [16 x i8] }> <{ [16 x i8] c"%lld %lld %lld\0A\00" }>, align 1
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
+@sizes.14 = internal constant <{ [16 x i8] }> <{ [16 x i8] c"%lld %lld %lld\0A\00" }>, align 1
 @llvm.compiler.used = appending global [1 x ptr] [ptr @sizes.main], section "llvm.metadata"
 
 declare noundef i32 @printf(ptr noundef, ...) #1

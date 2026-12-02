@@ -21,19 +21,6 @@
 
 int check_failures;
 
-/* The stand-ins of the loader of plugins, which counts the objects a
-   copy makes. No library is open. */
-
-void anti_rt_plugin_created(const void *table)
-{
-    (void)table;
-}
-
-void anti_rt_plugin_destroyed(const void *table)
-{
-    (void)table;
-}
-
 /* A type id of a value of kind of with the kinds of its element and its
    inner element and its length, as antic writes it. */
 static int64_t type_id(int64_t of, int64_t element, int64_t inner,

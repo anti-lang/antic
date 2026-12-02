@@ -34,21 +34,14 @@ struct link_inputs {
        them, because the only source of them would be the C library of the
        target. No line of Anti would be in them. */
     bool debug;
-    /* DESIGN: a program that can host a plugin exports the names in its
-       symbol table, so the loader binds the plugin against them. */
-    bool exports;
     const char *const *linux_libraries; /* Linux: -l of the glibc mode */
     size_t linux_library_count;
     /* DESIGN: a Linux program links dynamically against glibc when a
-       module it imports names a library with `link linux`, when it can
-       host a plugin or under --memory-checks. Every other Linux program
+       module it imports names a library with `link linux` or under
+       --memory-checks. Every other Linux program
        links statically against musl. A shared library of such a module
        links against the glibc sysroot and the glibc runtime. */
     bool glibc;
-    /* Windows: the .def file of the names a program that hosts a plugin
-       exports, and the import library the link writes beside it. */
-    const char *def_file;
-    const char *import_library;
     /* --memory-checks: link the runtime of AddressSanitizer that the
        runtime archive holds beside the native libraries. */
     bool memory_checks;
@@ -111,10 +104,6 @@ struct shared_options {
        functions and anti_licenses stand in it, so a shared library for
        C shows the documented surface and no name of the runtime. */
     const char *exported_file;
-    /* DESIGN: --no-runtime writes a plugin. It links no runtime and no
-       standard library, and every name it needs is resolved against the
-       host that loads it. */
-    bool plugin;
 };
 
 /* Build the command line of a shared library of in->object at

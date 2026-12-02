@@ -22,7 +22,7 @@
    it names. The pass follows a call of a function by its name: a
    function of the module, whose body it reads, and a function of a
    library, whose locks the library file carries. A call through the
-   table of a class, an interface, a function value or a plugin is not
+   table of a class, an interface or a function value is not
    followed, since the function that runs is not known. Such a call of
    a function of a synchronized class still takes the hidden lock of
    the object, which every function that may run there takes. The

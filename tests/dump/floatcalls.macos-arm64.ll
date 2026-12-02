@@ -87,9 +87,6 @@ b0:
   ret float %v0
 }
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
-
 declare noundef i32 @printf(ptr noundef, ...) #1
 declare noundef double @mix(i64 noundef, double noundef, i64 noundef, float noundef) #1
 declare noundef float @nine(double noundef, double noundef, double noundef, double noundef, double noundef, double noundef, double noundef, double noundef, float noundef, float noundef) #1

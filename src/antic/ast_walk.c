@@ -185,7 +185,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
     case EXPR_SIZE_OF:
     case EXPR_HERE:
     case EXPR_PATTERN:
-    case EXPR_DESCRIPTOR:
     case EXPR_FN:
         return;
     }

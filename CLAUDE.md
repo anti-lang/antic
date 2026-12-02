@@ -1733,8 +1733,8 @@ Where a test goes:
   names the tree of its library files.
 - `tests/abi/` and `tests/clib/`: Anti against C, as the caller and as the
   library. `program_abi_ctypes` and `clib_ctypes` hold every C type.
-- `tests/trace/`, `tests/conf/`, `tests/inject/` and `tests/plugin/`: stack
-  traces, the runtime configuration, injection and plugins. Their output
+- `tests/trace/`, `tests/conf/` and `tests/inject/`: stack
+  traces, the runtime configuration and injection. Their output
   holds addresses or paths, so pattern files hold it.
 - `tests/anti-build/`, `tests/anti-test/`, `tests/anti-symbols/`,
   `tests/check/`, `tests/fmt/`, `tests/doc/` and `tests/bind/`: the commands
@@ -1767,8 +1767,6 @@ Where a test goes:
   <kind>:<n>:<error>` runs `antic_faults` or `anti_faults`, and
   `<name>.faults` beside a program of `tests/programs/` or `tests/std/`
   holds its cases against `runtime-faults/`, as `<kind>_<name>_fault_<case>`.
-  `<host>.faults` of `tests/plugin/` does the same for a host and its
-  library, as `plugin_<host>_fault_<case>`.
   `src/rt/fault.h` holds the seam and `tools/faults.cmake` the option
   `ANTIC_FAULTS`, on in the presets `host`, `asan`, `ubsan` and `coverage`.
 
@@ -1881,8 +1879,8 @@ The work orders of v1 and what each session built stand in this section of
 - Sprint 1 defined the core. Sprint 2 has built the steps M1 and M2.
 - 8746 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
-  `tests/known-failures.txt` holds the two lines of T136 and T138 alone,
-  which carry `host=windows`.
+  `tests/known-failures.txt` holds the line of T138 alone, which carries
+  `host=windows`.
   The ASan and the UBSan builds run 8744 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths

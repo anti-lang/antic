@@ -1178,7 +1178,7 @@ static void verifier_sides(void)
 /* A class record names a global, a function, an aggregate or a field of
    the module in every part: the descriptors, the tables and the init,
    its aggregate, the aggregate and field of each subtable, and the
-   descriptor of each `inject` and `provides` entry. One class gets each
+   descriptor of each `inject` entry. One class gets each
    wrong part and the others are whole, the last after the wrong ones. An
    init function in a module of no functions is past the list. */
 static void class_records(void)
@@ -1204,7 +1204,6 @@ static void class_records(void)
     c->agg = agg;
     ir_class_subtable(c, g, g, agg, 0);
     ir_class_inject(&m, c, "main.Log", "log", g, false);
-    ir_class_provides(&m, c, "main.Log", g);
 
     c = ir_class_add(&m, "main", "Shapeless");
     c->descriptor = g;
@@ -1227,12 +1226,6 @@ static void class_records(void)
     c->base = g;
     c->agg = agg;
     ir_class_inject(&m, c, "main.Log", "log", g + 1, false);
-
-    c = ir_class_add(&m, "main", "Provided");
-    c->descriptor = g;
-    c->base = g;
-    c->agg = agg;
-    ir_class_provides(&m, c, "main.Log", g + 1);
 
     c = ir_class_add(&m, "main", "Baseless");
     c->descriptor = g;
@@ -1274,7 +1267,6 @@ static void class_records(void)
              "hold\n"
              "class main.SubField names what the module does not hold\n"
              "class main.Injected names what the module does not hold\n"
-             "class main.Provided names what the module does not hold\n"
              "class main.Baseless names what the module does not hold\n"
              "class main.Tableless names what the module does not hold\n"
              "class main.Uninitialized names what the module does not "
@@ -1287,8 +1279,7 @@ static void class_records(void)
 }
 
 /* A class record prints every flag and every list it holds: here the
-   flag `required`, a subtable, an `inject final` field and a `provides`
-   entry. */
+   flag `required`, a subtable and an `inject final` field. */
 static void class_printed(void)
 {
     struct arena arena = {0};
@@ -1312,14 +1303,13 @@ static void class_printed(void)
     c->agg = agg;
     ir_class_subtable(c, g, g, agg, 0);
     ir_class_inject(&m, c, "main.Log", "log", g, true);
-    ir_class_provides(&m, c, "main.Log", g);
     printed(&m, "type main.Shape = struct { x: i64 }\n"
                 "global main.descriptor size 8 align 8 bytes 00 00 00 00 00 "
                 "00 00 00\n"
                 "class main.Whole required descriptor @main.descriptor base "
                 "@main.descriptor implements @main.descriptor in "
                 "@main.descriptor inject final log main.Log by "
-                "@main.descriptor provides main.Log by @main.descriptor\n");
+                "@main.descriptor\n");
     verified(&m, "");
     ir_module_free(&m);
     arena_free(&arena);

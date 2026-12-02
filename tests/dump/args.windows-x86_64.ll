@@ -84,8 +84,6 @@ b2:
 
 @_A4anti2rt_main = alias i64 (), ptr @_A4args_main
 
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @_A4args_main], section "llvm.metadata"
 
 declare noundef i32 @printf(ptr noundef, ...) #1

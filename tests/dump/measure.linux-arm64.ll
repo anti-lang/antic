@@ -71,7 +71,7 @@ b0:
   store ptr %s1, ptr %t1, align 8
   store ptr @measure.length_of, ptr %t2, align 8
   store ptr @measure.sum, ptr %t3, align 8
-  store ptr @measure.6, ptr %t4, align 8
+  store ptr @measure.5, ptr %t4, align 8
   %v0 = load ptr, ptr %t4, align 8
   %v1 = load ptr, ptr %t0, align 8
   store ptr %v0, ptr %v1, align 8
@@ -109,9 +109,7 @@ b0:
 
 @anti.rt.main = alias i64 (), ptr @measure.main
 
-@measure.6 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"four\00" }>, align 1
-@anti_rt_slots = dso_local constant <{ [24 x i8] }> zeroinitializer, align 8
-@anti_rt_injectable = dso_local constant <{ [16 x i8] }> zeroinitializer, align 8
+@measure.5 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"four\00" }>, align 1
 @llvm.compiler.used = appending global [1 x ptr] [ptr @measure.main], section "llvm.metadata"
 
 declare noundef i64 @measure.fn.0([2 x i64]) #1
