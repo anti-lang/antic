@@ -93,18 +93,16 @@ bool platform_identity(const char *path, struct platform_identity *out);
    permission bits, so there it does nothing. */
 bool platform_copy_permissions(const char *from, const char *to);
 
-/* Run a program as platform_run does and hand each line of its standard
-   error to each, with the environment variable name set to value, as
-   platform_run_lines does.
+/* Run a program as platform_run does and hand its standard error to each,
+   with the environment variable name set to value, as platform_run_lines
+   does.
 
    DESIGN: Windows runs the program as platform_run does, sets no
    variable and hands no line, since Anti's symbolizer reads no PDB and
    would leave every frame of a report raw. There the report keeps the
    frames that AddressSanitizer symbolizes from the PDB of the link. */
 int platform_run_symbolized(const char *const argv[], const char *name,
-                            const char *value,
-                            void (*each)(void *context, const char *line,
-                                         size_t length),
+                            const char *value, platform_line_fn *each,
                             void *context);
 
 #endif

@@ -2,7 +2,8 @@
    deployment index with no id, and a program with no function. Each
    used to hand a null pointer to memcmp or qsort with a count of zero,
    which the sanitizer builds catch. The paths a configuration and a
-   report of --memory-checks name are read as regular files alone. An
+   report of --memory-checks name are read as regular files alone. The
+   start of a line that its program has not ended shows at once. An
    entry whose data no longer matches its CRC refuses its archive. */
 
 #if !defined(_WIN32)
@@ -28,7 +29,9 @@
 #include "zip.h"
 
 #if !defined(_WIN32)
+#include <fcntl.h>
 #include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #define ARCHIVE "test_syms-symbols.zip"
@@ -364,6 +367,56 @@ static void report_universal(void)
 #endif
 }
 
+/* A program of `anti run` asks on its standard error and waits for the
+   answer on the same line. The question shows before the line ends: the
+   script ends with 3 unless the standard error of the run holds it while
+   the script waits. The start of a frame stays back until its line ends,
+   and one that never ends comes out with the end of the program. The rest
+   of a line whose start was written is no frame, whatever it holds. */
+#define ASKED "test_syms-asked"
+static void report_unfinished_line(void)
+{
+#if !defined(_WIN32)
+    static const char script[] =
+        "printf 'name? ' >&2\n"
+        "i=0\n"
+        "while ! grep -q 'name? ' " ASKED "; do\n"
+        "  i=$((i + 1)); [ $i -lt 400 ] || exit 3; sleep 0.02\n"
+        "done\n"
+        "printf '#0 0x1 (" ASKED "+0x10)\\n' >&2\n"
+        "printf '    #0 0x1' >&2\n";
+    static const char wanted[] =
+        "name? #0 0x1 (" ASKED "+0x10)\n    #0 0x1";
+    static const char *const argv[] = {"/bin/sh", "-c", script, NULL};
+    struct text got = {0};
+    int status = -1;
+    int saved;
+    int file;
+
+    fflush(stderr);
+    saved = dup(STDERR_FILENO);
+    file = open(ASKED, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND, 0600);
+    CHECK(saved >= 0 && file >= 0);
+    if (saved >= 0 && file >= 0) {
+        CHECK(dup2(file, STDERR_FILENO) == STDERR_FILENO);
+        status = memreport_run(argv);
+        fflush(stderr);
+        CHECK(dup2(saved, STDERR_FILENO) == STDERR_FILENO);
+    }
+    CHECK(status == 0);
+    CHECK(files_read(ASKED, &got));
+    CHECK(strcmp(text_cstr(&got), wanted) == 0);
+    text_free(&got);
+    if (file >= 0) {
+        close(file);
+    }
+    if (saved >= 0) {
+        close(saved);
+    }
+    remove(ASKED);
+#endif
+}
+
 /* Write entries to the archive with the first byte of the bytes of the
    last entry changed, so its data no longer matches its CRC. */
 static void write_broken(struct zip_entry *entries, size_t count)
@@ -504,6 +557,7 @@ void test_syms(void)
     deployment_fifo();
     report_fifo();
     report_universal();
+    report_unfinished_line();
     broken_entries();
     inventory_quoted_names();
 }

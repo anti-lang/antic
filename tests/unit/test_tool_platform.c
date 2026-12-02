@@ -307,16 +307,19 @@ static void names_and_links(void)
 }
 
 #if !defined(_WIN32)
-/* Append a line of the standard error of a run to the buffer context. */
-static void keep_line(void *context, const char *line, size_t length)
+/* Append a line of the standard error of a run to the buffer context, and
+   leave the start of one until it ends. */
+static bool keep_line(void *context, const char *line, size_t length,
+                      bool ended)
 {
     char *kept = context;
     size_t at = strlen(kept);
 
-    if (at + length < 64) {
+    if (ended && at + length < 64) {
         memcpy(kept + at, line, length);
         kept[at + length] = '\0';
     }
+    return ended;
 }
 #endif
 

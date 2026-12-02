@@ -26,11 +26,13 @@ struct module {
     struct text file;
 };
 
-/* The modules a report names, each read once. */
+/* The modules a report names, each read once, and whether the start of the
+   line that comes next was written already. */
 struct report {
     struct module *items;
     size_t count;
     size_t room;
+    bool inside;
 };
 
 static uint32_t big_endian(const unsigned char *p)
@@ -135,9 +137,8 @@ static const struct text *report_module(struct report *r, const char *path,
    form of the runtime's own symbolizer. Every other line comes out as
    it went in. The runtime already printed the instruction before the
    return address, so the offset is looked up as it stands. */
-static void report_line(void *context, const char *line, size_t length)
+static void report_line(struct report *r, const char *line, size_t length)
 {
-    struct report *r = context;
     size_t shown = length;
     const char *stop;
     const char *plus = NULL;
@@ -209,6 +210,38 @@ static void report_line(void *context, const char *line, size_t length)
     fwrite(line, 1, length, stderr);
 }
 
+/* Whether the start of a line may become a frame of a report: blanks, then
+   nothing yet or a `#`. */
+static bool may_be_frame(const char *line, size_t length)
+{
+    struct cursor c = {line, line + length};
+
+    cursor_blank(&c);
+    return c.at == c.end || *c.at == '#';
+}
+
+/* Write what the program wrote on its standard error. `anti run` has the
+   memory checks on, so every program of it writes through here. The
+   question of a program that waits for the answer on the same line
+   therefore shows before the line ends. */
+static bool report_write(void *context, const char *line, size_t length,
+                         bool ended)
+{
+    struct report *r = context;
+
+    if (r->inside) {
+        fwrite(line, 1, length, stderr);
+    } else if (ended) {
+        report_line(r, line, length);
+    } else if (may_be_frame(line, length)) {
+        return false;
+    } else {
+        fwrite(line, 1, length, stderr);
+    }
+    r->inside = !ended;
+    return true;
+}
+
 /* Windows keeps the symbolizing of AddressSanitizer, as the DESIGN of
    platform_run_symbolized in platform.h says. */
 int memreport_run(const char *const argv[])
@@ -224,7 +257,7 @@ int memreport_run(const char *const argv[])
     }
     text_append(&value, NO_SYMBOLIZE);
     status = platform_run_symbolized(argv, SANITIZER_OPTIONS,
-                                     text_cstr(&value), report_line, &r);
+                                     text_cstr(&value), report_write, &r);
     for (i = 0; i < r.count; i++) {
         text_free(&r.items[i].key);
         text_free(&r.items[i].file);

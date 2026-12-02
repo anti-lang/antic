@@ -971,10 +971,8 @@ static char **environment_with(const char *name, const char *value,
 }
 
 int platform_run_lines(const char *const argv[], const char *name,
-                       const char *value,
-                       void (*each)(void *context, const char *line,
-                                   size_t length),
-                      void *context)
+                       const char *value, platform_line_fn *each,
+                       void *context)
 {
     posix_spawn_file_actions_t actions;
     struct text entry = {0};
@@ -1019,14 +1017,18 @@ int platform_run_lines(const char *const argv[], const char *name,
                 continue;
             }
             text_append_bytes(&pending, buffer + start, i + 1 - start);
-            each(context, pending.data, pending.length);
+            each(context, pending.data, pending.length, true);
             pending.length = 0;
             start = i + 1;
         }
         text_append_bytes(&pending, buffer + start, (size_t)n - start);
+        if (pending.length > 0 &&
+            each(context, pending.data, pending.length, false)) {
+            pending.length = 0;
+        }
     }
     if (pending.length > 0) {
-        each(context, pending.data, pending.length);
+        each(context, pending.data, pending.length, true);
     }
     close(fds[0]);
     text_free(&pending);

@@ -149,17 +149,23 @@ bool platform_run_on_stack(void (*work)(void *context), void *context);
 wchar_t *platform_widen(const char *text);
 #endif
 
+/* Take a line that a program wrote, with its newline and ended true. With
+   ended false it is the start of a line the program has not ended yet.
+   Give true to take that start, and the rest of the line comes on its own.
+   Give false to leave it, and it comes again with what follows it. A last
+   line without a newline comes with ended true. */
+typedef bool platform_line_fn(void *context, const char *line, size_t length,
+                              bool ended);
+
 #if !defined(_WIN32)
 /* Run a program as platform_run does, with the environment variable name
-   set to value, and hand each line of its standard error to each, with
-   its newline. A last line without one comes last. Standard output stays
-   the one of the tool. Windows has no caller: anti symbols leaves the
-   symbolizing of a report to AddressSanitizer there. */
+   set to value, and hand what it writes on its standard error to each, line
+   by line. Standard output stays the one of the tool. Windows has no
+   caller: anti symbols leaves the symbolizing of a report to
+   AddressSanitizer there. */
 int platform_run_lines(const char *const argv[], const char *name,
-                       const char *value,
-                       void (*each)(void *context, const char *line,
-                                   size_t length),
-                      void *context);
+                       const char *value, platform_line_fn *each,
+                       void *context);
 #endif
 
 #endif

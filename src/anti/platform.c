@@ -313,9 +313,7 @@ bool platform_copy_permissions(const char *from, const char *to)
 /* The variable and the lines are the POSIX interface, which the DESIGN
    of platform.h explains. */
 int platform_run_symbolized(const char *const argv[], const char *name,
-                            const char *value,
-                            void (*each)(void *context, const char *line,
-                                         size_t length),
+                            const char *value, platform_line_fn *each,
                             void *context)
 {
     (void)name;
@@ -470,9 +468,7 @@ bool platform_copy_permissions(const char *from, const char *to)
 }
 
 int platform_run_symbolized(const char *const argv[], const char *name,
-                            const char *value,
-                            void (*each)(void *context, const char *line,
-                                         size_t length),
+                            const char *value, platform_line_fn *each,
                             void *context)
 {
     return platform_run_lines(argv, name, value, each, context);

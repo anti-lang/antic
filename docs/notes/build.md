@@ -94,6 +94,11 @@ whose objects and program have none. The key of each object and of the program
 holds `memory-checks`, so a `run` after a `build` compiles and links again, and
 so does a `build` after a `run`.
 
+The standard error of a program with the checks is a pipe that `anti` reads
+for the frames of a report. `report_write` of `src/anti/memreport.c` writes the
+start of a line at once, unless it may become a frame. A question without a
+line break therefore shows before its answer.
+
 ## The objects of `anti test`
 
 A dev run of `anti test` in a project links, for every module it does not
