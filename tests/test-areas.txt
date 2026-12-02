@@ -63,6 +63,7 @@ tests/diagnostics-open.txt repo
 tests/options-open.txt repo
 tests/done-open.txt repo
 tests/spec-examples-open.txt repo
+tests/spec-rules-open.txt repo
 tests/ named
 
 tools/docs-style/ repo

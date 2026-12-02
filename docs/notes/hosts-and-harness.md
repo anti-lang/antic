@@ -349,6 +349,31 @@ git status --porcelain -- . ':!docs/' ':!CLAUDE.md' ':!README.md' ':!CHANGELOG.m
   texts, so the next batch can take it. The report and the records of the times then
   follow as commits of texts alone.
 
+## The open lists of the v2 specification
+
+Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is open.
+
+- `spec_examples` builds every `anti` block of the specification through
+  `tests/runners/run_document_examples.cmake` with `SPECIFICATION=ON`. An example is
+  its rule id, a `.` and its place under the rule, as `S-15.1`.
+  `tests/spec-examples-open.txt` lists the examples that do not pass yet.
+- `spec_rules_named` reads every file under `tests/` for a rule id in square brackets,
+  through `tests/runners/run_spec_rules.cmake`. An Anti source names a rule with the
+  comment `// [S-15]`, and a CMake file with `# [S-15]`. `tests/spec-rules-open.txt`
+  lists the ids that no test names yet.
+- A step that builds a rule removes the line of each example the rule makes pass. The
+  comment before the line goes with it, in the commit that makes the example pass.
+  `spec_examples` fails for a listed example that passes, so no line stays behind.
+- A step that adds a test of a rule writes the id in brackets in the test. The same
+  commit removes the id from `tests/spec-rules-open.txt`. `spec_rules_named` fails for
+  a listed id that a test names.
+- A change of the specification that adds an example or a rule adds its line in the
+  same commit. A commit that makes the new example pass or adds the test of the new rule
+  adds none. The line of an example names its first error.
+- Both lists select the area `repo`, so `./c test changed` runs both tests for a change
+  of either list. A change of `docs/v2-spec.md` alone selects no test, so the commit
+  that changes it runs `ctest -R '^spec_(examples|rules_named)$'` as well.
+
 ## For the next session
 
 - Auto mode refuses `git checkout -- .` and other resets of the working tree. To split

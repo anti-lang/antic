@@ -472,6 +472,7 @@ The files directly under `tests/`.
 | `tests/program_output.cmake` | The functions a runner includes to run antic, `anti` and a program with the output in files, to compare the status and the bytes, and to fake a release. |
 | `tests/release_copy.cmake` | The clone of the tree with a bare origin and a bumped version that the tests `release_*` run `./r` on, and its first `./r --dry-run`. |
 | `tests/spec-examples-open.txt` | The examples of `docs/v2-spec.md` that do not pass yet, each with the error that keeps it open, which `spec_examples` reads. |
+| `tests/spec-rules-open.txt` | The rule ids of `docs/v2-spec.md` that no test names yet, which `spec_rules_named` reads. |
 | `tests/test-areas.txt` | The areas of the tests, which `./c test changed` selects by, and what a change of each path of the repository selects. |
 | `tests/test_areas.cmake` | Reads the areas and the lines of `tests/test-areas.txt`, and gives each test of a section its areas with `antic_test_area`. Run as a script, it gives `./c test changed` the words of each changed path and the tests of the changed lines of a list of tests or of a list of cases, and those of the registrations a change adds. |
 
@@ -845,6 +846,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_source_nul.cmake` | Checks the refusal of a NUL byte outside a literal at each place the driver reads, and a NUL inside a bytes literal. |
 | `tests/runners/run_source_tree.cmake` | Refuses a file or a directory without a row in `docs/notes/source-tree.md`, and a row of nothing. |
 | `tests/runners/run_source_tree_self.cmake` | Tests `run_source_tree.cmake` on made-up trees. |
+| `tests/runners/run_spec_rules.cmake` | Refuses a rule id of `docs/v2-spec.md` that no test names and `tests/spec-rules-open.txt` does not list. |
 | `tests/runners/run_std_collection_modules.cmake` | Tests the ordering function of `tools/std-modules.cmake`. |
 | `tests/runners/run_std_out_of_memory.cmake` | Checks that memory that runs out in the standard library stops the program with a message. |
 | `tests/runners/run_std_tests.cmake` | Runs `anti test` on one module in both modes. |

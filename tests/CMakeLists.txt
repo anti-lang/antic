@@ -9546,6 +9546,15 @@ add_test(NAME matrix_files
 # option of anti a test that passes it. What has none yet stands in
 # diagnostics-open.txt and options-open.txt, and a line leaves its list in
 # the commit that adds the test. docs/notes/test-matrix.md states both.
+# Every rule id of docs/v2-spec.md is named by a test, as `[<id>]` in a
+# file under tests/, or stands in spec-rules-open.txt, and a line leaves
+# that list in the commit that adds the test.
+add_test(NAME spec_rules_named
+    COMMAND "${CMAKE_COMMAND}"
+        "-DSPEC=${PROJECT_SOURCE_DIR}/docs/v2-spec.md"
+        "-DTESTS=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/spec-rules-open.txt"
+        -P "${ANTIC_RUNNERS}/run_spec_rules.cmake")
 add_test(NAME diagnostics_covered
     COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
             "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/diagnostics-open.txt"
