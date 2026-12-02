@@ -1466,6 +1466,17 @@ not re-open a settled decision without asking Eddie.
   in 1929 s, where `source_tree` failed on a runner that was not staged and
   passed once it was, 8744 in 1906 s for the guard and 8744 in 1872 s for
   the changes after the review.
+  The step D1 of sprint 2 of v2 measured `host` in the same three parts, up
+  to test 8606: 384 s, 272 s and 427 s before the push. It ran each
+  sanitizer suite in the six parts of `asan`, the last up to test 8604:
+  `asan` 245 s, 175 s, 276 s, 169 s, 112 s and 667 s, `ubsan` 254 s, 176 s,
+  272 s, 170 s, 116 s and 685 s. `./c test changed` ran beside another
+  coder: 8637 tests in 1450 s for the deletion of plugins, where
+  `anti_check` and `guide_examples` failed on a pinned count and on
+  excerpts, which passed once they stood right, 8597 in 1109 s for that of
+  injection, 229 in 33 s for the commit of T470, 132 in 30 s for its fix,
+  8606 in 1221 s for the changes after the review and 8606 in 1463 s for the
+  rule that removes a runtime archive.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1876,12 +1887,13 @@ The work orders of v1 and what each session built stand in this section of
   section "State" of `CLAUDE.md` on `main` describes that tree, and
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
-- Sprint 1 defined the core. Sprint 2 has built the steps M1 and M2.
-- 8746 ctest tests pass on the development Mac, and two of them, the
+- Sprint 1 defined the core. Sprint 2 has built the steps M1, M2
+  and D1.
+- 8606 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138 alone, which carries
   `host=windows`.
-  The ASan and the UBSan builds run 8744 each
+  The ASan and the UBSan builds run 8604 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
