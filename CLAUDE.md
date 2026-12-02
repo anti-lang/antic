@@ -1692,6 +1692,9 @@ Each test fails for one reason. A program prints what it checks, and a
 refusal holds the one message it expects. A test that needs a long program
 tests two things and becomes two tests.
 
+A test names each rule it checks as `[<id>]`, by "The open lists of the v2
+specification" in `docs/notes/hosts-and-harness.md`.
+
 Where a test goes:
 
 - `tests/matrix/`: a construct in a context, as a program or as a refusal.
