@@ -1987,31 +1987,31 @@ apply.
 | `?T`, `?*T`, narrowing, `??`, `let ... else` | `T-12`, `S-7`, `S-12` to `S-14` | yes | yes | yes | `?*T` as a pointer. n/a for `?T` | yes |
 | Default `==` and `hash` | `T-17` | yes | yes | yes | n/a: C has no operators | n/a: no data |
 | `switch`, loops, `defer`, block exit order | `S-15` to `S-22` | yes, in generic trees | yes | yes | n/a: statements | n/a: no data |
-| Iteration hooks and change count | `S-20`, `LIB-14` | yes | yes | trap in dev alone | n/a | n/a |
+| Iteration hooks and change count | `S-20`, `LIB-14` | yes | yes | trap in dev alone | n/a: `P-10` refuses an `operator fn` | n/a: hooks are no data, and the count is not saved |
 | `alloc`, `delete`, teardown | `M-5` to `M-7` | yes | yes | yes | n/a: no class in the header | yes, the reader makes and deletes |
-| `own` | `M-8` to `M-10` | yes | yes | yes | n/a | yes |
-| `escaping-local` and `keep` | `M-11` to `M-17` | yes, marks in the file | yes, the body is checked once | yes, at compile time | n/a: C carries no mark | n/a |
+| `own` | `M-8` to `M-10` | yes | yes | yes | n/a: no class in the header | yes |
+| `escaping-local` and `keep` | `M-11` to `M-17` | yes, marks in the file | yes, the body is checked once | yes, at compile time | n/a: C carries no mark | n/a: a check of code, no data |
 | Function values and literals | `F-5` to `F-11` | yes | yes | yes | named functions as C function pointers | `?fn` as `null` |
 | Classes, `inherits`, abstract, `construct`, `destruct` | `C-1` to `C-12` | yes, a base of another module | yes | yes | n/a: `export class` is later | yes |
-| Interfaces and two-word pointers | `C-13` to `C-16` | yes | yes, as constraints | yes | n/a | `own` interface pointers |
-| `as?` | `C-17` | yes | yes | yes | n/a | n/a |
-| `Object` members | `C-19` | yes | yes | yes | n/a | n/a |
-| Operator hooks | `C-20`, `C-21` | yes | yes | yes | n/a | n/a |
+| Interfaces and two-word pointers | `C-13` to `C-16` | yes | yes, as constraints | yes | n/a: `P-10` refuses an interface | `own` interface pointers |
+| `as?` | `C-17` | yes | yes | yes | n/a: an expression | n/a: no data |
+| `Object` members | `C-19` | yes | yes | yes | n/a: no class in the header | n/a: functions, no data |
+| Operator hooks | `C-20`, `C-21` | yes | yes | yes | n/a: `P-10` refuses an `operator fn` | n/a: functions, no data |
 | Errors | `E-1` to `E-12` | yes | yes | yes, frames in dev | the C form of `E-10` | n/a: frames are no field kind |
 | Generics and constraints | `G-1` to `G-12` | yes, checked trees | yes | yes | n/a: no generic is exported | yes, one shape per copy |
-| A class as a type argument | `G-7` | yes, the flag in the file | yes | yes | n/a | yes, `json.read<Level>` |
-| Module variables | `P-5` | yes | yes, a copy reaches the variable | yes | n/a: `export` takes no variable | n/a |
-| Imports and visibility | `P-1` to `P-4`, `C-4` | yes | yes | yes | n/a | n/a |
-| `extern fn`, `export`, the header | `P-8` to `P-11` | yes | n/a: refused | yes | yes | n/a |
-| `worker`, sendable, `anti.thread` | `K-1` to `K-10` | yes | `Atomic`, `Locked`, `Channel` | yes | n/a | `Atomic` and `Locked`. `Channel` refused |
-| Pattern literals | `R-1` to `R-7` | yes | yes, the copying module compiles it | yes | n/a | n/a: refused by `J-4` |
-| Format values, `Sink`, `Text` | `W-1` to `W-8` | yes | yes, under `Text` | yes | n/a | n/a |
-| JSON save and load | `J-1` to `J-7` | yes | yes | yes | n/a | the subject |
-| Memory checks | `B-7` | yes | yes | dev alone | n/a | n/a |
-| Handles | `LIB-2`, `LIB-3` | yes | yes | trap in dev, end in release | n/a | the empty handle |
-| `List`, `Map`, `Set` | `LIB-14` | yes, tested from library files | yes | yes | n/a | through `json.Custom` |
-| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32` | yes | n/a: no generic item | yes | n/a | n/a |
-| `tests` blocks | `TOOL-5`, `TOOL-6` | n/a: never in a library file | yes | `anti test` and `--release` | n/a | n/a |
+| A class as a type argument | `G-7` | yes, the flag in the file | yes | yes | n/a: no generic is exported | yes, `json.read<Level>` |
+| Module variables | `P-5` | yes | yes, a copy reaches the variable | yes | n/a: `export` takes no variable | n/a: `J-2` takes a `*T`, wherever it points |
+| Imports and visibility | `P-1` to `P-4`, `C-4` | yes | yes | yes | n/a: C has no modules and no `pub` | n/a: private fields and the module path of `$type` stand under `C-1` and `J-1` |
+| `extern fn`, `export`, the header | `P-8` to `P-11` | yes | n/a: refused | yes | yes | n/a: functions and a header, no data |
+| `worker`, sendable, `anti.thread` | `K-1` to `K-10` | yes | `Atomic`, `Locked`, `Channel` | yes | n/a: `anti.thread` is generic, and no generic is exported | `Atomic` and `Locked`. `Channel` refused |
+| Pattern literals | `R-1` to `R-7` | yes | yes, the copying module compiles it | yes | n/a: `Regex` and `Match` are not exported | n/a: refused by `J-4` |
+| Format values, `Sink`, `Text` | `W-1` to `W-8` | yes | yes, under `Text` | yes | n/a: `P-10` takes no `Format` and no interface | n/a: a format value is no field by `W-1`, and `J-2` holds the `*Sink` of the writer |
+| JSON save and load | `J-1` to `J-7` | yes | yes | yes | n/a: no generic, class or interface is exported | the subject |
+| Memory checks | `B-7` | yes | yes | dev alone | n/a: a build option, no item | n/a: a build option. Leaks of what the reader makes stand under `M-8` and `J-1` |
+| Handles | `LIB-2`, `LIB-3` | yes | yes | trap in dev, end in release | n/a: `Handle` is not exported | the empty handle |
+| `List`, `Map`, `Set` | `LIB-14` | yes, tested from library files | yes | yes | n/a: no generic is exported | through `json.Custom` |
+| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: `Vec2` and `Color` stand under `T-6`, and the handles under `LIB-2` |
+| `tests` blocks | `TOOL-5`, `TOOL-6` | n/a: never in a library file | yes | `anti test` and `--release` | n/a: every build but a test run drops the block | n/a: functions, no data |
 
 ## Later list
 

@@ -1874,10 +1874,14 @@ A test names the cells it holds with a line of its source, anywhere in a
 The rule id is the first one of the column "Rules" of the row, so `T-1`
 names the numbers and `S-20` the iteration hooks. The words after it are
 contexts: `libfile`, `generic`, `dev_release`, `header` and `json`, after
-the columns of the table. A cell that starts with "n/a" requires nothing,
-and every other cell requires a test. A file outside the matrix names a
-cell that its own runner holds, as a client of `tests/modules/` names
-`libfile` or a module of `tests/anti-test/` the cells of `tests` blocks.
+the columns of the table. A file outside the matrix names a cell that its
+own runner holds, as a client of `tests/modules/` names `libfile` or a
+module of `tests/anti-test/` the cells of `tests` blocks.
+
+A cell that starts with "n/a" requires nothing and gives its reason, as
+"n/a: no data". Every other cell requires a test. A cell that starts with
+what works requires a test of that part, as "fixed array fields. n/a for
+slices, refused" does. Its later "n/a" names the part it leaves out.
 
 Two limits hold for every test, and the guard checks a part of each:
 
@@ -1909,6 +1913,7 @@ test. The guard fails when:
   `tests/errors/` names `dev_release`.
 - The table has other columns, or a row has no rule id or the first rule
   id of another row.
+- A cell starts with "n/a" and gives no reason after `n/a: `.
 
 `done_covered_runner` builds a small tree for each of these cases and runs
 the runner on it.

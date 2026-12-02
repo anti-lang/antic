@@ -14,7 +14,7 @@ cmake_minimum_required(VERSION 3.21)
 
 set(columns "| Feature | Rules | Across a library file | In a generic | Dev and release | C header | JSON |")
 set(alpha "| Alpha | `A-1` to `A-3` | yes | yes | yes | yes, the header | yes |")
-set(beta "| Beta | `B-2`, `C-4` | yes, in a file | n/a | yes | n/a | n/a: no data |")
+set(beta "| Beta | `B-2`, `C-4` | yes, in a file | n/a: refused | yes | n/a: no C form | n/a: no data |")
 # Required: A-1 libfile, generic, dev_release, header and json, B-2
 # libfile and dev_release.
 set(spec_head "# A specification\n\n## Definition of done\n\nThe cells.\n\n")
@@ -180,6 +180,26 @@ done_case(errors_json accept
 # The table has a column that the runner does not read.
 string(REPLACE "| JSON |" "| JSON | Wire |" wider "${spec}")
 done_case(other_columns "and the runner reads" SPEC "${wider}")
+# A cell that is a bare n/a, in each of the two forms, and one that says
+# what it leaves out and gives no reason after a colon.
+string(REPLACE "n/a: no C form" "n/a" bare "${spec}")
+done_case(bare_na
+    "the row of Beta gives no reason for its n/a in header, write `n/a: <reason>`"
+    SPEC "${bare}")
+string(REPLACE "n/a: refused" "n/a:" bare "${spec}")
+done_case(bare_na_with_a_colon
+    "the row of Beta gives no reason for its n/a in generic, write `n/a: <reason>`"
+    SPEC "${bare}")
+string(REPLACE "n/a: no data" "n/a for slices" bare "${spec}")
+done_case(na_for_a_part
+    "the row of Beta gives no reason for its n/a in json, write `n/a: <reason>`"
+    SPEC "${bare}")
+# A cell that starts with what works is required, whatever it leaves out.
+string(REPLACE "n/a: no C form" "fixed arrays. n/a for slices" mixed "${spec}")
+done_case(mixed_cell
+    "B-2 header, Beta: no test names it and open.txt does not list it"
+    SPEC "${mixed}")
+done_case(mixed_cell_listed accept SPEC "${mixed}" OPEN "${open}B-2 header\n")
 # A row whose column of the rules names no rule id.
 string(REPLACE "`B-2`, `C-4`" "none" no_id "${spec}")
 done_case(row_without_id "the row of Beta names no rule id" SPEC "${no_id}")
