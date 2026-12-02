@@ -106,6 +106,15 @@ the object from its field defaults alone and runs no `construct`.
 Settled by the coordinator: the options that antic takes only from `anti`
 stay as internal options, as in v1.
 
+## Answers of 2026-12-02, fifth set
+
+1. An example program of the specification prints its result, has a
+   `text` block with that output and exits with 0, so the suite runs it.
+   `M-3` and `G-12` get that form. `E-12`, which reads a file, and
+   `LIB-26`, which opens a window, are built and not run.
+2. Every "n/a" in the table of the definition of done gives its reason,
+   as "n/a: <reason>". The guard `done_covered` refuses one without.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
