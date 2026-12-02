@@ -1,0 +1,15 @@
+//! The harness of the context "across a library file" of the matrix. The
+//! library `harness_library_file_lib.anti` beside this program is the module
+//! `matrix.harness_library_file_lib`, which the runner compiles to a library
+//! file first. Its header is `harness_library_file_lib.h`.
+
+import anti.io;
+import matrix.harness_library_file_lib;
+
+fn main() -> int
+{
+	if harness_library_file_lib.twice(21) == 42 {
+		io.println("twice 42");
+	}
+	return 0;
+}

@@ -2,13 +2,18 @@
 # the directory and registers a program for <name>.anti with
 # <name>.expected and a refusal for <name>.anti with <name>.err, so a
 # source without either, or with both, would check nothing and the suite
-# would pass without it. Run with cmake -P and this value:
+# would pass without it. A source <name>_lib.anti with neither, beside a
+# program <name>.anti, is the library module of that program, and
+# <name>_lib.h beside it is the C header of the library. Run with cmake -P
+# and this value:
 #   MATRIX  the directory tests/matrix
 #
 # The test fails when
-#   - a file is no <name>.anti, .expected, .err or .args, with a name of
-#     small letters, digits and `_`
-#   - a source has no .expected and no .err, or has both
+#   - a file is no <name>.anti, .expected, .err, .args or _lib.h, with a
+#     name of small letters, digits and `_`
+#   - a source has no .expected and no .err, or has both, and is no
+#     library beside a program
+#   - a <name>_lib.h stands beside no library
 #   - an .expected, an .err or an .args has no source
 #   - an .args stands beside a refusal, which takes no arguments
 
@@ -18,6 +23,7 @@ file(GLOB files RELATIVE "${MATRIX}" "${MATRIX}/*" "${MATRIX}/.*")
 set(faults "")
 set(programs 0)
 set(refusals 0)
+set(libraries 0)
 foreach(file IN LISTS files)
     if(IS_DIRECTORY "${MATRIX}/${file}")
         if(NOT file MATCHES "^\\.\\.?$")
@@ -25,9 +31,21 @@ foreach(file IN LISTS files)
         endif()
         continue()
     endif()
+    if(file MATCHES "^([a-z0-9_]+)_lib\\.h$")
+        set(program "${CMAKE_MATCH_1}")
+        if(NOT EXISTS "${MATRIX}/${program}_lib.anti"
+           OR EXISTS "${MATRIX}/${program}_lib.expected"
+           OR EXISTS "${MATRIX}/${program}_lib.err"
+           OR NOT EXISTS "${MATRIX}/${program}.expected")
+            string(APPEND faults "${file}: stands beside no library "
+                                 "${program}_lib.anti of a program\n")
+        endif()
+        continue()
+    endif()
     if(NOT file MATCHES "^([a-z0-9_]+)\\.(anti|expected|err|args)$")
-        string(APPEND faults "${file}: no <name>.anti, .expected, .err or "
-                             ".args with a name of small letters, digits and `_`\n")
+        string(APPEND faults "${file}: no <name>.anti, .expected, .err, "
+                             ".args or _lib.h with a name of small letters, "
+                             "digits and `_`\n")
         continue()
     endif()
     set(name "${CMAKE_MATCH_1}")
@@ -48,7 +66,17 @@ foreach(file IN LISTS files)
         elseif(refused)
             math(EXPR refusals "${refusals} + 1")
         else()
-            string(APPEND faults "${file}: has no .expected and no .err\n")
+            # The variable of the match is read after the if() that sets
+            # it, since ${} in the same condition is expanded before it.
+            set(program "")
+            if(name MATCHES "^(.+)_lib$")
+                set(program "${CMAKE_MATCH_1}")
+            endif()
+            if(NOT program STREQUAL "" AND EXISTS "${MATRIX}/${program}.expected")
+                math(EXPR libraries "${libraries} + 1")
+            else()
+                string(APPEND faults "${file}: has no .expected and no .err\n")
+            endif()
         endif()
     elseif(NOT EXISTS "${MATRIX}/${name}.anti")
         string(APPEND faults "${file}: has no ${name}.anti\n")
@@ -59,4 +87,5 @@ endforeach()
 if(NOT faults STREQUAL "")
     message(FATAL_ERROR "files of tests/matrix that register no test:\n${faults}")
 endif()
-message(STATUS "${programs} programs and ${refusals} refusals")
+message(STATUS "${programs} programs, ${refusals} refusals and "
+               "${libraries} libraries")

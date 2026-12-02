@@ -746,6 +746,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_manifest_signature.cmake` | Runs the installer against a signed, a wrong, an unsigned and a staging manifest. |
 | `tests/runners/run_math_link.cmake` | Links the program of `anti.math` for one target and refuses one that takes a function of a libm of the system. |
 | `tests/runners/run_matrix_files.cmake` | Refuses a file of `tests/matrix/` that registers no test. |
+| `tests/runners/run_matrix_header.cmake` | Writes the C header of a library of `tests/matrix/`, compares it and compiles it as C. |
 | `tests/runners/run_may_fail_only.cmake` | Refuses a function written by hand with an error result. |
 | `tests/runners/run_memory_checks.cmake` | Checks what `--memory-checks` adds and reports per target. |
 | `tests/runners/run_memory_checks_bitfield.cmake` | Checks that `--memory-checks` finds a read of a bitfield after free. |

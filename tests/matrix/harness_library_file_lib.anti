@@ -1,0 +1,7 @@
+//! The library module of `harness_library_file.anti`, which exports one
+//! function, so its C header holds one declaration.
+
+export fn twice(n: int) -> int
+{
+	return n * 2;
+}

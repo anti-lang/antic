@@ -1857,6 +1857,33 @@ antic 0.2.0 does otherwise, the test becomes an expected failure by decision
 antic has a message for the direct call of `destruct` already, and the
 step `ownership` wrote the refusal that expects it.
 
+## The contexts of the definition of done
+
+The table "Definition of done" of `docs/v2-spec.md` names five contexts a
+feature of v2.0 must work in. The matrix holds each of them as follows:
+
+- Dev and release: every program of the matrix runs as `_dev`, `_release`
+  and `_memory_checks` and compares one expected file, so it holds this
+  context by itself.
+- Across a library file: `<name>_lib.anti` beside the program
+  `<name>.anti` is the library module `matrix.<name>_lib`, which the
+  program imports. `run_program.cmake` compiles it with `-I tests` to
+  `<work>/matrix/<name>_lib.antl` before the program, and with `--dev` to
+  its dev object as well. The release and memory-checks runs link the
+  library file, and the dev run links the dev object. The library has no
+  expected file of its own, and `matrix_files` refuses one beside no
+  program.
+- C header: `<name>_lib.h` beside that library is its header.
+  `matrix_<name>_header` runs `tests/runners/run_matrix_header.cmake`,
+  which writes the header with `antic --lib static`, compares it byte for
+  byte and compiles a C file that includes it under the warnings of
+  `tools/warnings.cmake`.
+- In a generic and JSON: a program that holds the feature inside a generic
+  or saves and loads it with `anti.json`. Neither needs a runner of its
+  own.
+
+`harness_library_file` holds the two runners and no feature of the table.
+
 ## The two guards
 
 Two tests hold what the matrix cannot: the messages and the options.

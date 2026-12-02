@@ -1784,11 +1784,17 @@ The matrix, by decision 28 of "Decisions of 2026-10-11":
   in one program, so a program stays below about 80. A cell that shows a
   defect gets a program of its own, so the list of the known failures
   names that cell alone.
-- No build of the matrix keeps a `tests` or a `fixtures` block, and none
-  reads a library file. `anti_test_flow` runs a module of
-  `tests/anti-test/` through `tests/runners/run_anti_test_module.cmake` for the
-  first, and `modules_flow` holds a library of `tests/modules/` for the
-  second.
+- `<name>_lib.anti` beside the program `<name>.anti`, with no expected
+  file of its own, is the library module `matrix.<name>_lib` that the
+  program imports. Each of the three runs compiles it to its library file
+  first, and the dev run to its dev object as well. `<name>_lib.h` beside
+  it is its C header, and `matrix_<name>_header` writes the header with
+  `--lib static`, compares it and compiles it as C. These two are the
+  contexts "across a library file" and "C header" of the definition of
+  done of `docs/v2-spec.md`. `harness_library_file` holds both.
+- No build of the matrix keeps a `tests` or a `fixtures` block.
+  `anti_test_flow` runs a module of `tests/anti-test/` through
+  `tests/runners/run_anti_test_module.cmake` for it.
 
 The known failures, by decision 30 of "Decisions of 2026-10-11":
 

@@ -33,6 +33,15 @@
 #             program, separated by commas, for a case of FAULT
 #   ARGUMENTS optional arguments of the program after those of the .args
 #             file, separated by commas, for a case of FAULT
+#   LIBRARY   optional source of a library module that the program
+#             imports, under LIBRARY_ROOT, which gives its module path.
+#             It is compiled to its library file in WORK first, and with
+#             --dev among OPTIONS to its dev object as well, which the link
+#             takes. The program then finds the library file through
+#             -I WORK. The context "across a library file" of the matrix
+#             builds its programs so
+#   LIBRARY_ROOT  the search root of LIBRARY
+#   OBJECT    the suffix antic gives an object of the host, for LIBRARY
 #
 # The expected file starts with the line "exit N", the process exit code,
 # or the line "abort" for a program that the failure routine of the
@@ -59,6 +68,23 @@ string(REPLACE "," ";" options "${OPTIONS}")
 set(limit "")
 if(DEFINED TIMEOUT AND NOT TIMEOUT STREQUAL "")
     set(limit TIMEOUT "${TIMEOUT}")
+endif()
+if(DEFINED LIBRARY AND NOT LIBRARY STREQUAL "")
+    file(RELATIVE_PATH library "${LIBRARY_ROOT}" "${LIBRARY}")
+    string(REGEX REPLACE "\\.anti$" "" library "${library}")
+    get_filename_component(below "${WORK}/${library}" DIRECTORY)
+    file(MAKE_DIRECTORY "${below}")
+    antic_build(${limit} COMMAND -c -I "${LIBRARY_ROOT}" --runtime "${RUNTIME}"
+                -o "${WORK}/${library}.antl" "${LIBRARY}")
+    if("--dev" IN_LIST options)
+        antic_build(${limit} COMMAND --dev -I "${LIBRARY_ROOT}"
+                    --runtime "${RUNTIME}" -o "${WORK}/${library}"
+                    "${LIBRARY}")
+        list(APPEND objects "${WORK}/${library}${OBJECT}")
+    else()
+        list(APPEND objects "${WORK}/${library}.antl")
+    endif()
+    list(PREPEND options -I "${WORK}")
 endif()
 set(build --runtime "${RUNTIME}" ${options}
           -o "${exe}" "${SOURCE}" ${objects})

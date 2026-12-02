@@ -124,14 +124,16 @@ endfunction()
 #                      [OPTIONS <option>...] [DEV <module>...]
 #                      [OBJECTS <object>...] [UNSET <variable>...]
 #                      [EMULATOR <program>] [SKIP_RUN <reason>]
-#                      [TIMEOUT <seconds>])
+#                      [TIMEOUT <seconds>] [LIBRARY <source> <root>])
 # OPTIONS, OBJECTS, UNSET, EMULATOR, SKIP_RUN and TIMEOUT reach the script
 # as run_program.cmake names them. DEV names the modules whose dev objects
-# the link takes, which antic_dev_inputs resolves.
+# the link takes, which antic_dev_inputs resolves. LIBRARY names the source
+# of a library module the program imports and its search root, which
+# run_program.cmake compiles first as LIBRARY and LIBRARY_ROOT.
 function(antic_program_test name source)
     cmake_parse_arguments(PARSE_ARGV 2 arg ""
                           "WORK;EXPECTED;EMULATOR;SKIP_RUN;TIMEOUT"
-                          "OPTIONS;DEV;OBJECTS;UNSET")
+                          "OPTIONS;DEV;OBJECTS;UNSET;LIBRARY")
     if(NOT arg_WORK)
         message(FATAL_ERROR "antic_program_test(${name}) names no WORK")
     endif()
@@ -156,6 +158,12 @@ function(antic_program_test name source)
     endif()
     if(arg_TIMEOUT)
         list(APPEND optional "-DTIMEOUT=${arg_TIMEOUT}")
+    endif()
+    if(arg_LIBRARY)
+        list(GET arg_LIBRARY 0 library)
+        list(GET arg_LIBRARY 1 library_root)
+        list(APPEND optional "-DLIBRARY=${library}"
+            "-DLIBRARY_ROOT=${library_root}" "-DOBJECT=${anti_object}")
     endif()
     add_test(NAME ${name}
         COMMAND "${CMAKE_COMMAND}"
@@ -3559,7 +3567,17 @@ add_custom_target(bench
 #   through the runner of tests/errors: antic exits with 1 and prints the
 #   bytes of the .err file.
 # A <name>.args beside a program holds its arguments, as run_program.cmake
-# reads them. The test matrix_files refuses every other file.
+# reads them.
+#   <name>_lib.anti beside the program <name>.anti, with no .expected and
+#   no .err of its own, is the library module matrix.<name>_lib of the
+#   program, the context "across a library file" of the definition of done
+#   of docs/v2-spec.md. Each of the three tests compiles it to its library
+#   file first, and the dev test to its dev object as well.
+#   <name>_lib.h beside that library is its C header, the context "C
+#   header". matrix_<name>_header writes the header with --lib static,
+#   compares it byte for byte and compiles it as C.
+# The test matrix_files refuses every other file, and done_covered reads
+# the contexts a program states.
 #
 # DESIGN: ctest counts a test that its own time limit stops as failed
 # whatever WILL_FAIL says, and a test that its runner fails as one that
@@ -3583,6 +3601,15 @@ function(antic_matrix_program name)
     set(source "${MATRIX}/${name}.anti")
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${source}")
     antic_dev_imports(modules "${source}")
+    set(library "")
+    if(EXISTS "${MATRIX}/${name}_lib.anti")
+        set(library LIBRARY "${MATRIX}/${name}_lib.anti" "${CMAKE_CURRENT_SOURCE_DIR}")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+            "${MATRIX}/${name}_lib.anti")
+        antic_dev_imports(library_modules "${MATRIX}/${name}_lib.anti")
+        list(APPEND modules ${library_modules})
+        list(REMOVE_DUPLICATES modules)
+    endif()
     foreach(module IN LISTS modules)
         antic_dev_object(${module})
     endforeach()
@@ -3590,14 +3617,17 @@ function(antic_matrix_program name)
         OPTIONS --dev
         DEV ${modules}
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
-        WORK "${MATRIX_WORK}/dev")
+        WORK "${MATRIX_WORK}/dev"
+        ${library})
     antic_program_test(matrix_${name}_release "${source}"
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
-        WORK "${MATRIX_WORK}/release")
+        WORK "${MATRIX_WORK}/release"
+        ${library})
     antic_program_test(matrix_${name}_memory_checks "${source}"
         OPTIONS --memory-checks
         TIMEOUT ${ANTIC_MATRIX_SECONDS}
-        WORK "${MATRIX_WORK}/memory-checks")
+        WORK "${MATRIX_WORK}/memory-checks"
+        ${library})
     set_tests_properties(matrix_${name}_dev matrix_${name}_release
         matrix_${name}_memory_checks PROPERTIES TIMEOUT ${matrix_program_limit})
     # windows-arm64 has no runtime of AddressSanitizer and refuses the
@@ -3629,12 +3659,33 @@ file(GLOB matrix_sources CONFIGURE_DEPENDS "${MATRIX}/*.anti")
 # configures the tree again as a new source does.
 file(GLOB matrix_results CONFIGURE_DEPENDS "${MATRIX}/*.expected"
      "${MATRIX}/*.err")
+# The C header of the library tests/matrix/<name>_lib.anti, against
+# tests/matrix/<name>_lib.h.
+function(antic_matrix_header name)
+    add_test(NAME matrix_${name}_header
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DLLVM_AR=${ANTIC_LLVM_AR}"
+            "-DLIBRARY=${MATRIX}/${name}_lib.anti"
+            "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+            "-DCC=${ANTIC_TEST_CC}"
+            "-DTIMEOUT=${ANTIC_MATRIX_SECONDS}"
+            "-DWORK=${MATRIX_WORK}/header/${name}"
+            -P "${ANTIC_RUNNERS}/run_matrix_header.cmake")
+    set_tests_properties(matrix_${name}_header PROPERTIES
+        TIMEOUT ${matrix_refusal_limit})
+endfunction()
+
+file(GLOB matrix_headers CONFIGURE_DEPENDS "${MATRIX}/*_lib.h")
 foreach(source IN LISTS matrix_sources)
     get_filename_component(name "${source}" NAME_WE)
     set(expected "${MATRIX}/${name}.expected")
     set(refused "${MATRIX}/${name}.err")
     if(expected IN_LIST matrix_results AND NOT refused IN_LIST matrix_results)
         antic_matrix_program(${name})
+        if("${MATRIX}/${name}_lib.h" IN_LIST matrix_headers)
+            antic_matrix_header(${name})
+        endif()
     elseif(refused IN_LIST matrix_results AND NOT expected IN_LIST matrix_results)
         antic_matrix_refusal(${name})
     endif()
