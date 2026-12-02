@@ -269,8 +269,6 @@ A safety check is a proof of the compiler, and it costs nothing at run time. It 
 | Safety check | Section | Refuses | What `unchecked` gives up |
 |---|---|---|---|
 | `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it | a read of a dead frame, which no build reports, since `--memory-checks` covers the heap alone |
-| `uninitialized-read` | [Pointers]({{% relref "12-memory#pointers" %}}) | an element of `alloc(T, n)` read before it is written | the read gives the bytes the allocator left there |
-| `index-out-of-range` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | an index out of range on every path that reaches it | the access keeps the bounds check of dev mode alone, and no check in release |
 | `unguarded-field` | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | a field of a concurrent class that nothing guards | the proof that no two threads race on the field |
 | `lock-order` | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | two places that take the same locks in opposite orders | the proof of one order. The check of dev mode is then the only one |
 | `exponential-pattern` | [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | nested repeats over overlapping text in a pattern literal | a bound on the time of a search: a text that fails to match costs time exponential in its length |

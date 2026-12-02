@@ -79,12 +79,8 @@ silence it.
 every pattern literal. `tests/programs/lock_free_queue.anti` and
 `tests/programs/pattern_literals.anti` overrule each. `sema_escape.c` holds
 `escaping-local`, a walk of every function body after the checker, and
-`tests/errors/escaping_local.anti` overrules it. `sema_uninit.c` holds
-`uninitialized-read`, a walk of the paths of every function body after
-the checker, and `tests/errors/uninitialized_read.anti` overrules it.
-`sema_index.c` holds `index-out-of-range`, which reads the range of every
-index of a function body after the checker, and
-`tests/errors/index_out_of_range.anti` overrules it. `sema_lock.c` holds
+`tests/errors/escaping_local.anti` overrules it.
+`sema_lock.c` holds
 `lock-order`, which builds the graph of lock orders of the module and its
 libraries once every function is checked, and `tests/errors/lock_order.anti`
 overrules it. A library file carries the locks of its functions and the
@@ -96,8 +92,6 @@ closes it.
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. | Guard the field with `guarded by`, make it `atomic`, or fix it at construction. |
 | `exponential-pattern` | A pattern literal nests repeats over text that overlaps, which can take exponential time. | Use the possessive quantifiers or an atomic group, `a++` or `(?>...)`. |
 | `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block, sent, passed to a `dispatch` its block does not join or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
-| `uninitialized-read` | An element of `alloc(T, n)` is read before any path wrote it. | Write the element, or fill the whole range, before the read. |
-| `index-out-of-range` | An index is out of range on every turn or every path that reaches it. | Correct the bound, as `0..n` in place of `0..n + 1`. |
 | `lock-order` | The graph of lock orders of the program holds a cycle, so two places take the same locks in opposite orders. | Take the locks in one order everywhere, or both with `sync a, b`. |
 
 ## Levels and cover

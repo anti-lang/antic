@@ -91,7 +91,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_closure.c
     src/antic/sema_generic.c
     src/antic/sema_hash.c
-    src/antic/sema_index.c
     src/antic/sema_lock.c
     src/antic/sema_copies.c
     src/antic/sema_const.c
@@ -106,7 +105,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_safety.c
     src/antic/sema_stmt.c
     src/antic/sema_thread.c
-    src/antic/sema_uninit.c
     src/antic/sema_value.c
     src/antic/target.c
     src/antic/text.c

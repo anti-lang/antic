@@ -1,7 +1,7 @@
 ---
 title: "Memory"
 description: "Pointers, slices and views, the aliasing of views, the bounds checks, anti.mem, the allocator, alloc and free, and --memory-checks."
-summary: "Pointers, slices and views with their aliasing, the bounds checks of dev mode and the safety check `index-out-of-range`, `anti.mem` and the allocator, `alloc` and `free`, and `--memory-checks`, each with how antic builds it and what it costs."
+summary: "Pointers, slices and views with their aliasing, the bounds checks of dev mode, `anti.mem` and the allocator, `alloc` and `free`, and `--memory-checks`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -40,23 +40,7 @@ The memory of `alloc(T, n)` stands at the alignment of `T`. It comes from `anti_
 
 The memory of `alloc(T, n)` is not written. Its elements hold what the allocator left there, and the program stores each before it reads it. One case differs. Where `T` is a class or owns something, the memory is zeroed. Every element then has a zero table until the program fills it.
 
-The safety check `uninitialized-read` follows the paths of the function from the `alloc`. A read at a constant index needs a write at that index on every path before it. A read at a computed index needs a write of the whole range first, by a loop whose every turn writes an element. A write at the same index before the read is enough as well. A buffer passed to a call, returned or stored counts as written from there on, since the function cannot see what the callee does. The message names the element and the line of the `alloc`.
-
-```anti refused
-//! error: element 1 of `p` is read before every path from `alloc` on line 5 wrote it [uninitialized-read]
-fn main() -> int
-{
-	let p = alloc(int, 2) else {
-		return 1;
-	};
-	p[0] = 7;
-	let v = p[1];
-	free(p);
-	return v;
-}
-```
-
-A loop that writes every element comes first, and the read after it compiles.
+No check of the compiler, of dev mode or of `--memory-checks` finds an element that is read before it is written. The read gives the bytes the allocator left there, and the result differs from run to run. A loop that writes every element comes first.
 
 ```anti
 fn main() -> int
@@ -73,8 +57,6 @@ fn main() -> int
 	return v - 9;
 }
 ```
-
-The check refuses what it proves. A read it cannot follow counts as written, and `unchecked(uninitialized-read, "reason")` overrules the check.
 
 A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not convert to an integer or back, and `<` does not compare two pointers. `&p[i]` is the one form that moves a pointer.
 
@@ -718,34 +700,7 @@ Two options of antic override the mode. `--checks` keeps the checks in a release
 
 `p[i]` of a pointer is not checked in any mode, since a pointer has no length.
 
-The checker refuses an index it proves out of range, in every mode. A constant index outside a fixed array is an error. The safety check `index-out-of-range` refuses the others it can prove. It knows these values within one function.
-
-- A constant, and `.len` of a fixed array and of a literal `str`.
-- The length of a slice or a `str` that the function never changes, which is unknown and 0 or more. The length of a part `a[lo..hi]` is `hi - lo`.
-- The value of a local that the function never assigns after its `let`. The function never takes its address and never names it as the place of a result.
-- Every value that the variable of a `for` over a range takes, with its step.
-- `+`, `-`, unary `-` and `*` by a constant of the values above.
-
-An index of one value that lies outside the length is refused wherever it stands. An index of the variable of a loop is refused when every turn runs to the end of the body and reaches the index. The body then holds no `break`, `continue`, `return`, `fail`, `yield` or `fallthrough`. It holds no call that a `try`, a `try` block or `catch fatal` hands an error on from, and no call of a function that returns `never`. It holds no `while`, no `do` and no walk of a collection. The index stands outside every `if` and every arm, outside the right side of `&&`, `||` and `??`, and outside a handler, an `assert` and a `defer`.
-
-An array whose length comes from `size_of` keeps the check of dev mode and is never refused, since its length differs between targets. The message names the value and, in a loop, the line of the `for`.
-
-```anti refused
-//! error: the index reaches 4 on a turn of the `for` on line 7, outside `xs` of length 4 [index-out-of-range]
-fn main() -> int
-{
-	let xs = [1, 2, 3, 4];
-	let total = 0;
-	for i in 0..xs.len + 1 {
-		total += xs[i];
-	}
-	return total;
-}
-```
-
-The check refuses what it proves. An index it cannot follow, as one in a loop that may leave before its last turn, keeps the bounds check of dev mode. `unchecked(index-out-of-range, "reason")` overrules the check.
-
-`first_above` holds the same mistake, a range one past the length. The `return` inside the `if` may end the loop before its last turn, so the checker proves nothing and the program compiles.
+The checker refuses a constant index below zero or past the end of a fixed array, in every mode. It follows no other index. `first_above` runs one past the length of its slice, compiles, and is checked while it runs.
 
 ```anti
 //! name: proved
@@ -845,7 +800,7 @@ fn named(xs: []int) -> int
 
 ### How antic builds it
 
-The model is a test before the access. A dev build reads the length of the slice, the `str` or the array beside the index and compares the two. An index inside the length goes on to the load or the store. Any other index jumps to a call of the runtime that prints the message and ends the program, so the access never runs. A release build has neither the test nor the call: the access is the load or the store alone. `index-out-of-range` adds nothing to either, since it refuses a program at compile time and leaves the checks of an accepted one as they are.
+The model is a test before the access. A dev build reads the length of the slice, the `str` or the array beside the index and compares the two. An index inside the length goes on to the load or the store. Any other index jumps to a call of the runtime that prints the message and ends the program, so the access never runs. A release build has neither the test nor the call: the access is the load or the store alone.
 
 Lowering writes the check in every build. It is one unsigned comparison of the index with the length and a branch to a block that fails.
 
@@ -901,7 +856,7 @@ b0:
 
 In that build of the example, the loop of `total` holds no index check. `i` runs from 0 to below `xs.len`, and the optimizer proves the comparison true. The one call of `anti_rt_check_failed` left in `total` is the overflow check of `sum +=`.
 
-An index that the checker could not refuse keeps its check, as in `first_above` of `proved`.
+The index of `first_above` of `proved` keeps its check.
 
 ```ir excerpt=proved target=linux-x86_64 mode=dev
 b1:

@@ -32,13 +32,11 @@ The function `compile` of `src/antic/driver.c` runs the front end, `back_end` an
 | `llc` | the text or the bitcode | the object, or the assembly under `-S` | `llvm_run` in `src/antic/llvm_run.c` |
 | Link | the object and the runtime archive | the executable | `driver_link_program` in `src/antic/driver_link.c` and `src/antic/linker.c` |
 
-The checker runs the safety checks and two warnings of the program as well. A safety check refuses the program unless an `unchecked(name, "reason")` clause covers it. A warning is printed in dev mode, refused in a release build and silenced by `allow(name, "reason")`. Four of them walk each function once its body is checked, at the end of `sema_check_function` of `src/antic/sema_stmt.c`: `escaping-local`, `use-after-free`, `uninitialized-read` and `index-out-of-range`. The others run where their construct stands, apart from the lock graph, which runs last, after the copies of the generics. It reads the edges of every function of the module and those that each library file it imports carries, so a cycle through two modules is found.
+The checker runs the safety checks and two warnings of the program as well. A safety check refuses the program unless an `unchecked(name, "reason")` clause covers it. A warning is printed in dev mode, refused in a release build and silenced by `allow(name, "reason")`. `escaping-local` walks each function once its body is checked, at the end of `sema_check_function` of `src/antic/sema_stmt.c`. The others run where their construct stands, apart from the lock graph, which runs last, after the copies of the generics. It reads the edges of every function of the module and those that each library file it imports carries, so a cycle through two modules is found.
 
 | Name | Kind | Finds | Source |
 |---|---|---|---|
 | `escaping-local` | safety check | a reference to a local or a parameter that would outlive it | `src/antic/sema_escape.c` |
-| `uninitialized-read` | safety check | an element of `alloc(T, n)` read before a path wrote it | `src/antic/sema_uninit.c` |
-| `index-out-of-range` | safety check | an index of an array, a slice or a `str` that is out of range on every path that reaches it | `src/antic/sema_index.c` |
 | `lock-order` | safety check | a cycle in the orders in which the program takes its locks | `src/antic/sema_lock.c` |
 | `blocking-under-lock` | warning | a wait while a lock is held | `src/antic/sema_lock.c` |
 | `unused-result` | warning | a dropped call of a function that antic knows has no effects | `src/antic/sema_stmt.c` |

@@ -79,14 +79,12 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, aliases, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`, and the default `equals` and `hash` of each class. |
-| `src/antic/sema_index.c` | The safety check `index-out-of-range`: the range of each integer local and loop variable of a checked body, and the refusal of an index that every path reaching it takes out of range. |
 | `src/antic/sema_lock.c` | The safety check `lock-order`: the graph of the orders in which the module and its libraries take their locks, the refusal of a cycle, and what a library file keeps for the modules that import it. |
 | `src/antic/sema_operator.c` | Checks the binary operators, `in` and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_safety.c` | The checks of the thread-safe classes: the kind of a class, its base, the hidden lock, the guards and the reach of a field. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations, `Mutex.new` and `destroy`, the channel operations, and the workers of `parallel` and `dispatch` with `join`. |
-| `src/antic/sema_uninit.c` | The safety check `uninitialized-read`: a walk of the paths of a checked body that refuses a read of an element of `alloc(T, n)` before a path wrote it. |
 | `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
 | `src/antic/types.c` | Builds and interns the checked types of a compilation, answers the predicates on them, declares the types of `anti.lang` the compiler knows, names types and measures how deep values nest. |
 | `src/antic/types.h` | The interface of `types.c`, with the names of the library modules the compiler knows. |

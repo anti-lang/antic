@@ -1697,8 +1697,6 @@ The five `doc-` warnings and `undocumented` come with `--doc-warnings`, which `a
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. |
 | `exponential-pattern` | A pattern literal nests repeats over text that overlaps, which can take exponential time. |
 | `escaping-local` | A reference to a local or a parameter would outlive it. |
-| `uninitialized-read` | An element of `alloc(T, n)` is read before any path wrote it. |
-| `index-out-of-range` | An index is out of range on every path that reaches it. |
 | `lock-order` | Two places take the same two locks in opposite orders. |
 
 ## Wire formats

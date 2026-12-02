@@ -12,7 +12,7 @@ reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `whole_tables.c`, `lower_place.c`, `coff.c`, `llvm_emit_call.c`,
 `build.c`, `sema_lock.c`, `lower_stmt.c`, `lower_expr.c`, `lower_desc.c`,
 `platform.c`, `parser_stmt.c`, `types.c`, `patterns.c`, `repo.c`,
-`sema_call.c`, `sema_value.c`, `sema_uninit.c`, `registry.c`, `header.c`,
+`sema_call.c`, `sema_value.c`, `registry.c`, `header.c`,
 `parser_decl.c`, `lexer.c`, `antl_read_ir.c`, `sema_free.c`,
 `sema_hash.c`, `pattern.c`, `optimize.c`, `bindwrite.c`,
 `sema_safety.c`, `layout.c`, `lower_hash.c`, `check.c`,
@@ -33,7 +33,7 @@ of the checker were checked against the source of
 source of `docs/reports/2026-11-11-coverage-phase-3c.md`, and those of
 `lower_place.c`, `coff.c`, `llvm_emit_call.c` and `build.c` against the
 source of `docs/reports/2026-11-12-coverage-phase-3d.md`. Those of
-`sema_copies.c`, `sema_index.c` and `sema_lock.c` were checked against
+`sema_copies.c` and `sema_lock.c` were checked against
 the source of `docs/reports/2026-11-13-coverage-phase-3e.md`, and those
 of the four files of batch 3f against the source of
 `docs/reports/2026-11-13-coverage-phase-3f.md`. Those of the four files
@@ -65,21 +65,6 @@ Q1 and Q2 of the report of the first batch.
 | `llvm_emit_frame_add` | A call after the emitter failed, which returns at once. | Every caller stops at a failure before it adds to the frame. |
 | `llvm_emit_frame_add` | An alignment of 0, which it takes as 1. | No layout gives a type the alignment 0. |
 | `llvm_emit_definition` | A signature that fails, after which it writes no body. | `llvm_emit_signature` fails only for an aggregate value type, and an aggregate never passes as `ABI_DIRECT`. |
-
-## `src/antic/sema_index.c`
-
-Q3 of the report of the first batch. The pass that proves an index in
-range.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `fits` | A type that is no integer, and the ranges of the integer types below 64 bits. | An index is an `int`, so the pass asks of no other type. |
-| `range_of` | An operand without a type, and an unsigned literal below the bound of values. | The checker gives every operand of an index a type, and an index is an `int`, which is signed. |
-| `range_of` | A range that leaves the type of its expression. | A range of an `int` stays within the bounds that `fits` checks. |
-| `name_range` | A name without a symbol, and an unsigned constant. | The checker binds every name it accepts, and an index is an `int`. |
-| `length_of` | A base without a type. | The checker gives every base of an index a type before the pass runs. |
-| `whole_expr` | A `try` that marks an expression without a call. | Such a `try` is an error, and an error stops the pass before it walks the body. |
-| `sema_check_indices` | A body that is missing, and a body that the checker checks quietly. | The checker calls the pass for a function with a body, and never inside a quiet check. |
 
 ## `src/rt/trace.c`
 
@@ -492,19 +477,6 @@ phase.
 | `owning_field` and `owns_reason` | A class that owns memory without an `own` field, a `destruct` or a field whose value owns. | `sema_needs_teardown` holds the same rule, and only a class it answers reaches the phrase. |
 | `concurrent_in` and `declared_align` | A type that is NULL. | Every caller passes the type of a value or of a field. |
 | `field_up` | A name that no level of the chain declares. | The caller found the field on the same chain. |
-
-## `src/antic/sema_uninit.c`
-
-The check `uninitialized-read`, sorted by batch 3h of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `read_element` and `write_element` | A buffer that the walk does not follow, or a path that has ended. | `element_of` found the buffer of the place, and the walk of a block stops at the statement that ends its path. |
-| `place_element` | A place that is NULL. | Every caller passes the target of an assignment or an operand. |
-| `walk_closure` | An anonymous function without a body. | The parser gives every anonymous function a block. |
-| `walk_expr` | `x in lo..hi` without its test. | The checker writes the test of every `in` as two comparisons. |
-| `walk_assign` | An element whose buffer and index cannot be read. | `place_element` gives an element of a buffer alone, which `element_of` takes apart. |
-| `sema_check_fills` | A function without a body, and a quiet check. | The checker calls the pass for a function with a body, outside a quiet check. |
 
 ## `src/rt/registry.c`
 
@@ -1489,23 +1461,14 @@ struct of the slot and no two elements of one array.
 
 ## The sides of batch 3an
 
-Batch 3an of the third phase read the safety check `index-out-of-range`
-in `src/antic/sema_index.c` against C2 of "Compile-time checks of
-2026-10-20" in `docs/decisions.md` and its `[provisional]` entries, and
-the safety check `lock-order` and the warning `blocking-under-lock` in
-`src/antic/sema_lock.c` against C4 and C5 there and their `[provisional]`
-entries. It fixed T388 and T389 in `src/antic/sema_index.c`. The rows of
-the two files under their own headings above stand as they were.
+Batch 3an of the third phase read the safety check `lock-order` and the
+warning `blocking-under-lock` in `src/antic/sema_lock.c` against C4 and C5
+of "Compile-time checks of 2026-10-20" in `docs/decisions.md` and their
+`[provisional]` entries. The rows of the file under its own heading above
+stand as they were.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `collect_stmt` and `collect_expr` of `src/antic/sema_index.c` | A name of a `let`, of a `for` or of an anonymous function without its symbol, a `let` of one name without its symbol, a `for` over a range that destructures, an anonymous function without its item, and a `let` of a local that a statement before it changed. | The checker declares every name of a body it checks without an error, the parser gives every anonymous function its item, a `for` over a range names its counter alone, and the walk reads the statements in the order of the text, where no statement names a local before its `let`. |
-| `is_length_base`, `length_of_symbol` and `range_of` of `src/antic/sema_index.c` | A symbol without a type, a name without a symbol, a `.len` whose base is missing or has no type, and an expression that is missing. | The checker gives every name its symbol and every expression its type, and the parser gives every part of a slice both of its bounds. |
-| `name_range` of `src/antic/sema_index.c` | A constant whose value folds to no integer, and a local that is neither a parameter nor given a value by its `let` and never changes. | Every constant the checker takes in an integer expression folds to an integer, `size_of` among them. A local whose `let` gives it no value takes one by an assignment, which marks it changed. |
-| `name_range` and `length_of_symbol` of `src/antic/sema_index.c` | A local whose value is read while its value is being read. | A `let` cannot name the local it declares, and the bounds of a `for` cannot name its counter, so no value reaches itself. |
-| `length_of_symbol` of `src/antic/sema_index.c` | A local that is no slice or `str`, a slice or a `str` that is neither a parameter nor given a value by its `let`, and a literal `str` given to a local of another type. | Its callers ask for a name of a slice or a `str`, and a slice that a `let` copies from a name is a slice, since an array gives one through a part alone. A local without a value changes by an assignment, and the checker refuses a literal `str` where another type stands. |
-| `whole_expr`, `sure_stmt`, `sure_block`, `check_index` and `visit_index` of `src/antic/sema_index.c` | A call without a callee or whose callee has no type of a function, an `if` without a branch, a block that is missing, an index without its base or a type of it, and an anonymous function without its item. | The checker gives every call a callee of a function type and every base its type, and the parser gives every `if` its first branch, every statement that holds a block that block, and every anonymous function its item. |
-| `refuse` of `src/antic/sema_index.c` | An index of a slice that is no name. | `length_of` knows the length of a slice through its name alone, so no other slice is refused. |
 | `same_text` of `src/antic/sema_lock.c` | Two names of length 0. | Every lock names its field, its type and its module, each of one byte or more. |
 | `declaring` and `field_lock` of `src/antic/sema_lock.c` | A type that is missing or has no name, and a walk of the chain past a level that does not declare the field. | Every caller passes the type of a struct or a class, which has a name, and the first level holds the field, as the row of `declaring` above says. |
 | `mutex_lock` of `src/antic/sema_lock.c` | A place of no type or of a type that is no Mutex, and a static field. | The checker refuses a `sync` on anything but a Mutex or a synchronized object, and the second goes to `object_lock`. The static field stands in the row of `mutex_lock` above. |
@@ -1688,10 +1651,9 @@ two files under their own headings above stand as they were.
 ## The sides of batch 3at
 
 Batch 3at of the third phase read the C side of the checker in
-`src/antic/sema_export.c` and the check `uninitialized-read` in
-`src/antic/sema_uninit.c`. It found T402 to T407 and fixed T402, T403,
-T405 and T406. The rows of the two files under their own headings above
-stand as they were. The line numbers are those of the coverage run of
+`src/antic/sema_export.c`. It found T402 to T407 and fixed T402, T403,
+T405 and T406. The rows of the file under its own heading above stand as
+they were. The line numbers are those of the coverage run of
 `docs/reports/2026-11-22-coverage-phase-3at.md`.
 
 | Function | What it guards against | Why no input reaches it |
@@ -1706,18 +1668,6 @@ stand as they were. The line numbers are those of the coverage run of
 | `sema_check_extern_fn` and `check_c_nullable` of `src/antic/sema_export.c`, lines 174, 248, 251 and 272 | An `extern fn` without its type, a type with fewer parameters than the declaration, a written result of type `void`, and a part of the error type. | The checker gives every `extern fn` its type, with one parameter per parameter of the declaration, since an `extern fn` takes no `self` and `may fail` is refused there. `void` names no type, so antic says `` unknown type `void` ``. A parameter or a result of the error type makes the whole function the error type, and the check returns at line 248 for it. |
 | `before` of `src/antic/sema_export.c`, line 676 | Two items that start on one line, a generic and a kept item. | Every source of a test stands in the canonical form, which `fmt_canonical` checks, and that form starts each item on a line of its own. A source in another form reaches the side. |
 | `sema_interface` of `src/antic/sema_export.c`, lines 724, 726, 741, 742, 748, 760, 761 and 768 | An item without its symbol or of the error type, a generic other than a function, a struct, a class and a variant, and a function without its function type or whose type has fewer parameters than its declaration. | The driver writes an interface after a check without an error, where every item has its symbol and its type. The parser takes type parameters on those four kinds of item alone, and the type of a function holds every parameter of its declaration, with the out pointer after them. |
-| `state_join` and `read_element` of `src/antic/sema_uninit.c`, lines 271 and 434 | A fill whose read was refused. | No statement sets the flag `reported`. A refused read clears the fill at line 451, and the walk stops following the buffer there. |
-| `place_element` of `src/antic/sema_uninit.c`, line 525 | A field with a symbol as the place of `=` or `&`. | A field with a symbol is a static field, a constant, an enum value or a function of a type. The checker refuses `=` and `&` on each, a static field with `` `total` is atomic, so it is read with `load()` and written with `store(v)` ``, and C1 runs on a function without an error. |
-| `one_turn` of `src/antic/sema_uninit.c`, line 1009 | A loop that is not a `for` with a statement to bind its names. | `walk_for` alone sets the statement of the loop. |
-| `walk_loop` of `src/antic/sema_uninit.c`, lines 1070 and 1075 | An exit of a loop that holds a buffer the end of a turn lacks. | The exits join at the head and at the tail of the turn, and the end of the turn lies between them on the same path. A path adds buffers and never removes one, and an expression binds none. |
-| `local_of` and `raw_alloc` of `src/antic/sema_uninit.c`, lines 301 and 334 | No expression, and `alloc` with both a count and a value. | Every caller passes an expression. The parser gives `alloc(T, n)` a count and `alloc T { ... }` a value, and never both. |
-| `key_of` of `src/antic/sema_uninit.c`, line 402 | A constant index that is no integer. | The checker refuses an index of another type with `` expected `int` ``, and C1 runs on a function without an error. |
-| `walk_address` of `src/antic/sema_uninit.c`, line 549 | An element whose buffer and index cannot be read. | `place_element` gives an element of a buffer alone, which `element_of` takes apart. |
-| `walk_handler` and `walk_closure` of `src/antic/sema_uninit.c`, lines 587 and 628 | A handler block without its body, and an anonymous function without its item. | The parser gives every handler block its body and every anonymous function its item. |
-| `none_test` of `src/antic/sema_uninit.c`, line 693 | An expression that is not binary. | Its one caller is the arm of `EXPR_BINARY` of `walk_expr`. |
-| `walk_expr` and `walk_stmt` of `src/antic/sema_uninit.c`, lines 713 and 1171 | A kind outside the switch. | Each switch names every kind of expression and of statement. |
-| `walk_assign` of `src/antic/sema_uninit.c`, line 897 | A value that ends the path. | The walk ends a path at a statement alone, so the path that reached the assignment is live after its value. |
-| `walk_stmt` of `src/antic/sema_uninit.c`, line 1168 | No statement. | Every caller passes a statement of a block, an arm or a branch. |
 
 ## The sides of batch 3au
 
@@ -2280,8 +2230,8 @@ neither file. Each file misses two sides, and each side is a guard.
 - The sides of a condition in `lower_place.c`, `coff.c`,
   `llvm_emit_call.c` and `build.c` that the report of batch 3d did not
   sort.
-- The sides of a condition in `sema_copies.c`, `sema_index.c` and
-  `sema_lock.c` that the report of batch 3e did not sort.
+- The sides of a condition in `sema_copies.c` and `sema_lock.c` that the
+  report of batch 3e did not sort.
 - The sides of a condition in `lower_stmt.c`, `lower_expr.c`,
   `lower_desc.c` and `platform.c` that the report of batch 3f did not
   sort.

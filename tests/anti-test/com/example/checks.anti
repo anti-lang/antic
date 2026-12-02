@@ -51,29 +51,6 @@ tests
 		assert(x == 2);
 	}
 
-	fn uninitialized_read_after_the_whole_range()
-	{
-		let p = alloc(int, 3) else {
-			return;
-		};
-		for i in 0..3 {
-			p[i] = i + 1;
-		}
-		let total = p[0] + p[1] + p[2];
-		free(p);
-		assert(total == 6);
-	}
-
-	fn index_out_of_range_inside_the_length()
-	{
-		let xs = [1, 2, 3];
-		let total = 0;
-		for i in 0..xs.len {
-			total += xs[i];
-		}
-		assert(total + xs[xs.len - 1] == 9);
-	}
-
 	fn paths_of_an_else_that_leaves()
 	{
 		let total = 0;

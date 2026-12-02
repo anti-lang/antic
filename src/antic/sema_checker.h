@@ -360,11 +360,6 @@ void sema_error_at(struct checker *c, struct pos pos, const char *format,
 void sema_check_at(struct checker *c, enum diag_name name, struct pos pos,
                    const char *format, ...)
     ATTRIBUTE_PRINTF(4, 5);
-/* Whether a safety check named name stands at pos already. A
-   statement that the walk of a check reads at more than one exit gives
-   its message once. */
-bool sema_reported_at(const struct checker *c, struct pos pos,
-                      enum diag_name name);
 const char *sema_tn(const struct type *t);
 struct type *sema_builtin(struct checker *c, enum type_kind kind);
 bool sema_is_error(const struct type *t);
@@ -869,22 +864,6 @@ void sema_check_escapes(struct checker *c, const struct item *it,
    an error of the checker. */
 void sema_mark_dead_fields(struct checker *c, const struct item *it,
                            size_t first);
-
-/* sema_uninit.c */
-
-/* The safety check `uninitialized-read` over the body of it, which the
-   checker checked. It reads nothing when a diagnostic from index first
-   on is an error of the checker. */
-void sema_check_fills(struct checker *c, const struct item *it,
-                      size_t first);
-
-/* sema_index.c */
-
-/* The safety check `index-out-of-range` over the body of it, which the
-   checker checked. It reads nothing when a diagnostic from index first
-   on is an error of the checker. */
-void sema_check_indices(struct checker *c, const struct item *it,
-                        size_t first);
 
 /* sema_lock.c */
 
