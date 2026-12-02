@@ -1276,7 +1276,7 @@ AddressSanitizer of clang and gcc instruments a C or C++ program. It reports a u
 
 ### The feature
 
-`--memory-checks` builds a program that reports memory errors while it runs. `antic`, `anti build`, `anti run` and `anti test` take the option, in dev mode and in release mode.
+`--memory-checks` builds a program that reports memory errors while it runs. `anti run` and `anti test` build with the checks in dev mode, and `--no-memory-checks` turns them off there. `anti build` and `antic` add them with `--memory-checks`. A release build of `anti` has none, and `--release` with `--memory-checks` is refused with "a release build has no memory checks".
 
 A checked program reports four kinds of error.
 
@@ -1297,7 +1297,7 @@ fn stale() -> int
 }
 ```
 
-`stale` compiles, and the read in its last line is a use after free. Under `anti run --memory-checks` on macos-arm64 the report starts as follows. The addresses differ from run to run.
+`stale` compiles, and the read in its last line is a use after free. Under `anti run` on macos-arm64 the report starts as follows. The addresses differ from run to run.
 
 ```text
 ==12421==ERROR: AddressSanitizer: heap-use-after-free on address 0x603000001c90 at pc 0x000104b88940 bp 0x00016b2767c0 sp 0x00016b2767a8
@@ -1315,7 +1315,7 @@ The runtime marks the blocks it allocates at start and keeps until exit, so the 
 The option has three limits.
 
 - windows-arm64 has no runtime of AddressSanitizer. antic refuses the option there with "`--memory-checks` is not available for windows-arm64".
-- A release build with the option links without LTO. On macOS, `--lto` together with the option is refused.
+- A build of antic without `--dev` links without LTO when it has the option. On macOS, `--lto` together with the option is refused.
 - The runtime of AddressSanitizer for x86_64 runs under Rosetta. It does not run under `qemu-x86_64` or under the x64 emulation of Windows on ARM.
 
 ```anti
@@ -1459,7 +1459,7 @@ The table below holds four programs of `tests/bench`, each run by `tests/runners
 | Command, column four | `cmake -DOPTIONS=--memory-checks -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |
 | Load | another job ran on the machine during both runs. The C twins took 287.6, 104.0, 42.8, 114.8 and 129.1 ms in the second run |
 
-The option is off in every build unless it is given. It is a tool for a test run and not for a program that ships.
+The checks are a tool for a run of a program under development and not for a program that ships. They are on in `anti run` and `anti test` in dev mode alone, and every other build has them when the option is given.
 
 ### Pitfalls
 

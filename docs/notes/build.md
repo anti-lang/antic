@@ -84,11 +84,22 @@ for macos-arm64 and 0.032 s for linux-arm64 with the release `anti`, against
 call the same way, and keeps the program and its symbols together.
 `<program>.links` records what the link took for the notice.
 
+## The memory checks
+
+`decide_memory_checks` of `src/anti/main.c` is the one place that reads
+`--memory-checks`, `--no-memory-checks` and `--release` together, for `build`,
+`run`, `test` and `license --project`. `run` and `test` have the checks in dev
+mode by default. Both build in the directory of the dev mode of `anti build`,
+whose objects and program have none. The key of each object and of the program
+holds `memory-checks`, so a `run` after a `build` compiles and links again, and
+so does a `build` after a `run`.
+
 ## The objects of `anti test`
 
 A dev run of `anti test` in a project links, for every module it does not
 test, the object that a dev build of `anti build` writes from the same library
-file. `build_object` compiles it under the key of `anti build`, from what the
+file with the memory checks of the run. `build_object` compiles it under the
+key of `anti build`, from what the
 build of the run records in `struct build_tested`. A module under test has an
 object of its own with `--tests`, at `obj/<module>.tests.o`, and the run caches
 its library file and its runner beside it.
@@ -133,8 +144,7 @@ keeps that link as `<stem>.debug`, the twin. `driver_strip_debug` of
 `src/antic/driver_link.c` writes the program from the twin with
 `llvm-strip --strip-debug` on ELF. On Mach-O `dsymutil` writes
 `<stem>.debug.dSYM` first and `llvm-strip -S` follows. A Windows program is the
-link as it stands, whose PDB holds the debug information. A program of
-`--memory-checks` keeps its lines and is not stripped. The build writes
+link as it stands, whose PDB holds the debug information. The build writes
 `<program>-symbols.zip` beside the binary in `dist/`.
 
 The archive of a macOS program carries the DWARF file of the dSYM as

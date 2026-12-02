@@ -208,7 +208,6 @@ B-3
 B-4
 B-5
 B-6
-B-7
 B-8
 B-9
 B-10
@@ -259,6 +258,8 @@ LIB-33
 TOOL-1
 TOOL-2
 TOOL-3
+# The memory checks and the host of `anti run` have their tests. The
+# arguments after `--` come with step B13, so no test names the rule yet.
 TOOL-4
 TOOL-7
 TOOL-11

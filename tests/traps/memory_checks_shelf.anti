@@ -1,0 +1,35 @@
+//! A library module that loses two blocks, one of them in a generic function.
+//! `tests/runners/run_anti_memory_default.cmake` makes it the module
+//! `memcheck.shelf` of a project, whose program calls both functions. The
+//! values are the same with the memory checks and without them, so a run
+//! without them ends as a program that loses nothing.
+// [B-7] [TOOL-6]
+// done: B-7 libfile generic dev_release
+
+struct Slot<T>
+{
+	value: T,
+}
+
+/// Seven, from a block that is never freed.
+pub fn lost() -> int
+{
+	let p = alloc Slot<int> { value: 7 };
+	return p.value;
+}
+
+/// `value`, from a block that is never freed.
+pub fn lost_of<T>(value: T) -> T
+{
+	let p = alloc Slot<T> { value: dup(value) };
+	return dup(p.value);
+}
+
+tests
+{
+	fn loses_a_block()
+	{
+		let n = lost();
+		assert(n == 7);
+	}
+}

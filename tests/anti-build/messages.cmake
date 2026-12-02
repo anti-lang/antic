@@ -227,7 +227,7 @@ anti_message(run_builds_for_the_host STATUS 0
 # map of the program names each. A trace through two modules reads the
 # line of each frame from the object of its own module.
 set(where_text "//! Where a trace is taken.\n\nimport anti.lang;\n\n/// The trace of the caller.\npub fn taken() -> *lang.StackTrace\n{\n\treturn lang.StackTrace.capture();\n}\n")
-set(two_modules_text "//! The lines of a trace through two modules.\n\nimport anti.io;\nimport anti.lang;\nimport anti.text;\nimport com.example.where;\n\nfn main() -> int\n{\n\tlet t = where.taken();\n\tlet named = t.symbolize();\n\tio.eprintln(f\"{named[0].function} {named[0].line}\");\n\tio.eprintln(f\"{named[1].function} {named[1].line}\");\n\tdelete(t);\n\treturn 0;\n}\n")
+set(two_modules_text "//! The lines of a trace through two modules.\n\nimport anti.io;\nimport anti.lang;\nimport anti.text;\nimport com.example.where;\n\nfn main() -> int\n{\n\tlet t = where.taken();\n\tlet named = t.symbolize();\n\tlet first = f\"{named[0].function} {named[0].line}\";\n\tio.eprintln(first);\n\tfree(first.ptr);\n\tlet second = f\"{named[1].function} {named[1].line}\";\n\tio.eprintln(second);\n\tfree(second.ptr);\n\tdelete(t);\n\treturn 0;\n}\n")
 anti_message(run_lines_of_a_trace_through_two_modules STATUS 0
     FILES anti.toml "${manifest_package}" ${app_source} "${two_modules_text}"
           src/com/example/where.anti "${where_text}"
@@ -739,11 +739,35 @@ anti_message(modules_import_in_a_cycle_of_three
     ARGS build ${tools}
     ERR "anti: the imports form a cycle: com.example.a -> com.example.c -> com.example.b -> com.example.a")
 
-# `anti run --memory-checks` puts the standard error of the program through
-# Anti's symbolizer. A line that is no frame, a frame without its module in
-# brackets and a frame of a module that is no file or no program come out
-# as they went in. ASAN_OPTIONS of the caller stays before the option of
-# the run. On a Mac alone: Windows keeps the symbolizer of
+# [B-7]: a release build has no memory checks, whatever it builds and in
+# whatever order the two options stand. The directory holds no project, so
+# the command line alone is refused.
+foreach(case "build|build;--release;--memory-checks"
+        "build_option_first|build;--memory-checks;--release"
+        "build_lib|build;--lib;static;--release;--memory-checks"
+        "run|run;--release;--memory-checks"
+        "license|license;--project;--release;--memory-checks")
+    string(REPLACE "|" ";" case "${case}")
+    list(POP_FRONT case name)
+    anti_message(release_memory_checks_${name} STATUS 2
+        ARGS ${case}
+        ERR "anti: a release build has no memory checks")
+endforeach()
+# One of the two options takes back what the other asks for.
+foreach(case "on_first|--memory-checks;--no-memory-checks"
+        "off_first|--no-memory-checks;--memory-checks")
+    string(REPLACE "|" ";" case "${case}")
+    list(POP_FRONT case name)
+    anti_message(run_memory_checks_${name} STATUS 2
+        ARGS run ${case}
+        ERR "anti: --memory-checks and --no-memory-checks exclude each other")
+endforeach()
+
+# `anti run` puts the standard error of the program through Anti's
+# symbolizer, since the memory checks are on. A line that is no frame, a
+# frame without its module in brackets and a frame of a module that is no
+# file or no program come out as they went in. ASAN_OPTIONS of the caller
+# stays before the option of the run. On a Mac alone: Windows keeps the symbolizer of
 # AddressSanitizer, and the Linux VM skips the option under emulation.
 if(CMAKE_HOST_APPLE)
     set(frame_lines "    #0 0x1 somewhere"
@@ -759,7 +783,7 @@ if(CMAKE_HOST_APPLE)
     anti_message(memory_checks_lines_that_are_no_frames STATUS 0
         FILES anti.toml "${manifest_package}" ${app_source} "${frame_text}"
         ENV ASAN_OPTIONS=detect_leaks=1
-        ARGS run --memory-checks ${tools}
+        ARGS run ${tools}
         ERR ${frame_lines})
     # A last line without a newline comes out as it went in, with no
     # newline added. The pattern holds the bytes, which ERR would end with
@@ -768,7 +792,7 @@ if(CMAKE_HOST_APPLE)
         FILES anti.toml "${manifest_package}"
               ${app_source} "//! A program whose last line has no newline.\n\nimport anti.io;\n\nfn main() -> int\n{\n\tio.eprint(\"no newline\");\n\treturn 0;\n}\n"
         ENV ASAN_OPTIONS=detect_leaks=1
-        ARGS run --memory-checks ${tools}
+        ARGS run ${tools}
         ERR_MATCH "no newline")
 endif()
 
@@ -1386,19 +1410,22 @@ anti_message(fault_library_not_copied
     FAULT open:14:EACCES
     ARGS build ${tools}
     ERR "anti: cannot write ./dist/${HOST}/dev/com/example.antl")
-# anti run starts the program it built as the third program of the run,
-# and the third wait is the link before it.
+# anti run without the memory checks starts the program it built as the
+# third program of the run, and the third wait is the link before it. The
+# option stands here because the subject is the start without a pipe, and
+# fault_checked_run_not_started below holds the one of a run with the
+# checks.
 anti_message(fault_run_not_started
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT run:3:EACCES
     STATUS 255
-    ARGS run ${tools}
+    ARGS run --no-memory-checks ${tools}
     ERR "anti: cannot run ./dist/${HOST}/dev/app${EXE}: Permission denied")
 anti_message(fault_run_not_waited
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT wait:4:EINVAL
     STATUS 255
-    ARGS run ${tools}
+    ARGS run --no-memory-checks ${tools}
     ERR "anti: waiting for ./dist/${HOST}/dev/app${EXE}: Invalid argument")
 # The symbols archive of a release build reads the program for its build
 # id, its twin with debug information for the map of its sections, and
@@ -1452,8 +1479,8 @@ if(CMAKE_HOST_APPLE)
         ARGS build --release ${tools}
         ERR "anti: cannot read ${dwarf}")
 endif()
-# anti run --memory-checks runs the program with its standard error on a
-# pipe, which anti reads for the report of AddressSanitizer,
+# anti run with the memory checks starts the program with its standard error
+# on a pipe, which anti reads for the report of AddressSanitizer,
 # platform_run_lines of the platform layer of antic. The pipe is the third
 # program of the run and the start of the program the fourth.
 if(CMAKE_HOST_APPLE)
@@ -1461,14 +1488,20 @@ if(CMAKE_HOST_APPLE)
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
         FAULT run:3:EACCES
         STATUS 255
-        ARGS run --memory-checks ${tools}
+        ARGS run ${tools}
         ERR "anti: pipe: Permission denied")
     anti_message(fault_checked_run_not_started
         FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
         FAULT run:4:EACCES
         STATUS 255
-        ARGS run --memory-checks ${tools}
+        ARGS run ${tools}
         ERR "anti: cannot run ./dist/${HOST}/dev/app${EXE}: Permission denied")
+    anti_message(fault_checked_run_not_waited
+        FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+        FAULT wait:4:EINVAL
+        STATUS 255
+        ARGS run ${tools}
+        ERR "anti: waiting for ./dist/${HOST}/dev/app${EXE}: Invalid argument")
 endif()
 # The fetch of a dependency from the repository of a file:// URL, fetch of
 # repo.c. Each file is copied from the repository to <file>.new in the

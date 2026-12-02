@@ -137,8 +137,8 @@ and cross-builds a program for every other target.
 | `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs]` | Resolve, fetch, compile, assemble, link. Dev mode by default |
 | `anti build --lib static [--bundle-runtime]` | Static archive plus header. Prints the link line |
 | `anti build --lib shared [--soname]` | Shared library plus header. Import library on Windows |
-| `anti run [--release]` | Build for the host, then run the executable |
-| `anti test [--release] [--all-modes]` | Run the `tests` blocks of every module, and the programs under `test/` against their expected outputs |
+| `anti run [--release] [--no-memory-checks]` | Build for the host, with the memory checks in dev mode, then run the executable |
+| `anti test [--release] [--no-memory-checks] [--all-modes]` | Run the `tests` blocks of every module, and the programs under `test/` against their expected outputs |
 | `anti check [--warn-undocumented] [--targets all]` | Front end, doc blocks, doc warnings, formatting |
 | `anti add <name> [--repo <alias>] [--version <c>]` | Add a dependency to `anti.toml` and update the lock file |
 | `anti fetch` | Download every locked dependency into the cache without building |

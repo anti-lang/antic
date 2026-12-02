@@ -5,6 +5,22 @@ anti_message(no_source STATUS 2
     ARGS test --work "${WORK}/test" --runtime "${RUNTIME}"
     ERR "anti: test takes one or more .anti files")
 
+# [B-7] [TOOL-6]: a release build has no memory checks, in either order of
+# the two options.
+anti_message(release_memory_checks STATUS 2
+    ARGS test --release --memory-checks
+    ERR "anti: a release build has no memory checks")
+anti_message(memory_checks_release STATUS 2
+    ARGS test --memory-checks --release
+    ERR "anti: a release build has no memory checks")
+# One of the two options takes back what the other asks for.
+anti_message(memory_checks_on_first STATUS 2
+    ARGS test --memory-checks --no-memory-checks
+    ERR "anti: --memory-checks and --no-memory-checks exclude each other")
+anti_message(memory_checks_off_first STATUS 2
+    ARGS test --no-memory-checks --memory-checks
+    ERR "anti: --memory-checks and --no-memory-checks exclude each other")
+
 # Fault injection, through the variable ANTI_FAULT of src/rt/fault.h. T153:
 # the work directory, which anti test leaves without a message. The work
 # directory is relative, so the count of its directories is the same on

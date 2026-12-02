@@ -737,7 +737,7 @@ Where it lives: `src/anti/deps.c` resolves the graph and writes the lock file, a
 
 ## anti build and its cache
 
-`anti build` reads `anti.toml` of the current directory, resolves, fetches and compiles. It prints nothing when it succeeds. `anti run` does the same for the host and runs the program.
+`anti build` reads `anti.toml` of the current directory, resolves, fetches and compiles. It prints nothing when it succeeds. `anti run` does the same for the host, with the memory checks on in dev mode, and runs the program.
 
 | Option | Effect |
 |---|---|
@@ -747,7 +747,8 @@ Where it lives: `src/anti/deps.c` resolves the graph and writes the lock file, a
 | `--offline` | contact no repository |
 | `--lib static`, `--lib shared` | write a library for C with its header, as [chapter 17]({{% relref "17-c-interop" %}}) describes |
 | `--bundle-runtime`, `--soname` | the two options of a library for C |
-| `--memory-checks` | build with the memory checks of [chapter 12]({{% relref "12-memory" %}}) |
+| `--memory-checks` | build with the memory checks of [chapter 12]({{% relref "12-memory" %}}), which a dev build of `anti run` has without the option |
+| `--no-memory-checks` | `anti run` alone: build without the memory checks |
 | `--strip-docs` | leave the doc text out of the library files |
 | `--lto full`, `thin`, `none` | the link time optimization of a release build |
 | `--profile-generate`, `--profile-use <file>` | the two steps of a build with a profile, which [chapter 21]({{% relref "21-performance" %}}) describes |
@@ -761,6 +762,8 @@ A wrong use of a command ends with the exit status 2 and one line, before anythi
 | `anti build --soname` | `anti: --soname builds a library, with --lib` |
 | `anti build --bundle-runtime` | `anti: --bundle-runtime builds a library, with --lib` |
 | `anti build --target all --cpu v1` | `anti: v1 is no processor level of linux-arm64`, after a check of every target and before a build of any |
+| `anti build --release --memory-checks` | `anti: a release build has no memory checks`, and the same for `anti run` and `anti test` |
+| `anti run --memory-checks --no-memory-checks` | `anti: --memory-checks and --no-memory-checks exclude each other`, and the same for `anti test` |
 | `anti run --target linux-x86_64` | `anti: run builds a program for this machine, so it takes no --target`, and the same for `--lib`, `--bundle-runtime`, `--soname`, `--strip-docs` and `--llvm-ar` |
 | `anti run` in a library project | ``anti: com.example.one is a library project, which has no `main` to run`` |
 

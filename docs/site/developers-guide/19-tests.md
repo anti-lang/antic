@@ -1,7 +1,7 @@
 ---
 title: "Tests"
 description: "tests blocks, anti test, expected output and memory checks in tests."
-summary: "The `tests` block of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and `--memory-checks` in tests."
+summary: "The `tests` block of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and the memory checks in tests."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -335,8 +335,9 @@ anti test -I src src/com/example/purse.anti
 |---|---|
 | `<file.anti>...` | the modules of the run. Without a file the command prints "anti: test takes one or more .anti files" and exits with 2 |
 | `-I <dir>` | a root. The module path of a file is its path under the root, so `src/com/example/purse.anti` under `-I src` is `com.example.purse` |
-| `--release` | builds each runner as a whole program with the assertions and the dev checks off |
-| `--memory-checks` | builds every module with `--memory-checks` and reads each report through the symbolizer |
+| `--release` | builds each runner as a whole program with the assertions, the dev checks and the memory checks off |
+| `--no-memory-checks` | builds every module without the memory checks, which a dev run has |
+| `--memory-checks` | names the default of a dev run. With `--release` it is refused |
 | `--work <dir>` | the directory of the files of the run, `tests` in the build directory of `[layout]` by default, which is `build/tests`. It is the first root of every compile of the run |
 | `--runtime <dir>` | the runtime archive, for a build of Anti itself |
 
@@ -562,7 +563,7 @@ The pages of this guide use a third form. A block that declares `main` is built 
 
 ## Memory checks in tests
 
-`anti test --memory-checks` compiles every module of the run with the option of [chapter 12]({{% relref "12-memory" %}}) and with the lines of `-g`. Each runner then reports a use after free, a double free, an access outside a heap block and, at its exit, the blocks it lost. The module `src/com/example/squares.anti` loses one block.
+`anti test` compiles every module of the run with the memory checks of [chapter 12]({{% relref "12-memory" %}}) and with the lines of `-g`. Each runner then reports a use after free, a double free, an access outside a heap block and, at its exit, the blocks it lost. The module `src/com/example/squares.anti` loses one block.
 
 ```anti
 import anti.io;
@@ -595,10 +596,10 @@ tests
 }
 ```
 
-Without the option both tests pass and the run exits with 0. With it the run prints both `ok` lines, and the totals name one failed module.
+The run prints both `ok` lines, and the totals name one failed module. With `--no-memory-checks` both tests pass and the run exits with 0.
 
 ```sh
-anti test --memory-checks -I src src/com/example/squares.anti
+anti test -I src src/com/example/squares.anti
 ```
 
 ```text
@@ -626,8 +627,8 @@ The facts of a checked run follow.
 
 - A use after free and a double free end the runner at the access. The report holds the frames of the access, of the `free` and of the `alloc`. The later tests of the module do not run.
 - The leak check runs once per runner, so it reports the leaks of all tests of a module together.
-- `--release --memory-checks` checks the optimized code. The optimizer inlines a small test into the runner, and frame 2 above then reads `anti.test.com_example_squares.main squares.anti:16`.
+- `anti test --release` runs the optimized code without the memory checks.
 - A dev run keeps its bounds checks and its assertions beside the memory checks.
-- The limits of the option hold: windows-arm64 refuses it, and the Windows runtime reports no leaks. The five programs of the measured table of [chapter 12]({{% relref "12-memory" %}}) ran 8 to 53 times slower with the option.
+- The limits of the checks hold: antic refuses them for windows-arm64, where a run needs `--no-memory-checks`, and the Windows runtime reports no leaks. The five programs of the measured table of [chapter 12]({{% relref "12-memory" %}}) ran 8 to 53 times slower with the checks.
 
 Where it lives: `base_options` of `src/anti/test.c` sets the option and `-g` for every compile, and `run_unit` runs the program through `memreport_run` of `src/anti/memreport.c`. The instrumentation is in `src/antic/memcheck.c`.

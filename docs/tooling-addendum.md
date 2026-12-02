@@ -55,9 +55,11 @@ compiler change is one flag. `antic` already takes N inputs and emits one file.
 `anti test` runs the suite in both modes when `--all-modes` is given. Bugs that hide in
 inlining show up as a difference between the two.
 
-`--memory-checks` on `anti build`, `anti run` and `anti test` passes the option of the
-same name to `antic`, in either mode. It is off by default. "Memory checks" in
-`docs/anti-language-additions.md` gives what it finds.
+`anti run` and `anti test` build with the memory checks in dev mode, and
+`--no-memory-checks` turns them off. `--memory-checks` on `anti build` passes the option
+of the same name to `antic`, in dev mode alone. A release build has none, by `B-7` of
+`docs/v2-spec.md`. "Memory checks" in `docs/anti-language-additions.md` gives what they
+find.
 
 `--profile-generate` and `--profile-use <file>` on `anti build` and `anti run` pass the
 options of the same name to `antic`, for a program in release mode alone. The first

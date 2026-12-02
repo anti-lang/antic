@@ -137,3 +137,12 @@ each, until Eddie reviews them.
 - `[provisional]` `TOOL-5`: a function of a `tests` block with a type parameter is
   refused at its name, with the message of the rule. The runner calls a test
   without arguments and has no type to give.
+- `[provisional]` `B-7`: `anti run` and `anti test` take `--memory-checks`,
+  which names their default in dev mode. `--memory-checks` with
+  `--no-memory-checks` is refused in either order: "--memory-checks and
+  --no-memory-checks exclude each other". `--no-memory-checks` with `--release`
+  passes, since a release build has no memory checks. `anti build` and `anti
+  license --project` take no `--no-memory-checks` and print their usage. Reason:
+  `B-7` and `TOOL-6` name no other combination, each command keeps the options
+  it has, and antic refuses `--profile-generate` with `--profile-use` in the
+  same words.

@@ -156,14 +156,6 @@ static bool options_key(const struct options *o, struct text *out)
     return true;
 }
 
-/* Whether the objects carry the lines of -g. --memory-checks turns them
-   on in release mode too, as it does for antic, since its reports name
-   the lines. */
-static bool build_debug(const struct build *b)
-{
-    return !b->r->release || b->r->memory_checks;
-}
-
 /* The options every call of one target shares, over the options of a
    project compile that unit_options gives. */
 static void base_options(struct build *b, struct options *o,
@@ -178,9 +170,8 @@ static void base_options(struct build *b, struct options *o,
         o->package_version = text_cstr(&b->m.version);
     }
     /* DESIGN: dev mode carries the line of every statement and release
-       mode does not, which is the rule of docs/tooling.md. A release
-       build of --memory-checks carries them for its reports. */
-    o->debug = build_debug(b);
+       mode does not, which is the rule of docs/tooling.md. */
+    o->debug = !b->r->release;
     o->memory_checks = b->r->memory_checks;
     unit_links_apply(&b->links, o);
 }
@@ -459,7 +450,7 @@ static bool module_object(struct build *b, const char *library, enum target t,
     c.llvm_ar = b->r->llvm_ar;
     c.target = t;
     c.cpu = cpu;
-    c.debug = build_debug(b);
+    c.debug = !b->r->release;
     c.checked = b->r->memory_checks;
     c.graph = graph->items;
     c.graph_count = graph->count;
@@ -975,13 +966,9 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
 {
     struct options o;
     struct text twin = {0};
-    bool lines;
     bool ok;
 
     base_options(b, &o, t, cpu);
-    /* A program of --memory-checks keeps its lines for its reports, by
-       the rule of base_options, so nothing strips it. */
-    lines = o.debug;
     header_options(b, &o);
     o.input = b->units[main_at].source;
     o.output = text_cstr(&b->name);
@@ -990,9 +977,7 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
     o.debug = true;
     /* The program that is stripped names no directory of this build, by
        Q2 of "Answers of 2026-11-07, sixth set". */
-    if (!lines) {
-        o.debug_map_root = text_cstr(&b->build_dir);
-    }
+    o.debug_map_root = text_cstr(&b->build_dir);
     o.profile_generate = b->r->profile_generate;
     o.profile_use = b->r->profile_use;
     release_lto(b, &o);
@@ -1012,8 +997,7 @@ static bool build_release(struct build *b, enum target t, enum cpu_level cpu,
         say_anti("cannot write %s\n", text_cstr(&twin));
         ok = false;
     }
-    ok = ok && (lines || driver_strip_debug(&o, text_cstr(&twin),
-                                            text_cstr(&b->name)));
+    ok = ok && driver_strip_debug(&o, text_cstr(&twin), text_cstr(&b->name));
     text_free(&twin);
     return ok;
 }
@@ -1046,7 +1030,7 @@ static bool dsym_dwarf(const struct build *b, enum target t,
 {
     struct text twin = {0};
 
-    if (target_info(t)->format != FORMAT_MACHO || build_debug(b)) {
+    if (target_info(t)->format != FORMAT_MACHO || !b->r->release) {
         return false;
     }
     debug_twin(b, t, &twin);
@@ -1361,7 +1345,7 @@ static void record_tested(const struct build *b, enum target t,
     text_append(&tested->runtime, text_cstr(&b->runtime));
     tested->target = t;
     tested->cpu = cpu;
-    tested->debug = build_debug(b);
+    tested->debug = !b->r->release;
     tested->memory_checks = b->r->memory_checks;
     for (i = 0; i < shared->count; i++) {
         strings_add(&compiled, shared->items[i]);

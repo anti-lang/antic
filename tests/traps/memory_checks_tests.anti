@@ -1,6 +1,5 @@
-//! A module whose test frees one block twice. `anti test --memory-checks`
-//! reports the second `free` with the function, the file and the line of each
-//! frame.
+//! A module whose test frees one block twice. `anti test` reports the second
+//! `free` with the function, the file and the line of each frame.
 
 struct Cell
 {

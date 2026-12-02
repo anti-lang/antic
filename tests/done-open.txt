@@ -189,11 +189,6 @@ J-1 generic
 J-1 dev_release
 J-1 json
 
-# Memory checks
-B-7 libfile
-B-7 generic
-B-7 dev_release
-
 # Handles
 LIB-2 libfile
 LIB-2 generic

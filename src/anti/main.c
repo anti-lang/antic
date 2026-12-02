@@ -40,13 +40,13 @@ static int usage(FILE *out)
           "                  [--profile-generate]\n"
           "                  [--profile-use <file>] [--lto full|thin|none]\n"
           "       anti run [--release] [--cpu <level>] [--offline]\n"
-          "                [--memory-checks] [--profile-generate]\n"
-          "                [--profile-use <file>] [--lto full|thin|none]\n"
-          "                [--runtime <dir>]\n"
+          "                [--memory-checks|--no-memory-checks]\n"
+          "                [--profile-generate] [--profile-use <file>]\n"
+          "                [--lto full|thin|none] [--runtime <dir>]\n"
           "       anti sdk export [--sdk <MacOSX.sdk>] [-o <dir>]\n"
           "       anti sdk import <bundle> [--sysroot <dir>]\n"
-          "       anti test [--release] [--memory-checks] [--work <dir>]\n"
-          "                 [-I <dir>] [--runtime <dir>]\n"
+          "       anti test [--release] [--memory-checks|--no-memory-checks]\n"
+          "                 [--work <dir>] [-I <dir>] [--runtime <dir>]\n"
           "                 [<file.anti>...]\n"
           "       anti check [--targets all] [--work <dir>] [-I <dir>]\n"
           "                  [--runtime <dir>] [<file.anti>...]\n"
@@ -86,11 +86,12 @@ static int usage(FILE *out)
           "\n"
           "run builds for the host and runs what it wrote.\n"
           "\n"
-          "--memory-checks on build, run and test passes the option of the\n"
-          "same name to antic, which checks every load and store while the\n"
-          "program runs and reports the leaks at exit. run and test put the\n"
-          "report through Anti's symbolizer, so each frame names its\n"
-          "function, file and line.\n"
+          "The memory checks are on in run and test. They check every load\n"
+          "and store while the program runs and report the leaks at exit,\n"
+          "and a report ends the program with status 1. run and test put it\n"
+          "through Anti's symbolizer, so each frame names its function, file\n"
+          "and line. --no-memory-checks turns them off, and --memory-checks\n"
+          "turns them on in build. A release build has none.\n"
           "\n"
           "sdk export packs the .tbd stubs and the version of Apple's SDK into\n"
           "apple-sdk-<version>.tar.xz, on a Mac. sdk import unpacks that bundle\n"
@@ -241,6 +242,27 @@ static const char **sources_of(const struct files_list *found)
     return sources;
 }
 
+/* `B-7`: whether a command builds with the memory checks, into checks. on
+   and off are --memory-checks and --no-memory-checks of its command line,
+   and by_default is true for run and test, which build with them unless
+   the command line says otherwise. Returns 0, or the exit status of a
+   command line that is refused. */
+static int decide_memory_checks(bool on, bool off, bool release,
+                                bool by_default, bool *checks)
+{
+    if (on && release) {
+        say_anti("a release build has no memory checks\n");
+        return 2;
+    }
+    if (on && off) {
+        say_anti("--memory-checks and --no-memory-checks exclude each "
+                 "other\n");
+        return 2;
+    }
+    *checks = on || (by_default && !off && !release);
+    return 0;
+}
+
 /* Read the options of `anti build` from argv[from] on into request, for
    the three commands that build a project: build, run and license
    --project. Returns 0, or the exit status of a command line that is
@@ -249,7 +271,10 @@ static int build_options(int argc, char **argv, int from,
                          struct build_request *out)
 {
     struct build_request request = *out;
+    bool checks_on = false;
+    bool checks_off = false;
     enum lto lto;
+    int status;
     int i;
 
     for (i = from; i < argc; i++) {
@@ -260,7 +285,10 @@ static int build_options(int argc, char **argv, int from,
         } else if (strcmp(argv[i], "--strip-docs") == 0) {
             request.strip_docs = true;
         } else if (strcmp(argv[i], "--memory-checks") == 0) {
-            request.memory_checks = true;
+            checks_on = true;
+        } else if (request.run &&
+                   strcmp(argv[i], "--no-memory-checks") == 0) {
+            checks_off = true;
         } else if (strcmp(argv[i], "--profile-generate") == 0) {
             request.profile_generate = true;
         } else if (strcmp(argv[i], "--profile-use") == 0 && i + 1 < argc) {
@@ -307,6 +335,11 @@ static int build_options(int argc, char **argv, int from,
                      "it takes no %s\n", refused);
             return 2;
         }
+    }
+    status = decide_memory_checks(checks_on, checks_off, request.release,
+                                  request.run, &request.memory_checks);
+    if (status != 0) {
+        return status;
     }
     /* DESIGN: antic takes a profile in the one call of release mode, and
        a library for C or the objects of dev mode would leave it out. */
@@ -721,7 +754,7 @@ done:
 
 /* The build of the modules of the project in the current directory for
    the host, in release mode when release is true and in dev mode
-   otherwise, and with --memory-checks when memory_checks is true. It
+   otherwise, and with the memory checks when memory_checks is true. It
    writes or reuses the library file of each, links nothing and records
    itself into tested. */
 static bool build_for_tests(const char *runtime, bool release,
@@ -767,7 +800,9 @@ static int test_command(int argc, char **argv)
     size_t root_count = 0;
     size_t j;
     bool release = false;
-    bool memory_checks = false;
+    bool checks_on = false;
+    bool checks_off = false;
+    bool memory_checks;
     bool project;
     int status;
     int i;
@@ -776,7 +811,9 @@ static int test_command(int argc, char **argv)
         if (strcmp(argv[i], "--release") == 0) {
             release = true;
         } else if (strcmp(argv[i], "--memory-checks") == 0) {
-            memory_checks = true;
+            checks_on = true;
+        } else if (strcmp(argv[i], "--no-memory-checks") == 0) {
+            checks_off = true;
         } else if (strcmp(argv[i], "--work") == 0 && i + 1 < argc) {
             work = argv[++i];
         } else if (strcmp(argv[i], "--runtime") == 0 && i + 1 < argc) {
@@ -789,6 +826,11 @@ static int test_command(int argc, char **argv)
         } else {
             sources[count++] = argv[i];
         }
+    }
+    status = decide_memory_checks(checks_on, checks_off, release, true,
+                                  &memory_checks);
+    if (status != 0) {
+        goto done;
     }
     /* The runtime archive lies beside bin/, as sdk import finds it. */
     if (runtime == NULL && user_runtime_archive(&home)) {

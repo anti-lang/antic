@@ -253,7 +253,7 @@ The step `tbaa-rules` of `docs/work-order-llvm-optimization.md` wrote the rules 
 - Every `fn` in `tests` is a test: no parameters, no return, named after what it checks. Every `fn` in `fixtures` may take parameters and return anything, is callable from the module's tests and fixtures, and is never run by itself.
 - `setup` and `teardown` in `fixtures` are called before and after every test of the module when they exist.
 - Both blocks are compiled only by `anti test`. A dev build, a release build and a `.antl` contain none of it.
-- `anti test` compiles each module with its blocks, links a runner, runs every test in dev mode, and reports `module.test_name` with the file and line of the first failed `assert`. `--release` runs the tests again with checks and assertions off.
+- `anti test` compiles each module with its blocks, links a runner, runs every test in dev mode with the memory checks, and reports `module.test_name` with the file and line of the first failed `assert`. `--release` runs the tests again with checks and assertions off.
 - The book keeps its programs-with-expected-output form for the compiler's own suite.
 
 ```anti
@@ -1327,7 +1327,7 @@ list.push(c.share());
 
 ## Memory checks
 
-`--memory-checks` makes a build detect memory errors while the program runs: `antic --memory-checks`, and the same option for `anti build`, `anti test` and `anti run`.
+`--memory-checks` makes a build detect memory errors while the program runs: `antic --memory-checks`, and the same option for `anti build`. `anti run` and `anti test` build with the checks in dev mode, and `--no-memory-checks` turns them off.
 
 - It catches a use after free, a double free, and a read or write outside a heap block. At exit it reports the leaks, with where each block was allocated.
 - A pointer into a collection kept across a change of its size is a use after free. This is how such a mistake is found.
@@ -1335,7 +1335,7 @@ list.push(c.share());
 - `anti run` and `anti test` run the program with the symbolizing of AddressSanitizer off. They put its report through Anti's symbolizer, the one behind the backtraces and `anti symbols resolve`, so every frame shows the readable name, the file and the line.
 - The runtime marks the allocations it makes at start and keeps until exit as intentionally kept, with the leak checker's own call for it. The leak report then holds only the program's own leaks.
 - Windows on ARM64 has no AddressSanitizer runtime, and the option is refused there with a message that says so.
-- The option is off by default in every build, since it makes a program run two to three times slower.
+- A release build of `anti` has no memory checks. `anti build` in dev mode and `antic` have them with the option alone, since they make a program run slower.
 
 ## Messages
 

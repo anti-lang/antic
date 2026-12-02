@@ -32,8 +32,8 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti build [--release] [--target <t>\|all] [--offline] [--strip-docs] [--cpu <level>] [--memory-checks] [--lto full\|thin\|none]` | Resolve, fetch, compile and link, in dev mode by default |
 | `anti build --lib static [--bundle-runtime]` | Static library and header, then print the link line |
 | `anti build --lib shared [--soname]` | Shared library and header, with an import library on Windows |
-| `anti run [--release]` | Build for the host, then run the program |
-| `anti test [--release] [--memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
+| `anti run [--release] [--no-memory-checks]` | Build for the host, with the memory checks in dev mode, then run the program |
+| `anti test [--release] [--no-memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
 | `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |
@@ -205,7 +205,7 @@ Dev mode rebuilds only the modules that changed, and release mode optimises the 
 
 ### Dev mode
 
-Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles with `-g` and with the checks of dev mode on.
+Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles with `-g` and with the checks of dev mode on. `anti run` and `anti test` add the memory checks, which report a use after free, a double free, an access outside a heap block and the blocks lost at exit. `--no-memory-checks` turns them off, and `--memory-checks` adds them to `anti build`.
 
 - The tool compiles every module of the project into its library file under `lib/`, and every module the program reaches into its object under `obj/`. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
 - Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports.
@@ -218,7 +218,7 @@ The key of an object is over the library file and not over the source. A comment
 
 The option `--release` of `anti build`, `anti run` and `anti test` selects it. The build writes the library file of each module of the project, cached by its key as in dev mode, and then compiles the whole program in one call of the driver. That call loads every library file and optimises the whole program, as [chapter 10]({{% relref "/programming/writing-a-compiler/10-optimizer" %}}) describes. It caches no object. The link runs through full link-time optimisation, and `--lto thin` and `--lto none` choose the other two forms.
 
-Release mode compiles without `-g` and with the checks of dev mode off. The program of `dist/` carries no symbol data. Beside it stands `<program>-symbols.zip`, which holds the same link with its debug sections kept and the map of the functions of the program. The command `anti symbols` reads it.
+Release mode compiles without `-g`, with the checks of dev mode off and without the memory checks. `--release` with `--memory-checks` is refused. The program of `dist/` carries no symbol data. Beside it stands `<program>-symbols.zip`, which holds the same link with its debug sections kept and the map of the functions of the program. The command `anti symbols` reads it.
 
 ### Targets
 

@@ -255,7 +255,7 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/main.c` | The command line of `anti`, its usage text and one function per command. |
 | `src/anti/manifest.c` | The reader of `anti.toml`, and the grammar of a name, a version and a digest. |
 | `src/anti/manifest.h` | The interface of `manifest.c`. |
-| `src/anti/memreport.c` | The run of a `--memory-checks` program whose report names its frames through Anti's symbolizer. |
+| `src/anti/memreport.c` | The run of a program with the memory checks whose report names its frames through Anti's symbolizer. |
 | `src/anti/memreport.h` | The interface of `memreport.c`. |
 | `src/anti/platform.c` | The calls that differ by host and that antic does not make. |
 | `src/anti/platform.h` | The interface of `platform.c`. |
@@ -580,7 +580,8 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_anti_fmt_write.cmake` | Checks that `anti fmt` leaves a source whole when a write fails. |
 | `tests/runners/run_anti_interface.cmake` | Checks by its includes that anti reaches antic through the interface alone. |
 | `tests/runners/run_anti_internal.cmake` | Runs check, build, test and doc over a project with an internal item. |
-| `tests/runners/run_anti_memory_checks.cmake` | Drives `anti run` and `anti test` with `--memory-checks`. |
+| `tests/runners/run_anti_memory_checks.cmake` | Reads the reports of the memory checks of `anti run` and `anti test`. |
+| `tests/runners/run_anti_memory_default.cmake` | One case per command and option that turns the memory checks on or off, by `B-7`. |
 | `tests/runners/run_anti_memory_dll.cmake` | Cross builds for windows-x86_64 with memory checks and looks for the DLL. |
 | `tests/runners/run_anti_messages.cmake` | Runs one case of a table of messages of `anti` or of the driver of antic, and compares the whole standard error. |
 | `tests/runners/run_anti_options.cmake` | Runs `anti` with one option beside the run without it, and names what differs. |

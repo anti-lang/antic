@@ -219,7 +219,7 @@ A name of one segment is refused. The message is `` anti: `hello` is one segment
 
 ## anti build and anti run
 
-`anti build` reads `anti.toml` of the current directory and builds the project for the host in dev mode. `anti run` does the same and then runs the program.
+`anti build` reads `anti.toml` of the current directory and builds the project for the host in dev mode. `anti run` does the same with the memory checks of [chapter 12]({{% relref "12-memory" %}}) on, and then runs the program. A heap block that the program loses ends the run with a report and the status 1. `anti run --no-memory-checks` builds the program that `anti build` builds.
 
 A dev build of `com.example.hello` on macos-arm64 writes these files.
 
@@ -233,7 +233,7 @@ A dev build of `com.example.hello` on macos-arm64 writes these files.
 | `dist/macos-arm64/dev/hello` | the program, copied for delivery |
 | `dist/macos-arm64/dev/NOTICE.txt` | the licence notice of what the program links |
 
-The library file and each object under `obj/` have a file with the suffix `.key` beside them. The first line of a key holds the SHA-256 of the input, the version of antic, the target, the processor level and `g` or `no-g`, whether the output carries debug lines. The word `strict` follows in a build that refuses warnings, and `memory-checks` in a build with `--memory-checks`. The next lines hold the options the manifest gives the compile: the package and its version, the licence, the dependencies and `--strip-docs`. Last come the lines `import <path> <digest>`, one per library file the module reads, so a change of an imported module compiles the importer again. This is the key of the library file of `com.example.hello`, with `<runtime>` in place of the directory of the package. A build compiles a module again only when its key changes.
+The library file and each object under `obj/` have a file with the suffix `.key` beside them. The first line of a key holds the SHA-256 of the input, the version of antic, the target, the processor level and `g` or `no-g`, whether the output carries debug lines. The word `strict` follows in a build that refuses warnings, and `memory-checks` in a build with the memory checks. The next lines hold the options the manifest gives the compile: the package and its version, the licence, the dependencies and `--strip-docs`. Last come the lines `import <path> <digest>`, one per library file the module reads, so a change of an imported module compiles the importer again. This is the key of the library file of `com.example.hello`, with `<runtime>` in place of the directory of the package. A build compiles a module again only when its key changes.
 
 ```text
 4e202596e117f4eeaa3c351e089cc05c1a659eacc73ad5dee3f05392e117b74b 0.2.0 macos-arm64 armv8.5 no-g
@@ -254,6 +254,7 @@ A build has one of two modes. `anti build` and `anti run` take dev mode unless `
 | Compiles | one module per object, and only the changed ones again | the whole program at once |
 | Checks | overflow, bounds, division, shifts and conversions stop the program with a message | dropped |
 | `assert` | checked | dropped |
+| Memory checks | on in `anti run` and `anti test`, off in `anti build` unless `--memory-checks` is given | none |
 | Optimization | `llc -O1`, no inlining | `opt` at O3 and LTO with the runtime |
 | A warning | is printed | is an error |
 | Debug lines under `anti build` | on, as `-g` | off, with a symbols archive beside the program |

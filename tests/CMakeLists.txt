@@ -5852,6 +5852,7 @@ foreach(case
         "build_option_unknown|build|--bogus"
         "build_word|build|extra"
         "build_lib_kind|build|--lib|bundled"
+        "build_no_memory_checks|build|--no-memory-checks"
         "build_llvm_mc_gone|build|--llvm-mc|llvm-mc"
         "run_llvm_mc_gone|run|--llvm-mc|llvm-mc"
         "test_llvm_mc_gone|test|--llvm-mc|llvm-mc"
@@ -5883,6 +5884,7 @@ foreach(case
         "sdk_import_option_unknown|sdk|import|bundle.tar.xz|--bogus"
         "license_option_unknown|license|--bogus"
         "license_project_option_unknown|license|--project|--bogus"
+        "license_project_no_memory_checks|license|--project|--no-memory-checks"
         "license_from_twice|license|--from|app|--from|other"
         "license_from_archive_twice|license|--from-archive|a.tar.xz|--from-archive|b.tar.xz"
         "license_runtime_twice|license|--runtime|one|--runtime|two"
@@ -6140,9 +6142,9 @@ add_test(NAME anti_test_checks
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-checks"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# `anti run --memory-checks` and `anti test --memory-checks` put the report
-# of each memory error through Anti's symbolizer, and the dev cache keeps
-# the objects with and without the checks apart.
+# `anti run` and `anti test` put the report of each memory error through
+# Anti's symbolizer, and the dev cache keeps the objects with and without
+# the checks apart.
 add_test(NAME anti_memory_checks
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"
@@ -6154,6 +6156,27 @@ add_test(NAME anti_memory_checks
         -P "${ANTIC_RUNNERS}/run_anti_memory_checks.cmake")
 set_tests_properties(anti_memory_checks PROPERTIES TIMEOUT 300
     SKIP_REGULAR_EXPRESSION "SKIP: ")
+
+# `B-7`: the memory checks are on in `anti run` and `anti test` in dev mode
+# and off in every other build, and the options turn them off and on. The
+# header of the runner names what each case shows.
+foreach(case run run_memory_checks run_no_memory_checks run_release
+        run_release_no_memory_checks run_then_build build build_memory_checks
+        test test_memory_checks test_no_memory_checks test_release
+        test_release_no_memory_checks test_files test_files_no_memory_checks)
+    add_test(NAME anti_memory_default_${case}
+        COMMAND "${CMAKE_COMMAND}"
+            "-DANTI=$<TARGET_FILE:anti>"
+            -DCASE=${case}
+            "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+            "-DSHELF=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_shelf.anti"
+            "-DHOST=${ANTIC_HOST_TARGET}"
+            "-DEXE=${CMAKE_EXECUTABLE_SUFFIX}"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-memory-default/${case}"
+            -P "${ANTIC_RUNNERS}/run_anti_memory_default.cmake")
+    set_tests_properties(anti_memory_default_${case} PROPERTIES TIMEOUT 120
+        SKIP_REGULAR_EXPRESSION "SKIP: ")
+endforeach()
 
 # A Windows program of `anti build --memory-checks` has the DLL of
 # AddressSanitizer beside it in dist/.
