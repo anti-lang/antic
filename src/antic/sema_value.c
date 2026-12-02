@@ -9,28 +9,6 @@
 
 static bool holds_param(const struct type *t);
 
-/* DESIGN: R115 of "Rules of 2026-10-13". The `destroyed` hook of a class
-   that replaces it runs at the end of the life of every value, as
-   `created` runs at its start. The teardown calls the hook, so a level
-   that replaces it asks for a teardown as a `destruct` does. The hook
-   takes `self` alone. The `destroyed` of a TraceHandler takes the object
-   as well and is no hook of its own class. */
-static bool replaces_destroyed(const struct item *m)
-{
-    static const char destroyed[] = ROOT_DESTROYED;
-    size_t params;
-
-    if (m->kind != ITEM_FN || m->runtime != NULL || !sema_has_body(m) ||
-        m->name.length != sizeof destroyed - 1 ||
-        memcmp(m->name.text, destroyed, sizeof destroyed - 1) != 0) {
-        return false;
-    }
-    params = m->symbol != NULL && m->symbol->type != NULL
-                 ? m->symbol->type->param_count
-                 : (size_t)m->param_count + (m->has_self ? 1 : 0);
-    return m->has_self && params == 1;
-}
-
 /* Whether a class of the chain of t declares a field `own`. */
 static bool own_field_in_chain(const struct type *t)
 {
@@ -57,21 +35,6 @@ static bool destruct_in_chain(const struct type *t)
             const struct item *m = t->members[i];
             if (m->kind == ITEM_FN && sema_name_is(&m->name, "destruct") &&
                 m->runtime == NULL && sema_has_body(m)) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-/* Whether a class of the chain of t replaces the `destroyed` hook. */
-static bool destroyed_in_chain(const struct type *t)
-{
-    size_t i;
-
-    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
-        for (i = 0; i < t->member_count; i++) {
-            if (replaces_destroyed(t->members[i])) {
                 return true;
             }
         }
@@ -143,8 +106,8 @@ static bool needs_teardown(const struct type *t, struct ptr_set *answered)
         /* The root's `destruct` is empty and never asks for one, which
            destruct_in_chain keeps out. */
         return ptr_set_add(answered, t) &&
-               (destruct_in_chain(t) || destroyed_in_chain(t) ||
-                own_field_in_chain(t) || field_needs_teardown(t, answered));
+               (destruct_in_chain(t) || own_field_in_chain(t) ||
+                field_needs_teardown(t, answered));
     default:
         return false;
     }
@@ -198,12 +161,6 @@ static void owns_reason(char *out, size_t size, const struct type *t)
     }
     if (t->kind == TYPE_CLASS && destruct_in_chain(t)) {
         text_format(out, size, "has a `destruct`");
-        return;
-    }
-    /* A class that replaces the hook has a teardown by R115, and it may
-       have no `own` field, T401 of docs/audit/tests-findings.md. */
-    if (t->kind == TYPE_CLASS && destroyed_in_chain(t)) {
-        text_format(out, size, "replaces `" ROOT_DESTROYED "`");
         return;
     }
     if (t->kind == TYPE_VARIANT) {

@@ -16,11 +16,12 @@
    so a change on one side that the other lacks fails the unit tests on
    the host.
 
-   The rest of the contract stands in four other places. Three enums of
+   The rest of the contract stands in four other places. Two enums of
    antic mirror one of src/rt/object.h or src/rt/fail.h: enum check_kind
-   and enum hook_kind of lower_lowerer.h and enum type_id of
-   lower_desc.c, which records_check_kinds, records_hook_entries and
-   records_type_ids of test_lower.c hold. whole_tables.c takes the flags
+   of lower_lowerer.h and enum type_id of lower_desc.c, which
+   records_check_kinds and records_type_ids of test_lower.c hold. The
+   order of sema_root_fns is that of enum anti_entry, which
+   records_root_entries holds. whole_tables.c takes the flags
    of a class from src/rt/registry.h and the kinds of a reflect.Value
    from src/rt/reflect.h themselves, so those numbers stand once. antic
    declares anti.lang.Match and the hidden lock of a synchronized class,
@@ -190,30 +191,11 @@
       (PTR, void *), (I64, int64_t))                                       \
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
-    X(RT_FN_HOOK, anti_rt_hook, RETURNS, RT_ANY, (VOID, void),             \
-      (PTR, struct anti_object *), (I64, int64_t))                         \
-    X(RT_FN_HOOK_CALL, anti_rt_hook_call, RETURNS, RT_ANY, (VOID, void),   \
-      (PTR, struct anti_object *), (I64, int64_t),                         \
-      (PTR, const unsigned char *), (I64, int64_t))                        \
-    X(RT_FN_HOOK_CHANGED, anti_rt_hook_changed, RETURNS, RT_ANY,           \
-      (VOID, void), (PTR, struct anti_object *),                           \
-      (PTR, const struct anti_field *))                                    \
-    X(RT_FN_HOOK_COPIED, anti_rt_hook_copied, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, struct anti_object *),                           \
-      (PTR, struct anti_object *))                                         \
-    X(RT_FN_HOOK_FAILED, anti_rt_hook_failed, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, struct anti_object *),                           \
-      (PTR, const unsigned char *), (I64, int64_t),                        \
-      (PTR, struct anti_object *))                                         \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \
     X(RT_FN_JOIN, anti_rt_join, RETURNS, RT_ANY, (VOID, void),             \
       (PTR, void *), (I64, int64_t), (PTR, void *))                        \
     X(RT_FN_JOIN_ALL, anti_rt_join_all, RETURNS, RT_ANY, (VOID, void),     \
       (PTR, void *const *), (I64, int64_t))                                \
-    X(RT_FN_JOIN_ALL_HOOKED, anti_rt_join_all_hooked, RETURNS, RT_ANY,     \
-      (VOID, void), (PTR, void *const *), (I64, int64_t))                  \
-    X(RT_FN_JOIN_HOOKED, anti_rt_join_hooked, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, void *), (I64, int64_t), (PTR, void *))          \
     X(RT_FN_MUTEX_DESTROY, anti_rt_mutex_destroy, RETURNS, RT_ANY,         \
       (VOID, void), (PTR, void *))                                         \
     X(RT_FN_MUTEX_LOCK, anti_rt_mutex_lock, RETURNS, RT_ANY, (VOID, void), \

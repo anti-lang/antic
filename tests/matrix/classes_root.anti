@@ -1,15 +1,13 @@
 //! `type_name`, `equals` and `hash` of `Object` through a `*Object`, `dup` of a
-//! class value, the hooks `created`, `copied` and `destroyed`, and the field
-//! list that `anti.reflect` reads, in each of these places: function, method,
-//! loop body, switch arm, if let, defer, undo, catch handler, closure, worker,
-//! dispatch or parallel, sync block, select arm, generic body, nested type.
-//! Each place is a function of its own, and the program prints one line per
-//! place and input. The hooks count themselves, and the last line holds the
-//! counts. The class declares `destruct`, so the end of a block tears its
-//! locals down and `destroyed` runs for each.
+//! class value, and the field list that the default `serialize` reads, in each
+//! of these places: function, method, loop body, switch arm, if let, defer,
+//! undo, catch handler, closure, worker, dispatch or parallel, sync block,
+//! select arm, generic body, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input. `construct` and
+//! `destruct` count the objects, and the last line holds the counts. `dup` runs
+//! no `construct`, so the end of the blocks tears down twice as many.
 
 import anti.lang;
-import anti.reflect;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -32,28 +30,29 @@ class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 	pub static atomic made: int = 0;
-	pub static atomic copies: int = 0;
 	pub static atomic gone: int = 0;
 
-	concrete fn created(self)
+	fn construct(self)
 	{
 		Watched.made.add(1);
 	}
 
-	concrete fn copied(self, from: *Object)
-	{
-		Watched.copies.add(1);
-	}
-
-	concrete fn destroyed(self)
-	{
-		Watched.gone.add(1);
-	}
-
 	fn destruct(self)
 	{
+		Watched.gone.add(1);
 		self.n = 0;
 	}
+}
+
+/// Whether `said` is what the default `serialize`, which reads the field list,
+/// writes for a `Watched` whose `n` is `n`.
+fn is_watched(said: str, n: int) -> bool
+{
+	let wanted = text.Builder.new();
+	wanted.append("{\"type\":\"classes_root.Watched\",\"n\":");
+	wanted.append_int(n);
+	wanted.append(",\"tag\":\"w\"}");
+	return text.equal(said, wanted.text());
 }
 
 fn in_function(e: *Env, k: int) -> int
@@ -67,21 +66,14 @@ fn in_function(e: *Env, k: int) -> int
 	second.n += 1;
 	let differs = !one.equals(two);
 	let named = text.equal(one.type_name(), "Watched");
-	let fields = 0;
-	let read = 0;
-	if let d = reflect.describe(one as *byte) {
-		fields = reflect.field_count(d);
-		let value = reflect.get(one as *byte, d, 0);
-		if value.kind == reflect.ValueKind.Int {
-			read = value.data.i as int;
-		}
-	}
-	for i, flag in[same, differs, named] {
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
 	}
-	acc += fields * 10 + read;
 	return acc;
 }
 
@@ -100,21 +92,14 @@ class Host
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 		return acc;
 	}
 }
@@ -132,21 +117,14 @@ fn in_loop(e: *Env, k: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	}
 	return acc;
 }
@@ -165,21 +143,14 @@ fn in_arm(e: *Env, k: int) -> int
 			second.n += 1;
 			let differs = !one.equals(two);
 			let named = text.equal(one.type_name(), "Watched");
-			let fields = 0;
-			let read = 0;
-			if let d = reflect.describe(one as *byte) {
-				fields = reflect.field_count(d);
-				let value = reflect.get(one as *byte, d, 0);
-				if value.kind == reflect.ValueKind.Int {
-					read = value.data.i as int;
-				}
-			}
-			for i, flag in[same, differs, named] {
+			let out = text.Builder.new();
+			one.serialize(&out);
+			let listed = is_watched(out.text(), k);
+			for i, flag in[same, differs, named, listed] {
 				if flag {
 					acc += 100 << i;
 				}
 			}
-			acc += fields * 10 + read;
 		},
 	}
 	return acc;
@@ -205,21 +176,14 @@ fn in_if_let(e: *Env, start: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	} else {
 		acc = -9;
 	}
@@ -239,21 +203,14 @@ fn in_defer(e: *Env, k: int, out: *int)
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	}
 	acc = 1;
 }
@@ -271,21 +228,14 @@ fn in_undo(e: *Env, k: int, out: *int) may fail
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	}
 	acc = 2;
 	fail "undone";
@@ -308,21 +258,14 @@ fn in_catch(e: *Env, k: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	};
 	return acc;
 }
@@ -344,21 +287,14 @@ fn in_closure(e: *Env, start: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	});
 	return acc;
 }
@@ -378,21 +314,14 @@ worker fn in_worker(t: *Task) -> int
 	second.n += 1;
 	let differs = !one.equals(two);
 	let named = text.equal(one.type_name(), "Watched");
-	let fields = 0;
-	let read = 0;
-	if let d = reflect.describe(one as *byte) {
-		fields = reflect.field_count(d);
-		let value = reflect.get(one as *byte, d, 0);
-		if value.kind == reflect.ValueKind.Int {
-			read = value.data.i as int;
-		}
-	}
-	for i, flag in[same, differs, named] {
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
 	}
-	acc += fields * 10 + read;
 	return acc;
 }
 
@@ -423,21 +352,14 @@ fn in_dispatch(e: *Env, start: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 		return acc;
 	});
 	return join(job);
@@ -455,21 +377,14 @@ fn in_sync(e: *Env, k: int) -> int
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 	}
 	return acc;
 }
@@ -492,21 +407,14 @@ fn in_select(e: *Env, start: int) -> int
 			second.n += 1;
 			let differs = !one.equals(two);
 			let named = text.equal(one.type_name(), "Watched");
-			let fields = 0;
-			let read = 0;
-			if let d = reflect.describe(one as *byte) {
-				fields = reflect.field_count(d);
-				let value = reflect.get(one as *byte, d, 0);
-				if value.kind == reflect.ValueKind.Int {
-					read = value.data.i as int;
-				}
-			}
-			for i, flag in[same, differs, named] {
+			let out = text.Builder.new();
+			one.serialize(&out);
+			let listed = is_watched(out.text(), k);
+			for i, flag in[same, differs, named, listed] {
 				if flag {
 					acc += 100 << i;
 				}
 			}
-			acc += fields * 10 + read;
 		},
 	}
 	return acc;
@@ -523,21 +431,14 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	second.n += 1;
 	let differs = !one.equals(two);
 	let named = text.equal(one.type_name(), "Watched");
-	let fields = 0;
-	let read = 0;
-	if let d = reflect.describe(one as *byte) {
-		fields = reflect.field_count(d);
-		let value = reflect.get(one as *byte, d, 0);
-		if value.kind == reflect.ValueKind.Int {
-			read = value.data.i as int;
-		}
-	}
-	for i, flag in[same, differs, named] {
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
 	}
-	acc += fields * 10 + read;
 	return acc;
 }
 
@@ -558,21 +459,14 @@ class Outer
 			second.n += 1;
 			let differs = !one.equals(two);
 			let named = text.equal(one.type_name(), "Watched");
-			let fields = 0;
-			let read = 0;
-			if let d = reflect.describe(one as *byte) {
-				fields = reflect.field_count(d);
-				let value = reflect.get(one as *byte, d, 0);
-				if value.kind == reflect.ValueKind.Int {
-					read = value.data.i as int;
-				}
-			}
-			for i, flag in[same, differs, named] {
+			let out = text.Builder.new();
+			one.serialize(&out);
+			let listed = is_watched(out.text(), k);
+			for i, flag in[same, differs, named, listed] {
 				if flag {
 					acc += 100 << i;
 				}
 			}
-			acc += fields * 10 + read;
 			return acc;
 		}
 	}
@@ -615,7 +509,7 @@ fn main() -> int
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
-	printf("hooks %d %d %d\n".ptr, Watched.made.load() as c_int, Watched.copies.load() as c_int, Watched.gone.load() as c_int);
+	printf("objects %d %d\n".ptr, Watched.made.load() as c_int, Watched.gone.load() as c_int);
 	delete(e.gate);
 	free(e);
 	delete(task);

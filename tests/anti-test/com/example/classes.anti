@@ -4,7 +4,6 @@
 //! since a block holds functions and nothing else.
 
 import anti.lang;
-import anti.reflect;
 import anti.text;
 
 abstract class Shape
@@ -267,31 +266,32 @@ fn drain<T: add>(source: *Source<T>, turns: int, own start: T) -> T
 	return sum;
 }
 
+/// Whether `said` is what the default `serialize`, which reads the field list,
+/// writes for a `Watched` whose `n` is `n`.
+fn is_watched(said: str, n: int) -> bool
+{
+	let wanted = text.Builder.new();
+	wanted.append("{\"type\":\"com.example.classes.Watched\",\"n\":");
+	wanted.append_int(n);
+	wanted.append(",\"tag\":\"w\"}");
+	return text.equal(said, wanted.text());
+}
+
 class Watched
 {
 	pub n: int = 0,
 	pub tag: str = "w",
 	pub static atomic made: int = 0;
-	pub static atomic copies: int = 0;
 	pub static atomic gone: int = 0;
 
-	concrete fn created(self)
+	fn construct(self)
 	{
 		Watched.made.add(1);
 	}
 
-	concrete fn copied(self, from: *Object)
-	{
-		Watched.copies.add(1);
-	}
-
-	concrete fn destroyed(self)
-	{
-		Watched.gone.add(1);
-	}
-
 	fn destruct(self)
 	{
+		Watched.gone.add(1);
 		self.n = 0;
 	}
 }
@@ -435,21 +435,14 @@ fixtures
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
 		return acc;
 	}
 }
@@ -639,9 +632,9 @@ tests
 	fn root_in_fixtures()
 	{
 		let first = fix_root(1);
-		assert(first == 721);
+		assert(first == 1500);
 		let second = fix_root(2);
-		assert(second == 722);
+		assert(second == 1500);
 	}
 
 	fn root_in_tests()
@@ -656,21 +649,14 @@ tests
 		second.n += 1;
 		let differs = !one.equals(two);
 		let named = text.equal(one.type_name(), "Watched");
-		let fields = 0;
-		let read = 0;
-		if let d = reflect.describe(one as *byte) {
-			fields = reflect.field_count(d);
-			let value = reflect.get(one as *byte, d, 0);
-			if value.kind == reflect.ValueKind.Int {
-				read = value.data.i as int;
-			}
-		}
-		for i, flag in[same, differs, named] {
+		let out = text.Builder.new();
+		one.serialize(&out);
+		let listed = is_watched(out.text(), k);
+		for i, flag in[same, differs, named, listed] {
 			if flag {
 				acc += 100 << i;
 			}
 		}
-		acc += fields * 10 + read;
-		assert(acc == 723);
+		assert(acc == 1500);
 	}
 }

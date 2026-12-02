@@ -241,19 +241,16 @@ static void declare_deserialize(struct checker *c, struct type *object)
 }
 
 /* DESIGN: anti.lang.Object declares seven public functions whose bodies
-   live in the runtime, and nine hooks with empty bodies after them. The
-   checker builds one item per function, so `v.type_name()` resolves like
-   any inherited call and lowering finds the runtime symbol behind it.
-   The list is built once per session, from sema_root_fns, which the
-   tables of sema_class.c read as well. */
+   live in the runtime. The checker builds one item per function, so
+   `v.type_name()` resolves like any inherited call and lowering finds the
+   runtime symbol behind it. The list is built once per session, from
+   sema_root_fns, which the tables of sema_class.c read as well. */
 void sema_declare_root(struct checker *c)
 {
     const struct root_fn *root = sema_root_fns;
     struct type *object = types_object(c->types);
-    struct type *error = sema_lang_error_or_null(c);
     struct item **members;
     size_t i;
-    int k;
 
     if (object->member_count > 0) {
         return;
@@ -262,29 +259,9 @@ void sema_declare_root(struct checker *c)
     for (i = 0; i < SEMA_ROOT_COUNT; i++) {
         struct item *it = arena_alloc(c->arena, sizeof *it);
         struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
-        struct type **params = arena_alloc(c->arena, 3 * sizeof *params);
+        struct type **params = arena_alloc(c->arena, 2 * sizeof *params);
         params[0] = types_pointer(c->types, object);
-        for (k = 0; k < 2; k++) {
-            switch (root[i].kinds[k]) {
-            case ROOT_P_STR:
-                params[k + 1] = sema_builtin(c, TYPE_STR);
-                break;
-            /* Where the compilation carries no `anti.lang`, the error of
-               `failed` is a plain object, which is what a module without
-               that class can name. */
-            case ROOT_P_ERROR:
-                params[k + 1] = types_pointer(c->types,
-                                              error != NULL ? error : object);
-                break;
-            case ROOT_P_FIELD:
-                params[k + 1] =
-                    types_pointer(c->types, types_field_descriptor(c->types));
-                break;
-            default:
-                params[k + 1] = params[0];
-                break;
-            }
-        }
+        params[1] = params[0];
         it->kind = ITEM_FN;
         it->pub = true;
         it->vis = VIS_PUB;
@@ -784,7 +761,6 @@ void sema_declare_items(struct checker *c)
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
-            it->symbol->type->traced = it->trace;
             it->symbol->type->is_final = it->is_final;
             it->symbol->type->is_singleton = it->is_singleton;
             sema_safety_declare(it);

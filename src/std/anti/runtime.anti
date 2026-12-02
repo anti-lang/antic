@@ -39,7 +39,7 @@ pub fn configure(path: str)
 /// prints it, or `none` where no layer gives it a value or the value is empty.
 ///
 /// The text belongs to the runtime and stays valid until the program ends.
-/// `anti.log` reads `logger` and `anti.trace` reads `trace` through it.
+/// `anti.log` reads `logger` through it.
 pub fn get(key: str) -> ?str
 {
 	let value = anti_rt_conf_get(key.ptr, key.len);

@@ -21,7 +21,6 @@ import anti.log as a_log;
 import anti.debug as a_debug;
 import anti.mem as a_mem;
 import anti.runtime as a_runtime;
-import anti.trace as a_trace;
 import anti.regex as a_regex;
 import anti.collection.list as c_list;
 import anti.collection.deque as c_deque;
@@ -44,7 +43,7 @@ fn main() -> int
 	let e = a_lang.Error.new(3, "three");
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
-	printf("trace %d\n".ptr, (a_trace.PROFILE_SLOTS > 0) as c_int);
+	printf("time %d\n".ptr, (a_time.as_seconds(a_time.seconds(2)) == 2) as c_int);
 	printf("reflect %d\n".ptr, (a_reflect.BAD_INDEX != a_reflect.NOT_CARRIED) as c_int);
 	let numbers = c_list.List<int>.new();
 	numbers.push(4);

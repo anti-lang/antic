@@ -72,9 +72,8 @@ struct Box_Header {
 
 typedef struct Box_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -82,15 +81,6 @@ typedef struct Box_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     uint32_t (*size)(Box *self);
 } Box_vtable;
 
@@ -129,9 +119,8 @@ static inline uint32_t anti_Box_size(Box *self)
 typedef struct Named Named;
 typedef struct Named_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -139,15 +128,6 @@ typedef struct Named_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*length)(Named *self);
 } Named_vtable;
 
@@ -181,9 +161,8 @@ static inline int32_t anti_Named_length(Named *self)
 typedef struct Tag Tag;
 typedef struct Tag_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -191,15 +170,6 @@ typedef struct Tag_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*length)(Tag *self);
 } Tag_vtable;
 
@@ -241,9 +211,8 @@ static inline int32_t anti_Tag_length(Tag *self)
 typedef struct LongTag LongTag;
 typedef struct LongTag_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -251,15 +220,6 @@ typedef struct LongTag_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*length)(LongTag *self);
     int32_t (*code_of)(LongTag *self, struct anti_Error *e);
 } LongTag_vtable;
@@ -306,9 +266,8 @@ static inline int32_t anti_LongTag_code_of(LongTag *self, struct anti_Error *e)
 typedef struct Tally Tally;
 typedef struct Tally_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -316,15 +275,6 @@ typedef struct Tally_vtable {
     void *serialize;
     void (*destruct)(Tally *self);
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     void (*construct)(Tally *self);
     void (*add)(Tally *self, int32_t n);
     int32_t (*sum)(Tally *self);

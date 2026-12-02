@@ -807,8 +807,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
     t->is_final = (flags & 8) != 0;
-    t->traced = (flags & 16) != 0;
-    t->is_singleton = (flags & 32) != 0;
+    t->is_singleton = (flags & 16) != 0;
     safety = antl_get_u8(r);
     t->safety = (enum thread_safety)(safety & 3);
     t->unchecked_fields = (safety >> 2 & 1) != 0;
@@ -816,7 +815,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
         antl_damaged(r);
     }
     t->align = antl_get_u64(r);
-    if (flags > 63 || (t->align & (t->align - 1)) != 0) {
+    if (flags > 31 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);
     }
 }

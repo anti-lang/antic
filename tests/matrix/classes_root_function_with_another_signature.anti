@@ -1,0 +1,17 @@
+//! A class replaces `to_text` of `Object` with a parameter more than it has.
+
+class Cell
+{
+	pub n: int = 0,
+
+	concrete fn to_text(self, extra: int) -> str
+	{
+		return "cell";
+	}
+}
+
+fn main() -> int
+{
+	let c = Cell { };
+	return c.n;
+}

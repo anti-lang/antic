@@ -344,7 +344,8 @@ class Chain
 
 fn main() -> int
 {
-	let c = Chain { };
+	let c = alloc Chain { };
+	defer delete(c);
 	for i in 1..4 {
 		c.push_front(i);
 	}
@@ -444,24 +445,22 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 `own` reaches the code through two functions that antic writes for every class: a teardown named `<Class>.destroy` and a copy named `<Class>.copy`. The table of the class holds both. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr noundef %p0, ptr noundef %p1) #1 {
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #1 {
 b0:
-  tail call void @anti_rt_hook(ptr %p0, i64 1)
   %v1.i = atomicrmw sub ptr @owners.Sprite.live, i64 1 seq_cst, align 8
-  %v3 = getelementptr i8, ptr %p0, i64 24
-  %v5 = load ptr, ptr %v3, align 8
-  tail call void @anti_rt_delete_from(ptr %v5, ptr nonnull @"owners.Sprite.descriptor$3awritten", ptr %p1)
-  store ptr null, ptr %v3, align 8
-  %v11 = getelementptr i8, ptr %p0, i64 8
-  %v13 = load ptr, ptr %v11, align 8
-  tail call void @anti_rt_give(ptr %p1, ptr %v13)
-  store ptr null, ptr %v11, align 8
+  %v2 = getelementptr i8, ptr %p0, i64 24
+  %v4 = load ptr, ptr %v2, align 8
+  tail call void @anti_rt_delete_from(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten", ptr %p1)
+  store ptr null, ptr %v2, align 8
+  %v10 = getelementptr i8, ptr %p0, i64 8
+  %v12 = load ptr, ptr %v10, align 8
+  tail call void @anti_rt_give(ptr %p1, ptr %v12)
+  store ptr null, ptr %v10, align 8
   ret void
 }
 ```
 
 - `%p0` is the object. `%p1` is the allocator that the memory goes back to, and null stands for the C library.
-- `anti_rt_hook(%p0, 1)` is the `destroyed` hook of [chapter 15]({{% relref "15-hooks" %}}).
 - The `atomicrmw sub` is the body of `destruct`, which the release build inlined. The `destruct` of every class of the chain runs before any field goes, so a body still reads what the object owns.
 - The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete_from` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
 - `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_give` frees the buffer: with a null allocator it calls `free`.
@@ -498,7 +497,7 @@ Where it lives: `sema_lent_form` of `src/antic/sema.c`. `sema_check_take` of `sr
 | Teardown of an `own` slice of bytes | one `anti_rt_give`, one `free`, one store of `none` | the same |
 | `take(x.f)` | one load, one store of `none` | the same |
 | Checks | the test for a zero table in `anti_rt_delete_from` | the same |
-| Atomic operations | one load of the trace handler in the `anti_rt_hook` of each object torn down, and what a `destruct` of the program does | the same |
+| Atomic operations | what a `destruct` of the program does | the same |
 | Locks | 0 | 0 |
 
 `size_of(Sprite)` is 56: the table pointer, 16 bytes of `pixels`, 8 of `shadow`, 8 of `atlas` and 16 of `name`. The same class without the two words `own` has the same 56 bytes.
@@ -1155,12 +1154,11 @@ b11:
     memcopy %24, %2, moves.Box
 ...
     call void @moves.Box.copy(%2, %24)
-    call void @anti_rt_hook_copied(%24, %2)
     memcopy %3, %24, moves.Box
 ```
 
 ```llvm excerpt=moves target=linux-x86_64 mode=release
-define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #7 {
+define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #9 {
 b0:
   tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(24) %p1, ptr noundef nonnull align 1 dereferenceable(24) %p0, i64 24, i1 false)
   %v3 = getelementptr i8, ptr %p0, i64 8
@@ -1176,7 +1174,6 @@ b0:
 - The two `getelementptr` lines give the address of `data` at offset 8 in the source and in the copy.
 - `anti_rt_copy_buffer(%v7, 8)` allocates 8 bytes with `malloc` and copies the `int` into them. When no memory is left, the program ends with a message, as `dup(p)` below does.
 - The `store` puts the new address into the copy, which now owns a cell of its own.
-- `anti_rt_hook_copied`, in the lines before, is the `copied` hook of [chapter 15]({{% relref "15-hooks" %}}).
 
 `dup(p)` of a pointer is one call, `anti_rt_dup(p, descriptor)`. The runtime reads the size of the object from its descriptor, allocates it and calls the copy function through the table. A pointer to a base class therefore copies the whole derived object.
 
@@ -1221,8 +1218,8 @@ The lowering is the same in dev and in release. The table gives what it writes f
 | A fresh value goes to an `own` parameter | 0 | 0 | 0 | none |
 | A pointer moves | 0 | 0 | 0 | none |
 | `return` of a local | the bytes of the result, as every `return` | 0 | 0 | none |
-| `dup(x)` of a `Box` | three times 24 and once 8 | 1 | `anti_rt_copy_buffer`, `anti_rt_hook_copied` | one test for a zero table |
-| `dup(p)` of a `*Box` | 24 and 8 | 2 | `anti_rt_dup`, `anti_rt_copy_buffer`, `anti_rt_hook_copied` | one indirect call |
+| `dup(x)` of a `Box` | three times 24 and once 8 | 1 | `anti_rt_copy_buffer` | one test for a zero table |
+| `dup(p)` of a `*Box` | 24 and 8 | 2 | `anti_rt_dup`, `anti_rt_copy_buffer` | one indirect call |
 | Two locals move into an array literal | 24 each into the array | 0 | 0 | one store of zero per local |
 | A pointer local moves into an `own` field by `=` | 0 | 0 | `anti_rt_delete_from` of the old pointer when it differs from the new one, which returns at once for `none` | one load, one compare, one store |
 | Teardown of a local that moves somewhere | 0 | 0 | 0 | one load, one compare, one branch |
@@ -1607,12 +1604,11 @@ A temporary that lives to the end of its statement may be made on one path of th
 - At the end of the statement the code loads each slot, the last one first. `%57` is the slot of `res(7)`.
 - A slot that holds an address gets its teardown and then zero.
 
-The teardown of the class is the function of the section on `own`. For `Res` it is two calls.
+The teardown of the class is the function of the section on `own`. For `Res` it is one call.
 
 ```llvm excerpt=teardown target=linux-x86_64 mode=release
-define internal void @teardown.Res.destroy(ptr noundef %p0, ptr nofree readnone captures(none) %p1) #0 {
+define internal void @teardown.Res.destroy(ptr nofree noundef nonnull readonly captures(none) %p0, ptr nofree readnone captures(none) %p1) #1 {
 b0:
-  tail call void @anti_rt_hook(ptr %p0, i64 1)
   tail call void @teardown.Res.destruct(ptr %p0)
   ret void
 }
@@ -1632,14 +1628,13 @@ The lowering is the same in dev and in release, and both keep the test for a zer
 | Bytes of a `Pair` | 32, with no word for the teardown |
 | Code per local that owns something | one teardown sequence per exit of its block |
 | Teardown of a class local | one load, one compare, one branch, one direct call of `<Class>.destroy` |
-| Inside `<Class>.destroy` | one `anti_rt_hook`, one direct call per `destruct` of the chain, the teardown of each owning field |
+| Inside `<Class>.destroy` | one direct call per `destruct` of the chain, the teardown of each owning field |
 | A temporary argument | the same sequence, once, after the call |
 | A statement temporary | one slot of 8 bytes in the frame, one store when made, one load and one test at the end of the statement |
 | `delete(p)` | one `anti_rt_delete`, one indirect call of the teardown, one `free` |
-| Atomic operations | one load of the trace handler in each `anti_rt_hook` |
-| Heap allocations, locks | 0 |
+| Heap allocations, locks, atomic operations | 0 |
 
-A value that owns nothing has no teardown, and its block emits no code for it. `--no-hooks` drops the call of `anti_rt_hook`, with the hooks of [chapter 15]({{% relref "15-hooks" %}}).
+A value that owns nothing has no teardown, and its block emits no code for it.
 
 `early` has two exits and two locals, and its body holds three calls of `teardown.Res.destroy`. A function with many exits and many owning locals grows by that product.
 
@@ -2698,7 +2693,6 @@ class Cell<T>
 ```llvm excerpt=shared target=linux-x86_64 mode=release
 define internal { i64, i64 } @"anti.mem.Shared$3cshared.Circle$3e.share"(ptr nofree noundef nonnull readonly captures(none) dereferenceable(16) %p0) #1 {
 b0:
-  %s2 = alloca [16 x i8], align 8
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
   %v3 = load ptr, ptr %v1, align 8
   %v7 = icmp eq ptr %v3, null
@@ -2707,18 +2701,16 @@ b0:
 b2:
   %v16 = getelementptr inbounds nuw i8, ptr %v3, i64 8
   %v18 = atomicrmw add ptr %v16, i64 1 seq_cst, align 8
-  store ptr @"anti.mem.Shared$3cshared.Circle$3e.table$3awritten", ptr %s2, align 8
-  %v22 = getelementptr inbounds nuw i8, ptr %s2, i64 8
-  store ptr %v3, ptr %v22, align 8
-  call void @anti_rt_hook(ptr nonnull %s2, i64 0)
+  %0 = ptrtoint ptr %v3 to i64
+  %v32 = insertvalue { i64, i64 } { i64 ptrtoint (ptr @"anti.mem.Shared$3cshared.Circle$3e.table$3awritten" to i64), i64 poison }, i64 %0, 1
+  ret { i64, i64 } %v32
 ```
 
 - The name is `Shared<shared.Circle>.share` with the two brackets escaped. It is the copy of the generic for `Circle`, in the module of the program.
 - `%v3` is the pointer to the cell, loaded from offset 8 of the handle.
 - The compare with null guards a handle that was torn down already. The branch `b1`, not shown, ends the program with a `NoneDereference`.
 - `atomicrmw add` at offset 8 of the cell is the count going up, one atomic instruction with the order `seq_cst`.
-- The two stores build the new handle in `%s2`: its table pointer and the same cell pointer. No memory is allocated.
-- `anti_rt_hook(%s2, 0)` is the `created` hook of the new handle.
+- The `insertvalue` builds the new handle in two registers: its table pointer and the same cell pointer. No memory is allocated.
 
 The teardown of a handle is its `destruct`.
 
@@ -2752,7 +2744,7 @@ decq 0x8(%rdi)
 jne 0x27 <anti.mem.Shared$3cshared.Circle$3e.destruct+0x27>
 ```
 
-`lock decq 0x8(%rdi)` is the count going down, and `jne` reads its zero flag. `share()` holds `lock incq 0x8(%rax)` at the same place.
+`lock decq 0x8(%rdi)` is the count going down, and `jne` reads its zero flag. `share()` holds `lock incq 0x8(%rdx)` at the same place.
 
 linux-arm64 defaults to the level `armv8.0`, which has no atomic add in one instruction. The count is a loop there.
 
@@ -2781,14 +2773,13 @@ The costs are the same in dev and in release.
 |---|---|
 | Bytes of a handle, `size_of(Shared<Circle>)` | 16: the table pointer and the cell pointer |
 | Bytes of the cell on the heap | 32 for a `Circle` of 16: the table pointer, the count and the value |
-| `Shared<T>.new(value)` | one `malloc` of the cell, plain stores of the count and the value, two `anti_rt_hook`, no atomic operation on the count |
-| `share()` | one atomic add, one `anti_rt_hook` for the new handle, no allocation |
-| `dup(h)` | one atomic add, one `anti_rt_hook_copied`, no allocation |
+| `Shared<T>.new(value)` | one `malloc` of the cell, plain stores of the count and the value, no atomic operation on the count |
+| `share()` | one atomic add, no allocation |
+| `dup(h)` | one atomic add, no allocation |
 | `count()` | one atomic load |
 | `read(f)` and `modify(f)` | one test for `none`, one indirect call of `f`, no atomic operation, no lock |
-| The teardown of a handle | one `anti_rt_hook`, one atomic subtract, one `anti_rt_delete_from` of a field that holds `none` |
+| The teardown of a handle | one atomic subtract, one `anti_rt_delete_from` of a field that holds `none` |
 | The teardown of the last handle | one `anti_rt_delete` on top: the teardown of the value and one `free` |
-| Atomic loads inside the hooks | one in each `anti_rt_hook` and `anti_rt_hook_copied`, and one more when the cell is made on the heap and when it is freed |
 | Locks | 0 |
 | Copies of code | one copy of `Shared<T>` and of `Cell<T>` per type argument, as [chapter 10]({{% relref "10-generics" %}}) counts |
 

@@ -1,5 +1,5 @@
 //! Every type the compiler declares resolves in a doc comment: `Object`, `Job`,
-//! `Mutex`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and `FieldDescriptor`.
+//! `Mutex`, `Regex`, `ByteRegex`, `Match` and `ByteMatch`.
 
 /// Gives zero.
 pub fn zero() -> int

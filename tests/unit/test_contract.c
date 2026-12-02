@@ -112,7 +112,7 @@ static bool library_load(struct library *lib, const char *name,
     }
     /* The generics leave the module before lowering, as in the driver. */
     sema_strip_generics(module, &lib->front.arena);
-    lower_as(module, name, ir, 0);
+    lower_module(module, name, ir, 0);
     sema_interface(module, name, &lib->front.arena, iface);
     compilation_add(&lib->front, iface);
     return true;

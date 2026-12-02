@@ -1,0 +1,5 @@
+exit 0
+plain: failure 1
+cause: error 3: outer
+  caused by: errors_copies_of_errors_that_own_their_text.anti:16:2: failure 2
+literal: literal 4

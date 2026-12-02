@@ -58,7 +58,7 @@ static const struct type *job_copy(const struct expr *call, size_t i)
 
 /* Put argument i of call, of type t, into the context at at as a `dup`
    of the value. A class value in place gives its address, which the copy
-   reads and `copied` names. A value that becomes its `?T` is copied from
+   reads. A value that becomes its `?T` is copied from
    the bytes of the context. */
 static void store_job_copy(struct lowerer *l, const struct expr *call,
                            size_t i, const struct type *t,
@@ -72,9 +72,6 @@ static void store_job_copy(struct lowerer *l, const struct expr *call,
         from = lower_expr(l, arg);
         ir_memcopy(l->f, l->b, at, from, lower_vtype_of(l, t));
         lower_copy_owned(l, t, from, at);
-        if (t->kind == TYPE_CLASS) {
-            lower_hook_copied(l, at, from);
-        }
         return;
     }
     lower_store_value(l, t, arg, at);
@@ -382,7 +379,6 @@ struct ir_operand lower_dispatch(struct lowerer *l,
                   : ir_sym_operand(l->m, ir_sym_size_of(l->m,
                                                         ir_aggregate(agg)));
     handle = lower_rt_call(l, RT_FN_DISPATCH, args);
-    lower_hook_object(l, HOOK_DISPATCHED, args[0]);
     if (extra > 0 && drops_any(call)) {
         struct ir_block *drop = lower_new_block(l);
         struct ir_block *done = lower_new_block(l);
@@ -455,7 +451,7 @@ static void join_all_checked(struct lowerer *l, const struct expr *e,
     check_not_joined(l, args[0], e->pos.line);
     args[1] = ir_int_op(IR_I64, 0);
     args[2] = ir_int_op(IR_PTR, 0);
-    lower_rt_call(l, l->hooks ? RT_FN_JOIN_HOOKED : RT_FN_JOIN, args);
+    lower_rt_call(l, RT_FN_JOIN, args);
     ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, JOB_JOINED), at);
     ir_assign(l->f, l->b, index,
               lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64,
@@ -485,9 +481,7 @@ struct ir_operand lower_join(struct lowerer *l, const struct expr *e)
                              lower_size_operand(l, job->element));
             return lower_none();
         }
-        lower_rt_call(l,
-                      l->hooks ? RT_FN_JOIN_ALL_HOOKED : RT_FN_JOIN_ALL,
-                      args);
+        lower_rt_call(l, RT_FN_JOIN_ALL, args);
         return lower_none();
     }
     args[0] = lower_temp(l, ir_load(l->f, l->b, IR_PTR, value));
@@ -497,12 +491,12 @@ struct ir_operand lower_join(struct lowerer *l, const struct expr *e)
     if (e->type->kind == TYPE_VOID) {
         args[1] = ir_int_op(IR_I64, 0);
         args[2] = ir_int_op(IR_PTR, 0);
-        lower_rt_call(l, l->hooks ? RT_FN_JOIN_HOOKED : RT_FN_JOIN, args);
+        lower_rt_call(l, RT_FN_JOIN, args);
     } else {
         out = ir_slot(l->f, l->b, lower_vtype_of(l, e->type));
         args[1] = lower_size_operand(l, e->type);
         args[2] = lower_temp(l, out);
-        lower_rt_call(l, l->hooks ? RT_FN_JOIN_HOOKED : RT_FN_JOIN, args);
+        lower_rt_call(l, RT_FN_JOIN, args);
         result = lower_is_aggregate(e->type)
                      ? lower_temp(l, out)
                      : lower_temp(l, ir_load(l->f, l->b,

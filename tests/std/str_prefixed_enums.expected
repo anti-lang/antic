@@ -1,5 +1,5 @@
 exit 0
-16 3: gives 3
-16 5: refused 3
-17 5: gives 105
-17 3: refused 3
+7 3: gives 3
+7 5: refused 3
+8 5: gives 105
+8 3: refused 3

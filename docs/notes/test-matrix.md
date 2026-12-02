@@ -101,9 +101,9 @@ asks for it with `parser_is_word`:
 |---|---|
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow`, `unchecked` |
-| `parser_decl.c` | `allow`, `by`, `concurrent`, `final`, `guarded`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed`, `trace` |
+| `parser_decl.c` | `allow`, `by`, `concurrent`, `final`, `guarded`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
 | `parser_expr.c` | `by`, `in`, `snapshot` |
-| `parser_item.c` | `align`, `concurrent`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `synchronized`, `trace`, `transient` |
+| `parser_item.c` | `align`, `concurrent`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `synchronized`, `transient` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -120,14 +120,14 @@ asks for it with `parser_is_word`:
 | `link framework "Name";`, `link linux "Name";` | a link line | `parser.c` |
 | `tests { }` and `fixtures { }` | `BLOCK_TESTS`, `BLOCK_FIXTURES` | `parser.c` |
 | `fn f<T>(a: A) -> R may fail { }` | `ITEM_FN` | `parser_item.c`, `parser_decl.c` |
-| `worker fn`, `operator fn`, `trace fn` | `ITEM_FN` with a mark | `parser_item.c`, `parser_decl.c` |
+| `worker fn`, `operator fn` | `ITEM_FN` with a mark | `parser_item.c`, `parser_decl.c` |
 | `extern fn f(a: A, ...) -> R;` | `ITEM_EXTERN_FN` | `parser_item.c` |
 | `struct S<T> { }`, `packed struct`, `align(n)` | `ITEM_STRUCT` | `parser_item.c` |
 | `union U { }` | `ITEM_UNION` | `parser_item.c` |
 | `enum E: u8 { A, B = 4 }` | `ITEM_ENUM` | `parser_item.c` |
 | `variant V<T> { A { x: T }, B }` | `ITEM_VARIANT` | `parser_item.c` |
 | `class C<T> inherits B { }` | `ITEM_CLASS` | `parser_item.c` |
-| `abstract`, `singleton`, `final`, `synchronized`, `concurrent`, `trace` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
+| `abstract`, `singleton`, `final`, `synchronized`, `concurrent` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
 | `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
 | `type Name<T> = ...;` | `ITEM_TYPE` | `parser_item.c` |
@@ -145,7 +145,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | `guarded by m`, `allow(...)`, `unchecked(...)` after the type of a field | `CLAUSE_FIELD` |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
-| `final fn`, `static fn`, `operator fn`, `trace fn` | `ITEM_FN` with a mark |
+| `final fn`, `static fn`, `operator fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
 | a nested `struct`, `enum` or `class` | the item, named `Outer.Inner` |
 
@@ -672,7 +672,7 @@ The kinds of values:
 | binary `\|` | i32 `programs/compare_bits`, int `programs/narrow_ops`, u32 `programs/union_name`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u64 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, byte `matrix/values_bits_kinds`, bool `matrix/values_or_on_bool`, enum `matrix/values_or_on_enum` | none |
 | binary `^` | i16 `programs/narrow_ops`, i32 `programs/compare_bits`, int `programs/narrow_ops`, u64 `matrix/values_bits_kinds`, i8 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u32 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, byte `matrix/values_bits_kinds`, bool `matrix/values_xor_on_bool`, enum `matrix/values_xor_on_enum` | none |
 | `==` | i32 `programs/twice`, int `programs/arith_facts`, u32 `programs/eq_hash_agree`, u64 `programs/effects_edges`, byte `programs/strings`, f32 `dump/constraints`, bool `programs/alias_pointers`, char `programs/hash_generic`, str `programs/const_text_compare`, pointer `programs/alias_pointers`, nullable pointer `programs/alias_pointers`, optional value `programs/alloc_owning`, tuple `programs/eq_hash_agree`, struct `modules/hashing/com/example/keys`, enum `programs/generic_nested`, variant `programs/eq_parts`, class `programs/eq_compiled`, fixed array `programs/eq_arrays`, function value `programs/callbacks`, generic parameter `programs/eq_arrays`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, slice `matrix/values_equal_on_slice`, channel `matrix/values_other_operators` | none |
-| `!=` | i8 `programs/llvm_division`, i16 `programs/scalar_ops`, i32 `programs/compare_bits`, int `programs/closures`, u16 `programs/scalar_ops`, u32 `programs/scalar_ops`, u64 `programs/llvm_division`, byte `programs/args`, f32 `programs/construct_args`, bool `programs/alias_access`, char `std/reflect`, str `programs/const_text_compare`, pointer `programs/hooks`, nullable pointer `programs/alias_access`, optional value `programs/argument_order`, tuple `programs/eq_parts`, enum `std/log`, class `std/collection_fields`, fixed array `programs/eq_arrays`, generic parameter `modules/generic_hooks/com/example/row`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, struct `matrix/values_other_operators`, variant `matrix/values_other_operators`, slice `matrix/values_not_equal_on_slice`, function value `matrix/values_other_operators`, channel `matrix/values_other_operators` | none |
+| `!=` | i8 `programs/llvm_division`, i16 `programs/scalar_ops`, i32 `programs/compare_bits`, int `programs/closures`, u16 `programs/scalar_ops`, u32 `programs/scalar_ops`, u64 `programs/llvm_division`, byte `programs/args`, f32 `programs/construct_args`, bool `programs/alias_access`, char `std/reflect`, str `programs/const_text_compare`, pointer `matrix/classes_conversions`, nullable pointer `programs/alias_access`, optional value `programs/argument_order`, tuple `programs/eq_parts`, enum `std/log`, class `std/collection_fields`, fixed array `programs/eq_arrays`, generic parameter `modules/generic_hooks/com/example/row`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, struct `matrix/values_other_operators`, variant `matrix/values_other_operators`, slice `matrix/values_not_equal_on_slice`, function value `matrix/values_other_operators`, channel `matrix/values_other_operators` | none |
 | `<` | i16 `programs/narrow_ops`, i32 `programs/alias_c_functions`, int `programs/alloc_owning`, u32 `programs/utf8`, u64 `std/interfaces`, byte `programs/narrow_ops`, f32 `programs/construct_args`, str `programs/const_text_compare`, generic parameter `programs/caller_params`, i8 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_less_on_pointer`, struct `matrix/values_less_on_struct`, class `matrix/values_less_on_class` | none |
 | `<=` | i32 `clib/com/example/canvas`, int `programs/effects_edges`, u64 `programs/scalar_ops`, f32 `programs/construct_args`, str `programs/str_hooks`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u32 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, byte `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_less_equal_on_pointer`, struct `matrix/values_less_equal_on_struct`, class `matrix/values_less_equal_on_class` | none |
 | `>` | i32 `programs/alias_c_functions`, int `programs/arith_facts`, u32 `programs/out_place_forms`, u64 `programs/scalar_ops`, byte `programs/scalar_ops`, f32 `programs/object_model`, str `programs/const_text_compare`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_greater_on_pointer`, struct `matrix/values_greater_on_struct`, class `matrix/values_greater_on_class` | none |
@@ -1446,7 +1446,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `self.super.f()` | `programs/construct_base` | none |
 | `static` member | `matrix/classes_statics` | none |
 | `transient` field | `programs/transient` | none |
-| `trace class` and `trace fn` | `programs/hook_trace` | none |
 
 The step `classes` filled the table above on 2026-10-12. `tests/matrix/`
 holds its sources under the names `classes_*`. The rows of the table are
@@ -1462,7 +1461,7 @@ The programs below hold them in the places of "The contexts".
   object is made and torn down, and `is`, `as`, `as?` and `==` on pointers
   of a chain. The other four hold the static members and a singleton, the
   operators with the default `==` and the hash, the generics, and the
-  functions and hooks of the root.
+  functions of the root.
 - A worker deletes no object and reaches no `mutable` field of a
   singleton. The place "worker" of `classes_objects` therefore holds the
   values alone, and that of `classes_statics` the field that is fixed.
@@ -1486,8 +1485,7 @@ The programs below hold them in the places of "The contexts".
   variant and interface. Neither has a row in a kinds table.
 - `matrix_classes_equality_no_reflect`, `_field_kinds_no_reflect`,
   `_conversions_no_reflect` and `_copies_no_reflect` run four programs
-  under `--no-reflect`, and `matrix_classes_objects_no_hooks` and
-  `_construct_order_no_hooks` two under `--no-hooks`.
+  under `--no-reflect`.
 
 The rules of the area, each in a program of its own:
 
@@ -1596,7 +1594,7 @@ hold what stands in a function.
   and "dispatch" of `modules_qualified_names` therefore hold the three
   functions alone.
 - The standard library in dev and release: `matrix/modules_std_plain`,
-  `modules_std_aliases` and `modules_std_direct`. They import the 23
+  `modules_std_aliases` and `modules_std_direct`. They import the 22
   modules under `anti.` and the 12 under `anti.collection.`, by path,
   under an alias and with a direct import. Each reaches an item of eight
   of the modules.

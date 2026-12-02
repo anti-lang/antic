@@ -36,9 +36,8 @@ pub abstract class Allocator
 {
 	/* DESIGN: `Object.deserialize`, `delete(p, from)` and
 	   `destroy(p, from)` call `alloc` and `free` from the runtime as the
-	   two table entries after the seven of the root and the nine hooks,
-	   which src/rt/object.h names. They stay the first two functions, in this
-	   order. */
+	   two table entries after the seven of the root, which src/rt/object.h
+	   names. They stay the first two functions, in this order. */
 
 	/// `size` bytes at an address that is a multiple of `align`, or `none`.
 	///

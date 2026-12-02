@@ -1152,9 +1152,8 @@ static bool root_entry(const struct table_entry *e)
 }
 
 /* DESIGN: a slot of the table type takes the name of its function. Two
-   statics of one name, or a hook of `anti.lang.TraceHandler` beside the
-   root's, are two entries of one name, and a struct of C holds one
-   member per name. A slot whose name an earlier slot has therefore takes
+   statics of one name are two entries of one name, and a struct of C
+   holds one member per name. A slot whose name an earlier slot has therefore takes
    `_` until its name is its own, so `make` and `make_`. names holds one
    text per entry, which the caller frees. */
 static void slot_names(const struct table_entry *entries, size_t count,
@@ -1330,10 +1329,9 @@ static void class_table(struct text *out, const struct class_parts *p)
 
     text_appendf(out, "typedef struct %s_vtable {\n"
                       "    const void *descriptor;\n"
-                      "    /* The seven functions and the nine hooks of "
-                      "anti.lang.Object. They\n       take and give Anti "
-                      "values, so C reads their slots and does not call\n"
-                      "       them. */\n",
+                      "    /* The seven functions of anti.lang.Object. "
+                      "They take and give Anti\n       values, so C reads "
+                      "their slots and does not call them. */\n",
                  text_cstr(&p->name));
     for (i = 0; i < p->count; i++) {
         struct text callee = {0};

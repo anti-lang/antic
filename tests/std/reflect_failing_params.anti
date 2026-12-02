@@ -30,7 +30,7 @@ fn main() -> int
 {
 	let b = alloc Box { };
 	let d = reflect.describe(b as *byte) else { return 1; };
-	let i = 16;
+	let i = 7;
 	while i < reflect.function_count(d) do {
 		let f = reflect.function(d, i);
 		printf("%.*s %d\n".ptr, f.name.len as c_int, f.name.ptr,

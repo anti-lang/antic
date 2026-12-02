@@ -1474,28 +1474,18 @@ void sema_check_classes(struct checker *c)
 }
 
 /* DESIGN: anti.lang.Object declares seven public functions whose bodies
-   live in the runtime, and nine hooks with empty bodies after them.
-   Every class inherits all sixteen, so they take the first entries of
-   every table. A class replaces one with a concrete function of the same
-   name. The order of the nine is `enum anti_hook` of src/rt/object.h, and
-   the unit test records_hook_entries pins the two together. */
+   live in the runtime. Every class inherits all seven, so they take the
+   first entries of every table. A class replaces one with a concrete
+   function of the same name. The order is `enum anti_entry` of
+   src/rt/object.h. */
 const struct root_fn sema_root_fns[SEMA_ROOT_COUNT] = {
-    {ROOT_TYPE_NAME, 0, TYPE_STR, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_TO_TEXT, 0, TYPE_STR, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_EQUALS, 1, TYPE_BOOL, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_HASH, 0, TYPE_U64, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_SERIALIZE, 1, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_DESTRUCT, 0, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_COPY, 1, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_CREATED, 0, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_DESTROYED, 0, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_COPIED, 1, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_DISPATCHED, 0, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_JOINED, 0, TYPE_VOID, {ROOT_P_OBJECT, ROOT_P_OBJECT}},
-    {ROOT_ENTER, 1, TYPE_VOID, {ROOT_P_STR, ROOT_P_OBJECT}},
-    {ROOT_LEAVE, 1, TYPE_VOID, {ROOT_P_STR, ROOT_P_OBJECT}},
-    {ROOT_FAILED, 2, TYPE_VOID, {ROOT_P_STR, ROOT_P_ERROR}},
-    {ROOT_CHANGED, 1, TYPE_VOID, {ROOT_P_FIELD, ROOT_P_OBJECT}}
+    {ROOT_TYPE_NAME, 0, TYPE_STR},
+    {ROOT_TO_TEXT, 0, TYPE_STR},
+    {ROOT_EQUALS, 1, TYPE_BOOL},
+    {ROOT_HASH, 0, TYPE_U64},
+    {ROOT_SERIALIZE, 1, TYPE_VOID},
+    {ROOT_DESTRUCT, 0, TYPE_VOID},
+    {ROOT_COPY, 1, TYPE_VOID}
 };
 
 /* The parameters of the member m, `self` among them. The out pointer of
@@ -1587,18 +1577,6 @@ void sema_entry_signature(const struct table_entry *e, struct text *out)
         e->fn->symbol->type != NULL) {
         types_signature(out, e->fn->symbol->type, e->fn->has_self);
     }
-}
-
-bool sema_root_hook(const struct name *name)
-{
-    size_t i;
-
-    for (i = SEMA_ROOT_FIRST_HOOK; i < SEMA_ROOT_COUNT; i++) {
-        if (sema_name_is(name, sema_root_fns[i].name)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 /* Whether a is b or a class below b, so a pointer to a converts to a

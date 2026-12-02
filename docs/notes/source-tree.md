@@ -118,9 +118,8 @@ and the pass over the whole program.
 | `src/antic/lower_eq.c` | The default `==` of a value and the `equals` of a class. |
 | `src/antic/lower_error.c` | The error channel: a handled call, its handler, the guards of a `let` and `fail`. |
 | `src/antic/lower_expr.c` | Expressions: a literal built in place, the operators, the conversions with their checks, and calls with their targets. |
-| `src/antic/lower_function.c` | A function body with its parameters, hooks and lock, an anonymous function, and a closure with its context or snapshot. |
+| `src/antic/lower_function.c` | A function body with its parameters and lock, an anonymous function, and a closure with its context or snapshot. |
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |
-| `src/antic/lower_hook.c` | The sites of the hooks, and which classes are traced. |
 | `src/antic/lower_lowerer.h` | The state of lowering and the functions its files share, each under the file that defines it. |
 | `src/antic/lower_owning.c` | The one teardown, copy and clear of a value, the destroy and copy of a class, and the preparation of a new object. |
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
@@ -314,8 +313,6 @@ reads as well says so in its row.
 | `src/rt/grow.h` | The one growth rule of a block of the C library. |
 | `src/rt/hash.c` | The hash of bytes and the seed of the hashing collections. |
 | `src/rt/hash.h` | The constants and the last step of a hash, shared with antic. |
-| `src/rt/hooks.c` | What a hook site does: the installed handler, then the object's own hook. |
-| `src/rt/hooks.h` | The calls of the nine hooks and of `Trace.install`. |
 | `src/rt/init.c` | The start flag of the runtime and the option of the backtrace. |
 | `src/rt/io.c` | The write and the exit of `anti.io` through the C streams. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
@@ -392,7 +389,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
 | `src/std/anti/io.anti` | Console output and the exit of a program. |
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
-| `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Error` with its text, the trace of a stack, the hook handler and the hash seed. |
+| `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
 | `src/std/anti/log.anti` | Levelled logging: sinks, the interface `Logger`, the logger of the program and the file that configures it. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
@@ -405,7 +402,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 | `src/std/anti/toml.anti` | Reading the TOML subset into a flat `Document`. |
-| `src/std/anti/trace.anti` | The seven stock handlers of the hooks, `install`, `start` and their tests. |
 
 ## The recipes of the native libraries, `src/native/`
 
@@ -490,7 +486,7 @@ The data files of a directory have no row of their own.
 | `tests/programs/` | Programs whose subject is one feature, with their expected exit status and output, and the notice that `program_licenses` expects. |
 | `tests/raw/` | A C program and an Anti program that write a CR, an LF and a NUL. |
 | `tests/std/` | Programs whose subject is a module of the standard library, with their expected output. |
-| `tests/trace/` | Programs of hooks, tracing and stack traces with the patterns their output must match, `symbols_probe.c`, which reads the symbols of a binary of another target, and `unloaded_library.c`, which `unloaded.anti` opens and closes. |
+| `tests/trace/` | Programs of stack traces with the patterns their output must match, `symbols_probe.c`, which reads the symbols of a binary of another target, and `unloaded_library.c`, which `unloaded.anti` opens and closes. |
 | `tests/traps/` | Programs that must stop: the dev-mode checks and the programs of `--memory-checks`. |
 
 ### The tables of messages
@@ -823,7 +819,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_std_collection_modules.cmake` | Tests the ordering function of `tools/std-modules.cmake`. |
 | `tests/runners/run_std_out_of_memory.cmake` | Checks that memory that runs out in the standard library stops the program with a message. |
 | `tests/runners/run_std_stale_files.cmake` | Checks that a file of a deleted module leaves the runtime archive, and that the archive of the tree holds none. |
-| `tests/runners/run_std_tests.cmake` | Runs `anti test` on one module in both modes. |
 | `tests/runners/run_symbols.cmake` | Looks up two functions in a program built with `-g`. |
 | `tests/runners/run_symbols_layout.cmake` | Compares the sections of a shipped program with those of its debug link. |
 | `tests/runners/run_symbols_moved.cmake` | Resolves the frame of a release program in a function its debug link lays out elsewhere, with or without its build directory. |

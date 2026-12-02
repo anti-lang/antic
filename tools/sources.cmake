@@ -58,7 +58,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/lower_expr.c
     src/antic/lower_function.c
     src/antic/lower_hash.c
-    src/antic/lower_hook.c
     src/antic/lower_owning.c
     src/antic/lower_pattern.c
     src/antic/lower_place.c

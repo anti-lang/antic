@@ -29,9 +29,8 @@ void *anti_rt_dup(void *object, const anti_descriptor *type);
 typedef struct Ledger Ledger;
 typedef struct Ledger_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -39,15 +38,6 @@ typedef struct Ledger_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     void (*add)(Ledger *self, int64_t n);
     int64_t (*total)(Ledger *self);
 } Ledger_vtable;

@@ -487,19 +487,6 @@ static struct item *item_level(struct parser *p)
         parser_error_here(p, "an `extern fn` cannot be exported");
         return NULL;
     }
-    /* DESIGN: `trace` marks a class whose `pub` functions call the enter
-       and leave hooks. It is a contextual word before `class`, and
-       before `fn` in a class body, where it marks one function. A module
-       function has no object to hook, so `trace` before one is refused. */
-    if (parser_is_word(p, parser_peek(p), "trace") &&
-        (class_ahead(p, 1) || parser_peek_at(p, 1)->kind == TOKEN_FN)) {
-        parser_next(p);
-        if (!class_ahead(p, 0)) {
-            parser_error_here(p, "`trace` marks a class or a function of one");
-            return NULL;
-        }
-        it->trace = true;
-    }
     /* DESIGN: `abstract` marks a class with an open function, and the
        contextual `final` forbids inheritance. Both stand before `class`,
        after `pub`, so the header of a class says all it is before its

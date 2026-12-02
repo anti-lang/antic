@@ -1,11 +1,15 @@
 //! The table pointer of an object is written once, when the object is made, so
 //! a release build forwards it to every call through the table. The fields are
-//! not: the `created` hook writes `n` after the literal wrote its default, and
-//! every call through a table after the hook reads the value the hook wrote. A
-//! call through the table of an interface sub-object and `is` read the table
-//! after the hook as well.
+//! not: `grow` writes `n` after the literal wrote its default, and every call
+//! through a table after it reads the value that `grow` wrote. It gives the
+//! object to a function of C, whose body the compiler does not see. A call
+//! through the table of an interface sub-object and `is` read the table after
+//! that call as well.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
+
+/// A function of the runtime that changes nothing here.
+extern fn anti_rt_memory_kept(p: ?*Shape);
 
 abstract class Sized
 {
@@ -19,11 +23,6 @@ class Shape
 	pub fn area(self) -> int
 	{
 		return self.n;
-	}
-
-	concrete fn created(self)
-	{
-		self.n = self.n + 4;
 	}
 }
 
@@ -50,6 +49,12 @@ class Square inherits Shape
 	}
 }
 
+fn grow(s: *Shape)
+{
+	anti_rt_memory_kept(s);
+	s.n = s.n + 4;
+}
+
 fn total(shapes: []*Shape) -> int
 {
 	let sum = 0;
@@ -63,8 +68,10 @@ pub fn main() -> int
 {
 	let c = alloc Circle { };
 	let s: *Shape = c;
+	grow(s);
 	printf("%d\n".ptr, s.area() as c_int);
 	let q: *Shape = alloc Square { n: 2 };
+	grow(q);
 	printf("%d\n".ptr, q.area() as c_int);
 	let sized: *Sized = c;
 	printf("%d\n".ptr, sized.size() as c_int);

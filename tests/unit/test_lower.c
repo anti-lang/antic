@@ -20,7 +20,6 @@
 
 #include "atomic.h"
 #include "hash.h"
-#include "hooks.h"
 #include "layout.h"
 #include "reflect.h"
 #include "regex.h"
@@ -545,7 +544,7 @@ static void records_classes(void)
         CHECK(call->c.kind == IR_GLOBAL);
         CHECK_STR(global_name(&l.ir, call->c.as.index),
                   "Shape.descriptor:written");
-        CHECK(call->field == 17);
+        CHECK(call->field == 8);
     }
     lowered_release(&l);
 }
@@ -600,20 +599,24 @@ static void check_field_records(const struct ir_module *m,
     }
 }
 
-/* DESIGN: the nine hooks of anti.lang.Object take the entries after the
-   seven of the root in the table of every class. The order is enum
-   anti_hook in src/rt/object.h. src/rt/hooks.c reads an entry there, so this
+/* DESIGN: the seven functions of anti.lang.Object take the entries after
+   the descriptor in the table of every class, in the order of enum
+   anti_entry in src/rt/object.h. The runtime reads an entry there, so this
    test pins the order and the place of each against the table the
-   compiler writes. A class that replaced none holds the runtime's empty
-   body at every one. */
-static void records_hook_entries(void)
+   compiler writes. The compiler writes `equals`, `hash`, the teardown and
+   the copy of a class that replaces none, and the runtime holds the rest.
+   The functions of the class follow. */
+static void records_root_entries(void)
 {
-    static const char *const names[ANTI_HOOK_COUNT] = {
-        "anti_lang_Object_created", "anti_lang_Object_destroyed",
-        "anti_lang_Object_copied", "anti_lang_Object_dispatched",
-        "anti_lang_Object_joined", "anti_lang_Object_enter",
-        "anti_lang_Object_leave", "anti_lang_Object_failed",
-        "anti_lang_Object_changed"
+    static const char *const names[ANTI_ENTRY_COUNT + 1] = {
+        [ANTI_ENTRY_TYPE_NAME] = "anti_lang_Object_type_name",
+        [ANTI_ENTRY_TO_TEXT] = "anti_lang_Object_to_text",
+        [ANTI_ENTRY_EQUALS] = "Cell.equals",
+        [ANTI_ENTRY_HASH] = "Cell.hash",
+        [ANTI_ENTRY_SERIALIZE] = "anti_lang_Object_serialize",
+        [ANTI_ENTRY_DESTRUCT] = "Cell.destroy",
+        [ANTI_ENTRY_COPY] = "Cell.copy",
+        [ANTI_ENTRY_COUNT] = "Cell.get"
     };
     struct lowered l;
     const struct ir_global *table;
@@ -632,18 +635,12 @@ static void records_hook_entries(void)
         lowered_release(&l);
         return;
     }
-    /* The descriptor, the seven of the root, the nine hooks and `get`. */
-    CHECK(table->value->item_count == (size_t)ANTI_ENTRY_HOOK +
-                                          ANTI_HOOK_COUNT + 1);
-    for (i = 0; i < (size_t)ANTI_HOOK_COUNT; i++) {
-        size_t entry = (size_t)ANTI_ENTRY_OF_HOOK(i);
-        uint32_t fn;
-        if (entry >= table->value->item_count) {
-            check_failures++;
-            break;
-        }
-        fn = table->value->items[entry].global;
-        CHECK(table->value->items[entry].kind == IR_CONST_FUNC);
+    CHECK(table->value->item_count == (size_t)ANTI_ENTRY_COUNT + 1);
+    for (i = ANTI_ENTRY_TYPE_NAME; i < table->value->item_count &&
+                                   i <= (size_t)ANTI_ENTRY_COUNT;
+         i++) {
+        uint32_t fn = table->value->items[i].global;
+        CHECK(table->value->items[i].kind == IR_CONST_FUNC);
         CHECK_STR(fn < l.ir.function_count ? l.ir.functions[fn]->name
                                            : "(none)",
                   names[i]);
@@ -2508,7 +2505,7 @@ void test_lower(void)
            "}\n");
     records_classes();
     records_type_ids();
-    records_hook_entries();
+    records_root_entries();
     records_check_kinds();
     allocates_zeroed_classes();
     marks_table_accesses();

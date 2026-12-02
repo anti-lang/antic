@@ -195,9 +195,7 @@ void lower_handle_converted(struct lowerer *l, const struct expr *call,
             forward_to_try_block(l, err);
             break;
         }
-        l->failing_error = err;
         lower_run_defers_to(l, NULL, true);
-        l->failing_error = lower_none();
         if (l->b != NULL) {
             ir_ret(l->f, l->b, IR_PTR, err);
         }
@@ -400,9 +398,7 @@ void lower_fail(struct lowerer *l, const struct stmt *s)
     if (s->as.fail.value->kind == EXPR_NAME) {
         l->moved = s->as.fail.value->symbol;
     }
-    l->failing_error = err;
     lower_run_defers_to(l, NULL, true);
-    l->failing_error = lower_none();
     l->moved = NULL;
     if (l->b != NULL) {
         ir_ret(l->f, l->b, IR_PTR, err);

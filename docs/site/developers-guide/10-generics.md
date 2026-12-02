@@ -413,7 +413,7 @@ b0:
 The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
 
 ```llvm excerpt=gen target=linux-x86_64 mode=dev
-  %v44 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
+  %v42 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
 ...
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
@@ -736,10 +736,10 @@ fn cons.area_of<cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 
 b0:
     %1 = ptradd %0, offset_of cons.Square.shape
     %2 = load ptr %1 !table
-    %3 = mul i64 17, size_of ptr
+    %3 = mul i64 8, size_of ptr
     %4 = ptradd %2, %3
     %5 = load ptr %4 !entry
-    %6 = call i64 %5 via @cons.fn.1(%1) table @cons.Shape.descriptor:written 17
+    %6 = call i64 %5 via @cons.fn.1(%1) table @cons.Shape.descriptor:written 8
 ```
 
 - In `largest<cons.Money>` the `<` of the body is a direct call of `cons.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
@@ -1015,9 +1015,12 @@ fn main() -> int
 	let orders = [&o];
 	let numbers = [5];
 	let bytes: [2]u8 = [7, 8];
-	let sp = Slot<*Person> { value: &p };
-	let so = Slot<*Order> { value: &o };
-	let si = Slot<int> { value: 9 };
+	let sp = alloc Slot<*Person> { value: &p };
+	defer delete(sp);
+	let so = alloc Slot<*Order> { value: &o };
+	defer delete(so);
+	let si = alloc Slot<int> { value: 9 };
+	defer delete(si);
 	let line = f"picked {oldest(people[0..1])} {largest(orders[0..1])} {first(numbers[0..1])} {small(bytes[0..2])}, slots {sp.get().age} {so.get().total} {si.get()}";
 	io.println(line);
 	free(line.ptr);

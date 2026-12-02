@@ -48,13 +48,6 @@ static int usage(FILE *out)
           "  --asserts            keep `assert` and `show`, which release\n"
           "                       mode drops\n"
           "  --no-asserts         drop `assert` and `show` of dev mode\n"
-          "  --trace              trace the classes that ask for it, which\n"
-          "                       release mode does not\n"
-          "  --trace <pattern>    trace the classes <pattern> names as\n"
-          "                       well, or with `writes` the writes of\n"
-          "                       fields\n"
-          "  --no-trace           trace no class\n"
-          "  --no-hooks           drop every hook site\n"
           "  --llvm-ar <path>     the llvm-ar executable\n"
           "  --linker lld|platform  link with lld of the runtime archive, the\n"
           "                       default, or with the platform linker\n"
@@ -188,14 +181,6 @@ static bool ends_with(const char *s, const char *suffix)
     return n >= m && strcmp(s + n - m, suffix) == 0;
 }
 
-/* Whether arg names an input file of the usage: a source, a library file,
-   an object or an archive. */
-static bool names_input(const char *arg)
-{
-    return ends_with(arg, SOURCE_SUFFIX) || ends_with(arg, ANTL_SUFFIX) ||
-           link_is_input(arg);
-}
-
 /* Take the value of an option such as -o, or report that it is missing. */
 static const char *value_of(int argc, char **argv, int *i)
 {
@@ -217,7 +202,6 @@ struct lists {
     const char **attribution;
     const char **frameworks;
     const char **linux_libraries;
-    const char **trace_patterns;
 };
 
 static int run(int argc, char **argv, const struct lists *l)
@@ -230,7 +214,6 @@ static int run(int argc, char **argv, const struct lists *l)
         .attribution = l->attribution,
         .frameworks = l->frameworks,
         .linux_libraries = l->linux_libraries,
-        .trace_patterns = l->trace_patterns,
     };
     bool have_host = target_host(&options.target);
     const char *target = NULL;
@@ -346,35 +329,6 @@ static int run(int argc, char **argv, const struct lists *l)
             continue;
         } else if (strcmp(arg, "--no-checks") == 0) {
             options.checks = CHECKS_OFF;
-            continue;
-        } else if (strcmp(arg, "--no-hooks") == 0) {
-            options.no_hooks = true;
-            continue;
-        } else if (strcmp(arg, "--no-trace") == 0) {
-            options.trace = TRACE_OFF;
-            continue;
-        /* DESIGN: `--trace` takes a pattern or stands alone. The word
-           after it is the pattern when it is no option, no last argument
-           and no input file, because the usage puts the source and then
-           the library files and the link inputs after the options,
-           `antic [options] <file.anti> [<library.antl>...]`. An input
-           file is a name that ends in SOURCE_SUFFIX or ANTL_SUFFIX, or
-           one that link_is_input takes. A pattern that is such a name
-           cannot stand after a bare `--trace`. The pattern `writes` names
-           the writes and no package. */
-        } else if (strcmp(arg, "--trace") == 0) {
-            if (i + 2 < argc && argv[i + 1][0] != '-' &&
-                !names_input(argv[i + 1])) {
-                const char *pattern = argv[++i];
-                if (strcmp(pattern, "writes") == 0) {
-                    options.trace_writes = true;
-                } else {
-                    l->trace_patterns[options.trace_pattern_count++] =
-                        pattern;
-                }
-            } else {
-                options.trace = TRACE_ON;
-            }
             continue;
         } else if (strcmp(arg, "--strip-docs") == 0) {
             options.strip_docs = true;
@@ -574,8 +528,6 @@ int main(int argc, char **argv)
     lists.frameworks = alloc_zeroed((size_t)argc, sizeof *lists.frameworks);
     lists.linux_libraries =
         alloc_zeroed((size_t)argc, sizeof *lists.linux_libraries);
-    lists.trace_patterns =
-        alloc_zeroed((size_t)argc, sizeof *lists.trace_patterns);
     work.argc = argc;
     work.argv = argv;
     work.lists = &lists;
@@ -588,6 +540,5 @@ int main(int argc, char **argv)
     free(lists.attribution);
     free(lists.frameworks);
     free(lists.linux_libraries);
-    free(lists.trace_patterns);
     return status;
 }

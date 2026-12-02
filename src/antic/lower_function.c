@@ -1,5 +1,5 @@
-/* Function bodies in lowering. A function of the module, its parameters,
-   its trace and its lock, an anonymous function, and the context of a
+/* Function bodies in lowering. A function of the module, its parameters
+   and its lock, an anonymous function, and the context of a
    closure with the snapshot of a `snapshot fn`. */
 
 #include <stdlib.h>
@@ -12,44 +12,6 @@
 #include "text.h"
 #include "types.h"
 #include "lower_lowerer.h"
-
-/* DESIGN: a hook is never instrumented. `enter` and `leave` around a
-   body of `enter` would call themselves without end, and a handler's
-   nine are hooks as much as a class's own. The name decides, so a
-   function of any signature under one of the nine names is left alone. */
-/* Whether the function it takes the `enter`, `leave` and `failed` hooks.
-   It is a `pub` function of an instrumented class, or a `trace fn` of
-   one, and it has an object to hook. */
-static bool traced_function(const struct lowerer *l, const struct item *it)
-{
-    const struct type *owner = it->owner != NULL && it->owner->symbol != NULL
-                                   ? it->owner->symbol->type
-                                   : NULL;
-
-    if (!it->has_self || owner == NULL || owner->kind != TYPE_CLASS ||
-        sema_root_hook(&it->name)) {
-        return false;
-    }
-    if (l->hooks && l->trace_marked && it->trace) {
-        return true;
-    }
-    return it->vis == VIS_PUB && lower_traced_class(l, owner);
-}
-
-/* The literal of the full name of the function, `module.Class.f`, which
-   the `enter`, `leave` and `failed` hooks take. */
-static void take_trace_name(struct lowerer *l)
-{
-    struct token_text text;
-    struct text name = {0};
-
-    ir_name_append(&name, l->f->module, l->f->name);
-    text.bytes = text_cstr(&name);
-    text.length = name.length;
-    l->trace_name = lower_literal_global(l, &text);
-    l->trace_name_length = (int64_t)name.length;
-    text_free(&name);
-}
 
 static void snapshot_entry(struct lowerer *l, const struct item *it,
                            struct ir_block *entry);
@@ -233,8 +195,8 @@ static void bind_captures(struct lowerer *l, const struct item *it,
 }
 
 /* The exit actions of the scope around the body of it: the owned
-   parameters, the `leave` hook and the hidden lock. The `enter` hook and
-   the lock run here, before the first statement. */
+   parameters and the hidden lock, which is taken here, before the first
+   statement. */
 static void open_body_scope(struct lowerer *l, const struct item *it)
 {
     size_t i;
@@ -245,12 +207,6 @@ static void open_body_scope(struct lowerer *l, const struct item *it)
             (sym->type->kind == TYPE_FN && sym->type->owned)) {
             lower_push_own_action(l, sym);
         }
-    }
-    if (traced_function(l, it)) {
-        take_trace_name(l);
-        l->trace_self = lower_temp(l, l->f->params[0].temp);
-        lower_hook_call(l, HOOK_ENTER);
-        lower_push_leave_action(l);
     }
     /* DESIGN: code outside a synchronized class calls a function of it,
        which takes the hidden lock of its object when it starts. Every
@@ -333,8 +289,6 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     l->f->decl_line = (uint32_t)it->pos.line;
     l->loop = NULL;
     l->defers = NULL;
-    l->trace_name = NULL;
-    l->failing_error = lower_none();
     l->may_fail = it->may_fail;
     l->result_out = lower_none();
     l->temp_count = 0;
@@ -348,10 +302,6 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
         bind_captures(l, it, entry);
     }
     l->b = entry;
-    /* DESIGN: the `enter` hook stands before the first statement and the
-       `leave` hook is an exit action of a scope around the whole body,
-       so every `return`, every `fail` and the closing brace run it, and
-       it runs after the locals of the body are gone. */
     memset(&around, 0, sizeof around);
     l->defers = &around;
     l->unbuilds = NULL;

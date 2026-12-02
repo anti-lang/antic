@@ -111,11 +111,6 @@ void lowered_run_with(struct lowered *l, const char *source,
 /* Free the IR and the checked source of l, whatever lowered_run gave. */
 void lowered_release(struct lowered *l);
 
-/* Lower the checked module as name into out, with the options of
-   lower_module, no `--trace` pattern and the default package version. */
-void lower_as(struct module *module, const char *name, struct ir_module *out,
-              unsigned options);
-
 /* The modules one compilation holds. */
 #define COMPILATION_MODULES 16
 

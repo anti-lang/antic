@@ -32,7 +32,6 @@ Contents:
 - [Static fields and singletons](#static-fields-and-singletons)
 - [Threads](#threads)
 - [Concurrent classes](#concurrent-classes)
-- [Hooks and tracing](#hooks-and-tracing)
 - [Runtime configuration](#runtime-configuration)
 - [Tests](#tests)
 - [C interop](#c-interop)
@@ -145,7 +144,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `ui
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Job`, `Mutex`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch`, `FieldDescriptor` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Job`, `Mutex`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1091,7 +1090,7 @@ class Buffer
 }
 ```
 
-A class value with `destruct`, a `destroyed` hook of its own, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. A variant with a case that owns something follows the same rules and is torn down by its tag, the fields of the case it holds. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it, and naming it afterwards is refused. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own`, and of a part of a singleton, are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it, and naming the local again is refused. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`. `lent` before a pointer parameter says the pointer is valid only during the call. The function may read and change through it and pass it on to another `lent` parameter, and may not store it, return it, capture it in a closure that outlives the call or pass it to a `keep` or `own` place. `lent` before a slice parameter, `fn(lent []T)`, follows the same rules. A pointer or a slice derived from a lent one, `s.ptr`, `&p.field`, `&s[i]` or a part of a slice, is lent as well, and its one exit is an argument of an `extern fn`, whose contract decides whether C keeps it. `anti.mem.Shared<T>` gives an object more than one owner through an atomic count: `share()` gives another handle and counts it, `=` stays refused, `read(f)` and `modify(f)` lend the object, and the object is destroyed when its last handle is freed. Two shared objects that hold each other are never freed.
+A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. A variant with a case that owns something follows the same rules and is torn down by its tag, the fields of the case it holds. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it, and naming it afterwards is refused. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own`, and of a part of a singleton, are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it, and naming the local again is refused. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`. `lent` before a pointer parameter says the pointer is valid only during the call. The function may read and change through it and pass it on to another `lent` parameter, and may not store it, return it, capture it in a closure that outlives the call or pass it to a `keep` or `own` place. `lent` before a slice parameter, `fn(lent []T)`, follows the same rules. A pointer or a slice derived from a lent one, `s.ptr`, `&p.field`, `&s[i]` or a part of a slice, is lent as well, and its one exit is an argument of an `extern fn`, whose contract decides whether C keeps it. `anti.mem.Shared<T>` gives an object more than one owner through an atomic count: `share()` gives another handle and counts it, `=` stays refused, `read(f)` and `modify(f)` lend the object, and the object is destroyed when its last handle is freed. Two shared objects that hold each other are never freed.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1524,48 +1523,6 @@ fn peek(c: *Counter) -> int { return c.count; }
 
 A `concurrent class` leaves the locking to the programmer, and every field is guarded by a `Mutex`, atomic, or fixed after `construct`. It has no default `==` or hash and declares the ones it needs, and `=` never copies one, also when it holds atomic fields alone. `unchecked(unguarded-field, "reason")` after a field's type or in the class header overrules the check, and `compare_swap` takes a field of one word that it marks. A public function of either never gives out a pointer or a slice into the object's fields: not as its result, to a function value, through an out parameter or into another object. A variable that took a pointer to a guarded field inside its `sync` is used in that block alone, and not after it. A worker may take a pointer to a thread-safe object, and `atomic` marks a local as well. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
 
-## Hooks and tracing
-
-`anti.lang.Object` declares nine hooks with empty bodies, and every class inherits them. `created`, `destroyed` and `copied` are the lifecycle, `dispatched` and `joined` are the threads, and every build compiles the five. `enter`, `leave` and `failed` need tracing, and `changed` needs `--trace writes`. `anti.lang.TraceHandler` declares the same nine with the object after `self`, and `anti.lang.Trace.install(h)` stores one handler.
-
-```anti
-class Leaks inherits lang.TraceHandler
-{
-	atomic live: int = 0,
-
-	concrete fn created(self, o: *Object) { self.live.add(1); }
-	concrete fn destroyed(self, o: *Object) { self.live.sub(1); }
-	concrete fn copied(self, o: *Object, from: *Object) { self.live.add(1); }
-	concrete fn dispatched(self, o: *Object) { }
-	concrete fn joined(self, o: *Object) { }
-	concrete fn enter(self, o: *Object, name: str) { }
-	concrete fn leave(self, o: *Object, name: str) { }
-	concrete fn failed(self, o: *Object, name: str, e: *lang.Error) { }
-	concrete fn changed(self, o: *Object, field: *FieldDescriptor) { }
-}
-
-trace class Renderer
-{
-	pub fn draw(self) { }
-}
-```
-
-Every hook site calls the installed handler and then dispatches the object's own hook. `leave` reverses the two, so the handler and the object's hook nest around the call. A class that replaced a hook does not silence the handler, and the handler does not replace the class's hook. A hook site is one call of the runtime.
-
-`trace` is a contextual word before `class` and before `fn` in a class body, and the `pub` functions of what it marks call `enter` and `leave` in dev mode. `--trace` and `--no-trace` decide instead of the mode, `--trace <pattern>` reaches a class that did not ask, `--trace app.Store` that class alone, and `--trace writes` turns `changed` on, for a write to an element of an array field or to a field of a struct field as well. `anti.trace` ships `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal` and `Composite`. `trace.start` reads the runtime key `trace` and installs the handler it names, and `trace.install` takes the same text from a program. The names are `leaks`, `profile`, `calls`, `errors`, `threads` and `writes`, for the six handlers in that order, and a list with commas between them installs a `Composite` of those handlers. A name that names no handler prints one line to the standard error and is passed over.
-
-```anti
-import anti.trace;
-
-fn main() -> int
-{
-	let handler = trace.install("leaks,calls");
-	return 0;
-}
-```
-
-`--no-hooks` drops every site, the five always-on ones as well. Instrumentation is a build option and never a change to an object's layout. Not built yet: the cost of one load and one compare at a site without a handler.
-
 ## Runtime configuration
 
 A program takes its runtime configuration at start. A TOML file, when one is named, and the `--anti.` options of the command line set the same keys.
@@ -1575,13 +1532,12 @@ include = ["base.toml"]
 
 [runtime]
 threads = 4
-trace = "leaks,calls"
 backtrace = true
 ```
 
 `--anti.conf=<path>`, `ANTI_CONF` and `rt.configure(path)` of `anti.runtime` name the configuration file, which holds `include` and `[runtime]`. The includes run first and in order, so the including file wins per key. Every key of `[runtime]` is an option of the same name, `--anti.inspect` prints the effective value of each with the layer it came from, and `--anti.help` lists the options. Precedence per key is the command line, the file, the build. The `--anti.` options are the runtime's and are consumed before `main`, and `rt.get(key)` gives the effective value of a key.
 
-The five keys of `[runtime]` are `threads`, the size of the worker pool, `logger`, the TOML file of `anti.log`, `trace`, the handlers of [Hooks and tracing](#hooks-and-tracing), `backtrace`, the frames of an error in a release build, and `hash_seed`, the seed of the hashing collections. A key the runtime does not know, a value a key does not take, a file that cannot be read and a cycle of includes end the program with status 70 and a message that names the file and the line.
+The five keys of `[runtime]` are `threads`, the size of the worker pool, `logger`, the TOML file of `anti.log`, `trace`, which nothing reads, `backtrace`, the frames of an error in a release build, and `hash_seed`, the seed of the hashing collections. A key the runtime does not know, a value a key does not take, a file that cannot be read and a cycle of includes end the program with status 70 and a message that names the file and the line.
 
 ```anti
 import anti.io;
@@ -1716,14 +1672,12 @@ The value is constant data. `here` in an ordinary expression gives the position 
 
 ## Checks and debugging
 
-In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. `--checks` and `--no-checks`, `--asserts` and `--no-asserts`, `--trace` and `--no-trace` and `-g` override the mode.
+In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. `--checks` and `--no-checks`, `--asserts` and `--no-asserts` and `-g` override the mode.
 
 ```anti refused
 //! error: `100 + 100` does not fit `i8`
 let x: i8 = 100 + 100;
 ```
-
-`trace`, the handlers of `anti.trace` and the options that decide the hooks stand under [Hooks and tracing](#hooks-and-tracing).
 
 `-g` writes the line of every statement and an entry per function, and the link keeps the debug sections, so lldb and gdb stop by file and line and print a backtrace of Anti function names. Every executable and shared library carries a build id in `anti_licenses`. A release binary carries no symbol data. The program is its one link with `-g`, stripped. `anti build --release` writes a symbols archive beside it, `<program>-symbols.zip`, with that link as it stands, the map of the program's functions and, on Windows, the PDB. On macOS the archive carries the DWARF of the dSYM, so a frame resolves without the build directory, and the program is the same bytes in any directory. `anti symbols inventory`, `check` and `resolve` read the runtime configuration and the build id of every binary it reaches, collect the archives of a deployment and turn a raw trace into names and lines. `resolve` names a frame from the debug link and fills what it lacks from the map. `StackTrace` has `capture`, `frames`, `text` and `symbolize`, which names the function of a frame in every build and its file and line in a `-g` build. `anti.debug.backtrace(skip)` captures one at run time, and `--anti.backtrace` turns the frames of an error on in a release build.
 
@@ -2044,7 +1998,7 @@ The 24 modules, with their public items and the functions among them that may fa
 
 | Module | Public items | May fail |
 |---|---|---|
-| `anti.lang` | `Error`, `NoneDereference`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Trace`, `TraceHandler`, `Ordered`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
+| `anti.lang` | `Error`, `NoneDereference`, `SourceLocation`, `StackTrace`, `RawFrame`, `Frame`, `Changes`, `Watch`, `Ordered`, `hash_seed`, `seeded`, and the names the compiler declares, see [Types](#types) | |
 | `anti.io` | `print`, `println`, `eprint`, `eprintln`, `exit` | |
 | `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `Align`, `Builder` with `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear`, `take` and `take_in` | `to_text`, `parse_int` |
 | `anti.license` | `text` | |
@@ -2063,7 +2017,6 @@ The 24 modules, with their public items and the functions among them that may fa
 | `anti.debug` | `backtrace` | |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator`, `Shared<T>` | |
 | `anti.runtime` | `configure`, `get` | |
-| `anti.trace` | `LeakTracker`, `Profiler`, `CallLogger`, `ErrorMonitor`, `ThreadMonitor`, `ChangeJournal`, `Composite`, `start`, `install`, `PROFILE_SLOTS`, `JOURNAL_SLOTS`, `MESSAGE_BYTES`, `COMPOSITE_SLOTS` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
@@ -2136,7 +2089,6 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--dev` | Dev mode: the module alone into its object, linked when it defines `main`. Without it a build is a release build. |
 | `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` and `fixtures` blocks kept. |
 | `--checks`, `--no-checks`, `--asserts`, `--no-asserts` | The run-time checks and the assertions, against the mode. |
-| `--trace`, `--no-trace`, `--trace <pattern>`, `--trace writes`, `--no-hooks` | Tracing and the hook sites, see [Hooks and tracing](#hooks-and-tracing). |
 | `--no-reflect` | Drops the field and function lists of the descriptors. |
 | `--memory-checks` | The checks of AddressSanitizer at every load and store. |
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |

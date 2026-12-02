@@ -1203,38 +1203,38 @@ fn end(c: chan int)
 
 ### How antic builds it
 
-An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 17 and 18, after the descriptor, the seven functions of the root and the nine hooks.
+An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 8 and 9, after the descriptor and the seven functions of the root.
 
 ```ir excerpt=pools target=linux-x86_64 mode=dev
     %3 = load ptr %0 !table
     %4 = eq i8 %3, 0
     branch %4, b1, b2
 b1:
-    %5 = addr @pools.53
+    %5 = addr @pools.42
     call void @anti_rt_table_unset(%5, 9)
     unreachable
 b2:
-    %6 = mul i64 17, size_of ptr
+    %6 = mul i64 8, size_of ptr
     %7 = ptradd %3, %6
     %8 = load ptr %7 !entry
-    %9 = call ptr %8 via @pools.fn.1(%0, size_of pools.Point, 8) table @anti.mem.Allocator.descriptor:written 17
+    %9 = call ptr %8 via @pools.fn.1(%0, size_of pools.Point, 8) table @anti.mem.Allocator.descriptor:written 8
 ```
 
 - `%0` is the allocator, and `%3` its table pointer.
 - The test for a zero table is the check of a dispatch in dev mode, which [chapter 9]({{% relref "09-classes" %}}) holds. A release build drops it.
-- `17` times the size of a pointer is the offset of the entry, and `%8` is the function it holds.
+- `8` times the size of a pointer is the offset of the entry, and `%8` is the function it holds.
 - The call passes the allocator, the size of a `Point` as a symbol and the alignment 8.
 
 The release code of `ArenaAllocator.alloc` shows the same dispatch, where it asks `from` for a new block.
 
 ```llvm excerpt=pools target=linux-x86_64 mode=release
   %v40.i = load ptr, ptr %v38.i, align 8
-  %v42.i = getelementptr i8, ptr %v40.i, i64 136
+  %v42.i = getelementptr i8, ptr %v40.i, i64 64
   %v44.i = load ptr, ptr %v42.i, align 8
   %v49.i = tail call ptr %v44.i(ptr nonnull %v38.i, i64 %spec.select11.i, i64 %1)
 ```
 
-136 is 17 times 8. The call is indirect, since three classes of the program implement `Allocator`.
+64 is 8 times 8. The call is indirect, since three classes of the program implement `Allocator`.
 
 A request that fits the head block of an `ArenaAllocator` makes no call in a release build. `alloc` rounds the used count up to the alignment, compares with the limit, adds the size and returns the address. A request that does not fit takes a new head block from `from`. The room left in the old head block is not handed out again.
 
@@ -1274,7 +1274,7 @@ The path that fits therefore runs one remainder and eight compares. The function
     call void @anti_rt_delete_from(%29, %47, %0)
 ```
 
-The runtime runs the teardown of the object with `from` as its second argument. The teardown hands each `own` field to `anti_rt_give(from, p)`, as the excerpt of `Sprite.destroy` in [chapter 11]({{% relref "11-ownership" %}}) shows. `anti_rt_give` calls entry 18 of the table of `from`, its `free`. A null `from` stands for the C library and calls `free`.
+The runtime runs the teardown of the object with `from` as its second argument. The teardown hands each `own` field to `anti_rt_give(from, p)`, as the excerpt of `Sprite.destroy` in [chapter 11]({{% relref "11-ownership" %}}) shows. `anti_rt_give` calls entry 9 of the table of `from`, its `free`. A null `from` stands for the C library and calls `free`.
 
 Where it lives: `Allocator`, `LibcAllocator` and `ArenaAllocator` of `src/std/anti/mem.anti`. `anti_rt_mem_alloc` and `anti_rt_mem_free` of `src/rt/mem.c`. `anti_rt_give` and `anti_rt_delete_from` of `src/rt/object.c`, and `ANTI_ENTRY_ALLOC` and `ANTI_ENTRY_FREE` of `src/rt/object.h`.
 

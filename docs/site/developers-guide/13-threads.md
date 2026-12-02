@@ -60,7 +60,7 @@ The checker walks every function a worker reaches. It refuses a `delete` of an o
 
 A worker that `parallel` or `dispatch` runs cannot fail, since a job has no handler. A `worker fn` that may fail is called directly, with a handler.
 
-The pool has one thread fewer than the machine has processors, since the thread that joins runs work as well. The key `threads` of the runtime configuration sets the count, as `--anti.threads=4` on the command line of the program. [Chapter 15]({{% relref "15-hooks" %}}) describes the configuration.
+The pool has one thread fewer than the machine has processors, since the thread that joins runs work as well. The key `threads` of the runtime configuration sets the count, as `--anti.threads=4` on the command line of the program. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the configuration.
 
 ```anti
 //! name: workers
@@ -449,7 +449,7 @@ fn start() -> int
 
 ### How antic builds it
 
-A `dispatch` is one call of `anti_rt_dispatch`, and a `join` one call of `anti_rt_join_hooked`. The module below is `start` of the example after opt.
+A `dispatch` is one call of `anti_rt_dispatch`, and a `join` one call of `anti_rt_join`. The module below is `start` of the example after opt.
 
 ```llvm excerpt=workers target=linux-x86_64 mode=release
 define internal noundef i64 @start(ptr noundef nonnull dereferenceable(32) %p0, i64 noundef %p1)
@@ -458,16 +458,14 @@ b0:
   %s9 = alloca [8 x i8], align 8
   store i64 %p1, ptr %s3, align 8
   %v7 = call ptr @anti_rt_dispatch(ptr nonnull %p0, i64 8, ptr nonnull @workers.dispatch.1, ptr nonnull %s3, i64 8)
-  call void @anti_rt_hook(ptr nonnull %p0, i64 3)
-  call void @anti_rt_join_hooked(ptr %v7, i64 8, ptr nonnull %s9)
-  %v18 = load i64, ptr %s9, align 8
-  ret i64 %v18
+  call void @anti_rt_join(ptr %v7, i64 8, ptr nonnull %s9)
+  %v17 = load i64, ptr %s9, align 8
+  ret i64 %v17
 ```
 
 - `%s3` is the context of the `dispatch`, a slot of the frame of `start` that holds the arguments after the object. Here it holds `seed`.
 - `anti_rt_dispatch` takes the object, the 8 bytes of the result, a thunk, the context and its 8 bytes. It copies the context into the job. A later turn of a loop or a return of `start` then leaves the arguments of the job as they were. It returns the job, one pointer.
-- `anti_rt_hook` with 3 is the hook `dispatched` of the object, which [chapter 15]({{% relref "15-hooks" %}}) describes.
-- `anti_rt_join_hooked` takes the job, the size of the result and the slot `%s9` that receives it. It calls the hook `joined` of the object after the wait.
+- `anti_rt_join` takes the job, the size of the result and the slot `%s9` that receives it.
 - The `load` reads the result out of the slot.
 
 The thunk is a function antic writes per `dispatch` in the source, named `dispatch.N` in its module. The pool calls it with the context, the object and the address of the result. The dev build keeps it apart from the worker.
@@ -528,14 +526,14 @@ b1:
     unreachable
 b2:
     %11 = slot i64
-    call void @anti_rt_join_hooked(%8, size_of i64, %11)
+    call void @anti_rt_join(%8, size_of i64, %11)
     %12 = load i64 %11
     store ptr 1, %2
 ```
 
 - `%8` is the job, loaded from its variable `%2`. `ne` compares it with the mark 1, and `b1` stops the program with `` `join` of a job joined already ``.
 - `store ptr 1, %2` marks the variable after the `join`. A release build writes neither the test nor the mark.
-- `join_all(jobs)` of a dev build joins the jobs one at a time in a loop, each with the same test and mark. A release build makes one call of `anti_rt_join_all_hooked`.
+- `join_all(jobs)` of a dev build joins the jobs one at a time in a loop, each with the same test and mark. A release build makes one call of `anti_rt_join_all`.
 
 Where it lives: `sema_check_dispatch`, `sema_check_join`, `worker_callee` and `worker_args` of `src/antic/sema_thread.c`, `sema_walk_worker` of `src/antic/sema_stmt.c`, `types_pointer_free` of `src/antic/types.c`, `lower_dispatch`, `dispatch_thunk` and `lower_join` of `src/antic/lower_worker.c`, and `anti_rt_dispatch` and `anti_rt_join` of `src/rt/threads.c`.
 
@@ -546,19 +544,16 @@ The costs are the same in dev and in release, but for the row of the checks.
 | Cost | Count |
 |---|---|
 | Bytes of a job | 8, the one pointer `anti_rt_dispatch` returns |
-| `dispatch` | one call of the runtime and one of `anti_rt_hook` |
+| `dispatch` | one call of the runtime |
 | Allocations of a `dispatch` | one `calloc` of 56 bytes for the job, one `malloc` of the context when the worker takes arguments beside the object, and one `malloc` of the result when the worker returns a value |
 | Copies of a `dispatch` | the context, once into the job |
 | Locks of a `dispatch` | the lock of the pool, taken once |
-| `join` | one call of the runtime, the lock of the pool, one copy of the result, three calls of `free`, and the hook `joined` |
-| Atomic operations | one atomic load per hook call, of the installed trace handler: one for a `dispatch` and one for a `join`. 0 with `--no-hooks` |
+| `join` | one call of the runtime, the lock of the pool, one copy of the result and three calls of `free` |
 | Threads | the processors of the machine less one, or the key `threads` less one, started once |
 | Checks | the test for an object in flight, in both modes. In a dev build, one compare and one branch before each `join` and one store of the mark after it |
 | Copies of code | one thunk per `dispatch` in the source |
 
 The walk of the objects in flight is linear in their number.
-
-`--no-hooks` drops the call of `anti_rt_hook` after a `dispatch` and makes a `join` a call of `anti_rt_join`. A program built that way gives up the hooks `dispatched` and `joined`, and with them the `ThreadMonitor` of [chapter 15]({{% relref "15-hooks" %}}).
 
 Three forms run code of a function somewhere, and the counts above choose between them.
 

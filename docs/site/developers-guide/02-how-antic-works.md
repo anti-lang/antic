@@ -475,7 +475,6 @@ The mode is release for `antic` unless `--dev` is given, and dev for `anti build
 | Unit of compilation | one module per object, linked as objects | the whole program in one LLVM module |
 | Checks of dev mode | kept | dropped, and `--checks` keeps them |
 | `assert` | kept | dropped, and `--asserts` keeps them |
-| Tracing of a `trace` class | on | off, and `--trace` turns it on |
 | Linkage of a function | `hidden`, and global on Windows, whose COFF has no hidden symbols | `internal` |
 | `opt` | not run | `default<O3>` or `lto-pre-link<O3>`, inline threshold 225 |
 | `llc` | `-O1` | `-O2`, or none under LTO |
@@ -486,7 +485,7 @@ The checks of dev mode start with the overflow check of `+`, `-` and `*` and the
 
 A release build defines what a dropped check guarded. A signed `+`, `-` or `*` wraps, a division by zero gives 0, and a shift takes its count modulo the width. [Chapter 3]({{% relref "03-values" %}}) shows each.
 
-`back_end` of `src/antic/driver.c` holds the rule for the checks and the assertions, and `lower_options` the rule for tracing.
+`back_end` of `src/antic/driver.c` holds the rule for the checks and the assertions.
 
 ## Whole-program compilation and LTO
 

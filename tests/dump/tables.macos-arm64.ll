@@ -34,7 +34,7 @@ b0:
   %v1 = load ptr, ptr %v0, align 8, !invariant.group !5
   store ptr %v1, ptr %t1, align 8
   %v2 = load ptr, ptr %t1, align 8
-  %v3 = getelementptr i8, ptr %v2, i64 136
+  %v3 = getelementptr i8, ptr %v2, i64 64
   store ptr %v3, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   %v5 = load ptr, ptr %v4, align 8, !invariant.load !5
@@ -85,33 +85,31 @@ b2:
   %v10 = load ptr, ptr %t3, align 8
   store i64 1, ptr %v10, align 8
   %v11 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v11, i64 0)
-  %v12 = load ptr, ptr %t0, align 8
-  %v13 = load ptr, ptr %v12, align 8, !invariant.group !5
-  store ptr %v13, ptr %t4, align 8
-  %v14 = load ptr, ptr %t4, align 8
-  %v15 = getelementptr i8, ptr %v14, i64 136
-  store ptr %v15, ptr %t5, align 8
-  %v16 = load ptr, ptr %t5, align 8
-  %v17 = load ptr, ptr %v16, align 8, !invariant.load !5
-  store ptr %v17, ptr %t6, align 8
-  %v18 = load ptr, ptr %t6, align 8
-  %v19 = load ptr, ptr %t0, align 8
-  %v20 = call i64 (ptr) %v18(ptr %v19)
-  store i64 %v20, ptr %t7, align 8
-  %v21 = load ptr, ptr %t0, align 8
-  %v22 = call i64 (ptr) @tables.measure(ptr %v21)
-  store i64 %v22, ptr %t8, align 8
-  %v23 = load i64, ptr %t7, align 8
-  %v24 = load i64, ptr %t8, align 8
-  %v25 = add i64 %v23, %v24
-  store i64 %v25, ptr %t9, align 8
+  %v12 = load ptr, ptr %v11, align 8, !invariant.group !5
+  store ptr %v12, ptr %t4, align 8
+  %v13 = load ptr, ptr %t4, align 8
+  %v14 = getelementptr i8, ptr %v13, i64 64
+  store ptr %v14, ptr %t5, align 8
+  %v15 = load ptr, ptr %t5, align 8
+  %v16 = load ptr, ptr %v15, align 8, !invariant.load !5
+  store ptr %v16, ptr %t6, align 8
+  %v17 = load ptr, ptr %t6, align 8
+  %v18 = load ptr, ptr %t0, align 8
+  %v19 = call i64 (ptr) %v17(ptr %v18)
+  store i64 %v19, ptr %t7, align 8
+  %v20 = load ptr, ptr %t0, align 8
+  %v21 = call i64 (ptr) @tables.measure(ptr %v20)
+  store i64 %v21, ptr %t8, align 8
+  %v22 = load i64, ptr %t7, align 8
+  %v23 = load i64, ptr %t8, align 8
+  %v24 = add i64 %v22, %v23
+  store i64 %v24, ptr %t9, align 8
   store ptr @tables.Shape.descriptor$3awritten, ptr %t10, align 8
-  %v26 = load ptr, ptr %t0, align 8
-  %v27 = load ptr, ptr %t10, align 8
-  call void (ptr, ptr) @anti_rt_delete(ptr %v26, ptr %v27)
-  %v28 = load i64, ptr %t9, align 8
-  ret i64 %v28
+  %v25 = load ptr, ptr %t0, align 8
+  %v26 = load ptr, ptr %t10, align 8
+  call void (ptr, ptr) @anti_rt_delete(ptr %v25, ptr %v26)
+  %v27 = load i64, ptr %t9, align 8
+  ret i64 %v27
 }
 
 define internal noundef i8 @tables.Circle.equals(ptr noundef %p0, ptr noundef %p1) #0 {
@@ -299,8 +297,6 @@ b0:
   %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
   store ptr %p1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v0, i64 1)
   ret void
 }
 
@@ -318,7 +314,7 @@ b0:
 
 @anti.rt.main = alias i64 (), ptr @tables.main
 
-@tables.Shape.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.2, [8 x i8] c"\05\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.Shape.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tables.Shape.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\11\00\00\00\00\00\00\00", ptr @tables.Shape.functions$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
+@tables.Shape.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.2, [8 x i8] c"\05\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.Shape.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tables.Shape.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @tables.Shape.functions$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
 @tables.2 = internal constant <{ [6 x i8] }> <{ [6 x i8] c"Shape\00" }>, align 1
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @tables.Shape.ancestors$3awritten = internal constant <{ ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten }>, align 8
@@ -336,42 +332,21 @@ b0:
 @tables.15 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"void\00" }>, align 1
 @tables.16 = internal constant <{ [9 x i8] }> <{ [9 x i8] c"destruct\00" }>, align 1
 @tables.17 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"copy\00" }>, align 1
-@tables.18 = internal constant <{ [8 x i8] }> <{ [8 x i8] c"created\00" }>, align 1
-@tables.19 = internal constant <{ [10 x i8] }> <{ [10 x i8] c"destroyed\00" }>, align 1
-@tables.20 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"copied\00" }>, align 1
-@tables.21 = internal constant <{ [11 x i8] }> <{ [11 x i8] c"dispatched\00" }>, align 1
-@tables.22 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"joined\00" }>, align 1
-@tables.23 = internal constant <{ [9 x i8] }> <{ [9 x i8] c"void.str\00" }>, align 1
-@tables.24 = internal constant <{ [6 x i8] }> <{ [6 x i8] c"enter\00" }>, align 1
-@tables.25 = internal constant <{ [6 x i8] }> <{ [6 x i8] c"leave\00" }>, align 1
-@tables.26 = internal constant <{ [13 x i8] }> <{ [13 x i8] c"void.str.ptr\00" }>, align 1
-@tables.27 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"failed\00" }>, align 1
-@tables.28 = internal constant <{ [8 x i8] }> <{ [8 x i8] c"changed\00" }>, align 1
-@tables.29 = internal constant <{ [4 x i8] }> <{ [4 x i8] c"i64\00" }>, align 1
-@tables.30 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"area\00" }>, align 1
-@tables.Shape.functions$3awritten = internal constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tables.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.18, [24 x i8] c"\07\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.19, [24 x i8] c"\09\00\00\00\00\00\00\00\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.20, [24 x i8] c"\06\00\00\00\00\00\00\00\0A\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.21, [24 x i8] c"\0A\00\00\00\00\00\00\00\0B\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.22, [24 x i8] c"\06\00\00\00\00\00\00\00\0C\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.24, [24 x i8] c"\05\00\00\00\00\00\00\00\0D\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.25, [24 x i8] c"\05\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.27, [24 x i8] c"\06\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tables.26, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @tables.28, [24 x i8] c"\07\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.30, [24 x i8] c"\04\00\00\00\00\00\00\00\11\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.29, [8 x i8] c"\03\00\00\00\00\00\00\00" }>, align 8
+@tables.18 = internal constant <{ [4 x i8] }> <{ [4 x i8] c"i64\00" }>, align 1
+@tables.19 = internal constant <{ [5 x i8] }> <{ [5 x i8] c"area\00" }>, align 1
+@tables.Shape.functions$3awritten = internal constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tables.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.19, [24 x i8] c"\04\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.18, [8 x i8] c"\03\00\00\00\00\00\00\00" }>, align 8
 @tables.$3cmodule$3e$3apath$3awritten = internal constant <{ [7 x i8] }> <{ [7 x i8] c"tables\00" }>, align 1
 @tables.$3cmodule$3e$3awritten = internal constant <{ ptr, [8 x i8] }> <{ ptr @tables.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\06\00\00\00\00\00\00\00" }>, align 8
-@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tables.Circle.equals, ptr @tables.Circle.hash, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.copy, ptr @anti_lang_Object_created, ptr @anti_lang_Object_destroyed, ptr @anti_lang_Object_copied, ptr @anti_lang_Object_dispatched, ptr @anti_lang_Object_joined, ptr @anti_lang_Object_enter, ptr @anti_lang_Object_leave, ptr @anti_lang_Object_failed, ptr @anti_lang_Object_changed, ptr @tables.Circle.area }>, align 8
-@tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [40 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.36, [8 x i8] c"\06\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [40 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\11\00\00\00\00\00\00\00", ptr @tables.Circle.functions$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
-@tables.36 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"Circle\00" }>, align 1
+@tables.Circle.table$3awritten = internal constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tables.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tables.Circle.equals, ptr @tables.Circle.hash, ptr @anti_lang_Object_serialize, ptr @tables.Circle.destroy, ptr @tables.Circle.copy, ptr @tables.Circle.area }>, align 8
+@tables.Circle.descriptor$3awritten = internal constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [40 x i8], ptr, [16 x i8], ptr }> <{ ptr @tables.25, [8 x i8] c"\06\00\00\00\00\00\00\00", ptr @tables.Shape.descriptor$3awritten, [16 x i8] c"\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.Circle.ancestors$3awritten, [40 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @tables.Circle.functions$3awritten, [16 x i8] zeroinitializer, ptr @tables.$3cmodule$3e$3awritten }>, align 8
+@tables.25 = internal constant <{ [7 x i8] }> <{ [7 x i8] c"Circle\00" }>, align 1
 @tables.Circle.ancestors$3awritten = internal constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tables.Shape.descriptor$3awritten, ptr @tables.Circle.descriptor$3awritten }>, align 8
-@tables.Circle.functions$3awritten = internal constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tables.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.18, [24 x i8] c"\07\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.19, [24 x i8] c"\09\00\00\00\00\00\00\00\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.20, [24 x i8] c"\06\00\00\00\00\00\00\00\0A\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.21, [24 x i8] c"\0A\00\00\00\00\00\00\00\0B\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.22, [24 x i8] c"\06\00\00\00\00\00\00\00\0C\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.24, [24 x i8] c"\05\00\00\00\00\00\00\00\0D\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.25, [24 x i8] c"\05\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.27, [24 x i8] c"\06\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tables.26, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @tables.28, [24 x i8] c"\07\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.30, [24 x i8] c"\04\00\00\00\00\00\00\00\11\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.29, [8 x i8] c"\03\00\00\00\00\00\00\00" }>, align 8
+@tables.Circle.functions$3awritten = internal constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tables.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tables.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tables.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tables.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tables.19, [24 x i8] c"\04\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tables.18, [8 x i8] c"\03\00\00\00\00\00\00\00" }>, align 8
 @llvm.compiler.used = appending global [1 x ptr] [ptr @tables.main], section "llvm.metadata"
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_created(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_destroyed(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_copied(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_dispatched(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_joined(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_enter(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
-declare void @anti_lang_Object_leave(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
-declare void @anti_lang_Object_failed(ptr noundef nonnull dereferenceable(8), [2 x i64], ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_changed(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(48)) #1
-declare void @anti_rt_hook(ptr noundef, i64 noundef) #1
 declare noundef ptr @anti_rt_descriptor(ptr noundef) #1
 declare noundef i64 @tables.fn.0(ptr noundef nonnull dereferenceable(16)) #1
 declare noundef ptr @malloc(i64 noundef) #1

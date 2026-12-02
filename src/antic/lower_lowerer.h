@@ -8,7 +8,6 @@
    - lower_place.c places, addresses and constant data.
    - lower_check.c the checks of a dev build. One builds part of what it
      guards and stands with it: the check of a walk in lower_stmt.c.
-   - lower_hook.c the sites of the hooks and which classes are traced.
    - lower_function.c function bodies, anonymous functions and closures.
    - lower_pattern.c pattern literals and the constructor that compiles
      them.
@@ -76,11 +75,6 @@ struct exit_action {
     /* The function of the runtime that unlocks, and RT_FUNCTION_COUNT
        where the action unlocks nothing. */
     enum rt_function unlock_fn;
-    /* DESIGN: the `leave` hook of an instrumented function is an exit
-       action of a scope around its body. Every exit therefore runs it,
-       after the locals of the body are gone. An exit that gives an error
-       runs `failed` before it. */
-    bool leave;
     /* The end of the lifetime of the slot of a `let`, the temporary that
        IR_SLOT gave in slot. */
     bool life_end;
@@ -194,27 +188,6 @@ struct lowerer {
     bool may_fail;              /* the function was written `may fail` */
     bool no_reflect;            /* --no-reflect: no field list */
     bool dev;                   /* --dev: every dispatch checks its table */
-    bool hooks;                 /* the hook sites are written. */
-    bool trace_marked;          /* code marked `trace` is instrumented. */
-    bool trace_writes;          /* --trace writes: the changed hook. */
-    /* The field of an object that the last address of a field lowered
-       reached through a pointer, or of a class value, which an element of
-       an array field and a field of a struct field lie inside. root_owner
-       is NULL where no such field holds the place. place_address reads it
-       for the `changed` hook. */
-    struct ir_operand root_object;
-    const struct type *root_owner;
-    const struct name *root_field;
-    const char *const *patterns;    /* --trace <pattern>. */
-    size_t pattern_count;
-    /* The function being lowered when it is instrumented: the literal of
-       its full name and the `self` it hooks. NULL where it is not. */
-    const struct ir_global *trace_name;
-    int64_t trace_name_length;
-    struct ir_operand trace_self;
-    /* The error of the exit that runs the deferred statements, which the
-       `failed` hook takes. */
-    struct ir_operand failing_error;
     /* DESIGN: R025 of "Rules of 2026-10-13". The `construct` that may
        fail under lowering, or NULL. base_call is its call of the
        `construct` of its base, the first statement of its body, or NULL.
@@ -256,16 +229,6 @@ struct place {
     uint32_t agg;                   /* bitfield */
     uint32_t field;                 /* bitfield */
     const struct struct_field *bits; /* bitfield: its declaration */
-    /* A field of a struct or a class: the start of the value that holds
-       it and its type. The `changed` hook takes both. */
-    struct ir_operand object;
-    const struct type *owner;
-    /* The field of the object whose array or struct value holds the
-       place in place, or a NULL root_owner. The `changed` hook takes it
-       where the owner is no instrumented class. */
-    struct ir_operand root_object;
-    const struct type *root_owner;
-    const struct name *root_field;
     /* The type of "Aliasing of views" that a load or a store of the place
        reads memory as, and the field of it, see ir_type_access. */
     struct ir_vtype typed;
@@ -277,14 +240,6 @@ struct place {
 enum check_kind {
     CHECK_BOUNDS, CHECK_OVERFLOW, CHECK_VALUE, CHECK_VALUE_U, CHECK_LEFT,
     CHECK_LEFT_U, CHECK_SHIFT, CHECK_TEXT
-};
-
-/* The nine hooks of enum anti_hook in src/rt/object.h, in its order. The
-   unit test records_hook_entries pins the two together, and pins the
-   entries they take in the table of every class. */
-enum hook_kind {
-    HOOK_CREATED, HOOK_DESTROYED, HOOK_COPIED, HOOK_DISPATCHED, HOOK_JOINED,
-    HOOK_ENTER, HOOK_LEAVE, HOOK_FAILED, HOOK_CHANGED, HOOK_COUNT
 };
 
 /* DESIGN: the table of a class holds the class descriptor at entry 0 and
@@ -471,18 +426,6 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
                         const struct type *from, const struct type *to,
                         struct ir_operand v);
 
-/* lower_hook.c */
-
-void lower_hook_object(struct lowerer *l, enum hook_kind hook,
-                       struct ir_operand object);
-bool lower_traced_class(const struct lowerer *l, const struct type *t);
-void lower_hook_call(struct lowerer *l, enum hook_kind hook);
-void lower_hook_failed(struct lowerer *l, struct ir_operand err);
-void lower_hook_copied(struct lowerer *l, struct ir_operand made,
-                       struct ir_operand from);
-void lower_hook_changed(struct lowerer *l, const struct place *p,
-                        const struct expr *target);
-
 /* lower_function.c */
 
 void lower_function(struct lowerer *l, const struct item *it);
@@ -572,10 +515,7 @@ void lower_sub_object(struct text *out, const struct struct_field *sub);
 struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
                                      const char *suffix, char **module_out,
                                      char **name_out);
-bool lower_listed_field(const struct struct_field *f);
 size_t lower_own_fields(const struct type *t);
-struct ir_global *lower_class_fields(struct lowerer *l,
-                                     const struct type *t);
 struct ir_global *lower_class_descriptor(struct lowerer *l,
                                          const struct type *t);
 struct ir_global *lower_struct_descriptor(struct lowerer *l,
@@ -721,7 +661,6 @@ void lower_select(struct lowerer *l, const struct stmt *s);
 
 /* lower_stmt.c */
 
-void lower_push_leave_action(struct lowerer *l);
 void lower_push_unbuild_action(struct lowerer *l);
 void lower_push_own_action(struct lowerer *l, const struct symbol *param);
 struct ir_operand lower_move_argument(struct lowerer *l, const struct expr *arg,

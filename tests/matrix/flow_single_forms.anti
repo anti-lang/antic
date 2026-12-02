@@ -1,9 +1,9 @@
 //! Forms the parser reads in one place each: a note of the module, a `transient
-//! atomic` field, `trace` before `synchronized class`, the marks `keep` and
-//! `keep own` before a function type in a list of types, `else if let` after a
-//! plain `if`, a `<` before a parenthesis and before a bracket, a precision of
-//! two digits, a `let` with `else` declared as `*T` and as a function type, and
-//! `==` on two functions. The program prints one line per form.
+//! atomic` field, the marks `keep` and `keep own` before a function type in a
+//! list of types, `else if let` after a plain `if`, a `<` before a parenthesis
+//! and before a bracket, a precision of two digits, a `let` with `else`
+//! declared as `*T` and as a function type, and `==` on two functions. The
+//! program prints one line per form.
 //#! The forms stand in one program, since each needs no more than a line.
 
 import anti.lang;
@@ -15,16 +15,6 @@ class Counter
 {
 	pub n: int = 0,
 	pub transient atomic link: ?*int = none,
-}
-
-trace synchronized class Gauge
-{
-	pub n: int = 7,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
 }
 
 abstract class Shape
@@ -119,7 +109,6 @@ fn main() -> int
 	let b = 2;
 	let c = 3;
 	let counter = Counter { };
-	let gauge = Gauge { };
 	let square = Square { };
 	let kept: fn(keep ?fn(int) -> int) -> int = call_kept;
 	let owned: ?fn(keep own fn(int) -> int) -> int = none;
@@ -127,7 +116,6 @@ fn main() -> int
 	let third = 1.0 / 3.0;
 	let digits = f"{third:.12}";
 	printf("fields %d %d\n".ptr, counter.n as c_int, (counter.link.load() == none) as c_int);
-	printf("trace synchronized %d\n".ptr, gauge.get() as c_int);
 	printf("abstract %d\n".ptr, square.area() as c_int);
 	printf("marks %d %d %d\n".ptr, kept(twice) as c_int, (owned == none) as c_int, (maybe == none) as c_int);
 	printf("else if let %d %d %d\n".ptr, chain(9) as c_int, chain(2) as c_int, chain(0) as c_int);

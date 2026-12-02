@@ -59,7 +59,7 @@ class Marks
 		return self.a == other.a;
 	}
 	pub e: int
-	pub trace fn second(self) -> int
+	pub fn second(self) -> int
 	{
 		return self.b;
 	}

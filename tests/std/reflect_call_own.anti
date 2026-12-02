@@ -32,9 +32,9 @@ fn main() -> int
 	let p = alloc Point { x: 5 };
 	let args = [reflect.of_ptr(p as *byte)];
 
-	/* The seven functions of the root and its nine hooks come first,
+	/* The seven functions of the root come first,
 	   then those of the class. */
-	reflect.call(o, 16, args[0..1]) catch e {
+	reflect.call(o, 7, args[0..1]) catch e {
 		printf("refused %d %.*s\n".ptr, e.code as c_int, e.message.len as c_int,
 			e.message.ptr);
 		yield reflect.nothing();

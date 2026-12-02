@@ -24,22 +24,6 @@
 #                         without it
 #   asserts_text_dropped  --no-asserts beside --dev: the text of the
 #                         assertion goes with the call
-#   trace_before_the_source
-#                         bare --trace as the last word before the
-#                         source and as the last word after it
-#   trace_before_the_source_and_a_library
-#                         bare --trace before the source and a library
-#                         file, as the usage writes them
-#   trace_before_the_source_and_an_object
-#                         bare --trace before the source, a library file
-#                         and an object, as the usage writes them
-#   trace_before_the_source_and_an_output
-#                         bare --trace before the source, -o after it and
-#                         a library file
-#   trace_before_the_source_dev
-#                         bare --trace before the source and a library
-#                         file beside --dev, which takes a library file
-#                         as its input when no source is given
 #   warn_undocumented     --warn-undocumented beside --doc-warnings and
 #                         without it
 #   strict_library        --warnings-as-errors beside -c
@@ -303,111 +287,6 @@ if(CASE STREQUAL "asserts_text_dropped")
     antic_output(text --runtime "${RUNTIME}" --dev --no-asserts --dump-llvm
                  "${source}")
     lacks("${text}" "${needle}" "the LLVM text of --dev --no-asserts")
-    return()
-endif()
-
-# The DESIGN of `--trace` in src/antic/main.c: the word after it is no
-# pattern when it is the last argument. Bare `--trace` turns the code
-# marked `trace` on, so the call hooks of `Store` stand in the LLVM text.
-# The option before the source as the last two words, and after it as
-# the last word, gives the text of the option before another option.
-if(CASE STREQUAL "trace_before_the_source")
-    set(source "${SOURCES}/programs/hook_trace.anti")
-    set(needle "@anti_rt_hook_call(")
-    antic_output(plain --runtime "${RUNTIME}" --dump-llvm "${source}")
-    lacks("${plain}" "${needle}" "the LLVM text without --trace")
-    antic_output(expected --runtime "${RUNTIME}" --trace --dump-llvm
-                 "${source}")
-    holds("${expected}" "${needle}" "the LLVM text of --trace --dump-llvm")
-    antic_output(before --runtime "${RUNTIME}" --dump-llvm --trace
-                 "${source}")
-    antic_output(after --runtime "${RUNTIME}" --dump-llvm "${source}"
-                 --trace)
-    if(NOT before STREQUAL expected)
-        message(FATAL_ERROR "--trace before the source as the last two "
-                            "words gave another LLVM text")
-    endif()
-    if(NOT after STREQUAL expected)
-        message(FATAL_ERROR "--trace after the source as the last word "
-                            "gave another LLVM text")
-    endif()
-    return()
-endif()
-
-# The usage of antic: `antic [options] <file.anti> [<library.antl>...]
-# [<object.o> <archive.a>...]`. The four cases below put bare `--trace`
-# before the source of a program, with the library file of the module it
-# imports after the source. Each gives the LLVM text of the option before
-# another option. T469 of docs/audit/tests-findings.md.
-#
-# The program app.anti, which imports tally.counter and holds a class
-# marked `trace`, and the library file counter.antl of tally.counter.
-function(write_traced_program)
-    file(MAKE_DIRECTORY "${WORK}/tally")
-    file(WRITE "${WORK}/tally/counter.anti"
-         "/// The count the program starts from.\n"
-         "pub fn start() -> int\n{\n\treturn 41;\n}\n")
-    file(WRITE "${WORK}/app.anti"
-         "import tally.counter;\n\n"
-         "/// A class that asks for the call hooks.\n"
-         "trace class Store\n{\n\tpub n: int = 0,\n\n"
-         "\tpub fn put(self, v: int) -> int\n\t{\n\t\tself.n = v;\n"
-         "\t\treturn self.n;\n\t}\n}\n\n"
-         "fn main() -> int\n{\n\tlet s = Store {};\n"
-         "\treturn s.put(counter.start() + 1);\n}\n")
-    antic_output(said --runtime "${RUNTIME}" -I . -c tally/counter.anti
-                 -o counter.antl)
-endfunction()
-
-# The LLVM text of `--trace --dump-llvm` between the words after BEFORE
-# and those after AFTER, which must hold the call hooks of `Store`, equals
-# that of `--dump-llvm --trace` between the same words.
-function(trace_before_another_option what)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "" "BEFORE;AFTER")
-    set(needle "@anti_rt_hook_call(")
-    antic_output(expected --runtime "${RUNTIME}" ${arg_BEFORE} --trace
-                 --dump-llvm ${arg_AFTER})
-    holds("${expected}" "${needle}" "the LLVM text of --trace --dump-llvm")
-    antic_output(text --runtime "${RUNTIME}" ${arg_BEFORE} --dump-llvm
-                 --trace ${arg_AFTER})
-    if(NOT text STREQUAL expected)
-        message(FATAL_ERROR "--trace before ${what} gave another LLVM text")
-    endif()
-endfunction()
-
-if(CASE STREQUAL "trace_before_the_source_and_a_library")
-    write_traced_program()
-    trace_before_another_option("the source and a library file"
-                                AFTER app.anti counter.antl)
-    return()
-endif()
-
-# The object is the dev object of tally.counter. --dump-llvm stops before
-# the link, so the library file and the object of one module stand
-# together.
-if(CASE STREQUAL "trace_before_the_source_and_an_object")
-    write_traced_program()
-    antic_output(said --runtime "${RUNTIME}" --dev -I . tally/counter.anti
-                 -o counter)
-    trace_before_another_option("the source, a library file and an object"
-                                AFTER app.anti counter.antl counter.o)
-    return()
-endif()
-
-if(CASE STREQUAL "trace_before_the_source_and_an_output")
-    write_traced_program()
-    trace_before_another_option("the source, -o and a library file"
-                                AFTER app.anti -o app counter.antl)
-    return()
-endif()
-
-# The DESIGN of --dev in src/antic/main.c takes the first library file as
-# the input when no source is given, so a source taken as the pattern
-# compiles counter.antl in its place.
-if(CASE STREQUAL "trace_before_the_source_dev")
-    write_traced_program()
-    trace_before_another_option("the source and a library file beside --dev"
-                                BEFORE --dev AFTER app.anti counter.antl)
     return()
 endif()
 

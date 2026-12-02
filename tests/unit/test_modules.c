@@ -226,7 +226,7 @@ static void lowers_imports(void)
     CHECK(ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
-        lower_as(module, "main", &ir, 0);
+        lower_module(module, "main", &ir, 0);
     }
     ir_print(&out, &ir);
     CHECK_STR(text_cstr(&out),
@@ -273,7 +273,7 @@ static bool build_changed(struct compilation *s, const char *name,
     }
     ir_module_init(&ir, &s->arena, name);
     if (ok) {
-        lower_as(module, name, &ir, 0);
+        lower_module(module, name, &ir, 0);
     }
     if (!ok) {
         check_failures++;
@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 106, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 107, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -586,7 +586,7 @@ static void keeps_symbolic_sizes(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_as(module, "main", &program, 0);
+        lower_module(module, "main", &program, 0);
     }
     ir_print(&ir, &program);
     CHECK_STR(text_cstr(&ir),
@@ -786,7 +786,7 @@ static void write_with(struct compilation *s, const char *source,
     ir_module_init(&ir, &s->arena, "com.example.geo");
     CHECK(ok);
     if (ok) {
-        lower_as(module, "com.example.geo", &ir, 0);
+        lower_module(module, "com.example.geo", &ir, 0);
     }
     sema_interface(module, "com.example.geo", &s->arena, iface);
     if (package != NULL) {
@@ -1172,7 +1172,7 @@ static void keeps_literals(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_as(module, "main", &program, 0);
+        lower_module(module, "main", &program, 0);
     }
     ir_print_own(&ir, &program);
     CHECK_STR(text_cstr(&ir),
@@ -1252,7 +1252,7 @@ static void keeps_constants(void)
                                true, &ok);
     CHECK(ok);
     if (ok) {
-        lower_as(module, "main", &program, 0);
+        lower_module(module, "main", &program, 0);
     }
     ir_print(&ir, &program);
     CHECK(strstr(text_cstr(&ir),
@@ -1760,9 +1760,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 107;
+    copy[4] = 108;
     refuses_file(copy, sizeof copy,
-                 "has format version 107, and antic reads version 106");
+                 "has format version 108, and antic reads version 107");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2652,8 +2652,7 @@ static const char declared_source[] =
     "    }\n"
     "}\n"
     "pub fn every(o: *Object, m: *Mutex, r: *Regex,"
-    " br: *ByteRegex, mt: *Match, bm: *ByteMatch, fd: *FieldDescriptor,"
-    " c: *chan int) -> int {\n"
+    " br: *ByteRegex, mt: *Match, bm: *ByteMatch, c: *chan int) -> int {\n"
     "    return 0;\n"
     "}\n"
     "pub fn job<T>(k: int, extra: T) -> int {\n"
@@ -2706,8 +2705,8 @@ static void declared_types(void)
     CHECK_STR(error, "");
     every = item_of(read, "every");
     guarded = item_of(read, "Guarded");
-    CHECK(every != NULL && every->type->param_count == 8);
-    if (every != NULL && every->type->param_count == 8) {
+    CHECK(every != NULL && every->type->param_count == 7);
+    if (every != NULL && every->type->param_count == 7) {
         struct type *const *p = every->type->params;
         CHECK(p[0]->element == types_object(&b.types));
         CHECK(p[1]->element == types_mutex(&b.types));
@@ -2715,8 +2714,7 @@ static void declared_types(void)
         CHECK(p[3]->element == types_byte_regex(&b.types));
         CHECK(p[4]->element == types_match(&b.types, NULL));
         CHECK(p[5]->element == types_match_of(&b.types, true));
-        CHECK(p[6]->element == types_field_descriptor(&b.types));
-        CHECK(p[7]->element ==
+        CHECK(p[6]->element ==
               types_chan(&b.types, types_builtin(&b.types, TYPE_I64)));
     }
     CHECK(guarded != NULL && guarded->type->field_count > 0);
@@ -2798,7 +2796,7 @@ static void keeps_classes(void)
     module = compilation_check(&a, "shapes", source, true, &ok);
     ir_module_init(&ir, &a.arena, "shapes");
     if (ok) {
-        lower_as(module, "shapes", &ir, 0);
+        lower_module(module, "shapes", &ir, 0);
     }
     CHECK(ok);
     iface = arena_alloc(&a.arena, sizeof *iface);
@@ -2810,7 +2808,7 @@ static void keeps_classes(void)
     CHECK(strstr(text_cstr(&before), "class shapes.Square") != NULL);
     CHECK(strstr(text_cstr(&before), "worker fn shapes.tally") != NULL);
     CHECK(strstr(text_cstr(&before),
-                 " table @shapes.Shape.descriptor:written 17") != NULL);
+                 " table @shapes.Shape.descriptor:written 8") != NULL);
     compilation_open(&b);
     ir_module_init(&program, &b.arena, "");
     CHECK(compilation_read(&b, (const uint8_t *)bytes.data, bytes.length,
@@ -2871,7 +2869,7 @@ static void one_struct_descriptor(void)
     module = compilation_check(&s, "vec", vec, true, &ok);
     ir_module_init(&lib, &s.arena, "vec");
     if (ok) {
-        lower_as(module, "vec", &lib, 0);
+        lower_module(module, "vec", &lib, 0);
     }
     CHECK(ok);
     g = global_in(&lib, "vec", "V2.descriptor");
@@ -2888,7 +2886,7 @@ static void one_struct_descriptor(void)
     module = compilation_check(&s, "main", source, true, &ok);
     ir_module_init(&ir, &s.arena, "main");
     if (ok) {
-        lower_as(module, "main", &ir, 0);
+        lower_module(module, "main", &ir, 0);
     }
     CHECK(ok);
     g = global_in(&ir, "vec", "V2.descriptor");

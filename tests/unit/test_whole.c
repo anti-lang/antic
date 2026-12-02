@@ -57,7 +57,7 @@ static struct module *compile_with(struct program *p, const char *name,
                 source);
         return NULL;
     }
-    lower_as(module, name, out, options);
+    lower_module(module, name, out, options);
     return module;
 }
 
@@ -309,16 +309,16 @@ static void finds_entries(void)
     compile(&p, "main", shapes, &p.ir);
     w = whole_build(&p.ir);
     shape = global_named(&p.ir, "main", "Shape.descriptor:written");
-    check_entries(w, &p.ir, shape, 17, "Square.area Tile.area");
-    check_entries(w, &p.ir, shape, 18, "Shape.name");
+    check_entries(w, &p.ir, shape, 8, "Square.area Tile.area");
+    check_entries(w, &p.ir, shape, 9, "Shape.name");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Square.descriptor:written"), 17,
+                  global_named(&p.ir, "main", "Square.descriptor:written"), 8,
                   "Square.area Tile.area");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Tile.descriptor:written"), 17,
+                  global_named(&p.ir, "main", "Tile.descriptor:written"), 8,
                   "Tile.area");
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "main", "Named.descriptor:written"), 17,
+                  global_named(&p.ir, "main", "Named.descriptor:written"), 8,
                   "Square.n:label.thunk Tile.n:label.thunk");
     check_entries(w, &p.ir,
                   global_named(&p.ir, "main", "anti_lang_Object_descriptor"), 1,
@@ -350,7 +350,7 @@ static void joins_modules(void)
                  "}\n");
     w = whole_build(&p.ir);
     check_entries(w, &p.ir,
-                  global_named(&p.ir, "shapes", "Named.descriptor:written"), 17,
+                  global_named(&p.ir, "shapes", "Named.descriptor:written"), 8,
                   "Square.n:label.thunk Tile.n:label.thunk "
                   "Tag.n:label.thunk");
     whole_free(w);
@@ -423,43 +423,43 @@ static void devirtualises(void)
            "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: ptr nonnull deref(size_of main.Named), %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 17, size_of ptr\n"
+           "    %4 = mul i64 8, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 17\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 8\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 18, size_of ptr\n"
+           "    %9 = mul i64 9, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
            "    %12 = call i64 @main.Shape.name(%0)\n"
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.59\n"
+           "    %14 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
            "    %15 = load ptr %1 !table\n"
-           "    %16 = mul i64 17, size_of ptr\n"
+           "    %16 = mul i64 8, size_of ptr\n"
            "    %17 = ptradd %15, %16\n"
            "    %18 = load ptr %17 !entry\n"
-           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 17\n"
+           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 8\n"
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.59\n"
+           "    %21 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
            "    %22 = load ptr %2 !table\n"
-           "    %23 = mul i64 17, size_of ptr\n"
+           "    %23 = mul i64 8, size_of ptr\n"
            "    %24 = ptradd %22, %23\n"
            "    %25 = load ptr %24 !entry\n"
            "    %26 = call i64 @main.Tile.area(%2)\n"
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.59\n"
+           "    %28 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -469,43 +469,43 @@ static void devirtualises(void)
            "fn main.calls(%0: ptr nonnull deref(size_of main.Shape), %1: ptr nonnull deref(size_of main.Named), %2: ptr nonnull deref(size_of main.Tile)) -> i64 {\n"
            "b0:\n"
            "    %3 = load ptr %0 !table\n"
-           "    %4 = mul i64 17, size_of ptr\n"
+           "    %4 = mul i64 8, size_of ptr\n"
            "    %5 = ptradd %3, %4\n"
            "    %6 = load ptr %5 !entry\n"
-           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 17\n"
+           "    %7 = call i64 %6 via @main.fn.0(%0) table @main.Shape.descriptor:written 8\n"
            "    %8 = load ptr %0 !table\n"
-           "    %9 = mul i64 18, size_of ptr\n"
+           "    %9 = mul i64 9, size_of ptr\n"
            "    %10 = ptradd %8, %9\n"
            "    %11 = load ptr %10 !entry\n"
-           "    %12 = call i64 %11 via @main.fn.0(%0) table @main.Shape.descriptor:written 18\n"
+           "    %12 = call i64 %11 via @main.fn.0(%0) table @main.Shape.descriptor:written 9\n"
            "    %13 = addov nsw i64 %7, %12\n"
            "    branchov %13, b1, b2\n"
            "b1:\n"
-           "    %14 = addr @main.59\n"
+           "    %14 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%14, 22, 1, %7, %12)\n"
            "    unreachable\n"
            "b2:\n"
            "    %15 = load ptr %1 !table\n"
-           "    %16 = mul i64 17, size_of ptr\n"
+           "    %16 = mul i64 8, size_of ptr\n"
            "    %17 = ptradd %15, %16\n"
            "    %18 = load ptr %17 !entry\n"
-           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 17\n"
+           "    %19 = call i64 %18 via @main.fn.0(%1) table @main.Named.descriptor:written 8\n"
            "    %20 = addov nsw i64 %13, %19\n"
            "    branchov %20, b3, b4\n"
            "b3:\n"
-           "    %21 = addr @main.59\n"
+           "    %21 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%21, 22, 1, %13, %19)\n"
            "    unreachable\n"
            "b4:\n"
            "    %22 = load ptr %2 !table\n"
-           "    %23 = mul i64 17, size_of ptr\n"
+           "    %23 = mul i64 8, size_of ptr\n"
            "    %24 = ptradd %22, %23\n"
            "    %25 = load ptr %24 !entry\n"
-           "    %26 = call i64 %25 via @main.fn.0(%2) table @main.Tile.descriptor:written 17\n"
+           "    %26 = call i64 %25 via @main.fn.0(%2) table @main.Tile.descriptor:written 8\n"
            "    %27 = addov nsw i64 %20, %26\n"
            "    branchov %27, b5, b6\n"
            "b5:\n"
-           "    %28 = addr @main.59\n"
+           "    %28 = addr @main.48\n"
            "    call void @anti_rt_check_failed(%28, 22, 1, %20, %26)\n"
            "    unreachable\n"
            "b6:\n"
@@ -787,15 +787,11 @@ static void writes_trampolines(void)
                   "%3: i64, %4: ptr) -> i8 {\n"
                   "fn anti.rt.trampoline.void(%0: ptr, %1: ptr, %2: ptr, "
                   "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.void.str(%0: ptr, %1: ptr, %2: ptr, "
-                  "%3: i64, %4: ptr) -> i8 {\n"
-                  "fn anti.rt.trampoline.void.str.ptr(%0: ptr, %1: ptr, "
-                  "%2: ptr, %3: i64, %4: ptr) -> i8 {\n"
                   "fn anti.rt.trampoline.i64(%0: ptr, %1: ptr, %2: ptr, "
                   "%3: i64, %4: ptr) -> i8 {\n");
     reflect_calls(true, true, "global anti_rt_trampolines",
                   "global anti_rt_trampolines anti.rt.Trampolines "
-                  "{ i64 8, @anti.rt.trampolines.list }\n");
+                  "{ i64 6, @anti.rt.trampolines.list }\n");
     reflect_calls(false, true, "global anti_rt_trampolines", "");
     reflect_calls(true, false, "global anti_rt_trampolines",
                   "global anti_rt_trampolines anti.rt.Trampolines "
@@ -829,7 +825,7 @@ static void trampolines_pass_the_verifier(void)
         "    let v = reflect.Value { kind: reflect.ValueKind.None,"
         " data: reflect.Payload { i: 0 } };\n"
         "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
-        "    reflect.call(g, 16, no_args, &v);\n"
+        "    reflect.call(g, 7, no_args, &v);\n"
         "    return 0;\n"
         "}\n";
     struct program p;
@@ -1355,7 +1351,7 @@ static void damaged_signature(enum signature_damage damage)
         "    let v = reflect.Value { kind: reflect.ValueKind.None,"
         " data: reflect.Payload { i: 0 } };\n"
         "    let no_args = []reflect.Value { ptr: none, len: 0 };\n"
-        "    reflect.call(o, 16, no_args, &v);\n"
+        "    reflect.call(o, 7, no_args, &v);\n"
         "    return 0;\n"
         "}\n";
     struct program p;
@@ -1514,11 +1510,7 @@ static void skips_signatures(void)
               "fn anti.rt.trampoline.void.ptr(%0: ptr, %1: ptr, %2: ptr, "
               "%3: i64, %4: ptr) -> i8 {\n"
               "fn anti.rt.trampoline.void(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.void.str(%0: ptr, %1: ptr, %2: ptr, "
-              "%3: i64, %4: ptr) -> i8 {\n"
-              "fn anti.rt.trampoline.void.str.ptr(%0: ptr, %1: ptr, "
-              "%2: ptr, %3: i64, %4: ptr) -> i8 {\n");
+              "%3: i64, %4: ptr) -> i8 {\n");
     text_free(&errors);
     text_free(&out);
     text_free(&source);

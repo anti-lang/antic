@@ -191,7 +191,7 @@ void lowered_run_with(struct lowered *l, const char *source,
                 first_message(&l->front.diags), source);
     }
     if (l->ok) {
-        lower_as(l->front.module, "main", &l->ir, options);
+        lower_module(l->front.module, "main", &l->ir, options);
     }
 }
 
@@ -199,12 +199,6 @@ void lowered_release(struct lowered *l)
 {
     ir_module_free(&l->ir);
     checked_release(&l->front);
-}
-
-void lower_as(struct module *module, const char *name, struct ir_module *out,
-              unsigned options)
-{
-    lower_module(module, name, out, options, NULL, 0);
 }
 
 void compilation_open(struct compilation *c)

@@ -369,12 +369,10 @@ uint64_t sema_declared_align(const struct type *t);
    function of the chain declares it. */
 /* DESIGN: an entry is keyed by its name and its parameter count. Anti
    has no overloading, so two functions of one name in a chain have one
-   signature everywhere but the nine hooks and the statics. Two statics of
-   one name and of different parameters take two entries, and
-   `anti.lang.TraceHandler` declares each hook again with the object after
-   `self`, which takes an entry of its own after the root's. Lowering and
-   the C header both read the table through sema_table_of, so a C
-   program reads the slots antic writes. */
+   signature everywhere but the statics. Two statics of one name and of
+   different parameters take two entries. Lowering and the C header both
+   read the table through sema_table_of, so a C program reads the slots
+   antic writes. */
 struct table_entry {
     struct name name;
     size_t params;
@@ -394,10 +392,6 @@ size_t sema_table_of(const struct type *t, struct table_entry *out);
    signature of such an entry, and a function that replaces it has the
    same. */
 void sema_entry_signature(const struct table_entry *e, struct text *out);
-/* Whether name is one of the nine hooks of anti.lang.Object, which take
-   the entries after its seven functions. */
-bool sema_root_hook(const struct name *name);
-
 /* The doc warnings of `anti check`: markup outside the doc subset, a
    backtick name that resolves nowhere, a `pub` item with a `//#` note and
    no `///` comment, a doc comment that documents nothing and, with

@@ -249,8 +249,7 @@ bool parser_starts_member(const struct parser *p)
         return true;
     default:
         return (parser_is_word(p, parser_peek_at(p, i), "final") ||
-                parser_is_word(p, parser_peek_at(p, i), "operator") ||
-                parser_is_word(p, parser_peek_at(p, i), "trace")) &&
+                parser_is_word(p, parser_peek_at(p, i), "operator")) &&
                parser_peek_at(p, i + 1)->kind == TOKEN_FN;
     }
 }
@@ -373,13 +372,6 @@ static struct item *member_level(struct parser *p, const struct item *owner)
         parser_peek_at(p, 1)->kind == TOKEN_FN) {
         parser_next(p);
         m->is_operator = true;
-    }
-    /* `trace` before `fn` marks one function of the class, as it marks
-       every `pub` function before `class`. */
-    if (parser_is_word(p, parser_peek(p), "trace") &&
-        parser_peek_at(p, 1)->kind == TOKEN_FN) {
-        parser_next(p);
-        m->trace = true;
     }
     if (parser_accept(p, TOKEN_ABSTRACT)) {
         m->contract = FN_ABSTRACT;
@@ -546,7 +538,6 @@ bool parser_starts_nested(const struct parser *p)
         default:
             if (!parser_is_word(p, t, "packed") &&
                 !parser_is_word(p, t, "final") &&
-                !parser_is_word(p, t, "trace") &&
                 !parser_is_word(p, t, "synchronized") &&
                 !parser_is_word(p, t, "concurrent")) {
                 return false;

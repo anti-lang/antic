@@ -225,7 +225,7 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 # which link_identity_macos-arm64 pins, and as bitcode the entry would take
 # main into itself under LTO, and the weak printf family would be strong.
 set(ANTIC_RUNTIME_SOURCES assert atomic backtrace call cast check conf cpu
-    errno fs hash hooks init io json libm license lock mem object
+    errno fs hash init io json libm license lock mem object
     platform_entry platform_posix platform_stdio platform_windows
     reflect registry signal snapshot start
     symbols sync text threads toml trace utf)
@@ -748,7 +748,7 @@ add_custom_target(llvm_tools ALL
 
 # The standard library in src/std/, written as library files into std/ of the
 # runtime archive, where antic finds the modules under anti. without -I.
-set(ANTIC_STD_MODULES lang runtime mem debug io text license error regex time os fs reflect random collection toml config args json log trace math)
+set(ANTIC_STD_MODULES lang runtime mem debug io text license error regex time os fs reflect random collection toml config args json log math)
 set(ANTIC_STD_SOURCE_DIR "${PROJECT_SOURCE_DIR}/src/std/anti")
 # Every .anti file under src/std/anti/collection/ is a module of its own,
 # found here and never listed. They compile after anti.collection, each

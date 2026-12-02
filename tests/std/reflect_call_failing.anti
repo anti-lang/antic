@@ -54,18 +54,18 @@ fn main() -> int
 	let o: *Object = b;
 	let args = [reflect.of_int(8)];
 
-	/* The seven functions of the root and its nine hooks come first,
+	/* The seven functions of the root come first,
 	   then those of the class. */
-	show(o, 16, 10);
-	show(o, 16, -1);
-	show(o, 17, 4);
-	show(o, 17, -1);
-	show(o, 18, 1);
-	show(o, 18, -1);
+	show(o, 7, 10);
+	show(o, 7, -1);
+	show(o, 8, 4);
+	show(o, 8, -1);
+	show(o, 9, 1);
+	show(o, 9, -1);
 	printf("%d\n".ptr, b.v as c_int);
-	let half = reflect.call(o, 16, args[0..1]) catch fatal;
+	let half = reflect.call(o, 7, args[0..1]) catch fatal;
 	printf("half %d\n".ptr, half.data.i as c_int);
-	let named = reflect.call(o, 18, args[0..1]) catch fatal;
+	let named = reflect.call(o, 9, args[0..1]) catch fatal;
 	printf("%.*s\n".ptr, named.data.s.len as c_int, named.data.s.ptr);
 	delete(b);
 	return 0;

@@ -1,13 +1,13 @@
 ---
 title: "Performance"
-description: "One table of the cost of every feature of the guide, measuring with tests/bench, --profile-generate and --profile-use, tracing, and the checks a release keeps."
-summary: "One table with the cost of every feature of the guide and a link to its section, measuring with `tests/bench`, `--profile-generate` and `--profile-use`, tracing, and which checks a release build keeps and what turning them off gives up."
+description: "One table of the cost of every feature of the guide, measuring with tests/bench, --profile-generate and --profile-use, and the checks a release keeps."
+summary: "One table with the cost of every feature of the guide and a link to its section, measuring with `tests/bench`, `--profile-generate` and `--profile-use`, and which checks a release build keeps and what turning them off gives up."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 210
 tags: [compilers, programming-languages]
-keywords: [performance, benchmarks, profile-guided optimization, tracing, checks, release build]
+keywords: [performance, benchmarks, profile-guided optimization, checks, release build]
 ---
 
 The cost of a feature is a set of counts. They are the bytes of a value, the heap allocations and the calls into the runtime. The atomic operations, the locks and the checks a build inserts complete them. The first table of this page holds those counts for every feature section of the guide. Each row links to the section that shows them. A time stands on this page only where `tests/runners/run_bench.cmake` measured it beside a C twin. Its table names the machine, the commit and the command.
@@ -43,7 +43,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [snapshot fn and own fn]({{% relref "05-functions#snapshot-fn-and-own-fn" %}}) | an `own fn` value 16. On the heap 8 and the captures | one `malloc` per `own fn` made and per `dup` | `anti_rt_snapshot_new`, `anti_rt_snapshot_free`, `anti_rt_snapshot_text` per captured `str` | one atomic add when made, one atomic subtract when freed | none | none |
 | [Function values]({{% relref "05-functions#function-values" %}}) | 8 in a field or a result, 16 at a parameter or in a local | 0 | 0 | 0 | none | none |
 | [Calls without effects]({{% relref "05-functions#calls-without-effects" %}}) | 0 | 0 | 0 | 0 | none at run time: `unused-result` warns in a dev build and refuses a release build | none. A release build drops the call |
-| [Failing functions]({{% relref "06-errors#failing-functions" %}}) | an error: 128 on the heap | 0 for a call that does not fail, one `malloc` per new error | per new error `anti_rt_hook` and `anti_rt_backtrace_on`, and `anti_rt_delete` when it is handled | per new error one atomic load in `anti_rt_hook` and one in `anti_rt_backtrace_on`. No lock | none | none |
+| [Failing functions]({{% relref "06-errors#failing-functions" %}}) | an error: 128 on the heap | 0 for a call that does not fail, one `malloc` per new error | per new error `anti_rt_backtrace_on`, and `anti_rt_delete` when it is handled | per new error one atomic load in `anti_rt_backtrace_on`. No lock | none | none |
 | [try and handlers]({{% relref "06-errors#try-and-handlers" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | 0 | none | the `defer` statements of the blocks left, once per `try` |
 | [Error origins and stack traces]({{% relref "06-errors#error-origins-and-stack-traces" %}}) | in the error 64 for the origin and 8 for the trace. 64 of read-only data per `fail` | a capture: 2, of 40 bytes and of 48 per frame. Dev, and release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` per frame | one atomic load at the first `fail` of an error | none | none |
 | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | one text in the read-only data per assertion and per check site, in a build that keeps them | 0 | one call that does not return, on a failure alone | 0 | dev: all. Release: none, and `--checks` and `--asserts` keep them | none |
@@ -57,31 +57,31 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Enums]({{% relref "08-structs-enums#enums" %}}) | its underlying type: 1, 2 or 4 | 0 | 0 on the passing path | 0 | dev: the test of `as` to an enum | none |
 | [Variants]({{% relref "08-structs-enums#variants" %}}) | the tag, the padding and the largest case: `Shape` 12, `Token` 24 | 0 | 0 | 0 | none | none |
 | [Pattern matching]({{% relref "08-structs-enums#pattern-matching" %}}) | dev: one frame slot per binding arm, as large as its case | 0 for a case that owns nothing | 0 for a case that owns nothing | 0 | none. Coverage is a rule of the checker | none |
-| [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | 8 for the table pointer, then the fields. Per class a table of 8 per entry and a descriptor | 0 for a class value, one `malloc` per `alloc T { }` | `anti_rt_hook` per object made, `anti_rt_delete` per `delete` | one atomic load in each `anti_rt_hook`, and one more for an object on the heap when it is made and when a delete frees it. No lock | dev: the zero table before `is`, `as` and a dispatch. The check of `as` stays in release | none |
-| [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) | 0 | one `malloc` per `alloc T(args)`, one `free` per `delete` | `anti_rt_delete`, `anti_rt_hook`, and `anti_rt_delete_from` per `own` pointer field | one atomic load in each `anti_rt_hook`, and one more for an object on the heap when it is made and when a delete frees it. No lock | both modes: `anti_rt_delete` ends the program on a zero table | none |
+| [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | 8 for the table pointer, then the fields. Per class a table of 8 per entry and a descriptor | 0 for a class value, one `malloc` per `alloc T { }` | `anti_rt_delete` per `delete` | one atomic load for an object on the heap when it is made and when a delete frees it. No lock | dev: the zero table before `is`, `as` and a dispatch. The check of `as` stays in release | none |
+| [construct and destruct]({{% relref "09-classes#construct-and-destruct" %}}) | 0 | one `malloc` per `alloc T(args)`, one `free` per `delete` | `anti_rt_delete`, and `anti_rt_delete_from` per `own` pointer field | one atomic load for an object on the heap when it is made and when a delete frees it. No lock | both modes: `anti_rt_delete` ends the program on a zero table | none |
 | [Fields and methods]({{% relref "09-classes#fields-and-methods" %}}) | 8 per `pub` function in the table of every class of the chain below | 0 | 0 | 0 | dev: the zero table before a dispatch | none |
 | [Interfaces and dispatch]({{% relref "09-classes#interfaces-and-dispatch" %}}) | per object 8 per implemented interface, and its fields. Per class one table and one descriptor per interface | 0 | 0 | 0 | dev: the zero table before the dispatch | one thunk per function entry that is not the interface's own body |
-| [Static fields and singletons]({{% relref "09-classes#static-fields-and-singletons" %}}) | its type once per program, 0 per object | one `malloc` at the first `get()` of a singleton | `anti_rt_hook` at that first `get()` | every access is one atomic operation. No lock | none | none |
-| [Operators]({{% relref "09-classes#operators" %}}) | 0 | 0 | `anti_rt_hook` for a class value as the result | one atomic load in that `anti_rt_hook` | those of the arithmetic inside the function | none |
-| [Reflection]({{% relref "09-classes#reflection" %}}) | read-only per class: a descriptor of 136, 48 per field, 48 per function of the table, the 16 of the root included. 0 per object | one `malloc` per `new` | one to five per `describe`, `field` and `get`, one per `set` and `call` | 0 | the tests of count and kinds in `call` | one trampoline per distinct signature |
+| [Static fields and singletons]({{% relref "09-classes#static-fields-and-singletons" %}}) | its type once per program, 0 per object | one `malloc` at the first `get()` of a singleton | 0 | every access is one atomic operation. No lock | none | none |
+| [Operators]({{% relref "09-classes#operators" %}}) | 0 | 0 | 0 | none | those of the arithmetic inside the function | none |
+| [Reflection]({{% relref "09-classes#reflection" %}}) | read-only per class: a descriptor of 136, 48 per field, 48 per function of the table, the 7 of the root included. 0 per object | one `malloc` per `new` | one to five per `describe`, `field` and `get`, one per `set` and `call` | 0 | the tests of count and kinds in `call` | one trampoline per distinct signature |
 | [Generic functions and classes]({{% relref "10-generics#generic-functions-and-classes" %}}) | the layout of its arguments: `Pair<u8, bool>` 2, `Pair<int, str>` 24 | 0 beyond the body | 0 beyond the body | 0 | none | one function per distinct set of arguments the program uses |
 | [Constraints]({{% relref "10-generics#constraints" %}}) | 0 | 0 | 0 | 0 | none | none |
 | [Constant parameters]({{% relref "10-generics#constant-parameters" %}}) | the layout with `N` in place: `Row<3>` 40, `Row<4>` 48 | 0 | 0 | 0 | dev: the bounds of an index into `[N]T` | one copy per distinct value of `N` |
 | [Copies per use]({{% relref "10-generics#copies-per-use" %}}) | per copy of a class one table, one descriptor and its lists | 0 | 0 | 0 | none | one per set of arguments. A release build merges identical copies: 22 functions in dev, 9 in release, in the example |
 | [Generic declaration forms]({{% relref "10-generics#generic-declaration-forms" %}}) | no table entry for a function with type parameters of its own | 0 | 0 | 0 | none | one copy per set of class arguments and function arguments used |
 | [Generics of library files]({{% relref "10-generics#generics-of-library-files" %}}) | the library file holds the trees of its generics: `shelf.antl` 2871 bytes | 0 | 0 | 0 | none | dev: one copy per module that uses it, kept once by the link. Release: one per program |
-| [own and lent]({{% relref "11-ownership#own-and-lent" %}}) | `own` and `lent` add 0. An `own` pointer field 8, an `own` slice field 16 | 0 | per teardown `anti_rt_delete_from` or `anti_rt_give`, with one `free` | one atomic load in the `anti_rt_hook` of each object torn down, and one per object a delete frees | both modes: the zero table in `anti_rt_delete_from` | none |
-| [dup and moves]({{% relref "11-ownership#dup-and-moves" %}}) | a move of a local copies the value once, 24 in the example | a move: 0. `dup` of a `Box`: 1. `dup` of a `*Box`: 2 | `anti_rt_copy_buffer` and `anti_rt_hook_copied` per `dup`, and `anti_rt_dup` for a pointer | one atomic load in each `anti_rt_hook_copied`. 0 for a move | both modes: the zero table tests of `dup`, and the test before the teardown of a local that moves | none |
-| [Teardown and temporaries]({{% relref "11-ownership#teardown-and-temporaries" %}}) | 8 in the frame per statement temporary. No word for the teardown in a value | 0 | `anti_rt_hook` inside `<Class>.destroy`, `anti_rt_delete` per `delete` | one atomic load in each `anti_rt_hook`, and one per `delete` | both modes: the zero table | one teardown sequence per exit of the block, per local that owns something |
+| [own and lent]({{% relref "11-ownership#own-and-lent" %}}) | `own` and `lent` add 0. An `own` pointer field 8, an `own` slice field 16 | 0 | per teardown `anti_rt_delete_from` or `anti_rt_give`, with one `free` | one atomic load per object a delete frees | both modes: the zero table in `anti_rt_delete_from` | none |
+| [dup and moves]({{% relref "11-ownership#dup-and-moves" %}}) | a move of a local copies the value once, 24 in the example | a move: 0. `dup` of a `Box`: 1. `dup` of a `*Box`: 2 | `anti_rt_copy_buffer` per `dup`, and `anti_rt_dup` for a pointer | 0 | both modes: the zero table tests of `dup`, and the test before the teardown of a local that moves | none |
+| [Teardown and temporaries]({{% relref "11-ownership#teardown-and-temporaries" %}}) | 8 in the frame per statement temporary. No word for the teardown in a value | 0 | `anti_rt_delete` per `delete` | one atomic load per `delete` | both modes: the zero table | one teardown sequence per exit of the block, per local that owns something |
 | [The rules at a call]({{% relref "11-ownership#the-rules-at-a-call" %}}) | one copy of the value for a parameter by value and for `own` of a value. One register for a pointer | 0 | 0 at the call | 0 | none | none |
 | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | 0 | 0 | 0 | 0 | none at run time: `escaping-local` and `use-after-free` refuse at compile time, in every mode | none |
-| [Shared objects]({{% relref "11-ownership#shared-objects" %}}) | a handle 16. The cell on the heap: 32 for a value of 16 | one `malloc` per `new` | two `anti_rt_hook` per `new`, `anti_rt_delete` at the last teardown | one atomic add per `share()` and `dup`, one atomic subtract per teardown, and the atomic loads inside the hook calls. No lock | none | one copy of `Shared<T>` and `Cell<T>` per type argument |
+| [Shared objects]({{% relref "11-ownership#shared-objects" %}}) | a handle 16. The cell on the heap: 32 for a value of 16 | one `malloc` per `new` | `anti_rt_delete` at the last teardown | one atomic add per `share()` and `dup`, one atomic subtract per teardown. No lock | none | one copy of `Shared<T>` and `Cell<T>` per type argument |
 | [Pointers]({{% relref "12-memory#pointers" %}}) | 8 | one `malloc` or `calloc` per `alloc`, one `free` per `free` | `anti_rt_alloc_aligned` per `alloc(T, n)`, and per `alloc T { }` of a type that `align(N)` raises above 16. The allocator is that of the C library, mimalloc on Linux with musl | 0 | none. `p[i]` has no check in either mode | none |
 | [Slices and views]({{% relref "12-memory#slices-and-views" %}}) | a `[]T` 16, a `[N]T` `N` times the size of `T` | 0 | 0 | 0 | dev: two compares per part `a[lo..hi]`, as the next row counts | none |
 | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none, and `--checks` keeps them | none |
 | [anti.mem and the allocator]({{% relref "12-memory#antimem-and-the-allocator" %}}) | a `*Allocator` 8, an `ArenaAllocator` 56, and per block it holds 8 and the padding to the alignment of its first request | an `ArenaAllocator`: one block of `from` when an `alloc` does not fit | 0. `from.alloc` is two loads and one indirect call. An `alloc` of an `ArenaAllocator` that fits makes no call in release and two in dev | 0. An `ArenaAllocator` is not thread-safe | dev: the zero table before `from.alloc` | none |
 | [--memory-checks]({{% relref "12-memory#--memory-checks" %}}) | 0 in the values | `alloc` and `free` of the AddressSanitizer runtime | `__asan_loadN` or `__asan_storeN` before every load and store through a pointer | 0 | with the option, in both modes. A release build with it links without LTO unless `--lto` is given | none |
-| [Threads, dispatch and join]({{% relref "13-threads#threads-dispatch-and-join" %}}) | a job 8 | per `dispatch` one `calloc` of 56, one `malloc` of the context when the worker takes arguments beside the object, and one `malloc` when the worker returns a value | one per `dispatch` and one of `anti_rt_hook`, one per `join`, which calls the hook `joined` | the lock of the pool once per `dispatch` and per `join`. One atomic load in the hook call of each, and none with `--no-hooks` | both modes: the test for an object in flight. Dev: a second `join` of one job | one thunk per `dispatch` in the source |
+| [Threads, dispatch and join]({{% relref "13-threads#threads-dispatch-and-join" %}}) | a job 8 | per `dispatch` one `calloc` of 56, one `malloc` of the context when the worker takes arguments beside the object, and one `malloc` when the worker returns a value | one per `dispatch` and one per `join` | the lock of the pool once per `dispatch` and per `join` | both modes: the test for an object in flight. Dev: a second `join` of one job | one thunk per `dispatch` in the source |
 | [parallel]({{% relref "13-threads#parallel" %}}) | the results: chunks times the bytes of a result | one `malloc` of the results, none for a slice of no elements | one per `parallel` | the lock of the pool, once at the start and twice per chunk | both modes: the bound of the results. Dev: a count of chunks below zero | one thunk per `parallel` in the source |
 | [Channels and select]({{% relref "13-threads#channels-and-select" %}}) | a channel value 8. On the heap 56 and `n` values, and a monitor | two per `chan T(n)` | one per `send`, `recv`, `close` and `select` | the lock of the channel once per `send` and `recv`, one atomic load per `send` and `close` | both modes: the capacity, the closed flag and a null handle | none |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | the bytes of its type | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`, and on x86-64 for `and` and `or` whose value the program uses. No lock | none | none |
@@ -93,9 +93,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | 0 | 0 | 0 | 0 | none at run time: `lock-order` refuses a cycle in every build | none |
 | [Lock order in dev mode]({{% relref "14-concurrent-classes#lock-order-in-dev-mode" %}}) | dev: 16 on the stack of the thread per lock held, 40 per new pair. Release: 0 | dev: one `calloc` of 64 records, and one per doubling. Release: 0 | dev: inside the lock calls. Release: 0 | dev: the lock of the table when the thread holds another lock | dev alone. No option turns it on in release or off in dev | none |
 | [Thread-safe collections]({{% relref "14-concurrent-classes#thread-safe-collections" %}}) | `SyncList<int>` 184, `SyncMap<int, int>` 368, `ConcurrentMap<int, int>` 40, `SpscRing<int, 64>` 56 | those of the plain collection inside. `for x in c` copies every element into a snapshot | those of the hidden lock | one hidden lock per operation. `ConcurrentMap`: one `Mutex` of 16, all 16 at once for `find_one`, `update_one`, `remove_one` and the hash, and 32 for `==`. `SpscRing`: one atomic load and one atomic store, no lock | dev: the record of the order | one copy of the class per set of type arguments |
-| [Hooks]({{% relref "15-hooks#hooks" %}}) | 0 per object, 9 table entries of 8 per class | 0 | one per site: `created` and `destroyed` per object, `copied` per `dup`, `dispatched` and `joined` per job. With `--no-hooks`: 0 | inside each call one atomic load. No lock | none | none |
-| [Tracing]({{% relref "15-hooks#tracing" %}}) | 0 per object. The name of each traced function, once | 0 | traced: two of `anti_rt_hook_call` per call of a function, and `anti_rt_hook_failed` on an exit with an error. Not traced: 0 | one atomic load inside each call. No lock at the site. The `Profiler`, the `ErrorMonitor` and the `ChangeJournal` take a `Mutex` of their own inside their hooks | traced in dev and with `--trace`, not in release and with `--no-trace` | none |
-| [Runtime configuration]({{% relref "15-hooks#runtime-configuration" %}}) | the table of five keys, the option texts and the TOML reader, in every program | the section counts none. A file costs one read and one parse | one per `rt.get(key)` | one lock per `rt.get(key)` | at start: every option and every key of a file | none |
+| [Runtime configuration]({{% relref "15-runtime-options#runtime-configuration" %}}) | the table of five keys, the option texts and the TOML reader, in every program | the section counts none. A file costs one read and one parse | one per `rt.get(key)` | one lock per `rt.get(key)` | at start: every option and every key of a file | none |
 | [List and Deque]({{% relref "16-collections#list-and-deque" %}}) | 136 each, and `size_of(T)` per element of capacity | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_mem_alloc` and `anti_rt_mem_free` per growth | 0 | dev: the index of `l[i]` and `remove_at(i)`, and the overflow checks inside | one copy per element type: 64 functions for `List<int>` in dev and 44 in release |
 | [Ring and Grid]({{% relref "16-collections#ring-and-grid" %}}) | `Ring<int, 4>` 136, `Grid<i32>` 152 | one block when made, none after | 0 for `push`, `pop` and `g[x, y]` | 0 | dev: the two index compares of `g[x, y]` | one copy per pair of `T` and `N` of a ring, one per `T` of a grid |
 | [Map and HashMap]({{% relref "16-collections#map-and-hashmap" %}}) | 160 each. Per entry of capacity 56 for `Map<int, int>` and 48 for `HashMap<int, int>` | 0 when empty, one block per growth, none per entry | `anti_rt_hash_seed` when a map is made, `anti_rt_hash_bytes` per hash of a `str` key | one atomic load when a map is made. No lock | dev: those of the arithmetic inside | one copy per pair of `K` and `V` |
@@ -121,7 +119,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 
 ## Measuring with tests/bench
 
-`tests/bench` holds five programs, each with a C twin that does the same work and prints the same line.
+`tests/bench` holds four programs, each with a C twin that does the same work and prints the same line.
 
 | Program | Work |
 |---|---|
@@ -129,7 +127,6 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | `objects` | 4,096 shapes of two classes take two calls through the table on each of 20,000 passes |
 | `builder` | one `text.Builder` collects 50,000 entries of a word, a number and a comma, 200 times over |
 | `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `HashMap<int, int>` |
-| `hooks` | 20 million objects of a traced class, each allocated, called once and deleted. [Chapter 15]({{% relref "15-hooks#hooks" %}}) holds its table |
 
 The C twin of a program copies the data structures of the Anti program. `objects.c` has a table of function pointers per class. `builder.c` has a buffer that grows as the runtime's does. `map_work.c` has a hash table laid out as the one of `anti.collection.map`. The pinned clang compiles each twin at `-O2`.
 
@@ -145,7 +142,6 @@ The target builds the twins and runs `tests/runners/run_bench.cmake`. The runner
 | `objects` | 105.3 ms | 108.0 ms | 1.03 | 235.7 ms | 44.2 ms |
 | `builder` | 44.6 ms | 58.2 ms | 1.30 | 262.0 ms | 35.8 ms |
 | `map_work` | 140.2 ms | 149.8 ms | 1.07 | 729.0 ms | 196.8 ms |
-| `hooks` | 311.2 ms | 386.4 ms | 1.24 | 382.5 ms | 57.3 ms |
 
 | Condition | Value |
 |---|---|
@@ -159,32 +155,29 @@ The target builds the twins and runs `tests/runners/run_bench.cmake`. The runner
 
 The release compile is the whole build of a program: the passes of antic, `opt`, and the LTO link with the runtime. The dev compile covers the module of the program and the link. The dev objects of the standard library are built once before the timing starts, as `anti build` keeps them in its cache.
 
-Each turn of `hooks` passes the sites of the hooks `created` and `destroyed`, which the C twin does not have. [Chapter 15]({{% relref "15-hooks#hooks" %}}) measures each site.
-
 ### Options of a build
 
 `run_bench.cmake` passes what `OPTIONS` holds to antic, for the release and the dev compile of a program. The variable `RELEASE_OPTIONS` holds options for the release build alone. Each column below is one run of the runner with one set of options. The table therefore shows what an option costs or saves on the five programs.
 
-| Program | Plain | `--lto none` | `--checks --asserts` | `--no-hooks` | `--trace objects` | `--profile-use` |
-|---|---:|---:|---:|---:|---:|---:|
-| `scalar_loop` | 295.7 ms | 295.1 ms | 288.9 ms | 292.4 ms | 294.5 ms | 291.0 ms |
-| `objects` | 108.0 ms | 106.7 ms | 120.6 ms | 105.9 ms | 492.3 ms | 79.7 ms |
-| `builder` | 58.2 ms | 58.5 ms | 56.0 ms | 59.3 ms | 59.0 ms | 56.3 ms |
-| `map_work` | 149.8 ms | 144.8 ms | 175.6 ms | 144.8 ms | 145.5 ms | 150.7 ms |
-| `hooks` | 386.4 ms | 500.1 ms | 389.2 ms | 335.6 ms | 386.5 ms | 381.4 ms |
+| Program | Plain | `--lto none` | `--checks --asserts` | `--profile-use` |
+|---|---:|---:|---:|---:|
+| `scalar_loop` | 295.7 ms | 295.1 ms | 288.9 ms | 291.0 ms |
+| `objects` | 108.0 ms | 106.7 ms | 120.6 ms | 79.7 ms |
+| `builder` | 58.2 ms | 58.5 ms | 56.0 ms | 56.3 ms |
+| `map_work` | 149.8 ms | 144.8 ms | 175.6 ms | 150.7 ms |
 
 | Condition | Value |
 |---|---|
 | Machine, target, commit, runs, load | those of the table above |
 | Command of the first column | `cmake --build build/host --target bench` |
-| Command of columns two to five | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
+| Command of columns two and three | `cmake -DOPTIONS=<options> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target and the options joined by commas |
 | Command of the last column | `cmake -DRELEASE_OPTIONS=--profile-use,<file> -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |
-| C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, 133.3 and 140.2 ms, and 301.4 and 311.2 ms |
-| A second run | `--lto none` gave `hooks` 496.1 ms, and `--checks --asserts` gave `objects` 121.9 ms and `map_work` 179.0 ms |
+| C twins | the six runs measured the twins between 290.4 and 293.3 ms, 105.0 and 106.3 ms, 43.6 and 46.5 ms, and 133.3 and 140.2 ms |
+| A second run | `--checks --asserts` gave `objects` 121.9 ms and `map_work` 179.0 ms |
 
-The range of the C twins is the noise of the six runs: up to 7 percent for `builder`, 5 for `map_work`, 3 for `hooks` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
+The range of the C twins is the noise of the six runs: up to 7 percent for `builder`, 5 for `map_work` and about 1 for the other two. A difference inside that range shows nothing. The sections below read the columns that lie outside it.
 
-Under `--lto none` the release compile of the five programs took 37.9, 48.8, 72.4, 346.2 and 154.3 ms. The full LTO link took 112.1 to 729.0 ms. Four programs ran within the noise of their plain build. `hooks` ran in 500.1 ms against 386.4 ms. Each of its sites is a call of `anti_rt_hook` of the runtime. The full LTO link may inline that function into the program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. A link of objects keeps every such call.
+Under `--lto none` the release compile of the four programs took 37.9, 48.8, 72.4 and 346.2 ms. The full LTO link took 112.1 to 729.0 ms. The programs ran within the noise of their plain build. The full LTO link may inline a function of the runtime into the program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. A link of objects keeps every such call.
 
 ### A new program
 
@@ -223,33 +216,11 @@ antic refuses the options where they cannot work.
 
 The instrumented `objects` of macos-arm64 is 128,880 bytes, against 90,224 for the plain release program. It is a program for a training run and not one that ships.
 
-The last column of the table of options is the build with a profile. Each of the five programs was built with `--profile-generate` and run once, and `llvm-profdata merge` wrote one profile from the five raw files. With it `objects` ran in 79.7 ms against 108.0 ms, 0.75 times its C twin. The other four stayed within the noise. A profile changes the code of every function it covers, and here it made one program of five faster. A program keeps a profile after a measurement of its own.
+The last column of the table of options is the build with a profile. Each of the four programs was built with `--profile-generate` and run once, and `llvm-profdata merge` wrote one profile from the raw files. With it `objects` ran in 79.7 ms against 108.0 ms, 0.75 times its C twin. The other three stayed within the noise. A profile changes the code of every function it covers, and here it made one program of four faster. A program keeps a profile after a measurement of its own.
 
 The profile fits the source it was made from. `opt` matches each function to its counts by a hash of its code, and a function that changed since the training run takes none.
 
 Where it lives: `profile_options` of `src/antic/llvm_run.c` passes the options to `opt`, and `indexed_profile_file` of `src/antic/driver.c` checks the file. The tests `profile_guided` and `profile_lto_<lto>_<target>` of `tests/CMakeLists.txt` build and run a program with its own profile under each kind of link.
-
-## Tracing
-
-A traced function calls the runtime twice, once on entry and once on exit. A class marked `trace` is traced in a dev build and with `--trace`. `--trace <pattern>` traces the classes the pattern names, whether they asked or not, and leaves the marked code of other modules to the mode. [Chapter 15]({{% relref "15-hooks" %}}) counts what stands inside each call.
-
-The column `--trace objects` of the table of options traces every class of the module `objects`, in the release build, with no handler installed. On each of 20,000 passes, each of 4,096 shapes takes `grow`, `area` and one `add` of the counter. That is 245.76 million traced calls. The program ran in 492.3 ms against 108.0 ms, 4.6 times its C twin. The other five programs hold no class of that module and stayed within the noise. `hooks` marks its class `Node` with `trace`, and the release build with the pattern alone does not trace it: 386.5 ms against 386.4 ms.
-
-The time is the cost of the sites alone. An installed handler adds one indirect call per site and its own work. The stock handlers of `anti.trace` differ in that work: the `Profiler` takes its `Mutex`, searches its 64 names and reads the clock, and the `CallLogger` writes a line. `tests/bench` holds no program that installs a handler, so the page states no time for one.
-
-Three options decide the sites of a build.
-
-| Option | Sites of a traced class | Gives up |
-|---|---|---|
-| none, in a dev build | `enter`, `leave`, `failed` | nothing |
-| none, in a release build | none | the three hooks, until `--trace` is given |
-| `--trace` | the three hooks, in either mode | the time above, per traced call |
-| `--trace <pattern>` | the three hooks in the classes the pattern names, in either mode. Marked code of other classes follows the mode | the same, in those classes |
-| `--trace writes` | one more call per store to a field | the same, per store |
-| `--no-trace` | none, in either mode | `enter`, `leave` and `failed` of every class |
-| `--no-hooks` | none, and none of the five hooks of every object | every hook and every handler |
-
-The column `--no-hooks` is a release build without the five hooks of every object. `hooks` ran in 335.6 ms against 386.4 ms, at 1.10 times its twin against 1.24, since each of its turns makes and deletes one object. The other five programs stayed within the noise.
 
 ## Checks of a release build
 

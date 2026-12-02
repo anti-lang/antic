@@ -1,7 +1,7 @@
 exit 0
 text 1
 lang 3
-trace 1
+time 1
 reflect 1
 list 2
 map 1

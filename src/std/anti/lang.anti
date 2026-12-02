@@ -2,11 +2,10 @@
 //!
 //! It holds the types the compiler knows by name, so every other module can
 //! name them without an import cycle: `Error` with its text, `NoneDereference`,
-//! `SourceLocation`, the trace of a stack in `StackTrace`, the hook handler
-//! `TraceHandler` with `Trace`, the walk guards `Changes` and `Watch`, the
-//! constraint `Ordered` and the hash seed. `Object`, `Job`, `Mutex`, `Regex`,
-//! `ByteRegex`, `Match`, `ByteMatch` and `FieldDescriptor` belong to it as
-//! well, and the compiler declares them itself.
+//! `SourceLocation`, the trace of a stack in `StackTrace`, the walk guards
+//! `Changes` and `Watch`, the constraint `Ordered` and the hash seed. `Object`,
+//! `Job`, `Mutex`, `Regex`, `ByteRegex`, `Match` and `ByteMatch` belong to it
+//! as well, and the compiler declares them itself.
 //!
 //! `Error` is the error convention of the language. A function that can fail is
 //! declared `-> R may fail`, or `may fail` when it has no result. It returns
@@ -28,7 +27,6 @@ extern fn anti_rt_trace_walk(into: ?*u64, room: int, skip: int) -> int;
 extern fn anti_rt_trace_frame(address: u64, out: ?*RawFrame);
 extern fn anti_rt_trace_text(frames: ?*RawFrame, count: int) -> ?*byte;
 extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
-extern fn anti_rt_trace_install(handler: ?*TraceHandler);
 extern fn anti_rt_hash_seed() -> u64;
 extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
@@ -234,8 +232,8 @@ pub class Error
 	/// them, and it formats its own.
 	transient text_cache: ?*byte = none,
 	/// The bytes of `message` when the error owns them, ended by a NUL, or
-	/// `none`. `destruct` frees them, and `copied` gives the copy that `dup`
-	/// makes bytes of its own.
+	/// `none`. `destruct` frees them, and `own_copied_text` gives the copy that
+	/// `dup` makes bytes of its own.
 	transient kept: ?*byte = none,
 
 	/// An error with a code and a message and no cause.
@@ -368,15 +366,16 @@ pub class Error
 		self.message = anti_rt_text_slice(room, message.len);
 	}
 
-	/// The copy that `dup` makes of an error that owns its text owns a copy of
-	/// the text as well.
-	concrete fn copied(self, from: *Object)
+	/// Give this copy of `from` bytes of its own when `from` owns those of its
+	/// message.
+	///
+	/// The copy that the compiler writes for `Error` ends with this call.
+	fn own_copied_text(self, from: *Error)
 	{
 		/* DESIGN: `kept` is transient, so the copy starts without it and
 		   its `message` borrows the bytes of `from`. It takes bytes of its
 		   own here, so it keeps its text after `from` is deleted. */
-		let original = from as *Error;
-		if original.kept != none {
+		if from.kept != none {
 			self.keep(self.message);
 		}
 	}
@@ -414,41 +413,6 @@ pub class NoneDereference inherits Error
 	}
 }
 
-/// The nine hooks of `Object`, each taking the object they stand for.
-///
-/// `Trace.install` stores one handler, and every hook site calls it before it
-/// dispatches the object's own hook. `leave` reverses the two, so the handler
-/// and the object's hook nest around the call.
-///
-/// `created`, `destroyed`, `copied`, `dispatched` and `joined` are compiled
-/// into every build. `enter`, `leave` and `failed` need tracing, which the
-/// contextual `trace` asks for and `--trace` decides, and `changed` needs
-/// `--trace writes`. `--no-hooks` drops them all.
-///
-/// A handler fills every one of the nine. One it has nothing to say about is an
-/// empty body.
-pub abstract class TraceHandler
-{
-	/// `o` was constructed.
-	abstract fn created(self, o: *Object);
-	/// `o` is about to run the `destruct` bodies of its chain.
-	abstract fn destroyed(self, o: *Object);
-	/// `o` is the copy that `dup` made of `from`.
-	abstract fn copied(self, o: *Object, from: *Object);
-	/// `o` went to the worker pool.
-	abstract fn dispatched(self, o: *Object);
-	/// The job of `o` is done and `join` has taken its result.
-	abstract fn joined(self, o: *Object);
-	/// A `pub` function of the instrumented `o` was entered.
-	abstract fn enter(self, o: *Object, name: str);
-	/// A `pub` function of the instrumented `o` was left.
-	abstract fn leave(self, o: *Object, name: str);
-	/// A `pub` function of the instrumented `o` gave the error `e`.
-	abstract fn failed(self, o: *Object, name: str, e: *Error);
-	/// A field of the instrumented `o` was written.
-	abstract fn changed(self, o: *Object, field: *FieldDescriptor);
-}
-
 /// The types a generic may compare with `==` and order with `<`.
 pub constraint Ordered = eq + lt;
 
@@ -474,20 +438,6 @@ pub fn seeded(hash: u64, with: u64) -> u64
 	// src/rt/hash.h, which antic writes inline. It stands here and not in the
 	// runtime, so the inliner of `opt` sees it.
 	return (hash ^ with.hash()).hash();
-}
-
-/// The one handler that every hook of every object calls.
-pub class Trace
-{
-	/// Install `h`, or `none` to leave the hooks to the objects alone.
-	///
-	/// The handler stands in one atomic word, so a program replaces it without
-	/// a data race. It is not deleted here: the program owns it and outlives
-	/// its installation.
-	pub fn install(h: ?*TraceHandler)
-	{
-		anti_rt_trace_install(h);
-	}
 }
 
 /// The one function that runs before `fatal` ends the program.

@@ -171,17 +171,6 @@ A class with every kind of field.
 
 - `pub concrete fn name(self) -> str`
 
-## Watched
-
-```anti
-pub trace class Watched
-```
-
-A class whose calls are traced.
-
-- `pub n: int`
-  A number.
-
 ## Locked
 
 ```anti

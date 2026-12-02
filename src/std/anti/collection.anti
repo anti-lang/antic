@@ -66,11 +66,9 @@ pub abstract class Iterator<T>
 /// The bytes of the message of a `NotOne` or a `Changed`.
 ///
 /// DESIGN: an error keeps its message in a `str`, which `dup` copies as a
-/// pointer, and the hook `copied` that could give the copy bytes of its own is
-/// dropped under `--no-hooks`. The error and its copies therefore share one
-/// `Message` through a count, and the last of them to go frees the bytes. By
-/// S318 of the third audit: the copy read the bytes after the error it copied
-/// freed them.
+/// pointer. The error and its copies therefore share one `Message` through a
+/// count, and the last of them to go frees the bytes. By S318 of the third
+/// audit: the copy read the bytes after the error it copied freed them.
 class Message
 {
 	bytes: ?*byte = none,

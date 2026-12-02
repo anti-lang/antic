@@ -569,8 +569,7 @@ static void put_type(struct writer *w, const struct type *t)
                                      (unsigned)t->packed << 1 |
                                      (unsigned)t->has_abstract << 2 |
                                      (unsigned)t->is_final << 3 |
-                                     (unsigned)t->traced << 4 |
-                                     (unsigned)t->is_singleton << 5));
+                                     (unsigned)t->is_singleton << 4));
             /* A thread-safe class, and `unchecked(unguarded-field)` in
                its header. */
             antl_put_u8(w, (uint8_t)((unsigned)t->safety |

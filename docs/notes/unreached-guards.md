@@ -898,14 +898,6 @@ The shared parts of lowering, sorted by batch 3n of the third phase.
 | `lower_field_owner` | A field that no class of the chain declares, for which it gives the class itself. | The checker resolved every field that lowering names to a class of the chain. |
 | `lower_struct_of_expr` | An expression without a type. | The checker gives every expression it passes a type. |
 
-## `src/antic/lower_hook.c`
-
-The hooks of tracing, sorted by batch 3n of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `lower_hook_call`, `lower_hook_failed` | A function that is not traced, a call after the end of a path, and a `failed` hook without an error. | `lower_function.c` calls the `enter` hook of a traced function alone, once it took the name, and the action of `leave` runs on an exit of such a function, inside its block. A failing exit carries its error. |
-
 ## `src/antic/driver_library.c`
 
 The libraries for C, sorted by batch 3n of the third phase.
@@ -1126,7 +1118,7 @@ to `src/anti/fmt.c`. The rows of the sections of `trace.c` and
 | `anti_rt_trace_text` of `trace.c` | A trace whose every frame lies outside every module, so that no line of a module stands first. | A capture starts inside the program, which is a module. |
 | `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c_long` as a conversion rather than as a constant. |
 | `token_ahead` and `piece_is_word` of `src/anti/fmt.c` | No token after a line break in the body of a class or an enum, a dropped piece, and a piece that is none. | The body closes with `}` after the line, the dropped pieces are the parentheses of a condition, which no line of a body opens with, and each caller passes a piece it found. |
-| `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `final`, `operator` or `trace` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
+| `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `final` or `operator` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
 
 ## The sides of batch 3w
 
@@ -1618,7 +1610,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `sema_enter_scope` of `src/antic/sema.c` | A scope opened with none around it. | The scope of the module stands around every scope a function opens. |
 | `resolve_named` of `src/antic/sema.c` | A struct whose type is an error, named with type arguments. | The checker gives the symbol of a type a type of its kind, and names `NULL` alone while the declaration resolves. |
 | `sema_param_form` of `src/antic/sema.c` | A function bound to an object. | No parameter type a program writes is a bound function. |
-| `sema_std_function`, `sema_error_class`, `sema_location_type`, `sema_lang_error_or_null` and `allocator_pointer` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
+| `sema_std_function`, `sema_error_class`, `sema_location_type` and `allocator_pointer` of `src/antic/sema.c` | An item of the standard library of another kind than the one the compiler names. | The standard library is part of the package, and its items have the kinds the compiler names. |
 | `check_member_functions` of `src/antic/sema.c` | A function of a class body without a symbol. | The checker declares every function of a body it checks. |
 | `named_by_refused_base` and `report_program` of `src/antic/sema.c` | A class without a symbol or without a type, a worker without a body and an abstract class without a type. | The checker declares every class and gives it its type, and the parser gives every worker its body. |
 | `check_switch` of `src/antic/sema_stmt.c` | An `if let` on a value of the error type whose arm without a binding is no name. | The parser writes the arm of every `if let` as a name. |
@@ -1703,8 +1695,7 @@ two files under their own headings above stand as they were.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `replaces_destroyed` of `src/antic/sema_value.c` | A function of a class without its type, and a `destroyed` without `self`. | The checker gives every function of a class its type before it asks for a teardown, and it refuses a `destroyed` without `self` with `` `Object` already has `destroyed` ``. |
-| `own_field_in_chain`, `destruct_in_chain` and `destroyed_in_chain` of `src/antic/sema_value.c` | A chain that starts at `NULL`, and a `destruct` of the root in the chain. | Every caller passes a class, and no class of a chain holds a function of the root, whose entries `sema_table_of` of `src/antic/sema_class.c` adds apart. |
+| `own_field_in_chain` and `destruct_in_chain` of `src/antic/sema_value.c` | A chain that starts at `NULL`, and a `destruct` of the root in the chain. | Every caller passes a class, and no class of a chain holds a function of the root, whose entries `sema_table_of` of `src/antic/sema_class.c` adds apart. |
 | `owning_field` and `owns_reason` of `src/antic/sema_value.c` | A walk that starts at `NULL`, and an element of a tuple whose name has no `_` before its number. | The caller passes the type of a value, and the checker names every element of a tuple `_0` upwards. |
 | `sema_owns_phrase` and `sema_type_owns` of `src/antic/sema_value.c` | A type that is `NULL`. | Every caller passes the type of a value or of a field. |
 | `moves_own_param`, `sema_literal_moves` and `moves_at_call` of `src/antic/sema_value.c` | A value without a type or of the error type, and a type that needs a teardown and owns nothing. | The checker gives every name its type, and a caller binds no value whose check failed. The one type that needs a teardown and owns nothing is an `own fn`, which the test of a function type returns before, and `sema_note_move` returns for a parameter of function type. |
@@ -1955,19 +1946,12 @@ T430 and T431. The line numbers are those of the sources after the batch.
 
 ## The sides of batch 3ba
 
-Batch 3ba of the third phase read the sites of the hooks in
-`src/antic/lower_hook.c` and the dump of the tree in
-`src/antic/ast_dump.c`. It found T433 and fixed it. The line numbers are
-those of the sources after the batch.
+Batch 3ba of the third phase read the dump of the tree in
+`src/antic/ast_dump.c`. The line numbers are those of the sources after the
+batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_hook_object` of `src/antic/lower_hook.c`, line 24 | A block that ended before the site, and no object. | Each site follows an instruction of the block it stands in, the call of a `construct`, of `dispatch` or of a teardown, and lowering drops a statement after the end of its path. Each caller passes the temporary of the object. |
-| `lower_traced_class` of `src/antic/lower_hook.c`, line 76 | No type. | `lower_hook_changed` passes the owner of a place of a field, which `place_address` sets for every field, and `traced_function` passes a class. |
-| `lower_hook_call` and `lower_hook_failed` of `src/antic/lower_hook.c`, lines 101, 116 and 117 | A function that is not instrumented, a block that ended, and an exit that fails without an error. | Both callers call them for an instrumented function alone, after `take_trace_name`. The `enter` stands at the start of the body, the action of `leave` runs at an exit of an open block, and the action of an exit that fails carries the error of that exit. |
-| `lower_hook_copied` of `src/antic/lower_hook.c`, line 134 | A block that ended before the site, and no copy. | The site follows the copy of the object in the same block, and the copy has its temporary. |
-| `record_of_field` of `src/antic/lower_hook.c`, line 153 | A struct in the chain. | `lower_hook_changed` asks for a class that `lower_traced_class` answered for, and the base of a class is a class. |
-| `lower_hook_changed` of `src/antic/lower_hook.c`, lines 183 and 184 | A block that ended before the write, and a field without an object. | Lowering drops a statement after the end of its path. A field without an object is a static field, which is `atomic`, and its writes are lowered as atomic operations, never through `lower_assign`. |
 | `name_in` of `src/antic/ast_dump.c`, line 113 | An index outside its table, and a value the table names no name for. | antic dumps the tree of a source alone, which the parser and the checker built, and each table names every value of its enum, which a `_Static_assert` holds. |
 | `dump_type`, `dump_expr`, `dump_handler`, `dump_stmt` and `dump_module` of `src/antic/ast_dump.c`, lines 147, 279, 602, 668 and 1057 | A kind outside the `switch`. | Each `switch` names every kind. |
 | `dump_params` of `src/antic/ast_dump.c`, line 857 | A field past the fields of its struct. | The type of a struct holds one field per field of its item. |
@@ -2020,8 +2004,7 @@ line numbers are those of the sources after the batch.
 | `lower_class_construct` of `src/antic/lower_class.c`, line 304 | A `construct` without a symbol or without a body. | The function runs for the export classes of the module, whose functions the checker gave symbols, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`, and the table of an interface asks for an entry, which a public function of the interface or of a class above it declares. The base of a class is a class. |
 | `lower_interface_thunk` of `src/antic/lower_class.c`, line 425 | A thunk of one class, sub-object and function asked for twice. | Its one caller writes the table of a class and a sub-object once, and returns the table it wrote before. |
-| `lower_run_construct_bodies` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
-| `lower_run_construct` of `src/antic/lower_class.c`, line 581 | No type. | Each caller passes the type of the object it built. |
+| `lower_run_construct` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_store_interface_tables` of `src/antic/lower_class.c`, line 594 | A chain that holds no class. | The base of a class is a class. |
 | `lower_construct` of `src/antic/lower_class.c`, line 634 | A class without a base. | Every class but `anti.lang.Object` has a base, `Object` when it names none, and no program can name `Object` to build it. |
 | `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct` with arguments, so a literal builds it ``. |
@@ -2156,7 +2139,7 @@ it. The line numbers are those of the sources after the batch.
 | `is_lock` of `src/antic/lower_eq.c`, line 93 | A part whose type is the hidden lock of a synchronized class. | The hidden lock stands in the fields of a synchronized class alone, as a `transient` field that `lower_member_of` passes over before it asks, and no source names its type. |
 | `lower_part_of` of `src/antic/lower_eq.c`, line 141 | A part of a kind the switch does not name. | The checker gives the default `==` and the default hash to no part of another kind. |
 | `lower_member_of` of `src/antic/lower_eq.c`, line 178 | An `own` field that is no pointer, slice or function. | `check_own_field` of `src/antic/sema_declare.c` refuses `own` on any other type. |
-| `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the sixteen functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
+| `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the seven functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
 | `compare_at` of `src/antic/lower_eq.c`, lines 377 and 379 | A part of no kind, and a part that `lower_part_of` gives no comparison. | `lower_part_of` gives one of the kinds of the switch. A lock stands as a field alone, which `compare_fields` and `lower_member_of` pass over before they compare it, and a part of no other kind reaches the switch. |
 | `compare_member` of `src/antic/lower_eq.c`, line 570 | A field of no kind. | `lower_member_of` gives one of the kinds of the switch. |
 | `fail` of `src/anti/jsontree.c`, line 37 | A buffer that the check of the fortified `snprintf` of the SDK finds too small. | Each caller passes the size of its own buffer. |
@@ -2299,11 +2282,8 @@ it.
 
 Batch 3bs of the third phase read the command line of antic in
 `src/antic/main.c` and the walk of a body in `src/antic/ast_walk.c`. It
-found T469 in `src/antic/main.c` and left it open, since its fix changes
-the DESIGN of `--trace` there. The line numbers are those of the sources
-after the batch. The batch reaches the side of `run` of
-`src/antic/main.c` at line 366, bare `--trace` as one of the last two
-words.
+found T469 in `src/antic/main.c`, in an option that is gone. The line
+numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|

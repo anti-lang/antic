@@ -1,6 +1,5 @@
 exit 0
 fields 0 1
-trace synchronized 7
 abstract 4
 marks 2 1 1
 else if let 1 12 -1

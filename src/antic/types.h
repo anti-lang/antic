@@ -228,10 +228,6 @@ struct type {
     bool is_final;                  /* TYPE_CLASS: no class inherits it */
     bool is_singleton;              /* TYPE_CLASS: one instance, which
                                        the generated `get` makes */
-    /* DESIGN: the contextual `trace` on the class. A library file carries
-       it, so a write to a field of a class of another module is
-       instrumented where the write stands. */
-    bool traced;                    /* TYPE_CLASS: written `trace class` */
     /* DESIGN: a thread-safe class. A synchronized class runs every
        function that is not private under one hidden lock. A concurrent
        class has every field guarded, atomic or fixed. A type nested in
@@ -341,7 +337,6 @@ struct types {
     struct type *byte_regex;        /* anti.lang.ByteRegex */
     struct type *byte_match;        /* anti.lang.ByteMatch without one */
     struct type *object_lock;       /* the hidden lock of a class */
-    struct type *field_record;      /* anti.lang.FieldDescriptor */
 };
 
 /* Make types empty, with its built-in types in place, taking every later
@@ -461,9 +456,9 @@ struct type *types_object(struct types *types);
    `capture` a `fail` calls. It declares the others of the module itself,
    as the list lang_declared of types.c names them: `Object`, the root of
    every class chain, `Job`, which `dispatch` gives, the channel, `Mutex`,
-   `Regex` and `ByteRegex`, `Match` and `ByteMatch`, the hidden lock of a
-   synchronized class and `FieldDescriptor`. The names are defined here and
-   nowhere else, and so are the fields of them that the compiler writes. */
+   `Regex` and `ByteRegex`, `Match` and `ByteMatch` and the hidden lock of a
+   synchronized class. The names are defined here and nowhere else, and so
+   are the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
@@ -474,6 +469,7 @@ struct type *types_object(struct types *types);
 #define LANG_TRACE_CAPTURE "capture"
 #define LANG_ERROR_AT "at"
 #define LANG_ERROR_FRAMES "frames"
+#define LANG_ERROR_OWN_TEXT "own_copied_text"
 #define LANG_LOCATION_FILE "file"
 #define LANG_LOCATION_LINE "line"
 #define LANG_LOCATION_COLUMN "column"
@@ -602,20 +598,6 @@ struct type *types_object(struct types *types);
 /* `take(x.f)` of Q17 of "Answers of 2026-10-24", a built-in name. */
 #define TAKE_NAME "take"
 
-/* DESIGN: `FieldDescriptor` is the built-in struct that the `changed`
-   hook takes, which the compiler declares in `anti.lang` as it does
-   `Mutex`. Its five fields are one record of a class's field list, in
-   the order `struct anti_field` of `src/rt/object.h` holds them, so a hook
-   reads the record the descriptor already carries. The compiler declares
-   it, so no import is needed where a class replaces `changed`, and it
-   carries no descriptor, since no module declares it. */
-#define LANG_FIELD_DESCRIPTOR "FieldDescriptor"
-#define FIELD_RECORD_NAME "name"
-#define FIELD_RECORD_OFFSET "offset"
-#define FIELD_RECORD_TYPE "type_id"
-#define FIELD_RECORD_OWNED "owned"
-#define FIELD_RECORD_DESCRIPTOR "descriptor"
-
 /* DESIGN: an `f"..."` builds its text with `anti.text.Builder`, which
    the compiler knows by name, with the enum of its alignments and the
    functions the literal calls. The names are defined here and nowhere
@@ -653,26 +635,6 @@ struct type *types_object(struct types *types);
 #define ROOT_SERIALIZE "serialize"
 #define ROOT_DESTRUCT "destruct"
 #define ROOT_COPY "copy"
-
-/* DESIGN: `anti.lang.Object` declares nine hooks with empty bodies after
-   its seven functions. They take the entries after those in the table of
-   every class, in this order, which `enum anti_hook` of `src/rt/object.h`
-   repeats and the unit test `records_hook_entries` pins. The names are
-   defined here and nowhere else. */
-#define ROOT_CREATED "created"
-#define ROOT_DESTROYED "destroyed"
-#define ROOT_COPIED "copied"
-#define ROOT_DISPATCHED "dispatched"
-#define ROOT_JOINED "joined"
-#define ROOT_ENTER "enter"
-#define ROOT_LEAVE "leave"
-#define ROOT_FAILED "failed"
-#define ROOT_CHANGED "changed"
-/* `anti.lang.TraceHandler` declares the same nine, each taking the
-   object after `self`. `anti.lang.Trace` installs one handler. */
-#define LANG_TRACE_HANDLER "TraceHandler"
-#define LANG_TRACE "Trace"
-#define TRACE_INSTALL "install"
 
 /* Whether t is the class `anti.lang.Error` itself. */
 bool types_is_lang_error(const struct type *t);
@@ -748,10 +710,6 @@ struct type *types_make_declared(struct types *types, const struct name *name,
                                  struct type *part);
 /* Whether t is a Job that types_job made. */
 bool types_is_job(const struct type *t);
-/* The struct `anti.lang.FieldDescriptor`, one for the compilation. */
-struct type *types_field_descriptor(struct types *types);
-/* Whether t is the struct that types_field_descriptor made. */
-bool types_is_field_descriptor(const struct type *t);
 /* Whether t is the struct `Watch` of `anti.lang`, through which an
    iterator watches the changes of its collection. A NULL t is not. */
 bool types_is_watch(const struct type *t);

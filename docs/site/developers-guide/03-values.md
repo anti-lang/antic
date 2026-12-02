@@ -465,7 +465,7 @@ b0:
 In release mode `opt` turns the three `alloca` into values in registers and folds the function to its result.
 
 ```llvm excerpt=consts target=linux-x86_64 mode=release
-define internal noundef i64 @limit() #4 {
+define internal noundef i64 @limit() #5 {
 b0:
   ret i64 96
 }
@@ -700,7 +700,7 @@ b2:
 `%3` holds the result. It takes the left comparison, and `b1` replaces it with the right one when the left one is true. The IR is not in SSA form, so `%3` is assigned on both paths. The LLVM text of a dev build keeps the branch. In release mode `opt` sees that the right operand cannot trap and has no effect, and computes both comparisons with no branch.
 
 ```llvm excerpt=order target=linux-x86_64 mode=release
-define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef zeroext range(i8 0, 2) i8 @both(i64 noundef %p0, i64 noundef %p1) #5 {
 b0:
   %v1 = icmp sgt i64 %p0, 0
   %v7 = icmp sgt i64 %p1, 0
@@ -915,13 +915,13 @@ The intrinsic gives the sum and the overflow bit. `add nsw` is the sum as a valu
 In release mode the check is gone before the LLVM text is written. `checked` and `wrapping` are then the same function. The add carries no `nsw`, so LLVM may not assume that it stays in range.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @checked(i64 noundef %p0, i64 noundef %p1) #5 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
 }
 ...
-define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @wrapping(i64 noundef %p0, i64 noundef %p1) #5 {
 b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
@@ -931,7 +931,7 @@ b0:
 A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
 
 ```llvm excerpt=ints target=linux-x86_64 mode=release
-define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal noundef i64 @divide(i64 noundef %p0, i64 noundef %p1) #5 {
 b0:
   %v2 = icmp eq i64 %p1, 0
   %v3 = icmp eq i64 %p1, -1
@@ -1107,7 +1107,7 @@ A float lives in a floating-point register of the processor: an `xmm` register o
 A float operation is one LLVM instruction: `fadd`, `fsub`, `fmul`, `fdiv` or `fcmp`. The text carries no fast-math flag, so LLVM reorders nothing and fuses no multiply with an add.
 
 ```llvm excerpt=floats target=linux-x86_64 mode=release
-define internal noundef double @scale(double noundef %p0, double noundef %p1) #4 {
+define internal noundef double @scale(double noundef %p0, double noundef %p1) #5 {
 b0:
   %v2 = fmul double %p0, %p1
   %v4 = fadd double %v2, 5.000000e-01
@@ -1450,8 +1450,6 @@ Where it lives: `src/antic/lexer.c` reads the literal forms and the pieces of an
 | `text.to_bytes` | one heap block of the length | the same |
 
 An `f"..."` whose text and NUL fit in 32 bytes takes one allocation. A longer one calls `realloc` again each time an append passes the room, which then doubles until it holds the bytes. The program frees the block, and a text that is never freed is a leak that `--memory-checks` reports. Memory that runs out in a builder ends the program with `anti: out of memory for <n> bytes` on the standard error, so an `f"..."` never gives a partial text.
-
-`Builder` is a class of `anti.text`. Making one calls `anti_rt_hook` once, the site of the hook `created`. With no trace handler installed, and no hook of its own in the class, the call reads the handler with one atomic load and the entry of the hook in the table of the class, and returns. [Chapter 15]({{% relref "15-hooks" %}}) describes the hooks.
 
 The form of a text follows from the counts. A literal and a slice cost no allocation and no copy, so a text that exists already is passed as a `str` or cut with `s[lo..hi]` and `text.slice`. An `f"..."` costs a block of the heap and one call per piece, which pays for a text built once, such as a line of output. A loop that builds one long text calls `append` on one `Builder` and takes the text once at the end. It then grows one block by doubling, where an `f"..."` per turn would allocate and free a block each turn. Comparing two texts with `==` costs one call and no allocation.
 
@@ -1952,7 +1950,7 @@ Two tuple types with the same element types are one type. A header that antic wr
 The calling convention treats a tuple as that struct. On the System V targets a tuple of up to 16 bytes travels in two registers.
 
 ```llvm excerpt=pairs target=linux-x86_64 mode=release
-define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #4 {
+define internal { i64, i64 } @min_max(i64 noundef %p0, i64 noundef %p1) #5 {
 b0:
   %p0.p1 = tail call i64 @llvm.smin.i64(i64 %p0, i64 %p1)
   %p1.p0 = tail call i64 @llvm.smax.i64(i64 %p0, i64 %p1)

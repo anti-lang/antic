@@ -363,7 +363,7 @@ static const struct anti_descriptor packed_d =
     CLASS("Packed", sizeof(struct packed_owner), packed_up, packed_fields,
           2);
 
-static const void *tables[CLASSES][ANTI_ENTRY_HOOK];
+static const void *tables[CLASSES][ANTI_ENTRY_COUNT];
 
 /* The objects each class prepared, and the teardowns that ran. */
 static int64_t prepared;

@@ -881,73 +881,6 @@ foreach(name IN ITEMS pattern_bytes pattern_patch)
         DEV lang regex text mem
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
-# The hooks under the options that decide them. hooks.anti,
-# hook_trace.anti and trace_handlers.anti run above without options,
-# which is release mode. The five always-on hooks fire there and the call
-# hooks do not, so each case below names an expected file of its own.
-#
-# hooks_super.anti calls the hook of the root from each hook of a class,
-# which the call hooks and `changed` reach under --trace writes alone.
-#
-# The option --no-hooks drops every hook site, the always-on ones as
-# well. Bare --trace turns the code marked `trace` on. The value writes
-# adds the `changed` hook after a write. A pattern reaches a class that
-# did not ask, and leaves the marked code alone. --no-hooks beside --trace
-# drops the call hooks that --trace turned on, which gives the output of
-# release.
-# The value of --trace names a module as well, which reaches every class
-# of it. A pattern that ends inside a segment of the module path, `hook`,
-# and one of the length of the path that names another module,
-# `hook_track`, reach no class. A module path and a class name,
-# `hook_trace.Quiet`, reach that class alone, by item 5 of "Answers of
-# 2026-11-29".
-foreach(case "hooks|no_hooks|--no-hooks|hooks.no-hooks.expected"
-        "hook_trace|trace|--trace|hook_trace.trace.expected"
-        "hook_trace|writes|--trace,--trace,writes|hook_trace.writes.expected"
-        "hook_trace|pattern|--trace,Quiet|hook_trace.pattern.expected"
-        "hook_trace|module_and_class|--trace,hook_trace.Quiet|hook_trace.pattern.expected"
-        "hook_trace|trace_no_hooks|--trace,--no-hooks|hook_trace.expected"
-        "hook_trace|module|--trace,hook_trace|hook_trace.module.expected"
-        "hook_trace|pattern_inside_a_segment|--trace,hook|hook_trace.expected"
-        "hook_trace|pattern_of_another_module|--trace,hook_track|hook_trace.expected"
-        "trace_handlers|traced|--trace,--trace,writes|trace_handlers.traced.expected"
-        "hooks_super|writes|--trace,--trace,writes|hooks_super.writes.expected")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 source)
-    list(GET parts 1 case_name)
-    list(GET parts 2 case_options)
-    list(GET parts 3 case_expected)
-    antic_program_test(program_${source}_${case_name}
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/${source}.anti"
-        OPTIONS "${case_options}"
-        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/${case_expected}"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-hooks/${case_name}")
-endforeach()
-# A write to an element of an array field and to a field of a struct
-# field calls `changed` with the field of the class, and a write through a
-# pointer field calls none, by item 4 of "Answers of 2026-11-29".
-antic_program_test(program_changed_in_place_writes
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/changed_in_place.anti"
-    OPTIONS "--trace,--trace,writes"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/changed_in_place.writes.expected"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-hooks/changed_in_place_writes")
-# `trace` follows the mode: a dev build runs the marked code's call hooks
-# as --trace does, and --no-trace turns them off again, which gives the
-# output of release.
-foreach(case "dev|--dev|hook_trace.trace.expected"
-        "dev_no_trace|--dev,--no-trace|hook_trace.expected")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 case_name)
-    list(GET parts 1 case_options)
-    list(GET parts 2 case_expected)
-    antic_program_test(program_hook_trace_${case_name}
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_trace.anti"
-        OPTIONS "${case_options}"
-        DEV lang
-        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/${case_expected}"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-hooks/${case_name}")
-endforeach()
-
 # Ownership without a field list: delete, destroy and dup call the
 # teardown and the copy that the compiler writes for each class.
 antic_program_test(program_delete_owned_no_reflect
@@ -1693,16 +1626,6 @@ if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
 endif()
 
 antic_test_area(compiler runtime std tool)
-# The `tests` block of a module of the standard library. The module
-# imports other modules, so the dev run links an object of each.
-add_test(NAME std_tests_trace
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTI=$<TARGET_FILE:anti>"
-        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-        "-DSTD=${CMAKE_SOURCE_DIR}/src/std"
-        "-DSOURCE=${ANTIC_STD_SOURCE_DIR}/trace.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-tests-trace"
-        -P "${ANTIC_RUNNERS}/run_std_tests.cmake")
 antic_test_area(compiler runtime std)
 
 add_test(NAME check_cpu
@@ -2486,10 +2409,7 @@ foreach(case
         "origin_dev_off|origin|--dev|--anti.backtrace=false|origin.pattern||0"
         "options|options||--anti.backtrace,plain,--anti.backtrace=false,last|options.pattern||0"
         "options_unknown|options||--anti.nonsense|options.empty.pattern|options.unknown.pattern|70"
-        "options_value|options||--anti.backtrace=maybe|options.empty.pattern|options.value.pattern|70"
-        "handlers|handler_reports|--trace,--trace,writes||handler_reports.pattern|handler_reports.errors.pattern|0"
-        "start|start|--trace|--anti.trace=calls|start.pattern|start.errors.pattern|0"
-        "start_none|start|--trace||start.none.pattern||0")
+        "options_value|options||--anti.backtrace=maybe|options.empty.pattern|options.value.pattern|70")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 source)
@@ -2798,7 +2718,7 @@ foreach(case static shared exports two loader header bundle classes
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
-        levels copy_header created created_no_hooks notice_static
+        levels copy_header notice_static
         keys_static)
     # The C program of ledger starts its threads with pthreads.
     if(case STREQUAL "ledger" AND ANTIC_HOST_OS STREQUAL "windows")
@@ -2899,13 +2819,13 @@ if(ANTIC_LLVM_AR AND CMAKE_C_COMPILER_ID MATCHES "Clang")
     endforeach()
 endif()
 
-# The benchmarks of tests/bench: six Anti programs, each with a C twin
+# The benchmarks of tests/bench: five Anti programs, each with a C twin
 # that the pinned clang compiles at -O2. They take seconds and their times
 # vary with the machine, so they stand outside the suite and outside the
 # default build. `cmake --build build/host --target bench` builds the C
 # twins, then run_bench.cmake compiles and runs every program and prints
 # the table into build/host/tests/bench.md as well.
-set(bench_programs scalar_loop objects builder map_work hooks)
+set(bench_programs scalar_loop objects builder map_work)
 set(bench_executables "")
 foreach(name IN LISTS bench_programs)
     add_executable(bench_${name} EXCLUDE_FROM_ALL bench/${name}.c)
@@ -3183,8 +3103,7 @@ endforeach()
 # Programs of the classes area once more under an option that takes a part
 # of the class away. --no-reflect drops the field lists, and the default
 # `equals` and `hash`, `is`, `as` and `dup` give what they give with them.
-# --no-hooks drops the hook sites, and `construct` and `destruct` run as
-# they run with them. Each takes the expected output of its matrix tests.
+# Each takes the expected output of its matrix tests.
 foreach(name equality field_kinds conversions copies
         call_through_a_function_field)
     antic_program_test(matrix_classes_${name}_no_reflect
@@ -3192,80 +3111,6 @@ foreach(name equality field_kinds conversions copies
         OPTIONS "--no-reflect"
         WORK "${MATRIX_WORK}/no-reflect")
 endforeach()
-foreach(name objects construct_order)
-    antic_program_test(matrix_classes_${name}_no_hooks
-        "${MATRIX}/classes_${name}.anti"
-        OPTIONS "--no-hooks"
-        WORK "${MATRIX_WORK}/no-hooks")
-endforeach()
-# The `changed` hook of the first and the second field of a class and of
-# its base, under --trace writes. The matrix runs the program without the
-# option, where it prints no line of the hook, so this case has an expected
-# file of its own beside those of hook_trace.
-antic_program_test(matrix_classes_changed_hook_of_the_second_field_trace_writes
-    "${MATRIX}/classes_changed_hook_of_the_second_field.anti"
-    OPTIONS "--trace,--trace,writes"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_changed_fields.writes.expected"
-    WORK "${MATRIX_WORK}/trace-writes")
-# A write to a bitfield of a traced class calls `changed` with the record
-# of the bitfield under --trace writes. T114 of
-# docs/audit/tests-findings.md.
-antic_program_test(matrix_classes_changed_hook_of_a_bitfield_trace_writes
-    "${MATRIX}/classes_changed_hook_of_a_bitfield.anti"
-    OPTIONS "--trace,--trace,writes"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_changed_bitfield.writes.expected"
-    WORK "${MATRIX_WORK}/trace-writes-bitfield")
-# A write to a `transient` field of a traced class calls no `changed`,
-# since the field list of its descriptor holds no record of the field. The
-# write to the field before it calls the hook.
-antic_program_test(matrix_classes_changed_hook_of_a_transient_field_trace_writes
-    "${MATRIX}/classes_changed_hook_of_a_transient_field.anti"
-    OPTIONS "--trace,--trace,writes"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_changed_transient.writes.expected"
-    WORK "${MATRIX_WORK}/trace-writes-transient")
-# A `--trace` pattern that names a generic class reaches the copy
-# `Box<int>`, as `trace class` before the generic marks every copy. The
-# matrix runs the program without the option, where it prints no line of
-# the hook. T433 of docs/audit/tests-findings.md.
-antic_program_test(matrix_classes_trace_pattern_of_a_generic_class_pattern
-    "${MATRIX}/classes_trace_pattern_of_a_generic_class.anti"
-    OPTIONS "--trace,Box"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_trace_generic.pattern.expected"
-    WORK "${MATRIX_WORK}/trace-pattern-generic")
-# A pattern that names another class reaches no copy of the generic.
-antic_program_test(matrix_classes_trace_pattern_of_a_generic_class_other
-    "${MATRIX}/classes_trace_pattern_of_a_generic_class.anti"
-    OPTIONS "--trace,Watch"
-    EXPECTED "${MATRIX}/classes_trace_pattern_of_a_generic_class.expected"
-    WORK "${MATRIX_WORK}/trace-pattern-generic-other")
-# A write under --trace writes that calls no `changed`: a write to a field
-# of a class that asks for no call hooks, to a field of a struct and to a
-# local. A write to a field of an instrumented class before each calls the
-# hook. The matrix runs each program without the option.
-foreach(case "class_without_trace|untraced" "field_of_a_struct|struct"
-        "local|local")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 case_source)
-    list(GET parts 1 case_expected)
-    antic_program_test(matrix_classes_changed_hook_of_a_${case_source}_trace_writes
-        "${MATRIX}/classes_changed_hook_of_a_${case_source}.anti"
-        OPTIONS "--trace,--trace,writes"
-        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/programs/hook_changed_${case_expected}.writes.expected"
-        WORK "${MATRIX_WORK}/trace-writes-${case_expected}")
-endforeach()
-# `join` of a job without a result and `join_all` call the runtime without
-# the `joined` hook under --no-hooks.
-antic_program_test(matrix_threads_jobs_no_hooks
-    "${MATRIX}/threads_jobs.anti"
-    OPTIONS "--no-hooks"
-    WORK "${MATRIX_WORK}/no-hooks")
-# A dev build checks and marks each job of `join_all` in turn, and under
-# --no-hooks it joins each without the `joined` hook as well.
-antic_program_test(matrix_threads_jobs_dev_no_hooks
-    "${MATRIX}/threads_jobs.anti"
-    OPTIONS "--dev" "--no-hooks"
-    WORK "${MATRIX_WORK}/dev-no-hooks")
-
 # Programs of more than one module, the library files and the refusals
 # at the boundary of a module.
 
@@ -3387,44 +3232,6 @@ add_test(NAME classlib
         "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/modules/classlib"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/classlib"
         -P "${ANTIC_RUNNERS}/run_classlib.cmake")
-
-# The `trace` marking of a class crosses a module boundary in the library
-# file, so a write to a field of that class calls `changed` where the
-# write stands. The `enter` and `leave` of a function stand in its body,
-# so the build of the module that holds the body decides them. The
-# library here is built with --trace and without --trace writes, and the
-# program with both.
-antic_modules_test(hooks
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/hooks"
-    LIBRARIES store
-    PROGRAM client
-    STD lang
-    OPTIONS --trace --trace writes
-    LIB_OPTIONS --trace
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/hooks-modules")
-
-# The pattern of `--trace` names a package above the module of a class
-# that asks for no call hooks. The library is built with `--trace com`,
-# and the program without the option.
-antic_modules_test(trace_package
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/trace_package"
-    LIBRARIES plain
-    PROGRAM client
-    STD lang
-    LIB_OPTIONS --trace com
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/trace-package-modules")
-
-# A pattern of `--trace` that stands where a package above the module
-# would and names another, `org` for `com.example.plain`, reaches no class.
-# The library is built with `--trace org`, and the program without the
-# option.
-antic_modules_test(trace_other_package
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/trace_package"
-    LIBRARIES plain
-    PROGRAM untraced
-    STD lang
-    LIB_OPTIONS --trace org
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/trace-other-package-modules")
 
 # A program of two modules holds one descriptor and one table per class,
 # so `is`, `==`, `equals` and `reflect.new` agree whichever module made
@@ -4309,7 +4116,7 @@ foreach(case
     list(GET parts 2 function)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl calls `${function}` at slot 17 of its table, and the library holds it at slot 18"
+        PATTERN "${user}\\.antl calls `${function}` at slot 8 of its table, and the library holds it at slot 9"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4330,7 +4137,7 @@ foreach(case
     list(GET parts 3 function)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` with `${function}` at slot 17, and the library holds it at slot 18"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` with `${function}` at slot 8, and the library holds it at slot 9"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4339,7 +4146,7 @@ foreach(case
 endforeach()
 add_expect_test(error_modules_later_file_with_a_new_function_of_a_base STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 18"
+    PATTERN "grower_user\\.antl fills the table of `com\\.example\\.grower_user\\.Bigger` without `com\\.example\\.counter\\.Grower\\.more`, and the library holds it at slot 9"
     COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_later_file_with_a_new_function_of_a_base.s"
@@ -4366,7 +4173,7 @@ foreach(case
     list(GET parts 1 user)
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 17, and the library holds it at slot 18"
+        PATTERN "${user}\\.antl fills the table of `com\\.example\\.counter\\.Bag<int>` with `com\\.example\\.counter\\.Bag\\.get` at slot 8, and the library holds it at slot 9"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
@@ -4847,10 +4654,10 @@ add_usage_test(antic options_without_an_input ARGS -S --dev)
 add_usage_test(antic llvm_mc_gone FIRST "antic: unknown option --llvm-mc"
     ARGS --llvm-mc llvm-mc "${usage_source}")
 # R141 of "Rules of 2026-10-13" in docs/decisions.md: the usage of antic
-# lists the options of the modes, the checks and the hooks.
+# lists the options of the modes and the checks.
 add_test(NAME antic_usage_lists_options
     COMMAND "${CMAKE_COMMAND}" "-DCOMMAND=$<TARGET_FILE:antic>,--help"
-            "-DLISTS=--help|--no-reflect|--asserts|--no-asserts|--checks|--no-checks|--no-hooks|--trace|--no-trace"
+            "-DLISTS=--help|--no-reflect|--asserts|--no-asserts|--checks|--no-checks"
             -DNAME=antic -P "${ANTIC_RUNNERS}/run_usage.cmake")
 # R142 of "Rules of 2026-10-13" in docs/decisions.md: `--help` of antic
 # among other arguments prints the usage and ends with 0, and antic
@@ -4904,11 +4711,7 @@ endforeach()
 # Options of antic that the driver reads together, one test per case of
 # tests/runners/run_antic_options.cmake, whose header names what each shows.
 set(antic_option_cases checks_by_mode checks_last_decides asserts_by_mode
-    asserts_text_dropped trace_before_the_source
-    trace_before_the_source_and_a_library
-    trace_before_the_source_and_an_object
-    trace_before_the_source_and_an_output trace_before_the_source_dev
-    warn_undocumented
+    asserts_text_dropped warn_undocumented
     strict_library strict_front_end strict_dev bundle_static bundle_shared
     output_assembly output_library output_program keep_llvm
     output_static output_shared output_dev_library
@@ -5719,7 +5522,8 @@ add_test(NAME llvm_inline_lines
 
 # The test of the step tables of docs/work-order-llvm-optimization.md: a
 # release build calls the function of an object of a known class
-# directly after opt, across the call of the `created` hook. Every host
+# directly after opt, across a call in its `construct` of a function of C
+# that takes the object. Every host
 # builds for every target, so each spelling of the name is read on every
 # host. The Windows VM found the COFF one missing.
 foreach(target IN LISTS ANTIC_TARGETS)
@@ -5727,8 +5531,8 @@ foreach(target IN LISTS ANTIC_TARGETS)
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DOPT=${ANTIC_OPT}"
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/table_hook.anti"
-            "-DFUNCTION=table_hook.main"
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/programs/table_forwarded.anti"
+            "-DFUNCTION=table_forwarded.main"
             "-DTARGET=${target}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/direct-calls/${target}"
             -P "${ANTIC_RUNNERS}/run_direct_calls.cmake")

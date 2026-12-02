@@ -392,11 +392,10 @@ static void type_signature(struct text *out, const char *lead,
     case TYPE_CLASS:
         /* `singleton` stands where the header writes it, as `abstract`
            and `final` do, by T411 of docs/audit/tests-findings.md. */
-        text_appendf(out, "%s%s%s%s%s%sclass %.*s", lead,
+        text_appendf(out, "%s%s%s%s%sclass %.*s", lead,
                      t->has_abstract ? "abstract " : "",
                      t->is_final ? "final " : "",
                      t->is_singleton ? "singleton " : "",
-                     t->traced ? "trace " : "",
                      t->safety == SAFETY_SYNCHRONIZED ? "synchronized "
                      : t->safety == SAFETY_CONCURRENT ? "concurrent "
                                                       : "",

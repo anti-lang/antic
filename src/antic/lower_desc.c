@@ -355,7 +355,7 @@ static struct ir_global *struct_global(struct lowerer *l,
 /* Whether the field list of a descriptor carries a record of the field.
    The base and the table pointer have none, and neither has a
    `transient` field, which no walk of the list reads. */
-bool lower_listed_field(const struct struct_field *f)
+static bool listed_field(const struct struct_field *f)
 {
     return f->form != FIELD_BASE && f->form != FIELD_TABLE && !f->transient;
 }
@@ -369,7 +369,7 @@ size_t lower_own_fields(const struct type *t)
     size_t i;
 
     for (i = 0; i < t->field_count; i++) {
-        if (lower_listed_field(&t->fields[i])) {
+        if (listed_field(&t->fields[i])) {
             count++;
         }
     }
@@ -552,8 +552,8 @@ static const struct ir_global *field_descriptor(struct lowerer *l,
    reaches the whole object. A bitfield has type id none, since no offset
    reaches its bits. `--no-reflect` drops the list and keeps the rest of
    the descriptor. */
-struct ir_global *lower_class_fields(struct lowerer *l,
-                                     const struct type *t)
+static struct ir_global *class_fields(struct lowerer *l,
+                                      const struct type *t)
 {
     size_t count = lower_own_fields(t);
     struct ir_const *value;
@@ -573,7 +573,7 @@ struct ir_global *lower_class_fields(struct lowerer *l,
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
         struct ir_const *item;
-        if (!lower_listed_field(f)) {
+        if (!listed_field(f)) {
             continue;
         }
         item = field_record(l, &f->name, lower_agg_of(l, t), (uint32_t)i,
@@ -1430,7 +1430,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
         value->items[RT_DESCRIPTOR_FIELDS].integer = 0;
     } else {
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_FIELDS].global = lower_class_fields(l, t)->index;
+        value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
     }
     /* DESIGN: the destruct body the class declares, and not the one it
        inherits, because `delete` runs one body per level of the chain.
@@ -1553,7 +1553,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     if (count > 0) {
         value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = count;
         value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
-        value->items[RT_DESCRIPTOR_FIELDS].global = lower_class_fields(l, t)->index;
+        value->items[RT_DESCRIPTOR_FIELDS].global = class_fields(l, t)->index;
     }
     return g;
 }

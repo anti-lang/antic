@@ -1065,20 +1065,6 @@ struct type *sema_location_type(struct checker *c, struct pos pos)
     return sym->type;
 }
 
-/* The class `anti.lang.Error` when the compilation carries `anti.lang`,
-   and NULL where it does not. The root's `failed` hook names it, and a
-   program without that module cannot name it either. */
-struct type *sema_lang_error_or_null(struct checker *c)
-{
-    static const struct name class_name = {LANG_ERROR, sizeof LANG_ERROR - 1};
-    struct symbol *sym = sema_std_item(c, &lang_module, &class_name, false);
-
-    if (sym == NULL || sym->type->kind != TYPE_CLASS) {
-        return NULL;
-    }
-    return sym->type;
-}
-
 /* The type `*anti.mem.Allocator`, or NULL when the module does not
    import `anti.mem`. */
 static struct type *allocator_pointer(struct checker *c)
@@ -1369,8 +1355,8 @@ static void report_program(struct checker *c)
     }
     /* An abstract class that no class of the program fills has no value
        and no use. A build that writes a program sees every class, so it
-       can say so. A library build sees no program: `anti.lang` writes
-       `TraceHandler` for the program that installs a handler. */
+       can say so. A library build sees no program, and a module of the
+       program may fill the class. */
     if (!c->program) {
         return;
     }

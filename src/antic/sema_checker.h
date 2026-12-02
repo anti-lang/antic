@@ -455,7 +455,6 @@ struct type *sema_error_class(struct checker *c, struct pos pos);
 struct type *sema_location_type(struct checker *c, struct pos pos);
 /* The class anti.lang.Error, or NULL when the compilation lacks
    anti.lang. */
-struct type *sema_lang_error_or_null(struct checker *c);
 struct type *sema_deserialize_type(struct checker *c, struct pos pos,
                                    const struct type *declared);
 bool sema_check_object_from(struct checker *c, struct expr *e,
@@ -666,24 +665,17 @@ void sema_join_flow_free(struct join_flow *flow);
 /* Whether a is b or a class below b, so a pointer to a converts to a
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b);
-/* The type of one parameter of a function of anti.lang.Object, after
-   `self`. */
-enum root_param { ROOT_P_OBJECT, ROOT_P_STR, ROOT_P_ERROR, ROOT_P_FIELD };
 /* One function of anti.lang.Object: its name, its parameters besides
-   `self`, its result and the types of those parameters. */
+   `self` and its result. Every parameter is a `*Object`. */
 struct root_fn {
     const char *name;
     size_t params;
     enum type_kind result;
-    enum root_param kinds[2];
 };
-/* The sixteen functions of anti.lang.Object in the order of every table:
-   the seven of the runtime, then the nine hooks from
-   SEMA_ROOT_FIRST_HOOK. sema_declare_root of sema_declare.c builds
-   their items from it, and the tables of sema_class.c take their first
-   entries from it. */
-#define SEMA_ROOT_COUNT 16
-#define SEMA_ROOT_FIRST_HOOK 7
+/* The seven functions of anti.lang.Object in the order of every table.
+   sema_declare_root of sema_declare.c builds their items from it, and the
+   tables of sema_class.c take their first entries from it. */
+#define SEMA_ROOT_COUNT 7
 extern const struct root_fn sema_root_fns[SEMA_ROOT_COUNT];
 
 /* Check the class model of every type with fields of the module. */

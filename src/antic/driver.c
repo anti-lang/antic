@@ -596,17 +596,7 @@ static void dump_tokens(const char *source, const struct token_list *tokens)
 /* The options of lowering that the command line sets. */
 static unsigned lower_options(const struct options *o)
 {
-    unsigned flags = (o->no_reflect ? LOWER_NO_REFLECT : 0u) |
-                     (o->dev ? LOWER_DEV : 0u) |
-                     (o->no_hooks ? LOWER_NO_HOOKS : 0u) |
-                     (o->trace_writes ? LOWER_TRACE_WRITES : 0u);
-
-    /* `trace` follows the mode, as `assert` does, and `--trace` and
-       `--no-trace` decide instead of it. */
-    if (o->trace == TRACE_ON || (o->trace == TRACE_MODE && o->dev)) {
-        flags |= LOWER_TRACE;
-    }
-    return flags;
+    return (o->no_reflect ? LOWER_NO_REFLECT : 0u) | (o->dev ? LOWER_DEV : 0u);
 }
 
 /* The path a failed assertion or a failed dev-mode check names: the
@@ -629,14 +619,13 @@ static const char *recorded_file(const struct options *o,
    names. */
 static bool lower_checked(const char *input, const char *file,
                           struct module *tree, const char *module,
-                          struct ir_module *ir, unsigned options,
-                          const char *const *patterns, size_t pattern_count)
+                          struct ir_module *ir, unsigned options)
 {
     struct text errors = {0};
     bool ok;
 
     tree->file = file;
-    lower_module(tree, module, ir, options, patterns, pattern_count);
+    lower_module(tree, module, ir, options);
     if (ir->extern_clash != NULL) {
         say_antic("%s declares `extern fn %s` with another "
                   "signature than a library of the program\n",
@@ -689,15 +678,13 @@ static bool has_main(const struct ir_module *program, const char *module);
    build runs them. Returns 2, the status of a finished dump, on success. */
 static int dump_ir(const char *input, const char *file, struct module *tree,
                    const char *module, struct ir_module *program,
-                   bool optimize, bool release, unsigned options,
-                   const char *const *patterns, size_t pattern_count)
+                   bool optimize, bool release, unsigned options)
 {
     bool no_reflect = (options & LOWER_NO_REFLECT) != 0;
     struct text out = {0};
     struct text errors = {0};
 
-    if (!lower_checked(input, file, tree, module, program, options, patterns,
-                       pattern_count)) {
+    if (!lower_checked(input, file, tree, module, program, options)) {
         return 1;
     }
     if (optimize) {
@@ -1161,9 +1148,7 @@ static int back_end(const struct options *o, struct module *tree,
 {
     if (tree != NULL &&
         !lower_checked(o->input, recorded_file(o, program->arena), tree,
-                       module, program,
-                       lower_options(o), o->trace_patterns,
-                       o->trace_pattern_count)) {
+                       module, program, lower_options(o))) {
         return 1;
     }
     /* DESIGN: the passes over the whole program run where the program is
@@ -1285,8 +1270,7 @@ static int write_library(const struct options *o, struct module *tree,
 
     ir_module_init(&ir, arena, module);
     if (lower_checked(o->input, recorded_file(o, arena), tree, module, &ir,
-                      lower_options(o), o->trace_patterns,
-                      o->trace_pattern_count) &&
+                      lower_options(o)) &&
         own_interface(o, tree, module, arena, &iface)) {
         if (!antl_write(&bytes, &iface, &ir, o->strip_docs)) {
             say_antic("%s is too large for a library file\n",
@@ -1500,8 +1484,7 @@ static int compile(const struct options *o, struct text *source,
     if (o->dump_ir || o->dump_opt) {
         status = dump_ir(o->input, recorded_file(o, program.arena), tree,
                          text_cstr(module),
-                         &program, o->dump_opt, !o->dev, lower_options(o),
-                         o->trace_patterns, o->trace_pattern_count);
+                         &program, o->dump_opt, !o->dev, lower_options(o));
         goto done;
     }
     if (o->lib != LIB_NONE && defines_main(tree)) {

@@ -453,9 +453,8 @@ void lower_add_params(struct lowerer *l, struct ir_function *f,
    other pointer to it, which "Parameters and results" in
    docs/work-order-llvm-optimization.md names. The LLVM text marks their
    result noalias. anti_rt_dup fills the new object through the copy entry
-   of its class, which fills the fields of the object alone, and the
-   `copied` hook runs after the call. The first two are rows of
-   RT_FUNCTIONS, and anti.mem declares the third. */
+   of its class, which fills the fields of the object alone. The first two
+   are rows of RT_FUNCTIONS, and anti.mem declares the third. */
 static bool allocating_function(const char *name)
 {
     return strcmp(name, rt_name(RT_FN_COPY_BUFFER)) == 0 ||
@@ -1360,8 +1359,7 @@ static void note_generic_copy(struct lowerer *l, const struct item *it)
 }
 
 void lower_module(struct module *module, const char *module_name,
-                  struct ir_module *out, unsigned options,
-                  const char *const *patterns, size_t pattern_count)
+                  struct ir_module *out, unsigned options)
 {
     struct lowerer l;
     /* Every function of the module sits past the ones the library files
@@ -1379,11 +1377,6 @@ void lower_module(struct module *module, const char *module_name,
     l.file_index = ir_file_add(out, l.file);
     l.no_reflect = (options & LOWER_NO_REFLECT) != 0;
     l.dev = (options & LOWER_DEV) != 0;
-    l.hooks = (options & LOWER_NO_HOOKS) == 0;
-    l.trace_marked = l.hooks && (options & LOWER_TRACE) != 0;
-    l.trace_writes = l.hooks && (options & LOWER_TRACE_WRITES) != 0;
-    l.patterns = patterns;
-    l.pattern_count = patterns != NULL ? pattern_count : 0;
     /* A function of a struct body is a function of the module with one
        more segment in its name. It is declared and lowered like a free
        function. */

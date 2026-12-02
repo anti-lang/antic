@@ -276,7 +276,7 @@ A `Tally` is the table pointer at offset 0, `count` at 8, `calls` at 16 and the 
 antic writes the lock into the function itself. The call is the first instruction of the body, and the unlock is an exit action of the scope around the body. The module below is `take` of the example after opt.
 
 ```llvm excerpt=tally target=linux-x86_64 mode=release
-define internal noundef zeroext range(i8 0, 2) i8 @tally.Tally.take(ptr noundef nonnull dereferenceable(48) %p0, i64 noundef %p1) #0 {
+define internal noundef zeroext range(i8 0, 2) i8 @tally.Tally.take(ptr noundef nonnull dereferenceable(48) %p0, i64 noundef %p1) #1 {
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 24
   tail call void @anti_rt_object_lock(ptr nonnull %v1)
@@ -324,7 +324,7 @@ movl %r14d, %eax
 A lock taken again is a call like the first. `add_twice` holds three pairs: its own, and one around each inlined `add`.
 
 ```llvm excerpt=tally target=linux-x86_64 mode=release
-define internal void @tally.Tally.add_twice(ptr noundef nonnull dereferenceable(48) %p0, i64 noundef %p1) #0 {
+define internal void @tally.Tally.add_twice(ptr noundef nonnull dereferenceable(48) %p0, i64 noundef %p1) #1 {
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 24
   tail call void @anti_rt_object_lock(ptr nonnull %v1)
@@ -761,7 +761,7 @@ It leaves the following to the programmer.
 A concurrent class has the layout of a plain class. A `Stock` is the table pointer at offset 0, `lock` at 8, `units` at 16, `orders` at 24, `reads` at 32, `limit` at 40 and `ticket` at 48. A guard adds no field and no code of its own. The code is the `sync` the programmer wrote, the atomic instruction and the plain load.
 
 ```llvm excerpt=stock target=linux-x86_64 mode=release
-define internal noundef i64 @stock.Stock.level(ptr noundef nonnull dereferenceable(56) %p0) #0 {
+define internal noundef i64 @stock.Stock.level(ptr noundef nonnull dereferenceable(56) %p0) #1 {
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 32
   %v3 = atomicrmw add ptr %v1, i64 1 seq_cst, align 8
@@ -1361,7 +1361,7 @@ The check runs in the compiler and adds nothing to the program. A pass reads eac
 The code antic writes takes the locks in the order the check reads. `pay` of the example after opt holds both pairs, the one of `note` inlined inside the one of the class.
 
 ```llvm excerpt=ordered target=linux-x86_64 mode=release
-define internal void @ordered.Account.pay(ptr noundef nonnull dereferenceable(40) %p0, ptr noundef nonnull dereferenceable(32) %p1, i64 noundef %p2) #0 {
+define internal void @ordered.Account.pay(ptr noundef nonnull dereferenceable(40) %p0, ptr noundef nonnull dereferenceable(32) %p1, i64 noundef %p2) #1 {
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 16
   tail call void @anti_rt_object_lock(ptr nonnull %v1)
@@ -1541,11 +1541,11 @@ The two calls of `pay` pass the check at compile time, which names the hidden lo
 The check is in the lock calls of a dev build. Each takes the place of the lock as a text.
 
 ```llvm excerpt=orders target=linux-x86_64 mode=dev
-  call void (ptr, ptr) @anti_rt_mutex_lock_at(ptr %v182, ptr %v183)
+  call void (ptr, ptr) @anti_rt_mutex_lock_at(ptr %v179, ptr %v180)
 ...
-  call void (ptr, ptr) @anti_rt_mutex_lock_at(ptr %v186, ptr %v187)
+  call void (ptr, ptr) @anti_rt_mutex_lock_at(ptr %v183, ptr %v184)
 ...
-  call void (ptr, ptr, ptr) @anti_rt_object_lock_pair_at(ptr %v280, ptr %v281, ptr %v282)
+  call void (ptr, ptr, ptr) @anti_rt_object_lock_pair_at(ptr %v275, ptr %v276, ptr %v277)
 ```
 
 - The first two calls are `sync v.a` and `sync v.b` of the example. The second argument of each is the address of a constant such as `main.anti:49`.

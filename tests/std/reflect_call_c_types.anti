@@ -55,15 +55,15 @@ fn main() -> int
 	let b = alloc Box { };
 	let o: *Object = b;
 
-	/* The seven functions of the root and its nine hooks come first,
+	/* The seven functions of the root come first,
 	   then those of the class. */
 	let int_args = [reflect.of_int(-5)];
 	let uint_args = [reflect.of_uint(65)];
 	let level_args = [reflect.of_int(-1)];
-	show(o, 16, int_args[0..1]);
-	show(o, 17, uint_args[0..1]);
-	show(o, 18, uint_args[0..1]);
-	show(o, 19, level_args[0..1]);
+	show(o, 7, int_args[0..1]);
+	show(o, 8, uint_args[0..1]);
+	show(o, 9, uint_args[0..1]);
+	show(o, 10, level_args[0..1]);
 	delete(b);
 	return 0;
 }

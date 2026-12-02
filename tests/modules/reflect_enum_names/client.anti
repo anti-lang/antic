@@ -15,7 +15,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 fn call(o: *Object, v: uint)
 {
 	let args = [reflect.of_uint(v)];
-	let r = reflect.call(o, 16, args[0..1]) catch e {
+	let r = reflect.call(o, 7, args[0..1]) catch e {
 		printf("%llu: refused %d\n".ptr, v, e.code as c_int);
 		return;
 	};

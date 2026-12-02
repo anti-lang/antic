@@ -576,8 +576,7 @@ void lower_replace_buffer(struct lowerer *l, const struct type *t,
 /* DESIGN: Q17 of "Answers of 2026-10-24". `take(x.f)` reads the pointer
    of the field and writes `none` there, so the object keeps one owner,
    the value, which moves on as the value of a call does. The checker
-   refuses a statement that drops the value. The field changes, so the
-   `changed` hook sees it as it sees `=`. */
+   refuses a statement that drops the value. */
 struct ir_operand lower_take(struct lowerer *l, const struct expr *e)
 {
     const struct expr *field = e->as.take;
@@ -592,7 +591,6 @@ struct ir_operand lower_take(struct lowerer *l, const struct expr *e)
     if (p.typed.type != IR_VOID) {
         ir_type_access(l->b, p.typed, p.member);
     }
-    lower_hook_changed(l, &p, field);
     return v;
 }
 
@@ -720,8 +718,7 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
    holds at run time. On the error path of that call the base tore down
    its own part, and in the arguments of the call it never ran. The
    `destruct` of the class itself does not run, since its `construct`
-   did not finish, and no `destroyed` hook does, since no `created` hook
-   did. */
+   did not finish. */
 void lower_unbuild(struct lowerer *l)
 {
     const struct type *t = l->unbuilds->owner->symbol->type;
@@ -775,7 +772,6 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     l->b = ir_block_add(f);
     self = lower_temp(l, f->params[0].temp);
     from = lower_temp(l, f->params[1].temp);
-    lower_hook_object(l, HOOK_DESTROYED, self);
     for (up = t; up->base != NULL; up = up->base) {
         const struct item *m = lower_level_fn(up, &destruct_name);
         if (m != NULL) {
@@ -833,6 +829,28 @@ static void copy_field(struct lowerer *l, const struct type *up,
     lower_copy_owned(l, f->type, from, into);
 }
 
+/* DESIGN: an `anti.lang.Error` may own the bytes of its message, in a
+   field that is `transient`. Its copy at to borrows them from the error at
+   self, so a function of the class gives the copy bytes of its own. No
+   function of a class below `Error` makes one that owns them, so the copy
+   of that class alone calls it. */
+static void copy_error_text(struct lowerer *l, const struct type *t,
+                            struct ir_operand self, struct ir_operand to)
+{
+    static const struct name own_text = {LANG_ERROR_OWN_TEXT,
+                                         sizeof LANG_ERROR_OWN_TEXT - 1};
+    const struct item *m = lower_level_fn(t, &own_text);
+    struct ir_operand args[2];
+
+    if (m == NULL) {
+        return;
+    }
+    args[0] = to;
+    args[1] = self;
+    ir_call(l->f, l->b, IR_VOID,
+            ir_func_op(lower_callee_function(l, m->symbol)), args, 2);
+}
+
 /* DESIGN: the copy starts from every byte of the object. It then gives
    each `own` field fresh memory with a copy of its contents, and each
    part the one copy of its type. The object behind a pointer is copied,
@@ -876,6 +894,9 @@ void lower_class_copy(struct lowerer *l, const struct type *t)
         for (i = 0; i < up->field_count; i++) {
             copy_field(l, up, &up->fields[i], self, to);
         }
+    }
+    if (types_is_lang_error(t)) {
+        copy_error_text(l, t, self, to);
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }

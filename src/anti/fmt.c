@@ -2185,8 +2185,7 @@ static bool opens_member(const struct emitter *e, const struct piece_list *l,
     default: {
         const struct piece *next = token_ahead(l, index, at + 1);
         return (piece_is_word(e, p, "final") ||
-                piece_is_word(e, p, "operator") ||
-                piece_is_word(e, p, "trace")) &&
+                piece_is_word(e, p, "operator")) &&
                next != NULL && next->token->kind == TOKEN_FN;
     }
     }

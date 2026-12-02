@@ -268,7 +268,7 @@ b2:
 - The three `type` lines are the whole layout: the table pointer, then the fields of each class down the chain.
 - `alloc Circle { r: r }` is a call of `malloc` with the size of the class. A null result ends the program in `anti_rt_out_of_memory`, which is why `alloc` gives a `*Circle` and no `?*Circle`.
 - `store ptr %3, %1 !table` writes the address of the table of `Circle` into the first 8 bytes. That store is what makes the memory an object.
-- The stores that follow write the named field and then every default of the chain. The last instruction of the function, not shown, is `call void @anti_rt_hook(%1, 0)`, the `created` hook of [chapter 15]({{% relref "15-hooks" %}}).
+- The stores that follow write the named field and then every default of the chain.
 
 The table is one read-only global per class. Its entries are pointers.
 
@@ -279,15 +279,14 @@ define hidden noundef i64 @objects.main() noinline #0 {
 ...
   store ptr @anti_Circle_vtable, ptr
 ...
-<{ ptr @anti_Circle_descriptor, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @objects.Circle.equals, ptr @objects.Circle.hash, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy, ptr @anti_lang_Object_created,
+<{ ptr @anti_Circle_descriptor, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @objects.Circle.equals, ptr @objects.Circle.hash, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
 ```
 
-The last line is cut from the global `@anti_Circle_vtable`, which holds 19 pointers.
+The last line is cut from the global `@anti_Circle_vtable`, which holds 10 pointers.
 
 - Entry 0 points at the descriptor of the class, which the section on reflection describes.
 - Entries 1 to 7 are the seven functions of `Object`. `equals`, `hash`, `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
-- Entries 8 to 16 are the nine hooks of [chapter 15]({{% relref "15-hooks" %}}), and the first is `created`.
-- Entries 17 and 18, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 8 and 9, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
 
 `%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it. A class that is not exported names its table `objects.Dot.table:written`. An exported one has the name its C header declares.
 
@@ -295,12 +294,12 @@ The last line is cut from the global `@anti_Circle_vtable`, which holds 19 point
 <fresh>:
 ...
 movl $0x28, %edi
-callq 0x18 <fresh+0x18>
+callq 0x17 <fresh+0x17>
 testq %rax, %rax
-je 0x70 <fresh+0x70>
+je 0x5e <fresh+0x5e>
 leaq (%rip), %rcx
 movq %rcx, (%rax)
-vmovaps -0x20(%rbp), %xmm2
+vmovaps -0x10(%rbp), %xmm2
 vcmpunordss %xmm2, %xmm2, %xmm0
 vbroadcastss (%rip), %xmm1
 vblendvps %xmm0, %xmm1, %xmm2, %xmm0
@@ -320,25 +319,22 @@ movq 0x28(%rax), %rax
 
 A dev build adds one test before a dispatch, an `is` and an `as`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory from `alloc(T, n)` that was never filled has such a pointer.
 
-Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete`, `anti_rt_destroy_from` and `checked_object` of `src/rt/object.c`. `anti_rt_hook` of `src/rt/hooks.c`.
+Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete`, `anti_rt_destroy_from` and `checked_object` of `src/rt/object.c`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | Bytes of an object | 8 for the table pointer, then the fields of the chain in C layout: `Dot` 8, `Circle` 40 | the same |
-| Bytes per class in read-only data | a table of 8 bytes per entry, 17 entries before the first `pub` function, and a descriptor | the same |
-| A class value as a local or a field | no allocation, one store of the table pointer, one store per field, one call of `anti_rt_hook` | the same |
-| `alloc T { }` | one `malloc`, one test, the same stores, one call of `anti_rt_hook` | the same |
+| Bytes per class in read-only data | a table of 8 bytes per entry, 8 entries before the first `pub` function, and a descriptor | the same |
+| A class value as a local or a field | no allocation, one store of the table pointer, one store per field | the same |
+| `alloc T { }` | one `malloc`, one test, the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
 | `&d` to a base pointer | nothing | nothing |
 | `p is *T`, `p as? *T` | five loads and two compares, and the test of the table | five loads and two compares |
 | `p as *T` | the same and a branch to `anti_rt_cast_failed` | the same |
-| Atomic operations | one load of the installed trace handler in each call of `anti_rt_hook` | the same |
-| Locks | 0 | 0 |
+| Locks, atomic operations | 0 | 0 |
 | Checks inserted | the zero table before `is`, `as` and a dispatch | none of those, the check of `as` stays |
-
-The call of `anti_rt_hook` runs once per object made and once per teardown. `--no-hooks` drops it, with the hooks and the leak tracking of [chapter 15]({{% relref "15-hooks" %}}).
 
 Two fields as a struct and as a class value show what the class adds to a local. Each function below makes one and reads a field.
 
@@ -363,35 +359,20 @@ export fn make_struct(a: int) -> int
 
 ```asm excerpt=valuecost target=linux-x86_64 mode=release
 <make_class>:
-...
-leaq (%rip), %rax
-movq %rax, -0x18(%rbp)
-movq %rdi, -0x10(%rbp)
-movq $0x0, -0x8(%rbp)
-leaq -0x18(%rbp), %rdi
-xorl %esi, %esi
-callq
-movq -0x10(%rbp), %rax
+movq %rdi, %rax
+retq
 ...
 <make_struct>:
 movq %rdi, %rax
 retq
 ```
 
-`make_class` keeps the object in memory, since `anti_rt_hook` receives its address. It stores the table pointer and both fields, calls the hook and reads `x` back. `make_struct` is the move of its argument into the result.
-
-```asm excerpt=valuecost target=linux-x86_64 mode=release option=no-hooks
-<make_class>:
-movq %rdi, %rax
-retq
-```
-
-Under `--no-hooks` nothing takes the address of the object, and `make_class` is the same two instructions.
+Both functions are the move of the argument into the result. Nothing takes the address of the object in `make_class`, so opt drops the stores of the table pointer and of the fields.
 
 The choice between a class and the other forms:
 
 - A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and a call of `anti_rt_hook` per value made and per teardown. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `is`, `as` and reflection read.
+- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `is`, `as` and reflection read.
 - A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
 - Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
 
@@ -435,12 +416,11 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 
 `delete(p)` tears a heap object down in this order:
 
-1. the `destroyed` hook,
-2. `destruct` of the class, then of each base up the chain,
-3. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}) and the inline class fields, each with its own teardown,
-4. the memory of the object.
+1. `destruct` of the class, then of each base up the chain,
+2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}) and the inline class fields, each with its own teardown,
+3. the memory of the object.
 
-`destroy(&v)` does the first three for a value. A local of a class whose chain declares `destruct`, owns something or replaces the `destroyed` hook is torn down at the end of its block, on every exit. `destruct` is never called by name: `delete` and `destroy` are the two calls that run it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+`destroy(&v)` does the first two for a value. A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit. `destruct` is never called by name: `delete` and `destroy` are the two calls that run it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
 
 ```anti
 //! name: build
@@ -680,7 +660,7 @@ class Size
 
 ### How antic builds it
 
-`alloc Meter(start)` is the allocation and the stores of the last section, with a direct call of `construct` before the `created` hook.
+`alloc Meter(start)` is the allocation and the stores of the last section, with a direct call of `construct` at the end.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
 export fn build.meter(%0: i64) -> ptr {
@@ -692,7 +672,6 @@ b0:
     %4 = ptradd %1, offset_of build.Meter.total
     store i64 0, %4
     call void @build.Meter.construct(%1, %0)
-    call void @anti_rt_hook(%1, 0)
     ret ptr %1
 }
 export fn build.end(%0: ptr nonnull deref(size_of build.Meter) own) {
@@ -708,7 +687,6 @@ b0:
 ```ir excerpt=build target=linux-x86_64 mode=release
 fn build.Named.destroy(%0: ptr, %1: ptr) {
 b0:
-    call void @anti_rt_hook(%0, 1)
     call void @build.Named.destruct(%0)
     call void @build.Base.destruct(%0)
     %2 = ptradd %0, offset_of build.Named.buffer
@@ -721,63 +699,33 @@ b0:
     call void @build.Part.destroy(%5, %1)
 ```
 
-- `anti_rt_hook(%0, 1)` is the `destroyed` hook.
 - The two `destruct` calls are the chain, the class first and its base second. Both are direct.
 - The `own` field `buffer` goes through `anti_rt_delete_from`, which tears the `Part` down and gives its memory back. `%1` is the allocator, null for the C library.
 - The inline field `part` is torn down in place by the `destroy` function of its class.
 
 The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
 
-Where it lives: `lower_run_construct_bodies` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field`, `lower_destroy_owned` and `lower_class_copy` of `src/antic/lower_owning.c` write the functions `destroy` and `copy` of each class and the teardown of locals. `anti_rt_delete_from` and `anti_rt_destroy_from` of `src/rt/object.c`.
+Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field`, `lower_destroy_owned` and `lower_class_copy` of `src/antic/lower_owning.c` write the functions `destroy` and `copy` of each class and the teardown of locals. `anti_rt_delete_from` and `anti_rt_destroy_from` of `src/rt/object.c`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | A `construct` | one direct call per class of the chain that declares one | the same, or inlined |
-| `alloc T(args)` | one `malloc`, the stores, the calls of `construct`, one `anti_rt_hook` | the same |
+| `alloc T(args)` | one `malloc`, the stores, the calls of `construct` | the same |
 | A failed `alloc T(args)` | one `free` and the path of the error | the same |
-| `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one `anti_rt_hook`, one direct call per `destruct` of the chain, one `free` | the same |
+| `delete(p)` | one `anti_rt_delete`, one indirect call of the class teardown, one direct call per `destruct` of the chain, one `free` | the same |
 | Each `own` pointer field | one `anti_rt_delete_from` | the same |
 | Each inline class field | one direct call of its teardown | the same |
 | The end of a block with a class local that owns something | the teardown without the `free` | the same |
 | Heap allocations of a class value | 0 | 0 |
 | Checks inserted | `anti_rt_delete` ends the program on a zero table, in both modes | the same |
 
-A class whose chain declares no `destruct`, owns nothing and keeps the empty `destroyed` hook of the root has no teardown at the end of a block. Its local costs nothing there. A class that replaces `destroyed` has a teardown, so the hook of [chapter 15]({{% relref "15-hooks" %}}) runs at the end of every value, as `created` runs at its start.
-
-```anti
-//! name: seen
-import anti.io;
-
-class Seen
-{
-	pub n: int = 0,
-
-	concrete fn destroyed(self)
-	{
-		io.println("destroyed");
-	}
-}
-
-fn main() -> int
-{
-	{
-		let s = Seen { n: 1 };
-	}
-	io.println("after the block");
-	return 0;
-}
-```
-
-```text output
-destroyed
-after the block
-```
+A class whose chain declares no `destruct` and owns nothing has no teardown at the end of a block. Its local costs nothing there.
 
 The choice among the forms that make and end an object:
 
-- A literal with defaults runs no function of the class. It costs the stores of the fields and the `created` hook.
+- A literal with defaults runs no function of the class. It costs the stores of the fields.
 - A `construct` without parameters runs after every literal and every `alloc`, one direct call per class of the chain that declares one. It suits an invariant that every object needs.
 - `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which calls the literal or the constructor and returns the value.
 - `destruct` runs for every value of the class, at `delete` or at the end of a block. A cleanup that belongs to one place in one function, and not to every value, is a `defer` of [chapter 4]({{% relref "04-flow" %}}).
@@ -1129,10 +1077,10 @@ b1:
     call void @anti_rt_table_unset(%3, 5)
     unreachable
 b2:
-    %4 = mul i64 17, size_of ptr
+    %4 = mul i64 8, size_of ptr
     %5 = ptradd %1, %4
     %6 = load ptr %5 !entry
-    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.anti_Shape_descriptor 17
+    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.anti_Shape_descriptor 8
     ret f32 %7
 }
 export fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
@@ -1144,7 +1092,7 @@ b0:
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
-- `17 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor, the seven functions of the root and the nine hooks come before it.
+- `8 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the seven functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
 `twice` calls a `final` function. It is one direct call in dev mode too, with no load.
@@ -1155,7 +1103,7 @@ A release build runs the whole-program pass over the IR of every module. A call 
 <any_area>:
 ...
 movq (%rdi), %rax
-callq *0x88(%rax)
+callq *0x40(%rax)
 ...
 <twice>:
 vmovss 0x8(%rdi), %xmm0
@@ -1174,7 +1122,7 @@ movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x88`, which is 17 times 8. The function is exported, so its float result takes the canonical NaN after the call, `vcmpunordss` and `vblendvps`, and the call is no jump.
+- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x40`, which is 8 times 8. The function is exported, so its float result takes the canonical NaN after the call, `vcmpunordss` and `vblendvps`, and the call is no jump.
 - `twice` has the body of `doubled` in place.
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions before the select of the canonical NaN.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
@@ -1431,10 +1379,10 @@ type faces.Circle = struct { super: anti.lang.Object, dr: faces.Drawable, nm: fa
 export fn faces.render(%0: ptr nonnull deref(size_of faces.Drawable)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 17, size_of ptr
+    %2 = mul i64 8, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.anti_Drawable_descriptor 17
+    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.anti_Drawable_descriptor 8
 ...
 export fn faces.as_named(%0: ptr nonnull deref(size_of faces.Circle)) -> ptr {
 b0:
@@ -1450,8 +1398,8 @@ b0:
 
 - `Circle` holds `dr` at offset 8 and `nm` at offset 24, each a complete `Drawable` or `Named` with a table pointer of its own.
 - `as_named` is the conversion of `*Circle` to `*Named`: the address of the object plus the offset of `nm`. The pointer points into the middle of the object.
-- `render` dispatches through a `*Drawable` exactly as the last section dispatches through a class pointer. The caller knows nothing of `Circle`. It loads the table that the sub-object points at and calls entry 17.
-- That table belongs to `Circle`, and its entry 17 is the thunk. The thunk subtracts the offset of `dr` from the pointer, which gives the address of the `Circle`, and calls `Circle.draw` with it. `draw` is compiled once and serves the direct call and the interface call.
+- `render` dispatches through a `*Drawable` exactly as the last section dispatches through a class pointer. The caller knows nothing of `Circle`. It loads the table that the sub-object points at and calls entry 8.
+- That table belongs to `Circle`, and its entry 8 is the thunk. The thunk subtracts the offset of `dr` from the pointer, which gives the address of the `Circle`, and calls `Circle.draw` with it. `draw` is compiled once and serves the direct call and the interface call.
 
 Each class has one table per interface it implements, beside its own.
 
@@ -1467,12 +1415,12 @@ define hidden noundef i64 @faces.Circle.dr$3adraw.thunk(ptr noundef nonnull %p0)
 @Circle_nm_table = dso_local constant
 ```
 
-`Circle_dr_table` has the 17 entries every table starts with and the two `pub` functions of `Drawable`. Its first 16 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable_above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
+`Circle_dr_table` has the 8 entries every table starts with and the two `pub` functions of `Drawable`. Its first 7 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable_above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
 
 ```asm excerpt=faces target=linux-x86_64 mode=release
 <render>:
 movq (%rdi), %rax
-jmpq *0x88(%rax)
+jmpq *0x40(%rax)
 ...
 <rank_of>:
 movq 0x8(%rdi), %rax
@@ -1494,7 +1442,7 @@ retq
 - `Circle` is the only class that implements `Named`, so the whole-program pass binds `n.rank()` in `rank_of` to its thunk. `opt` then inlines it into one load at offset 8 of the sub-object and one add.
 - `as_named` is one `leaq`.
 
-On arm64 `render` is `ldr x8, [x0]`, `ldr x1, [x8, #0x88]` and `br x1`.
+On arm64 `render` is `ldr x8, [x0]`, `ldr x1, [x8, #0x40]` and `br x1`.
 
 Where it lives: `lower_interface_thunk` of `src/antic/lower_class.c` writes a thunk, and `lower_class_record` of `src/antic/lower_desc.c` the table of each interface. `devirtualise` of `src/antic/whole.c`. `checked_object` of `src/rt/object.c` goes from a sub-object to its object.
 
@@ -1571,11 +1519,11 @@ export fn by_class(q: *Square) -> int
 <by_copy>:
 movq 0x8(%rdi), %rax
 addq $0x8, %rdi
-jmpq *0x88(%rax)
+jmpq *0x40(%rax)
 ...
 <by_face>:
 movq (%rdi), %rax
-jmpq *0x88(%rax)
+jmpq *0x40(%rax)
 ...
 <by_class>:
 movq 0x10(%rdi), %rax
@@ -1583,7 +1531,7 @@ imulq %rax, %rax
 retq
 ```
 
-- `by_face` is the interface call: the load of the table and the jump through entry 17.
+- `by_face` is the interface call: the load of the table and the jump through entry 8.
 - `by_copy` calls the copy `area_of<Square>`, which `opt` inlined. The copy reaches `area` through the interface of its constraint. It converts the `*Square` to its `shape` part, the `addq $0x8`, and dispatches through the table of that part, as `by_face` does.
 - `by_class` calls `area` on a `*Square`. No class below `Square` replaces it, so the call is direct and the body stands in place.
 
@@ -1884,15 +1832,14 @@ b2:
     %17 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
 ...
     call void @statics.Config.construct(%4)
-    call void @anti_rt_hook(%4, 0)
     %2 = copy ptr %4
     %15 = call i8 @anti_rt_atomic_compare_swap(%0, size_of ptr, 0, %4)
     branch %15, b3, b2
 ```
 
 - Every call starts with an atomic load of the instance pointer. When it is set, the function returns it: `b3`.
-- The first call takes `b1`. It allocates the object, stores the table and the defaults, runs `construct` and the `created` hook, and then publishes the pointer with one `compare_swap` against null.
-- A thread that loses that race takes `b2`: it deletes its own object and loads the winner's. Two threads may therefore both run `construct`, and the object of the one that lost is torn down as `delete` does, by item 9 of "Answers of 2026-11-29": its `destroyed` hook, its `destruct` chain and what it owns.
+- The first call takes `b1`. It allocates the object, stores the table and the defaults, runs `construct`, and then publishes the pointer with one `compare_swap` against null.
+- A thread that loses that race takes `b2`: it deletes its own object and loads the winner's. Two threads may therefore both run `construct`, and the object of the one that lost is torn down as `delete` does, by item 9 of "Answers of 2026-11-29": its `destruct` chain and what it owns.
 
 The instance is never freed. The read-only rule of the plain fields is a rule of the checker and has no code.
 
@@ -1907,7 +1854,7 @@ Where it lives: `lower_static_global` of `src/antic/lower_place.c` and `lower_si
 | `store(v)`, `add(v)`, `swap(v)` and the like | one atomic instruction | one locked instruction on x86-64 |
 | `compare_swap` | one `cmpxchg` | one `lock cmpxchg` on x86-64 |
 | `Config.get()` after the first call | one call, one atomic load, one compare | the same, or inlined |
-| The first `Config.get()` | one `malloc`, the stores, `construct`, one `anti_rt_hook`, one `compare_swap` | the same |
+| The first `Config.get()` | one `malloc`, the stores, `construct`, one `compare_swap` | the same |
 | A read of a singleton field | `Config.get()` and one load | the same |
 | Locks | 0 | 0 |
 | Checks inserted | none | none |
@@ -2363,36 +2310,32 @@ An object equals itself, which the first compare answers. Two objects of differe
 
 ```asm excerpt=ops target=linux-x86_64 mode=release
 <sum>:
-...
-leaq (%rip), %rax
-movq %rax, -0x18(%rbp)
-vmovdqu 0x8(%rdi), %xmm0
-vpaddq 0x8(%rsi), %xmm0, %xmm0
-vmovdqu %xmm0, -0x10(%rbp)
-leaq -0x18(%rbp), %rdi
-xorl %esi, %esi
-callq
+movq 0x10(%rsi), %rax
+addq 0x8(%rsi), %rax
+addq 0x8(%rdi), %rax
+addq 0x10(%rdi), %rax
+retq
 ...
 <pay>:
 leaq (%rdi,%rsi), %rax
 retq
 ```
 
-`pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too, as one `vpaddq` over both fields. The result is an object, though. `leaq` and `movq` store its table pointer into the frame, and the `callq` is `anti_rt_hook` for its `created` hook. An operator that returns a class value pays for an object each time.
+`pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and `opt` drops the object that holds the result with the store of its table pointer, since nothing takes its address.
 
-The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[2, 2]` on a `*Board` is a call through the table of the class, entry 17, the first `pub` function of `Board`.
+The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[2, 2]` on a `*Board` is a call through the table of the class, entry 8, the first `pub` function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
 export fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 17, size_of ptr
+    %2 = mul i64 8, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @cells.fn.0(%0, 2, 2) table @cells.anti_Board_descriptor 17
+    %5 = call i64 %4 via @cells.fn.0(%0, 2, 2) table @cells.anti_Board_descriptor 8
 ```
 
-The call passes the object and the two indices. `b[0, 2] = v` in `put` is the call of entry 18, `set_index`, with the indices and the value after them. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
+The call passes the object and the two indices. `b[0, 2] = v` in `put` is the call of entry 9, `set_index`, with the indices and the value after them. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
 
 ```llvm excerpt=cells target=linux-x86_64 mode=release
 define internal noundef i64 @corner(
@@ -2421,7 +2364,7 @@ Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `
 |---|---|---|
 | An operator on a struct | one direct call | inlined where `opt` chooses, one instruction in `pay` |
 | An operator on a class value | one direct call | inlined where `opt` chooses |
-| A class value as the result | one store of the table pointer and one call of `anti_rt_hook` | the same |
+| A class value as the result | one store of the table pointer | the same |
 | Default `==` of a struct | one compare per field, in place | the same |
 | Default `==` of a class value | one call of the class's `equals`, two calls of `anti_rt_descriptor`, one compare per field | the same |
 | `==` on two class pointers | a compare of two addresses | the same |
@@ -2431,8 +2374,8 @@ Where it lives: `src/antic/sema_operator.c` finds the function of an operator. `
 
 The choice among the forms of an operator:
 
-- A small numeric type that is added in a loop costs least as a struct with free operators. A struct result has no table pointer and no hook, and `pay` is one instruction.
-- An operator on a class value returns an object, and each result pays the store of its table pointer and the call of `anti_rt_hook`, as `sum` shows. A class suits an operator whose operands also need identity or dispatch.
+- A small numeric type that is added in a loop costs least as a struct with free operators. A struct result has no table pointer, and `pay` is one instruction.
+- An operator on a class value returns an object. A result that goes to memory pays the store of its table pointer, as `sum` shows. A class suits an operator whose operands also need identity or dispatch.
 - A named function, `a.plus(b)`, costs the same call as the operator. It suits an operation that no operator symbol names, or a second form beside the operator.
 - Brackets on a type of the program cost the call of its hook, the same call that a function of another name costs. They suit a type whose reader expects them, as a grid of cells, and a function with a name suits every other access.
 - The default `==` and hash cost nothing to write and compare every field. A type whose equality leaves a field out, as `Name` leaves `uses`, declares both `eq` and `hash`.
@@ -2561,19 +2504,19 @@ fn main() -> int
 }
 ```
 ```text output
-Circle: 4 fields, 18 functions
+Circle: 4 fields, 9 functions
 field r at 8, type id 15
 field label at 16, type id 16
 field size at 32, type id 21
 field hits at 48, type id 0
-function grow, slot 18, 2 parameter
+function grow, slot 9, 2 parameter
 grown 2.5, r 2.5, wrong count true, Value 24 bytes
 {"type":"mirror.Circle","r":2.5,"label":"circle","size":{"w":2,"h":3},"hits":null}
 read back a Circle, equal true
 new Circle
 ```
 
-The 18 functions are the seven of the root, the nine hooks, `area` and `grow`. `grow` has index 17 in that list and slot 18 in the table, since entry 0 of the table is the descriptor. Its two parameters count `self`. The bitfield `hits` has the type id 0, `None`.
+The 9 functions are the seven of the root, `area` and `grow`. `grow` has index 8 in that list and slot 9 in the table, since entry 0 of the table is the descriptor. Its two parameters count `self`. The bitfield `hits` has the type id 0, `None`.
 
 The checker refuses each of the following.
 
@@ -2602,7 +2545,7 @@ class Circle
 
 fn grow(c: *Circle) -> f64
 {
-	let v = reflect.call(c, 17, 0.5) catch fatal;
+	let v = reflect.call(c, 8, 0.5) catch fatal;
 	return v.data.f;
 }
 ```
@@ -2655,7 +2598,7 @@ Where it lives: `src/antic/lower_desc.c` writes descriptors, field lists and fun
 
 | Cost | Dev | Release |
 |---|---|---|
-| Read-only bytes per class | a descriptor of 136, 48 per field, 48 per function of the table, and the names. The function list starts with the 16 records of the seven functions and the nine hooks of the root, so `Circle` with two `pub` functions has 18 records, 864 bytes | the same for a class that is reached |
+| Read-only bytes per class | a descriptor of 136, 48 per field, 48 per function of the table, and the names. The function list starts with the 7 records of the functions of the root, so `Circle` with two `pub` functions has 9 records, 432 bytes | the same for a class that is reached |
 | Read-only bytes per interface part of a class | a descriptor of 136 | the same |
 | Code per distinct signature | one trampoline | the same |
 | Bytes per object | 0 | 0 |
@@ -2678,7 +2621,7 @@ The choice among the forms that act on a class the code does not name:
 For a Java programmer:
 
 - A field and a function are found by index. `reflect.field(d, i).name` gives the name, and a search by name is a loop the program writes.
-- The index of `call` counts the function list, where the seven root functions and the nine hooks come first. The first `pub` function of a class has index 16.
+- The index of `call` counts the function list, where the seven root functions come first. The first `pub` function of a class has index 7.
 - `reflect.call` does not throw. It fails with a code, and the call site handles it.
 
 For a C programmer:

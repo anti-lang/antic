@@ -122,8 +122,7 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
    own module. `get` reads it, and on the first call it builds an object
    and puts it there with a compare and swap. A second thread that lost
    the race tears what it made down as `delete` does, by item 9 of
-   "Answers of 2026-11-29": the `destroyed` hook, the `destruct` chain and
-   what the object owns, then its memory. No other thread has seen that
+   "Answers of 2026-11-29": the `destruct` chain and what the object owns, then its memory. No other thread has seen that
    object. The thread then reads the winner. */
 static struct ir_global *singleton_instance(struct lowerer *l,
                                             const struct type *t)
@@ -226,9 +225,6 @@ void lower_class_init(struct lowerer *l, const struct item *it)
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }
 
-static void lower_run_construct_bodies(struct lowerer *l, const struct type *t,
-                                       struct ir_operand dest);
-
 /* DESIGN: an export class whose `construct` takes arguments gives C
    `anti_<Class>_construct(self, args...)`, the counterpart of
    `Class(args)`. It prepares self as the init of the class does, then
@@ -245,7 +241,6 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
     struct ir_function *f;
     struct ir_operand *args;
     struct ir_operand self;
-    struct ir_operand error;
     uint32_t value;
     struct text name = {0};
     size_t i;
@@ -273,11 +268,8 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
     l->f = f;
     l->b = ir_block_add(f);
     self = lower_temp(l, f->params[0].temp);
-    /* The steps of the init stand here apart from its `created` hook,
-       which runs once `construct` succeeded, as `Class(args)` runs it, by
-       T441 of docs/audit/tests-findings.md. */
     lower_prepare_object(l, t, NULL, self);
-    lower_run_construct_bodies(l, t, self);
+    lower_run_construct(l, t, self);
     args = alloc_zeroed(f->param_count, sizeof *args);
     for (i = 0; i < f->param_count; i++) {
         args[i] = lower_temp(l, f->params[i].temp);
@@ -287,24 +279,10 @@ void lower_class_construct(struct lowerer *l, const struct item *it)
                     args, f->param_count);
     free(args);
     if (sig->result->kind == TYPE_VOID) {
-        lower_hook_object(l, HOOK_CREATED, self);
         ir_ret(l->f, l->b, IR_VOID, lower_none());
         return;
     }
-    error = lower_temp(l, value);
-    if (l->hooks) {
-        struct ir_block *made = lower_new_block(l);
-        struct ir_block *after = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, error,
-                                          ir_int_op(IR_PTR, 0))),
-                  made, after);
-        l->b = made;
-        lower_hook_object(l, HOOK_CREATED, self);
-        ir_jump(l->f, l->b, after);
-        l->b = after;
-    }
-    ir_ret(l->f, l->b, IR_PTR, error);
+    ir_ret(l->f, l->b, IR_PTR, lower_temp(l, value));
 }
 
 /* Branch to a new block when the class value at p has a table, and give
@@ -493,12 +471,14 @@ struct ir_function *lower_reach_thunk(struct lowerer *l,
     return f;
 }
 
-/* DESIGN: `construct` runs after a literal has written every field,
+/* Run every `construct` without arguments of the chain of t on the
+   object at dest.
+   DESIGN: `construct` runs after a literal has written every field,
    base first down the chain. A base therefore sees its own fields
    before the class below it adds to them. A class without one adds
    nothing. */
-static void lower_run_construct_bodies(struct lowerer *l, const struct type *t,
-                                       struct ir_operand dest)
+void lower_run_construct(struct lowerer *l, const struct type *t,
+                         struct ir_operand dest)
 {
     static const struct name construct_name = {"construct", 9};
     size_t i;
@@ -506,7 +486,7 @@ static void lower_run_construct_bodies(struct lowerer *l, const struct type *t,
     if (t == NULL || t->kind != TYPE_CLASS) {
         return;
     }
-    lower_run_construct_bodies(l, t->base, dest);
+    lower_run_construct(l, t->base, dest);
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
         if (m->kind != ITEM_FN || !lower_same_name(&m->name, &construct_name) ||
@@ -516,18 +496,6 @@ static void lower_run_construct_bodies(struct lowerer *l, const struct type *t,
         }
         ir_call(l->f, l->b, IR_VOID,
                 ir_func_op(lower_callee_function(l, m->symbol)), &dest, 1);
-    }
-}
-
-/* The bodies of the chain, and then the `created` hook of the object
-   the literal built. One object gives one hook, whatever its chain
-   declares. */
-void lower_run_construct(struct lowerer *l, const struct type *t,
-                         struct ir_operand dest)
-{
-    lower_run_construct_bodies(l, t, dest);
-    if (t != NULL && t->kind == TYPE_CLASS) {
-        lower_hook_object(l, HOOK_CREATED, dest);
     }
 }
 
@@ -580,7 +548,7 @@ struct ir_operand lower_construct(struct lowerer *l,
 
     lower_prepare_object(l, t, NULL, dest);
     if (t->base != NULL) {
-        lower_run_construct_bodies(l, t->base, dest);
+        lower_run_construct(l, t->base, dest);
     }
     for (i = 0; i < t->member_count; i++) {
         if (t->members[i]->kind == ITEM_FN &&
@@ -589,7 +557,6 @@ struct ir_operand lower_construct(struct lowerer *l,
         }
     }
     if (m == NULL || m->symbol == NULL) {
-        lower_hook_object(l, HOOK_CREATED, dest);
         return lower_none();
     }
     args = alloc_zeroed(alloc_sum(alloc_product(e->as.call.arg_count, 2), 1),
@@ -619,24 +586,5 @@ struct ir_operand lower_construct(struct lowerer *l,
                          (const struct expr *const *)e->as.call.args, values,
                          e->as.call.arg_count, 1);
     free(values);
-    if (!fails) {
-        lower_hook_object(l, HOOK_CREATED, dest);
-        return lower_none();
-    }
-    /* A `construct` that failed leaves no object, and its memory goes
-       back before the handler runs, so the hook is the success path's. */
-    if (l->hooks && l->b != NULL) {
-        struct ir_block *made = lower_new_block(l);
-        struct ir_block *after = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8,
-                                          lower_temp(l, result),
-                                          ir_int_op(IR_PTR, 0))),
-                  made, after);
-        l->b = made;
-        lower_hook_object(l, HOOK_CREATED, dest);
-        ir_jump(l->f, l->b, after);
-        l->b = after;
-    }
-    return lower_temp(l, result);
+    return fails ? lower_temp(l, result) : lower_none();
 }

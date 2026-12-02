@@ -110,13 +110,6 @@ pub final class Leaf inherits Base
 	}
 }
 
-/// A class whose calls are traced.
-pub trace class Watched
-{
-	/// A number.
-	pub n: int = 0,
-}
-
 /// Holds a number under the lock of the object.
 pub synchronized class Locked
 {

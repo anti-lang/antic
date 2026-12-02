@@ -362,12 +362,12 @@ Visibility exists in the checker alone. A private function has the same symbol a
 ...
 define hidden void @visible.Counter.bump(ptr noundef nonnull dereferenceable(24) %p0, i64 noundef %p1)
 ...
-ptr @anti_lang_Object_changed, ptr @visible.Counter.add, ptr @visible.Counter.probed }>
+ptr @visible.Counter.copy, ptr @visible.Counter.add, ptr @visible.Counter.probed }>
 ```
 
 - `add` calls `bump` by its symbol, with `self` and the step as the two arguments. No load of the table precedes the call.
 - `bump` is `hidden`, as every function of the module is.
-- The table of `Counter` ends with `add` and `probed` after the nine hooks of `Object`. It has 19 entries, and none is `bump`.
+- The table of `Counter` ends with `add` and `probed` after the seven functions of `Object`. It has 10 entries, and none is `bump`.
 
 The interface in the library file of a module carries its `pub` items, its `internal` items with their mark, and the `pub` and protected functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares every field of an exported class, with `/* private */` on the private ones, and no private or protected function.
 
@@ -1142,7 +1142,7 @@ A release program carries no symbol data, and a trace it prints is a list of add
 | `anti symbols check --conf <config.toml> [--symbols <symbols.zip>]...` | reports per binary whether its symbols are present, stale or missing |
 | `anti symbols resolve <trace.txt> --symbols <symbols.zip>...` | prints a raw trace with the function and the line of each frame |
 
-The commands start from the runtime configuration of [chapter 15]({{% relref "15-hooks" %}}). They find the programs in the directory of the configuration. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
+The commands start from the runtime configuration of [chapter 15]({{% relref "15-runtime-options" %}}). They find the programs in the directory of the configuration. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
 
 The deployment of the example is one directory with three files: the program `tracer` of `tests/anti-symbols`, its archive `tracer-symbols.zip` and the configuration `tracer.toml`.
 

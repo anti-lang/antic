@@ -3,7 +3,6 @@
 //! client calls each function, builds the classes and inherits two of them.
 
 import anti.lang;
-import anti.reflect;
 import anti.text;
 
 pub abstract class Shape
@@ -271,26 +270,16 @@ pub class Watched
 	pub n: int = 0,
 	pub tag: str = "w",
 	pub static atomic made: int = 0;
-	pub static atomic copies: int = 0;
 	pub static atomic gone: int = 0;
 
-	concrete fn created(self)
+	fn construct(self)
 	{
 		Watched.made.add(1);
 	}
 
-	concrete fn copied(self, from: *Object)
-	{
-		Watched.copies.add(1);
-	}
-
-	concrete fn destroyed(self)
-	{
-		Watched.gone.add(1);
-	}
-
 	fn destruct(self)
 	{
+		Watched.gone.add(1);
 		self.n = 0;
 	}
 }
@@ -634,9 +623,20 @@ pub fn generic_generics<T>(k: int, extra: T) -> int
 	return acc;
 }
 
+/// Whether `said` is what the default `serialize`, which reads the field list,
+/// writes for a `Watched` whose `n` is `n`.
+fn is_watched(said: str, n: int) -> bool
+{
+	let wanted = text.Builder.new();
+	wanted.append("{\"type\":\"com.example.classes.Watched\",\"n\":");
+	wanted.append_int(n);
+	wanted.append(",\"tag\":\"w\"}");
+	return text.equal(said, wanted.text());
+}
+
 /// Holds `type_name`, `equals` and `hash` of `Object` through a `*Object`,
-/// `dup` of a class value, the hooks `created`, `copied` and `destroyed`, and
-/// the field list that `anti.reflect` reads.
+/// `dup` of a class value, and the field list that the default `serialize`
+/// reads.
 pub fn lib_root(k: int) -> int
 {
 	let acc = 0;
@@ -648,21 +648,14 @@ pub fn lib_root(k: int) -> int
 	second.n += 1;
 	let differs = !one.equals(two);
 	let named = text.equal(one.type_name(), "Watched");
-	let fields = 0;
-	let read = 0;
-	if let d = reflect.describe(one as *byte) {
-		fields = reflect.field_count(d);
-		let value = reflect.get(one as *byte, d, 0);
-		if value.kind == reflect.ValueKind.Int {
-			read = value.data.i as int;
-		}
-	}
-	for i, flag in[same, differs, named] {
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
 	}
-	acc += fields * 10 + read;
 	return acc;
 }
 
@@ -678,20 +671,13 @@ pub fn generic_root<T>(k: int, extra: T) -> int
 	second.n += 1;
 	let differs = !one.equals(two);
 	let named = text.equal(one.type_name(), "Watched");
-	let fields = 0;
-	let read = 0;
-	if let d = reflect.describe(one as *byte) {
-		fields = reflect.field_count(d);
-		let value = reflect.get(one as *byte, d, 0);
-		if value.kind == reflect.ValueKind.Int {
-			read = value.data.i as int;
-		}
-	}
-	for i, flag in[same, differs, named] {
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
 		if flag {
 			acc += 100 << i;
 		}
 	}
-	acc += fields * 10 + read;
 	return acc;
 }

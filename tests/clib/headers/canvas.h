@@ -33,9 +33,8 @@ void *anti_rt_dup(void *object, const anti_descriptor *type);
 typedef struct Ink Ink;
 typedef struct Ink_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -43,15 +42,6 @@ typedef struct Ink_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*colour)(Ink *self);
 } Ink_vtable;
 
@@ -85,9 +75,8 @@ static inline int32_t anti_Ink_colour(Ink *self)
 typedef struct Shape Shape;
 typedef struct Shape_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -95,15 +84,6 @@ typedef struct Shape_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*area)(Shape *self);
     void (*move)(Shape *self, int32_t dx, int32_t dy);
 } Shape_vtable;
@@ -148,9 +128,8 @@ static inline void anti_Shape_move(Shape *self, int32_t dx, int32_t dy)
 typedef struct Square Square;
 typedef struct Square_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -158,15 +137,6 @@ typedef struct Square_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*area)(Square *self);
     void (*move)(Square *self, int32_t dx, int32_t dy);
     int32_t (*colour)(Square *self);
@@ -219,9 +189,8 @@ static inline int32_t anti_Square_colour(Square *self)
 typedef struct Circle Circle;
 typedef struct Circle_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -229,15 +198,6 @@ typedef struct Circle_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*area)(Circle *self);
     void (*move)(Circle *self, int32_t dx, int32_t dy);
 } Circle_vtable;
@@ -282,9 +242,8 @@ static inline void anti_Circle_move(Circle *self, int32_t dx, int32_t dy)
 typedef struct Tint Tint;
 typedef struct Tint_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -292,15 +251,6 @@ typedef struct Tint_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*colour)(Tint *self, int32_t k);
 } Tint_vtable;
 
@@ -334,9 +284,8 @@ static inline int32_t anti_Tint_colour(Tint *self, int32_t k)
 typedef struct Stamp Stamp;
 typedef struct Stamp_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -344,15 +293,6 @@ typedef struct Stamp_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
 } Stamp_vtable;
 
 /** A stamp, which fills `colour` once for each ink. */
@@ -394,9 +334,8 @@ static inline Tint *anti_Stamp_as_Tint(Stamp *self)
 typedef struct Tile Tile;
 typedef struct Tile_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -404,15 +343,6 @@ typedef struct Tile_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     int32_t (*area)(Tile *self);
     void (*move)(Tile *self, int32_t dx, int32_t dy);
 } Tile_vtable;

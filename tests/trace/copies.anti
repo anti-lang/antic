@@ -6,10 +6,9 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-/// Print the names of the three frames that lead here.
-fn report()
+/// Print the names of the three innermost frames of `t`, and free it.
+fn report(own t: *lang.StackTrace)
 {
-	let t = lang.StackTrace.capture(1);
 	defer delete(t);
 	let named = t.symbolize();
 	for i in 0..3 {
@@ -22,10 +21,12 @@ class Box<T>
 {
 	pub value: T,
 
+	/// The frame of a function that captures a trace stays in a release build,
+	/// so the trace there names this function.
 	pub fn check(self, bad: bool) -> T may fail
 	{
 		if bad {
-			report();
+			report(lang.StackTrace.capture(0));
 			fail "bad value";
 		}
 		return self.value;

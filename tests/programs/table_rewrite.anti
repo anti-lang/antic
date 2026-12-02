@@ -2,8 +2,8 @@
 //! }` through a `*Shape` that points at a `Circle` gives the object the table
 //! of `Shape`. A call through the table after it reaches `Shape.area`, through
 //! `p` and through every other pointer to the object, and so does a call after
-//! a hook that does the same. A release build of a program that writes a table
-//! this way therefore writes no table facts.
+//! a `construct` that does the same. A release build of a program that writes a
+//! table this way therefore writes no table facts.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -25,8 +25,8 @@ class Circle inherits Shape
 	}
 }
 
-/// A class whose `created` hook gives a new object of a class below it the
-/// table of `Mark`, inside the runtime's call of the hook.
+/// A class whose `construct` gives a new object of a class below it the table
+/// of `Mark`.
 class Mark
 {
 	pub n: int = 2,
@@ -36,7 +36,7 @@ class Mark
 		return self.n;
 	}
 
-	concrete fn created(self)
+	fn construct(self)
 	{
 		if self.n == 2 {
 			*self = Mark { n: 7 };

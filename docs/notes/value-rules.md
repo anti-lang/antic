@@ -72,9 +72,9 @@ should alter may move.
   cleared, since the first stored zero there. The count of live blocks then
   stays right while `destruct` of the outer class runs twice. Give that class
   a `destruct` that counts its calls.
-- A copy of an `own` field inside a class copy runs no constructor and
-  dispatches no `copied` hook. A test that copies with `dup` adds the blocks
-  it knows the copy made by hand, with a comment that says so.
+- A copy of an `own` field inside a class copy runs no constructor. A test
+  that copies with `dup` adds the blocks it knows the copy made by hand, with
+  a comment that says so.
 - Run the new test on the compiler before the change. A test that passes
   there cannot fail, and its count is the wrong one.
 - A program that uses `may fail` or `catch` imports `anti.lang`. Its dev-mode

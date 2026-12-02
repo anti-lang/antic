@@ -1,8 +1,8 @@
 # A release build calls the function of an object of a known class
 # directly, as "Tables and dispatch" of
 # docs/work-order-llvm-optimization.md asks: the table facts forward the
-# table pointer of the object to the call through its table, across the
-# call of the `created` hook, and opt then calls the function directly or
+# table pointer of the object to the call through its table, across a call
+# of a function of C that takes the object, and opt then calls the function directly or
 # inlines it. The test reads the bitcode that opt wrote, as text, and
 # refuses a call through a pointer in the function FUNCTION. The build
 # takes --lto none, whose opt runs the whole pipeline before llc. Run with
@@ -40,9 +40,9 @@ execute_process(COMMAND "${OPT}" -S -o "${program}.opt.ll" "${program}.bc"
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "opt -S failed")
 endif()
-# Each format spells the name its own way: `table_hook.main` on ELF and
-# Mach-O, whose leading `_` llc writes, and `_A10table_hook_main` on COFF,
-# which puts the length before the module and an `_` after it, as
+# Each format spells the name its own way: `table_forwarded.main` on ELF
+# and Mach-O, whose leading `_` llc writes, and `_A15table_forwarded_main`
+# on COFF, which puts the length before the module and an `_` after it, as
 # target_mangle of src/antic/target.c does. The pattern takes a module of
 # one segment, which every program of tests/programs is.
 string(REGEX MATCH "^([^.]+)\\.([^.]+)$" parts "${FUNCTION}")

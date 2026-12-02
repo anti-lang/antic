@@ -134,12 +134,6 @@ void lower_forget_received(struct lowerer *l, const struct type *t,
     }
 }
 
-/* Record the `leave` hook of the function around the scope. */
-void lower_push_leave_action(struct lowerer *l)
-{
-    new_exit_action(l)->leave = true;
-}
-
 /* Record the teardown of what a `construct` that may fail built, which
    the exits that give an error run. */
 void lower_push_unbuild_action(struct lowerer *l)
@@ -822,7 +816,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         l->out_address = p.address;
         err = lower_call(l, value);
         lower_handle_error(l, value, err, p.address, true, lower_none());
-        lower_hook_changed(l, &p, target);
         return;
     }
     /* DESIGN: `=` into a place that holds a value needing a teardown
@@ -843,7 +836,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         }
         ir_memcopy(l->f, l->b, p.address, v, lower_vtype_of(l, target->type));
         lower_clear_moved(l, value);
-        lower_hook_changed(l, &p, target);
         return;
     }
     if (s->as.assign.op != TOKEN_ASSIGN) {
@@ -887,7 +879,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
             ir_type_access(l->b, p.typed, p.member);
         }
     }
-    lower_hook_changed(l, &p, target);
 }
 
 /* Whether e is a call of a function that returns `never`. */
@@ -1846,11 +1837,6 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
             if (failing) {
                 lower_unbuild(l);
             }
-        } else if (action->leave) {
-            if (failing) {
-                lower_hook_failed(l, l->failing_error);
-            }
-            lower_hook_call(l, HOOK_LEAVE);
         } else if (action->unlock) {
             struct ir_operand locks[2];
             locks[0] = lower_temp(l, action->mutex);

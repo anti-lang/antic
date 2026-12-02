@@ -337,19 +337,17 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | Cost | Dev | Release |
 |---|---|---|
 | A call that does not fail | one more argument, one compare with null, one branch not taken, one store of the result through the out pointer | the same, or nothing when `opt` inlines the callee |
-| `fail` of a new error | one `malloc` of the error and one call of `anti_rt_hook` for its `created` hook, one load and one compare of its line, one copy of 64 bytes, one call of `anti_rt_backtrace_on` | the same |
+| `fail` of a new error | one `malloc` of the error, one load and one compare of its line, one copy of 64 bytes, one call of `anti_rt_backtrace_on` | the same |
 | `fail` with backtraces on | one capture of the stack as well, see the later section | off by default |
 | `fail` of a `str` that is no literal | one `malloc` and one copy of its bytes, none for an `f"..."`, whose memory the error takes over | the same |
 | Each frame the error passes | one compare, one branch taken, one return | the same |
-| Handling it | one call of `anti_rt_delete`: the teardown with its `destroyed` hook and one `free` | the same |
+| Handling it | one call of `anti_rt_delete`: the teardown and one `free` | the same |
 | Bytes of an error | 128 on the heap, and what a class of the program adds | the same |
 | `SystemError.from_errno()` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and one copy of each distinct text of the system, kept to the end of the program | the same |
 | Bytes in a frame | 8 for a result of 8 bytes that a failing call writes | the same or none |
 | Locks | 0 | 0 |
-| Atomic operations | one load in `anti_rt_backtrace_on`, and one load of the installed trace handler in each call of `anti_rt_hook` for `created` or `destroyed` | the same |
+| Atomic operations | one load in `anti_rt_backtrace_on` | the same |
 | Checks inserted | none | none |
-
-Every object calls the `created` hook when it is made and the `destroyed` hook when it is torn down, and an error is an object. [Chapter 15]({{% relref "15-hooks" %}}) describes the hooks and `--no-hooks`, which drops those calls.
 
 The executable holds no unwind tables for errors and no table of handlers. A function that may fail and a function that may not are compiled alike, except for the out pointer and the test.
 
@@ -767,7 +765,7 @@ Every error carries its origin. The first `fail` that gives an error writes the 
 
 `e.text()` gives the error as text: `file:line:column: error N: message`, or the message alone after the position when the code is 0. Each cause follows on a line of its own after `caused by:`. `e.print()` writes that text to the standard error.
 
-An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line or with `backtrace = true` in its runtime configuration, without being built again. [Chapter 15]({{% relref "15-hooks" %}}) describes the runtime configuration.
+An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line or with `backtrace = true` in its runtime configuration, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the runtime configuration.
 
 A trace holds raw frames: an address, and the module it lies in with its build id and its base address. `e.text()` appends them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
 
@@ -1103,7 +1101,7 @@ b4:
 The driver then decides per build. Where assertions are off it replaces each branch into an assertion block with a jump to the other side. The ordinary passes then remove the block, the call, the text and the condition. It does the same for the check blocks where checks are off.
 
 ```llvm excerpt=asr target=linux-x86_64 mode=release
-define internal noundef i64 @checked(i64 noundef %p0) #4 {
+define internal noundef i64 @checked(i64 noundef %p0) #5 {
 b0:
   %v1 = add i64 %p0, 1
   ret i64 %v1

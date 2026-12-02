@@ -123,7 +123,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | `-I <dir>` | a search root. An `import a.b;` reads the library file `a/b.antl` under it, and an input `a/b.anti` under it has the module path `a.b` |
 | `-g` | write the source positions and keep the debug sections |
 
-`antic --help` prints the options. Later chapters name eight of them again: `--checks`, `--no-checks`, `--asserts`, `--no-asserts`, `--trace`, `--no-trace`, `--no-hooks` and `--no-reflect`. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
+`antic --help` prints the options. Later chapters name five of them again: `--checks`, `--no-checks`, `--asserts`, `--no-asserts` and `--no-reflect`. An `import` resolves in one of three places: a library file on the command line, a library file under a search root, or `std/` of the package. A search root finds no source file, so a module of your own is compiled with `-c` first.
 
 | Exit status of antic | Meaning |
 |---|---|

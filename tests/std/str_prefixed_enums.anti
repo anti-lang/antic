@@ -41,10 +41,10 @@ fn main() -> int
 {
 	let b = alloc Box { };
 	let o: *Object = b;
-	call(o, 16, 3);
-	call(o, 16, 5);
-	call(o, 17, 5);
-	call(o, 17, 3);
+	call(o, 7, 3);
+	call(o, 7, 5);
+	call(o, 8, 5);
+	call(o, 8, 3);
 	delete(b);
 	return 0;
 }

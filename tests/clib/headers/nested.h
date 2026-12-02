@@ -56,9 +56,8 @@ struct PeopleList_Counter {
 
 typedef struct PeopleList_vtable {
     const void *descriptor;
-    /* The seven functions and the nine hooks of anti.lang.Object. They
-       take and give Anti values, so C reads their slots and does not call
-       them. */
+    /* The seven functions of anti.lang.Object. They take and give Anti
+       values, so C reads their slots and does not call them. */
     void *type_name;
     void *to_text;
     void *equals;
@@ -66,15 +65,6 @@ typedef struct PeopleList_vtable {
     void *serialize;
     void *destruct;
     void *copy;
-    void *created;
-    void *destroyed;
-    void *copied;
-    void *dispatched;
-    void *joined;
-    void *enter;
-    void *leave;
-    void *failed;
-    void *changed;
     void (*add)(PeopleList *self, int32_t age);
     void (*clear)(PeopleList *self);
 } PeopleList_vtable;

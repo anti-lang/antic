@@ -1,0 +1,101 @@
+//! `trace` and the names of the nine hooks of v1 are ordinary names. A class
+//! holds functions of those names with signatures of their own, a class below
+//! it replaces two of them, and nothing calls one that the program does not
+//! call. `trace` names a constant, a parameter, a local, a field and a
+//! function, and `FieldDescriptor`, `Trace` and `TraceHandler` name types of
+//! the module.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+const trace: int = 3;
+
+struct FieldDescriptor
+{
+	trace: int,
+}
+
+enum Trace
+{
+	enter,
+	leave = 5,
+}
+
+class TraceHandler
+{
+	pub trace: int = 4,
+	pub created: int = 0,
+
+	pub fn destroyed(self, extra: int) -> int
+	{
+		return self.trace + extra;
+	}
+
+	pub fn copied(self) -> int
+	{
+		return 1;
+	}
+
+	pub fn dispatched(self, a: int, b: int) -> int
+	{
+		return a * b;
+	}
+
+	pub fn joined(self) -> str
+	{
+		return "joined";
+	}
+
+	pub fn enter(self, name: int) -> int
+	{
+		return name;
+	}
+
+	pub fn leave(self)
+	{
+		self.created = 9;
+	}
+
+	pub fn failed(self) -> bool
+	{
+		return true;
+	}
+
+	pub fn changed(self, field: *FieldDescriptor) -> int
+	{
+		return field.trace;
+	}
+}
+
+class Below inherits TraceHandler
+{
+	concrete fn copied(self) -> int
+	{
+		return 2;
+	}
+
+	concrete fn destroyed(self, extra: int) -> int
+	{
+		return extra;
+	}
+}
+
+fn doubled(trace: int) -> int
+{
+	let created = trace;
+	return created * 2;
+}
+
+fn main() -> int
+{
+	let below = Below { };
+	let other = dup(below);
+	let h: *TraceHandler = &other;
+	let field = FieldDescriptor { trace: 6 };
+	printf("names %d %d %d\n".ptr, trace as c_int, doubled(4) as c_int, Trace.leave as c_int);
+	printf("calls %d %d %d %d\n".ptr, h.destroyed(7) as c_int, h.copied() as c_int, h.dispatched(2, 5) as c_int, h.enter(8) as c_int);
+	printf("%s %d %d\n".ptr, h.joined().ptr, h.failed() as c_int, h.changed(&field) as c_int);
+	printf("created %d\n".ptr, h.created as c_int);
+	h.leave();
+	printf("created %d %d\n".ptr, h.created as c_int, below.created as c_int);
+	return 0;
+}

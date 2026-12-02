@@ -33,9 +33,8 @@ import anti.reflect.{BAD_INDEX, NOT_CARRIED};
 import anti.regex.{BadPattern};
 import anti.runtime.{get};
 import anti.text.{equal};
-import anti.time.{Duration};
+import anti.time.{as_seconds, seconds};
 import anti.toml.{Document};
-import anti.trace.{PROFILE_SLOTS};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -45,7 +44,7 @@ fn main() -> int
 	let e = Error.new(3, "three");
 	printf("lang %lld\n".ptr, e.code);
 	delete(e);
-	printf("trace %d\n".ptr, (PROFILE_SLOTS > 0) as c_int);
+	printf("time %d\n".ptr, (as_seconds(seconds(2)) == 2) as c_int);
 	printf("reflect %d\n".ptr, (BAD_INDEX != NOT_CARRIED) as c_int);
 	let numbers = List<int>.new();
 	numbers.push(4);

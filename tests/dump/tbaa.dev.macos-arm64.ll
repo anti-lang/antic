@@ -55,7 +55,7 @@ b0:
   br i1 %v11, label %b2, label %b1, !prof !4
 
 b1:
-  store ptr @tbaa.45, ptr %t6, align 8
+  store ptr @tbaa.34, ptr %t6, align 8
   %v12 = load ptr, ptr %t6, align 8
   %v13 = load i64, ptr %t1, align 8
   %v14 = load i64, ptr %t3, align 8
@@ -343,8 +343,6 @@ b0:
   %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
   store ptr %p1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v0, i64 1)
   ret void
 }
 
@@ -375,8 +373,6 @@ b0:
   store ptr %v3, ptr %t2, align 8
   %v4 = load ptr, ptr %t2, align 8
   store i64 0, ptr %v4, align 8
-  %v5 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v5, i64 0)
   ret void
 }
 
@@ -685,8 +681,6 @@ b0:
   %t1 = alloca ptr, align 8
   store ptr %p0, ptr %t0, align 8
   store ptr %p1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v0, i64 1)
   ret void
 }
 
@@ -723,13 +717,11 @@ b0:
   store ptr %v6, ptr %t3, align 8
   %v7 = load ptr, ptr %t3, align 8
   store i64 0, ptr %v7, align 8
-  %v8 = load ptr, ptr %t0, align 8
-  call void (ptr, i64) @anti_rt_hook(ptr %v8, i64 0)
   ret void
 }
 
-@tbaa.Box.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Box.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tbaa.Box.equals, ptr @tbaa.Box.hash, ptr @anti_lang_Object_serialize, ptr @tbaa.Box.destroy, ptr @tbaa.Box.copy, ptr @anti_lang_Object_created, ptr @anti_lang_Object_destroyed, ptr @anti_lang_Object_copied, ptr @anti_lang_Object_dispatched, ptr @anti_lang_Object_joined, ptr @anti_lang_Object_enter, ptr @anti_lang_Object_leave, ptr @anti_lang_Object_failed, ptr @anti_lang_Object_changed }>, align 8
-@tbaa.Box.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.2, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.Box.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Box.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00", ptr @tbaa.Box.functions$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
+@tbaa.Box.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Box.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tbaa.Box.equals, ptr @tbaa.Box.hash, ptr @anti_lang_Object_serialize, ptr @tbaa.Box.destroy, ptr @tbaa.Box.copy }>, align 8
+@tbaa.Box.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.2, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @anti_lang_Object_descriptor, [16 x i8] c"\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.Box.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Box.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00", ptr @tbaa.Box.functions$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
 @tbaa.2 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Box\00" }>, align 1
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @tbaa.Box.ancestors$3awritten = hidden constant <{ ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tbaa.Box.descriptor$3awritten }>, align 8
@@ -747,48 +739,27 @@ b0:
 @tbaa.15 = hidden constant <{ [5 x i8] }> <{ [5 x i8] c"void\00" }>, align 1
 @tbaa.16 = hidden constant <{ [9 x i8] }> <{ [9 x i8] c"destruct\00" }>, align 1
 @tbaa.17 = hidden constant <{ [5 x i8] }> <{ [5 x i8] c"copy\00" }>, align 1
-@tbaa.18 = hidden constant <{ [8 x i8] }> <{ [8 x i8] c"created\00" }>, align 1
-@tbaa.19 = hidden constant <{ [10 x i8] }> <{ [10 x i8] c"destroyed\00" }>, align 1
-@tbaa.20 = hidden constant <{ [7 x i8] }> <{ [7 x i8] c"copied\00" }>, align 1
-@tbaa.21 = hidden constant <{ [11 x i8] }> <{ [11 x i8] c"dispatched\00" }>, align 1
-@tbaa.22 = hidden constant <{ [7 x i8] }> <{ [7 x i8] c"joined\00" }>, align 1
-@tbaa.23 = hidden constant <{ [9 x i8] }> <{ [9 x i8] c"void.str\00" }>, align 1
-@tbaa.24 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"enter\00" }>, align 1
-@tbaa.25 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"leave\00" }>, align 1
-@tbaa.26 = hidden constant <{ [13 x i8] }> <{ [13 x i8] c"void.str.ptr\00" }>, align 1
-@tbaa.27 = hidden constant <{ [7 x i8] }> <{ [7 x i8] c"failed\00" }>, align 1
-@tbaa.28 = hidden constant <{ [8 x i8] }> <{ [8 x i8] c"changed\00" }>, align 1
-@tbaa.Box.functions$3awritten = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tbaa.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.18, [24 x i8] c"\07\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.19, [24 x i8] c"\09\00\00\00\00\00\00\00\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.20, [24 x i8] c"\06\00\00\00\00\00\00\00\0A\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.21, [24 x i8] c"\0A\00\00\00\00\00\00\00\0B\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.22, [24 x i8] c"\06\00\00\00\00\00\00\00\0C\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.24, [24 x i8] c"\05\00\00\00\00\00\00\00\0D\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.25, [24 x i8] c"\05\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.27, [24 x i8] c"\06\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tbaa.26, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @tbaa.28, [24 x i8] c"\07\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00" }>, align 8
+@tbaa.Box.functions$3awritten = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tbaa.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00" }>, align 8
 @tbaa.$3cmodule$3e$3apath$3awritten = weak_odr hidden constant <{ [5 x i8] }> <{ [5 x i8] c"tbaa\00" }>, align 1
 @tbaa.$3cmodule$3e$3awritten = weak_odr hidden constant <{ ptr, [8 x i8] }> <{ ptr @tbaa.$3cmodule$3e$3apath$3awritten, [8 x i8] c"\04\00\00\00\00\00\00\00" }>, align 8
-@tbaa.Big.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Big.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tbaa.Big.equals, ptr @tbaa.Big.hash, ptr @anti_lang_Object_serialize, ptr @tbaa.Big.destroy, ptr @tbaa.Big.copy, ptr @anti_lang_Object_created, ptr @anti_lang_Object_destroyed, ptr @anti_lang_Object_copied, ptr @anti_lang_Object_dispatched, ptr @anti_lang_Object_joined, ptr @anti_lang_Object_enter, ptr @anti_lang_Object_leave, ptr @anti_lang_Object_failed, ptr @anti_lang_Object_changed }>, align 8
-@tbaa.Big.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.34, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.Box.descriptor$3awritten, [16 x i8] c"\18\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.Big.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Big.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00", ptr @tbaa.Big.functions$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
-@tbaa.34 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Big\00" }>, align 1
+@tbaa.Big.table$3awritten = hidden constant <{ ptr, ptr, ptr, ptr, ptr, ptr, ptr, ptr }> <{ ptr @tbaa.Big.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @tbaa.Big.equals, ptr @tbaa.Big.hash, ptr @anti_lang_Object_serialize, ptr @tbaa.Big.destroy, ptr @tbaa.Big.copy }>, align 8
+@tbaa.Big.descriptor$3awritten = hidden constant <{ ptr, [8 x i8], ptr, [16 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [16 x i8], ptr }> <{ ptr @tbaa.23, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.Box.descriptor$3awritten, [16 x i8] c"\18\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.Big.ancestors$3awritten, [8 x i8] c"\01\00\00\00\00\00\00\00", ptr @tbaa.Big.fields$3awritten, [24 x i8] c"\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00", ptr @tbaa.Big.functions$3awritten, [16 x i8] zeroinitializer, ptr @tbaa.$3cmodule$3e$3awritten }>, align 8
+@tbaa.23 = hidden constant <{ [4 x i8] }> <{ [4 x i8] c"Big\00" }>, align 1
 @tbaa.Big.ancestors$3awritten = hidden constant <{ ptr, ptr, ptr }> <{ ptr @anti_lang_Object_descriptor, ptr @tbaa.Box.descriptor$3awritten, ptr @tbaa.Big.descriptor$3awritten }>, align 8
-@tbaa.36 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"m\00" }>, align 1
-@tbaa.Big.fields$3awritten = hidden constant <{ ptr, [40 x i8] }> <{ ptr @tbaa.36, [40 x i8] c"\01\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@tbaa.Big.functions$3awritten = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tbaa.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.18, [24 x i8] c"\07\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.19, [24 x i8] c"\09\00\00\00\00\00\00\00\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.20, [24 x i8] c"\06\00\00\00\00\00\00\00\0A\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.21, [24 x i8] c"\0A\00\00\00\00\00\00\00\0B\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.22, [24 x i8] c"\06\00\00\00\00\00\00\00\0C\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.24, [24 x i8] c"\05\00\00\00\00\00\00\00\0D\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.25, [24 x i8] c"\05\00\00\00\00\00\00\00\0E\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.23, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.27, [24 x i8] c"\06\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tbaa.26, [8 x i8] c"\0C\00\00\00\00\00\00\00", ptr @tbaa.28, [24 x i8] c"\07\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00" }>, align 8
-@tbaa.Point.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @tbaa.40, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\18\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tbaa.Point.fields, [56 x i8] zeroinitializer }>, align 8
-@tbaa.40 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Point\00" }>, align 1
-@tbaa.41 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"x\00" }>, align 1
-@tbaa.42 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"y\00" }>, align 1
-@tbaa.43 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"on\00" }>, align 1
-@tbaa.Point.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @tbaa.41, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.42, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.43, [40 x i8] c"\02\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@tbaa.45 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:38: index out of bounds\00" }>, align 1
+@tbaa.25 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"m\00" }>, align 1
+@tbaa.Big.fields$3awritten = hidden constant <{ ptr, [40 x i8] }> <{ ptr @tbaa.25, [40 x i8] c"\01\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@tbaa.Big.functions$3awritten = hidden constant <{ ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8], ptr, [24 x i8], ptr, [8 x i8] }> <{ ptr @tbaa.7, [24 x i8] c"\09\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.8, [24 x i8] c"\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.6, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.10, [24 x i8] c"\06\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.9, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.12, [24 x i8] c"\04\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.11, [8 x i8] c"\03\00\00\00\00\00\00\00", ptr @tbaa.14, [24 x i8] c"\09\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00", ptr @tbaa.16, [24 x i8] c"\08\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @tbaa.15, [8 x i8] c"\04\00\00\00\00\00\00\00", ptr @tbaa.17, [24 x i8] c"\04\00\00\00\00\00\00\00\07\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00", ptr @tbaa.13, [8 x i8] c"\08\00\00\00\00\00\00\00" }>, align 8
+@tbaa.Point.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [56 x i8] }> <{ ptr @tbaa.29, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\18\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\03\00\00\00\00\00\00\00", ptr @tbaa.Point.fields, [56 x i8] zeroinitializer }>, align 8
+@tbaa.29 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Point\00" }>, align 1
+@tbaa.30 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"x\00" }>, align 1
+@tbaa.31 = hidden constant <{ [2 x i8] }> <{ [2 x i8] c"y\00" }>, align 1
+@tbaa.32 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"on\00" }>, align 1
+@tbaa.Point.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @tbaa.30, [40 x i8] c"\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.31, [40 x i8] c"\01\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\0F\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @tbaa.32, [40 x i8] c"\02\00\00\00\00\00\00\00\10\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
+@tbaa.34 = hidden constant <{ [34 x i8] }> <{ [34 x i8] c"tbaa.anti:38: index out of bounds\00" }>, align 1
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
 declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1
 declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_created(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_destroyed(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_copied(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_dispatched(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_joined(ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_enter(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
-declare void @anti_lang_Object_leave(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
-declare void @anti_lang_Object_failed(ptr noundef nonnull dereferenceable(8), [2 x i64], ptr noundef nonnull dereferenceable(8)) #1
-declare void @anti_lang_Object_changed(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(48)) #1
-declare void @anti_rt_hook(ptr noundef, i64 noundef) #1
 declare noundef ptr @anti_rt_descriptor(ptr noundef) #1
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)

@@ -1642,8 +1642,7 @@ static void put_declaration(struct writer *w, const struct item *it)
                                  (unsigned)it->is_singleton << 2 |
                                  (unsigned)it->synchronized << 3 |
                                  (unsigned)it->concurrent << 4 |
-                                 (unsigned)it->trace << 5 |
-                                 (unsigned)it->packed << 6));
+                                 (unsigned)it->packed << 5));
     }
     antl_put_bytes(w, it->doc.text, w->strip_docs ? 0 : it->doc.length);
 }
@@ -1793,8 +1792,7 @@ static bool read_type_declaration(struct reader *r, struct item *it,
     it->is_singleton = (marks >> 2 & 1) != 0;
     it->synchronized = (marks >> 3 & 1) != 0;
     it->concurrent = (marks >> 4 & 1) != 0;
-    it->trace = (marks >> 5 & 1) != 0;
-    it->packed = (marks >> 6 & 1) != 0;
+    it->packed = (marks >> 5 & 1) != 0;
     if (type->type_param_count == 0 || (int)type->kind !=
         (it->kind == ITEM_STRUCT ? TYPE_STRUCT
          : it->kind == ITEM_CLASS ? TYPE_CLASS
@@ -1885,7 +1883,6 @@ static void io_root(struct io *io, struct item *fn)
     io_bool(io, &fn->result_lent);
     io_bool(io, &fn->never);
     io_block(io, &fn->body);
-    io_bool(io, &fn->trace);
     io_pos(io, &fn->may_fail_pos);
 }
 

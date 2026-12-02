@@ -350,7 +350,7 @@ The padding is part of the cost. Reordering the fields of `Mixed` as `total`, `c
 The choice among the forms that group values:
 
 - A struct costs its fields and nothing else. It is the form for data that a function computes on, that an array holds by the thousand, and that crosses to C.
-- A class value costs 8 more bytes for its table pointer, and every value made runs one store of that pointer and one call of `anti_rt_hook` for the `created` hook. In return it has defaults, private fields, `construct` and `destruct` and functions that dispatch. [Chapter 9]({{% relref "09-classes" %}}) counts each. A type without behaviour is a struct.
+- A class value costs 8 more bytes for its table pointer, and every value made runs one store of that pointer. In return it has defaults, private fields, `construct` and `destruct` and functions that dispatch. [Chapter 9]({{% relref "09-classes" %}}) counts each. A type without behaviour is a struct.
 - A tuple of [chapter 3]({{% relref "03-values" %}}) has the layout of a struct with the same fields and no name. It suits a result of two or three values that no other function names.
 
 ### Pitfalls

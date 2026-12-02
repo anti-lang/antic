@@ -61,7 +61,7 @@ struct one_field {
 static struct anti_field field;
 static struct anti_descriptor holder;
 static const struct anti_descriptor *holder_chain[1] = {&holder};
-static const struct anti_descriptor *holder_table[ANTI_ENTRY_HOOK] = {
+static const struct anti_descriptor *holder_table[ANTI_ENTRY_COUNT] = {
     &holder};
 
 static const char *serialized(struct one_field *o, int64_t type, int64_t owned,
@@ -106,7 +106,7 @@ static void type_args(void)
     static struct anti_field arg;
     static struct anti_descriptor d;
     static const struct anti_descriptor *chain[1];
-    static const struct anti_descriptor *table[ANTI_ENTRY_HOOK];
+    static const struct anti_descriptor *table[ANTI_ENTRY_COUNT];
     struct anti_object o = {table};
 
     arg.type = ANTI_TYPE_I64;
@@ -130,7 +130,7 @@ static void type_args(void)
 /* An element whose table holds the descriptor alone: no to_text, no
    serialize and no copy. */
 static struct anti_descriptor bare;
-static const struct anti_descriptor *bare_table[ANTI_ENTRY_HOOK] = {&bare};
+static const struct anti_descriptor *bare_table[ANTI_ENTRY_COUNT] = {&bare};
 
 static void elements(struct anti_builder *b)
 {
