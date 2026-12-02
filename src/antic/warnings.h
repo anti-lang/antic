@@ -44,9 +44,7 @@ void warnings_apply(const struct module *module, struct diagnostics *diags,
                     warnings_ran ran, bool complete);
 
 /* Turn every warning that stands into an error, which a release build
-   and --warnings-as-errors do. A doc warning stays one: it belongs to
-   the doc class of `anti check`, which fails nothing. Returns whether
-   one was turned. */
+   and --warnings-as-errors do. Returns whether one was turned. */
 bool warnings_promote(struct diagnostics *diags);
 
 #endif

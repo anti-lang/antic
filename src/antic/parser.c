@@ -219,14 +219,6 @@ static bool is_doc(enum token_kind kind)
            kind == TOKEN_NOTE || kind == TOKEN_MODULE_NOTE;
 }
 
-/* The length of the doc marker that opens the token text s of length
-   bytes. It is 4 for the two developer markers of the module and 3 for
-   the six others. Every marker has at least 3 bytes. */
-static size_t marker_length(const char *s, size_t length)
-{
-    return length >= 4 && s[2] == '#' && s[3] == '!' ? 4 : 3;
-}
-
 /* DESIGN: the grammar rules never see a doc comment. Items, fields and
    the module ask for the comments that precede them, so a comment in
    any other place is dropped. Copies the tokens of all but the doc
@@ -248,33 +240,12 @@ size_t parser_keep_tokens(const struct token *all, size_t count,
     return n;
 }
 
-/* Record each doc comment of the count tokens of p->all that no item or
-   field took. */
-void parser_drop_untaken(struct parser *p, size_t count)
-{
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        const struct token *t = &p->all[i];
-        struct dropped_doc d;
-        if (!is_doc(t->kind) || p->taken[i]) {
-            continue;
-        }
-        d.pos = parser_pos_of(t);
-        d.marker.text = p->source + t->offset;
-        d.marker.length = marker_length(d.marker.text, t->length);
-        d.module_form = t->kind == TOKEN_MODULE_DOC ||
-                        t->kind == TOKEN_MODULE_NOTE;
-        parser_list_push(p->dropped, &d);
-    }
-}
-
 /* The text of the doc comments of one kind between the previous token and
    the current one. DESIGN: two comments of one kind join with a blank
    line, the paragraph break of the doc markup, so no text is lost. */
 struct doc_text parser_doc_before(struct parser *p, enum token_kind kind)
 {
-    struct doc_text doc = {NULL, 0, 0, 0};
+    struct doc_text doc = {NULL, 0};
     struct text joined = {0};
     size_t i = p->pos == 0 ? 0 : p->origin[p->pos - 1] + 1;
     char *copy;
@@ -284,12 +255,8 @@ struct doc_text parser_doc_before(struct parser *p, enum token_kind kind)
         if (t->kind != kind) {
             continue;
         }
-        p->taken[i] = true;
         if (joined.length > 0) {
             text_append(&joined, "\n\n");
-        } else {
-            doc.line = t->line;
-            doc.column = t->column;
         }
         text_append_bytes(&joined, t->value.text.bytes, t->value.text.length);
     }
@@ -755,10 +722,9 @@ bool parser_parse(const char *source, const struct token_list *tokens,
                   struct module **out)
 {
     struct list clauses = {NULL, 0, 0, sizeof(struct clause)};
-    struct list dropped = {NULL, 0, 0, sizeof(struct dropped_doc)};
-    struct parser p = {source, NULL, tokens->items, NULL, NULL, 0, 0, arena,
-                       diags, false, true, false, 0, 0, &clauses, &dropped,
-                       BLOCK_NONE, false, 0, false};
+    struct parser p = {source, NULL, tokens->items, NULL, 0, 0, arena,
+                       diags, false, true, false, 0, 0, &clauses, BLOCK_NONE,
+                       false, 0, false};
     struct module *m = arena_alloc(arena, sizeof *m);
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
     struct list items = {NULL, 0, 0, sizeof(struct item *)};
@@ -766,7 +732,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     struct list linux_libraries = {NULL, 0, 0, sizeof(struct link_name)};
     struct token *kept = alloc_zeroed(tokens->count, sizeof *kept);
     size_t *origin = alloc_zeroed(tokens->count, sizeof *origin);
-    bool *taken = alloc_zeroed(tokens->count, sizeof *taken);
     size_t count;
     bool saw_tests = false;
     bool saw_fixtures = false;
@@ -776,7 +741,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     p.tokens = kept;
     p.last = count - 1;
     p.origin = origin;
-    p.taken = taken;
     m->doc = parser_doc_before(&p, TOKEN_MODULE_DOC);
     m->note = parser_doc_before(&p, TOKEN_MODULE_NOTE);
 
@@ -864,12 +828,9 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     m->frameworks = parser_list_finish(&p, &frameworks, &m->framework_count);
     m->linux_libraries = parser_list_finish(&p, &linux_libraries,
                                             &m->linux_library_count);
-    parser_drop_untaken(&p, tokens->count);
-    m->dropped = parser_list_finish(&p, &dropped, &m->dropped_count);
     m->clauses = parser_list_finish(&p, &clauses, &m->clause_count);
     free(kept);
     free(origin);
-    free(taken);
     *out = m;
     return p.ok;
 }

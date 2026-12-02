@@ -736,14 +736,10 @@ struct stmt {
 };
 
 /* The text of the doc comments before a node, empty without one. The
-   line form and the block form of a marker give the same text. The
-   position is where the first comment of the text starts, which is where
-   a doc warning stands. */
+   line form and the block form of a marker give the same text. */
 struct doc_text {
     const char *text;
     size_t length;
-    int line;
-    int column;
 };
 
 /* How a field joins its class. A plain field is its own name. A `use`
@@ -1018,14 +1014,6 @@ struct import {
     size_t name_count;
 };
 
-/* A doc comment that no item, field or module took. Its text is lost, so
-   `--doc-warnings` reports it. */
-struct dropped_doc {
-    struct pos pos;
-    struct name marker;             /* the marker, as the reader wrote it */
-    bool module_form;               /* `//!` or `//#!`, which a module takes */
-};
-
 /* `link framework "CoreAudio";` at module level names a framework of
    Apple's SDK that a program linking the module needs on macOS.
    `link linux "X11";` names a library of the glibc sysroot that it needs
@@ -1067,8 +1055,6 @@ struct module {
     size_t framework_count;
     struct link_name *linux_libraries;
     size_t linux_library_count;
-    struct dropped_doc *dropped;
-    size_t dropped_count;
     struct clause *clauses;         /* `allow` */
     size_t clause_count;
     /* Set by the driver on a build past the front end: the checker

@@ -661,7 +661,6 @@ struct item *parser_item(struct parser *p)
     struct pos from = parser_pos_of(parser_peek(p));
     struct item *it = item_level(p);
 
-    parser_close_clauses(p, mark,
-                         it != NULL ? parser_declaration_start(it) : from);
+    parser_close_clauses(p, mark, from);
     return it;
 }

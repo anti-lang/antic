@@ -11,15 +11,6 @@
 #include "cpu.h"
 #include "target.h"
 
-/* DESIGN: `anti check` reports one line per class, so it needs the number
-   of the diagnostics of each kind and not their text, which antic prints
-   itself. driver_run adds them to the counts the caller gives. */
-struct diagnostic_counts {
-    size_t errors;
-    size_t warnings;            /* the warnings of the checker */
-    size_t doc_warnings;        /* the warnings of --doc-warnings */
-};
-
 struct options {
     const char *input;          /* The .anti source file. */
     const char *output;         /* NULL: input without .anti. */
@@ -37,17 +28,16 @@ struct options {
     size_t root_count;
     bool internal;              /* --anti-internal, allow anti. paths. */
     bool strip_docs;            /* --strip-docs, no doc text with -c. */
-    bool doc_warnings;          /* --doc-warnings, as anti check passes. */
-    /* --warn-undocumented, with --doc-warnings: every `pub` item without
-       a `///` comment. `anti check` takes the same option. */
-    bool warn_undocumented;
     /* DESIGN: a release build accepts no warning, always. A dev build
        prints a warning and carries on, and --warnings-as-errors gives it
        the release behaviour, which `anti check` passes. A release build
-       is one that is neither --dev, -c nor --front-end. A doc warning
-       stays one, because the doc class of `anti check` fails nothing. */
+       is one that is neither --dev, -c nor --front-end. */
     bool warnings_as_errors;
-    struct diagnostic_counts *counts;   /* NULL: count nothing. */
+    /* DESIGN: `anti check` reports one line per class, so it needs the
+       number of the warnings and not their text, which antic prints
+       itself. driver_run adds them, whether they stand as errors or not.
+       NULL: nobody asks. */
+    size_t *warning_count;
     /* DESIGN: --front-end stops after semantic analysis. No pass below the
        checker runs, so no assembly, no object and no executable is
        written. `anti check` passes it once per target. It passes -c with

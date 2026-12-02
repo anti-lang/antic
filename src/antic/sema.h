@@ -276,9 +276,8 @@ struct interface {
     const struct lock_facts *locks; /* NULL when it has none */
 };
 
-/* The inputs of one compilation, which sema_check and sema_doc_warnings
-   share. A name resolves against the module, the libraries and the root
-   that types holds. */
+/* The inputs of one compilation. A name resolves against the module, the
+   libraries and the root that types holds. */
 struct sema_inputs {
     const char *module_name;        /* the module path */
     const char *package;            /* NULL: the module path */
@@ -390,14 +389,6 @@ size_t sema_table_of(const struct type *t, struct table_entry *out);
    signature of such an entry, and a function that replaces it has the
    same. */
 void sema_entry_signature(const struct table_entry *e, struct text *out);
-/* The doc warnings of `anti check`: markup outside the doc subset, a
-   backtick name that resolves nowhere, a `pub` item with a `//#` note and
-   no `///` comment, a doc comment that documents nothing and, with
-   undocumented set, every `pub` item without a `///` comment. The
-   warnings take neither the package nor the arena of in. */
-void sema_doc_warnings(const struct module *module,
-                       const struct sema_inputs *in, bool undocumented);
-
 /* Fill out with the interface of a checked module. The items are new
    symbols whose home is out. */
 void sema_interface(const struct module *module, const char *module_name,

@@ -25,8 +25,7 @@
    sema_generic.c checks generics, and sema_copies.c compiles their
    copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
-   checks what crosses to C and writes the interface of a module, and
-   sema_doc.c the doc warnings, which read the module alone.
+   checks what crosses to C and writes the interface of a module.
 
    DESIGN: every node, type, name and list a function of the checker
    makes lies in the arena of the checker, c->arena, which the pool of

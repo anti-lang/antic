@@ -1,8 +1,0 @@
-//! Every type the compiler declares resolves in a doc comment: `Object`, `Job`,
-//! `Mutex`, `Regex`, `ByteRegex`, `Match` and `ByteMatch`.
-
-/// Gives zero.
-pub fn zero() -> int
-{
-	return 0;
-}

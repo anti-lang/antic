@@ -97,16 +97,6 @@ bool antic_tokens(const char *source, size_t length, struct arena *arena,
    is. */
 bool antic_is_identifier(const char *name);
 
-/* One doc comment of a source: a `///` or `//!` comment, or a `//#` or
-   `//#!` comment of the developer. */
-struct antic_doc_comment {
-    const char *text;
-    size_t length;
-    int line;                       /* the line of the comment */
-    bool dev;                       /* a `//#` or `//#!` comment */
-    const char *owner;              /* the item, NULL for the module */
-};
-
 /* What the commands of anti read of a source without checking it. */
 struct antic_outline {
     const char **imports;           /* the module path of each import */
@@ -116,21 +106,14 @@ struct antic_outline {
     bool setup;                     /* the `fixtures` block declares setup */
     bool teardown;                  /* and teardown */
     bool has_main;                  /* the module declares `fn main` */
-    /* Every doc comment: those of the module, then those of each item in
-       the order of the source, each before the comments of its
-       parameters, its cases and its members. */
-    struct antic_doc_comment *comments;
-    size_t comment_count;
 };
 
 /* Lex and parse source, the bytes of the file at path, into out. What out
-   points at lies in the memory pool and in source, which the caller keeps
-   while it reads out. With report set, each error of the
-   lexer and the parser is printed as path:line:column. Returns false when
-   the source does not lex or parse. */
+   points at lies in the memory pool. Each error of the lexer and the
+   parser is printed as path:line:column. Returns false when the source
+   does not lex or parse. */
 bool antic_outline(const char *path, const char *source, size_t length,
-                   bool report, struct arena *arena,
-                   struct antic_outline *out);
+                   struct arena *arena, struct antic_outline *out);
 
 /* DESIGN: `anti doc` renders a page from these records and nothing of the
    checker. antic builds them from the public interface of a module, or

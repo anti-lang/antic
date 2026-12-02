@@ -13,7 +13,6 @@
 # Lexical structure and keywords
 L-1
 L-2
-L-3
 L-4
 L-5
 L-6
@@ -276,7 +275,6 @@ TOOL-4
 TOOL-5
 TOOL-6
 TOOL-7
-TOOL-8
 TOOL-9
 TOOL-10
 TOOL-11

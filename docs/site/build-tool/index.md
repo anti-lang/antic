@@ -34,7 +34,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti build --lib shared [--soname]` | Shared library and header, with an import library on Windows |
 | `anti run [--release]` | Build for the host, then run the program |
 | `anti test [--release] [--memory-checks] <file.anti>...` | Compile each module with its `tests` and `fixtures` blocks, write a runner and run it |
-| `anti check [--warn-undocumented] [--targets all]` | Front end, doc blocks, doc warnings and formatting |
+| `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--dev] [--private] [--markdown] [<file.antl>...]` | Write user docs or developer docs |
 | `anti bind <api.json>\|--clang <header>...` | Write a binding module and, when needed, a shim |
@@ -250,14 +250,12 @@ Without these options antic writes the module path as the name, the version `0.0
 
 ## Check command
 
-The command `anti check` runs everything that writes no program. It checks four classes in order, prints one line per class and stops after the first class that fails.
+The command `anti check` runs everything that writes no program. It checks two classes in order, prints one line per class and stops after the first class that fails.
 
 1. The front end on every file of `src/` and `test/`: lexer, parser and checker, without IR, with every warning as an error. With `--targets all` it runs once per target.
-2. Every fenced `anti` block in a doc comment, compiled as the section on doc blocks describes.
-3. The doc warnings: markup outside the subset, a name in backticks that resolves nowhere, a `//#` note on a `pub` item without a `///` comment, and a doc comment that documents nothing. With `--warn-undocumented` every `pub` item without a `///` comment is also reported. The doc warnings fail nothing.
-4. The formatting, which compares each file with what `anti fmt` writes.
+2. The formatting, which compares each file with what `anti fmt` writes.
 
-The check passes `--doc-warnings` to antic, which then reports the doc warnings. Without the option antic is silent about documentation. The command `anti fmt --check` remains for a pre-commit hook that checks only the layout.
+The command `anti fmt --check` remains for a pre-commit hook that checks only the layout.
 
 ## Formatter
 
@@ -294,16 +292,12 @@ A block of one line holds its text between the opener and `*/`. Over more than o
 Doc text is a fixed subset of Markdown, and `anti doc --markdown` passes it through unchanged.
 
 - Paragraphs, separated by a blank line
-- Fenced code blocks with a language tag, where `anti check` compiles `anti` blocks and skips `text` blocks
+- Fenced code blocks with a language tag
 - Inline code in backticks, where a name that resolves in the module becomes a link
 - Unordered lists with `-`
 - Links as `[text](url)`
 
-Headings, emphasis, tables, images, numbered lists and HTML are outside the subset. The check warns on each of them.
-
-### Doc block compilation
-
-The check compiles an `anti` block in one of two contexts. A block in `///`, `/** */`, `//!` or `/*! */` compiles as a separate module that imports the module of the comment. Its names are qualified as a user writes them, so an example that uses a private item fails the check. A block in `//#`, `/*# */`, `//#!` or `/*#! */` compiles inside a copy of the module and may use private items unqualified. A block without `fn main` is wrapped in a function. Blocks go through the front end only and never run.
+Headings, emphasis, tables, images, numbered lists and HTML are outside the subset.
 
 ### Documentation generator
 

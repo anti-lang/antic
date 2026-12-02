@@ -140,7 +140,6 @@ static struct expr *placeholder(struct parser *p,
     struct parser inner = *p;
     struct token *kept = alloc_zeroed(piece->token_count, sizeof *kept);
     size_t *origin = alloc_zeroed(piece->token_count, sizeof *origin);
-    bool *taken = alloc_zeroed(piece->token_count, sizeof *taken);
     size_t count = parser_keep_tokens(piece->tokens, piece->token_count, kept,
                                       origin);
     struct expr *e;
@@ -148,7 +147,6 @@ static struct expr *placeholder(struct parser *p,
     inner.tokens = kept;
     inner.all = piece->tokens;
     inner.origin = origin;
-    inner.taken = taken;
     inner.pos = 0;
     inner.last = count - 1;
     inner.panic = false;
@@ -165,10 +163,8 @@ static struct expr *placeholder(struct parser *p,
     if (inner.ok && !parser_check(&inner, TOKEN_EOF)) {
         parser_error_here(&inner, "expected `}` or `:` after the expression");
     }
-    parser_drop_untaken(&inner, piece->token_count);
     free(kept);
     free(origin);
-    free(taken);
     if (!inner.ok) {
         p->ok = false;
         return NULL;

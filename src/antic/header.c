@@ -1001,7 +1001,7 @@ static void nested_views(struct text *out, const struct type *t,
         const struct type *n = order.items[i];
         struct text name = {0};
         if (n->kind == TYPE_ENUM) {
-            enum_view(out, n, &(struct doc_text){NULL, 0, 0, 0});
+            enum_view(out, n, &(struct doc_text){NULL, 0});
             continue;
         }
         c_type_name(&name, n);

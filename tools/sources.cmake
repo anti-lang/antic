@@ -95,7 +95,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_copies.c
     src/antic/sema_const.c
     src/antic/sema_declare.c
-    src/antic/sema_doc.c
     src/antic/sema_escape.c
     src/antic/sema_free.c
     src/antic/sema_export.c

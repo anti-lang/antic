@@ -465,26 +465,20 @@ bool driver_file_exists(const char *path)
     return f != NULL;
 }
 
-/* Print the diagnostics of the compilation and count them for the caller
-   that asked, which is `anti check`. */
+/* Print the diagnostics of the compilation and count the warnings for
+   the caller that asked, which is `anti check`. */
 static void report_diagnostics(const struct options *o,
                                const struct diagnostics *diags)
 {
     size_t i;
 
     diagnostics_print(o->input, diags);
-    if (o->counts == NULL) {
+    if (o->warning_count == NULL) {
         return;
     }
     for (i = 0; i < diags->count; i++) {
-        if (diags->items[i].promoted) {
-            o->counts->warnings++;
-        } else if (!diags->items[i].warning) {
-            o->counts->errors++;
-        } else if (diags->items[i].doc) {
-            o->counts->doc_warnings++;
-        } else {
-            o->counts->warnings++;
+        if (diags->items[i].promoted || diags->items[i].warning) {
+            (*o->warning_count)++;
         }
     }
 }
@@ -529,15 +523,6 @@ static warnings_ran checks_ran(const struct options *o)
 {
     warnings_ran ran = WARNINGS_ALL_RAN;
 
-    if (!o->doc_warnings) {
-        ran &= ~(WARNINGS_BIT(NAME_DOC_MARKUP) |
-                 WARNINGS_BIT(NAME_DOC_UNRESOLVED) |
-                 WARNINGS_BIT(NAME_DOC_NOTE_ONLY) |
-                 WARNINGS_BIT(NAME_DOC_DROPPED));
-    }
-    if (!o->doc_warnings || !o->warn_undocumented) {
-        ran &= ~WARNINGS_BIT(NAME_UNDOCUMENTED);
-    }
     if (!whole_program_check(o)) {
         ran &= ~WARNINGS_BIT(NAME_UNFILLED_ABSTRACT);
     }
@@ -1435,9 +1420,6 @@ static int compile(const struct options *o, struct text *source,
         diagnostics_warn(&diags, NAME_NOTHING_EXPORTED, 1, 1,
                          "the module exports nothing, and `--lib static` "
                          "writes a library for C");
-    }
-    if (o->doc_warnings) {
-        sema_doc_warnings(tree, &in, o->warn_undocumented);
     }
     if (!settle_diagnostics(o, tree, &diags, true)) {
         goto done;

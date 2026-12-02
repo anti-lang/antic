@@ -473,8 +473,7 @@ struct item *parser_member(struct parser *p, const struct item *owner)
     struct pos from = parser_pos_of(parser_peek(p));
     struct item *m = member_level(p, owner);
 
-    parser_close_clauses(p, mark,
-                         m != NULL ? parser_declaration_start(m) : from);
+    parser_close_clauses(p, mark, from);
     return m;
 }
 

@@ -4559,7 +4559,7 @@ endforeach()
 # Options of antic that the driver reads together, one test per case of
 # tests/runners/run_antic_options.cmake, whose header names what each shows.
 set(antic_option_cases checks_by_mode checks_last_decides asserts_by_mode
-    asserts_text_dropped warn_undocumented
+    asserts_text_dropped
     strict_library strict_front_end strict_dev bundle_static bundle_shared
     output_assembly output_library output_program keep_llvm
     output_static output_shared output_dev_library
@@ -4747,14 +4747,12 @@ endfunction()
 
 # A clause that silences nothing is a warning, which a dev build prints and
 # carries on. The listing `allow_unused` holds the release build, which
-# refuses each. A clause of a doc warning waits for --doc-warnings.
+# refuses each. A clause of a check that a dev build does not run waits for
+# the build that runs it, which is the release build of that listing.
 antic_warnings_test(warning_unused_clauses
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused.s,allow_unused.anti"
     "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:32:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
-    "allow(undocumented)")
-antic_warnings_test(warning_unused_doc_clause
-    "--runtime,${ANTIC_RUNTIME_DIR},--dev,--doc-warnings,--warn-undocumented,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_doc.s,allow_unused.anti"
-    "allow_unused.anti:9:1: warning: `allow(undocumented)` silences nothing [unused-allow]")
+    "allow(unfilled-abstract)")
 # A clause may name `unused-allow`, and the second round lets it silence
 # the warning of a clause inside it. One that silences nothing is a warning
 # of its own.
@@ -4762,15 +4760,16 @@ antic_warnings_test(warning_unused_clauses_second_round
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_rounds.s,allow_unused_rounds.anti"
     "allow_unused_rounds.anti:14:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
     "allow_unused_rounds.anti:7:;allow_unused_rounds.anti:9:")
-# A clause of `unused-allow` around a clause of a doc warning waits for the
-# build that runs the doc warnings, as the clause inside it does, so a
-# release build refuses neither. T383 of docs/audit/tests-findings.md.
+# A clause of `unused-allow` around a clause of `nothing-exported` waits for
+# the build of a static library, which runs that check, as the clause inside
+# it does, so a release build of a program refuses neither. T383 of
+# docs/audit/tests-findings.md.
 antic_warnings_test(warning_unused_clause_waits_for_its_inner_clause
     "--runtime,${ANTIC_RUNTIME_DIR},-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_waits.s,allow_unused_waits.anti"
     ""
     "[unused-allow]")
 # It waits for a clause inside it alone, so one that covers none is a
-# warning beside clauses of a doc warning before it and after it.
+# warning beside clauses of `nothing-exported` before it and after it.
 antic_warnings_test(warning_unused_clause_waits_for_a_clause_inside_alone
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_waits_apart.s,allow_unused_waits_apart.anti"
     "allow_unused_waits_apart.anti:8:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
@@ -4792,103 +4791,6 @@ antic_warnings_test(warning_unused_result
     "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result]"
     "unused_result.anti:19:;unused_result.anti:25:;unused_result.anti:43:")
 
-# Doc warnings come only with --doc-warnings, which anti check passes.
-add_expect_test(warning_note STATUS 0
-    PATTERN "note.anti:2:8: warning: the pub item `warm` has a `//#` note and no `///` comment"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings -S
-            --opt "${ANTIC_OPT}" --llc "${ANTIC_LLC}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/note.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/note.anti")
-add_test(NAME silent_note
-    COMMAND antic -S --opt "${ANTIC_OPT}" --llc "${ANTIC_LLC}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/note_silent.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/note.anti")
-set_tests_properties(silent_note PROPERTIES FAIL_REGULAR_EXPRESSION "warning")
-
-add_expect_test(warning_dropped STATUS 0
-    PATTERN "dropped.anti:3:2: warning: the `/\\*\\*` comment is dropped, because no item or field follows it"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings -S
-            --opt "${ANTIC_OPT}" --llc "${ANTIC_LLC}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/dropped.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped.anti")
-# A `//#!` note that stands in a function is dropped like a doc comment.
-add_expect_test(warning_dropped_module_note STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped_module_note.err"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            dropped_module_note.anti)
-# A `///` comment of its marker alone is dropped with the same message, and
-# the marker it names is its three bytes, marker_length of parser.c.
-add_expect_test(warning_dropped_empty_doc STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped_empty_doc.err"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            dropped_empty_doc.anti)
-# The note of a variant case and the comments of the fields of a case are
-# checked as every other comment is.
-add_expect_test(warning_variant_case_comments STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/variant_case_comments.err"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            variant_case_comments.anti)
-add_test(NAME silent_dropped
-    COMMAND antic -S --opt "${ANTIC_OPT}" --llc "${ANTIC_LLC}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/dropped_silent.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/dropped.anti")
-set_tests_properties(silent_dropped PROPERTIES FAIL_REGULAR_EXPRESSION "warning")
-
-# A doc comment names each type the compiler declares in `anti.lang`
-# without a warning.
-add_test(NAME silent_doc_declared
-    COMMAND antic --doc-warnings -S
-            --opt "${ANTIC_OPT}" --llc "${ANTIC_LLC}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/doc_declared.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/doc_declared.anti")
-set_tests_properties(silent_doc_declared PROPERTIES
-    FAIL_REGULAR_EXPRESSION "warning")
-
-# A doc comment names an alias, a module path, a case and a field of a case
-# without a warning, and a star or a `<` that opens no markup gets none.
-add_expect_test(silent_doc_names STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^$"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            --runtime "${ANTIC_RUNTIME_DIR}" doc_names.anti)
-# The whole path of the one module a file imports. No other import stands
-# before it whose first part answers for the name.
-add_expect_test(silent_doc_whole_path STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^$"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            --runtime "${ANTIC_RUNTIME_DIR}" doc_whole_path.anti)
-add_expect_test(silent_doc_plain_marks STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^$"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            doc_plain_marks.anti)
-# Emphasis before each character that may follow it, and the two forms of
-# an HTML tag that hold a `/`.
-add_expect_test(warning_doc_emphasis_closers STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/doc_emphasis_closers.err"
-    COMMAND "$<TARGET_FILE:antic>" --doc-warnings --front-end
-            doc_emphasis_closers.anti)
-
-# A doc comment inside `{ }` of `f"..."` is dropped with a warning, as one
-# inside any other expression is.
-antic_warnings_test(warning_format_doc
-    "--doc-warnings,--runtime,${ANTIC_RUNTIME_DIR},-S,-o,${CMAKE_CURRENT_BINARY_DIR}/format_doc.s,format_doc.anti"
-    "format_doc.anti:10:15: warning: the `///` comment is dropped, because no item or field follows it [doc-dropped];format_doc.anti:12:13: warning: the `/**` comment is dropped, because no item or field follows it [doc-dropped]")
-
-# A doc comment names the functions of a class of a library without a
-# warning, as it names those of a struct.
-add_test(NAME silent_doc_library_class
-    COMMAND antic --doc-warnings --runtime "${ANTIC_RUNTIME_DIR}" -S
-            -o "${CMAKE_CURRENT_BINARY_DIR}/doc_library_class.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/doc_library_class.anti")
-set_tests_properties(silent_doc_library_class PROPERTIES
-    FAIL_REGULAR_EXPRESSION "warning")
-
 # `catch e` shadowing a name of an outer scope is a warning. The three
 # forms that bind a name each report it, and a handler whose name is free
 # reports nothing.
@@ -4901,31 +4803,6 @@ add_test(NAME silent_catch_no_shadow
             "${CMAKE_CURRENT_SOURCE_DIR}/programs/catch_exits.anti")
 set_tests_properties(silent_catch_no_shadow PROPERTIES
     FAIL_REGULAR_EXPRESSION "shadows")
-
-# Markup outside the doc subset, a backtick name that resolves nowhere
-# and, with --warn-undocumented, a `pub` item without a `///` comment.
-# Every one of them comes with --doc-warnings and with nothing else.
-set(MARKUP "the doc comment")
-antic_warnings_test(warning_doc_markup
-    "--doc-warnings,--runtime,${ANTIC_RUNTIME_DIR},-S,-o,${CMAKE_CURRENT_BINARY_DIR}/doc_markup.s,doc_markup.anti"
-    "doc_markup.anti:1:1: warning: ${MARKUP} of the module holds HTML, which the doc markup has not;doc_markup.anti:6:1: warning: ${MARKUP} of `heads` holds a heading, which the doc markup has not;${MARKUP} of `tables` holds a table, which the doc markup has not;${MARKUP} of `stars` holds emphasis, which the doc markup has not;${MARKUP} of `numbers` holds a numbered list, which the doc markup has not;${MARKUP} of `images` holds an image, which the doc markup has not;doc_markup.anti:28:1: warning: `nowhere` in ${MARKUP} of `unresolved` resolves to nothing"
-    "${MARKUP} of `plus` holds;${MARKUP} of `bars` holds;in ${MARKUP} of `plus` resolves;has no `///` comment")
-antic_warnings_test(warning_undocumented
-    "--doc-warnings,--warn-undocumented,--runtime,${ANTIC_RUNTIME_DIR},-S,-o,${CMAKE_CURRENT_BINARY_DIR}/doc_undocumented.s,doc_markup.anti"
-    "warning: the pub item `undocumented` has no `///` comment"
-    "the pub item `plus` has no;the pub item `heads` has no")
-# The `get` of a singleton and a function of a `tests` block are items the
-# compiler writes, which --warn-undocumented leaves out.
-add_expect_test(silent_doc_undocumented_written STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^$"
-    COMMAND "$<TARGET_FILE:antic>" --tests --doc-warnings
-            --warn-undocumented --front-end doc_undocumented_written.anti)
-add_test(NAME silent_doc_markup
-    COMMAND antic --runtime "${ANTIC_RUNTIME_DIR}" -S
-            -o "${CMAKE_CURRENT_BINARY_DIR}/doc_markup_silent.s"
-            "${CMAKE_CURRENT_SOURCE_DIR}/errors/doc_markup.anti")
-set_tests_properties(silent_doc_markup PROPERTIES FAIL_REGULAR_EXPRESSION "warning")
 
 # The front end alone, which `anti check` runs on every source. It writes
 # no assembly, no object and no library file.
@@ -7363,9 +7240,8 @@ add_test(NAME fmt_canonical_runner
 set_tests_properties(fmt_canonical_runner PROPERTIES
     SKIP_REGULAR_EXPRESSION "SKIP: ")
 
-# Every class of `anti check`: the front end on every source of a project,
-# the `anti` blocks of the doc comments, the doc warnings and the formatting
-# rules.
+# Both classes of `anti check`: the front end on every source of a project
+# and the form of `anti fmt`.
 add_test(NAME anti_check
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"

@@ -140,7 +140,7 @@ antic [options] <file.anti> [<library.antl>...] [<object.o> <archive.a>...]
 | `anti build` | resolve, fetch and compile the project |
 | `anti run` | build for the host, then run the program |
 | `anti test` | compile and run the `tests` blocks of the given files |
-| `anti check` | run the front end, the doc examples, the doc warnings and the formatting check |
+| `anti check` | run the front end and the formatting check |
 | `anti fmt` | write every source in the canonical form |
 | `anti doc` | write the documentation pages of the modules |
 | `anti bind` | write a binding module from a C header |

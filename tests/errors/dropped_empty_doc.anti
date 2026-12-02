@@ -1,8 +1,0 @@
-//! A `///` comment without a text that stands in a function is dropped like any
-//! other doc comment there, and the message names its marker.
-
-fn main() -> int
-{
-	///
-	return 0;
-}

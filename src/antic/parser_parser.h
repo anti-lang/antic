@@ -32,7 +32,6 @@ struct parser {
     const struct token *tokens;     /* without doc comments */
     const struct token *all;        /* with doc comments */
     size_t *origin;                 /* index in all of each token */
-    bool *taken;                    /* the doc comments that were read */
     size_t pos;
     size_t last;                    /* index of the TOKEN_EOF of tokens */
     struct arena *arena;
@@ -43,7 +42,6 @@ struct parser {
     int depth;                      /* levels entered by parser_descend */
     int reach;                      /* deepest level of the chain's tree */
     struct list *clauses;           /* every `allow` */
-    struct list *dropped;           /* the doc comments no item took */
     enum fn_block block;            /* the test block being read */
     /* DESIGN: `>>` closes two lists of type arguments. The inner list
        takes the first `>` and sets half, and the outer list takes the
@@ -103,7 +101,6 @@ bool parser_expect_function_name(struct parser *p, struct name *name);
 void *parser_node(struct parser *p, size_t size);
 size_t parser_keep_tokens(const struct token *all, size_t count,
                           struct token *kept, size_t *origin);
-void parser_drop_untaken(struct parser *p, size_t count);
 struct doc_text parser_doc_before(struct parser *p, enum token_kind kind);
 void parser_sync_statement(struct parser *p, size_t from);
 /* Pass the rest of a declaration refused in its header. */
@@ -143,7 +140,6 @@ bool parser_statement_clause(const struct parser *p);
 bool parser_read_clause(struct parser *p);
 void parser_close_clauses(struct parser *p, size_t mark, struct pos from);
 bool parser_header_clauses(struct parser *p);
-struct pos parser_declaration_start(const struct item *it);
 
 /* parser_decl.c */
 

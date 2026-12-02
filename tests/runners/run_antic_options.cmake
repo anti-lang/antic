@@ -24,8 +24,6 @@
 #                         without it
 #   asserts_text_dropped  --no-asserts beside --dev: the text of the
 #                         assertion goes with the call
-#   warn_undocumented     --warn-undocumented beside --doc-warnings and
-#                         without it
 #   strict_library        --warnings-as-errors beside -c
 #   strict_front_end      --warnings-as-errors beside --front-end
 #   strict_dev            --warnings-as-errors beside --dev
@@ -287,29 +285,6 @@ if(CASE STREQUAL "asserts_text_dropped")
     antic_output(text --runtime "${RUNTIME}" --dev --no-asserts --dump-llvm
                  "${source}")
     lacks("${text}" "${needle}" "the LLVM text of --dev --no-asserts")
-    return()
-endif()
-
-if(CASE STREQUAL "warn_undocumented")
-    file(WRITE "${WORK}/bare.anti"
-         "//! A module with one public item that has no comment.\n\npub fn bare() -> int\n{\n\treturn 1;\n}\n")
-    set(warning "bare.anti:3:8: warning: the pub item `bare` has no `///` comment [undocumented]\n")
-    # The front end with the options after the text it must write.
-    function(front_end expected)
-        antic(status out err --runtime "${RUNTIME}" --front-end ${ARGN}
-              bare.anti)
-        if(NOT status STREQUAL "0" OR NOT out STREQUAL "" OR
-           NOT err STREQUAL expected)
-            string(REPLACE ";" " " line "${ARGN}")
-            message(FATAL_ERROR "--front-end ${line} ended with ${status} "
-                                "and wrote:\n${out}${err}\nThe test expects "
-                                "0 and:\n${expected}")
-        endif()
-    endfunction()
-    front_end("")
-    front_end("" --doc-warnings)
-    front_end("" --warn-undocumented)
-    front_end("${warning}" --doc-warnings --warn-undocumented)
     return()
 endif()
 

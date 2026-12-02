@@ -1,0 +1,35 @@
+//! A doc comment where no item follows it is ignored. Each place below holds
+//! one of the four markers, and the program is the one without them.
+
+// [L-3]
+
+import anti.io;
+import anti.text;
+
+fn twice(n: int
+/** after a parameter */
+) -> int
+{
+	/// before a statement
+	return 2 *
+	/** inside an expression */
+	n;
+	/** at the end of a block */
+}
+
+//! after the first item
+/*! in its block form */
+
+fn main() -> int
+{
+	///
+	let x = 3;
+	//! before a statement of the program
+	let s = f"{x /// after the value
+} {/** before the value */ twice(x)}";
+	io.println(s);
+	free(s.ptr);
+	return 0;
+}
+
+/// at the end of the file

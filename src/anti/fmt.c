@@ -1264,9 +1264,10 @@ static size_t columns_of(const char *s, size_t n)
 
 /* Whether a word at the start of a line of doc text opens markup there,
    which `anti doc` renders: a `-` that makes a `- ` item, or three
-   backticks of a fence. The doc warnings read a word of `#` alone as a
-   heading and a word of digits and `.` or `)` as an item of a numbered
-   list, so those open markup as well, by I of "Answers of 2026-11-19" in docs/decisions.md.
+   backticks of a fence. Markdown, which `anti doc --markdown` hands on,
+   reads a word of `#` alone as a heading and a word of digits and `.` or
+   `)` as an item of a numbered list. Those open markup as well, by I of
+   "Answers of 2026-11-19" in docs/decisions.md.
    A word that starts with `|` opens a row of a table, which keeps a line
    of its own, by 6 of "Answers of 2026-11-23". */
 static bool opens_markup(const char *word, size_t length)

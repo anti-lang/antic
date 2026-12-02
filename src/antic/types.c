@@ -780,10 +780,9 @@ static bool is_plain_match(const struct type *t)
 
 /* DESIGN: the types of `anti.lang` that the compiler declares itself,
    which no module holds. This is the one list of them. The checker
-   resolves a type name and the name of a struct literal through it, and
-   the doc warnings take its names as known. A library file names each
-   by its module and its name and declares none, so the writer and the
-   reader of library files ask it as well.
+   resolves a type name and the name of a struct literal through it. A
+   library file names each by its module and its name and declares none,
+   so the writer and the reader of library files ask it as well.
 
    kind is the kind of the type and is says whether a type is it. make
    gives the one type of the name. A channel and a Job are one type per
@@ -840,11 +839,6 @@ static const struct lang_declared *declared_of(const struct type *t)
         }
     }
     return NULL;
-}
-
-bool types_declares(const char *name, size_t length)
-{
-    return find_declared(name, length) != NULL;
 }
 
 struct type *types_declared(struct types *types, const struct name *name,

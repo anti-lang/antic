@@ -25,11 +25,6 @@ static const struct name_entry NAMES[NAME_COUNT] = {
     [NAME_ASSERT_CALL] = {"assert-call", KIND_WARNING},
     [NAME_UNFILLED_ABSTRACT] = {"unfilled-abstract", KIND_WARNING},
     [NAME_SINGLE_SEGMENT_PATH] = {"single-segment-path", KIND_WARNING},
-    [NAME_DOC_MARKUP] = {"doc-markup", KIND_WARNING},
-    [NAME_DOC_UNRESOLVED] = {"doc-unresolved", KIND_WARNING},
-    [NAME_DOC_NOTE_ONLY] = {"doc-note-only", KIND_WARNING},
-    [NAME_UNDOCUMENTED] = {"undocumented", KIND_WARNING},
-    [NAME_DOC_DROPPED] = {"doc-dropped", KIND_WARNING},
     [NAME_UNUSED_ALLOW] = {"unused-allow", KIND_WARNING},
     [NAME_NOTHING_EXPORTED] = {"nothing-exported", KIND_WARNING},
     [NAME_UNGUARDED_FIELD] = {"unguarded-field", KIND_SAFETY_CHECK},
@@ -193,7 +188,7 @@ bool warnings_promote(struct diagnostics *diags)
 
     for (i = 0; i < diags->count; i++) {
         struct diagnostic *d = &diags->items[i];
-        if (d->warning && !d->doc) {
+        if (d->warning) {
             d->warning = false;
             d->promoted = true;
             any = true;

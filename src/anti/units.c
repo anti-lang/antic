@@ -154,7 +154,7 @@ bool unit_read(const char *source, const char *const *roots,
         goto done;
     }
     ok = true;
-    if (!antic_outline(source, text_cstr(&bytes), bytes.length, true, &arena,
+    if (!antic_outline(source, text_cstr(&bytes), bytes.length, &arena,
                        &outline)) {
         goto done;
     }

@@ -93,61 +93,6 @@ static const char *pool_name(struct arena *arena, const struct name *name)
     return copy;
 }
 
-/* The comments of an outline grow in an array of their own, which the
-   memory pool takes when the walk ends. */
-struct comment_list {
-    struct antic_doc_comment *items;
-    size_t count;
-    size_t capacity;
-};
-
-static void add_comment(struct comment_list *list, const struct doc_text *doc,
-                        bool dev, const char *owner)
-{
-    struct antic_doc_comment *one;
-
-    if (doc->text == NULL || doc->length == 0) {
-        return;
-    }
-    list->items = alloc_grow(list->items, &list->capacity, list->count + 1,
-                             sizeof *list->items);
-    one = &list->items[list->count++];
-    one->text = doc->text;
-    one->length = doc->length;
-    one->line = doc->line;
-    one->dev = dev;
-    one->owner = owner;
-}
-
-static void item_comments(struct comment_list *list, const struct item *it,
-                          struct arena *arena)
-{
-    const char *owner = pool_name(arena, &it->name);
-    size_t i;
-
-    add_comment(list, &it->doc, false, owner);
-    add_comment(list, &it->note, true, owner);
-    for (i = 0; i < it->param_count; i++) {
-        const char *param = pool_name(arena, &it->params[i].name);
-        add_comment(list, &it->params[i].doc, false, param);
-        add_comment(list, &it->params[i].note, true, param);
-    }
-    for (i = 0; i < it->case_count; i++) {
-        const struct variant_case *one = &it->cases[i];
-        size_t j;
-        add_comment(list, &one->doc, false, pool_name(arena, &one->name));
-        add_comment(list, &one->note, true, pool_name(arena, &one->name));
-        for (j = 0; j < one->field_count; j++) {
-            const char *field = pool_name(arena, &one->fields[j].name);
-            add_comment(list, &one->fields[j].doc, false, field);
-            add_comment(list, &one->fields[j].note, true, field);
-        }
-    }
-    for (i = 0; i < it->member_count; i++) {
-        item_comments(list, it->members[i], arena);
-    }
-}
-
 /* The functions of the blocks of a module: `fn main`, the tests of its
    `tests` block and the setup and teardown of its `fixtures` block. */
 static void outline_functions(const struct module *tree, struct arena *arena,
@@ -175,12 +120,10 @@ static void outline_functions(const struct module *tree, struct arena *arena,
 }
 
 bool antic_outline(const char *path, const char *source, size_t length,
-                   bool report, struct arena *arena,
-                   struct antic_outline *out)
+                   struct arena *arena, struct antic_outline *out)
 {
     struct diagnostics diags = {0};
     struct token_list tokens = {0};
-    struct comment_list comments = {0};
     struct module *tree = NULL;
     const char **imports;
     size_t i;
@@ -189,9 +132,7 @@ bool antic_outline(const char *path, const char *source, size_t length,
     memset(out, 0, sizeof *out);
     if (!lexer_lex(source, length, arena, &diags, &tokens) ||
         !parser_parse(source, &tokens, arena, &diags, &tree)) {
-        if (report) {
-            diagnostics_print(path, &diags);
-        }
+        diagnostics_print(path, &diags);
         goto done;
     }
     outline_functions(tree, arena, out);
@@ -202,20 +143,8 @@ bool antic_outline(const char *path, const char *source, size_t length,
     }
     out->imports = imports;
     out->import_count = tree->import_count;
-    add_comment(&comments, &tree->doc, false, NULL);
-    add_comment(&comments, &tree->note, true, NULL);
-    for (i = 0; i < tree->item_count; i++) {
-        item_comments(&comments, tree->items[i], arena);
-    }
-    if (comments.count > 0) {
-        size_t bytes = alloc_product(comments.count, sizeof *comments.items);
-        out->comments = arena_alloc(arena, bytes);
-        memcpy(out->comments, comments.items, bytes);
-        out->comment_count = comments.count;
-    }
     ok = true;
 done:
-    free(comments.items);
     lexer_token_list_free(&tokens);
     diagnostics_free(&diags);
     return ok;

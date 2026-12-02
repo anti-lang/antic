@@ -45,7 +45,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/ast.h` | The syntax tree of one module, the fields the checker adds to it, and the entry points of the dump and the walk. |
 | `src/antic/ast_dump.c` | Writes the tree, untyped or with the checked types, one node per line for `--dump-ast` and `--dump-types`. |
 | `src/antic/ast_walk.c` | The one walk over a body that every analysis searching a whole body or expression for a kind of node uses. |
-| `src/antic/diagnostic.c` | Appends a formatted error, warning, safety check or doc warning to a growable list. |
+| `src/antic/diagnostic.c` | Appends a formatted error, warning or safety check to a growable list. |
 | `src/antic/diagnostic.h` | The record of one diagnostic with its stable name, and the list of one compilation. |
 | `src/antic/lexer.c` | Splits a validated UTF-8 source into tokens under caps on size, nesting and errors, decodes literals and doc comments, and lexes each `{expr}` with a nested lexer. |
 | `src/antic/lexer.h` | The token kinds, the token and format-piece records, the entry points of the lexer, its three caps and the depth limit of the parser. |
@@ -72,7 +72,6 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_const.c` | Evaluates constant expressions and gives each constant symbol its value once, in dependency order. |
 | `src/antic/sema_copies.c` | The compiled copies: clones the checked tree of a generic per use, rechecks the open nodes, and rewrites the calls that name the copies. |
 | `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link`. |
-| `src/antic/sema_doc.c` | The doc warnings of `anti check`, reading the module alone. |
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and refuses one that would outlive it. |
 | `src/antic/sema_free.c` | The `=` into an `own` field of `self` that tears nothing down: a walk of the paths of a checked body that finds the fields that `delete`, `destroy` or a move left dead. |
 | `src/antic/sema_export.c` | The checks of what crosses to C, export items and the pointers of an `extern fn`, and the interface of a checked module. |
@@ -242,7 +241,7 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/build.h` | The interface of `build.c`. |
 | `src/anti/cache.c` | The keys of the files that `anti build` and `anti test` keep in the build directory of a mode between runs. |
 | `src/anti/cache.h` | The interface of `cache.c`. |
-| `src/anti/check.c` | `anti check`, the four classes that write no artifact of a program. |
+| `src/anti/check.c` | `anti check`, the front end and the formatting, which write no artifact of a program. |
 | `src/anti/check.h` | The interface of `check.c`. |
 | `src/anti/cursor.c` | The cursor over one line of text from another machine. |
 | `src/anti/cursor.h` | The interface of `cursor.c`. |

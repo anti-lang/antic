@@ -156,19 +156,3 @@ bool parser_header_clauses(struct parser *p)
     }
     return true;
 }
-
-/* Where the source a declaration's clause covers starts: its doc
-   comment, where a doc warning stands, or its first word. */
-struct pos parser_declaration_start(const struct item *it)
-{
-    struct pos at = it->pos;
-
-    if (it->doc.length > 0) {
-        at.line = it->doc.line;
-        at.column = it->doc.column;
-    } else if (it->note.length > 0) {
-        at.line = it->note.line;
-        at.column = it->note.column;
-    }
-    return at;
-}

@@ -885,7 +885,7 @@ Where it lives: `src/anti/build.c` holds `anti build`, `anti run` and `anti new`
 
 ## anti check
 
-`anti check` runs four classes of checks over the sources of a project and writes no program. It prints one line per class.
+`anti check` runs two classes of checks over the sources of a project and writes no program. It prints one line per class.
 
 ```sh
 anti check
@@ -893,49 +893,28 @@ anti check
 
 ```text
 anti check: front end: 1 file, 1 target, 0 warnings
-anti check: doc blocks: 1 block
-anti check: doc warnings: 0
 anti check: formatting: 1 file
 ```
 
 | Class | What it does |
 |---|---|
 | Front end | the lexer, the parser and the checker on every source, with every warning as an error |
-| Doc blocks | compiles each `anti` block of a doc comment |
-| Doc warnings | reports what a doc comment gets wrong. With `--warn-undocumented` it reports every `pub` item without a `///` comment |
 | Formatting | compares each file with what `anti fmt` writes |
 
-The classes run in this order. The first class that fails ends the run, and the exit status is 1. The doc warnings fail nothing. A fence of a doc comment that nothing closes holds no block. The doc warnings report it:
-
-```text
-src/com/example/open.anti:3:1: warning: the doc comment of `one` holds a fence that nothing closes [doc-markup]
-```
+The classes run in this order. The first class that fails ends the run, and the exit status is 1.
 
 | Option | Effect |
 |---|---|
 | `--targets all` | run the front end once per target. The first line then reads `1 file, 6 targets` |
-| `--warn-undocumented` | add the warning for a `pub` item without a doc comment |
 | `<file.anti>...` | check those files. Without one, every source under the directories of `[layout]` |
-| `--work <dir>` | the directory of the modules it writes for the doc blocks. `check` in the build directory of `[layout]` without it, `build/check` in the example |
+| `--work <dir>` | the directory of the library files it writes, which the imports of the modules read. `check` in the build directory of `[layout]` without it, `build/check` in the example |
 
-With `--warn-undocumented`, a run over a `pub` function without a doc comment that is not in the canonical form prints:
+A run over a file that is not in the canonical form prints:
 
 ```text
-src/com/example/units.anti:22:8: warning: the pub item `yards` has no `///` comment [undocumented]
 src/com/example/units.anti:22:1: error: the line is not the one `anti fmt` writes
 anti check: front end: 1 file, 1 target, 0 warnings
-anti check: doc blocks: 1 block
-anti check: doc warnings: 1
 anti check: formatting: 1 file, 1 finding
-```
-
-A doc block that does not compile ends the run at the second class. The block of a function `miles` gives its `f64` result to an `int`, `let n: int = units.miles(1.0);`.
-
-```text
-build/check/check/docs/com_example_units_1.anti:5:14: error: expected `int`, found `float`
-anti: the `anti` block of `miles` at src/com/example/units.anti:28 failed, and its module is build/check/check/docs/com_example_units_1.anti
-anti check: front end: 1 file, 1 target, 0 warnings
-anti check: doc blocks: 2 blocks, 1 failed
 ```
 
 An error of the front end ends the run at the first class. Here a function divides an `f64` by a `str`.
@@ -944,8 +923,6 @@ An error of the front end ends the run at the first class. Here a function divid
 src/com/example/units.anti:41:9: error: the operands of `/` have the types `f64` and `str`
 anti check: front end: 1 file, 1 target, 0 warnings, 1 failed
 ```
-
-A doc block compiles in one of two contexts. A block of a `///` comment becomes a module of its own that imports the module of the comment, so it reaches the public items alone. A `//#` note is a doc comment for the developers of a library, which the user pages leave out. A block of such a note is compiled inside a copy of the module, where the private items are in reach. A block without `fn main` is wrapped in a function. The example `let f = units.feet(2.0);` of `feet` is therefore checked against the real function.
 
 Where it lives: `src/anti/check.c`. The front end is `antic --front-end --warnings-as-errors`, called through the driver.
 

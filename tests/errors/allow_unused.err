@@ -1,4 +1,5 @@
 allow_unused.anti:8:1: error: `allow(assert-call)` silences nothing [unused-allow]
+allow_unused.anti:9:1: error: `allow(unfilled-abstract)` silences nothing [unused-allow]
 allow_unused.anti:12:2: error: `allow(shadowed-catch)` silences nothing [unused-allow]
 allow_unused.anti:18:2: error: `allow(shadowed-catch)` silences nothing [unused-allow]
 allow_unused.anti:25:2: error: `allow(never-fails)` silences nothing [unused-allow]

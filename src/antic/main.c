@@ -64,11 +64,8 @@ static int usage(FILE *out)
           "                       or a/b.antl under it\n"
           "  --anti-internal      allow -c for a module under anti.\n"
           "  --strip-docs         leave the doc text out of the library\n"
-          "  --doc-warnings       warn about documentation, for anti check\n"
           "  --front-end          run the lexer, the parser and the checker\n"
           "                       and write nothing, for anti check\n"
-          "  --warn-undocumented  with --doc-warnings: warn about every\n"
-          "                       `pub` item without a `///` comment\n"
           "  --warnings-as-errors refuse every warning, as a release build\n"
           "                       does, for anti check\n"
           "  --package-name <p>   the package header of the library: name,\n"
@@ -355,17 +352,11 @@ static int run(int argc, char **argv, const struct lists *l)
             }
             options.lto_given = true;
             continue;
-        } else if (strcmp(arg, "--doc-warnings") == 0) {
-            options.doc_warnings = true;
-            continue;
         } else if (strcmp(arg, "--front-end") == 0) {
             options.front_end = true;
             continue;
         } else if (strcmp(arg, "--warnings-as-errors") == 0) {
             options.warnings_as_errors = true;
-            continue;
-        } else if (strcmp(arg, "--warn-undocumented") == 0) {
-            options.warn_undocumented = true;
             continue;
         } else if (strcmp(arg, "--framework") == 0) {
             const char *value = value_of(argc, argv, &i);

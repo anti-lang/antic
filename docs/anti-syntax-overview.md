@@ -1680,16 +1680,9 @@ Every warning and every safety check has a stable name at the end of its message
 | `unfilled-abstract` | No class of the program fills an abstract class. |
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |
 | `nothing-exported` | `--lib static` builds a module without an exported item. |
-| `doc-markup` | A doc comment holds markup outside the doc subset. |
-| `doc-unresolved` | A name in backticks of a doc comment resolves to nothing. |
-| `doc-note-only` | A `pub` item has a `//#` note and no `///` comment. |
-| `undocumented` | A `pub` item has no `///` comment, under `--warn-undocumented`. |
-| `doc-dropped` | A doc comment stands where no item or field follows it. |
 | `unused-allow` | An `allow` silences nothing. |
 | `blocking-under-lock` | A `recv`, a `send`, a `select`, a `join` or a `join_all`, or a call that leads to one, may wait while a lock is held. |
 | `unused-result` | The program drops the result of a call that has no effects. |
-
-The five `doc-` warnings and `undocumented` come with `--doc-warnings`, which `anti check` passes.
 
 | Safety check | Meaning |
 |---|---|
@@ -2009,7 +2002,7 @@ The `anti` tool has twelve commands.
 | `anti sdk export` | Packs the stubs and the version of Apple's SDK into `apple-sdk-<version>.tar.xz`, on a Mac. |
 | `anti sdk import <bundle>` | Unpacks that bundle into the sysroot of Anti on any host, for a program that names a framework. |
 | `anti test` | Compiles each module with `--tests`, writes the runner, links it and runs it. `--release` and `--memory-checks`. In a project without `-I` it writes or reuses the library files of the modules of the project first, of the release build with `--release`, and without a file it tests every module of `src/` that declares a test. A dev run links the objects of `anti build`, and a second run whose inputs did not change compiles nothing. |
-| `anti check` | The front end on every source, the `anti` blocks of the doc comments, the doc warnings and the formatting, in that order. `--targets all` and `--warn-undocumented`. |
+| `anti check` | The front end on every source, with every warning as an error, and then the formatting. The first step that fails ends the run. `--targets all` runs the front end once per target. |
 | `anti doc` | One page per module and an index, as HTML or with `--markdown`. `--dev` and `--private` read the syntax tree for the private items and the notes. |
 | `anti fmt` | Writes the canonical form of each file, and `--check` reports a file that differs. |
 | `anti bind` | `anti bind <api.json>` and `anti bind --clang <header>...` write a binding module, with `--probe` the ABI probe. `anti bind --header <file.antl>` writes the C header of a library. |
@@ -2034,7 +2027,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
 | `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
 | `--package-name`, `--package-version` | The package of a library file. |
-| `--warnings-as-errors`, `--doc-warnings`, `--warn-undocumented`, `--strip-docs` | Every warning refused, the doc warnings on, every `pub` item without a `///` comment reported, and the doc text left out of a library file. |
+| `--warnings-as-errors`, `--strip-docs` | Every warning refused, and the doc text left out of a library file. |
 | `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-opt`, `--dump-llvm` | Print one stage of the compiler and stop. |
 | `--keep-llvm` | Keep `<output>.ll` and `<output>.bc` beside the output. |
 | `--print-host-target`, `--print-targets`, `--print-cpu-levels`, `--print-llvm-targets`, `--version` | Print the facts of the targets and the levels, or the version. |

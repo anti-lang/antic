@@ -48,9 +48,8 @@ static int usage(FILE *out)
           "       anti test [--release] [--memory-checks] [--work <dir>]\n"
           "                 [-I <dir>] [--runtime <dir>]\n"
           "                 [<file.anti>...]\n"
-          "       anti check [--warn-undocumented] [--targets all]\n"
-          "                  [--work <dir>] [-I <dir>] [--runtime <dir>]\n"
-          "                  [<file.anti>...]\n"
+          "       anti check [--targets all] [--work <dir>] [-I <dir>]\n"
+          "                  [--runtime <dir>] [<file.anti>...]\n"
           "       anti doc [--dev] [--private] [--markdown] [-o <dir>]\n"
           "                [--work <dir>] [-I <dir>] [--runtime <dir>]\n"
           "                [<file.anti>|<file.antl>...]\n"
@@ -128,10 +127,10 @@ static int usage(FILE *out)
           "fixed set of class names and no styling, or Markdown with\n"
           "--markdown, which passes the doc text through unchanged.\n"
           "\n"
-          "check runs the front end on every source, compiles the `anti`\n"
-          "blocks of the doc comments, reports the doc warnings and reads the\n"
-          "layout of every file against the formatter rules. It writes no\n"
-          "artifact of a program and reports one line per class. Without a\n"
+          "check runs the front end on every source, with every warning as an\n"
+          "error, and then compares each file with the form `anti fmt` writes.\n"
+          "The first step that fails ends the run. It writes no artifact of a\n"
+          "program and reports one line per step. Without a\n"
           "file it takes every source under the directories that `[layout]`\n"
           "of anti.toml names. --targets all runs the front end once per\n"
           "target, so a program that type-checks on the host is proven to\n"
@@ -519,16 +518,13 @@ static int check_command(int argc, char **argv)
     struct text home = {0};
     size_t count = 0;
     size_t root_count = 0;
-    bool undocumented = false;
     bool all_targets = false;
     int status;
     int i;
 
     for (i = 2; i < argc; i++) {
-        if (strcmp(argv[i], "--warn-undocumented") == 0) {
-            undocumented = true;
-        } else if (strcmp(argv[i], "--targets") == 0 && i + 1 < argc &&
-                   strcmp(argv[i + 1], "all") == 0) {
+        if (strcmp(argv[i], "--targets") == 0 && i + 1 < argc &&
+            strcmp(argv[i + 1], "all") == 0) {
             all_targets = true;
             i++;
         } else if (strcmp(argv[i], "--work") == 0 && i + 1 < argc) {
@@ -553,7 +549,6 @@ static int check_command(int argc, char **argv)
     request.root_count = root_count;
     request.work = work;
     request.runtime = runtime;
-    request.undocumented = undocumented;
     request.all_targets = all_targets;
     status = check_run(&request);
 

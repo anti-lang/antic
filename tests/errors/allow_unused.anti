@@ -1,12 +1,12 @@
 //! A clause that silences nothing is the warning `unused-allow`, at every
-//! level. A clause of a check that this build does not run, such as a doc
-//! warning without `--doc-warnings`, waits for the build that runs it and says
-//! nothing.
+//! level. A clause of a check that this build does not run, such as
+//! `unfilled-abstract` in a dev build, waits for the build that runs it and
+//! says nothing.
 
 import anti.lang;
 
 allow(assert-call, "no assert calls a function");
-allow(undocumented, "the doc warnings decide");
+allow(unfilled-abstract, "a release build decides");
 
 class Node
 	allow(shadowed-catch, "no handler reuses a name")

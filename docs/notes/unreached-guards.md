@@ -626,8 +626,7 @@ The command `anti check`, sorted by batch 3j of the third phase.
 |---|---|---|
 | `base_options` | A host that is no target. | The six hosts that run `anti` are the six targets. |
 | `front_end_class` | A file that fails the front end of another target alone. | The checker holds no size, and it refuses a constant that does not fit a type on every target, so the front end gives one answer on all six. |
-| `unit_blocks` | A source whose outline fails. | The front-end class read the same source first, and the run ends at its failure. |
-| `format_class` | A file that does not lex. | The same: the front-end class reports it, and the formatting class does not run. |
+| `format_class` | A file that does not lex. | The front-end class reports it, and the formatting class does not run. |
 
 ## `src/anti/cache.c`
 
@@ -1202,10 +1201,10 @@ finds.
 Batch 3ad of the third phase read the readers of text of the standard
 library, the runtime, `anti fmt`, `anti doc`, `anti check` and the lexer,
 and fixed T317 to T332 in `src/anti/bindclang.c`, `src/antic/pattern.c`,
-`src/anti/fmt.c`, `src/anti/doc.c`, `src/antic/sema_doc.c`,
-`src/antic/sema_expr.c`, `src/rt/text.c`, `src/rt/patterns.c` and
-`src/rt/regex.c`. It sorted the sides of `src/anti/bindclang.c` that no
-test reaches.
+`src/anti/fmt.c`, `src/anti/doc.c`, `src/antic/sema_expr.c`,
+`src/rt/text.c`, `src/rt/patterns.c` and `src/rt/regex.c`, and in the doc
+warnings of `anti check`, which v2 deleted. It sorted the sides of
+`src/anti/bindclang.c` that no test reaches.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1338,24 +1337,15 @@ that are locals and not pointers.
 
 ## The sides of batch 3aj
 
-Batch 3aj of the third phase read the doc warnings of `anti check` in
-`src/antic/sema_doc.c` against "Doc markup" in `docs/tooling-addendum.md`
-and the section of the lock orders of a library file in
-`src/antic/antl_locks.c`. It fixed T378, T379, T380 and T381 in
-`src/antic/sema_doc.c`.
+Batch 3aj of the third phase read the section of the lock orders of a
+library file in `src/antic/antl_locks.c`. It also read the doc warnings of
+`anti check`, which v2 deleted.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `doc_name_known` of `src/antic/sema_doc.c` | A name that the documented item alone answers for. | The pass reads the doc comments of the items of the module and of their members, and the loop over the items of the module reads each of them before. |
-| `doc_check_span` of `src/antic/sema_doc.c` | A span whose last two bytes are a `(` and another byte. | `doc_is_name` refuses such a span before, since a `(` is no byte of a name. |
 | `antl_read_locks` of `src/antic/antl_locks.c` | A kind of a wait below zero. | `antl_get_int` refuses a number above the largest `int`, so the kind it gives is never below zero. |
 
-The sides left unsorted, which a test can reach. In `doc_is_name` of
-`src/antic/sema_doc.c` a span whose last two bytes are a `(` and a
-letter. In `doc_emphasis` there a run of the delimiter before a space,
-`a * b`. In `doc_check_text` and `doc_word_ends` there a line of `#`
-alone, a word of `#` or of digits before a tab, and a second item of a
-numbered list in one comment. In `antl_read_locks` of
+The sides left unsorted, which a test can reach. In `antl_read_locks` of
 `src/antic/antl_locks.c` the end of the file inside the first of two
 entries of each loop and before the kind of a wait. Each needs names long
 enough that the count of the entries passes the test of the bytes left.
@@ -1387,9 +1377,7 @@ reached. In `src/antic/ir_print.c` a symbolic operation of one operand,
 which `lower_sym_of` of `src/antic/lower_expr.c` writes for a unary `-` or
 `~`, an aggregate constant of no items and an operand of kind `IR_NONE` in a listing. In
 `antic_outline` of `src/antic/antic.c` a function after `main` and a
-function of a `fixtures` block after `setup` or `teardown`, and a source
-that does not parse in `anti check`, whose front end class ends the run
-before the class of the doc blocks reads the outline.
+function of a `fixtures` block after `setup` or `teardown`.
 
 ## The sides of batch 3al
 
@@ -2183,7 +2171,6 @@ block after `teardown` and a source that does not lex.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `antic_is_identifier` of `src/antic/antic.c`, lines 71 and 72 | A list of no tokens, and a list of one token that is an identifier. | `lexer_lex` of `src/antic/lexer.c` ends the list with `TOKEN_EOF` on every return, so a list of one token holds that token alone. |
-| `add_comment` of `src/antic/antic.c`, line 109 | A doc comment with a text of no bytes. | `parser_doc_before` of `src/antic/parser.c` writes a text only when it holds bytes. |
 | `finish_one` of `src/rt/threads.c`, lines 137 and 140 | A job that is not in the list of the jobs in flight. | `anti_rt_dispatch` puts every job in the list before it queues it, and the one thread that takes the job off the queue under the lock of the pool finishes it once. |
 | `anti_rt_parallel` of `src/rt/threads.c`, lines 244 and 245 | A size of a result below zero, and a size of zero. | `lower_parallel` of `src/antic/lower_worker.c` passes the size of the result of the worker. Every type has a size of one byte or more, and a worker that returns nothing passes the size of a word. |
 | `anti_rt_join` of `src/rt/threads.c`, lines 369 and 400 | A size of a result above zero with no place to write it. | `lower_join` of `src/antic/lower_worker.c` passes no place with the size zero alone, for a worker that returns nothing and for `join_all`, and a slot of the size of the result otherwise. |

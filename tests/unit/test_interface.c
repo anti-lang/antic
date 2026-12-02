@@ -60,26 +60,6 @@ static const char outline_source[] =
     "    fn subtracts() {}\n"
     "}\n";
 
-/* The comment at index, its text and its owner, NULL for the module. */
-static void comment_is(const struct antic_outline *o, size_t index,
-                       const char *text, bool dev, const char *owner)
-{
-    const struct antic_doc_comment *c;
-
-    CHECK(index < o->comment_count);
-    if (index >= o->comment_count) {
-        return;
-    }
-    c = &o->comments[index];
-    CHECK(c->length == strlen(text) && memcmp(c->text, text, c->length) == 0);
-    CHECK(c->dev == dev);
-    if (owner == NULL) {
-        CHECK(c->owner == NULL);
-    } else {
-        CHECK(c->owner != NULL && strcmp(c->owner, owner) == 0);
-    }
-}
-
 static void outlines(void)
 {
     struct arena arena = {0};
@@ -87,7 +67,7 @@ static void outlines(void)
     const char broken[] = "fn f( {";
 
     CHECK(antic_outline("m.anti", outline_source, sizeof outline_source - 1,
-                        false, &arena, &o));
+                        &arena, &o));
     CHECK(o.import_count == 2);
     if (o.import_count == 2) {
         CHECK_STR(o.imports[0], "geometry");
@@ -101,18 +81,10 @@ static void outlines(void)
         CHECK_STR(o.tests[0], "adds");
         CHECK_STR(o.tests[1], "subtracts");
     }
-    CHECK(o.comment_count == 6);
-    comment_is(&o, 0, "Guide.", false, NULL);
-    comment_is(&o, 1, "Notes.", true, NULL);
-    comment_is(&o, 2, "Adds.", false, "f");
-    comment_is(&o, 3, "Fast.", true, "f");
-    comment_is(&o, 4, "A point.", false, "P");
-    comment_is(&o, 5, "Across.", false, "x");
     arena_free(&arena);
 
     /* A source the parser refuses has no outline. */
-    CHECK(!antic_outline("m.anti", broken, sizeof broken - 1, false, &arena,
-                         &o));
+    CHECK(!antic_outline("m.anti", broken, sizeof broken - 1, &arena, &o));
     arena_free(&arena);
 }
 

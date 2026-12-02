@@ -1,8 +1,8 @@
-//! A clause of `unused-allow` waits for a clause of a doc warning it covers
-//! alone. One that covers none is a warning, though such clauses stand before
-//! it and after it.
+//! A clause of `unused-allow` waits for a clause of a check of another build
+//! that it covers alone. One that covers none is a warning, though such clauses
+//! stand before it and after it.
 
-allow(undocumented, "the doc warnings decide");
+allow(nothing-exported, "the static library decides");
 
 fn loud() -> int
 	allow(unused-allow, "no clause inside")
@@ -12,9 +12,9 @@ fn loud() -> int
 
 /// The helper.
 pub fn helper() -> int
-	allow(unused-allow, "the clause inside waits for the doc warnings")
+	allow(unused-allow, "the clause inside waits for the static library")
 {
-	allow(undocumented, "the doc warnings decide")
+	allow(nothing-exported, "the static library decides")
 	return 1;
 }
 

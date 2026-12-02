@@ -1180,22 +1180,21 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `blocking-under-lock` | warning | a wait while a lock is held | 13 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |
 | `single-segment-path` | warning | a library whose module path has one segment | 18 |
-| `doc-markup`, `doc-unresolved`, `doc-note-only`, `doc-dropped`, `undocumented` | warning | the doc comments, under `--doc-warnings`, and `undocumented` under `--warn-undocumented` as well | 18 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
 | `unguarded-field` | safety check | a field of a concurrent class that nothing guards | 14 |
 | `lock-order` | safety check | two places that take the same locks in opposite orders | 14 |
 
-A dev build prints a warning and goes on, and antic exits with 0. A release build refuses every warning as an error with the same message and name, so a program that compiles in release mode has none. `--warnings-as-errors` gives a dev build the same rule, and `anti check` passes it. The five doc warnings come with `--doc-warnings` alone, which `anti check` passes, and they stay warnings in every build. A safety check refuses the program in every build.
+A dev build prints a warning and goes on, and antic exits with 0. A release build refuses every warning as an error with the same message and name, so a program that compiles in release mode has none. `--warnings-as-errors` gives a dev build the same rule, and `anti check` passes it. A safety check refuses the program in every build.
 
 `allow(name, "reason")` silences a warning. The reason is a text that is not empty, and it stays in the source for the next reader. A clause covers a range of the source and stands at one of three levels.
 
 | Level | Where it stands | What it covers |
 |---|---|---|
 | statement | on the line before a statement | that statement, a block statement with its body |
-| declaration | last in the header of a function, a class or a struct, before its brace | the declaration, from its doc comment to its closing brace |
+| declaration | last in the header of a function, a class or a struct, before its brace | the declaration, from its first word to its closing brace |
 | file | at the top of the module, among the imports, ended by `;`, as `allow(assert-call, "reason");` | every line of the file |
 
-A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. The doc warnings run under `--doc-warnings`, `unfilled-abstract` in the build of a program, and `nothing-exported` under `--lib static`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
+A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. `unfilled-abstract` runs in the build of a program, and `nothing-exported` under `--lib static`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
 
 The word is contextual. Before a statement, `allow(...)` followed by `;` or by more of an expression, such as `.` or an operator, is a call of a function named `allow`.
 
@@ -1335,7 +1334,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- No flag selects the warnings. Every warning is on in every build, and the doc warnings come with `--doc-warnings`.
+- No flag selects the warnings. Every warning is on in every build.
 - A clause names one finding and covers one statement, declaration, field or file. No pragma turns a warning off for the rest of the file from where it stands.
 
 For a C++ programmer:
