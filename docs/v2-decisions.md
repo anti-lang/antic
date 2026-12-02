@@ -105,3 +105,8 @@ the object from its field defaults alone and runs no `construct`.
 
 Settled by the coordinator: the options that antic takes only from `anti`
 stay as internal options, as in v1.
+
+## Provisional
+
+Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
+each, until Eddie reviews them. None yet.
