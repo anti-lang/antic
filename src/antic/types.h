@@ -98,12 +98,6 @@ struct struct_field {
     bool transient;                 /* `transient`: derived state */
     bool atomic;                    /* `atomic`: read and written by calls */
     bool writable;                  /* `mutable`: a singleton field to write. */
-    /* DESIGN: `inject` fills the field from the provider of its
-       interface before `construct` runs. No literal writes it, and the
-       class never builds what it points at. `inject final` keeps the
-       run-time configuration from replacing the provider. */
-    bool injected;
-    bool inject_final;
     /* DESIGN: `guarded by lock` names the Mutex field that a `sync`
        holds wherever the field is reached. guard_class is NULL for a
        lock of the same object, and the enclosing class for

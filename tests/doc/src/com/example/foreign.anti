@@ -3,19 +3,19 @@
 import anti.collection.list;
 import anti.log;
 import anti.mem as m;
-import anti.time.{Clock};
+import anti.fs.{File};
 
 /// Write nothing to `to`.
 pub fn note(to: *log.Logger)
 {
 }
 
-/// Hold an allocator, a list of loggers and a clock.
+/// Hold an allocator, a list of loggers and a file.
 pub struct Held
 {
 	from: ?*m.Allocator,
 	loggers: ?*list.List<*log.Logger>,
-	clock: ?*Clock,
+	file: ?*File,
 }
 
 /// Take a logger and give back its allocator.
@@ -37,10 +37,5 @@ pub abstract class Quiet inherits log.Logger
 
 /// An allocator of its own.
 pub abstract class Counting inherits m.Allocator
-{
-}
-
-/// A clock of its own.
-pub abstract class Still inherits Clock
 {
 }

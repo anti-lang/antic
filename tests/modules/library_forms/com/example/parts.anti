@@ -1,6 +1,6 @@
 //! The forms of a library file that no other library holds: a constant that is
 //! the negative and one that is the complement of a size, a struct that names
-//! its own copy, a singleton and an `inject final` field.
+//! its own copy, a singleton and a field of the interface.
 
 import anti.lang;
 
@@ -23,7 +23,7 @@ pub abstract class Greeter
 	/// The greeting.
 	pub abstract fn greeting(self) -> int;
 
-	/// The provider of a program that names none.
+	/// The greeter of a program that names none.
 	pub fn default() -> *Greeter
 	{
 		return Console.get();
@@ -52,10 +52,10 @@ pub class Plain inherits Greeter
 	}
 }
 
-/// A class whose greeter no run replaces.
+/// A class over a greeter.
 pub class Keeper
 {
-	inject final out: *Greeter,
+	pub out: *Greeter,
 
 	/// The greeting of the greeter, and ten.
 	pub fn run(self) -> int

@@ -142,7 +142,7 @@ and the pass over the whole program.
 | `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the singleton check, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
-| `src/antic/whole_tables.c` | The tables the runtime reads: the registry, the default of the backtraces, the trampolines and the slots of injection. |
+| `src/antic/whole_tables.c` | The tables the runtime reads: the registry, the default of the backtraces and the trampolines. |
 
 ### The back end and the driver
 
@@ -321,7 +321,6 @@ reads as well says so in its row.
 | `src/rt/hooks.c` | What a hook site does: the installed handler, then the object's own hook. |
 | `src/rt/hooks.h` | The calls of the nine hooks and of `Trace.install`. |
 | `src/rt/init.c` | The start flag of the runtime and the option of the backtrace. |
-| `src/rt/inject.h` | The slot of an injectable interface, which the pass over the whole program fills. |
 | `src/rt/io.c` | The write and the exit of `anti.io` through the C streams. |
 | `src/rt/json.c` | A scanner of JSON text at the level of tokens, which builds nothing. |
 | `src/rt/json.h` | A scanner of JSON text at the level of tokens and positions. |
@@ -393,7 +392,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/config.anti` | The settings of the program: the interface `Config` and `FileConfig`. |
 | `src/std/anti/debug.anti` | `backtrace`, the short form of `StackTrace.capture`. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
-| `src/std/anti/fs.anti` | Files by handle and by whole file, and the interface `FileSystem` with its default. |
+| `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
 | `src/std/anti/io.anti` | Console output and the exit of a program. |
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
@@ -403,13 +402,13 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
 | `src/std/anti/mem.anti` | The interface `Allocator`, its two implementations, and `Shared<T>`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
-| `src/std/anti/random.anti` | The generator `Random`, the interface `Source` and the shared default. |
+| `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/reflect.anti` | Reading the descriptor of a class: fields, functions, `get`, `set`, `new`, `call` and `Value`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
 | `src/std/anti/runtime.anti` | `configure` and `get` of the runtime configuration. |
 | `src/std/anti/simd.anti` | A header alone: the three mask functions the compiler knows by name. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
-| `src/std/anti/time.anti` | `Duration`, the two clocks, and the interface `Clock` with its default. |
+| `src/std/anti/time.anti` | `Duration` and the two clocks. |
 | `src/std/anti/toml.anti` | Reading the TOML subset into a flat `Document`. |
 | `src/std/anti/trace.anti` | The seven stock handlers of the hooks, `install`, `start` and their tests. |
 
@@ -489,7 +488,6 @@ The data files of a directory have no row of their own.
 | `tests/errors/` | Programs antic refuses, each with its expected messages. |
 | `tests/fmt/` | Sources and their canonical form for `anti fmt`. |
 | `tests/framework/` | One program that links CoreFoundation. |
-| `tests/inject/` | The program, the projects and the patterns of the injection tests. |
 | `tests/link-identity/` | The digest of one linked program and the programs of the address and dead-code tests. |
 | `tests/matrix/` | The matrix of constructs and contexts: a program with its expected output or a refusal with its messages, each registered by its file name. |
 | `tests/modules/` | Programs of more than one module, two library files as hex and `poke_byte.c`. |

@@ -1,14 +1,14 @@
 //! Allocators, which a library or a class takes to make its memory.
 //!
-//! `Allocator` is the standard interface. `alloc(size, align)` gives `size`
-//! bytes at an address that is a multiple of `align`, and `free(p)` gives them
-//! back to the allocator that gave them. The language's own `alloc` and `free`
-//! stay bound to the C library. A class whose user chooses where its memory
-//! comes from takes a `*Allocator` and asks it.
+//! `Allocator` is the abstract class. `alloc(size, align)` gives `size` bytes
+//! at an address that is a multiple of `align`, and `free(p)` gives them back
+//! to the allocator that gave them. The language's own `alloc` and `free` stay
+//! bound to the C library. A class whose user chooses where its memory comes
+//! from takes a `*Allocator` and asks it.
 //!
-//! `LibcAllocator` is the default, over the C library. `ArenaAllocator` hands
-//! out memory from blocks that it takes from another allocator, and gives every
-//! block back at once.
+//! `LibcAllocator` stands over the C library. `ArenaAllocator` hands out memory
+//! from blocks that it takes from another allocator, and gives every block back
+//! at once.
 //!
 //! `Shared<T>` gives an object more than one owner, by a count of its handles.
 //!
@@ -51,16 +51,9 @@ pub abstract class Allocator
 	///
 	/// `none` does nothing.
 	abstract fn free(self, p: ?*byte);
-
-	/// The provider the link takes where the build names none, which is the
-	/// allocator over the C library.
-	pub fn default() -> *Allocator
-	{
-		return LibcAllocator.get();
-	}
 }
 
-/// The allocator over the C library, which is the default of `Allocator`.
+/// The allocator over the C library.
 ///
 /// Its memory goes back through its own `free` and never through the
 /// language's, since Windows gives aligned memory back with a function of its

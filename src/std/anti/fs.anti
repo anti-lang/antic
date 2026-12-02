@@ -6,9 +6,6 @@
 //! a directory holds. Every function of the module may fail, and the error is a
 //! `SystemError` with the number the system gave. A path goes to the system as
 //! the program wrote it, and Windows takes `/` as well as `\`.
-//!
-//! `FileSystem` is the standard interface. It works in whole files, so a fake
-//! of it holds the bytes of each path, and `SystemFileSystem` is its default.
 
 import anti.error;
 import anti.lang;
@@ -202,68 +199,4 @@ pub fn write_file(path: str, bytes: []byte) may fail
 		fail e;
 	};
 	try close(f);
-}
-
-/// The files a program reads and writes, which a class takes so that a test can
-/// hold them in memory.
-///
-/// The interface works in whole files, since a fake of it holds the bytes of
-/// each path. A program that reads a file in pieces calls `open` and `read` of
-/// the module instead. A function of it fails with the error its implementation
-/// gives, which is a `SystemError` for `SystemFileSystem`.
-pub abstract class FileSystem
-{
-	/// The bytes of the whole file at `path`, which the caller frees with
-	/// `free(bytes.ptr)`, and fails when the file cannot be read.
-	abstract fn read_file(self, path: str) -> []byte may fail;
-
-	/// Write `bytes` as the whole file at `path`, and fail when the file cannot
-	/// be written.
-	abstract fn write_file(self, path: str, bytes: []byte) may fail;
-
-	/// The names of the entries of the directory `path`, which the caller frees
-	/// with `free(names.ptr)`, and fails when the directory cannot be read.
-	abstract fn list(self, path: str) -> []str may fail;
-
-	/// Remove the file at `path`, and fail when it cannot be removed.
-	abstract fn remove(self, path: str) may fail;
-
-	/// Give the file at `from` the path `to`, and fail when the system refuses.
-	abstract fn rename(self, from: str, to: str) may fail;
-
-	/// The provider the link takes where the build names none, which is the
-	/// file system of the machine.
-	pub fn default() -> *FileSystem
-	{
-		return SystemFileSystem.get();
-	}
-}
-
-/// The file system of the machine, which is the default of `FileSystem`.
-pub singleton class SystemFileSystem inherits FileSystem
-{
-	concrete fn read_file(self, path: str) -> []byte may fail
-	{
-		return try read_file(path);
-	}
-
-	concrete fn write_file(self, path: str, bytes: []byte) may fail
-	{
-		try write_file(path, bytes);
-	}
-
-	concrete fn list(self, path: str) -> []str may fail
-	{
-		return try list(path);
-	}
-
-	concrete fn remove(self, path: str) may fail
-	{
-		try remove(path);
-	}
-
-	concrete fn rename(self, from: str, to: str) may fail
-	{
-		try rename(from, to);
-	}
 }

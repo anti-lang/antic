@@ -288,7 +288,6 @@ The writers of the runtime tables, sorted by batch 3c of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `whole_write_trampolines` | A count of the items of the function lists that no `size_t` holds. | The lists lie in memory, so their items add up to less than the address space. |
-| `reach_calls` | A provider whose walk ran before. | `check_cycles` clears what the walk saw before it walks each provider. |
 
 ## `src/antic/lower_place.c`
 
@@ -1220,11 +1219,10 @@ T303 in `src/anti/syms.c`, `src/anti/manifest.c` and `src/anti/cache.c`.
 
 The sides left unsorted: the key of `load_deployment` whose table has a
 name of another length than the table of the last `module` line, which an
-index of `[module.a]` and `[module.bb]` reaches. Two sides of
+index of `[module.a]` and `[module.bb]` reaches. One side of
 `src/anti/manifest.c`: a byte below 0x20 in the path of a dependency,
 which a tab in the string reaches, since the reader of TOML takes every
-byte but the quote and the line break, and a key of the manifest no
-longer than `inject.` at the test of `interface_of`.
+byte but the quote and the line break.
 
 ## The sides of batch 3ab
 
@@ -1237,11 +1235,9 @@ or drops, and fixed T304 to T308 in `src/rt/conf.c`, `src/anti/syms.c`, `src/ant
 | `read_elements` of `src/rt/registry.c` | An element of a slice without the comma before it. | The scan before it counted the elements with their commas, and it fails the text without one. |
 | `syms_map_lookup` of `src/anti/syms.c` | A name of a line of the map that is blank to its start. | `cursor_blank` passed the blanks before the name, so its first byte is no blank. |
 
-The sides left unsorted: the test of `inject_of`
-of `src/anti/manifest.c` for a key no longer than `inject.`, which a
-short key at the top of the manifest reaches. In `src/rt/toml.c`, a
-comment that runs to the end of the text without its line break and a
-header cut short after its name.
+Two sides of `src/rt/toml.c` are left unsorted. One is a comment that runs
+to the end of the text without its line break. The other is a header cut
+short after its name.
 
 ## The sides of batch 3ac
 
@@ -2231,8 +2227,6 @@ sources after the batch.
 | `function_list` of `src/antic/whole_tables.c`, line 691 | The descriptor of a class record that holds no constant or no aggregate. | `lower_desc.c` writes every descriptor of a class as an aggregate, and a library file carries it as written. Only a library file written by hand reaches it, and the unit test of the pass damages the items after it. |
 | `add_signatures` of `src/antic/whole_tables.c`, line 716 | A list of texts that is full. | The room holds the count of the records of every function list of the program, one text per record at most. |
 | `whole_write_trampolines` of `src/antic/whole_tables.c`, line 759 | A program that holds `anti.reflect.Value` and no aggregate `str`. | The payload of a `Value` holds a `str`, so the aggregate stands in every program that holds the `Value`. |
-| `function_named` of `src/antic/whole_tables.c`, lines 1092 and 1093 | A third function that a provider names, and one function that two splits of the path name. | A function has one module, so one split names it. A third needs a nested type of a class of module `a` whose symbol is that of a class of module `a.b`, and the reader of the library file of `a.b` refuses that program as damaged. |
-| `class_of_function` of `src/antic/whole_tables.c`, line 1111 | A provider without a module. | `function_named` takes a function of a module alone. |
 | `checked_object` of `src/rt/object.c`, line 71 | An object without a table whose class is not named. | `src/rt/registry.c` passes no class alone for an object it prepared, whose table is set. |
 | `anti_rt_pointee_type` of `src/rt/object.c`, line 479 | An array of levels whose record carries no descriptor or one of no level. | `lower_desc.c` writes the descriptor of every array of levels, one record per level, by T338. |
 | `anti_rt_pointee_size` of `src/rt/object.c`, line 496 | An array of levels whose record carries no descriptor. | The same as line 479. |

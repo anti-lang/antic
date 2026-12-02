@@ -14,7 +14,7 @@ fn main() -> int
 	printf("chain %d\n".ptr, parts.length(&a) as c_int);
 	let s = parts.sizes();
 	printf("sizes %d %d\n".ptr, (s[0] + long) as c_int, (s[1] + long) as c_int);
-	let k = parts.Keeper { };
+	let k = parts.Keeper { out: parts.Greeter.default() };
 	printf("keeper %d asked %d\n".ptr, k.run() as c_int, parts.asked() as c_int);
 	let p = parts.Plain { };
 	printf("plain %d\n".ptr, p.greeting() as c_int);

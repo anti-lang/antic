@@ -115,8 +115,8 @@ struct build {
 
 /* Append to out the options of o that decide an output beside its input
    and the flags of the cache: the package with its version, its licence,
-   the text of its licence file, its dependencies and its attribution, the
-   injections and --strip-docs. The text of the licence file goes in by its
+   the text of its licence file, its dependencies and its attribution, and
+   --strip-docs. The text of the licence file goes in by its
    digest. Returns false when that file cannot be read.
 
    DESIGN: defect 1 of docs/audit/anti-tool.md. The key held the input,
@@ -150,9 +150,6 @@ static bool options_key(const struct options *o, struct text *out)
     for (i = 0; i < o->attribution_count; i++) {
         text_appendf(out, "attribution %s\n", o->attribution[i]);
     }
-    for (i = 0; i < o->inject_count; i++) {
-        text_appendf(out, "inject %s\n", o->inject[i]);
-    }
     if (o->strip_docs) {
         text_append(out, "strip-docs\n");
     }
@@ -175,8 +172,6 @@ static void base_options(struct build *b, struct options *o,
     unit_options(o, text_cstr(&b->m.name), text_cstr(&b->runtime), b->roots,
                  1, t, cpu);
     o->llvm_ar = b->r->llvm_ar;
-    o->inject = b->m.inject.entries;
-    o->inject_count = b->m.inject.count;
     /* The link writes the version into the notice and into the
        descriptor of every class of the module it compiles. A library
        file of the project carries the same version. */
@@ -372,8 +367,6 @@ struct object_context {
     enum cpu_level cpu;
     bool debug;
     bool checked;
-    const char *const *inject;
-    size_t inject_count;
     const char *const *graph;       /* the library files of the graph */
     size_t graph_count;
     const char *const *libraries;   /* the library files of every compile */
@@ -412,8 +405,6 @@ static bool object_compile(const struct object_context *c, const char *library,
     }
     unit_options(&o, c->package, c->runtime, &c->src, 1, c->target, c->cpu);
     o.llvm_ar = c->llvm_ar;
-    o.inject = c->inject;
-    o.inject_count = c->inject_count;
     o.package_version = c->version;
     o.debug = c->debug;
     o.memory_checks = c->checked;
@@ -471,8 +462,6 @@ static bool module_object(struct build *b, const char *library, enum target t,
     c.cpu = cpu;
     c.debug = build_debug(b);
     c.checked = b->r->memory_checks;
-    c.inject = b->m.inject.entries;
-    c.inject_count = b->m.inject.count;
     c.graph = graph->items;
     c.graph_count = graph->count;
     c.libraries = libraries->items;
@@ -1375,8 +1364,6 @@ static void record_tested(const struct build *b, enum target t,
     tested->cpu = cpu;
     tested->debug = build_debug(b);
     tested->memory_checks = b->r->memory_checks;
-    tested->inject = texts_of(b->m.inject.entries, b->m.inject.count);
-    tested->inject_count = b->m.inject.count;
     for (i = 0; i < shared->count; i++) {
         strings_add(&compiled, shared->items[i]);
     }
@@ -1399,12 +1386,9 @@ void build_tested_free(struct build_tested *t)
     text_free(&t->obj_dir);
     texts_free(t->libraries, t->library_count);
     text_free(&t->runtime);
-    texts_free(t->inject, t->inject_count);
     texts_free(t->compiled, t->compiled_count);
     t->libraries = NULL;
     t->library_count = 0;
-    t->inject = NULL;
-    t->inject_count = 0;
     t->compiled = NULL;
     t->compiled_count = 0;
 }
@@ -1427,7 +1411,6 @@ bool build_object(const struct build_tested *t, const char *library,
     struct object_context c;
     const char *src = text_cstr(&t->src);
     const char **graph = cstrs_of(t->libraries, t->library_count);
-    const char **inject = cstrs_of(t->inject, t->inject_count);
     const char **compiled = cstrs_of(t->compiled, t->compiled_count);
     bool ok;
 
@@ -1442,15 +1425,12 @@ bool build_object(const struct build_tested *t, const char *library,
     c.cpu = t->cpu;
     c.debug = t->debug;
     c.checked = t->memory_checks;
-    c.inject = inject;
-    c.inject_count = t->inject_count;
     c.graph = graph;
     c.graph_count = t->library_count;
     c.libraries = compiled;
     c.library_count = t->compiled_count;
     ok = object_compile(&c, library, out);
     free((void *)graph);
-    free((void *)inject);
     free((void *)compiled);
     return ok;
 }
@@ -1662,7 +1642,7 @@ static bool path_dependency(void *context, const char *directory,
         goto done;
     }
     if (path_cycle(c, directory) || !target_host(&host) ||
-        !manifest_read(text_cstr(&manifest_path), false, &m)) {
+        !manifest_read(text_cstr(&manifest_path), &m)) {
         goto done;
     }
     sub = *c->r;
@@ -1855,7 +1835,7 @@ static int build_project(const struct build_request *r,
     b.r = r;
     b.depth = outer != NULL ? outer->depth + 1 : 0;
     text_appendf(&manifest_path, "%s/%s", r->root, MANIFEST_FILE);
-    if (!manifest_read(text_cstr(&manifest_path), false, &b.m)) {
+    if (!manifest_read(text_cstr(&manifest_path), &b.m)) {
         goto done;
     }
     /* `antic` of the manifest is the minimum compiler version. A version

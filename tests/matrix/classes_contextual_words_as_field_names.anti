@@ -1,8 +1,6 @@
 //! A field of a class may carry a contextual word of a field as its name:
-//! `inject`, `transient`, `own` and `mutable`. After `inject`, the word `final`
-//! is the name of a field that a provider fills.
+//! `transient`, `own` and `mutable`.
 import anti.io;
-import anti.log;
 import anti.text;
 
 fn say(s: str)
@@ -13,8 +11,6 @@ fn say(s: str)
 
 class Holder
 {
-	inject final: *log.Logger,
-	pub inject: int,
 	pub transient: int,
 	pub own: int,
 	pub mutable: int,
@@ -23,12 +19,10 @@ class Holder
 fn main() -> int
 {
 	let h = Holder {
-		inject: 1,
 		transient: 2,
 		own: 3,
 		mutable: 4,
 	};
-	say(f"inject {h.inject}");
 	say(f"transient {h.transient}");
 	say(f"own {h.own}");
 	say(f"mutable {h.mutable}");

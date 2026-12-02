@@ -683,7 +683,7 @@ antic_coverage(rt_signal_tests rt_conf_tests rt_object_tests
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
 # dev objects of the standard library, the checks of a dev build, the
-# traps, the runtime configuration, injection, traces, libraries
+# traps, the runtime configuration, traces, libraries
 # for C, the benchmarks and the matrix.
 antic_test_area(compiler runtime std)
 
@@ -1252,27 +1252,19 @@ endforeach()
 # --memory-checks below. graphics_hello opens a window, so the suite links it
 # alone, as graphics_link_<target> of src/native/raylib.cmake does for every
 # target. graphics_tree and graphics_colors draw without a window. The
-# others open one, and the build gives it the Recorder with --inject, as
-# `[inject.test]` gives it to `anti test`.
-set(ANTIC_GRAPHICS_RECORDER
-    "--inject,anti.graphics.Display=anti.graphics.Recorder.shared")
+# others open one over the Recorder, which they name with
+# `graphics.set_display`.
 set(antic_graphics_programs tree colors recorder thread window window_flags)
-set(antic_graphics_injected recorder thread allocations window window_flags)
 foreach(name IN LISTS antic_graphics_programs)
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti")
-    set(options "")
-    if(name IN_LIST antic_graphics_injected)
-        set(options "${ANTIC_GRAPHICS_RECORDER}")
-    endif()
     antic_dev_imports(modules "${source}")
     foreach(module IN LISTS modules)
         antic_dev_object(${module})
     endforeach()
     antic_program_test(std_graphics_${name} "${source}"
-        OPTIONS ${options}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics")
     antic_program_test(std_graphics_${name}_dev "${source}"
-        OPTIONS "--dev" ${options}
+        OPTIONS "--dev"
         DEV ${modules}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-graphics-dev")
 endforeach()
@@ -2383,15 +2375,11 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     # alone: the runtime of AddressSanitizer calls a hook of the program at
     # every allocation, and the hook counts those of a thousand frames.
     foreach(name IN LISTS antic_graphics_programs ITEMS allocations)
-        set(options "--memory-checks")
-        if(name IN_LIST antic_graphics_injected)
-            set(options "--memory-checks,${ANTIC_GRAPHICS_RECORDER}")
-        endif()
         add_test(NAME std_graphics_${name}_memory_checks
             COMMAND "${CMAKE_COMMAND}"
                 ${ANTIC_AND_RUNTIME}
                 "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_${name}.anti"
-                "-DOPTIONS=${options}"
+                "-DOPTIONS=--memory-checks"
                 "-DOBJECTS="
                 "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-graphics-memory-checks"
                 -P "${ANTIC_RUNNERS}/run_program.cmake")
@@ -2718,75 +2706,21 @@ add_test(NAME conf_hash_seed_random
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/conf-hash_seed_random"
         -P "${ANTIC_RUNNERS}/run_hash_seed.cmake")
 
-# Injection. The program of tests/inject names three interfaces and takes
-# a provider of each from --inject: the `get` of a singleton that
-# implements the interface, a module function, and the name of a
-# singleton that inherits the interface, whose `get` the provider is.
-# One field is called `alloc`, which the example of the overview writes.
-set(INJECT "${CMAKE_CURRENT_SOURCE_DIR}/inject")
-add_test(NAME inject_service
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${INJECT}/service.anti"
-        "-DOPTIONS=--inject,service.Logger=service.Console.get,--inject,service.Clock=service.the_clock,--inject,service.Allocator=service.Memory"
-        "-DEXPECTED=${INJECT}/service.pattern"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/inject-service"
-        -P "${ANTIC_RUNNERS}/run_trace.cmake")
-
 antic_test_area(compiler runtime std tool)
-# The `[inject]` and `[inject.test]` tables of a manifest. `anti test`
-# runs in the project root, reads both and lays the test table over the
-# plain one, per interface. The one test of the module adds the label of
-# its logger to the reading of its clock. The test table names the
-# first provider and the plain table the second, so the sum says which
-# provider filled each field.
+# anti.graphics under `anti test`. The test of tree.anti draws the Pythagoras
+# tree of docs/notes/graphics.md on a Recorder of its own. The test of
+# window.anti names the Recorder of the program as the display and draws in a
+# window over it, so neither needs a display.
 foreach(mode dev release)
     set(extra "")
     if(mode STREQUAL "release")
         set(extra --release)
     endif()
-    add_expect_test(inject_manifest_${mode} STATUS 0
-        DIRECTORY "${INJECT}/project"
-        PATTERN "1 tests in 1 modules, 0 modules failed"
-        COMMAND "$<TARGET_FILE:anti>" test ${extra}
-                --work "${CMAKE_CURRENT_BINARY_DIR}/inject-manifest-${mode}"
-                -I src --runtime "${ANTIC_RUNTIME_DIR}"
- src/com/example/app.anti)
-endforeach()
-
-# The six standard interfaces under `anti test`. The project names no
-# provider for the build, so the link takes the default of each, and
-# `[inject.test]` lays a fake over every one of them. The one test asks
-# each interface for a value no default gives.
-foreach(mode dev release)
-    set(extra "")
-    if(mode STREQUAL "release")
-        set(extra --release)
-    endif()
-    add_expect_test(inject_standard_${mode} STATUS 0
-        DIRECTORY "${INJECT}/standard"
-        PATTERN "1 tests in 1 modules, 0 modules failed"
-        COMMAND "$<TARGET_FILE:anti>" test ${extra}
-                --work "${CMAKE_CURRENT_BINARY_DIR}/inject-standard-${mode}"
-                -I src --runtime "${ANTIC_RUNTIME_DIR}"
- src/com/example/standard.anti)
-endforeach()
-
-# anti.graphics under `anti test`. The build takes raylib, the default
-# provider of anti.graphics.Display, and `[inject.test]` lays the Recorder
-# over it, so the test of tree.anti draws the Pythagoras tree of
-# docs/notes/graphics.md without a display, and the test of window.anti
-# draws in a window over the Recorder.
-foreach(mode dev release)
-    set(extra "")
-    if(mode STREQUAL "release")
-        set(extra --release)
-    endif()
-    add_expect_test(inject_graphics_${mode} STATUS 0
-        DIRECTORY "${INJECT}/graphics"
+    add_expect_test(anti_test_graphics_${mode} STATUS 0
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics"
         PATTERN "2 tests in 2 modules, 0 modules failed"
         COMMAND "$<TARGET_FILE:anti>" test ${extra}
-                --work "${CMAKE_CURRENT_BINARY_DIR}/inject-graphics-${mode}"
+                --work "${CMAKE_CURRENT_BINARY_DIR}/anti-test-graphics-${mode}"
                 -I src --runtime "${ANTIC_RUNTIME_DIR}"
  src/com/example/tree.anti src/com/example/window.anti)
 endforeach()
@@ -2794,12 +2728,12 @@ antic_test_area(compiler runtime std)
 
 # Every `anti` block of docs/notes/graphics.md stands word for word in a
 # program the suite builds: the first in graphics_hello, the sketch of the
-# tree in graphics_tree and in the module of tests/inject/graphics, and its
+# tree in graphics_tree and in the module of tests/anti-test/graphics, and its
 # `tests` block in that module.
 add_test(NAME graphics_note_examples
     COMMAND "${CMAKE_COMMAND}"
         "-DNOTE=${PROJECT_SOURCE_DIR}/docs/notes/graphics.md"
-        "-DFILES=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hello.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_tree.anti,${INJECT}/graphics/src/com/example/tree.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window.anti"
+        "-DFILES=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hello.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_tree.anti,${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics/src/com/example/tree.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window.anti"
         -P "${ANTIC_RUNNERS}/run_note_examples.cmake")
 
 # No raylib type stands in a public signature of anti.graphics.
@@ -3831,7 +3765,7 @@ antic_modules_test(generic_class_constant
 
 # The forms of a library file that no other library holds: a constant that
 # is the negative and one that is the complement of a size, a struct that
-# names its own copy, a singleton and an `inject final` field.
+# names its own copy and a singleton.
 antic_modules_test(library_forms
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/library_forms"
     LIBRARIES parts
@@ -4743,6 +4677,14 @@ foreach(mode release dev)
     set_tests_properties(error_worker_reach_${mode} PROPERTIES
         FIXTURES_REQUIRED board_antl)
 endforeach()
+# --dump-opt runs the passes over the whole program before it prints the IR,
+# so the message of the link stops it.
+add_expect_test(error_worker_reach_dump_opt STATUS 1
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/worker_reach.err"
+    COMMAND "$<TARGET_FILE:antic>" --dump-opt -I "${LIBS}" worker_reach.anti)
+set_tests_properties(error_worker_reach_dump_opt PROPERTIES
+    FIXTURES_REQUIRED board_antl)
 
 # The forms of the parameters of a library reach its importer.
 # A closure never reaches a `keep` parameter of the library. A function
@@ -4960,9 +4902,6 @@ function(add_antic_refusal name line)
 endfunction()
 add_antic_refusal(linker_value "antic: --linker takes lld or platform"
     --linker gold return42.anti)
-add_antic_refusal(inject_value
-    "antic: --inject takes an interface and its provider, as --inject Interface=Provider, found Logger"
-    --inject Logger return42.anti)
 add_antic_refusal(target_value "antic: unknown target plan9"
     --runtime "${ANTIC_RUNTIME_DIR}" --target plan9 return42.anti)
 add_antic_refusal(input_suffix "antic: return42.expected: expected a .anti file"
@@ -4977,7 +4916,7 @@ add_antic_refusal(lto_memory_checks_macos
     --runtime "${ANTIC_RUNTIME_DIR}" --target macos-arm64 --lto full
     --memory-checks -o "${CMAKE_CURRENT_BINARY_DIR}/lto_memory_checks"
     return42.anti)
-foreach(option --lib --linker --lto --framework --linux-lib --inject
+foreach(option --lib --linker --lto --framework --linux-lib
         --dependency --attribution -I --llvm-ar --profile-use
         --package-name --package-version --license --license-text -o
         --target --cpu --opt --llc --runtime)
@@ -5587,16 +5526,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "member_keywords|-S,-o,${LISTINGS}/member_keywords.s,member_keywords.anti"
         "simd_decl|-S,-o,${LISTINGS}/simd_decl.s,simd_decl.anti"
         "simd_ops|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/simd_ops.s,simd_ops.anti"
-        "inject_type|-S,-o,${LISTINGS}/inject_type.s,inject_type.anti"
-        "inject_literal|-S,-o,${LISTINGS}/inject_literal.s,inject_literal.anti"
-        "inject_missing|-S,-o,${LISTINGS}/inject_missing.s,inject_missing.anti"
-        "dump_opt_without_a_provider|--dump-opt,dump_opt_without_a_provider.anti"
-        "inject_wrong|-S,--inject,inject_wrong.Clock=inject_wrong.Console.get,-o,${LISTINGS}/inject_wrong.s,inject_wrong.anti"
-        "inject_provider|-S,--inject,inject_provider.Logger=inject_provider.nowhere,--inject,inject_provider.Clock=inject_provider.ticks,-o,${LISTINGS}/inject_provider.s,inject_provider.anti"
-        "inject_no_pointer|-S,--inject,inject_no_pointer.Clock=inject_no_pointer.ticks,-o,${LISTINGS}/inject_no_pointer.s,inject_no_pointer.anti"
-        "inject_prefix|-S,--inject,inject_prefix.Logger=inject_prefix.Console.get,-o,${LISTINGS}/inject_prefix.s,inject_prefix.anti"
-        "inject_cycle|-S,--inject,inject_cycle.Logger=inject_cycle.Console.get,--inject,inject_cycle.Clock=inject_cycle.Watch.get,-o,${LISTINGS}/inject_cycle.s,inject_cycle.anti"
-        "inject_cycle_outside|-S,--inject,inject_cycle_outside.Store=inject_cycle_outside.Disk.get,--inject,inject_cycle_outside.Logger=inject_cycle_outside.Console.get,--inject,inject_cycle_outside.Clock=inject_cycle_outside.Watch.get,-o,${LISTINGS}/inject_cycle_outside.s,inject_cycle_outside.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
         "allow_names|-S,-o,${LISTINGS}/allow_names.s,allow_names.anti"
@@ -6494,15 +6423,7 @@ add_test(NAME ir_tuple_out
         "-DLINE=export fn com.example.tuples.tuples_divide(%0: i64, %1: i64, %2: ptr nonnull deref(size_of (int, int))) -> ptr {"
         -P "${ANTIC_RUNNERS}/run_ir_line.cmake")
 
-# The record of a class names each `inject` field, with `final` where the
-# field has it, and an extern function that may free writes its effects
-# without `nofree`. tests/dump/ir_marks.anti holds both.
-add_test(NAME ir_inject_marks
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DCOMMAND=--runtime,${ANTIC_RUNTIME_DIR},${CMAKE_CURRENT_SOURCE_DIR}/dump/ir_marks.anti"
-        "-DLINE=class ir_marks.Holder descriptor @ir_marks.Holder.descriptor:written base @anti_lang_Object_descriptor table @ir_marks.Holder.table:written init @ir_marks.Holder.init:written inject final alloc anti.mem.Allocator by @anti.mem.Allocator.descriptor:written inject clock anti.time.Clock by @anti.time.Clock.descriptor:written"
-        -P "${ANTIC_RUNNERS}/run_ir_line.cmake")
+# An extern function that may free writes its effects without `nofree`.
 add_test(NAME ir_effects_may_free
     COMMAND "${CMAKE_COMMAND}"
         "-DANTIC=$<TARGET_FILE:antic>"
@@ -6924,20 +6845,16 @@ add_test(NAME anti_test
 # The header of the runner states each case.
 set(anti_test_project_cases all_dev all_release file_dev file_release
     import_changed earlier_run include_roots outside dependency_dev
-    dependency_release injections links main_dev)
+    dependency_release links main_dev)
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     list(APPEND anti_test_project_cases unreadable_runtime)
 endif()
 foreach(case IN LISTS anti_test_project_cases)
-    set(project "${CMAKE_CURRENT_SOURCE_DIR}/anti-test/project")
-    if(case STREQUAL "injections")
-        set(project "${INJECT}/project")
-    endif()
     add_test(NAME anti_test_project_${case}
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
             "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-            "-DPROJECT=${project}"
+            "-DPROJECT=${CMAKE_CURRENT_SOURCE_DIR}/anti-test/project"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-project-${case}"
             "-DCASE=${case}"
             "-DHOST=${ANTIC_HOST_TARGET}"
@@ -7182,10 +7099,10 @@ add_test(NAME anti_internal
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-internal"
         -P "${ANTIC_RUNNERS}/run_anti_internal.cmake")
 
-# `anti symbols` over a deployment of a release program. It takes the inventory, the check of present, stale
-# and missing symbols and a release trace resolved into names and lines. A
-# Windows program keeps its functions in the PDB, which only DbgHelp
-# reads, so the test runs on the other hosts.
+# `anti symbols` over a deployment of a release program. It takes the
+# inventory, the check of present, stale and missing symbols and a release
+# trace resolved into names and lines. A Windows program keeps its functions
+# in the PDB, which only DbgHelp reads, so the test runs on the other hosts.
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     add_test(NAME anti_symbols
         COMMAND "${CMAKE_COMMAND}"

@@ -277,9 +277,8 @@ Rosetta.
 | `pythagoras_geometry` | 1.10 | 1.22 | 1.10 | 1.22 |
 | `pythagoras_frames` | 1.04 | none | 1.04 | none |
 
-`pythagoras_frames` runs over the Recorder with `--option=--inject
---option=anti.graphics.Display=anti.graphics.Recorder.shared`, and without it
-the program opens a window.
+`pythagoras_frames` names the Recorder with `graphics.set_display`, so it
+opens no window.
 
 ## How it is built
 

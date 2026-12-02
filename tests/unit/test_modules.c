@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 102, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 103, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1805,9 +1805,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 103;
+    copy[4] = 104;
     refuses_file(copy, sizeof copy,
-                 "has format version 103, and antic reads version 102");
+                 "has format version 104, and antic reads version 103");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4296,16 +4296,11 @@ static void truncated_trees(void)
 }
 
 /* A class of each record that a class of the IR carries: the sub-object
-   of an interface, an `inject` field and a `mutable` field of a
-   singleton. */
+   of an interface and a `mutable` field of a singleton. */
 static const char class_records_source[] =
     "pub abstract class Speaker\n"
     "{\n"
     "    pub abstract fn speak(self) -> int;\n"
-    "    pub fn default() -> *Speaker\n"
-    "    {\n"
-    "        return Dog.get();\n"
-    "    }\n"
     "}\n"
     "pub singleton class Dog inherits Speaker\n"
     "{\n"
@@ -4322,7 +4317,6 @@ static const char class_records_source[] =
     "pub class Cell\n"
     "{\n"
     "    implements named: Named,\n"
-    "    inject voice: *Speaker,\n"
     "    score: int = 0,\n"
     "    concrete fn name(self) -> int\n"
     "    {\n"
@@ -4330,8 +4324,8 @@ static const char class_records_source[] =
     "    }\n"
     "}\n";
 
-/* Every prefix of a file whose class records hold a sub-object, an
-   `inject` field and a `mutable` field is refused, so a file that ends
+/* Every prefix of a file whose class records hold a sub-object and a
+   `mutable` field is refused, so a file that ends
    inside one of those records is. */
 static void truncated_class_records(void)
 {
@@ -5875,7 +5869,7 @@ static void defined_twice(void)
 
 /* The class records of the IR, each with one part that names nothing:
    the sub-object of an interface and a `mutable` field past the fields of
-   the class, and an `inject` field of an empty path. */
+   the class. */
 /* The record of `Cell`, the one class of the module. */
 static struct ir_class *cell_record(struct ir_module *ir)
 {
@@ -5902,13 +5896,6 @@ static void mutable_past_fields(struct ir_module *ir)
     ir_class_mutable(cell_record(ir), 99);
 }
 
-static void inject_without_path(struct ir_module *ir)
-{
-    struct ir_class *c = cell_record(ir);
-
-    ir_class_inject(ir, c, "", "log", c->descriptor, false);
-}
-
 static void init_past_functions(struct ir_module *ir)
 {
     cell_record(ir)->init = 99;
@@ -5930,8 +5917,8 @@ static void damaged_class_records(void)
                                  "    return c.v;\n"
                                  "}\n";
     void (*const damages[])(struct ir_module *) = {
-        NULL, subtable_past_fields, mutable_past_fields, inject_without_path,
-        init_past_functions, class_without_module};
+        NULL, subtable_past_fields, mutable_past_fields, init_past_functions,
+        class_without_module};
     size_t i;
 
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {

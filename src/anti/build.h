@@ -17,9 +17,8 @@
    obj_dir is the directory of the objects of the build of the mode, which
    the test run caches its own files in as well. The rest is what
    build_object compiles a dev object with, as the build compiles it:
-   the runtime archive, the target and its level, -g and --memory-checks,
-   the injections of `[inject]` and the library files every object
-   compile of the build names. */
+   the runtime archive, the target and its level, -g and --memory-checks
+   and the library files every object compile of the build names. */
 struct build_tested {
     struct text package;
     struct text version;
@@ -33,8 +32,6 @@ struct build_tested {
     enum cpu_level cpu;
     bool debug;
     bool memory_checks;
-    struct text *inject;
-    size_t inject_count;
     struct text *compiled;
     size_t compiled_count;
 };

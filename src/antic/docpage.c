@@ -433,9 +433,8 @@ static void type_signature(struct text *out, const char *lead,
 /* The declaration of a field, with the word of its form and its marks.
    The base of a class and its table pointer are no fields a program
    wrote. DESIGN: by 2 of "Answers of 2026-11-23" in docs/decisions.md a
-   page writes the four marks `inject`, `inject final`, `atomic` and
-   `mutable`, in the order the parser reads them, with `own` between the
-   first and the other two. The library file carries each of them. */
+   page writes the two marks `atomic` and `mutable` after `own`. The library
+   file carries each of them. */
 static bool field_signature(struct text *out, const struct struct_field *f,
                             bool with_visibility)
 {
@@ -449,11 +448,6 @@ static bool field_signature(struct text *out, const struct struct_field *f,
         text_append(out, "use ");
     } else if (f->form == FIELD_IMPL) {
         text_append(out, "implements ");
-    }
-    if (f->inject_final) {
-        text_append(out, "inject final ");
-    } else if (f->injected) {
-        text_append(out, "inject ");
     }
     if (f->owned) {
         text_append(out, "own ");

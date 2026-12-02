@@ -867,7 +867,6 @@ bool whole_program(struct ir_module *program,
 {
     struct whole *w = whole_build(program);
     struct ir_reach reach;
-    size_t inject_errors;
     bool backtrace;
     bool partial;
     bool calls;
@@ -899,17 +898,12 @@ bool whole_program(struct ir_module *program,
         whole_write_backtrace_default(program, options->release);
     }
     calls = whole_calls_through_reflection(program, &reach);
-    /* The providers of a library for C are resolved as a program's are.
-       Its host is C and cannot fill a slot. */
-    inject_errors = errors->length;
-    whole_write_injections(w, program, options, errors);
-    ok = ok && errors->length == inject_errors;
     ir_reach_free(&reach);
-    /* DESIGN: the slots of the injections name every provider, and a
-       provider may fail where nothing the reach above saw does. The
-       reach is taken again with the slots filled, and a program that
-       reaches the reader of the default through a provider alone gets
-       the default as well, by T104 of docs/audit/tests-findings.md. */
+    /* DESIGN: the registry names the functions of every class, and one of
+       them may fail where nothing the reach above saw does. The reach is
+       taken again with the registry written, and a program that reaches
+       the reader of the default through the registry alone gets the
+       default as well. */
     if (!backtrace) {
         ir_reach(program, options->entry, false, &reach);
         if (whole_asks_backtrace(program, &reach)) {

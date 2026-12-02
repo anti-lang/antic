@@ -546,7 +546,6 @@ The tool reads these tables.
 | | `all` | the targets of `anti build --target all`. All six by default |
 | `[repositories]` | an alias | the URL prefix of a repository |
 | `[dependencies]` | a package name, quoted | an inline table with `version`, `repo` or `path` |
-| `[inject]`, `[inject.test]` | the path of an interface | its provider, as [chapter 15]({{% relref "15-hooks" %}}) describes |
 
 A source file is one module. Its module path is its path under `src/` with dots for the slashes, so `src/com/example/hello.anti` is `com.example.hello`. The module with `fn main` is the program, and a project without one is a library project.
 
@@ -819,7 +818,7 @@ Every cached output has a key file beside it. Its first line names the input and
 | `g` or `no-g` | whether the output carries the lines of `-g`. A dev object does, a library file does not |
 | `strict`, `memory-checks` | present when warnings are errors, and when the object carries the memory checks |
 
-The lines after it hold what else reaches the output. They name the package with its version and its licence, with the digest of the licence file. The dependencies, the attribution lines, the injections and `strip-docs` follow. The last lines hold the digest of every library file the input reaches through its imports, and of every library file of the dependencies. A module whose import changed its interface is checked again, and its object follows a struct of the import that grew.
+The lines after it hold what else reaches the output. They name the package with its version and its licence, with the digest of the licence file. The dependencies, the attribution lines and `strip-docs` follow. The last lines hold the digest of every library file the input reaches through its imports, and of every library file of the dependencies. A module whose import changed its interface is checked again, and its object follows a struct of the import that grew.
 
 A build compiles an output again when it is missing or its key differs from the one the build would write. It removes the key before the compile and writes it after, so a build that stops halfway leaves no key to trust.
 

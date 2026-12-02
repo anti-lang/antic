@@ -4,7 +4,7 @@
 /* The interface of manifest.c: the names of the manifest and the lock
    file, the grammar of a name, a version and a digest, a key of a TOML
    document, and the reader of `anti.toml` with its package, layout,
-   targets, repositories, dependencies and `[inject]` table. */
+   targets, repositories and dependencies. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -56,25 +56,6 @@ struct anti_toml;
    empty string. The text belongs to the document. Every reader of
    `anti.toml`, `anti.lock` and a repository index looks a key up here. */
 const char *manifest_value(const struct anti_toml *doc, const char *key);
-
-/* The `[inject]` table of `anti.toml`, one `Interface=Provider` entry
-   per interface, in the form `--inject` takes. `anti build` passes the
-   table and `anti test` passes `[inject.test]` over it, per key. */
-struct manifest_inject {
-    const char **entries;
-    size_t count;
-};
-
-/* Read `[inject]` of the manifest at path, with `[inject.test]` laid
-   over it when tests is true. A missing file gives an empty table.
-   Returns false when the file is no TOML the reader takes. */
-bool manifest_inject_read(const char *path, bool tests,
-                          struct manifest_inject *out);
-
-/* Free every entry of table and its array, and leave table empty.
-   manifest_inject_read leaves out empty before it reads, so the caller
-   may free a table whose read failed. */
-void manifest_inject_free(struct manifest_inject *table);
 
 /* The source, test and build directories of a project, which `[layout]`
    of the manifest may name, and the package name of `[package]`. The
@@ -130,7 +111,6 @@ struct manifest {
     size_t repository_count;
     struct manifest_dependency *dependencies;
     size_t dependency_count;
-    struct manifest_inject inject;
 };
 
 /* Read the whole manifest at path. Returns false when the file is
@@ -138,11 +118,10 @@ struct manifest {
    docs/tooling.md allows. The message names the file and the entry. On
    failure out holds no allocation, so the caller frees nothing. The
    caller frees a manifest read with manifest_free. */
-bool manifest_read(const char *path, bool tests, struct manifest *out);
+bool manifest_read(const char *path, struct manifest *out);
 
-/* Free every text, list and table of m, its `[inject]` table among them,
-   and leave m zeroed. A failed manifest_read leaves out zeroed, so
-   freeing it does nothing. */
+/* Free every text, list and table of m, and leave m zeroed. A failed
+   manifest_read leaves out zeroed, so freeing it does nothing. */
 void manifest_free(struct manifest *m);
 
 /* The URL prefix that alias names, or NULL when the manifest has no such

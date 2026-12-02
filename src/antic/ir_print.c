@@ -520,8 +520,7 @@ static void global_ref(struct text *out, const struct ir_module *m,
 }
 
 /* A class record prints as class, its flags, then each global it names,
-   its interface tables, its `mutable` fields and its `inject`
-   fields. */
+   its interface tables and its `mutable` fields. */
 static void class_record(struct text *out, const struct ir_module *m,
                          const struct ir_class *c)
 {
@@ -551,12 +550,6 @@ static void class_record(struct text *out, const struct ir_module *m,
     for (i = 0; i < c->mutable_count; i++) {
         text_appendf(out, " mutable %s.%s", m->aggs[c->agg]->name,
                      m->aggs[c->agg]->fields[c->mutable_fields[i]].name);
-    }
-    for (i = 0; i < c->inject_count; i++) {
-        text_appendf(out, " inject%s %s %s",
-                     c->injects[i].final ? " final" : "",
-                     c->injects[i].field, c->injects[i].interface);
-        global_ref(out, m, "by", c->injects[i].descriptor);
     }
     text_append(out, "\n");
 }

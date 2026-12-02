@@ -398,7 +398,7 @@ static bool require_project_paths(struct resolver *r,
     memset(&m, 0, sizeof m);
     text_appendf(&manifest_path, "%s/%s", given, MANIFEST_FILE);
     if (files_exists(text_cstr(&manifest_path))) {
-        ok = manifest_read(text_cstr(&manifest_path), false, &m);
+        ok = manifest_read(text_cstr(&manifest_path), &m);
     }
     for (i = 0; ok && i < m.dependency_count; i++) {
         const struct manifest_dependency *d = &m.dependencies[i];

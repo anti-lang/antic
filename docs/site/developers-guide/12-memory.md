@@ -982,7 +982,7 @@ C has one allocator, `malloc` and `free`, and a program that wants another passe
 
 `anti.mem` holds two allocators, and a program writes its own by inheriting `Allocator`.
 
-- `LibcAllocator` is the allocator over the C library. It is a singleton, `mem.LibcAllocator.get()`, and the default provider of the interface, `mem.Allocator.default()`.
+- `LibcAllocator` is the allocator over the C library. It is a singleton, `mem.LibcAllocator.get()`.
 - `ArenaAllocator.new(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left. `dup` of one gives an empty allocator over the same `from` with blocks of the same size, since each block has one owner.
 
 Memory goes back to the allocator that gave it. Memory of `LibcAllocator` goes back through its `free` and never through `free` of the language. Windows gives aligned memory back with a function of its own.
@@ -998,7 +998,6 @@ The parts of the language and the library that allocate take an allocator in a f
 | `Object.deserialize(input, from)` | takes the object, its strings and the objects it owns from `from` |
 | `builder.take_in(from)` | gives the text of an `anti.text.Builder` in memory of `from` |
 | a collection, when it is made | takes an optional allocator, as [chapter 16]({{% relref "16-collections" %}}) gives |
-| `inject alloc: *Allocator` | a field that the provider of the interface fills, as [chapter 15]({{% relref "15-hooks" %}}) gives |
 
 A module that writes `delete(p, from)` or `destroy(p, from)` imports `anti.mem`.
 
@@ -1211,7 +1210,7 @@ An allocator is an object, and `from.alloc(size, align)` is a dispatch through i
     %4 = eq i8 %3, 0
     branch %4, b1, b2
 b1:
-    %5 = addr @pools.55
+    %5 = addr @pools.53
     call void @anti_rt_table_unset(%5, 9)
     unreachable
 b2:

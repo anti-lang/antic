@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include "alloc.h"
-#include "rt_abi.h"
 
 /* The walk over what the entries reach. The work list holds functions,
    then globals plus the count of functions, each once, so it never
@@ -185,13 +184,7 @@ void ir_reach(const struct ir_module *m, const char *entry, bool all,
     }
     for (i = 0; i < m->global_count; i++) {
         const struct ir_global *g = m->globals[i];
-        /* The objects of the other modules read the slots of injection,
-           which the pass over the whole program wrote into this one. */
         if (g->exported ||
-            (all && !g->is_extern && g->module != NULL &&
-             strcmp(g->module, RUNTIME_MODULE) == 0 &&
-             strncmp(g->name, INJECT_SLOT_PREFIX,
-                     strlen(INJECT_SLOT_PREFIX)) == 0) ||
             (all && entry != NULL && !g->is_extern && !g->dropped &&
              g->module != NULL && ir_in_unit(g->module, g->unit, entry))) {
             reach_global(&w, (uint32_t)i);

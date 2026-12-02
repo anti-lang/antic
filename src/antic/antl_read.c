@@ -671,13 +671,11 @@ static void read_fields(struct reader *r, struct field_refs *s)
         s->fields[j].transient = (form >> 7 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
         marks = antl_get_u8(r);
-        s->fields[j].injected = (marks & 1) != 0;
-        s->fields[j].inject_final = (marks >> 1 & 1) != 0;
-        s->fields[j].hidden = (marks >> 2 & 1) != 0;
-        s->fields[j].unchecked = (marks >> 3 & 1) != 0;
+        s->fields[j].hidden = (marks & 1) != 0;
+        s->fields[j].unchecked = (marks >> 1 & 1) != 0;
         s->fields[j].guard = antl_get_name(r);
         if ((form & 15) > FIELD_IMPL || s->fields[j].vis > VIS_PUB ||
-            marks > 15) {
+            marks > 3) {
             antl_damaged(r);
         }
         doc = antl_get_name(r);

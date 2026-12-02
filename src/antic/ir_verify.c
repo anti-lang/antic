@@ -681,8 +681,7 @@ static bool global_ok(const struct ir_module *m, uint32_t g, bool optional)
 
 /* Every global, function, aggregate and field a class record names
    exists: its descriptors, tables and init, its aggregate and the fields
-   of it that are `mutable`, the aggregate and field of each subtable and
-   the descriptor of each `inject` entry. */
+   of it that are `mutable`, and the aggregate and field of each subtable. */
 static bool check_class(const struct ir_module *m, const struct ir_class *c,
                         struct text *errors)
 {
@@ -700,9 +699,6 @@ static bool check_class(const struct ir_module *m, const struct ir_class *c,
     }
     for (i = 0; ok && i < c->mutable_count; i++) {
         ok = c->mutable_fields[i] < m->aggs[c->agg]->field_count;
-    }
-    for (i = 0; ok && i < c->inject_count; i++) {
-        ok = global_ok(m, c->injects[i].descriptor, false);
     }
     if (!ok) {
         text_append(errors, "class ");

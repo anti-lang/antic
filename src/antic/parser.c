@@ -173,15 +173,6 @@ bool parser_expect_name(struct parser *p, struct name *name)
     return true;
 }
 
-/* Whether the token may be the name of an `inject` field: an ordinary
-   name, or `alloc` or `free`. A name must stand after `inject`, so a
-   built-in of either name never does. */
-bool parser_is_field_name(const struct token *t)
-{
-    return t->kind == TOKEN_IDENT || t->kind == TOKEN_ALLOC ||
-           t->kind == TOKEN_FREE;
-}
-
 /* DESIGN: `alloc` and `free` name a function of a struct or class and
    follow `.`, so that `anti.mem.Allocator` has the two functions its
    work order names. They stay keywords everywhere else. A built-in
@@ -203,7 +194,7 @@ bool parser_expect_member_name(struct parser *p, struct name *name)
 /* DESIGN: `union` names a function of a struct or class and follows
    `.` as well, so that a set has `union(o)`. The declaration of a union
    type stands at module level, before a name, and never after `fn` or
-   `.`. An `inject` field keeps to `alloc` and `free`. */
+   `.`. */
 bool parser_expect_function_name(struct parser *p, struct name *name)
 {
     const struct token *t = parser_peek(p);

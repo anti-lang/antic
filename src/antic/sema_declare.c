@@ -1258,36 +1258,6 @@ static void check_transient_field(struct checker *c,
     }
 }
 
-/* DESIGN: `inject` names a field the provider of its interface fills
-   before `construct` runs. The type is therefore a pointer to an
-   abstract class, which is what an interface is, and never `?*T`,
-   because a provider never gives `none`. No default stands beside it,
-   since the provider writes the field whatever a literal holds, and
-   `own` does not, since the provider owns what it gives. */
-static void check_inject_field(struct checker *c, const struct struct_field *f,
-                               const struct param *p)
-{
-    const struct type *ft = f->type;
-
-    if (!f->injected || sema_is_error(ft)) {
-        return;
-    }
-    if (ft->kind != TYPE_POINTER || ft->nullable ||
-        ft->element->kind != TYPE_CLASS || !ft->element->has_abstract) {
-        sema_error_at(c, f->pos, "`inject` needs a pointer to an "
-                      "abstract class, and `%.*s` has type `%s`",
-                      (int)f->name.length, f->name.text, sema_tn(ft));
-    } else if (p->value != NULL) {
-        sema_error_at(c, f->pos, "`%.*s` is `inject`, so its "
-                      "provider fills it and it has no default",
-                      (int)f->name.length, f->name.text);
-    } else if (f->owned) {
-        sema_error_at(c, f->pos, "`%.*s` is `inject`, so its "
-                      "provider owns what it gives and it is not `own`",
-                      (int)f->name.length, f->name.text);
-    }
-}
-
 /* The declared fields of it, each with its type and bitfield width,
    refusing a name used twice. */
 static void resolve_fields(struct checker *c, struct item *it,
@@ -1310,8 +1280,6 @@ static void resolve_fields(struct checker *c, struct item *it,
         fields[j].transient = it->params[j].transient;
         fields[j].atomic = it->params[j].atomic;
         fields[j].writable = it->params[j].writable;
-        fields[j].injected = it->params[j].injected;
-        fields[j].inject_final = it->params[j].inject_final;
 
         fields[j].value = it->params[j].value;
         sema_enter_sized(c, &sized);
@@ -1385,9 +1353,6 @@ static void declare_fields(struct checker *c, struct item *it)
     }
     for (j = 0; j < it->param_count; j++) {
         check_transient_field(c, &fields[j]);
-    }
-    for (j = 0; j < it->param_count; j++) {
-        check_inject_field(c, &fields[j], &it->params[j]);
     }
     for (j = 0; j < it->param_count; j++) {
         if (fields[j].atomic) {

@@ -1,7 +1,7 @@
 //! The settings of the program, as keys with text values.
 //!
-//! `Config` is the standard interface. `FileConfig` is its default, one
-//! configuration of the program read from the TOML file that `config.read`
+//! `Config` is the abstract class of the settings. `FileConfig` is the one
+//! configuration of the program, read from the TOML file that `config.read`
 //! names. A program that names none answers every key with the fallback of the
 //! call, so the build stays the default and a file holds only what someone
 //! changed.
@@ -41,13 +41,6 @@ pub abstract class Config
 	pub fn bool_of(self, key: str, fallback: bool) -> bool
 	{
 		return toml.bool_value(self.text_of(key, ""), fallback);
-	}
-
-	/// The provider the link takes where the build names none, which is the
-	/// configuration of the program.
-	pub fn default() -> *Config
-	{
-		return FileConfig.get();
 	}
 }
 

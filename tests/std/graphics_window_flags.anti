@@ -1,10 +1,9 @@
 //! A flag of a window that changes after a query of the monitor, over the
-//! Recorder, which the build injects with `--inject
-//! anti.graphics.Display=anti.graphics.Recorder.shared`. The query opens the
-//! window hidden with the flags it holds then, so `start` refuses a flag that
-//! changed since and names its field, by Q2 of "Answers of 2026-11-09, second
-//! set". `width` and `height` are no flags, and a flag that comes back to its
-//! value or changes before the query opens.
+//! Recorder, which `graphics.set_display` names. The query opens the window
+//! hidden with the flags it holds then, so `start` refuses a flag that changed
+//! since and names its field, by Q2 of "Answers of 2026-11-09, second set".
+//! `width` and `height` are no flags, and a flag that comes back to its value
+//! or changes before the query opens.
 import anti.graphics;
 import anti.io;
 import anti.text;
@@ -85,6 +84,7 @@ fn before()
 
 fn main() -> int
 {
+	graphics.set_display(graphics.Recorder.shared());
 	vsync_after();
 	hidden_after();
 	interlaced_after();

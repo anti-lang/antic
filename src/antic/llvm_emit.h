@@ -20,8 +20,8 @@ struct llvm_emit_options {
     enum target target;
     enum cpu_level cpu;
     const char *module;     /* the module that the object compiles */
-    /* The object holds one module, a dev object, and not the whole program. Its definitions are then global for the other
-       objects. */
+    /* The object holds one module, a dev object, and not the whole program.
+       Its definitions are then global for the other objects. */
     bool one_module;
     /* The object links into a program that links statically against
        musl, where an export fn of its module is a local symbol. */

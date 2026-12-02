@@ -1680,7 +1680,6 @@ letter z, half 1.5, size 24
 - Its `construct` takes no parameters, and the class declares no `get`, which the compiler writes.
 - No class inherits a singleton, and a singleton is never copied: `dup(Config.get())` and `*Config.get()` are refused.
 - `delete` and `destroy` take no part of a singleton, which lives as long as the program.
-- `[inject]` and `--inject` of [chapter 15]({{% relref "15-hooks" %}}) refuse the `get` of a singleton as a provider, since the path names more than one function.
 - A field without a marker is read-only after creation. `construct` sets it, and nothing else does.
 - An `atomic` field has the operations above.
 - A `mutable` field is an ordinary field that the program writes anywhere, except in a `worker fn` of [chapter 13]({{% relref "13-threads" %}}) and in what one calls. The whole-program pass checks that in every build.

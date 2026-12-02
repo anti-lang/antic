@@ -57,7 +57,7 @@ static bool align_clause(struct parser *p, struct item *it)
 }
 
 /* The marks before the name of a field of a class: `implements` or
-   `use`, its level, `inject` and the contextual words of its kind. */
+   `use`, its level and the contextual words of its kind. */
 static void field_marks(struct parser *p, struct param *field)
 {
     if (parser_accept(p, TOKEN_IMPLEMENTS)) {
@@ -71,24 +71,6 @@ static void field_marks(struct parser *p, struct param *field)
         } else if (parser_accept(p, TOKEN_PROTECTED)) {
             field->vis = VIS_PROTECTED;
         }
-    }
-    /* DESIGN: `inject` and `inject final` name a field a provider
-       fills before `construct` runs. Both are contextual, so
-       `inject: int` is still a field named `inject` and
-       `inject final: *L` a field named `final` a provider fills.
-       The `final` form is read first, because its second word is a
-       name as well. */
-    if (parser_is_word(p, parser_peek(p), "inject") &&
-        parser_is_word(p, parser_peek_at(p, 1), "final") &&
-        parser_is_field_name(parser_peek_at(p, 2))) {
-        parser_next(p);
-        parser_next(p);
-        field->injected = true;
-        field->inject_final = true;
-    } else if (parser_is_word(p, parser_peek(p), "inject") &&
-               parser_is_field_name(parser_peek_at(p, 1))) {
-        parser_next(p);
-        field->injected = true;
     }
     /* `transient`, `own`, `atomic` and `mutable` are contextual
        words before a field name, so a field may still carry one of
@@ -117,13 +99,10 @@ static void field_marks(struct parser *p, struct param *field)
 }
 
 /* The name, the type, the guard and clauses and the width of a field of
-   a struct, a union or a class. A member name stands after `inject`.
-   Returns false after an error. */
-static bool field_declaration(struct parser *p, struct param *field,
-                              bool member_name)
+   a struct, a union or a class. Returns false after an error. */
+static bool field_declaration(struct parser *p, struct param *field)
 {
-    return (member_name ? parser_expect_member_name(p, &field->name)
-                        : parser_expect_name(p, &field->name)) &&
+    return parser_expect_name(p, &field->name) &&
            parser_expect(p, TOKEN_COLON) &&
            (field->type = parser_type(p)) != NULL &&
            parser_guard_clause(p, field) && parser_field_clauses(p) &&
@@ -183,12 +162,9 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
             continue;
         }
         field_marks(p, &field);
-        /* An `inject` field may be called `alloc` or `free`, as the
-           example of `docs/anti-syntax-overview.md` writes it. A name
-           must stand after `inject`, so the position has one reading. */
         mark = p->clauses->count;
         field.name_pos = parser_pos_of(parser_peek(p));
-        if (!field_declaration(p, &field, field.injected) ||
+        if (!field_declaration(p, &field) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
              (field.value = parser_expression(p)) == NULL) ||
             !parser_guard_clause(p, &field) || !parser_field_clauses(p)) {
@@ -397,7 +373,7 @@ static struct item *struct_item(struct parser *p, struct item *it)
             return NULL;
         }
         mark = p->clauses->count;
-        if (!field_declaration(p, &field, false)) {
+        if (!field_declaration(p, &field)) {
             free(fields.data);
             leave_body(p, close);
             return NULL;

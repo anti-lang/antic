@@ -24,7 +24,7 @@ set(top_files CLAUDE.md README.md CHANGELOG.md LICENSE CMakeLists.txt
 set(tool_entries .gitattributes .editorconfig .claude/settings.json r c)
 set(src_directories antic anti rt std native)
 set(tests_directories abi anti-build anti-symbols anti-test asm bench bind check
-    clib conf doc dump emit-identity errors fmt framework inject link-identity
+    clib conf doc dump emit-identity errors fmt framework link-identity
     matrix modules opt programs raw runners std trace traps unit)
 set(docs_directories audit notes reports site)
 

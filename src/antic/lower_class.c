@@ -11,40 +11,12 @@
 #include "types.h"
 #include "lower_lowerer.h"
 
-/* DESIGN: the slot of an injectable interface is one pointer per
-   interface, of the runtime module and named INJECT_SLOT_PREFIX and
-   the path of the interface. It holds the provider the build chose.
-   The pass over the whole program writes it. One program then holds
-   one slot per interface whichever module injects it, and the run-time
-   configuration has one pointer to replace. Every module that injects
-   refers to it. */
-static struct ir_global *inject_slot(struct lowerer *l, const struct type *t)
-{
-    struct ir_module *m = l->m;
-    struct text name = {0};
-    struct ir_global *g;
-
-    text_appendf(&name, INJECT_SLOT_PREFIX "%.*s.%.*s",
-                 (int)t->module.length, t->module.text,
-                 (int)t->name.length, t->name.text);
-    g = lower_find_global(m, RUNTIME_MODULE, text_cstr(&name));
-    if (g == NULL) {
-        g = ir_global_add(m, RUNTIME_MODULE, text_cstr(&name), NULL, 0, 1);
-        g->is_extern = true;
-        g->mutable = true;
-    }
-    text_free(&name);
-    return g;
-}
-
 /* Whether field has a default, declared here or read from a library
-   file, or takes `T { }` as an inline class value. An `inject` field
-   has none and is written all the same, by the provider of its
-   interface. */
+   file, or takes `T { }` as an inline class value. */
 bool lower_has_default(const struct struct_field *field)
 {
-    return field->injected || field->value != NULL ||
-           field->constant != NULL || sema_field_takes_literal(field);
+    return field->value != NULL || field->constant != NULL ||
+           sema_field_takes_literal(field);
 }
 
 /* DESIGN: every complete class has a function that prepares an object
@@ -106,22 +78,6 @@ static struct ir_operand default_scalar(struct lowerer *l,
 static void store_default(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand address)
 {
-    /* DESIGN: an `inject` field is filled by a call through the slot of
-       its interface, before `construct` runs. The call is indirect, so
-       a replacement of the slot reaches every site. */
-    if (field->injected) {
-        struct ir_operand slot =
-            lower_temp(l, ir_addr(l->f, l->b, ir_global_op(inject_slot(
-                                      l, field->type->element))));
-        struct ir_operand provider =
-            lower_temp(l, ir_load(l->f, l->b, IR_PTR, slot));
-        struct ir_operand object =
-            lower_temp(l, ir_call_indirect(l->f, l->b, IR_PTR, provider,
-                                           lower_provider_signature(l), NULL,
-                                           0));
-        ir_store(l->f, l->b, IR_PTR, object, address);
-        return;
-    }
     /* A Mutex, and the hidden lock of a synchronized class, start free. */
     if (types_is_mutex(field->type) || types_is_object_lock(field->type)) {
         lower_zero_lock(l, field->type, address);

@@ -810,25 +810,6 @@ struct ir_function *lower_c_callback(struct lowerer *l, const struct type *t)
     return f;
 }
 
-static bool fits_provider(struct lowerer *l, const struct ir_function *g,
-                          const struct type *t)
-{
-    (void)l; /* find_signature fixes the signature */
-    (void)t; /* find_signature fixes the signature */
-    return g->param_count == 0 && g->result == IR_PTR;
-}
-
-/* DESIGN: a provider takes no arguments and gives a pointer of its
-   interface. The slot of an interface holds one, and a call through the
-   slot needs that signature. */
-const struct ir_function *lower_provider_signature(struct lowerer *l)
-{
-    size_t count;
-    struct ir_function *f = find_signature(l, fits_provider, NULL, &count);
-
-    return f != NULL ? f : declare_signature(l, count, IR_PTR, IR_NO_AGG);
-}
-
 /* The object comes first, and the parameters and the result of t follow
    as has_signature compares them. Their IR types alone gave a struct of
    one word and one of four floats, or an `i8` and a `u8`, one signature,

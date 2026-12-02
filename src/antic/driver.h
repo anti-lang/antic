@@ -105,13 +105,6 @@ struct options {
     bool no_hooks;              /* --no-hooks */
     const char *const *trace_patterns;    /* --trace <pattern> */
     size_t trace_pattern_count;
-    /* DESIGN: --inject Interface=Provider names the provider of an
-       injectable interface, once per interface. `anti build` passes the
-       `[inject]` table of the manifest and `anti test` the
-       `[inject.test]` table over it. The link refuses an interface the
-       program injects and the table does not name. */
-    const char *const *inject;            /* --inject Interface=Provider */
-    size_t inject_count;
     enum { LIB_NONE, LIB_STATIC, LIB_SHARED } lib; /* --lib static|shared */
     bool bundle_runtime;        /* --bundle-runtime, with --lib static. */
     bool soname;                /* --soname, with --lib shared. */
@@ -138,9 +131,10 @@ struct options {
     const char *profile_use;
     /* DESIGN: whether a program links the C library of musl, and mimalloc
        with it, is a fact of the whole program: a library file that names
-       a library with `link linux` makes it link against glibc. The call that links the program writes the answer
-       here, so `anti` names in NOTICE.txt what the link took and decides
-       nothing a second time. NULL: nobody asks. */
+       a library with `link linux` makes it link against glibc. The call that
+       links the program writes the answer here, so `anti` names in NOTICE.txt
+       what the link took and decides nothing a second time. NULL: nobody asks.
+       */
     bool *links_musl;
     /* The native libraries of the runtime archive that the link takes,
        DRIVER_NATIVE_* bits, written by the same call for the same

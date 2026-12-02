@@ -76,13 +76,10 @@ void ir_class_free(struct ir_class *c)
 {
     free(c->subtables);
     free(c->mutable_fields);
-    free(c->injects);
     c->subtables = NULL;
     c->subtable_count = 0;
     c->mutable_fields = NULL;
     c->mutable_count = 0;
-    c->injects = NULL;
-    c->inject_count = 0;
 }
 
 void ir_module_free(struct ir_module *m)
@@ -579,21 +576,6 @@ void ir_class_subtable(struct ir_class *c, uint32_t interface, uint32_t table,
     c->subtables[c->subtable_count].agg = agg;
     c->subtables[c->subtable_count].field = field;
     c->subtable_count++;
-}
-
-void ir_class_inject(struct ir_module *m, struct ir_class *c,
-                     const char *interface, const char *field,
-                     uint32_t descriptor, bool final)
-{
-    struct ir_inject *grown =
-        alloc_resize(c->injects, c->inject_count + 1, sizeof *grown);
-
-    c->injects = grown;
-    c->injects[c->inject_count].interface = keep(m->arena, interface);
-    c->injects[c->inject_count].field = keep(m->arena, field);
-    c->injects[c->inject_count].descriptor = descriptor;
-    c->injects[c->inject_count].final = final;
-    c->inject_count++;
 }
 
 void ir_table_read_add(struct ir_module *m, const char *module,

@@ -1,13 +1,10 @@
 /* The reader of `anti.toml`: the package, the layout, the targets, the
-   repositories, the dependencies and the `[inject]` tables that a build
-   passes to antic, with the grammar of a name, a version and a digest
-   that the manifest, the lock file and an index share.
+   repositories and the dependencies, with the grammar of a name, a version and
+   a digest that the manifest, the lock file and an index share.
 
    DESIGN: the tool reads the manifest with the runtime's TOML reader,
-   the one `anti.toml`, the logger and the runtime configuration share.
-   The reader gives a flat list of keys, so `[inject]` and its sub-table
-   `[inject.test]` arrive as `inject.<path>` and `inject.test.<path>`,
-   which is what TOML itself makes of them. */
+   the one `anti.toml`, the logger and the runtime configuration
+   share. */
 
 #include "manifest.h"
 
@@ -161,95 +158,6 @@ static enum opened open_manifest(const char *path, struct anti_toml **doc)
     return OPENED;
 }
 
-/* The interface of a key of one table: `inject.test.` when tests is
-   true and `inject.` otherwise. NULL when the key belongs to another
-   table. */
-static const char *interface_of(const char *key, size_t length, bool tests)
-{
-    static const char head[] = "inject.";
-    static const char test_head[] = "inject.test.";
-    size_t head_length = sizeof head - 1;
-    size_t test_length = sizeof test_head - 1;
-    bool is_test = length > test_length &&
-                   memcmp(key, test_head, test_length) == 0;
-
-    if (length <= head_length || memcmp(key, head, head_length) != 0 ||
-        is_test != tests) {
-        return NULL;
-    }
-    return key + (tests ? test_length : head_length);
-}
-
-/* Put `Interface=Provider` in the table, replacing what an earlier
-   entry of the same interface held. */
-static void add_entry(struct manifest_inject *table, const char *interface,
-                      const char *provider)
-{
-    size_t length = strlen(interface);
-    struct text entry = {0};
-    size_t i;
-
-    text_appendf(&entry, "%s=%s", interface, provider);
-    for (i = 0; i < table->count; i++) {
-        if (strncmp(table->entries[i], interface, length) == 0 &&
-            table->entries[i][length] == '=') {
-            free((void *)table->entries[i]);
-            table->entries[i] = text_cstr(&entry);
-            return;
-        }
-    }
-    table->entries[table->count++] = text_cstr(&entry);
-}
-
-/* The `[inject]` table of doc, with `[inject.test]` over it when tests is
-   true. */
-static void inject_of(const struct anti_toml *doc, bool tests,
-                      struct manifest_inject *out)
-{
-    int64_t count = anti_rt_toml_count(doc);
-    int64_t i;
-
-    memset(out, 0, sizeof *out);
-    out->entries = files_array((size_t)count + 1, sizeof *out->entries);
-    /* The plain table first, so an entry of `[inject.test]` replaces the
-       one `[inject]` holds for that interface, in whichever order the
-       document writes the two tables. An empty provider is the text the
-       document writes, which the link refuses as it refuses any provider
-       that names no function. T307 of docs/audit/tests-findings.md. */
-    for (i = 0; i < count; i++) {
-        struct anti_text key = anti_rt_toml_key(doc, i);
-        struct anti_text value = anti_rt_toml_value(doc, i);
-        const char *interface =
-            interface_of((const char *)key.ptr, (size_t)key.len, false);
-        if (interface != NULL) {
-            add_entry(out, interface, (const char *)value.ptr);
-        }
-    }
-    for (i = 0; tests && i < count; i++) {
-        struct anti_text key = anti_rt_toml_key(doc, i);
-        struct anti_text value = anti_rt_toml_value(doc, i);
-        const char *interface =
-            interface_of((const char *)key.ptr, (size_t)key.len, true);
-        if (interface != NULL) {
-            add_entry(out, interface, (const char *)value.ptr);
-        }
-    }
-}
-
-bool manifest_inject_read(const char *path, bool tests,
-                          struct manifest_inject *out)
-{
-    struct anti_toml *doc;
-    enum opened opened = open_manifest(path, &doc);
-
-    memset(out, 0, sizeof *out);
-    if (opened == OPENED) {
-        inject_of(doc, tests, out);
-        anti_rt_toml_free(doc);
-    }
-    return opened != OPENED_NO_TOML;
-}
-
 const char *manifest_value(const struct anti_toml *doc, const char *key)
 {
     int64_t at = anti_rt_toml_find(doc, (const unsigned char *)key,
@@ -343,17 +251,6 @@ bool manifest_layout_read(const char *path, struct text *src,
         anti_rt_toml_free(doc);
     }
     return opened != OPENED_NO_TOML;
-}
-
-void manifest_inject_free(struct manifest_inject *table)
-{
-    size_t i;
-
-    for (i = 0; i < table->count; i++) {
-        free((void *)table->entries[i]);
-    }
-    free((void *)table->entries);
-    memset(table, 0, sizeof *table);
 }
 
 /* The value of one key as text, or an empty text when the document has no
@@ -495,7 +392,7 @@ static bool read_tables(const char *path, const struct anti_toml *doc,
     return true;
 }
 
-bool manifest_read(const char *path, bool tests, struct manifest *out)
+bool manifest_read(const char *path, struct manifest *out)
 {
     struct anti_toml *doc = NULL;
     int64_t publish;
@@ -528,7 +425,6 @@ bool manifest_read(const char *path, bool tests, struct manifest *out)
                  &out->default_target_count);
     array_of_key(doc, "targets.all", &out->all_targets,
                  &out->all_target_count);
-    inject_of(doc, tests, &out->inject);
     if (!read_tables(path, doc, out)) {
         goto done;
     }
@@ -679,6 +575,5 @@ void manifest_free(struct manifest *m)
     text_free(&m->test);
     text_free(&m->build);
     text_free(&m->dist);
-    manifest_inject_free(&m->inject);
     memset(m, 0, sizeof *m);
 }

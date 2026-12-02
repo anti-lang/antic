@@ -1,4 +1,4 @@
-//! A frame allocates nothing after the window opens. The build injects the
+//! A frame allocates nothing after the window opens. The program draws on the
 //! Recorder and takes `--memory-checks`, whose runtime calls a hook of the
 //! program at every allocation of the process, the runtime and the C library
 //! among them. The hook counts them across a thousand frames that draw every
@@ -87,6 +87,7 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture,
 fn main() -> int
 {
 	let r = graphics.Recorder.shared();
+	graphics.set_display(r);
 	r.frames = 1000;
 	let w = graphics.open("Allocations", graphics.Window { vsync: false }) catch e {
 		e.fatal();

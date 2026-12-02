@@ -16,9 +16,7 @@
    default. release builds and runs the whole program instead of one
    object per module, with the checks and the assertions off.
    memory_checks passes --memory-checks to every compile and runs each
-   runner through Anti's symbolizer. inject holds the `Interface=Provider`
-   entries of the manifest, which every compile of the run passes to
-   antic.
+   runner through Anti's symbolizer.
 
    project marks a run over a project without -I, after the dev build of
    its modules. The library files of the run then stand in lib/ of the
@@ -40,8 +38,6 @@ struct test_request {
     const char *runtime;
     bool release;
     bool memory_checks;
-    const char *const *inject;
-    size_t inject_count;
     bool project;
     const char *const *libraries;
     size_t library_count;

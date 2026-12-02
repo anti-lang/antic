@@ -4,7 +4,7 @@ Choices made inside the passes over the IR of the whole program. The file
 `src/antic/whole.c` holds the class model and the singleton check. It also holds
 devirtualisation, the merge of identical copies and the table facts. The file
 `src/antic/whole_tables.c` writes the tables the runtime reads: the registry, the
-default of the backtraces, the trampolines and the slots of injection. They describe the inside of
+default of the backtraces and the trampolines. They describe the inside of
 the compiler. `docs/decisions.md` holds what a reader of the language or a user of the
 tools can observe.
 
@@ -144,10 +144,5 @@ tools can observe.
   off in release. It goes into a program that reaches the runtime's reader of it, which
   `whole_asks_backtrace` finds. A dev build gets it whatever the reach says, and so does a
   library for C with the runtime bundled. The reach is
-  taken again after the slots of injection. A program that reaches the reader through a
-  provider alone then gets the default as well.
-
-## Injection
-
-- `whole_write_injections` writes the slots of injection.
-  `docs/notes/injection.md` describes them.
+  taken again after the registry. A program that reaches the reader through the registry
+  alone then gets the default as well.

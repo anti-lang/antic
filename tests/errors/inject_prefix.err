@@ -1,1 +1,0 @@
-inject_prefix.anti: error: `inject_prefix.Log` has no provider, and `inject_prefix.Service` injects it as `log`. Name one under `[inject]` of the manifest, or give `inject_prefix.Log` a static `default`

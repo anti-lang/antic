@@ -11,8 +11,9 @@
 # docs/work-order-distribution.md places in step 5 of ./r. That step runs
 # tools/check-offline.cmake on each VM, and this runs the same script on
 # the package of this host: a raylib program builds and runs for the host,
-# and a hello program links for each of the other five targets. The script names every tool by its path and gives each a PATH
-# of bin/ of the package alone.
+# and a hello program links for each of the other five targets. The script
+# names every tool by its path and gives each a PATH of bin/ of the package
+# alone.
 
 cmake_minimum_required(VERSION 3.21)
 

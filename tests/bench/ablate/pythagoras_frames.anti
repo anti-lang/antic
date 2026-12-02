@@ -2,8 +2,7 @@
 //! anti.graphics, for the measurement of one NaN on every target in
 //! docs/notes/math.md. It is main.anti of pythagoras-tree at 204489d, the copy
 //! in build/pythagoras-tree, with 6000 frames and a printed sum. It needs the
-//! library files of tree.geometry and tree.tuning of that copy under -I, and
-//! `--inject anti.graphics.Display=anti.graphics.Recorder.shared`.
+//! library files of tree.geometry and tree.tuning of that copy under -I.
 
 import anti.graphics.{xy};
 import tree.geometry;
@@ -66,6 +65,7 @@ fn main() -> int
 	let clear = color(tuning.GREEN, 0);
 
 	let r = graphics.Recorder.shared();
+	graphics.set_display(r);
 	r.frames = 6000;
 	let total: f64 = 0.0;
 	let w = graphics.open("Pythagoras tree") catch e {

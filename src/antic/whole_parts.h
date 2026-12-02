@@ -6,8 +6,8 @@
    release devirtualisation, the merge of identical copies, the singleton
    check, and whole_program, which runs the passes. whole_tables.c writes
    the tables the runtime reads: the registry of classes, the default of
-   the backtraces, the trampolines of reflection and the slots of
-   injection. No other file includes this one. */
+   the backtraces and the trampolines of reflection. No other file
+   includes this one. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -19,8 +19,7 @@
 #include "whole.h"
 
 /* A walk over functions: each function seen, and the ones still to
-   visit. The singleton check and the cycle check of the providers walk
-   with it. */
+   visit. The singleton check walks with it. */
 struct whole_walk {
     bool *seen;
     uint32_t *work;
@@ -57,9 +56,4 @@ bool whole_calls_through_reflection(const struct ir_module *m,
                                     const struct ir_reach *r);
 /* Write `anti_rt_trampolines`, empty unless full is set. */
 void whole_write_trampolines(struct ir_module *m, bool full);
-/* The injection pass: the interfaces, their slots, their providers and
-   the cycle check. Each error goes to errors as one line. */
-void whole_write_injections(struct whole *w, struct ir_module *m,
-                            const struct whole_options *o,
-                            struct text *errors);
 #endif

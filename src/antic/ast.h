@@ -843,8 +843,6 @@ struct param {
     bool transient;                 /* `transient`: derived state */
     bool atomic;                    /* `atomic`: read and written by calls */
     bool writable;                  /* `mutable`: a singleton field to write */
-    bool injected;                  /* `inject`: a provider fills the field */
-    bool inject_final;              /* `inject final`: no replacement */
     /* A parameter of function type: `keep` stores its argument, and
        `concurrent` may call it from more than one thread at once. */
     bool keep;

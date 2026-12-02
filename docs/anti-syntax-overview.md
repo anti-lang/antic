@@ -34,7 +34,6 @@ Contents:
 - [Threads](#threads)
 - [Concurrent classes](#concurrent-classes)
 - [Hooks and tracing](#hooks-and-tracing)
-- [Injection](#injection)
 - [Runtime configuration](#runtime-configuration)
 - [Tests](#tests)
 - [C interop](#c-interop)
@@ -1602,32 +1601,6 @@ fn main() -> int
 
 `--no-hooks` drops every site, the five always-on ones as well. Instrumentation is a build option and never a change to an object's layout. Not built yet: the cost of one load and one compare at a site without a handler.
 
-## Injection
-
-A class declares what it needs, and the manifest says who provides it.
-
-```anti
-import anti.log;
-import anti.mem;
-
-class Renderer
-{
-	inject log: *log.Logger,
-	inject final alloc: *mem.Allocator,
-}
-```
-
-```toml
-[inject]
-"anti.log.Logger" = "net.niese.ConsoleLogger.get"
-[inject.test]
-"anti.log.Logger" = "net.niese.tests.FakeLogger.get"
-```
-
-`inject name: *Interface` marks a field that the provider of its interface fills before `construct` runs. `inject final` marks one the same way. A provider is a module function that gives a pointer of the interface, or the `get` of a singleton that implements it. The name of that singleton alone names its `get`. The `[inject]` and `[inject.test]` tables of the manifest reach `antic` as `--inject Interface=Provider`, and `anti test` passes them. One slot per interface holds the provider, and every site calls through it. The link refuses an interface with no provider, a provider that is no function of the program or is no such interface, and a cycle through the providers.
-
-Six standard interfaces ship, each an abstract class with a default implementation and a default provider, so an `inject` field of one needs no entry in the manifest: `anti.log.Logger` with `SinkLogger`, `anti.time.Clock` with `SystemClock`, `anti.random.Source` with `SharedRandom`, `anti.fs.FileSystem` with `SystemFileSystem`, `anti.mem.Allocator` with `LibcAllocator` and `anti.config.Config` with `FileConfig`. The default provider of an interface is a static function `default` of it, which the manifest overrides. `anti.mem` also holds `ArenaAllocator`, which hands out memory from blocks and gives them all back at once, and `Object.deserialize` and `Builder.take_in(from)` of `anti.text` take an `Allocator`. `f"..."` takes none. The language's `alloc` and `free` stay bound to the C library. Every collection of `anti.collection` takes an `Allocator` when it is made, and the C library without one. Not built yet: the interfaces for services.
-
 ## Runtime configuration
 
 A program takes its runtime configuration at start. A TOML file, when one is named, and the `--anti.` options of the command line set the same keys.
@@ -1983,7 +1956,7 @@ The collections of `anti.collection` are generic classes used as values, one mod
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.mem;
-let arena = mem.ArenaAllocator.new(mem.Allocator.default(), 4096);
+let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
 ```
 -->
 ```anti
@@ -2112,11 +2085,11 @@ The 25 modules, with their public items and the functions among them that may fa
 | `anti.text` | `equal`, `from_c`, `from_bytes`, `to_bytes`, `to_text`, `byte_count`, `char_count`, `slice`, `find_byte`, `parse_int`, `Align`, `Builder` with `append`, `append_byte`, `append_int`, `append_uint`, `append_float`, `append_f32`, `append_bool`, `append_char`, `append_text`, `text`, `len`, `clear`, `take` and `take_in` | `to_text`, `parse_int` |
 | `anti.license` | `text` | |
 | `anti.error` | `SystemError` with `from_errno` and `from_win32`, `on_fatal`, `check` | |
-| `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep`, `Clock`, `SystemClock` | |
+| `anti.time` | `Duration` with `nanoseconds`, `microseconds`, `milliseconds`, `seconds`, `as_milliseconds`, `as_seconds`, `add` and `between`, `now`, `wall`, `sleep` | |
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
-| `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file`, `FileSystem`, `SystemFileSystem` | every function |
+| `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.reflect` | `TypeId`, `Field`, `Function`, `describe`, `parent`, `name`, `field_count`, `field`, `function_count`, `function`, `get`, `set`, `new`, `call`, `ValueKind`, `Value` with its union `Payload`, `nothing`, `of_int`, `of_uint`, `of_float`, `of_bool`, `of_char`, `of_str`, `of_ptr`, `BAD_INDEX`, `NOT_CARRIED`, `WRONG_KIND`, `WRONG_COUNT` | `set`, `call` |
-| `anti.random` | `Source`, `Random`, `SharedRandom` | |
+| `anti.random` | `Random` | |
 | `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `Changed`, `Snapshot<T>`, `allocator`, `equal`, the hashing helpers `hash_in_order`, `hash_in_order_by`, `hash_in_any_order`, `hash_sum` and `hash_of_sum`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection, `set_if_version` of `Pool`, of the synchronized collections and of `ConcurrentMap`, and `find_one_versioned` of the synchronized ones |
 | `anti.toml` | `Document`, `int_value`, `bool_value` | `Document.read`, `Document.open` |
 | `anti.config` | `Config`, `FileConfig`, `current`, `read` | `read` |
@@ -2152,7 +2125,7 @@ The 12 modules under `anti.collection`, each with the `operator fn eq` and `oper
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash`, `copysign` and `f16`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
 
-`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `Display` is the abstract class behind it, with `RaylibDisplay` as its default provider and `Recorder` for tests without a display, which `"anti.graphics.Display" = "anti.graphics.Recorder.shared"` in `[inject.test]` selects. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
+`anti.graphics` draws in units of the largest square that fits the window, over raylib, with no raylib type in a `pub` signature. `graphics.open` opens the window, `for f in w.frames()` draws one frame per turn, and `f.move`, `f.turn` and `f.scale` give a canvas of its own. `Display` is the abstract class behind it, with `RaylibDisplay` as the one a program draws on and `Recorder` for tests without a display, which `graphics.set_display(graphics.Recorder.shared())` selects. A frame allocates nothing, and `open` refuses any thread but the main one. `graphics.Window { width, height }` asks for the size of the window in screen points, and `w.monitor_width()`, `w.monitor_height()`, `w.screen_width()` and `w.screen_height()` give the sizes of the monitor and of the window in points, the monitor before the window opens as well. A flag of the window changed after such a query makes `w.start(title)` fail with a text that names the field.
 
 ```anti
 import anti.graphics.{LIME, PINK, xy};
@@ -2209,7 +2182,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `--lib static\|shared`, `--bundle-runtime`, `--soname` | A library for C with its header, the runtime inside the static one and the major version as the soname of the shared one. `--bundle-runtime` beside `--lib shared`, `--soname` beside `--lib static` and `--lib static` beside `--dev` are refused. |
 | `--linker lld\|platform` | lld of the package, the default, or the linker of the platform. |
 | `--framework <name>`, `--linux-lib <name>` | What `link framework` and `link linux` pass. |
-| `--inject <I=P>`, `--package-name`, `--package-version` | The provider of an injectable interface, and the package of a library file. |
+| `--package-name`, `--package-version` | The package of a library file. |
 | `--warnings-as-errors`, `--doc-warnings`, `--warn-undocumented`, `--strip-docs` | Every warning refused, the doc warnings on, every `pub` item without a `///` comment reported, and the doc text left out of a library file. |
 | `--dump-tokens`, `--dump-ast`, `--dump-types`, `--dump-ir`, `--dump-opt`, `--dump-llvm` | Print one stage of the compiler and stop. |
 | `--keep-llvm` | Keep `<output>.ll` and `<output>.bc` beside the output. |
@@ -2226,7 +2199,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f16 f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable trace simd snapshot keep concurrent synchronized unchecked allow lent`, `inject` and `inject final` before a field, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`, and `alloc` and `free` name an `inject` field as well, as `inject final alloc: *mem.Allocator`. `super`, `destroy` and `select` name a member after `.` alone: `self.super`, `m.destroy()` of a Mutex and `simd.select`.
+Contextual words: `packed align by in final own transient operator mutable trace simd snapshot keep concurrent synchronized unchecked allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super`, `destroy` and `select` name a member after `.` alone: `self.super`, `m.destroy()` of a Mutex and `simd.select`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *% <<%`, the saturating forms `+| -| *|`, their compound assignments `+%= -%= *%= <<%= +|= -|= *|=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

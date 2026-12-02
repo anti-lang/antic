@@ -548,16 +548,6 @@ struct ir_subtable {
     uint32_t field;                 /* its field of that aggregate */
 };
 
-/* One `inject` field of a class: the path of its interface, the name of
-   the field and whether `inject final` keeps the run-time configuration
-   from replacing the provider. */
-struct ir_inject {
-    const char *interface;
-    const char *field;
-    uint32_t descriptor;            /* the interface's descriptor */
-    bool final;
-};
-
 /* A class record. The descriptor, the base's descriptor and the tables
    are globals. The table of an abstract class is IR_NO_INDEX. The init
    function sets the tables of an object, writes the defaults and runs
@@ -575,8 +565,6 @@ struct ir_class {
     size_t subtable_count;
     uint32_t *mutable_fields;       /* fields of agg */
     size_t mutable_count;
-    struct ir_inject *injects;      /* the `inject` fields it declares */
-    size_t inject_count;
 };
 
 /* DESIGN: by the second answer of "Answers of 2026-11-12" in
@@ -906,13 +894,6 @@ void ir_class_subtable(struct ir_class *c, uint32_t interface,
    `mutable`, which the singleton check of the pass over the whole program
    reads. */
 void ir_class_mutable(struct ir_class *c, uint32_t field);
-
-/* Add to c an `inject` field it declares: the path of the interface, the
-   name of the field, the global of the interface's descriptor and whether
-   the field is `inject final`. */
-void ir_class_inject(struct ir_module *m, struct ir_class *c,
-                     const char *interface, const char *field,
-                     uint32_t descriptor, bool final);
 
 /* Room for an aggregate constant of count items, in the memory pool. */
 struct ir_const *ir_const_agg(struct ir_module *m, struct ir_vtype type,

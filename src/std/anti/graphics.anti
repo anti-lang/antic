@@ -15,11 +15,10 @@
 //! matrix of rlgl, and the colours, shapes, text and input on the functions of
 //! the same name. No raylib type stands in a public signature.
 //!
-//! `Display` is the abstract class behind the window and the canvas, and
-//! `RaylibDisplay` its default provider. `Recorder` opens no window and records
-//! every call, so a test runs drawing code without a display, with
-//! `"anti.graphics.Display" = "anti.graphics.Recorder.shared"` in
-//! `[inject.test]`.
+//! `Display` is the abstract class behind the window and the canvas, and a
+//! program draws on the one of raylib, `RaylibDisplay`. `Recorder` opens no
+//! window and records every call, so a test runs drawing code without a display
+//! after `graphics.set_display(graphics.Recorder.shared())`.
 //!
 //! A frame allocates nothing after the window opens: `frames`, `Canvas`, `say`
 //! and every shape. `open` is called from the main thread, which macOS
@@ -391,9 +390,10 @@ pub class NotMainThread inherits lang.Error
 
 /// The backend behind the window and the canvas.
 ///
-/// `RaylibDisplay` is the default provider. `Recorder` opens no window and
-/// records every call. A position and a size reach a shape in the units of the
-/// canvas that draws it, with the frame of reference of that canvas.
+/// `RaylibDisplay` is the one a program draws on until `set_display` names
+/// another. `Recorder` opens no window and records every call. A position and a
+/// size reach a shape in the units of the canvas that draws it, with the frame
+/// of reference of that canvas.
 pub abstract class Display
 {
 	/// Open the window with the config flags of raylib, `width` by `height`
@@ -544,12 +544,26 @@ pub abstract class Display
 
 	/// The height of the window in screen points, as `GetScreenHeight`.
 	abstract fn screen_height(self) -> int;
+}
 
-	/// The provider the link takes where the build names none, which is raylib.
-	pub fn default() -> *Display
-	{
-		return RaylibDisplay.get();
-	}
+/// The display that `set_display` named, for the program.
+singleton class Shown
+{
+	atomic display: ?*Display = none,
+}
+
+/// Make `display` the one that every window, texture and font made from here on
+/// draws on. A test names a `Recorder`, and `display` outlives what draws on
+/// it.
+pub fn set_display(display: *Display)
+{
+	Shown.get().display.store(display);
+}
+
+/// The display that a window, a texture or a font made now draws on.
+fn shown() -> *Display
+{
+	return Shown.get().display.load() ?? RaylibDisplay.get();
 }
 
 /// What a frame draws on: the unit square of the frame, or one moved, turned or
@@ -774,7 +788,7 @@ pub final class Say
 /// An image on the display, as raylib's `Texture2D`.
 pub final class Texture
 {
-	inject display: *Display,
+	display: ?*Display = none,
 	/// The name the display gives the texture, 0 for none.
 	pub id: u32 = 0,
 	/// The width of the image in pixels.
@@ -786,19 +800,30 @@ pub final class Texture
 	/// The pixel format of the display, as raylib numbers it.
 	pub format: int = 0,
 
+	fn construct(self)
+	{
+		self.display = shown();
+	}
+
+	/// The display of the object.
+	fn on(self) -> *Display
+	{
+		return self.display ?? shown();
+	}
+
 	/// The image at `path`, as `LoadTexture`. The window must be open. It fails
 	/// where the image does not load.
 	pub fn load(path: str) -> Texture may fail
 	{
 		let t = Texture { };
-		try t.display.load_texture(path, &t);
+		try t.on().load_texture(path, &t);
 		return t;
 	}
 
 	fn destruct(self)
 	{
 		if self.id != 0 {
-			self.display.unload_texture(self);
+			self.on().unload_texture(self);
 		}
 	}
 }
@@ -806,11 +831,22 @@ pub final class Texture
 /// A font of a TTF file the program ships, as raylib's `Font`.
 pub final class Font
 {
-	inject display: *Display,
+	display: ?*Display = none,
 	/// The size in pixels the glyphs were made at.
 	pub size: int = 0,
 	/// What the display keeps of the font. A program leaves it alone.
 	pub handle: ?*byte = none,
+
+	fn construct(self)
+	{
+		self.display = shown();
+	}
+
+	/// The display of the object.
+	fn on(self) -> *Display
+	{
+		return self.display ?? shown();
+	}
 
 	/// The font of the TTF at `path` with glyphs of `size` pixels, as
 	/// `LoadFontEx`. The window must be open. It fails where the font does not
@@ -818,14 +854,14 @@ pub final class Font
 	pub fn load(path: str, size: int) -> Font may fail
 	{
 		let f = Font { };
-		try f.display.load_font(path, size, &f);
+		try f.on().load_font(path, size, &f);
 		return f;
 	}
 
 	fn destruct(self)
 	{
 		if self.handle != none {
-			self.display.unload_font(self);
+			self.on().unload_font(self);
 		}
 	}
 }
@@ -876,7 +912,7 @@ pub class Window
 	pub width: int = 0,
 	/// The height of the window in screen points when it opens, as `width`.
 	pub height: int = 0,
-	inject display: *Display,
+	display: ?*Display = none,
 	opened: bool = false,
 	prepared: bool = false,
 	/// The flags of the hidden window that a query of the monitor opened.
@@ -886,16 +922,23 @@ pub class Window
 
 	fn construct(self)
 	{
+		self.display = shown();
 		self.words = Say.new();
+	}
+
+	/// The display of the object.
+	fn on(self) -> *Display
+	{
+		return self.display ?? shown();
 	}
 
 	fn destruct(self)
 	{
 		if self.drawing {
-			self.display.end();
+			self.on().end();
 		}
 		if self.opened || self.prepared {
-			self.display.close();
+			self.on().close();
 		}
 	}
 
@@ -914,7 +957,7 @@ pub class Window
 			fail "the window is open already";
 		}
 		// A window that a query of this one opened hidden is its own.
-		if !self.prepared && self.display.ready() {
+		if !self.prepared && self.on().ready() {
 			fail "a window is open already";
 		}
 		// DESIGN: raylib takes the flags before InitWindow alone, so the
@@ -926,7 +969,7 @@ pub class Window
 			let name = changed_field(flags ^ self.prepared_flags);
 			fail f"the field {name} of the window changed after a query of the monitor opened it";
 		}
-		try self.display.open(title, flags, self.width, self.height);
+		try self.on().open(title, flags, self.width, self.height);
 		self.opened = true;
 	}
 
@@ -967,10 +1010,10 @@ pub class Window
 	operator fn next(self) -> bool
 	{
 		if self.drawing {
-			self.display.end();
+			self.on().end();
 			self.drawing = false;
 		}
-		if !self.opened || self.display.should_close() {
+		if !self.opened || self.on().should_close() {
 			return false;
 		}
 		self.drawing = true;
@@ -980,7 +1023,7 @@ pub class Window
 	/// The canvas of the frame.
 	operator fn value(self) -> Canvas
 	{
-		return self.display.begin();
+		return self.on().begin();
 	}
 
 	/// The text of the window, empty, to write a line into without allocating:
@@ -999,98 +1042,98 @@ pub class Window
 	/// Whether `k` went down since the frame before, as `IsKeyPressed`.
 	pub fn key_pressed(self, k: Key) -> bool
 	{
-		return self.display.key_pressed(k);
+		return self.on().key_pressed(k);
 	}
 
 	/// Whether `k` is down, as `IsKeyDown`.
 	pub fn key_down(self, k: Key) -> bool
 	{
-		return self.display.key_down(k);
+		return self.on().key_down(k);
 	}
 
 	/// Whether `k` came up since the frame before, as `IsKeyReleased`.
 	pub fn key_released(self, k: Key) -> bool
 	{
-		return self.display.key_released(k);
+		return self.on().key_released(k);
 	}
 
 	/// Where the mouse stands in units of the square, as `GetMousePosition`.
 	pub fn mouse(self) -> Vec2
 	{
-		return self.display.mouse();
+		return self.on().mouse();
 	}
 
 	/// Whether `b` went down since the frame before, as `IsMouseButtonPressed`.
 	pub fn mouse_pressed(self, b: Mouse) -> bool
 	{
-		return self.display.mouse_pressed(b);
+		return self.on().mouse_pressed(b);
 	}
 
 	/// Whether `b` is down, as `IsMouseButtonDown`.
 	pub fn mouse_down(self, b: Mouse) -> bool
 	{
-		return self.display.mouse_down(b);
+		return self.on().mouse_down(b);
 	}
 
 	/// Whether `b` came up since the frame before, as `IsMouseButtonReleased`.
 	pub fn mouse_released(self, b: Mouse) -> bool
 	{
-		return self.display.mouse_released(b);
+		return self.on().mouse_released(b);
 	}
 
 	/// The turn of the wheel since the frame before, as `GetMouseWheelMove`.
 	pub fn mouse_wheel(self) -> f32
 	{
-		return self.display.mouse_wheel();
+		return self.on().mouse_wheel();
 	}
 
 	/// Where touch `i` stands in units of the square, as `GetTouchPosition`.
 	pub fn touch(self, i: int) -> Vec2
 	{
-		return self.display.touch(i);
+		return self.on().touch(i);
 	}
 
 	/// Whether `b` of gamepad `pad` is down, as `IsGamepadButtonDown`.
 	pub fn gamepad_button_down(self, pad: int, b: Pad) -> bool
 	{
-		return self.display.gamepad_button_down(pad, b);
+		return self.on().gamepad_button_down(pad, b);
 	}
 
 	/// The seconds since the window opened, as `GetTime`.
 	pub fn time(self) -> f64
 	{
-		return self.display.time();
+		return self.on().time();
 	}
 
 	/// The seconds of the frame before, as `GetFrameTime`.
 	pub fn frame_time(self) -> f32
 	{
-		return self.display.frame_time();
+		return self.on().frame_time();
 	}
 
 	/// The frames per second, as `GetFPS`.
 	pub fn fps(self) -> int
 	{
-		return self.display.fps();
+		return self.on().fps();
 	}
 
 	/// Aim at `n` frames per second, as `SetTargetFPS`.
 	pub fn set_target_fps(self, n: int)
 	{
-		self.display.set_target_fps(n);
+		self.on().set_target_fps(n);
 	}
 
 	/// Switch to a borderless window the size of the monitor and back, as
 	/// `ToggleBorderlessWindowed`.
 	pub fn toggle_borderless(self)
 	{
-		self.display.toggle_borderless();
+		self.on().toggle_borderless();
 	}
 
 	/// Switch to the full screen and back, as `ToggleFullscreen`.
 	pub fn toggle_fullscreen(self)
 	{
-		self.display.toggle_fullscreen();
+		self.on().toggle_fullscreen();
 	}
 
 	/// The width of the current monitor in screen points, as `GetMonitorWidth`.
@@ -1103,7 +1146,7 @@ pub class Window
 		if !self.answers() {
 			return 0;
 		}
-		return self.display.monitor_width();
+		return self.on().monitor_width();
 	}
 
 	/// The height of the current monitor in screen points, as
@@ -1113,7 +1156,7 @@ pub class Window
 		if !self.answers() {
 			return 0;
 		}
-		return self.display.monitor_height();
+		return self.on().monitor_height();
 	}
 
 	/// The width of the window in screen points, as `GetScreenWidth`. It gives
@@ -1123,7 +1166,7 @@ pub class Window
 		if !self.opened || anti_rt_main_thread() == 0 {
 			return 0;
 		}
-		return self.display.screen_width();
+		return self.on().screen_width();
 	}
 
 	/// The height of the window in screen points, as `GetScreenHeight`, as
@@ -1133,7 +1176,7 @@ pub class Window
 		if !self.opened || anti_rt_main_thread() == 0 {
 			return 0;
 		}
-		return self.display.screen_height();
+		return self.on().screen_height();
 	}
 
 	/// Whether the display answers for the monitor. Before `start` the window
@@ -1144,11 +1187,11 @@ pub class Window
 		if anti_rt_main_thread() == 0 {
 			return false;
 		}
-		if self.opened || self.prepared || self.display.ready() {
+		if self.opened || self.prepared || self.on().ready() {
 			return true;
 		}
 		let flags = self.flags();
-		self.prepared = self.display.prepare(flags);
+		self.prepared = self.on().prepare(flags);
 		self.prepared_flags = flags;
 		return self.prepared;
 	}
@@ -1214,7 +1257,8 @@ const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
 	| rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32
 	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
 
-/// The display of raylib, which is the default of `Display`.
+/// The display of raylib, which a program draws on unless `set_display` named
+/// another.
 ///
 /// raylib holds one window, so the display is a singleton. A canvas reaches
 /// rlgl through the matrix of its frame of reference, which `rlPushMatrix`,
@@ -1688,14 +1732,14 @@ pub struct Call
 /// drawing code.
 ///
 /// `Recorder.new(aspect)` gives one whose `canvas` draws a frame of a window
-/// `aspect` times as wide as it is high. `Recorder.shared()` is the provider
-/// for `[inject.test]`: a window over it runs `frames` frames, each of which
-/// starts the record afresh, so the record holds the last one. A call past the
-/// room of the record is counted and not kept. Every key and button is up, and
-/// the mouse stands at the top left corner of the square. A frame lasts 1/60 of
-/// a second. The monitor holds 1920 by 1080 screen points. A window opens at
-/// the size it asks for within the monitor, or at 1280 by 720, and `aspect`
-/// takes the width of the window over its height.
+/// `aspect` times as wide as it is high. `Recorder.shared()` is the recorder of
+/// the program: a window over it runs `frames` frames, each of which starts the
+/// record afresh, so the record holds the last one. A call past the room of the
+/// record is counted and not kept. Every key and button is up, and the mouse
+/// stands at the top left corner of the square. A frame lasts 1/60 of a second.
+/// The monitor holds 1920 by 1080 screen points. A window opens at the size it
+/// asks for within the monitor, or at 1280 by 720, and `aspect` takes the width
+/// of the window over its height.
 pub class Recorder inherits Display
 {
 	/// The width of the window over its height.
@@ -1728,7 +1772,7 @@ pub class Recorder inherits Display
 		return r;
 	}
 
-	/// The recorder of the program, for `[inject.test]`, made at the first call
+	/// The recorder of the program, for `set_display`, made at the first call
 	/// and kept until the end of the program.
 	pub fn shared() -> *Recorder
 	{

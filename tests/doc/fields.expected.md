@@ -2,18 +2,14 @@
 
 The marks of the fields of a class.
 
-## Filled
+## Counted
 
 ```anti
-pub concurrent class Filled
+pub concurrent class Counted
 ```
 
-A class whose fields a provider fills, and one that holds a count.
+Hold a count.
 
-- `inject log: *log.Logger`
-  The logger a provider gives.
-- `inject final clock: *time.Clock`
-  The clock the run-time configuration may not replace.
 - `atomic count: int`
   A count that more than one thread adds to.
 

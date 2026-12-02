@@ -178,7 +178,7 @@ static void manifest_fields(void)
     if (path == NULL) {
         return;
     }
-    CHECK(manifest_read(path, false, &m));
+    CHECK(manifest_read(path, &m));
     CHECK_STR(text_cstr(&m.name), "com.example.app");
     CHECK_STR(text_cstr(&m.version), "0.3.0");
     CHECK_STR(text_cstr(&m.antic), "0.5");
@@ -221,7 +221,7 @@ static void manifest_layout(void)
     if (path == NULL) {
         return;
     }
-    CHECK(manifest_read(path, false, &m));
+    CHECK(manifest_read(path, &m));
     CHECK_STR(text_cstr(&m.src), "source");
     CHECK_STR(text_cstr(&m.test), "test");
     CHECK_STR(text_cstr(&m.dist), "out");
@@ -275,7 +275,7 @@ static void manifest_refusals(void)
             continue;
         }
         fputs("anti test: the message below is expected\n", stderr);
-        CHECK(!manifest_read(path, false, &m));
+        CHECK(!manifest_read(path, &m));
         remove(path);
     }
 }
@@ -300,55 +300,16 @@ static void manifest_missing(void)
 
     remove("unit-absent.toml");
     fputs("anti test: the message below is expected\n", stderr);
-    CHECK(!manifest_read("unit-absent.toml", false, &m));
+    CHECK(!manifest_read("unit-absent.toml", &m));
     CHECK(manifest_empty(&m));
     path = fixture("unit-not-toml.toml", not_toml);
     CHECK(path != NULL);
     if (path != NULL) {
         fputs("anti test: the message below is expected\n", stderr);
-        CHECK(!manifest_read(path, false, &m));
+        CHECK(!manifest_read(path, &m));
         CHECK(manifest_empty(&m));
         remove(path);
     }
-}
-
-/* `[inject.test]` lays its providers over those of `[inject]` for
-   `anti test`, whichever table the document writes first, and `anti
-   build` takes `[inject]` alone. */
-static void manifest_inject_order(void)
-{
-    static const char test_first[] =
-        "[inject.test]\n"
-        "\"app.Logger\" = \"app.Fake.get\"\n"
-        "[inject]\n"
-        "\"app.Logger\" = \"app.Console.get\"\n"
-        "\"app.Clock\" = \"app.Watch.get\"\n";
-    const char *path = fixture("unit-inject.toml", test_first);
-    struct manifest_inject table;
-    size_t i;
-    const char *logger;
-
-    CHECK(path != NULL);
-    if (path == NULL) {
-        return;
-    }
-    CHECK(manifest_inject_read(path, true, &table));
-    CHECK(table.count == 2);
-    logger = NULL;
-    for (i = 0; i < table.count; i++) {
-        if (strncmp(table.entries[i], "app.Logger=", 11) == 0) {
-            logger = table.entries[i];
-        }
-    }
-    CHECK_STR(logger != NULL ? logger : "", "app.Logger=app.Fake.get");
-    manifest_inject_free(&table);
-    CHECK(manifest_inject_read(path, false, &table));
-    CHECK(table.count == 2);
-    for (i = 0; i < table.count; i++) {
-        CHECK(strcmp(table.entries[i], "app.Logger=app.Fake.get") != 0);
-    }
-    manifest_inject_free(&table);
-    remove(path);
 }
 
 void test_deps(void)
@@ -363,5 +324,4 @@ void test_deps(void)
     manifest_layout();
     manifest_refusals();
     manifest_missing();
-    manifest_inject_order();
 }

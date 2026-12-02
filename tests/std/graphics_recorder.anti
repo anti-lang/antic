@@ -1,10 +1,9 @@
-//! A window over the Recorder, which the build injects with `--inject
-//! anti.graphics.Display=anti.graphics.Recorder.shared`. The window runs the
-//! frames the recorder allows, each frame starts the record afresh, and every
-//! shape lands in the record in units of the square of the frame, with the
-//! frame of reference of its canvas applied. A texture and a font load over the
-//! recorder, the text of the window is reused, and the clock of the recorder
-//! moves one sixtieth of a second per frame.
+//! A window over the Recorder, which `graphics.set_display` names. The window
+//! runs the frames the recorder allows, each frame starts the record afresh,
+//! and every shape lands in the record in units of the square of the frame,
+//! with the frame of reference of its canvas applied. A texture and a font load
+//! over the recorder, the text of the window is reused, and the clock of the
+//! recorder moves one sixtieth of a second per frame.
 import anti.graphics.{xy};
 import anti.io;
 import anti.math;
@@ -77,6 +76,7 @@ fn draw(w: *graphics.Window, f: graphics.Canvas, t: *graphics.Texture, font: *gr
 fn main() -> int
 {
 	let r = graphics.Recorder.shared();
+	graphics.set_display(r);
 	r.frames = 3;
 	let w = graphics.open("Recorder") catch e {
 		e.fatal();

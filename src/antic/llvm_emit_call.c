@@ -895,10 +895,10 @@ bool llvm_emit_link_once(const struct emitter *e, const struct ir_function *f)
 }
 
 /* DESIGN: the linkage of a function. A whole program keeps every
-   function internal, unless it is an export fn. An object of one module makes every function global and
-   hidden for the other objects, and a copy of a generic weak, in a COMDAT
-   on COFF, which has no hidden symbols. An export fn is dso_local with
-   default visibility. */
+   function internal, unless it is an export fn. An object of one module makes
+   every function global and hidden for the other objects, and a copy of a
+   generic weak, in a COMDAT on COFF, which has no hidden symbols. An export fn
+   is dso_local with default visibility. */
 /* DESIGN: a program that links statically against musl links the C
    library, mimalloc and the runtime into one image. An export fn there
    named after a function of the C library, as `write`, took the calls of

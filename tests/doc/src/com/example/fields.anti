@@ -1,15 +1,8 @@
 //! The marks of the fields of a class.
 
-import anti.log;
-import anti.time;
-
-/// A class whose fields a provider fills, and one that holds a count.
-pub concurrent class Filled
+/// Hold a count.
+pub concurrent class Counted
 {
-	/// The logger a provider gives.
-	pub inject log: *log.Logger,
-	/// The clock the run-time configuration may not replace.
-	pub inject final clock: *time.Clock,
 	/// A count that more than one thread adds to.
 	pub atomic count: int = 0,
 }

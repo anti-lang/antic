@@ -1,8 +1,8 @@
 //! `graphics.open` refuses any thread but the main one, which macOS requires of
-//! a window, and opens on the main thread. The build injects the Recorder, so
-//! no window opens: the refusal stands in `open` before the display. The main
-//! thread waits until a thread of the pool has taken the job, since `join` runs
-//! a job that no thread took on the thread that joins.
+//! a window, and opens on the main thread. The program draws on the Recorder,
+//! so no window opens: the refusal stands in `open` before the display. The
+//! main thread waits until a thread of the pool has taken the job, since `join`
+//! runs a job that no thread took on the thread that joins.
 import anti.graphics;
 import anti.io;
 import anti.text;
@@ -41,6 +41,7 @@ worker fn elsewhere(a: *Attempt) -> int
 
 fn main() -> int
 {
+	graphics.set_display(graphics.Recorder.shared());
 	let a = alloc Attempt { };
 	let job = dispatch a -> elsewhere;
 	let waited = 0;

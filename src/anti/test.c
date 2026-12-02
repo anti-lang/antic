@@ -64,18 +64,12 @@ static struct cache_flags test_flags(const struct options *base, bool tests,
 }
 
 /* Append to key the options of base that decide a file of the run beside
-   its input and its flags: the package with its version and the
-   injections, which `[inject.test]` lays over `[inject]`. */
+   its input and its flags: the package with its version. */
 static void test_options_key(const struct options *base, struct text *key)
 {
-    size_t i;
-
     text_appendf(key, "package %s %s\n",
                  base->package_name != NULL ? base->package_name : "",
                  base->package_version != NULL ? base->package_version : "");
-    for (i = 0; i < base->inject_count; i++) {
-        text_appendf(key, "inject %s\n", base->inject[i]);
-    }
 }
 
 /* The path of the file of module u with suffix in obj/ of the build that
@@ -626,11 +620,6 @@ int test_run(const struct test_request *r)
         status = 2;
         goto done;
     }
-    /* DESIGN: `[inject.test]` of the manifest lies over `[inject]`, so a
-       test run takes the fake of an interface where the manifest names
-       one. Every compile of the run carries the same table. */
-    base.inject = r->inject;
-    base.inject_count = r->inject_count;
     /* The library files of the graph stand under no root, so every
        compile of the run names them, as every compile of `anti build`
        does. */

@@ -116,7 +116,7 @@ anti_message(fault_object_not_compiled
         "anti: cannot run ${RUNTIME}/bin/llc${EXE}: Permission denied"
         "antic: llc failed")
 
-# The manifest, read for its layout and its injections.
+# The manifest, read for its layout.
 anti_message(manifest_no_toml
     FILES anti.toml "name = \n" com/example/twice.anti "${twice_text}"
     ARGS test --work ../test --runtime "${RUNTIME}" com/example/twice.anti
@@ -130,15 +130,6 @@ anti_message(runtime_of_the_data_directory
     ENV "XDG_DATA_HOME=${PROJECT}/data" "LOCALAPPDATA=${PROJECT}/data"
     ARGS test --work ../test -I src src/com/example/one.anti
     ERR "src/com/example/one.anti:6:9: error: expected `int`, found `bool`")
-# An empty provider of `[inject.test]` lies over the one of `[inject]`, so
-# the link refuses it as a provider that names no function.
-set(greeter_text "//! A field whose provider the manifest names.\n\n/// What greets.\npub abstract class Greeter\n{\n\t/// The word of the greeting.\n\tpub abstract fn word(self) -> str;\n}\n\n/// The greeter of the program.\npub singleton class Hello\n{\n\timplements g: Greeter,\n\n\t/// Hello.\n\tpub concrete fn word(self) -> str\n\t{\n\t\treturn \"hello\";\n\t}\n}\n\nclass App\n{\n\tinject greeter: *Greeter,\n}\n\ntests\n{\n\tfn greets()\n\t{\n\t\tlet a = alloc App { };\n\t\tlet n = a.greeter.word().len;\n\t\tassert(n == 5);\n\t\tdelete(a);\n\t}\n}\n")
-anti_message(manifest_empty_provider_of_the_tests
-    FILES anti.toml "[inject]\n\"com.example.app.Greeter\" = \"com.example.app.Hello.get\"\n\n[inject.test]\n\"com.example.app.Greeter\" = \"\"\n"
-          src/com/example/app.anti "${greeter_text}"
-    ARGS test --work ../test --runtime "${RUNTIME}" -I src src/com/example/app.anti
-    ERR "../test/anti/test/com_example_app.anti: error: the provider `` of `com.example.app.Greeter` names no function of the program, and no singleton with a `get`"
-    OUT "anti test: 1 tests in 1 modules, 1 module failed")
 # A module the parser refuses, read_unit of test.c, fails the run before
 # it compiles anything.
 anti_message(source_not_parsed
@@ -189,7 +180,7 @@ anti_message(project_library_not_compiled
     ERR "antic: cannot write ${built}/obj/com/example/twice.tests.antl")
 anti_message(project_library_imports_unread
     SETUP write_project
-    FAULT open:58:EACCES
+    FAULT open:57:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_library_key_not_written
@@ -206,8 +197,8 @@ anti_message(project_library_not_copied
 # cached, and reads it and the library files it imports for the key. When
 # a read fails, the run compiles the library file again and passes, and
 # says nothing, by Q5 of "Answers of 2026-11-11": the cached file, the
-# thirty-sixth open, the import that the walk opens, the fortieth, and
-# the digest of the import, the forty-first.
+# thirty-fifth open, the import that the walk opens, the thirty-ninth, and
+# the digest of the import, the fortieth.
 function(write_project_and_run)
     write_project()
     execute_process(COMMAND "${ANTI}" test --runtime "${RUNTIME}"
@@ -220,27 +211,27 @@ function(write_project_and_run)
 endfunction()
 anti_message(project_cached_library_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:36:EACCES
+    FAULT open:35:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_import_unopened STATUS 0
     SETUP write_project_and_run
-    FAULT open:40:EACCES
+    FAULT open:39:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
 anti_message(project_cached_library_imports_unread STATUS 0
     SETUP write_project_and_run
-    FAULT open:41:EACCES
+    FAULT open:40:EACCES
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
-# A read of the walk of the imports of the cached file, the thirty-third,
+# A read of the walk of the imports of the cached file, the thirty-first,
 # which read_file of driver.c makes without a message, fails the same way.
 anti_message(project_cached_library_walk_unread STATUS 0
     SETUP write_project_and_run
-    FAULT read:33:EIO
+    FAULT read:31:EIO
     OUT "ok com.example.twice.doubles"
         "anti test: 1 tests in 1 modules, 0 modules failed"
     ARGS test --runtime "${RUNTIME}")
@@ -261,7 +252,7 @@ anti_message(project_object_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_object_imports_unread
     SETUP write_project
-    FAULT open:68:EACCES
+    FAULT open:67:EACCES
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_object_key_not_written
@@ -288,19 +279,19 @@ anti_message(project_runner_cache_not_made
     ERR "anti: cannot make ${built}/obj/com/example")
 anti_message(project_runner_library_unread
     SETUP write_project
-    FAULT open:114:EACCES
+    FAULT open:113:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read build/tests/lib/com/example/twice.antl")
 anti_message(project_runner_imports_unread
     SETUP write_project
-    FAULT open:120:EACCES
+    FAULT open:119:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/lib/com/example/half.antl")
 anti_message(project_runner_object_key_unread
     SETUP write_project
-    FAULT open:121:EACCES
+    FAULT open:120:EACCES
     OUT "${failed_module}"
     ARGS test --runtime "${RUNTIME}"
     ERR "anti: cannot read ${built}/obj/com/example/twice.tests.o.key")

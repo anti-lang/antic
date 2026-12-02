@@ -1,1 +1,0 @@
-inject_no_pointer.anti: error: the provider `inject_no_pointer.ticks` of `inject_no_pointer.Clock` takes arguments or gives no pointer. A provider is written `fn() -> *inject_no_pointer.Clock`

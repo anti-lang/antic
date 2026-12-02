@@ -5,9 +5,9 @@
 //! `write` call of the sink, so two threads never interleave one line with
 //! another.
 //!
-//! `Logger` is the standard interface, and `SinkLogger` is its default, the
-//! logger that writes through a `Sink`. A class that takes a `*Logger` runs
-//! under a fake logger in a test.
+//! `Logger` is the abstract class, and `SinkLogger` the logger of the program,
+//! which writes through a `Sink`. A class that takes a `*Logger` runs under a
+//! fake logger in a test.
 //!
 //! The `logger` key of the runtime configuration names a file of the TOML
 //! subset that the first call reads. `--anti.logger=<path>` and the `[runtime]`
@@ -182,16 +182,6 @@ pub abstract class Logger
 		sync self.lock {
 			self.format = format;
 		}
-	}
-
-	/// The provider the link takes where the build names none, which is the
-	/// logger of the program.
-	///
-	/// A `log.set` after the field was filled does not reach it, since the
-	/// provider runs once, before `construct`.
-	pub fn default() -> *Logger
-	{
-		return logger();
 	}
 
 	/// Write `message` at the lowest level.

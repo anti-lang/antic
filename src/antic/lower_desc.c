@@ -1894,23 +1894,6 @@ void lower_class_record(struct lowerer *l, const struct item *it)
         if (t->fields[k].writable) {
             ir_class_mutable(c, (uint32_t)k);
         }
-        /* DESIGN: the record carries the `inject` fields the class
-           declares, never the ones it inherits. The record of the class
-           above carries those. The pass over the whole program then
-           reads one entry per declaration and names the class that
-           needs a provider. */
-        if (t->fields[k].injected) {
-            const struct type *i = t->fields[k].type->element;
-            struct text path = {0};
-            char *field = lower_cstr(&t->fields[k].name);
-            text_appendf(&path, "%.*s.%.*s", (int)i->module.length,
-                         i->module.text, (int)i->name.length, i->name.text);
-            ir_class_inject(l->m, c, text_cstr(&path), field,
-                            lower_class_descriptor(l, i)->index,
-                            t->fields[k].inject_final);
-            free(field);
-            text_free(&path);
-        }
     }
     free(module_path);
 }

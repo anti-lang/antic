@@ -1232,7 +1232,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
         uint32_t agg = antl_get_u32(r);
         uint32_t subtables;
         uint32_t mutables;
-        uint32_t injects;
         struct ir_class *c;
 
         if (r->failed ||
@@ -1277,19 +1276,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
                 antl_damaged(r);
             }
             ir_class_mutable(c, field);
-        }
-        injects = antl_get_count(r, 13);
-        for (j = 0; j < injects && !r->failed; j++) {
-            const char *path = antl_get_cstr(r);
-            const char *named = antl_get_cstr(r);
-            uint32_t of = antl_get_u32(r);
-            uint8_t last = antl_get_u8(r);
-            if (r->failed || path[0] == '\0' || last > 1) {
-                antl_damaged(r);
-                return;
-            }
-            ir_class_inject(program, c, path, named,
-                            map_global(r, maps, of, false), last != 0);
         }
         /* The record of a copy of a generic that the program has
            already stays behind. */

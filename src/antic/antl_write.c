@@ -589,15 +589,8 @@ static void put_type(struct writer *w, const struct type *t)
                                          (unsigned)f->writable << 6 |
                                          (unsigned)f->transient << 7));
                 antl_put_u8(w, (uint8_t)f->vis);
-                /* DESIGN: `inject` and `inject final` travel with the
-                   field. A module that builds a class of another
-                   module then calls the same provider through the same
-                   slot, and `anti build` reports what a dependency
-                   needs. */
-                antl_put_u8(w, (uint8_t)((unsigned)f->injected |
-                                         (unsigned)f->inject_final << 1 |
-                                         (unsigned)f->hidden << 2 |
-                                         (unsigned)f->unchecked << 3));
+                antl_put_u8(w, (uint8_t)((unsigned)f->hidden |
+                                         (unsigned)f->unchecked << 1));
                 /* DESIGN: the lock that guards the field travels by its
                    name. A lock of an enclosing class guards a field of
                    a nested type alone, which no other module reaches.
@@ -1056,16 +1049,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         antl_put_count(w, c->mutable_count);
         for (j = 0; j < c->mutable_count; j++) {
             antl_put_u32(w, c->mutable_fields[j]);
-        }
-        /* The `inject` fields, so the pass over the whole program finds
-           every interface of the program and the class that needs a
-           provider for it. */
-        antl_put_count(w, c->inject_count);
-        for (j = 0; j < c->inject_count; j++) {
-            put_str(w, c->injects[j].interface);
-            put_str(w, c->injects[j].field);
-            antl_put_u32(w, c->injects[j].descriptor);
-            antl_put_u8(w, (uint8_t)(c->injects[j].final ? 1 : 0));
         }
     }
     /* The functions the code reads from the tables of classes of other

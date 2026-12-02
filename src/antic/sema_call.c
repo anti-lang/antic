@@ -2978,15 +2978,6 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
                                f->home);
             ok = false;
         }
-        /* DESIGN: the provider of an interface fills an `inject` field,
-           so a literal that names it would be overwritten. */
-        if (f->injected) {
-            sema_error_at(c, inits[i].pos,
-                          "`%.*s` is `inject`, and its provider "
-                          "fills it", (int)inits[i].name.length,
-                          inits[i].name.text);
-            ok = false;
-        }
         if (!sema_require(c, inits[i].value,
                           given != NULL && given[i] != NULL
                               ? given[i]
@@ -3015,8 +3006,7 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
            leaves it out is complete. A field of the error type has had
            its message already. */
         if (types_field_is_unit_break(&fields[j]) ||
-            fields[j].form == FIELD_IMPL || fields[j].injected ||
-            sema_is_error(fields[j].type)) {
+            fields[j].form == FIELD_IMPL || sema_is_error(fields[j].type)) {
             continue;
         }
         for (i = 0; i < count; i++) {

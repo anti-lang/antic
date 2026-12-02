@@ -1,6 +1,6 @@
-//! A window under `anti test`. `[inject.test]` of the manifest gives it the
-//! Recorder, so the test runs without a display, and the window closes after
-//! the frames the Recorder allows.
+//! A window under `anti test`. The test names the Recorder as the display, so
+//! it runs without one, and the window closes after the frames the Recorder
+//! allows.
 import anti.graphics.{xy};
 
 fn draw(f: graphics.Canvas, t: f64)
@@ -15,6 +15,7 @@ tests
 	fn a_window_draws_without_a_display()
 	{
 		let r = graphics.Recorder.shared();
+		graphics.set_display(r);
 		r.frames = 3;
 		let w = graphics.open("Window") catch fatal;
 		for f in w.frames() {

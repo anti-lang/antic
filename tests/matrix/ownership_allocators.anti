@@ -102,7 +102,7 @@ fn key_in(from: *mem.Allocator, n: int) -> ?*Key
 
 fn the_c_library() -> int
 {
-	let libc = mem.Allocator.default();
+	let libc = mem.LibcAllocator.get();
 	let aligns = [1, 2, 4, 8, 16, 32, 64, 128];
 	let off = 0;
 	for align in aligns {

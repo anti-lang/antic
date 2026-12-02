@@ -103,7 +103,7 @@ A package is a set of modules named by a module path, the path of its root. Ever
 - `antic` is the lowest compiler version the project builds with, and `anti build` refuses an older compiler.
 - `license`, `license_text` and `attribution` belong to the licences, described below.
 
-The list `default` under `[targets]` names the targets of `anti build` without `--target`, the host when the list is absent. The list `all` names the targets of `anti build --target all`, all six when it is absent. The table `[repositories]` maps an alias to a URL prefix, and the alias is local to the manifest. The table `[dependencies]` maps a package name to an inline table. Its keys are quoted, because TOML turns a dotted bare key into a table for each part before the last[^1]. The tables `[inject]` and `[inject.test]` name the provider of an injectable interface. A key the tool does not know is not reported.
+The list `default` under `[targets]` names the targets of `anti build` without `--target`, the host when the list is absent. The list `all` names the targets of `anti build --target all`, all six when it is absent. The table `[repositories]` maps an alias to a URL prefix, and the alias is local to the manifest. The table `[dependencies]` maps a package name to an inline table. Its keys are quoted, because TOML turns a dotted bare key into a table for each part before the last[^1]. A key the tool does not know is not reported.
 
 A version constraint has one of three forms.
 
@@ -209,7 +209,7 @@ Dev mode rebuilds only the modules that changed, and release mode optimises the 
 Dev mode is the default of `anti build`, `anti run` and `anti test`. It compiles with `-g` and with the checks of dev mode on.
 
 - The tool compiles every module of the project into its library file under `lib/`, and every module the program reaches into its object under `obj/`. That covers the modules of the project, of the dependencies and of the standard library below them. The module with `main` is compiled from its source and linked in the same call.
-- Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies, the injections and the digest of every library file the input reaches through its imports.
+- Every cached output has a key file beside it. Its first line holds the SHA-256 digest of the input, the version of antic, the target and the processor level. Marks follow for the lines of `-g`, for warnings as errors and for the memory checks. The input is the source for a library file and the library file for an object. The lines after it name the package fields, the dependencies and the digest of every library file the input reaches through its imports.
 - A build compiles an output again when it is missing or its key differs from the one the build would write. The module with `main` is the one module every build compiles again, and its compile carries the link.
 - A call into another module is a reference to its mangled symbol, and no function is inlined across modules.
 

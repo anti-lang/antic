@@ -104,9 +104,7 @@ static int usage(FILE *out)
           "test compiles each module with its `tests` and `fixtures` blocks,\n"
           "writes a runner that calls every test of the module, links it and\n"
           "runs it. Every other build drops both blocks. --release runs the\n"
-          "same tests with the checks and the assertions off. It reads the\n"
-          "`[inject]` and `[inject.test]` tables of anti.toml in the current\n"
-          "directory and passes each provider to antic. In a project and\n"
+          "same tests with the checks and the assertions off. In a project and\n"
           "without -I it first writes or reuses the library file of every\n"
           "module of the source directory, as a build of the same mode\n"
           "does, and finds the modules there. Without a file it then tests every module of\n"
@@ -768,7 +766,6 @@ static int test_command(int argc, char **argv)
     const char **roots = files_array((size_t)argc, sizeof *roots);
     const char *work = NULL;
     const char *runtime = NULL;
-    struct manifest_inject inject = {0};
     struct build_tested tested = {0};
     struct files_list found = {0};
     struct text src = {0};
@@ -812,12 +809,10 @@ static int test_command(int argc, char **argv)
         runtime = text_cstr(&home);
     }
     /* DESIGN: the manifest is `anti.toml` of the project root, and
-       `anti test` runs there. A project without one injects nothing and
-       names no package, which is no error. Without --work the files of
-       the run stand in the build directory of `[layout]`, by Q7 of
-       "Answers of 2026-10-24". */
-    if (!manifest_inject_read(MANIFEST_FILE, true, &inject) ||
-        !manifest_layout_read(MANIFEST_FILE, &src, &test, &build,
+       `anti test` runs there. A project without one names no package,
+       which is no error. Without --work the files of the run stand in the
+       build directory of `[layout]`, by Q7 of "Answers of 2026-10-24". */
+    if (!manifest_layout_read(MANIFEST_FILE, &src, &test, &build,
                               &package)) {
         status = 1;
         goto done;
@@ -882,12 +877,9 @@ static int test_command(int argc, char **argv)
     request.runtime = runtime;
     request.release = release;
     request.memory_checks = memory_checks;
-    request.inject = inject.entries;
-    request.inject_count = inject.count;
     status = test_run(&request);
 
 done:
-    manifest_inject_free(&inject);
     build_tested_free(&tested);
     files_list_free(&found);
     free((void *)listed);

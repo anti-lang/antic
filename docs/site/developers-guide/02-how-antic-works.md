@@ -100,7 +100,7 @@ The keywords are reserved everywhere: `abstract alloc as assert atomic break cat
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `simd`, `trace`, `concurrent`, `synchronized`, `allow` and `unchecked` are such words. So are `inject` before a field, `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `simd`, `trace`, `concurrent`, `synchronized`, `allow` and `unchecked` are such words. So are `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 

@@ -21,7 +21,7 @@ raylib reads it at once, and one that needs more imports `anti.raylib`.
 
 "Standard interfaces" decides three things already. The module is Anti
 classes over raylib. No raylib type stands in a `pub` signature. The backend
-can be replaced through `[inject]`.
+can be replaced through `set_display`.
 
 ## The first program
 
@@ -205,13 +205,14 @@ the module with raylib's values.
 ## Testing and the backend
 
 `anti.graphics.Display` is the abstract class behind the window and the
-canvas, with `RaylibDisplay` as its default provider. `graphics.Recorder` is
-a second provider that opens no window and records every call. It stands
+canvas, with `RaylibDisplay` as the one a program draws on. `graphics.Recorder`
+is a second display that opens no window and records every call. It stands
 for a monitor of 1920 by 1080 points, and a window over it opens at the size
 it asks for within that monitor, or at 1280 by 720. The `aspect` of its
-frames follows the size of the window. In
-`[inject.test]`, `anti test` then runs the drawing code of a program without
-a display:
+frames follows the size of the window.
+`graphics.set_display(graphics.Recorder.shared())` puts every window, texture
+and font made after it on the recorder, and a canvas of a recorder needs no
+window. `anti test` then runs the drawing code of a program without a display:
 
 ```anti
 tests
@@ -226,8 +227,8 @@ tests
 }
 ```
 
-A release build with one provider devirtualises the calls, so the
-indirection costs nothing in the frame.
+A call of a window goes through the table of the display, one indirect
+call per call.
 
 ## Rules the module keeps
 

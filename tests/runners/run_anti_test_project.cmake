@@ -5,8 +5,7 @@
 # cmake -P and these values:
 #   ANTI      the anti executable
 #   RUNTIME   the runtime archive
-#   PROJECT   tests/anti-test/project, and tests/inject/project for the
-#             case injections
+#   PROJECT   tests/anti-test/project
 #   WORK      a directory this run writes into
 #   CASE      one of the cases below
 #   HOST      the target name of this host, for the case unreadable_runtime
@@ -29,9 +28,6 @@
 #   dependency_dev, dependency_release  a module that imports a module of
 #                         a path dependency, whose library file stands
 #                         under no root of the run
-#   injections            the manifest names providers in `[inject]` and
-#                         `[inject.test]`, which the key of every file the
-#                         run caches holds
 #   links                 a module that links a framework of macOS and a
 #                         library of Linux, which the key of its runner
 #                         holds on every host
@@ -188,13 +184,6 @@ elseif(CASE STREQUAL "dependency_dev" OR CASE STREQUAL "dependency_release")
     passes("${status}" "${text}" "anti test of a module of a dependency")
     expect("${text}" "ok shapes.measure.doubles_through_the_dependency"
            "the test through the dependency")
-elseif(CASE STREQUAL "injections")
-    run_tests(status text)
-    passes("${status}" "${text}" "anti test of a project with injections")
-    expect("${text}" "ok com.example.app.the_test_table_replaces_one_provider"
-           "the test of the provider of the test table")
-    expect("${text}" "anti test: 1 tests in 1 modules, 0 modules failed"
-           "the count of the run")
 elseif(CASE STREQUAL "links")
     file(WRITE "${here}/src/shapes/linked.anti"
          "//! Linked libraries of two systems.\n\n"

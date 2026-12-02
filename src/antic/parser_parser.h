@@ -98,7 +98,6 @@ bool parser_chain_link(struct parser *p);
 void parser_chain_end(struct parser *p, const struct chain *c);
 bool parser_expect(struct parser *p, enum token_kind kind);
 bool parser_expect_name(struct parser *p, struct name *name);
-bool parser_is_field_name(const struct token *t);
 bool parser_expect_member_name(struct parser *p, struct name *name);
 bool parser_expect_function_name(struct parser *p, struct name *name);
 void *parser_node(struct parser *p, size_t size);

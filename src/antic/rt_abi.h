@@ -56,14 +56,6 @@
    descriptor of the root, under this name. */
 #define RUNTIME_LANG_MODULE "anti_rt_lang_module"
 
-/* DESIGN: the slot of an injectable interface is one global per
-   interface, of the runtime module. Its name is this prefix and the
-   path of the interface. The passes over the whole program write data
-   of the runtime module, and that data belongs to the object that
-   links. No Anti identifier holds a dot, so no module of the standard
-   library takes such a name. */
-#define INJECT_SLOT_PREFIX "inject."
-
 /* The runtime functions that a module of the standard library declares
    with `extern fn` and that antic finds by name. RT_FUNCTIONS leaves them
    out, since the Anti declaration is the one antic reads, and the unit
@@ -398,10 +390,6 @@ bool rt_without_effects(const char *name, size_t length);
     F(RT_TRAMPOLINES_COUNT, count, I64)                                    \
     F(RT_TRAMPOLINES_ITEMS, items, PTR)
 
-/* struct anti_inject_slot of src/rt/inject.h. */
-#define RT_INJECT_SLOT_RECORD(F)                                           \
-    F(RT_INJECT_SLOT_PROVIDER, provider, PTR)
-
 /* Every record, as R(id, IR name, C struct, list, count). The IR name
    names the aggregate in the IR and in an array of the record. */
 #define RT_RECORDS(R)                                                      \
@@ -423,9 +411,7 @@ bool rt_without_effects(const char *name, size_t length);
     R(RT_RECORD_TRAMPOLINE, "anti.rt.Trampoline", anti_trampoline,         \
       RT_TRAMPOLINE_RECORD, RT_TRAMPOLINE_ITEM_COUNT)                      \
     R(RT_RECORD_TRAMPOLINES, "anti.rt.Trampolines", anti_trampolines,      \
-      RT_TRAMPOLINES_RECORD, RT_TRAMPOLINES_ITEM_COUNT)                    \
-    R(RT_RECORD_INJECT_SLOT, "anti.rt.InjectSlot", anti_inject_slot,       \
-      RT_INJECT_SLOT_RECORD, RT_INJECT_SLOT_ITEM_COUNT)
+      RT_TRAMPOLINES_RECORD, RT_TRAMPOLINES_ITEM_COUNT)
 
 #define RT_ITEM_ENUM(id, member, type) id,
 #define RT_RECORD_ITEM_ENUM(id, ir_name, c_struct, list, count)            \

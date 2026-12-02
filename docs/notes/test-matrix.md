@@ -103,7 +103,7 @@ asks for it with `parser_is_word`:
 | `parser_clause.c` | `allow`, `unchecked` |
 | `parser_decl.c` | `allow`, `by`, `concurrent`, `final`, `guarded`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed`, `simd`, `trace` |
 | `parser_expr.c` | `by`, `in`, `snapshot` |
-| `parser_item.c` | `align`, `concurrent`, `final`, `inject`, `may`, `mutable`, `operator`, `own`, `packed`, `simd`, `synchronized`, `trace`, `transient` |
+| `parser_item.c` | `align`, `concurrent`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `simd`, `synchronized`, `trace`, `transient` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -140,7 +140,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | field `x: T = e`, with `pub` or `protected` | `FIELD_PLAIN` |
 | field with `use` | `FIELD_USE` |
 | field with `implements` | `FIELD_IMPL` |
-| field marks `inject`, `inject final`, `transient`, `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
+| field marks `transient`, `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
 | bitfield `x: u8 : 3` | a field with bits |
 | `guarded by m`, `allow(...)`, `unchecked(...)` after the type of a field | `CLAUSE_FIELD` |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
@@ -1469,8 +1469,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `protected` member | `programs/protected_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
 | `static` member | `matrix/classes_statics` | none |
-| `inject` field | `programs/inject_default` | none |
-| `inject final` field | `inject/service` | none |
 | `transient` field | `programs/transient` | none |
 | `trace class` and `trace fn` | `programs/hook_trace` | none |
 
@@ -1535,7 +1533,6 @@ The rules of the area, each in a program of its own:
   `matrix/classes_copy_replaced`, T082.
 - An abstract class where a complete value stands: thirteen refusals
   `matrix/classes_abstract_class_*`, seven of them T078.
-- Injection with the default provider: `matrix/classes_injection`.
 - Every operator of the table on a struct and on a class:
   `matrix/classes_all_operators`.
 - Every member in a nested type: `matrix/classes_nested_members`.
@@ -1565,8 +1562,6 @@ Where two rules meet, and where three do:
   T082.
 - A singleton, a field that is fixed and its address:
   `matrix/classes_singleton_field_written_through_its_address`, T079.
-- An `inject` field in a nested class, in a generic class and in a class
-  value held inline: `matrix/classes_injection`.
 - Two interfaces, a chain and the qualified and unqualified bodies of
   one name: `matrix/classes_tables` and
   `matrix/classes_call_of_two_qualified_bodies`.
