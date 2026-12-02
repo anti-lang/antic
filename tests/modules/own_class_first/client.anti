@@ -1,0 +1,71 @@
+//! Functions of classes of a library whose first parameter points at their own
+//! class, with `self` and without it.
+
+import com.example.nodes;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn classes()
+{
+	let a = nodes.Node { n: 3 };
+	let b = nodes.Node { n: 4 };
+	printf("class %lld %lld %lld %lld\n".ptr, nodes.Node.value(&a), a.twice(), nodes.Node.sum(&a, &b), a.plus(&b));
+}
+
+fn failures()
+{
+	let a = nodes.Node { n: 5 };
+	let b = nodes.Node { n: -6 };
+	let up = nodes.Node.positive(&a) catch {
+		yield 0;
+	};
+	let down = b.negative() catch {
+		yield 0;
+	};
+	let no_up = nodes.Node.positive(&b) catch {
+		yield 0;
+	};
+	let no_down = a.negative() catch {
+		yield 0;
+	};
+	printf("may fail %lld %lld %lld %lld\n".ptr, up, down, no_up, no_down);
+	nodes.Node.same(&a, &b) catch e {
+		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+	};
+	a.matches(&b) catch e {
+		printf("%.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+	};
+}
+
+fn abstracts()
+{
+	let a = nodes.Square { side: 2 };
+	let b = nodes.Square { side: 3 };
+	printf("abstract %lld %lld %lld\n".ptr, nodes.Shape.area_of(&a), nodes.Shape.larger(&a, &b), a.both(&b));
+}
+
+fn generics()
+{
+	let a = nodes.Box<int> { held: 7 };
+	let b = nodes.Box<int> { held: 8 };
+	let other = a.other(&b, true) catch {
+		yield 0;
+	};
+	let checked = nodes.Box<int>.checked(&a, true) catch {
+		yield 0;
+	};
+	let refused = nodes.Box<int>.checked(&a, false) catch {
+		yield -1;
+	};
+	printf("generic %lld %lld %lld\n".ptr, nodes.Box<int>.of(&a), nodes.Box<int>.second(&a, &b), a.get());
+	printf("generic may fail %lld %lld %lld\n".ptr, other, checked, refused);
+}
+
+fn main() -> int
+{
+	classes();
+	failures();
+	abstracts();
+	generics();
+	return 0;
+}

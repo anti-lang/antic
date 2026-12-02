@@ -3773,6 +3773,16 @@ antic_modules_test(library_forms
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/library-forms-modules")
 
+# Functions of a class of a library whose first parameter points at that
+# class, with `self` and without it, of a plain, an abstract and a generic
+# class. T470 of docs/audit/tests-findings.md.
+antic_modules_test(own_class_first
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/own_class_first"
+    LIBRARIES nodes
+    PROGRAM client
+    STD lang
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/own-class-first-modules")
+
 # `dispatch`, `join` and `join_all` in a generic function of a library
 # module, whose copy the client compiles. T061 of
 # docs/audit/tests-findings.md.

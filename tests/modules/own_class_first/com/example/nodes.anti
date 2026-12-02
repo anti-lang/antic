@@ -1,0 +1,154 @@
+//! Functions of a class whose first parameter points at that class, with `self`
+//! and without it. The function type of both starts with the pointer.
+
+import anti.lang;
+
+/// No node has the value that was asked for.
+pub class Missing inherits lang.Error
+{
+}
+
+/// A plain class.
+pub class Node
+{
+	pub n: int,
+
+	/// The value, without `self` and with no other parameter.
+	pub fn value(a: *Node) -> int
+	{
+		return a.n;
+	}
+
+	/// Twice the value, with `self` alone.
+	pub fn twice(self) -> int
+	{
+		return self.n * 2;
+	}
+
+	/// The sum without `self`.
+	pub fn sum(a: *Node, b: *Node) -> int
+	{
+		return a.n + b.n;
+	}
+
+	/// The sum with `self`.
+	pub fn plus(self, b: *Node) -> int
+	{
+		return self.n + b.n;
+	}
+
+	/// The value above 0, without `self`.
+	pub fn positive(a: *Node) -> int may fail
+	{
+		if a.n <= 0 {
+			fail alloc Missing { message: "no positive value" };
+		}
+		return a.n;
+	}
+
+	/// The value below 0, with `self`.
+	pub fn negative(self) -> int may fail
+	{
+		if self.n >= 0 {
+			fail alloc Missing { message: "no negative value" };
+		}
+		return self.n;
+	}
+
+	/// Fail when the two differ, without `self` and without a result.
+	pub fn same(a: *Node, b: *Node) may fail
+	{
+		if a.n != b.n {
+			fail alloc Missing { message: "two values" };
+		}
+	}
+
+	/// Fail when the two differ, with `self` and without a result.
+	pub fn matches(self, b: *Node) may fail
+	{
+		if self.n != b.n {
+			fail alloc Missing { message: "no match" };
+		}
+	}
+}
+
+/// An abstract class.
+pub abstract class Shape
+{
+	/// The area.
+	pub abstract fn area(self) -> int;
+
+	/// The area, without `self`.
+	pub fn area_of(a: *Shape) -> int
+	{
+		return a.area();
+	}
+
+	/// The larger area, without `self`.
+	pub fn larger(a: *Shape, b: *Shape) -> int
+	{
+		if a.area() > b.area() {
+			return a.area();
+		}
+		return b.area();
+	}
+
+	/// Both areas, with `self`.
+	pub fn both(self, b: *Shape) -> int
+	{
+		return self.area() + b.area();
+	}
+}
+
+/// A square.
+pub class Square inherits Shape
+{
+	pub side: int,
+
+	concrete fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+}
+
+/// A generic class.
+pub class Box<T>
+{
+	pub held: T,
+
+	/// What `a` holds, without `self`.
+	pub fn of(a: *Box<T>) -> T
+	{
+		return a.held;
+	}
+
+	/// What the second holds, without `self`.
+	pub fn second(a: *Box<T>, b: *Box<T>) -> T
+	{
+		return b.held;
+	}
+
+	/// What the box holds, with `self`.
+	pub fn get(self) -> T
+	{
+		return self.held;
+	}
+
+	/// What `b` holds, with `self`, or a failure when `ok` is false.
+	pub fn other(self, b: *Box<T>, ok: bool) -> T may fail
+	{
+		if !ok {
+			fail alloc Missing { message: "no other" };
+		}
+		return b.held;
+	}
+
+	/// What `a` holds, without `self`, or a failure when `ok` is false.
+	pub fn checked(a: *Box<T>, ok: bool) -> T may fail
+	{
+		if !ok {
+			fail alloc Missing { message: "not checked" };
+		}
+		return a.held;
+	}
+}
