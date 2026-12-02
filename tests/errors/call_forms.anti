@@ -2,11 +2,10 @@
 //! its one message: a class whose `construct` takes no arguments called with
 //! one, a `construct` whose first argument does not convert, a struct called as
 //! a function, a struct whose field `hash` is called, a local named `Regex`, a
-//! function of `Object` that is not there, `lib.instance` of a name that is no
-//! class of a module, a function of a simd struct that is not there, a lane
-//! called, a private constant of another class and a field of `Flags` that is
-//! not there. A class field without a default takes the literal of a class that
-//! implements an interface.
+//! function of `Object` that is not there, a function of a simd struct that is
+//! not there, a lane called, a private constant of another class and a field of
+//! `Flags` that is not there. A class field without a default takes the literal
+//! of a class that implements an interface.
 
 import anti.lang;
 

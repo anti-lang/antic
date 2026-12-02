@@ -172,9 +172,8 @@ static void base_options(struct build *b, struct options *o,
     unit_options(o, text_cstr(&b->m.name), text_cstr(&b->runtime), b->roots,
                  1, t, cpu);
     o->llvm_ar = b->r->llvm_ar;
-    /* The link writes the version into the notice and into the
-       descriptor of every class of the module it compiles. A library
-       file of the project carries the same version. */
+    /* The link writes the version into the notice, and a library file of
+       the project carries the same version. */
     if (b->m.version.length > 0) {
         o->package_version = text_cstr(&b->m.version);
     }

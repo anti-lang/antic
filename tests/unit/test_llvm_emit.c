@@ -890,7 +890,7 @@ static void globals(void)
     ir_global_add(&x.m, "main", "bytes", bytes, sizeof bytes, 1);
     g = ir_global_add(&x.m, "main", "count", zeros, 8, 8);
     g->mutable = true;
-    g = ir_global_add(&x.m, NULL, "anti_rt_slots", zeros, sizeof zeros, 8);
+    g = ir_global_add(&x.m, NULL, "anti_rt_registry", zeros, sizeof zeros, 8);
     g->exported = true;
     ir_global_add(&x.m, "main", "empty", NULL, 0, 0);
     CHECK(run(&x, TARGET_MACOS_ARM64));
@@ -898,7 +898,7 @@ static void globals(void)
                     "<{ [3 x i8] c\"\\01\\22\\FF\" }>, align 1\n"
                     "@main.count = internal global <{ [8 x i8] }> "
                     "zeroinitializer, align 8\n"
-                    "@anti_rt_slots = dso_local constant <{ [24 x i8] }> "
+                    "@anti_rt_registry = dso_local constant <{ [24 x i8] }> "
                     "zeroinitializer, align 8\n"
                     "@main.empty = internal constant <{ [0 x i8] }> "
                     "zeroinitializer, align 1\n\n"));

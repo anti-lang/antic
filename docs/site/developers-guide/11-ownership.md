@@ -498,7 +498,7 @@ Where it lives: `sema_lent_form` of `src/antic/sema.c`. `sema_check_take` of `sr
 | Teardown of an `own` slice of bytes | one `anti_rt_give`, one `free`, one store of `none` | the same |
 | `take(x.f)` | one load, one store of `none` | the same |
 | Checks | the test for a zero table in `anti_rt_delete_from` | the same |
-| Atomic operations | one load of the trace handler in the `anti_rt_hook` of each object torn down, one load of the count of loaded libraries for each object that a delete frees, and what a `destruct` of the program does | the same |
+| Atomic operations | one load of the trace handler in the `anti_rt_hook` of each object torn down, and what a `destruct` of the program does | the same |
 | Locks | 0 | 0 |
 
 `size_of(Sprite)` is 56: the table pointer, 16 bytes of `pixels`, 8 of `shadow`, 8 of `atlas` and 16 of `name`. The same class without the two words `own` has the same 56 bytes.
@@ -1636,7 +1636,7 @@ The lowering is the same in dev and in release, and both keep the test for a zer
 | A temporary argument | the same sequence, once, after the call |
 | A statement temporary | one slot of 8 bytes in the frame, one store when made, one load and one test at the end of the statement |
 | `delete(p)` | one `anti_rt_delete`, one indirect call of the teardown, one `free` |
-| Atomic operations | one load of the trace handler in each `anti_rt_hook`, and one load of the count of loaded libraries per `delete` |
+| Atomic operations | one load of the trace handler in each `anti_rt_hook` |
 | Heap allocations, locks | 0 |
 
 A value that owns nothing has no teardown, and its block emits no code for it. `--no-hooks` drops the call of `anti_rt_hook`, with the hooks of [chapter 15]({{% relref "15-hooks" %}}).

@@ -577,8 +577,8 @@ target_link_libraries(rt_signal_tests PRIVATE Threads::Threads
 add_test(NAME unit_signal COMMAND rt_signal_tests)
 
 # rt.configure while another thread reads the keys, in a program of its own
-# with stand-ins for the loader. The runtime of an Anti program carries no
-# sanitizer, and this program does in the sanitizer builds.
+# with stand-ins for what conf.c calls. The runtime of an Anti program
+# carries no sanitizer, and this program does in the sanitizer builds.
 antic_rt_sources(conf_sources conf assert toml atomic fs hash mem utf
     platform_posix platform_windows)
 add_executable(rt_conf_tests unit/test_conf_race.c ${conf_sources})
@@ -589,9 +589,9 @@ target_compile_definitions(rt_conf_tests PRIVATE
 add_test(NAME unit_conf_race COMMAND rt_conf_tests)
 
 # M315. Object.deserialize against malformed and cut-off text, in a
-# program of its own with stand-ins for the classes, the registry and the
-# loader. The runtime of an Anti program carries no sanitizer, and this
-# program does in the sanitizer builds.
+# program of its own with stand-ins for the classes and the registry. The
+# runtime of an Anti program carries no sanitizer, and this program does in
+# the sanitizer builds.
 antic_rt_sources(deserialize_sources registry object json utf f16 text cast hash
     mem assert atomic fs platform_posix platform_windows)
 add_executable(rt_deserialize_tests unit/test_deserialize.c
@@ -601,7 +601,7 @@ target_link_libraries(rt_deserialize_tests PRIVATE Threads::Threads
 add_test(NAME unit_deserialize COMMAND rt_deserialize_tests)
 
 # The walks of src/rt/object.c over records that antic does not write, in
-# a program of its own with stand-ins for the loader.
+# a program of its own.
 antic_rt_sources(object_sources object json utf f16 text cast hash mem assert
     atomic fs platform_posix platform_windows)
 add_executable(rt_object_tests unit/test_object.c ${object_sources})

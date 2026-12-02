@@ -120,7 +120,7 @@ struct package_dependency {
 };
 
 /* The version of a package whose build names none. It stands in the
-   package header of a library file and in every class descriptor. */
+   package header of a library file. */
 #define PACKAGE_VERSION_DEFAULT "0.0.0"
 
 /* The package header of a library file. antic alone writes the module

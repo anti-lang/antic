@@ -1178,9 +1178,8 @@ static void verifier_sides(void)
 /* A class record names a global, a function, an aggregate or a field of
    the module in every part: the descriptors, the tables and the init,
    its aggregate, and the aggregate and field of each subtable. One class
-   gets each
-   wrong part and the others are whole, the last after the wrong ones. An
-   init function in a module of no functions is past the list. */
+   gets each wrong part and the others are whole, the last after the wrong
+   ones. An init function in a module of no functions is past the list. */
 static void class_records(void)
 {
     struct arena arena = {0};
@@ -1317,8 +1316,8 @@ static void no_module(void)
     static const uint8_t zero[8] = {0};
 
     ir_module_init(&m, &arena, "main");
-    ir_global_add(&m, NULL, "anti_rt_slots", zero, sizeof zero, 8);
-    printed(&m, "global anti_rt_slots size 8 align 8 bytes 00 00 00 00 00 "
+    ir_global_add(&m, NULL, "anti_rt_registry", zero, sizeof zero, 8);
+    printed(&m, "global anti_rt_registry size 8 align 8 bytes 00 00 00 00 00 "
                 "00 00 00\n");
     f = ir_function_add(&m, NULL, "f", IR_I64, IR_NO_AGG);
     b0 = ir_block_add(f);

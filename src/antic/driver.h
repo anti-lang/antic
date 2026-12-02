@@ -131,10 +131,10 @@ struct options {
     const char *profile_use;
     /* DESIGN: whether a program links the C library of musl, and mimalloc
        with it, is a fact of the whole program: a library file that names
-       a library with `link linux` makes it link against glibc. The call that
-       links the program writes the answer here, so `anti` names in NOTICE.txt
-       what the link took and decides nothing a second time. NULL: nobody asks.
-       */
+       a library with `link linux` makes it link against glibc. The call
+       that links the program writes the answer here, so `anti` names in
+       NOTICE.txt what the link took and decides nothing a second time.
+       NULL: nobody asks. */
     bool *links_musl;
     /* The native libraries of the runtime archive that the link takes,
        DRIVER_NATIVE_* bits, written by the same call for the same

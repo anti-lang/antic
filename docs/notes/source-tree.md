@@ -71,7 +71,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_closure.c` | Checks an anonymous function as a function of its own, with its type from the target, what it captures, the writes and calls through a capture, a snapshot and a closure that would outlive a capture. |
 | `src/antic/sema_const.c` | Evaluates constant expressions and gives each constant symbol its value once, in dependency order. |
 | `src/antic/sema_copies.c` | The compiled copies: clones the checked tree of a generic per use, rechecks the open nodes, and rewrites the calls that name the copies. |
-| `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `provides`, `link` and a simd struct. |
+| `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link` and a simd struct. |
 | `src/antic/sema_doc.c` | The doc warnings of `anti check`, reading the module alone. |
 | `src/antic/sema_escape.c` | The safety check `escaping-local`: a walk of a checked body that follows each reference to a local and refuses one that would outlive it. |
 | `src/antic/sema_free.c` | The safety check `use-after-free`: a walk of the paths of a checked body that refuses a use of a value after `delete`, `destroy` or a move of it. |
@@ -166,7 +166,7 @@ and the driver that runs a compilation.
 | `src/antic/driver.c` | The files of a compilation and the run of it through the front end, lowering, the passes and the back end, ending with the text, the library file or the header. |
 | `src/antic/driver.h` | The options and the entry points of the driver, which `anti` compiles through. |
 | `src/antic/driver_library.c` | A library for C: the archive with its package header and bundled runtime, or the shared library with its exports. |
-| `src/antic/driver_link.c` | The link of a program: its facts, inputs, Windows paths, host exports and native libraries. |
+| `src/antic/driver_link.c` | The link of a program: its facts, inputs, Windows paths and native libraries. |
 | `src/antic/driver_parts.h` | What the files of the driver share, each under the file that defines it. |
 | `src/antic/driver_search.c` | The library files of a compilation, found under the roots and loaded in dependency order, with the link lines they carry. |
 | `src/antic/header.c` | The C header of a library for C, written from the interfaces of the module and its libraries. |

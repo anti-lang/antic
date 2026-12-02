@@ -334,7 +334,7 @@ Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` 
 | `&d` to a base pointer | nothing | nothing |
 | `p is *T`, `p as? *T` | five loads and two compares, and the test of the table | five loads and two compares |
 | `p as *T` | the same and a branch to `anti_rt_cast_failed` | the same |
-| Atomic operations | one load of the installed trace handler in each call of `anti_rt_hook`. An object on the heap adds one load of the count of loaded libraries when it is made and one when `delete` frees it | the same |
+| Atomic operations | one load of the installed trace handler in each call of `anti_rt_hook` | the same |
 | Locks | 0 | 0 |
 | Checks inserted | the zero table before `is`, `as` and a dispatch | none of those, the check of `as` stays |
 

@@ -346,7 +346,7 @@ Where it lives: `lower_fail` and `write_origin` of `src/antic/lower_error.c` wri
 | `SystemError.from_errno()` | one `malloc` of 136 bytes, the calls `anti_rt_errno` and `anti_rt_errno_text`, and one copy of each distinct text of the system, kept to the end of the program | the same |
 | Bytes in a frame | 8 for a result of 8 bytes that a failing call writes | the same or none |
 | Locks | 0 | 0 |
-| Atomic operations | one load in `anti_rt_backtrace_on`, one load of the installed trace handler in each call of `anti_rt_hook` for `created` or `destroyed`, and one load of the count of loaded libraries when the error is made and again when it is deleted | the same |
+| Atomic operations | one load in `anti_rt_backtrace_on`, and one load of the installed trace handler in each call of `anti_rt_hook` for `created` or `destroyed` | the same |
 | Checks inserted | none | none |
 
 Every object calls the `created` hook when it is made and the `destroyed` hook when it is torn down, and an error is an object. [Chapter 15]({{% relref "15-hooks" %}}) describes the hooks and `--no-hooks`, which drops those calls.
