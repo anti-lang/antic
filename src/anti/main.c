@@ -361,13 +361,26 @@ static int build_with_runtime(struct build_request *request)
 static int build_command(int argc, char **argv)
 {
     struct build_request request;
+    enum target host;
     int status;
 
     memset(&request, 0, sizeof request);
     request.root = ".";
     request.run = strcmp(argv[1], "run") == 0;
     status = build_options(argc, argv, 2, &request);
-    return status != 0 ? status : build_with_runtime(&request);
+    if (status != 0) {
+        return status;
+    }
+    /* `TOOL-4`: run builds for the host, whatever the default targets of
+       the manifest are. */
+    if (request.run) {
+        if (!target_host(&host)) {
+            say_anti("this host is no target of Anti\n");
+            return 1;
+        }
+        request.target = target_name(host);
+    }
+    return build_with_runtime(&request);
 }
 
 static bool command_takes_value(const char *command, const char *option);

@@ -325,7 +325,7 @@ input.
 | `soname_link` | `--soname` on a library that is not shared, and a Linux library without a version. | antic refuses `--soname` beside `--lib static` and without `--package-version`, so the build that asks fails first. |
 | `deliver_notice` | A notice printed by a path dependency. | A path dependency builds with `BUILD_NOTICE_BUILD`. |
 | `root_module` | A project without a module. | The build refuses a `src/` that holds no `.anti` file. |
-| `build_path_dependency`, `build_targets`, `run_built` | A host that is no target of Anti. | anti runs on the six hosts of its targets alone. |
+| `build_path_dependency`, `build_targets`, `build_command` of `src/anti/main.c` | A host that is no target of Anti. | anti runs on the six hosts of its targets alone. |
 
 ## `src/antic/lower_stmt.c`
 

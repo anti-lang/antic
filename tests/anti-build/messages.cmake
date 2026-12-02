@@ -210,18 +210,19 @@ anti_message(run_a_library STATUS 2
           dist "A file where the build would make a directory.\n"
     ARGS run ${tools}
     ERR "anti: com.example.one is a library project, which has no `main` to run")
-# run builds the default targets of the manifest, and one that is not this
-# host writes no program to run here.
+# `TOOL-4`: run builds for the host. A project whose default targets leave
+# it out runs all the same, and the build writes nothing for them.
 if(HOST STREQUAL "linux-x86_64")
     set(other_target "linux-arm64")
 else()
     set(other_target "linux-x86_64")
 endif()
-anti_message(run_without_the_host
+anti_message(run_builds_for_the_host STATUS 0
     FILES anti.toml "${manifest_package}\n[targets]\ndefault = [\"${other_target}\"]\n"
-          ${app_source} "${app_text}"
+          ${app_source} "//! A program that prints one line.\n\nimport anti.io;\n\nfn main() -> int\n{\n\tio.println(\"on the host\");\n\treturn 0;\n}\n"
+          dist/${other_target} "A file where a build for that target would make a directory.\n"
     ARGS run ${tools}
-    ERR "anti: ./dist/${HOST}/dev/app${EXE} was not built, so there is nothing to run")
+    OUT "on the host")
 # The dev build of run writes an object per module with -g, and the debug
 # map of the program names each. A trace through two modules reads the
 # line of each frame from the object of its own module.
@@ -1399,11 +1400,6 @@ anti_message(fault_run_not_waited
     STATUS 255
     ARGS run ${tools}
     ERR "anti: waiting for ./dist/${HOST}/dev/app${EXE}: Invalid argument")
-anti_message(fault_run_program_missing
-    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT stat:23:EACCES
-    ARGS run ${tools}
-    ERR "anti: ./dist/${HOST}/dev/app${EXE} was not built, so there is nothing to run")
 # The symbols archive of a release build reads the program for its build
 # id, its twin with debug information for the map of its sections, and
 # that twin and the map again for the archive, symmap.c and zip.c. On

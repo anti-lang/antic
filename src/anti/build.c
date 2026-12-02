@@ -1786,32 +1786,21 @@ static void build_free(struct build *b)
     text_free(&b->program_key);
 }
 
-/* `anti run`: run the program the build of b wrote for the host, and
-   give its status. */
-static int run_built(const struct build *b)
+/* `anti run`: run the program the build of b wrote for t, which is the
+   host, and give its status. */
+static int run_built(const struct build *b, enum target t)
 {
     const struct build_request *r = b->r;
     struct text program = {0};
-    enum target host;
     const char *argv[2];
     int status;
 
-    if (!target_host(&host)) {
-        say_anti("this host is no target of Anti\n");
-        return 1;
-    }
-    target_dir(r->root, &b->m.dist, host, r->release, &program);
+    target_dir(r->root, &b->m.dist, t, r->release, &program);
     text_append(&program, "/");
-    program_name(b, host, &program);
-    if (!files_exists(text_cstr(&program))) {
-        say_anti("%s was not built, so there is nothing "
-                 "to run\n", text_cstr(&program));
-        status = 1;
-    } else {
-        argv[0] = text_cstr(&program);
-        argv[1] = NULL;
-        status = r->memory_checks ? memreport_run(argv) : platform_run(argv);
-    }
+    program_name(b, t, &program);
+    argv[0] = text_cstr(&program);
+    argv[1] = NULL;
+    status = r->memory_checks ? memreport_run(argv) : platform_run(argv);
     text_free(&program);
     return status;
 }
@@ -1934,7 +1923,7 @@ static int build_project(const struct build_request *r,
             goto done;
         }
     }
-    status = r->run ? run_built(&b) : 0;
+    status = r->run ? run_built(&b, targets[0]) : 0;
 done:
     text_free(&context.directory);
     build_free(&b);

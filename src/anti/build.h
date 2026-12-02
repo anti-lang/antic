@@ -73,7 +73,8 @@ struct build_request {
     enum { BUILD_PROGRAM, BUILD_LIB_STATIC, BUILD_LIB_SHARED } lib;
     bool bundle_runtime;
     bool soname;
-    bool run;                   /* `anti run`, which runs what it built */
+    bool run;                   /* `anti run`, which runs what it built.
+                                   target then names the host */
     /* DESIGN: `anti license --project` is a build that also prints the
        notice of the project, and with `--notice` one that writes
        NOTICE.txt beside whatever it built. A build alone writes the file
