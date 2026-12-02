@@ -80,7 +80,7 @@ void anti_rt_leaks_start(void);
 /* Report the blocks the program lost, and give 1 when there are any. The
    module that links a program of --memory-checks defines the function and
    calls the leak check of AddressSanitizer. The runtime's definition in
-   src/rt/leaks.c gives 0. */
+   the platform layer gives 0. */
 int anti_rt_leaks_found(void);
 
 /* The architecture the runtime is compiled for, as a name of the layer.

@@ -5,19 +5,6 @@
 #include <stdlib.h>
 #include "platform.h"
 
-/* DESIGN: the file names no function of AddressSanitizer, since a bundled
-   static library holds every file of the runtime and must link without it.
-   The module that links a program of --memory-checks replaces this
-   definition, as it does that of anti_rt_memory_kept in platform_posix.c. A
-   target without a leak check replaces nothing. */
-#if !defined(_WIN32)
-__attribute__((weak))
-#endif
-int anti_rt_leaks_found(void)
-{
-    return 0;
-}
-
 /* A program of a coverage tree writes its counts at exit, which _Exit
    skips, as the DESIGN of WRITE_COUNTS in assert.c says of abort. */
 #if defined(ANTI_COVERAGE)

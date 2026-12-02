@@ -1098,6 +1098,12 @@ void anti_rt_memory_kept(const void *p)
     (void)p;
 }
 
+/* No program replaces this one either. */
+int anti_rt_leaks_found(void)
+{
+    return 0;
+}
+
 #if defined(ANTI_RT_X86_64)
 
 /* DESIGN: the two instructions as inline assembly, the same as in
