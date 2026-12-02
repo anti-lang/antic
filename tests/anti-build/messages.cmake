@@ -1194,12 +1194,12 @@ anti_message(fault_library_read_partway
 set(release_dir "./build/${HOST}/release")
 anti_message(fault_map_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT write:12:ENOSPC
+    FAULT write:10:ENOSPC
     ARGS build --release ${tools}
     ERR "anti: cannot write ${release_dir}/app.map")
 anti_message(fault_symbols_not_written
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
-    FAULT write:13:ENOSPC
+    FAULT write:11:ENOSPC
     ARGS build --release ${tools}
     ERR "anti: cannot write ./dist/${HOST}/release/app-symbols.zip")
 anti_message(fault_debug_text_not_created

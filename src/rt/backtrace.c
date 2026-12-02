@@ -10,18 +10,11 @@
 
 #include "trace.h"
 
-#include "atomic.h"
 #include "rt.h"
 
-/* rt.configure may set the option on one thread while another fails, so
-   the option is read atomically. */
+/* The option stands before main and never changes, so a plain read of it
+   serves every thread. */
 bool anti_rt_backtrace_on(void)
 {
-    int64_t option = anti_rt_atomic_load(
-        &anti_rt_option_backtrace, (int64_t)sizeof anti_rt_option_backtrace);
-
-    if (option >= 0) {
-        return option != 0;
-    }
-    return anti_rt_backtrace_default.on != 0;
+    return anti_rt_option_backtrace != 0 || anti_rt_backtrace_default.on != 0;
 }

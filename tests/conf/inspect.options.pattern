@@ -1,6 +1,0 @@
-anti runtime [0-9]+\.[0-9]+\.[0-9]+
-backtrace = true \(command line\)
-hash_seed = 42 \(command line\)
-logger = log\.toml \(command line\)
-threads = 4 \(command line\)
-trace = leaks \(command line\)

@@ -3,8 +3,7 @@
    a digest that the manifest, the lock file and an index share.
 
    DESIGN: the tool reads the manifest with the runtime's TOML reader,
-   the one `anti.toml`, the logger and the runtime configuration
-   share. */
+   the one the module `anti.toml` reads with. */
 
 #include "manifest.h"
 

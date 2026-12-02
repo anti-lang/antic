@@ -3,7 +3,7 @@
    Writing creates a file and empties one that is there, and reading a
    missing file gives NULL. An environment variable reads as its value,
    and an unset one as NULL. Paths follow the rules of the host that
-   path_rules.h holds, and on Windows a path and a value outside ASCII
+   path_rules holds, and on Windows a path and a value outside ASCII
    reach the system as UTF-16. */
 
 #if defined(__APPLE__)
@@ -20,7 +20,6 @@
 #include "../binary_stdio.h"
 #include "check.h"
 #include "alloc.h"
-#include "path_rules.h"
 
 #if defined(_WIN32)
 #include <direct.h>
@@ -154,8 +153,44 @@ static void write_all(const char *path, const char *bytes, size_t n)
     }
 }
 
-/* Every case of path_rules.h, which the platform layer of the runtime
-   answers the same way. The file name of a path follows its last
+/* A path, whether it is absolute, and the offset of its last separator,
+   or -1 when it has none. */
+struct path_rule {
+    const char *path;
+    int absolute;
+    int separator;
+};
+
+static const struct path_rule path_rules[] = {
+    {"/etc/anti.toml", 1, 4},
+    {"anti.toml", 0, -1},
+    {"a/anti.toml", 0, 1},
+    {"a/b/c.toml", 0, 3},
+#if defined(_WIN32)
+    /* A drive, a root of the drive and a share are absolute, and a
+       backslash separates as a slash does, whichever comes last. A drive
+       without a separator names a file on that drive, which no directory
+       can be put before. */
+    {"C:\\anti\\anti.toml", 1, 7},
+    {"c:/anti.toml", 1, 2},
+    {"C:anti.toml", 1, -1},
+    {"\\anti.toml", 1, 0},
+    {"\\\\server\\share\\anti.toml", 1, 14},
+    {"anti\\anti.toml", 0, 4},
+    {"1:anti.toml", 0, -1},
+    {"a\\b/c\\d.toml", 0, 5},
+    {"a\\b/c.toml", 0, 3},
+#else
+    /* A backslash is a byte of a name, and a drive is a name. */
+    {"a\\b.toml", 0, -1},
+    {"C:\\anti.toml", 0, -1},
+    {"C:/anti.toml", 0, 2},
+#endif
+};
+
+#define PATH_RULE_COUNT (sizeof path_rules / sizeof path_rules[0])
+
+/* Every case of path_rules. The file name of a path follows its last
    separator. */
 static void path_rules_of_host(void)
 {

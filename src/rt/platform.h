@@ -173,7 +173,6 @@ struct anti_rt_monitor;
    initializer of the system, so it is ready before main, and the storage
    stands in the platform file. A new one is a new name here. */
 enum anti_rt_lock {
-    ANTI_RT_LOCK_CONF,          /* the keys of src/rt/conf.c */
     ANTI_RT_LOCK_SIGNALS,       /* the functions of src/rt/signal.c */
     ANTI_RT_LOCK_POOL,          /* the pool and its jobs, src/rt/threads.c */
     ANTI_RT_LOCK_SELECT,        /* the selects that wait, src/rt/sync.c */
@@ -273,14 +272,6 @@ int64_t anti_rt_processors(void);
    of any length and any character comes through. A value that is no
    valid UTF-16 counts as unset there. */
 int anti_rt_getenv(const char *name, char **value);
-
-/* 1 when path names a file without a directory to start from: `/` on
-   every system, and `\` and a drive letter with a colon on Windows. */
-int anti_rt_path_is_absolute(const char *path);
-
-/* The last separator of the directories of path, or NULL when it has
-   none. `/` on every system, and `\` as well on Windows. */
-const char *anti_rt_path_last_separator(const char *path);
 
 /* DESIGN: a path in the calls of files below is UTF-8 ended by a NUL.
    Each call reports a failure through errno alone, so anti.fs builds

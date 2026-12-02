@@ -1,4 +1,4 @@
-//! Every module of the standard library, imported by its path: the 21 modules
+//! Every module of the standard library, imported by its path: the 19 modules
 //! under `anti.` and the 12 under `anti.collection.`. The program reaches an
 //! item of eight of them by the name of the module. A dev build links the dev
 //! object of each module, and a release build reads each library file.
@@ -18,9 +18,7 @@ import anti.config;
 import anti.args;
 import anti.json;
 import anti.log;
-import anti.debug;
 import anti.mem;
-import anti.runtime;
 import anti.regex;
 import anti.collection.list;
 import anti.collection.deque;

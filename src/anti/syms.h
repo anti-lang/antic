@@ -24,20 +24,19 @@
 #define SYMS_PDB_SUFFIX ".pdb"
 #define SYMS_DWARF_SUFFIX ".dwarf"
 
-/* Find the programs beside the runtime configuration at conf. Fold the
-   symbols archive of each into the archive out, keyed by build id, with
-   an `index.toml`. from names the
-   directory that holds the archives, or NULL for the directory of each
-   binary. Returns the exit status of the command, 0 or 1. */
-int syms_inventory(const char *conf, const char *from, const char *out);
+/* Find the programs in the directory dir. Fold the symbols archive of each
+   into the archive out, keyed by build id, with an `index.toml`. from
+   names the directory that holds the archives, or NULL for dir. Returns
+   the exit status of the command, 0 or 1. */
+int syms_inventory(const char *dir, const char *from, const char *out);
 
-/* Walk the binaries of the configuration at conf and report per module
+/* Walk the programs in the directory dir and report per module
    whether its symbols are present, stale or missing. The archives are
    the count archives at symbols, or the one beside each binary when
    count is 0. Returns the exit status of the command: 1 when any module
    lacks the symbols of its own build or the walk fails, and 0
    otherwise. */
-int syms_check(const char *conf, const char *const *symbols, size_t count);
+int syms_check(const char *dir, const char *const *symbols, size_t count);
 
 /* Print the raw trace at trace with the function, the file and the line
    of every frame whose module has an archive among symbols. Returns the

@@ -50,8 +50,8 @@ antic_native_license(mimalloc "${ANTIC_MIMALLOC_SOURCE}/LICENSE")
 #
 # DESIGN: MI_NO_GETENV makes _mi_getenv of src/libc.c find no variable, so
 # mimalloc reads no MIMALLOC_* option of the environment. An Anti program
-# is configured through the runtime configuration of anti.runtime alone,
-# and a third-party allocator changes nothing through the environment.
+# is configured through the options of its command line alone, and a
+# third-party allocator changes nothing through the environment.
 # Eddie decided it on 2026-10-08. The test mimalloc_environment_<target>
 # runs a program with two of the variables.
 #

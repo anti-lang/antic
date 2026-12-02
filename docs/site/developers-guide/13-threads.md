@@ -60,7 +60,7 @@ The checker walks every function a worker reaches. It refuses a `delete` of an o
 
 A worker that `parallel` or `dispatch` runs cannot fail, since a job has no handler. A `worker fn` that may fail is called directly, with a handler.
 
-The pool has one thread fewer than the machine has processors, since the thread that joins runs work as well. The key `threads` of the runtime configuration sets the count, as `--anti.threads=4` on the command line of the program. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the configuration.
+The pool has one thread fewer than the machine has processors, since the thread that joins runs work as well. `--anti.threads=4` on the command line of the program sets the count. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
 ```anti
 //! name: workers
@@ -549,7 +549,7 @@ The costs are the same in dev and in release, but for the row of the checks.
 | Copies of a `dispatch` | the context, once into the job |
 | Locks of a `dispatch` | the lock of the pool, taken once |
 | `join` | one call of the runtime, the lock of the pool, one copy of the result and three calls of `free` |
-| Threads | the processors of the machine less one, or the key `threads` less one, started once |
+| Threads | the processors of the machine less one, or `--anti.threads` less one, started once |
 | Checks | the test for an object in flight, in both modes. In a dev build, one compare and one branch before each `join` and one store of the mark after it |
 | Copies of code | one thunk per `dispatch` in the source |
 
@@ -901,7 +901,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- `by 4` is four chunks, on however many threads the pool has. The thread count is the `threads` key of the runtime configuration.
+- `by 4` is four chunks, on however many threads the pool has. The thread count is that of `--anti.threads`, or the processors of the machine.
 - A worker receives values. A shared total goes through the results or through a `static atomic` field.
 
 For a C++ programmer:

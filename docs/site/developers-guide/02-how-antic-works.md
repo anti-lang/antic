@@ -557,7 +557,7 @@ The rest of `.text` is the runtime with musl and mimalloc. The start of a progra
 2. `anti_rt_cpu_check` compares the processor with the level the runtime was built for. It ends the program with a message on a processor below that level.
 3. `anti_rt_init` prepares the runtime.
 4. The arguments become a `[]str`. Every argument that starts with `--anti.` is an option of the runtime and is taken out of the list.
-5. `anti_rt_conf_start` reads the runtime configuration.
+5. The options of the runtime leave the arguments, as [chapter 15]({{% relref "15-runtime-options" %}}) describes.
 6. The environment becomes a second `[]str`.
 7. `anti.rt.main` runs, and its result is the exit status.
 

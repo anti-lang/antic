@@ -126,7 +126,7 @@ target_link_libraries(antic PRIVATE antic_core)
 # DESIGN: anti is the user-facing command. docs/tooling.md places it in
 # src/anti/, linked against antic_core, and its commands stand in the
 # usage of src/anti/main.c. It reads anti.toml with src/rt/toml.c, the one
-# parser that anti.toml, the logger and the runtime configuration share.
+# parser that every reader of TOML shares.
 # Every file of anti but its main is a library too, so that the unit tests
 # link the same objects as the anti executable.
 add_library(anti_core STATIC ${ANTI_CORE_SOURCES})
@@ -748,7 +748,7 @@ add_custom_target(llvm_tools ALL
 
 # The standard library in src/std/, written as library files into std/ of the
 # runtime archive, where antic finds the modules under anti. without -I.
-set(ANTIC_STD_MODULES lang runtime mem debug io text license error regex time os fs random collection toml config args json log math)
+set(ANTIC_STD_MODULES lang mem io text license error regex time os fs random collection toml config args json log math)
 set(ANTIC_STD_SOURCE_DIR "${PROJECT_SOURCE_DIR}/src/std/anti")
 # Every .anti file under src/std/anti/collection/ is a module of its own,
 # found here and never listed. They compile after anti.collection, each

@@ -9,30 +9,16 @@
 //! which writes through a `Sink`. A class that takes a `*Logger` runs under a
 //! fake logger in a test.
 //!
-//! The `logger` key of the runtime configuration names a file of the TOML
-//! subset that the first call reads. `--anti.logger=<path>` and the `[runtime]`
-//! table of the configuration file set that key. The file holds `level`,
-//! `name`, `format` and `[[sink]]` entries with `kind`, `path` and `level`. A
-//! line below `level` is dropped, and every other line goes to the sink of each
-//! entry whose own `level` takes it. An entry without a `level` takes every
-//! line. An entry whose kind nothing registered, or whose file will not open,
-//! writes one line to standard error and is left out, and a file without an
-//! entry that made a sink writes to standard error. A file that is missing or
-//! outside the subset writes one line to standard error, and the program goes
-//! on with the default, which is standard error at level `info` in text. A
-//! `log.set` in the program takes precedence over the file.
+//! The logger of a program that calls no `log.set` writes to standard error at
+//! level `info` in text.
 
 import anti.fs;
 import anti.lang;
 import anti.io;
 import anti.json;
 import anti.mem;
-import anti.runtime;
 import anti.text;
 import anti.time;
-import anti.toml;
-
-extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// How much a logger writes, from everything to nothing but a failure.
 pub enum Level: u8 { Trace, Debug, Info, Warn, Error, Fatal, Off }
@@ -291,65 +277,16 @@ fn line_of(logger: *Logger, level: Level, message: str, line: *text.Builder)
 	line.append("\n");
 }
 
-/// The sink of one `[[sink]]` entry of the logger file, and the least level it
-/// takes.
-struct Leg
-{
-	sink: *Sink,
-	level: Level,
-}
-
-/// The logger that a logger file asks for, which writes each line to the sink
-/// of every entry whose level takes it.
-///
-/// DESIGN: by S332 of the third audit. The logger of the file wrote to the sink
-/// of the first entry alone, read no `level` of an entry and stopped at the
-/// eighth, where the header of the module promised every entry with a level
-/// each, as the entry on `anti.log` in `docs/decisions.md` does.
-class FileLogger inherits Logger
-{
-	/// The entries in the order of the file, each with a sink it owns.
-	pub own legs: []Leg,
-	/// The number of entries of `legs` that hold a sink.
-	pub count: int = 0,
-	/// The copy of the name of the file, which `name` holds.
-	pub own held: ?*byte = none,
-
-	fn destruct(self)
-	{
-		for i in 0..self.count {
-			delete(self.legs[i].sink);
-		}
-	}
-
-	concrete fn log(self, level: Level, message: str)
-	{
-		let line = text.Builder.new();
-		sync self.lock {
-			if (level as int) < (self.level as int) {
-				return;
-			}
-			line_of(self, level, message, &line);
-		}
-		for i in 0..self.count {
-			if (level as int) >= (self.legs[i].level as int) {
-				self.legs[i].sink.write(line.text());
-			}
-		}
-	}
-}
-
 /// The logger of the program.
 ///
-/// The first call to `get` builds it, from the file the `logger` key names and
-/// from the default otherwise.
+/// The first call to `get` builds the default, which writes to standard error.
 pub singleton class Log
 {
 	atomic logger: ?*Logger = none,
 
 	fn construct(self)
 	{
-		self.logger.store(from_configuration());
+		self.logger.store(SinkLogger.new("", Level.Info, StderrSink.new()));
 	}
 
 	/// The logger every function of the module writes through.
@@ -416,7 +353,7 @@ pub fn fatal(message: str)
 	logger().log(Level.Fatal, message);
 }
 
-/// The name of `level` as the file and the lines spell it.
+/// The name of `level` as the lines spell it.
 pub fn level_name(level: Level) -> str
 {
 	if level == Level.Trace {
@@ -465,170 +402,4 @@ pub fn level_of(name: str, fallback: Level) -> Level
 		return Level.Off;
 	}
 	return fallback;
-}
-
-/// One kind of sink a configuration file may name.
-class Kind
-{
-	/// The name of the kind, which the `kind` of an entry gives.
-	pub name: str = "",
-	/// The function that takes the `path` of an entry and gives its sink.
-	pub make: fn(str) -> *Sink,
-	/// The kind registered before this one, or `none`.
-	pub next: ?*Kind,
-}
-
-/// The kinds of sink that `register` added, newest first.
-///
-/// DESIGN: the kinds stand outside `Log`, whose `construct` reads the file that
-/// names them. By S313 of the third audit: `construct` of `Log` looked a kind
-/// up through `Log.get()`, which found no instance yet, built a second `Log`
-/// and read the file again, until the stack ran out. `register` built the `Log`
-/// as well, so the file never saw the kind it added.
-singleton class Kinds
-{
-	atomic first: ?*Kind = none,
-}
-
-/// Add a kind of sink that a configuration file may name.
-///
-/// `make` takes the `path` of the entry and gives the sink. A file that names a
-/// kind nothing registered writes one line to standard error and the entry is
-/// left out. The kinds `stderr` and `file` are always there. The first line the
-/// program writes reads the file, so a kind added after it reaches no file.
-pub fn register(name: str, keep make: fn(str) -> *Sink)
-{
-	let one = alloc Kind { name: name, make: make, next: none };
-	while true do {
-		one.next = Kinds.get().first.load();
-		if Kinds.get().first.compare_swap(one.next, one) {
-			return;
-		}
-	}
-}
-
-/// The sink of the kind `name`, or `none` after one line to standard error.
-fn made(name: str, path: str) -> ?*Sink
-{
-	if text.equal(name, "stderr") {
-		return StderrSink.new();
-	}
-	if text.equal(name, "file") {
-		let sink = FileSink.new(path) catch e {
-			io.eprint("anti.log: ");
-			io.eprint(e.message);
-			io.eprint("\n");
-			return none;
-		};
-		return sink;
-	}
-	let one = Kinds.get().first.load();
-	while one != none do {
-		if text.equal(one.name, name) {
-			return one.make(path);
-		}
-		one = one.next;
-	}
-	io.eprint("anti.log: no sink of kind ");
-	io.eprint(name);
-	io.eprint("\n");
-	return none;
-}
-
-/// The logger the `logger` key of the runtime configuration asks for, or the
-/// default one.
-fn from_configuration() -> *Logger
-{
-	let path = runtime.get("logger") else {
-		return SinkLogger.new("", Level.Info, StderrSink.new());
-	};
-	let source = fs.read_file(path) catch e {
-		io.eprint("anti.log: ");
-		io.eprint(e.message);
-		io.eprint("\n");
-		return SinkLogger.new("", Level.Info, StderrSink.new());
-	};
-	if source.len == 0 {
-		return SinkLogger.new("", Level.Info, StderrSink.new());
-	}
-	/* The document copies what it reads, so the bytes are freed once it
-	   is read. */
-	let doc = toml.Document.read(text.from_bytes(source)) catch e {
-		free(source.ptr);
-		io.eprint("anti.log: ");
-		io.eprint(e.message);
-		io.eprint("\n");
-		return SinkLogger.new("", Level.Info, StderrSink.new());
-	};
-	free(source.ptr);
-	let logger = sinks_of(&doc);
-	let kept = copy_of(doc.text_of("name", ""));
-	logger.held = kept.ptr;
-	logger.name = kept;
-	logger.level = level_of(doc.text_of("level", "info"), Level.Info);
-	if text.equal(doc.text_of("format", "text"), "json") {
-		logger.format = Format.Json;
-	}
-	return logger;
-}
-
-/// The prefix `sink.N.` of `key` when it is the `kind` of an entry
-/// `sink.N.kind`, or the empty text.
-fn entry_of(key: str) -> str
-{
-	/* 5 is the length of `sink.` and of `.kind`. */
-	if key.len <= 10 || !text.equal(text.slice(key, 0, 5), "sink.")
-		|| !text.equal(text.slice(key, key.len - 5, key.len), ".kind") {
-		return "";
-	}
-	if text.find_byte(text.slice(key, 5, key.len - 5), 0x2E) >= 0 {
-		return "";
-	}
-	return text.slice(key, 0, key.len - 4);
-}
-
-/// The value of the key `field` of the entry whose keys start with `entry`.
-fn field_of(doc: *toml.Document, entry: str, field: str) -> str
-{
-	let key = text.Builder.new();
-	key.append(entry);
-	key.append(field);
-	return doc.text_of(key.text(), "");
-}
-
-/// A logger with the sink of every `[[sink]]` entry of `doc` that makes one, in
-/// the order of the file, or with standard error when none does.
-fn sinks_of(doc: *toml.Document) -> *FileLogger
-{
-	/* The keys of an entry stand in the order of the file, so its `kind`
-	   orders it. A key outside the subset of `[[sink]]` names no entry. */
-	let room = 1;
-	for k in 0..doc.len() {
-		if entry_of(doc.key(k)).len != 0 {
-			room += 1;
-		}
-	}
-	let legs = alloc(Leg, room) else {
-		anti_rt_out_of_memory_for(room, size_of(Leg));
-	};
-	let logger = alloc FileLogger { legs: []Leg { ptr: legs, len: room } };
-	for k in 0..doc.len() {
-		let entry = entry_of(doc.key(k));
-		if entry.len == 0 {
-			continue;
-		}
-		let sink = made(doc.value(k), field_of(doc, entry, "path")) else {
-			continue;
-		};
-		logger.legs[logger.count] = Leg {
-			sink: sink,
-			level: level_of(field_of(doc, entry, "level"), Level.Trace),
-		};
-		logger.count += 1;
-	}
-	if logger.count == 0 {
-		logger.legs[0] = Leg { sink: StderrSink.new(), level: Level.Trace };
-		logger.count = 1;
-	}
-	return logger;
 }

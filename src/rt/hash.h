@@ -40,7 +40,7 @@ uint64_t anti_rt_hash_bytes(const unsigned char *bytes, int64_t count);
 /* The seed of the hashing collections, which any thread may read. */
 uint64_t anti_rt_hash_seed(void);
 
-/* Fixes the seed to value, for the key `hash_seed`. A collection made
+/* Fixes the seed to value, for `--anti.hash_seed`. A collection made
    before keeps the seed it read. */
 void anti_rt_hash_seed_set(uint64_t value);
 

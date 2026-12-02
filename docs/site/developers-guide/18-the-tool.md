@@ -598,7 +598,7 @@ A library project without the module whose path is the package name builds, with
 
 A key the tool does not know is not reported. `colour = "red"` under `[package]` builds as if it were not there.
 
-Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of `src/rt/toml.c`, which the runtime configuration shares.
+Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of `src/rt/toml.c`, which `anti.toml` shares.
 
 ## Dependencies and the lock file
 
@@ -1138,16 +1138,16 @@ A release program carries no symbol data, and a trace it prints is a list of add
 
 | Form | What it does |
 |---|---|
-| `anti symbols inventory --conf <config.toml> [--from <dir>] [--out <symbols.zip>]` | finds the binaries of a deployment and folds their archives into one |
-| `anti symbols check --conf <config.toml> [--symbols <symbols.zip>]...` | reports per binary whether its symbols are present, stale or missing |
+| `anti symbols inventory <dir> [--from <dir>] [--out <symbols.zip>]` | finds the binaries of a deployment and folds their archives into one |
+| `anti symbols check <dir> [--symbols <symbols.zip>]...` | reports per binary whether its symbols are present, stale or missing |
 | `anti symbols resolve <trace.txt> --symbols <symbols.zip>...` | prints a raw trace with the function and the line of each frame |
 
-The commands start from the runtime configuration of [chapter 15]({{% relref "15-runtime-options" %}}). They find the programs in the directory of the configuration. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
+The first two commands find the programs in the directory `<dir>`. Every binary is known by its build id, the 64 hex digits its notice carries. An archive belongs to a binary when the two ids are equal.
 
-The deployment of the example is one directory with three files: the program `tracer` of `tests/anti-symbols`, its archive `tracer-symbols.zip` and the configuration `tracer.toml`.
+The deployment of the example is one directory with two files: the program `tracer` of `tests/anti-symbols` and its archive `tracer-symbols.zip`.
 
 ```sh
-anti symbols inventory --conf tracer.toml --out all.zip
+anti symbols inventory . --out all.zip
 ```
 
 ```text

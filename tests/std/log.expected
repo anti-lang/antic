@@ -3,6 +3,7 @@ log-slice.out: sliced
 log-slice.out-not-this: no file
 log-été.out: wide one
 wide two
+info
 warn app to the file
 error app also to the file
 info test one

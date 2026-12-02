@@ -9,8 +9,8 @@
 //! A key is the path of its value with a dot between the parts, as `anti.toml`
 //! writes it. `port = 8080` under `[server]` is `server.port`.
 //!
-//! These are the program's own settings. The `[runtime]` table of `--anti.conf`
-//! is the runtime's, and `anti.runtime` names that file.
+//! These are the program's own settings. The runtime takes its options from the
+//! command line alone.
 
 import anti.fs;
 import anti.lang;

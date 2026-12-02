@@ -29,8 +29,6 @@
 #             in WORK, which no other case shares
 #   ERRORS    optional file of the whole standard error of the program,
 #             which is otherwise not compared
-#   ENVIRONMENT optional variables NAME=value of the environment of the
-#             program, separated by commas, for a case of FAULT
 #   ARGUMENTS optional arguments of the program after those of the .args
 #             file, separated by commas
 #   LIBRARY   optional source of a library module that the program
@@ -130,21 +128,14 @@ if(DEFINED UNSET AND NOT UNSET STREQUAL "")
         list(APPEND runner "--unset=${name}")
     endforeach()
 endif()
-# DESIGN: the variable of a fault and the variables of its case reach the
-# program from the environment of this script, set after the build. `cmake -E env` would
-# report an abort of the program as a status of its own, 1, and a case of
-# memory that runs out expects the abort.
+# DESIGN: the variable of a fault reaches the program from the environment
+# of this script, set after the build. `cmake -E env` would report an abort
+# of the program as a status of its own, 1, and a case of memory that runs
+# out expects the abort.
 set(directory "")
 if(DEFINED FAULT AND NOT FAULT STREQUAL "")
     set(ENV{ANTI_FAULT} "${FAULT}")
     set(directory IN "${WORK}")
-    if(DEFINED ENVIRONMENT AND NOT ENVIRONMENT STREQUAL "")
-        string(REPLACE "," ";" variables "${ENVIRONMENT}")
-        foreach(variable IN LISTS variables)
-            string(REGEX MATCH "^([^=]+)=(.*)$" matched "${variable}")
-            set(ENV{${CMAKE_MATCH_1}} "${CMAKE_MATCH_2}")
-        endforeach()
-    endif()
 endif()
 if(runner STREQUAL "${CMAKE_COMMAND};-E;env")
     set(runner "")

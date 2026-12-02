@@ -1,6 +1,0 @@
-anti runtime [0-9]+\.[0-9]+\.[0-9]+
-backtrace =  \(build\)
-hash_seed =  \(build\)
-logger =  \(.*empty-value\.toml\)
-threads =  \(build\)
-trace =  \(build\)

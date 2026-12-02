@@ -575,18 +575,6 @@ target_link_libraries(rt_signal_tests PRIVATE Threads::Threads
     ${CMAKE_DL_LIBS})
 add_test(NAME unit_signal COMMAND rt_signal_tests)
 
-# rt.configure while another thread reads the keys, in a program of its own
-# with stand-ins for what conf.c calls. The runtime of an Anti program
-# carries no sanitizer, and this program does in the sanitizer builds.
-antic_rt_sources(conf_sources conf assert toml atomic fs hash mem utf
-    platform_posix platform_windows)
-add_executable(rt_conf_tests unit/test_conf_race.c ${conf_sources})
-target_link_libraries(rt_conf_tests PRIVATE Threads::Threads
-    ${CMAKE_DL_LIBS})
-target_compile_definitions(rt_conf_tests PRIVATE
-    ANTIC_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
-add_test(NAME unit_conf_race COMMAND rt_conf_tests)
-
 # M315. Object.deserialize against malformed and cut-off text, in a
 # program of its own with stand-ins for the classes and the registry. The
 # runtime of an Anti program carries no sanitizer, and this program does in
@@ -676,14 +664,13 @@ target_link_libraries(rt_hash_draw_tests PRIVATE Threads::Threads
 add_test(NAME unit_hash_draw COMMAND rt_hash_draw_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
-antic_coverage(rt_signal_tests rt_conf_tests rt_object_tests
-    rt_deserialize_tests rt_platform_tests rt_oom_runtime rt_oom_tests
+antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
+    rt_platform_tests rt_oom_runtime rt_oom_tests
     rt_hash_draw_runtime rt_hash_draw_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
 # dev objects of the standard library, the checks of a dev build, the
-# traps, the runtime configuration, traces, libraries
-# for C, the benchmarks and the matrix.
+# traps, the options of the runtime, traces, libraries for C, the benchmarks and the matrix.
 antic_test_area(compiler runtime std)
 
 # DESIGN: the dev objects of the standard library are compiled once per
@@ -707,7 +694,7 @@ function(antic_dev_object module)
     set_tests_properties(dev_object_${name} PROPERTIES
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
-foreach(module lang regex raylib graphics mem text runtime collection
+foreach(module lang regex raylib graphics mem text collection
         collection/pool collection/tree collection/queue collection/list
         collection/deque collection/ring collection/grid collection/sorted
         collection/map collection/set collection/concurrent
@@ -1201,13 +1188,11 @@ endif()
 # change the run of a case. `dev` builds the program in dev mode instead,
 # linked with the dev objects of the modules of the standard library it
 # imports, as a program of tests/matrix is. `g` builds it with -g, so a
-# trace reads its lines from the object. A word NAME=value sets a
-# variable of the environment of the program, and a word that starts with
-# `--` is an argument of the program after those of <name>.args:
+# trace reads its lines from the object. A word that starts with `--` is an
+# argument of the program after those of <name>.args:
 #
 #   order_memory alloc:5:ENOMEM dev
 #   object_memory alloc:17:ENOMEM dev g
-#   conf_path_memory alloc:5:ENOMEM ANTI_CONF=none.toml
 #   option_memory alloc:5:ENOMEM --anti.threads=2
 if(ANTIC_FAULTS)
     foreach(kind programs std)
@@ -1239,23 +1224,19 @@ if(ANTIC_FAULTS)
                 set(fixtures "")
                 set(dev OFF)
                 set(debug OFF)
-                set(environment "")
                 set(arguments "")
                 foreach(word IN LISTS words)
                     if(word STREQUAL "dev")
                         set(dev ON)
                     elseif(word STREQUAL "g")
                         set(debug ON)
-                    elseif(word MATCHES "^[A-Z_]+=")
-                        list(APPEND environment "${word}")
                     elseif(word MATCHES "^--")
                         list(APPEND arguments "${word}")
                     else()
-                        message(FATAL_ERROR "${list}: `${word}` is no dev, "
-                                            "g, NAME=value or --argument")
+                        message(FATAL_ERROR
+                                "${list}: `${word}` is no dev, g or --argument")
                     endif()
                 endforeach()
-                list(JOIN environment "," environment)
                 list(JOIN arguments "," arguments)
                 if(dev)
                     set(source "${CMAKE_CURRENT_SOURCE_DIR}/${kind}/${name}.anti")
@@ -1286,7 +1267,6 @@ if(ANTIC_FAULTS)
                         "-DOBJECTS=${objects}"
                         "-DEXPECTED=${base}.expected"
                         "-DFAULT=${fault}"
-                        "-DENVIRONMENT=${environment}"
                         "-DARGUMENTS=${arguments}"
                         ${errors}
                         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/faults/${name}-${case}"
@@ -2380,10 +2360,7 @@ foreach(case
         "origin|origin|||origin.pattern||0"
         "origin_dev|origin|--dev||origin.trace.pattern||0"
         "origin_option|origin||--anti.backtrace|origin.trace.pattern||0"
-        "origin_dev_off|origin|--dev|--anti.backtrace=false|origin.pattern||0"
-        "options|options||--anti.backtrace,plain,--anti.backtrace=false,last|options.pattern||0"
-        "options_unknown|options||--anti.nonsense|options.empty.pattern|options.unknown.pattern|70"
-        "options_value|options||--anti.backtrace=maybe|options.empty.pattern|options.value.pattern|70")
+        "origin_dev_option|origin|--dev|--anti.backtrace|origin.trace.pattern||0")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 source)
@@ -2420,77 +2397,48 @@ foreach(case
     endif()
 endforeach()
 
-# The runtime configuration: the options under --anti., the file that
-# --anti.conf, ANTI_CONF or rt.configure names, the includes of that file
-# and the file of the logger that the key `logger` names. A case is a
-# name, the source in tests/conf, the options of antic and the arguments
-# of the program, then the pattern files of the output and of the error
-# output and the exit status. The runner is the one of the trace tests,
-# because the layer of a key names an absolute path that a comparison
-# cannot hold.
+# [B-12]. The options of the runtime. A case is a name, the source in
+# tests/conf, the options of antic and the arguments of the program, then
+# the pattern files of the output and of the error output and the exit
+# status. The runner is the one of the trace tests, which matches the error
+# output as well. --anti.backtrace in a release build is trace_origin_option.
 set(CONF "${CMAKE_CURRENT_SOURCE_DIR}/conf")
 foreach(case
-        "inspect_build|report||--anti.inspect|inspect.build.pattern||0"
-        "inspect_options|report||--anti.backtrace,--anti.hash_seed=42,--anti.logger=log.toml,--anti.threads=4,--anti.trace=leaks,--anti.inspect|inspect.options.pattern||0"
-        "inspect_file|report||--anti.conf=${CONF}/basic.toml,--anti.inspect|inspect.file.pattern||0"
-        "precedence|report||--anti.conf=${CONF}/basic.toml,--anti.threads=9,--anti.inspect|inspect.precedence.pattern||0"
-        "include|report||--anti.conf=${CONF}/outer.toml,--anti.inspect|inspect.include.pattern||0"
-        "array|report||--anti.conf=${CONF}/array.toml|empty.pattern|array.pattern|70"
-        "conf_no_value|report||--anti.conf|empty.pattern|conf-no-value.pattern|70"
-        "environment|report||--anti.inspect|inspect.file.pattern||0"
-        "environment_option|report||--anti.conf=${CONF}/outer.toml,--anti.inspect|inspect.include.pattern||0"
-        "environment_long|report||--anti.inspect|empty.pattern|missing.pattern|70"
-        "environment_empty|report||--anti.inspect|inspect.build.pattern||0"
-        "environment_utf8|report||--anti.inspect|inspect.file.pattern||0"
-        "arguments|report||--anti.threads=2,one,--anti.backtrace,two|arguments.pattern||0"
+        "arguments|report||--anti.threads=2,one,--anti.backtrace,two,--anti.hash_seed=7|arguments.pattern||0"
+        "arguments_dev|report|--dev|--anti.threads=2,one,--anti.backtrace,two,--anti.hash_seed=7|arguments.pattern||0"
+        "arguments_near_the_prefix|report||--antibody=1,-anti.threads=2,--anti,--ANTI.threads=2,anti.threads|near.pattern||0"
         "exit_status|status||4294967299|empty.pattern||3"
-        "help|report||--anti.help|help.pattern||0"
-        "help_value|report||--anti.help=x|empty.pattern|help-value.pattern|70"
-        "inspect_value|report||--anti.inspect=x|empty.pattern|inspect-value.pattern|70"
-        "configure|configure||${CONF}/backtrace.toml|configure.pattern||0"
-        "configure_dev|configure|--dev|${CONF}/no-backtrace.toml|configure.plain.pattern||0"
-        "configure_missing|configure||${CONF}/nowhere.toml|empty.pattern|missing.pattern|70"
-        "configure_nul|configure_nul||${CONF}/basic.toml|empty.pattern|configure-nul.pattern|70"
-        "configure_empty|configure_empty|||empty.pattern|configure-empty.pattern|70"
-        "file_missing|report||--anti.conf=${CONF}/nowhere.toml|empty.pattern|missing.pattern|70"
-        "include_missing|report||--anti.conf=${CONF}/missing.toml|empty.pattern|missing.pattern|70"
-        "include_cycle|report||--anti.conf=${CONF}/cycle.toml|empty.pattern|cycle.pattern|70"
-        "unknown_option|report||--anti.nonsense|empty.pattern|unknown-option.pattern|70"
-        "unknown_option_four|report||--anti.abcd|empty.pattern|unknown-four.pattern|70"
-        "long_option|report||--anti.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|empty.pattern|long-option.pattern|70"
+        "threads|threads||--anti.threads=2|threads.two.pattern||0"
+        "threads_twice|threads||--anti.threads=2,--anti.threads=5|threads.five.pattern||0"
+        "threads_largest|report||--anti.threads=2147483647|args-one.pattern||0"
         "threads_no_value|report||--anti.threads|empty.pattern|threads-no-value.pattern|70"
-        "hash_seed_empty|report||--anti.hash_seed=|empty.pattern|seed-empty.pattern|70"
-        "element_key|report||--anti.conf=${CONF}/element-key.toml|empty.pattern|element-key.pattern|70"
-        "configure_twice|configure_twice||${CONF}/backtrace.toml,${CONF}/no-backtrace.toml|configure-twice.pattern||0"
-        "unknown_key|report||--anti.conf=${CONF}/unknown-key.toml|empty.pattern|unknown-key.pattern|70"
-        "outside_key|report||--anti.conf=${CONF}/outside-key.toml|empty.pattern|outside-key.pattern|70"
-        "runtimes_key|report||--anti.conf=${CONF}/runtimes-key.toml|empty.pattern|runtimes-key.pattern|70"
-        "runtime_key|report||--anti.conf=${CONF}/runtime-key.toml|empty.pattern|runtime-key.pattern|70"
-        "empty_value|report||--anti.conf=${CONF}/empty-value.toml,--anti.inspect|inspect.empty-value.pattern||0"
-        "include_absolute|report||--anti.conf=${CONF}/include-absolute.toml|empty.pattern|missing.pattern|70"
-        "bad_value|report||--anti.conf=${CONF}/bad-value.toml|empty.pattern|bad-value.pattern|70"
-        "nul_value|report||--anti.conf=${CONF}/nul-value.toml|empty.pattern|nul-value.pattern|70"
-        "not_toml|report||--anti.conf=${CONF}/not-toml.toml|empty.pattern|not-toml.pattern|70"
-        "cut_string|report||--anti.conf=${CONF}/cut.toml|empty.pattern|cut.pattern|70"
-        "open_table|report||--anti.conf=${CONF}/open-table.toml|empty.pattern|open-table.pattern|70"
-        "no_value|report||--anti.conf=${CONF}/no-value.toml|empty.pattern|no-value.pattern|70"
-        "include_not_toml|report||--anti.conf=${CONF}/include-not-toml.toml|empty.pattern|not-toml.pattern|70"
-        "configure_not_toml|configure||${CONF}/not-toml.toml|empty.pattern|not-toml.pattern|70"
-        "threads_range|report||--anti.conf=${CONF}/threads-range.toml|empty.pattern|threads-range.pattern|70"
+        "threads_empty|report||--anti.threads=|empty.pattern|threads-empty.pattern|70"
+        "threads_over|report||--anti.threads=2147483648|empty.pattern|threads-over.pattern|70"
         "threads_option|report||--anti.threads=99999999999|empty.pattern|threads-option.pattern|70"
         "threads_zero|report||--anti.threads=0|empty.pattern|threads-zero.pattern|70"
         "threads_sign|report||--anti.threads=-1|empty.pattern|threads-sign.pattern|70"
         "threads_letter|report||--anti.threads=x|empty.pattern|threads-letter.pattern|70"
-        "hash_seed_option|seed||--anti.hash_seed=42|seed.fixed.pattern||0"
-        "hash_seed_file|seed||--anti.conf=${CONF}/seed.toml|seed.file.pattern||0"
-        "hash_seed_configure|seed||${CONF}/seed.toml|seed.configure.pattern||0"
+        "threads_good_then_bad|report||--anti.threads=2,--anti.threads=x|empty.pattern|threads-letter.pattern|70"
+        "backtrace_twice|report||--anti.backtrace,--anti.backtrace|args-one.pattern||0"
+        "backtrace_value|report||--anti.backtrace=true|empty.pattern|backtrace-value.pattern|70"
+        "backtrace_empty|report||--anti.backtrace=|empty.pattern|backtrace-empty.pattern|70"
+        "hash_seed|seed||--anti.hash_seed=42|seed.fixed.pattern||0"
+        "hash_seed_dev|seed|--dev|--anti.hash_seed=42|seed.fixed.pattern||0"
+        "hash_seed_zero|seed||--anti.hash_seed=0|seed.zero.pattern||0"
+        "hash_seed_largest|seed||--anti.hash_seed=18446744073709551615|seed.largest.pattern||0"
+        "hash_seed_twice|seed||--anti.hash_seed=7,--anti.hash_seed=42|seed.fixed.pattern||0"
+        "hash_seed_no_value|report||--anti.hash_seed|empty.pattern|seed-no-value.pattern|70"
+        "hash_seed_empty|report||--anti.hash_seed=|empty.pattern|seed-empty.pattern|70"
+        "hash_seed_letter|report||--anti.hash_seed=4x|empty.pattern|seed-letter.pattern|70"
         "hash_seed_range|report||--anti.hash_seed=18446744073709551616|empty.pattern|seed-range.pattern|70"
-        "hash_seed_text|report||--anti.conf=${CONF}/seed-text.toml|empty.pattern|seed-text.pattern|70"
-        "logger_unknown_kind|logger||--anti.logger=${CONF}/logger-unknown.toml|logger-done.pattern|logger-unknown.pattern|0"
-        "logger_register|logger||--anti.logger=${CONF}/logger-first.toml,register|logger-first.pattern||0"
-        "logger_sinks|logger||--anti.logger=${CONF}/logger-sinks.toml,register|logger-sinks.pattern||0"
-        "logger_ninth_sink|logger||--anti.logger=${CONF}/logger-ninth.toml,register|logger-first.pattern|logger-ninth.errors.pattern|0"
-        "logger_unopened|logger||--anti.logger=${CONF}/logger-unopened.toml|logger-done.pattern|logger-unopened.pattern|0")
+        "unknown_option|report||--anti.nonsense|empty.pattern|unknown-option.pattern|70"
+        "unknown_option_dev|report|--dev|--anti.nonsense|empty.pattern|unknown-option.pattern|70"
+        "unknown_option_with_a_value|report||--anti.conf=app.toml|empty.pattern|unknown-four.pattern|70"
+        "unknown_option_without_a_name|report||--anti.|empty.pattern|unknown-empty.pattern|70"
+        "unknown_option_longer_than_one|report||--anti.threadss=2|empty.pattern|unknown-longer.pattern|70"
+        "unknown_option_shorter_than_one|report||--anti.thread=2|empty.pattern|unknown-prefix.pattern|70"
+        "unknown_option_after_an_argument|report||one,--anti.nonsense|empty.pattern|unknown-option.pattern|70"
+        "long_option|report||--anti.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|empty.pattern|long-option.pattern|70")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 source)
@@ -2506,7 +2454,7 @@ foreach(case
     # A dev build links the objects of the modules the program imports.
     set(std "")
     if(options MATCHES "--dev")
-        set(std lang runtime)
+        set(std lang)
     endif()
     antic_dev_inputs(std_objects std_fixtures ${std})
     list(JOIN std_objects "," std_objects)
@@ -2527,29 +2475,6 @@ foreach(case
             FIXTURES_REQUIRED ${std_fixtures})
     endif()
 endforeach()
-
-# A file named by a path without a directory, in the directory the
-# program runs in, names its includes as they stand: the program finds
-# them beside it.
-add_test(NAME conf_include_relative
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CONF}/report.anti"
-        "-DARGS=--anti.conf=outer.toml,--anti.inspect"
-        "-DEXPECTED=${CONF}/inspect.include.pattern"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/conf-include_relative"
-        -P "${ANTIC_RUNNERS}/run_trace.cmake")
-set_tests_properties(conf_include_relative PROPERTIES
-    WORKING_DIRECTORY "${CONF}")
-
-# The runtime stops a chain of includes at one depth, with one message.
-add_test(NAME conf_include_depth
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CONF}/report.anti"
-        "-DHOST=${ANTIC_HOST_TARGET}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/conf-include-depth"
-        -P "${ANTIC_RUNNERS}/run_conf_include_depth.cmake")
 
 # The seed of the hashing collections without a fixed one: two runs of one
 # program choose two seeds.
@@ -2595,31 +2520,6 @@ add_test(NAME graphics_signatures
     COMMAND "${CMAKE_COMMAND}"
         "-DSOURCE=${ANTIC_STD_SOURCE_DIR}/graphics.anti"
         -P "${ANTIC_RUNNERS}/run_graphics_signatures.cmake")
-
-# ANTI_CONF names the file when the command line names none, and the
-# command line wins when both name one. It is the one environment
-# variable the runtime reads.
-set_tests_properties(conf_environment conf_environment_option PROPERTIES
-    ENVIRONMENT "ANTI_CONF=${CONF}/basic.toml")
-
-# An empty ANTI_CONF names no file, as an unset one names none.
-set_tests_properties(conf_environment_empty PROPERTIES ENVIRONMENT "ANTI_CONF=")
-
-# A value past 1023 bytes, and a path outside ASCII, reach the runtime
-# whole on every system. The long one names a file that is not there, and
-# the other a copy of basic.toml in a directory whose name is not ASCII.
-string(REPEAT "long/" 220 conf_long)
-set_tests_properties(conf_environment_long PROPERTIES
-    ENVIRONMENT "ANTI_CONF=${CONF}/${conf_long}nowhere.toml")
-set(conf_utf8 "${CMAKE_CURRENT_BINARY_DIR}/conf-ü€")
-add_test(NAME conf_environment_utf8_file
-    COMMAND "${CMAKE_COMMAND}" -E copy "${CONF}/basic.toml"
-        "${conf_utf8}/basic.toml")
-set_tests_properties(conf_environment_utf8_file PROPERTIES
-    FIXTURES_SETUP conf_utf8)
-set_tests_properties(conf_environment_utf8 PROPERTIES
-    ENVIRONMENT "ANTI_CONF=${conf_utf8}/basic.toml"
-    FIXTURES_REQUIRED conf_utf8)
 
 # The readers of the symbol table and the line table, on the binaries
 # that this host links for the other targets.
@@ -2693,7 +2593,7 @@ foreach(case static shared exports two loader header bundle classes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
         levels copy_header notice_static
-        keys_static)
+        chunks_static)
     # The C program of ledger starts its threads with pthreads.
     if(case STREQUAL "ledger" AND ANTIC_HOST_OS STREQUAL "windows")
         continue()
@@ -6414,16 +6314,15 @@ foreach(case
         "bind_two_inputs|bind|api.json|other.json"
         "bind_header_and_an_input|bind|--header|api.antl|api.json"
         "symbols_without_a_command|symbols"
-        "symbols_command_unknown|symbols|bogus|--conf|app.toml"
-        "symbols_option_unknown|symbols|check|--conf|app.toml|--bogus"
-        "symbols_inventory_without_conf|symbols|inventory"
-        "symbols_inventory_with_symbols|symbols|inventory|--conf|app.toml|--symbols|symbols.zip"
-        "symbols_inventory_with_a_trace|symbols|inventory|--conf|app.toml|trace.txt"
-        "symbols_check_without_conf|symbols|check"
-        "symbols_check_with_from|symbols|check|--conf|app.toml|--from|archives"
-        "symbols_check_with_a_trace|symbols|check|--conf|app.toml|trace.txt"
+        "symbols_command_unknown|symbols|bogus|deploy"
+        "symbols_option_unknown|symbols|check|deploy|--bogus"
+        "symbols_inventory_without_a_directory|symbols|inventory"
+        "symbols_inventory_with_symbols|symbols|inventory|deploy|--symbols|symbols.zip"
+        "symbols_inventory_two_directories|symbols|inventory|deploy|other"
+        "symbols_check_without_a_directory|symbols|check"
+        "symbols_check_with_from|symbols|check|deploy|--from|archives"
+        "symbols_check_two_directories|symbols|check|deploy|other"
         "symbols_resolve_with_from|symbols|resolve|trace.txt|--symbols|symbols.zip|--from|archives"
-        "symbols_resolve_with_conf|symbols|resolve|trace.txt|--symbols|symbols.zip|--conf|app.toml"
         "symbols_resolve_without_symbols|symbols|resolve|trace.txt"
         "symbols_resolve_without_a_trace|symbols|resolve|--symbols|symbols.zip"
         "symbols_resolve_two_traces|symbols|resolve|trace.txt|other.txt|--symbols|symbols.zip"
@@ -6454,7 +6353,7 @@ foreach(case
         "test|--work" "test|--runtime" "test|-I"
         "bind|--header" "bind|--clang" "bind|-o" "bind|--runtime"
         "bind|--module" "bind|--target" "bind|-I" "bind|-D"
-        "symbols|--conf" "symbols|--from" "symbols|--out" "symbols|--symbols"
+        "symbols|--from" "symbols|--out" "symbols|--symbols"
         "sdk_export|--sdk" "sdk_export|-o" "sdk_import|--sysroot"
         "license|--from" "license|--from-archive" "license|--runtime")
     string(REPLACE "|" ";" parts "${case}")

@@ -82,20 +82,13 @@ static int64_t taken;
 static int64_t finished;
 
 /* DESIGN: the count comes from the machine that runs the program, not
-   from the machine that compiled it. The `threads` key of the runtime
-   configuration overrides it, so a measurement can pin the count
-   without a rebuild. `--anti.threads` and the configuration file set
-   that key, and the runtime reads no environment variable of its own
-   but ANTI_CONF. */
+   from the machine that compiled it. `--anti.threads` on the command line
+   overrides it, so a measurement can pin the count without a rebuild. */
 static int64_t worker_count(void)
 {
-    int64_t n = anti_rt_conf_threads(
-        anti_rt_conf_get((const unsigned char *)"threads", 7));
+    int32_t n = anti_rt_conf_threads();
 
-    if (n > 0) {
-        return n;
-    }
-    return anti_rt_processors();
+    return n > 0 ? n : anti_rt_processors();
 }
 
 /* The first element and the length of chunk index. The first

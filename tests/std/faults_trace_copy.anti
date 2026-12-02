@@ -5,7 +5,6 @@
 //! frame whose object cannot be read has the line 0. A case of
 //! `faults_trace_copy.faults` refuses one allocation or one open, through the
 //! variable `ANTI_FAULT` of `src/rt/fault.h`.
-import anti.debug;
 import anti.io;
 import anti.lang;
 import anti.text;
@@ -14,7 +13,7 @@ import anti.text;
 /// mode. Release mode inlines it into `main`.
 fn inside<T>(x: T) -> *lang.StackTrace
 {
-	return debug.backtrace();
+	return lang.StackTrace.capture();
 }
 
 fn main() -> int

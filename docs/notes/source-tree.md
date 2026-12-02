@@ -298,8 +298,8 @@ reads as well says so in its row.
 | `src/rt/backtrace.c` | Whether `fail` captures frames, alone so a program that never fails links no default. |
 | `src/rt/cast.c` | The traps of a failed checked cast and of an object whose table is not set. |
 | `src/rt/check.c` | The traps of a failed dev-mode check and of a collection changed during a walk. |
-| `src/rt/conf.c` | The keys, the layers, the options and the file of the runtime configuration. |
-| `src/rt/conf.h` | The keys of `[runtime]`, the layer each value came from and the options under `--anti.` that name them. |
+| `src/rt/conf.c` | The three options under `--anti.` that the runtime takes from the command line. |
+| `src/rt/conf.h` | The call that takes an option, and the count of `--anti.threads`. |
 | `src/rt/cpu.c` | The table of processor levels, and the check of the machine against the level of the runtime. |
 | `src/rt/cpu_level.h` | The processor levels, shared by antic and the runtime. |
 | `src/rt/digest.c` | SHA-256 for antic and `anti`. |
@@ -335,7 +335,7 @@ reads as well says so in its row.
 | `src/rt/regex.h` | What `regex.c` and `patterns.c` share with antic: the compile, the groups, the template pieces, the literals, the layouts of `Match` and of `anti.regex` and the codes of a search, each group under the file that defines it. |
 | `src/rt/registry.c` | `Object.deserialize` over the registry of classes. |
 | `src/rt/registry.h` | The records of the registry and its two calls. |
-| `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace that the configuration sets. |
+| `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
 | `src/rt/signal.c` | The functions a program registers for signals, and their delivery. |
 | `src/rt/signals.h` | The two console signals and the two calls of `signal.c`. |
 | `src/rt/snapshot.c` | The heap snapshots of `snapshot fn` and their count. |
@@ -380,7 +380,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/collection/synchronized.anti` | Four synchronized classes around a plain collection each, with a version per element. |
 | `src/std/anti/collection/tree.anti` | `Tree<T>`, a hierarchy on the slots of the pool. |
 | `src/std/anti/config.anti` | The settings of the program: the interface `Config` and `FileConfig`. |
-| `src/std/anti/debug.anti` | `backtrace`, the short form of `StackTrace.capture`. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
@@ -388,13 +387,12 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
-| `src/std/anti/log.anti` | Levelled logging: sinks, the interface `Logger`, the logger of the program and the file that configures it. |
+| `src/std/anti/log.anti` | Levelled logging: sinks, the interface `Logger` and the logger of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
 | `src/std/anti/mem.anti` | The interface `Allocator`, its two implementations, and `Shared<T>`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
-| `src/std/anti/runtime.anti` | `configure` and `get` of the runtime configuration. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 | `src/std/anti/toml.anti` | Reading the TOML subset into a flat `Document`. |
@@ -468,7 +466,7 @@ The data files of a directory have no row of their own.
 | `tests/bind/` | C headers, `raylib_api.json` and the expected binding modules of `anti bind`. |
 | `tests/check/` | The projects of `anti check`. |
 | `tests/clib/` | Libraries for C, the C and C++ programs that link them, their expected outputs and, in `headers/`, the expected C headers that `antic --lib` writes. |
-| `tests/conf/` | Runtime configuration files, the programs that read them and the patterns their output must match. |
+| `tests/conf/` | Programs that the options of the runtime reach, and the patterns their output must match. |
 | `tests/doc/` | The fixture of `anti doc`, its expected pages and `antl_rename.c`. |
 | `tests/dump/` | Sources and the expected dumps of the stages of antic, and the list of targets that `--print-targets` prints. |
 | `tests/emit-identity/` | The manifest of the digests that `emit_identity` compares. |
@@ -511,7 +509,6 @@ Each holds one case per message of a command, which
 | `tests/unit/check.h` | The two assertion macros, which count a failure and go on. |
 | `tests/unit/cpu.err` | The standard error that the group `cpu` of `test_cpu.c` writes, which `unit_cpu_messages` compares. |
 | `tests/unit/interface.err` | The standard error of the doc pages that `test_interface.c` refuses, which `unit_interface_messages` compares. |
-| `tests/unit/path_rules.h` | The cases of the path rules that both platform layers are run over. |
 | `tests/unit/pipeline.c` | The stages that `pipeline.h` declares. |
 | `tests/unit/pipeline.h` | The stages the unit tests run a source through, for one module or a compilation of more than one, and the IR print without the types of the runtime. |
 | `tests/unit/syms.err` | The standard error that the group `syms` of `test_syms.c` writes, which `unit_syms_messages` compares. |
@@ -522,7 +519,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
 | `tests/unit/test_coff.c` | The join of COFF objects. |
 | `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |
-| `tests/unit/test_conf_race.c` | `rt.configure` replacing a value while another thread reads it. |
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |
 | `tests/unit/test_deps.c` | The manifest, the version constraints and the repository URLs of `anti build`. |
@@ -635,7 +631,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_clib.cmake` | Runs one case of the libraries for C: a library built with `antic --lib` and the C programs that link it. |
 | `tests/runners/run_codeview_empty.cmake` | Checks that a module without a function writes no empty CodeView subsection of symbols. |
 | `tests/runners/run_compare_self.cmake` | Tests that `expect_same_bytes` of `tests/program_output.cmake` names the first line where two texts differ. |
-| `tests/runners/run_conf_include_depth.cmake` | Checks the depth and the count of files at which the runtime stops the includes of a configuration. |
 | `tests/runners/run_coverage_report.cmake` | Tests the coverage report on a program of three files that two runs reach. |
 | `tests/runners/run_cpu_archive.cmake` | Checks that each target of the archive has a runtime per level. |
 | `tests/runners/run_cpu_check.cmake` | Runs a program above the level of the machine and expects the refusal. |

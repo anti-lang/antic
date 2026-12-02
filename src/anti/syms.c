@@ -182,31 +182,18 @@ static void add_binary(struct binaries *list, const char *path)
     text_free(&bytes);
 }
 
-/* DESIGN: the configuration names no program. It stands beside the
-   program it configures, so the program is every executable of Anti in
-   the directory of the file. */
-static bool find_binaries(const char *conf, struct binaries *out)
+/* DESIGN: a deployment is a directory, and its programs are the
+   executables of Anti in it. */
+static bool find_binaries(const char *dir, struct binaries *out)
 {
-    struct text read = {0};
-    struct text dir = {0};
     struct files_list files = {0};
-    struct anti_toml *doc;
     size_t i;
 
-    if (!files_read_file(conf, &read)) {
-        say_anti("cannot read %s\n", conf);
+    if (!files_exists(dir)) {
+        say_anti("cannot read %s\n", dir);
         return false;
     }
-    doc = anti_rt_toml_read((const unsigned char *)read.data,
-                            (int64_t)read.length);
-    text_free(&read);
-    if (doc == NULL) {
-        say_anti("%s is no runtime configuration\n", conf);
-        return false;
-    }
-    anti_rt_toml_free(doc);
-    directory_of(conf, &dir);
-    files_list_dir(text_cstr(&dir), &files);
+    files_list_dir(dir, &files);
     for (i = 0; i < files.count; i++) {
         struct text bytes = {0};
         struct text id = {0};
@@ -222,12 +209,10 @@ static bool find_binaries(const char *conf, struct binaries *out)
         text_free(&version);
     }
     if (out->count == 0) {
-        printf("missing the program: %s holds no program of Anti\n",
-               text_cstr(&dir));
+        printf("missing the program: %s holds no program of Anti\n", dir);
         out->problems++;
     }
     files_list_free(&files);
-    text_free(&dir);
     return true;
 }
 
@@ -570,7 +555,7 @@ static bool toml_literal(struct text *out, const char *key, const char *value)
     return true;
 }
 
-int syms_inventory(const char *conf, const char *from, const char *out)
+int syms_inventory(const char *dir, const char *from, const char *out)
 {
     struct binaries binaries = {0};
     struct symbol_units folded = {0};
@@ -583,7 +568,7 @@ int syms_inventory(const char *conf, const char *from, const char *out)
     size_t j;
     bool ok;
 
-    if (!find_binaries(conf, &binaries)) {
+    if (!find_binaries(dir, &binaries)) {
         return 1;
     }
     text_append(&index, "# The symbols archives of one deployment, by build "
@@ -673,7 +658,7 @@ int syms_inventory(const char *conf, const char *from, const char *out)
     return ok ? 0 : 1;
 }
 
-int syms_check(const char *conf, const char *const *symbols, size_t count)
+int syms_check(const char *dir, const char *const *symbols, size_t count)
 {
     struct binaries binaries = {0};
     struct symbol_units given = {0};
@@ -686,7 +671,7 @@ int syms_check(const char *conf, const char *const *symbols, size_t count)
             goto done;
         }
     }
-    if (!find_binaries(conf, &binaries)) {
+    if (!find_binaries(dir, &binaries)) {
         goto done;
     }
     absent = binaries.problems;

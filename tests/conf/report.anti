@@ -1,8 +1,7 @@
-//! The runtime takes every `--anti.` argument before `main` sees the list and
-//! hands the rest on in their order. `--anti.inspect` and `--anti.help` end the
-//! program before this `main` runs at all.
-
-import anti.lang;
+//! [B-12]. The runtime takes `--anti.threads`, `--anti.backtrace` and
+//! `--anti.hash_seed` before `main` sees the list and hands the rest on in
+//! their order. An argument that does not start with `--anti.` is the
+//! program's, however close it comes.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

@@ -2,11 +2,10 @@
 
    DESIGN: the seed is chosen from the random source of the system when
    the runtime starts. The keys an attacker picks then cannot all land in
-   one bucket of a collection. The key `hash_seed` of the configuration
-   fixes it, and so does `--anti.hash_seed=<n>` on the command line. A
-   test then sees the same buckets on every run. A collection reads the seed once, when
-   it is made, and mixes it into the hash of every key. A later change
-   of the key therefore reaches the collections made after it. */
+   one bucket of a collection. `--anti.hash_seed=<n>` on the command line
+   fixes it, so a test sees the same buckets on every run. A collection
+   reads the seed once, when it is made, and mixes it into the hash of
+   every key. */
 
 #include <stdint.h>
 #include <string.h>
@@ -15,8 +14,7 @@
 #include "hash.h"
 #include "platform.h"
 
-/* The seed of the program, written at start and by the configuration,
-   and read by any thread. */
+/* The seed of the program, written at start and read by any thread. */
 static uint64_t seed = ANTI_HASH_START;
 
 uint64_t anti_rt_hash_bytes(const unsigned char *bytes, int64_t count)

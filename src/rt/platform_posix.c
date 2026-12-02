@@ -77,9 +77,8 @@ struct anti_rt_monitor {
      {PTHREAD_COND_INITIALIZER, PTHREAD_COND_INITIALIZER}}
 
 static struct anti_rt_monitor monitors[] = {
-    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
-    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
-    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
+    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
+    MONITOR_INIT, MONITOR_INIT, MONITOR_INIT, MONITOR_INIT,
 };
 
 _Static_assert(sizeof monitors / sizeof monitors[0] == ANTI_RT_LOCK_COUNT,
@@ -285,16 +284,6 @@ int anti_rt_getenv(const char *name, char **value)
     }
     memcpy(*value, text, length + 1);
     return 0;
-}
-
-int anti_rt_path_is_absolute(const char *path)
-{
-    return path[0] == '/';
-}
-
-const char *anti_rt_path_last_separator(const char *path)
-{
-    return strrchr(path, '/');
 }
 
 FILE *anti_rt_file_open(const char *path, int mode)

@@ -32,7 +32,7 @@ Contents:
 - [Static fields and singletons](#static-fields-and-singletons)
 - [Threads](#threads)
 - [Concurrent classes](#concurrent-classes)
-- [Runtime configuration](#runtime-configuration)
+- [Runtime options](#runtime-options)
 - [Tests](#tests)
 - [C interop](#c-interop)
 - [Compile-time targets](#compile-time-targets)
@@ -682,7 +682,7 @@ A handler ends with `yield v` or leaves the block. The name after `catch` is any
 
 The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer over storage whose table it zeroes. The binding is destroyed at the end of its block like any other local. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
 
-A function fails by its `may fail` marking alone, and one that returns `*Error` or `?*Error` without it gives the error as a value. A `construct` with arguments that can fail is written `may fail`, and one written `-> ?*Error` is refused. The first `fail` of an error writes its origin `at` and, when backtraces are on, its frames, and `e.text()` names the position, the causes and the trace. `--anti.backtrace` and `backtrace = true` of the runtime configuration turn the frames on in a release build. The checker warns where the name a `catch` binds shadows a variable in scope, `shadowed-catch`, and where a `may fail` function holds no `fail` and no `try`, `never-fails`. `catch none` deletes the error as every handler does. `destruct` cannot fail, since a teardown has no caller to hand an error to:
+A function fails by its `may fail` marking alone, and one that returns `*Error` or `?*Error` without it gives the error as a value. A `construct` with arguments that can fail is written `may fail`, and one written `-> ?*Error` is refused. The first `fail` of an error writes its origin `at` and, when backtraces are on, its frames, and `e.text()` names the position, the causes and the trace. `--anti.backtrace` turns the frames on in a release build. The checker warns where the name a `catch` binds shadows a variable in scope, `shadowed-catch`, and where a `may fail` function holds no `fail` and no `try`, `never-fails`. `catch none` deletes the error as every handler does. `destruct` cannot fail, since a teardown has no caller to hand an error to:
 
 ```anti refused
 //! error: `destruct` cannot fail
@@ -1413,7 +1413,7 @@ fn main() -> int
 42
 ```
 
-Worker parameters are pointer-free. The table pointer and `own` fields do not count. A `dispatch` that passes a value that owns something and lives on in the caller to a parameter that is not `own` gives the job a `dup` of it, which the job tears down once the worker has returned. A worker cannot `delete` an object, which another worker may hold. A `worker fn` that may fail is called directly with a handler, and `parallel` and `dispatch` refuse it. `[]Circle` chunks like any array, `[]*Shape` is refused and points at `dispatch`. `--anti.threads` and the key `threads` of the configuration file set the pool size.
+Worker parameters are pointer-free. The table pointer and `own` fields do not count. A `dispatch` that passes a value that owns something and lives on in the caller to a parameter that is not `own` gives the job a `dup` of it, which the job tears down once the worker has returned. A worker cannot `delete` an object, which another worker may hold. A `worker fn` that may fail is called directly with a handler, and `parallel` and `dispatch` refuse it. `[]Circle` chunks like any array, `[]*Shape` is refused and points at `dispatch`. `--anti.threads` sets the pool size.
 
 `sync m { }` holds a `Mutex` for its block and unlocks it on every exit. A `sync` on a `Mutex` that its thread holds already is refused where the checker sees it, and stops a dev build otherwise. `chan T` is a bounded queue of pointer-free values, and `select` waits on more than one channel, written like `switch` over them.
 
@@ -1496,37 +1496,9 @@ fn peek(c: *Counter) -> int { return c.count; }
 
 A `concurrent class` leaves the locking to the programmer, and every field is guarded by a `Mutex`, atomic, or fixed after `construct`. It has no default `==` or hash and declares the ones it needs, and `=` never copies one, also when it holds atomic fields alone. `unchecked(unguarded-field, "reason")` after a field's type or in the class header overrules the check, and `compare_swap` takes a field of one word that it marks. A public function of either never gives out a pointer or a slice into the object's fields: not as its result, to a function value, through an out parameter or into another object. A variable that took a pointer to a guarded field inside its `sync` is used in that block alone, and not after it. A worker may take a pointer to a thread-safe object, and `atomic` marks a local as well. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
 
-## Runtime configuration
+## Runtime options
 
-A program takes its runtime configuration at start. A TOML file, when one is named, and the `--anti.` options of the command line set the same keys.
-
-```toml
-include = ["base.toml"]
-
-[runtime]
-threads = 4
-backtrace = true
-```
-
-`--anti.conf=<path>`, `ANTI_CONF` and `rt.configure(path)` of `anti.runtime` name the configuration file, which holds `include` and `[runtime]`. The includes run first and in order, so the including file wins per key. Every key of `[runtime]` is an option of the same name, `--anti.inspect` prints the effective value of each with the layer it came from, and `--anti.help` lists the options. Precedence per key is the command line, the file, the build. The `--anti.` options are the runtime's and are consumed before `main`, and `rt.get(key)` gives the effective value of a key.
-
-The five keys of `[runtime]` are `threads`, the size of the worker pool, `logger`, the TOML file of `anti.log`, `trace`, which nothing reads, `backtrace`, the frames of an error in a release build, and `hash_seed`, the seed of the hashing collections. A key the runtime does not know, a value a key does not take, a file that cannot be read and a cycle of includes end the program with status 70 and a message that names the file and the line.
-
-```anti
-import anti.io;
-import anti.runtime as rt;
-
-fn main() -> int
-{
-	let threads = rt.get("threads") ?? "the default";
-	io.println(threads);
-	return 0;
-}
-```
-
-```text
-the default
-```
+The runtime takes three options from the command line of a program and removes them from `args`: `--anti.threads=<n>`, the size of the worker pool, `--anti.backtrace`, which turns the frames of an error on in a release build, and `--anti.hash_seed=<n>`, the seed of the hashing collections. An option given twice takes its last value. Another argument that starts with `--anti.` ends the program at start with status 70, and so does a value an option does not take.
 
 ## Tests
 
@@ -1652,7 +1624,7 @@ In dev mode every array, slice and `str` index is bounds-checked, signed arithme
 let x: i8 = 100 + 100;
 ```
 
-`-g` writes the line of every statement and an entry per function, and the link keeps the debug sections, so lldb and gdb stop by file and line and print a backtrace of Anti function names. Every executable and shared library carries a build id in `anti_licenses`. A release binary carries no symbol data. The program is its one link with `-g`, stripped. `anti build --release` writes a symbols archive beside it, `<program>-symbols.zip`, with that link as it stands, the map of the program's functions and, on Windows, the PDB. On macOS the archive carries the DWARF of the dSYM, so a frame resolves without the build directory, and the program is the same bytes in any directory. `anti symbols inventory`, `check` and `resolve` read the runtime configuration and the build id of every binary it reaches, collect the archives of a deployment and turn a raw trace into names and lines. `resolve` names a frame from the debug link and fills what it lacks from the map. `StackTrace` has `capture`, `frames`, `text` and `symbolize`, which names the function of a frame in every build and its file and line in a `-g` build. `anti.debug.backtrace(skip)` captures one at run time, and `--anti.backtrace` turns the frames of an error on in a release build.
+`-g` writes the line of every statement and an entry per function, and the link keeps the debug sections, so lldb and gdb stop by file and line and print a backtrace of Anti function names. Every executable and shared library carries a build id in `anti_licenses`. A release binary carries no symbol data. The program is its one link with `-g`, stripped. `anti build --release` writes a symbols archive beside it, `<program>-symbols.zip`, with that link as it stands, the map of the program's functions and, on Windows, the PDB. On macOS the archive carries the DWARF of the dSYM, so a frame resolves without the build directory, and the program is the same bytes in any directory. `anti symbols inventory` and `check` read the build id of every program in a directory. With `resolve` they collect the archives of a deployment and turn a raw trace into names and lines. `resolve` names a frame from the debug link and fills what it lacks from the map. `StackTrace` has `capture`, `frames`, `text` and `symbolize`, which names the function of a frame in every build and its file and line in a `-g` build. `--anti.backtrace` turns the frames of an error on in a release build.
 
 `--memory-checks`, for `antic`, `anti build`, `anti test` and `anti run`, makes a build find a use after free, a double free and a read or write outside a heap block while the program runs, and report the leaks at exit with where each block was allocated. The back end emits the checks of AddressSanitizer around every load and store, and the build links the runtime of AddressSanitizer from the runtime archive. The option is off by default, since the program runs two to three times slower, and is refused on windows-arm64, which has no such runtime. `anti run` and `anti test` put the report through Anti's own symbolizer, so every frame reads as a name, a file and a line, and the leak report leaves out what the runtime keeps from start to exit on purpose. A pointer into a collection kept across a change of its size is a use after free, and the option finds it.
 
@@ -1985,10 +1957,8 @@ The 24 modules, with their public items and the functions among them that may fa
 | `anti.config` | `Config`, `FileConfig`, `current`, `read` | `read` |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
-| `anti.log` | `Level`, `Format`, `Sink`, `StderrSink`, `FileSink`, `CallbackSink`, `Logger` with `set_name`, `set_level` and `set_format`, `SinkLogger`, `Log`, `logger`, `set`, `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `level_name`, `level_of`, `register` | `FileSink.new` |
-| `anti.debug` | `backtrace` | |
+| `anti.log` | `Level`, `Format`, `Sink`, `StderrSink`, `FileSink`, `CallbackSink`, `Logger` with `set_name`, `set_level` and `set_format`, `SinkLogger`, `Log`, `logger`, `set`, `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `level_name`, `level_of` | `FileSink.new` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator`, `Shared<T>` | |
-| `anti.runtime` | `configure`, `get` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |

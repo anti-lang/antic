@@ -765,11 +765,11 @@ Every error carries its origin. The first `fail` that gives an error writes the 
 
 `e.text()` gives the error as text: `file:line:column: error N: message`, or the message alone after the position when the code is 0. Each cause follows on a line of its own after `caused by:`. `e.print()` writes that text to the standard error.
 
-An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line or with `backtrace = true` in its runtime configuration, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the runtime configuration.
+An error may also carry a stack trace, the return addresses of the calls that led to the `fail`. The trace is captured at the first `fail`, together with the origin, when backtraces are on. They are on in a dev build and off in a release build. A release program turns them on with the option `--anti.backtrace` on its command line, without being built again. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
 
 A trace holds raw frames: an address, and the module it lies in with its build id and its base address. `e.text()` appends them after the causes in that raw form. `anti symbols resolve` of [chapter 18]({{% relref "18-the-tool" %}}) turns it into names and lines from the symbols archive of a release.
 
-`lang.StackTrace.capture()` takes a trace anywhere, in any build. `debug.backtrace(skip)` of `anti.debug` is its short form, the trace of its caller without the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
+`lang.StackTrace.capture()` takes a trace anywhere, in any build. `capture(skip)` leaves out the `skip` innermost frames. Its `frames` are the raw frames, and `text()` gives the raw form. `symbolize()` reads the name of the function of each frame from the symbol table of the program. In a build with `-g` it reads the file and the line as well.
 
 ```anti
 //! name: origin

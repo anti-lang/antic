@@ -1,8 +1,8 @@
-//! A logger reads its level, its format, its name and its sink from the file
-//! that `--anti.logger` names. It drops what its level drops and writes a text
-//! line and a JSON line. A file sink fails where no file opens, and `try`
-//! forwards its error. A file sink opens the path it is given when that is a
-//! slice of a longer text, and a path outside ASCII.
+//! The default logger takes the level `info`. A logger drops what its level
+//! drops and writes a text line and a JSON line, to a file and to a function. A
+//! file sink fails where no file opens, and `try` forwards its error. A file
+//! sink opens the path it is given when that is a slice of a longer text, and a
+//! path outside ASCII.
 import anti.fs;
 import anti.io;
 import anti.json;
@@ -15,8 +15,6 @@ extern fn fclose(file: ?*byte) -> c_int;
 extern fn fwrite(bytes: ?*byte, size: c_size_t, count: c_size_t,
 	file: ?*byte) -> c_size_t;
 extern fn fgets(into: ?*byte, size: c_int, file: ?*byte) -> ?*byte;
-
-const CONFIG: str = "level = \"warn\"\nformat = \"text\"\nname = \"app\"\n\n[[sink]]\nkind = \"file\"\npath = \"log-test.out\"\n";
 
 /// Print the line without the wall clock that opens it.
 fn seen(line: str)
@@ -126,11 +124,13 @@ fn main() -> int
 	sink_line(wide, "wide two\n");
 	show_bytes(wide);
 
-	write_file("log-test.toml", CONFIG);
+	io.println(log.level_name(log.logger().level));
 	write_file("log-test.out", "");
-
-	/* The first call builds the logger the file asks for. */
-	log.info("dropped by the level of the file");
+	let file = log.FileSink.new("log-test.out") catch fatal;
+	let first = log.set(log.SinkLogger.new("app", log.Level.Warn, file))
+		else { return 6; };
+	delete(first);
+	log.info("dropped by the level of the logger");
 	log.warn("to the file");
 	log.error("also to the file");
 	show_file("log-test.out");

@@ -40,8 +40,8 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti bind <api.json>\|--clang <header>...` | Write a binding module and, when needed, a shim |
 | `anti bind --header <file.antl>` | Write a C header from a library file without the source |
 | `anti license [--project [--notice]] [--from <binary>] [--from-archive <library>]` | Print or write licence and attribution text |
-| `anti symbols inventory --conf <config.toml>` | Fold the symbols archives of a deployment into one |
-| `anti symbols check --conf <config.toml>` | Report per binary whether its symbols are present, stale or missing |
+| `anti symbols inventory <dir>` | Fold the symbols archives of a deployment into one |
+| `anti symbols check <dir>` | Report per binary whether its symbols are present, stale or missing |
 | `anti symbols resolve <trace.txt> --symbols <symbols.zip>` | Print a raw trace with the function and the line of each frame |
 | `anti sdk export` | Pack the stubs of Apple's SDK into a bundle, on a Mac |
 | `anti sdk import <bundle>` | Unpack that bundle into the sysroot of Anti on any host |
@@ -65,7 +65,7 @@ The command `anti new com.example.hello` writes `anti.toml`, `src/com/example/he
 
 ## Manifest
 
-The manifest `anti.toml` is a TOML file, a format in which a hash symbol starts a comment[^1]. The tool reads it with the TOML parser of the runtime, which the runtime configuration shares: tables, strings, integers, booleans, arrays and inline tables.
+The manifest `anti.toml` is a TOML file, a format in which a hash symbol starts a comment[^1]. The tool reads it with the TOML parser of the runtime: tables, strings, integers, booleans, arrays and inline tables.
 
 ```toml
 [package]
@@ -451,8 +451,8 @@ The runtime in `src/rt/` and the standard library in `src/std/` are 0BSD. The co
 
 A release program carries no symbol data, and a trace it prints is a list of addresses. The command `anti symbols` keeps the symbols archives of a deployment together and turns such a trace into names and lines.
 
-- `anti symbols inventory --conf <config.toml>` finds the programs beside the runtime configuration. It folds the symbols archive of each into one archive keyed by build id, with an index of module, id, version and source. `--from <dir>` names the directory of the archives, which otherwise stand beside each binary, and `--out <symbols.zip>` the archive it writes.
-- `anti symbols check --conf <config.toml>` reports per binary whether its symbols are present, stale or missing, and exits with 1 unless every one is present. Each `--symbols <symbols.zip>` names an archive to read.
+- `anti symbols inventory <dir>` finds the programs in the directory. It folds the symbols archive of each into one archive keyed by build id, with an index of module, id, version and source. `--from <dir>` names the directory of the archives, which otherwise stand beside each binary, and `--out <symbols.zip>` the archive it writes.
+- `anti symbols check <dir>` reports per binary whether its symbols are present, stale or missing, and exits with 1 unless every one is present. Each `--symbols <symbols.zip>` names an archive to read.
 - `anti symbols resolve <trace.txt> --symbols <symbols.zip>` prints a raw trace with the function and the line of every frame whose build id an archive holds, and leaves every other frame raw.
 
 Every binary is known by the build id its notice carries, and an archive belongs to a binary when the two ids are equal. The trace is resolved by its offsets, so it may come from another machine and another run.

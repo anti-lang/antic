@@ -31,36 +31,19 @@ extern int64_t anti_main(struct anti_slice args, struct anti_slice env)
 
 /* DESIGN: the runtime takes every argument under the reserved prefix
    `--anti.` in one pass before main sees the list. It hands the rest on
-   in their order. src/rt/conf.c holds the options and the keys they set. An
-   option the runtime does not know ends the program before main, with
-   the options it does know. */
-static const char option_prefix[] = "--anti.";
-
-/* Take the options of the runtime out of args, then read the file they
-   or the environment name. */
+   in their order. src/rt/conf.c holds the options. An option the runtime
+   does not know ends the program before main. */
 static void runtime_options(struct anti_slice *args)
 {
     int64_t kept = args->len > 0 ? 1 : 0;
     int64_t i;
 
     for (i = 1; i < args->len; i++) {
-        const char *arg = (const char *)args->ptr[i].ptr;
-        const char *value;
-        int64_t n;
-        if (strncmp(arg, option_prefix, sizeof option_prefix - 1) != 0) {
+        if (!anti_rt_conf_option((const char *)args->ptr[i].ptr)) {
             args->ptr[kept++] = args->ptr[i];
-            continue;
         }
-        arg += sizeof option_prefix - 1;
-        value = strchr(arg, '=');
-        n = value != NULL ? (int64_t)(value - arg) : (int64_t)strlen(arg);
-        if (value != NULL) {
-            value++;
-        }
-        anti_rt_conf_option(arg, n, value);
     }
     args->len = kept;
-    anti_rt_conf_start();
 }
 
 /* DESIGN: the arguments and the environment live until exit, and no

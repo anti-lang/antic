@@ -1,31 +1,22 @@
 # The messages of `anti symbols`, one case each.
 # tests/runners/run_anti_messages.cmake states the form of a case.
 
-anti_message(configuration_no_toml
-    FILES conf.toml "[runtime\n"
-    ARGS symbols inventory --conf conf.toml
-    ERR "anti: conf.toml is no runtime configuration")
+anti_message(directory_not_there
+    ARGS symbols inventory none
+    ERR "anti: cannot read none")
+anti_message(directory_in_the_root_not_there
+    ARGS symbols check /nowhere
+    ERR "anti: cannot read /nowhere")
 
-anti_message(configuration_not_there
-    ARGS symbols inventory --conf none.toml
-    ERR "anti: cannot read none.toml")
-# The directory of a configuration in the root directory is `/`.
-anti_message(configuration_in_the_root_not_there
-    ARGS symbols check --conf /nowhere.toml
-    ERR "anti: cannot read /nowhere.toml")
-
-# The lines of `inventory` and `check` for a configuration that names what
-# is not there. They go to the standard output, and `inventory` writes its
+# The lines of `inventory` and `check` for a directory without a program. They go to the standard output, and `inventory` writes its
 # archive all the same.
 anti_message(inventory_no_program
     STATUS 0
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    ARGS symbols inventory --conf conf.toml
+    ARGS symbols inventory .
     OUT "missing the program: . holds no program of Anti"
         "wrote symbols.zip with 0 of 1 modules")
 anti_message(check_no_program
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    ARGS symbols check --conf conf.toml
+    ARGS symbols check .
     OUT "missing the program: . holds no program of Anti")
 # A program is a file with the header of an executable and a notice that
 # names its build. The notice of the first ends in the line of its
@@ -35,19 +26,16 @@ anti_message(check_no_program
 set(notice_id "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
 set(notice_head "MZ\nANTI_LICENSES_BEGIN\nbuild ")
 anti_message(check_notice_ends_in_its_package_line
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-          prog "${notice_head}${notice_id}\npackage com.example.app 1.0"
-    ARGS symbols check --conf conf.toml
+    FILES prog "${notice_head}${notice_id}\npackage com.example.app 1.0"
+    ARGS symbols check .
     OUT "missing ./prog ${notice_id}")
 anti_message(check_notice_ends_in_an_attribution_line
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-          prog "${notice_head}${notice_id}\npackage com.example.app 1.0\nattribution Example"
-    ARGS symbols check --conf conf.toml
+    FILES prog "${notice_head}${notice_id}\npackage com.example.app 1.0\nattribution Example"
+    ARGS symbols check .
     OUT "missing ./prog ${notice_id}")
 anti_message(check_build_id_with_another_letter
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-          prog "${notice_head}0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg\npackage com.example.app 1.0 MIT\n"
-    ARGS symbols check --conf conf.toml
+    FILES prog "${notice_head}0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeg\npackage com.example.app 1.0 MIT\n"
+    ARGS symbols check .
     OUT "missing the program: . holds no program of Anti")
 # A symbols archive. The files of a case under archive/ are its entries.
 function(pack_archive)
@@ -237,54 +225,35 @@ anti_message(archive_debug_link_no_program
 # `check` with an archive that holds another build reports the program
 # missing, state_of of syms.c.
 anti_message(check_archive_of_another_build
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-          prog "${notice_head}${notice_id}\npackage com.example.app 1.0\n"
+    FILES prog "${notice_head}${notice_id}\npackage com.example.app 1.0\n"
           archive/other.map "# The map of a symbols archive of Anti.\n# build 1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\n0000000000001000-0000000000002000 good src/good.anti:7\n"
     SETUP pack_archive
-    ARGS symbols check --conf conf.toml --symbols symbols.zip
+    ARGS symbols check . --symbols symbols.zip
     OUT "missing ./prog ${notice_id}")
 anti_message(check_archive_no_zip
-    FILES conf.toml "[runtime]\nthreads = 2\n" symbols.zip "A text where the archive belongs.\n"
-    ARGS symbols check --conf conf.toml --symbols symbols.zip
+    FILES symbols.zip "A text where the archive belongs.\n"
+    ARGS symbols check . --symbols symbols.zip
     ERR "anti: symbols.zip is no zip archive")
 # Fault injection: each case makes one call of the system fail in
 # anti_faults, through the variable ANTI_FAULT of src/rt/fault.h. A count
 # names the call among those of its kind in the run. `inventory` and
-# `check` open the configuration, then the directory beside it, and
-# `resolve` reads the archive and then the trace.
+# `check` open the directory, and `resolve` reads the archive and then the
+# trace.
 anti_message(fault_inventory_directory_unread
     STATUS 0
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    FAULT open:2:EACCES
-    ARGS symbols inventory --conf conf.toml
+    FAULT open:1:EACCES
+    ARGS symbols inventory .
     ERR "anti: cannot read ."
     OUT "missing the program: . holds no program of Anti"
         "wrote symbols.zip with 0 of 1 modules")
 anti_message(fault_check_directory_unread
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    FAULT open:2:EACCES
-    ARGS symbols check --conf conf.toml
+    FAULT open:1:EACCES
+    ARGS symbols check .
     ERR "anti: cannot read ."
     OUT "missing the program: . holds no program of Anti")
-# The configuration, which files_read_file of files.c reads, fails at its
-# first read.
-anti_message(fault_check_configuration_unread
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    FAULT read:1:EIO
-    ARGS symbols check --conf conf.toml
-    ERR "anti: cannot read conf.toml")
-# The configuration that files_read_file opens and cannot then examine,
-# the fstat of platform_open_file of src/anti/platform.c, is a file it
-# cannot read as well.
-anti_message(fault_check_configuration_not_examined
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-    FAULT stat:1:EIO
-    ARGS symbols check --conf conf.toml
-    ERR "anti: cannot read conf.toml")
 anti_message(fault_inventory_archive_not_written
-    FILES conf.toml "[runtime]\nthreads = 2\n"
     FAULT write:1:ENOSPC
-    ARGS symbols inventory --conf conf.toml
+    ARGS symbols inventory .
     ERR "anti: cannot write symbols.zip"
     OUT "missing the program: . holds no program of Anti")
 anti_message(fault_resolve_archive_unread
@@ -479,9 +448,8 @@ function(write_short_files)
     file(WRITE "${PROJECT}/three" "abc")
 endfunction()
 anti_message(check_files_too_short_for_a_header
-    FILES conf.toml "[runtime]\nthreads = 2\n"
     SETUP write_short_files
-    ARGS symbols check --conf conf.toml
+    ARGS symbols check .
     OUT "missing the program: . holds no program of Anti")
 function(write_cut_headers)
     string(ASCII 207 cf)
@@ -494,9 +462,8 @@ function(write_cut_headers)
     file(WRITE "${PROJECT}/seven" "${cf}${fa}${ed}abcdefghijklmno")
 endfunction()
 anti_message(check_files_with_a_header_of_mach_o_cut_short
-    FILES conf.toml "[runtime]\nthreads = 2\n"
     SETUP write_cut_headers
-    ARGS symbols check --conf conf.toml
+    ARGS symbols check .
     OUT "missing the program: . holds no program of Anti")
 # The index of an archive of a deployment holds no name that its TOML
 # cannot hold, a name with both quotes or a line break, by item 16 of
@@ -512,10 +479,9 @@ function(pack_program_archive)
     endif()
 endfunction()
 anti_message(inventory_version_with_both_quotes
-    FILES conf.toml "[runtime]\nthreads = 2\n"
-          prog.exe "${notice_head}${notice_id}\npackage com.example.app 1'\"0 MIT\n"
+    FILES prog.exe "${notice_head}${notice_id}\npackage com.example.app 1'\"0 MIT\n"
           archive/prog.map "# The map of a symbols archive of Anti.\n# build ${notice_id}\n0000000000001000-0000000000002000 good src/good.anti:7\n"
     SETUP pack_program_archive
-    ARGS symbols inventory --conf conf.toml
+    ARGS symbols inventory .
     OUT "present ./prog.exe ${notice_id}"
     ERR "anti: index.toml of symbols.zip cannot hold a name with both quotes or a line break: 1'\"0")

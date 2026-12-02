@@ -122,8 +122,7 @@ set(ANTIC_CORE_INCLUDE_DIRS src/antic)
 
 set(ANTIC_MAIN_SOURCES src/antic/main.c)
 
-# anti reads anti.toml, the runtime configuration, JSON and the symbols of
-# a binary with the readers of the runtime in src/rt. src/rt/symbols.c
+# anti reads anti.toml, JSON and the symbols of a binary with the readers of the runtime in src/rt. src/rt/symbols.c
 # stands in the compiler, which reads the dSYM of a release program with
 # it. The unit tests link ANTI_CORE_SOURCES, every file of anti but its
 # main.

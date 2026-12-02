@@ -1,5 +1,5 @@
 /* The start of the runtime in src/rt/init.c, and the option of the
-   backtrace that the configuration sets. */
+   backtrace that src/rt/conf.c sets. */
 
 #ifndef ANTI_RT_H
 #define ANTI_RT_H
@@ -19,9 +19,8 @@ int anti_rt_ready(void);
    a window from the main thread alone. */
 int anti_rt_main_thread(void);
 
-/* The key `backtrace` of the runtime configuration: 1 on, 0 off and -1
-   when no layer named it. set_key of src/rt/conf.c writes it, from the
-   command line, the file and rt.configure. */
+/* 1 when the command line holds `--anti.backtrace`, else 0. src/rt/conf.c
+   writes it before main. */
 extern int anti_rt_option_backtrace;
 
 #endif

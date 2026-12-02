@@ -118,4 +118,12 @@ stay as internal options, as in v1.
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
-each, until Eddie reviews them. None yet.
+each, until Eddie reviews them.
+
+- `[provisional]` `B-12`: `--anti.backtrace` takes no value, since the rule writes
+  it without one and dev mode has backtraces on already. An option given twice
+  takes its last value, the message of an unknown option names it up to its `=`,
+  and every refusal ends the program with status 70, as in v1.
+- `[provisional]` `TOOL-15`: `anti symbols inventory` and `check` take the directory
+  of the deployment as an argument where `--conf` named the configuration file,
+  `anti symbols inventory <dir>`. The file served to find that directory alone.

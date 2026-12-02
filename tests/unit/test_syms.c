@@ -37,7 +37,7 @@
 #define MAP "test_syms.map"
 #define FIFO "test_syms-fifo"
 #define TREE_DIR "test_syms-dir"
-#define CONF_DIR "test_syms-conf"
+#define DEPLOY_DIR "test_syms-deploy"
 #define QUOTE_DIR "test_syms-quote'd"
 
 static void write_file(const char *path, const char *text)
@@ -296,21 +296,19 @@ static void object_no_file(void)
 #endif
 }
 
-/* The configuration, and a path that stands beside it, is read when it is
-   a regular file alone. A FIFO without a writer is refused, never waited
-   on. Windows makes no FIFO, so there the paths are missing and the
-   messages the same. */
-static void configuration_fifo(void)
+/* A path of the directory of a deployment is read when it is a regular file
+   alone. A FIFO without a writer is passed over, never waited on. Windows
+   makes no FIFO, so there the directory is empty and the output the
+   same. */
+static void deployment_fifo(void)
 {
-    CHECK(files_remove_tree(CONF_DIR));
-    CHECK(platform_make_dir(CONF_DIR));
+    CHECK(files_remove_tree(DEPLOY_DIR));
+    CHECK(platform_make_dir(DEPLOY_DIR));
 #if !defined(_WIN32)
-    CHECK(mkfifo(CONF_DIR "/fifo", 0600) == 0);
+    CHECK(mkfifo(DEPLOY_DIR "/fifo", 0600) == 0);
 #endif
-    CHECK(syms_check(CONF_DIR "/fifo", NULL, 0) == 1);
-    write_file(CONF_DIR "/conf.toml", "[runtime]\nthreads = 2\n");
-    CHECK(syms_check(CONF_DIR "/conf.toml", NULL, 0) == 1);
-    CHECK(files_remove_tree(CONF_DIR));
+    CHECK(syms_check(DEPLOY_DIR, NULL, 0) == 1);
+    CHECK(files_remove_tree(DEPLOY_DIR));
 }
 
 /* A frame of a report of --memory-checks whose module is a FIFO. The
@@ -475,7 +473,6 @@ static void inventory_quoted_names(void)
 
     CHECK(files_remove_tree(QUOTE_DIR));
     CHECK(platform_make_dir(QUOTE_DIR));
-    write_file(QUOTE_DIR "/conf.toml", "[runtime]\nthreads = 2\n");
     write_file(QUOTE_DIR "/tra'cer",
                "MZ\nANTI_LICENSES_BEGIN\nbuild "
                "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -485,7 +482,7 @@ static void inventory_quoted_names(void)
     entry.bytes = map;
     entry.size = sizeof map - 1;
     CHECK(zip_write(QUOTE_DIR "/tra'cer-symbols.zip", &entry, 1));
-    CHECK(syms_inventory(QUOTE_DIR "/conf.toml", NULL,
+    CHECK(syms_inventory(QUOTE_DIR, NULL,
                          QUOTE_DIR "/all.zip") == 0);
     index_value(QUOTE_DIR "/all.zip", ".module", &module);
     index_value(QUOTE_DIR "/all.zip", ".source", &source);
@@ -504,7 +501,7 @@ void test_syms(void)
     map_last_line_open();
     build_id_of_notice();
     object_no_file();
-    configuration_fifo();
+    deployment_fifo();
     report_fifo();
     report_universal();
     broken_entries();

@@ -1,3 +1,0 @@
-# A key takes one value, and an array is none.
-[runtime]
-threads = [2]

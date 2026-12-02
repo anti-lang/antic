@@ -60,10 +60,9 @@ static int usage(FILE *out)
           "                 [-I <dir>] [-D <name>[=<value>]] [--runtime <dir>]\n"
           "       anti bind --header <file.antl> [-o <dir>] [-I <dir>]\n"
           "                 [--runtime <dir>]\n"
-          "       anti symbols inventory --conf <config.toml> [--from <dir>]\n"
+          "       anti symbols inventory <dir> [--from <dir>]\n"
           "                              [--out <symbols.zip>]\n"
-          "       anti symbols check --conf <config.toml>\n"
-          "                          [--symbols <symbols.zip>]...\n"
+          "       anti symbols check <dir> [--symbols <symbols.zip>]...\n"
           "       anti symbols resolve <trace.txt> --symbols <symbols.zip>...\n"
           "       anti license [--runtime <dir>]\n"
           "       anti license --project [--notice] [<options of build>]\n"
@@ -151,8 +150,8 @@ static int usage(FILE *out)
           "library file <name>.antl, the header that antic --lib writes for\n"
           "the same module.\n"
           "\n"
-          "symbols inventory finds the programs beside the runtime\n"
-          "configuration and folds the symbols archive of each into one\n"
+          "symbols inventory finds the programs in the directory of a\n"
+          "deployment and folds the symbols archive of each into one\n"
           "archive keyed by build id, with an index.toml of module, id,\n"
           "version and source. --from names the directory of the archives,\n"
           "which otherwise stand beside each binary. symbols check reports per\n"
@@ -181,39 +180,35 @@ static int usage(FILE *out)
 static int symbols_command(int argc, char **argv)
 {
     const char **symbols = files_array((size_t)argc, sizeof *symbols);
-    const char *conf = NULL;
+    const char *path = NULL;    /* the directory, or the trace of resolve */
     const char *from = NULL;
     const char *out = "symbols.zip";
-    const char *trace = NULL;
     size_t count = 0;
     int status;
     int i;
 
     for (i = 3; i < argc; i++) {
-        if (strcmp(argv[i], "--conf") == 0 && i + 1 < argc) {
-            conf = argv[++i];
-        } else if (strcmp(argv[i], "--from") == 0 && i + 1 < argc) {
+        if (strcmp(argv[i], "--from") == 0 && i + 1 < argc) {
             from = argv[++i];
         } else if (strcmp(argv[i], "--out") == 0 && i + 1 < argc) {
             out = argv[++i];
         } else if (strcmp(argv[i], "--symbols") == 0 && i + 1 < argc) {
             symbols[count++] = argv[++i];
-        } else if (argv[i][0] != '-' && trace == NULL) {
-            trace = argv[i];
+        } else if (argv[i][0] != '-' && path == NULL) {
+            path = argv[i];
         } else {
             status = usage(stderr);
             goto done;
         }
     }
-    if (strcmp(argv[2], "inventory") == 0 && conf != NULL && trace == NULL &&
-        count == 0) {
-        status = syms_inventory(conf, from, out);
-    } else if (strcmp(argv[2], "check") == 0 && conf != NULL &&
-               trace == NULL && from == NULL) {
-        status = syms_check(conf, symbols, count);
-    } else if (strcmp(argv[2], "resolve") == 0 && trace != NULL &&
-               count > 0 && conf == NULL && from == NULL) {
-        status = syms_resolve(trace, symbols, count);
+    if (strcmp(argv[2], "inventory") == 0 && path != NULL && count == 0) {
+        status = syms_inventory(path, from, out);
+    } else if (strcmp(argv[2], "check") == 0 && path != NULL &&
+               from == NULL) {
+        status = syms_check(path, symbols, count);
+    } else if (strcmp(argv[2], "resolve") == 0 && path != NULL &&
+               count > 0 && from == NULL) {
+        status = syms_resolve(path, symbols, count);
     } else {
         status = usage(stderr);
     }
@@ -1030,7 +1025,7 @@ static const char *const value_options[] = {
     "test", "--work", "--runtime", "-I", NULL,
     "bind", "--header", "--clang", "-o", "--runtime", "--module",
     "--target", "-I", "-D", NULL,
-    "symbols", "--conf", "--from", "--out", "--symbols", NULL,
+    "symbols", "--from", "--out", "--symbols", NULL,
     "sdk", "--sdk", "-o", "--sysroot", NULL,
     "license", "--from", "--from-archive", "--runtime", "--target",
     "--cpu", "--lto", "--lib", "--profile-use", "--llvm-ar", NULL,

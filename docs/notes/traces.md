@@ -27,8 +27,7 @@ writes `anti_rt_backtrace_default`, a struct of one `int64_t`. It does so in
 a program that reaches `anti_rt_backtrace_on`, as it writes the registry. The function
 stands alone in `src/rt/backtrace.c`, so a program that captures a trace and
 never fails links no reference to the default. `--anti.backtrace` of the
-command line wins over the default, and so do the key `backtrace` of the
-runtime configuration and `rt.configure`.
+command line turns the backtraces on over the default.
 
 ## The walk
 

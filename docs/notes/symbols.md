@@ -6,12 +6,8 @@ in `docs/decisions.md` under "The symbols command".
 
 ## Finding the binaries
 
-The runtime configuration names no binary. It stands beside the programs it
-configures, so `find_binaries` reads it to refuse a path that is no
-configuration and takes the directory of the file.
-
-The program is found in the directory of the configuration. A Mach-O
-file says in its header whether it is an executable. ELF writes a static
+A deployment is a directory, and `find_binaries` reads every file in it. A
+Mach-O file says in its header whether it is an executable. ELF writes a static
 program of musl as a shared object, so the name decides there: a file
 without a suffix is a program. Every binary is known by the build id of
 its notice, and a file without one is reported and counted as missing.

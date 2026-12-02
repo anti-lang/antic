@@ -1,20 +1,19 @@
-//! `anti.debug.backtrace` is the short form of `anti.lang.StackTrace.capture`.
-//! Its first frame is its caller, and a skip leaves out that many frames more.
+//! The first frame of `anti.lang.StackTrace.capture` is its caller, and a skip
+//! leaves out that many frames more.
 
-import anti.debug;
 import anti.io;
 import anti.lang;
 
 /// The trace from inside a function, which is its first frame.
 fn inside() -> *lang.StackTrace
 {
-	return debug.backtrace();
+	return lang.StackTrace.capture();
 }
 
 /// The trace without the frame of this function.
 fn above() -> *lang.StackTrace
 {
-	return debug.backtrace(1);
+	return lang.StackTrace.capture(1);
 }
 
 fn main() -> int

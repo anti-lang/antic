@@ -326,20 +326,6 @@ done:
     return status;
 }
 
-int anti_rt_path_is_absolute(const char *path)
-{
-    return path[0] == '/' || path[0] == '\\' ||
-           ((path[0] | 32) >= 'a' && (path[0] | 32) <= 'z' && path[1] == ':');
-}
-
-const char *anti_rt_path_last_separator(const char *path)
-{
-    const char *slash = strrchr(path, '/');
-    const char *back = strrchr(path, '\\');
-
-    return back != NULL && (slash == NULL || back > slash) ? back : slash;
-}
-
 FILE *anti_rt_file_open(const char *path, int mode)
 {
     static const wchar_t *const modes[] = {L"rb", L"wb", L"ab"};

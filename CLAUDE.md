@@ -1744,9 +1744,9 @@ Where a test goes:
   names the tree of its library files.
 - `tests/abi/` and `tests/clib/`: Anti against C, as the caller and as the
   library. `program_abi_ctypes` and `clib_ctypes` hold every C type.
-- `tests/trace/` and `tests/conf/`: stack traces and the runtime
-  configuration. Their output
-  holds addresses or paths, so pattern files hold it.
+- `tests/trace/` and `tests/conf/`: stack traces and the options of the
+  runtime. The output of a trace holds addresses and paths, so pattern files
+  hold it.
 - `tests/anti-build/`, `tests/anti-test/`, `tests/anti-symbols/`,
   `tests/check/`, `tests/fmt/`, `tests/doc/` and `tests/bind/`: the commands
   of `anti`.

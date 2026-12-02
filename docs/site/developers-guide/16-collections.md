@@ -2178,7 +2178,7 @@ A struct replaces the default with `operator fn hash(a: S) -> u64` at module lev
 
 The hashing collections do not use `x.hash()` as it is. Each mixes it with a seed, a `u64` that the runtime draws from the random source of the system when the program starts. `lang.hash_seed()` gives the seed. A collection reads it once, when it is made.
 
-The option `--anti.hash_seed=<n>` of every program and the key `hash_seed` of the runtime configuration fix the seed. A test that needs the same buckets on every run sets one of them. [Chapter 15]({{% relref "15-runtime-options" %}}) holds the runtime configuration.
+The option `--anti.hash_seed=<n>` of every program fixes the seed. A test that needs the same buckets on every run passes it. [Chapter 15]({{% relref "15-runtime-options" %}}) holds the options of the runtime.
 
 The seed decides the buckets and never the order a program sees. A `Map` walks in insertion order, and a `HashMap` takes its order from another random number.
 

@@ -13,7 +13,7 @@
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
-#             levels, copy_header, notice_static or keys_static
+#             levels, copy_header, notice_static or chunks_static
 #   CC        the C compiler of the build, with its options
 #   HOST_LINK the options of a link of a program of this host
 #   CXX       the same compiler for C++, which checks the headers
@@ -712,17 +712,18 @@ elseif(CASE STREQUAL "notice_static")
     program("${dir}/notice${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/notice.c" INPUTS ${inputs})
     expect_printed("0\n" "${dir}/notice${EXE}")
-elseif(CASE STREQUAL "keys_static")
-    # A library that reads a key of the runtime configuration links with
-    # the line antic prints for it, without the runtime bundled, and
-    # finds no value for a key that nothing sets.
-    library(keys static "${dir}")
+elseif(CASE STREQUAL "chunks_static")
+    # A library that asks the options of the runtime for the count of the
+    # worker pool links with the line antic prints for it, without the
+    # runtime bundled, and takes the count of the machine, since no command
+    # line of Anti names one.
+    library(chunks static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REPLACE "${LEAD}" "" inputs "${line}")
     separate_arguments(inputs UNIX_COMMAND "${inputs}")
-    program("${dir}/keys${EXE}" OPTIONS -I "${dir}"
-            SOURCES "${SOURCES}/keys.c" INPUTS ${inputs})
-    expect_printed("-1\n" "${dir}/keys${EXE}")
+    program("${dir}/chunks${EXE}" OPTIONS -I "${dir}"
+            SOURCES "${SOURCES}/chunks.c" INPUTS ${inputs})
+    expect_printed("64\n" "${dir}/chunks${EXE}")
 elseif(CASE STREQUAL "twice")
     # Two bundled libraries of a macOS target in one C program. A Mach-O
     # bundle is an archive: the library object, the members of the runtime

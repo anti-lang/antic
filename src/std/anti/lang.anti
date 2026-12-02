@@ -420,9 +420,9 @@ pub constraint Ordered = eq + lt;
 ///
 /// The runtime chooses it from the random source of the system when the program
 /// starts, so the keys an attacker picks cannot all land in one bucket.
-/// `--anti.hash_seed=<n>` and the key `hash_seed` of the configuration fix it,
-/// for a test that needs the same buckets on every run. A collection reads it
-/// once, when it is made. The seed never decides the order a program sees.
+/// `--anti.hash_seed=<n>` fixes it, for a test that needs the same buckets on
+/// every run. A collection reads it once, when it is made. The seed never
+/// decides the order a program sees.
 pub fn hash_seed() -> u64
 {
 	return anti_rt_hash_seed();

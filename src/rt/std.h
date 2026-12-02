@@ -96,10 +96,6 @@ int anti_rt_read_float(const unsigned char *bytes, int64_t length,
 /* The lines of anti_licenses between its markers. */
 struct anti_text anti_rt_license_text(void);
 
-/* The version of the runtime, from the package line of the notice. It
-   is empty when the program carries no notice. */
-struct anti_text anti_rt_runtime_version(void);
-
 /* The value of errno, which is a macro and therefore not an Anti
    extern. */
 int32_t anti_rt_errno(void);
@@ -151,8 +147,7 @@ int64_t anti_rt_fs_size(void *file);
 /* The bytes of the file at path, a NUL path, with a NUL after them and
    their count in length, or NULL. errno is ENOMEM when the memory ran
    out. The caller frees the bytes with free. anti.fs does not call it:
-   the readers of the runtime do, for the configuration and the debug
-   files of a trace. */
+   a trace does, for its debug files. */
 unsigned char *anti_rt_fs_read(const char *path, int64_t *length);
 
 /* The names of the directory, without `.` and `..`, in one block that the

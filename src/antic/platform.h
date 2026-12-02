@@ -40,7 +40,7 @@ char **platform_arguments(char **argv);
 /* Whether path is absolute on the host: it starts with `/`, and on
    Windows also with `\` or a drive letter and a colon. A drive without a
    separator names a file on that drive, which no directory can be put
-   before. src/rt/platform.h follows the same rule. */
+   before. */
 bool platform_path_is_absolute(const char *path);
 
 /* Append the path of path relative to the directory directory. Both are

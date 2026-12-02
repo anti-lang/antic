@@ -1,7 +1,7 @@
-# The cases of faults_start.anti: a name, the value of ANTI_FAULT and the
-# variable or the option of the case, see tests/CMakeLists.txt. The
-# runtime takes the first four allocations at the start of every program.
-# Where ANTI_CONF is set, the copy of its path takes the fourth.
-# --anti.threads takes the fifth for the name of the option.
-conf_path_memory alloc:4:ENOMEM ANTI_CONF=faults-start.toml
-option_memory alloc:5:ENOMEM --anti.threads=2
+# The cases of faults_start.anti: a name and the value of ANTI_FAULT, see
+# tests/CMakeLists.txt. The start takes the list of the arguments with the
+# first allocation, the name of the program with the second and the slice
+# of the arguments with the third. The slice of the environment takes the
+# fourth, and its list and its strings count as env.
+arguments_memory alloc:2:ENOMEM
+environment_memory alloc:4:ENOMEM

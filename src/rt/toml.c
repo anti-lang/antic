@@ -1,12 +1,10 @@
 /* The TOML subset of every TOML file of Anti. It is one pass over the
    text that writes a flat list of keys.
 
-   DESIGN: the runtime holds the parser because it reads the runtime
-   configuration in conf.c before `main` runs, where no Anti code has
-   started. One parser then serves every reader: the runtime, the module
-   anti.toml, which is a face over this list and which anti.log reads its
-   file with, and anti for the manifest, the lock file, the index of a
-   repository and the files `anti symbols` reads.
+   DESIGN: the runtime holds the parser, so one parser serves every reader:
+   the module anti.toml, which is a face over this list, and anti for the
+   manifest, the lock file, the index of a repository and the files
+   `anti symbols` reads.
 
    DESIGN: memory that runs out stops the run through
    anti_rt_out_of_memory, by decision 4 of "Decisions of 2026-10-11" in

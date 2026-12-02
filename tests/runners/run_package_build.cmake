@@ -26,12 +26,11 @@ if(NOT HOST MATCHES "^windows-")
     file(MAKE_DIRECTORY "${WORK}/deploy")
     file(COPY "${release}/app" "${release}/app-symbols.zip"
          DESTINATION "${WORK}/deploy")
-    file(WRITE "${WORK}/deploy/app.toml" "")
     file(STRINGS "${WORK}/deploy/app" id_line REGEX "^build [0-9a-f]+$")
     list(GET id_line 0 id_line)
     string(SUBSTRING "${id_line}" 6 -1 program_id)
     run_packed("anti symbols inventory" symbols inventory
-               --conf "${WORK}/deploy/app.toml" --out "${WORK}/all.zip")
+               "${WORK}/deploy" --out "${WORK}/all.zip")
     if(NOT packed_out MATCHES "present [^\n]*app ${program_id}\n")
         message(FATAL_ERROR "the packed anti found no symbols of the "
                             "program\n${packed_out}")

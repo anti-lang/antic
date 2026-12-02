@@ -14,8 +14,8 @@
 # gives another. A -g link of SOURCE gives that same id, because the
 # digest leaves the debug directives and the debug sections out. The
 # search takes that whole form, because src/rt/license.c holds the constant
-# "build " that it reads the notice with, and its object reaches every
-# program through --anti.inspect.
+# "build " that it reads the notice with, and a program of anti.license
+# carries its object.
 
 cmake_minimum_required(VERSION 3.21)
 

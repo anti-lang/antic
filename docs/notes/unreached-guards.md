@@ -813,17 +813,6 @@ The module of the IR, sorted by batch 3l of the third phase.
 | `ir_table_write_add` | A write of a table that the module noted already. | `lower_class_global` keeps each table, which notes its write as it is built, and a class implements an interface once. |
 | `ir_same_scalar` | An operand of another kind than none, a temporary, an integer and a float. | Both callers answer a global, a function, a block and a symbol before, the four other kinds of operand. |
 
-## `src/rt/conf.c`
-
-The runtime configuration, sorted by batch 3m of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `format_text` | A message that `vsnprintf` cannot write, or writes at another length the second time. | Every format is a literal of the file, and its values are texts the runtime holds and numbers, which the C library writes the same way twice. |
-| `set_key` | A value of more than `INT_MAX` bytes. | A value comes from an option or from a file the runtime read whole, and a test cannot give a process an argument or a file of 2 GiB. |
-| `read_key` | A key of more than `INT_MAX` bytes. | The same bound on a file the runtime read whole. |
-| `help` | An option whose form is 34 bytes or longer, which takes no padding. | The table of the options is fixed, and its longest form stands below 34 bytes. |
-
 ## `src/antic/text.c`
 
 The text buffer of antic, sorted by batch 3m of the third phase.
@@ -2183,7 +2172,6 @@ batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `anti_rt_license_text` of `src/rt/license.c`, lines 23, 26, 27 and 32 | A notice without its begin marker, without the line of its build id, with a build line that no line feed ends, and without its end marker. | `src/antic/driver.c` writes every notice it links with the begin marker, the build line and the end marker. A bundled library takes the stub in place of the file, and a C program of a static library without the bundle does not link, by T460. |
-| `anti_rt_runtime_version` of `src/rt/license.c`, lines 43, 44, 47 and 48 | A notice without the line of the package `anti.rt`. | The notice of a binary that links the runtime names the runtime first, and the stub stands in a bundled library. A C program of a static library without the bundle does not link, by T460. |
 | `unit_file` of `src/antic/llvm_debug.c`, lines 62 and 63 | A function with a body and a file and without a module, and a text of no module. | Every function that lowering, the pass over the whole program or the memory checks add names its module, and the reader of a library file refuses a function with a body and without one as damaged. The driver hands the emitter the module it compiles. |
 | `reader_name` of `src/antic/llvm_debug.c`, line 152 | A function with a body and without a module. | The same as line 62. |
 | `llvm_debug_at` of `src/antic/llvm_debug.c`, line 233 | An instruction with a line in a function without a file. | Lowering gives every function of the module it lowers a file, a copy of a generic among them. A function without one is written by the pass over the whole program or the memory checks, outside any statement, so its instructions carry line 0. |
@@ -2353,7 +2341,7 @@ neither file. Each file misses two sides, and each side is a guard.
 - The sides of a condition in the files of batch 3m that its report
   did not sort. Among them are the name of a group of a match past `u64`
   in a damaged library file and the line of `holds_short_class` that
-  waits for T265. Batch 3n tests `rt.configure("")`.
+  waits for T265.
 - The sides of a condition in the files of batch 3n that its report did
   not sort.
 - The sides of a condition in `sema_expr.c`, `sema_call.c` and

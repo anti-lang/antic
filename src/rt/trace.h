@@ -26,9 +26,8 @@ struct anti_frame {
 };
 
 /* Whether `fail` captures the frames of the error it gives. The build
-   decides, on in dev mode and off in release, unless the key `backtrace`
-   of the runtime configuration says otherwise, from --anti.backtrace,
-   the file of the configuration or rt.configure. */
+   decides, on in dev mode and off in release, and --anti.backtrace turns
+   them on in a release build. */
 bool anti_rt_backtrace_on(void);
 
 /* The default of anti_rt_backtrace_on, which the pass over the whole

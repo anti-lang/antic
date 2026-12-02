@@ -1,13 +1,12 @@
 /* The platform layer of the runtime, src/rt/platform.h, on the host. It
    checks the steps of a long sleep and the environment in full length
-   and in UTF-8. It also checks the path rules every system shares, the
-   forms of a Windows path, the clocks and the entropy. Then the locks,
-   the condition variables, the threads and the word of a Mutex across
-   threads it starts. Last the files and the directories under a
-   name outside ASCII, the walk of the stack, the module of an address and
-   the debugger library of the system. Then the memory at an alignment,
-   the arguments and the environment of the process and what the
-   processor reports. */
+   and in UTF-8. It also checks the forms of a Windows path, the clocks
+   and the entropy. Then the locks, the condition variables, the threads
+   and the word of a Mutex across threads it starts. Last the files and
+   the directories under a name outside ASCII, the walk of the stack, the
+   module of an address and the debugger library of the system. Then the
+   memory at an alignment, the arguments and the environment of the
+   process and what the processor reports. */
 
 #if defined(__APPLE__)
 #define _DARWIN_C_SOURCE
@@ -25,7 +24,6 @@
 #include "../../src/rt/cpu_level.h"
 #include "../../src/rt/platform.h"
 #include "check.h"
-#include "path_rules.h"
 
 #if defined(_WIN32)
 #include <windows.h>
@@ -132,22 +130,6 @@ static void environment(void)
     value = NULL;
     CHECK(anti_rt_getenv("ANTI_RT_PLATFORM_UNSET", &value) == 0);
     CHECK(value == NULL);
-}
-
-/* Every case of path_rules.h, which the platform layer of the tools
-   answers the same way. */
-static void paths(void)
-{
-    size_t i;
-
-    for (i = 0; i < PATH_RULE_COUNT; i++) {
-        const struct path_rule *r = &path_rules[i];
-        const char *last = anti_rt_path_last_separator(r->path);
-
-        CHECK(anti_rt_path_is_absolute(r->path) == r->absolute);
-        CHECK(r->separator < 0 ? last == NULL
-                               : last == r->path + r->separator);
-    }
 }
 
 /* The monotonic clock never goes back, and the wall clock stands after
@@ -760,7 +742,6 @@ int main(int argc, char **argv)
 {
     sleep_steps();
     environment();
-    paths();
     clocks_and_entropy();
     locks_and_threads();
     files();

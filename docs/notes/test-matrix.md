@@ -1590,7 +1590,7 @@ hold what stands in a function.
   and "dispatch" of `modules_qualified_names` therefore hold the three
   functions alone.
 - The standard library in dev and release: `matrix/modules_std_plain`,
-  `modules_std_aliases` and `modules_std_direct`. They import the 21
+  `modules_std_aliases` and `modules_std_direct`. They import the 19
   modules under `anti.` and the 12 under `anti.collection.`, by path,
   under an alias and with a direct import. Each reaches an item of eight
   of the modules.

@@ -1,6 +1,6 @@
 /* The start of the runtime: the flags that say it began and ran, the
    seed of the hashing collections, and the option of the backtrace that
-   the configuration sets. */
+   src/rt/conf.c sets. */
 
 #include "atomic.h"
 #include "hash.h"
@@ -14,7 +14,7 @@
 static int64_t started;
 static int64_t ready;
 
-int anti_rt_option_backtrace = -1;
+int anti_rt_option_backtrace;
 
 /* DESIGN: the thread of the first anti_rt_init marks itself, since main
    calls it before the program starts a thread. A flag of the thread asks

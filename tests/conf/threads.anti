@@ -1,0 +1,26 @@
+//! [B-12]. `--anti.threads=<n>` gives the count of the worker pool, and a
+//! `parallel` without `by` cuts its slice into as many chunks.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+worker fn total(chunk: []int) -> int
+{
+	let sum = 0;
+	for x in chunk {
+		sum += x;
+	}
+	return sum;
+}
+
+fn main(args: []str) -> int
+{
+	let numbers = [1; 64];
+	let parts = parallel numbers[0..64] -> total;
+	let sum = 0;
+	for p in parts {
+		sum += p;
+	}
+	printf("args %d chunks %d sum %d\n".ptr, args.len as c_int, parts.len as c_int, sum as c_int);
+	free(parts.ptr);
+	return 0;
+}

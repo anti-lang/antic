@@ -54,7 +54,6 @@ file(COPY "${dist}/tracer" "${dist}/tracer-symbols.zip"
      DESTINATION "${deploy}")
 build_id("${deploy}/tracer" program_id)
 
-file(WRITE "${deploy}/app.toml" "[runtime]\nthreads = 2\n")
 # The second program and its debug twin, which carry one build id. Its
 # archive is packed by another tool, which compresses what it holds.
 file(WRITE "${WORK}/second.anti" "fn main() -> int\n{\n\treturn 0;\n}\n")
@@ -73,7 +72,7 @@ endif()
 build_id("${deploy}/second" second_id)
 
 # The inventory folds each archive into one, keyed by build id.
-symbols(status text inventory --conf app.toml --out "${WORK}/all.zip")
+symbols(status text inventory . --out "${WORK}/all.zip")
 if(NOT status EQUAL 0 OR NOT text MATCHES "present [^\n]*tracer ${program_id}\n"
    OR NOT text MATCHES "present [^\n]*second ${second_id}\n"
    OR NOT text MATCHES "with 2 of 2 modules")
@@ -93,11 +92,11 @@ if(NOT EXISTS "${WORK}/all/${second_id}/second.debug")
 endif()
 
 # Every module has its symbols, beside it and in the inventory.
-symbols(status text check --conf app.toml)
+symbols(status text check .)
 if(NOT status EQUAL 0 OR text MATCHES "stale|missing")
     message(FATAL_ERROR "the check beside the binaries gave ${status}\n${text}")
 endif()
-symbols(status text check --conf app.toml --symbols "${WORK}/all.zip")
+symbols(status text check . --symbols "${WORK}/all.zip")
 if(NOT status EQUAL 0 OR text MATCHES "stale|missing")
     message(FATAL_ERROR "the check of the inventory gave ${status}\n${text}")
 endif()
@@ -155,18 +154,18 @@ build_id("${deploy}/tracer" rebuilt_id)
 if(rebuilt_id STREQUAL program_id)
     message(FATAL_ERROR "the changed program kept its build id")
 endif()
-symbols(status text check --conf app.toml)
+symbols(status text check .)
 if(status EQUAL 0 OR NOT text MATCHES "stale [^\n]*tracer ${rebuilt_id}\n")
     message(FATAL_ERROR "the check beside a rebuilt program gave ${status}\n"
                         "${text}")
 endif()
-symbols(status text check --conf app.toml --symbols "${WORK}/all.zip")
+symbols(status text check . --symbols "${WORK}/all.zip")
 if(status EQUAL 0 OR NOT text MATCHES "stale [^\n]*tracer ${rebuilt_id}\n")
     message(FATAL_ERROR "the check of an old inventory gave ${status}\n"
                         "${text}")
 endif()
 file(REMOVE "${deploy}/tracer-symbols.zip")
-symbols(status text check --conf app.toml)
+symbols(status text check .)
 if(status EQUAL 0 OR NOT text MATCHES "missing [^\n]*tracer ${rebuilt_id}\n")
     message(FATAL_ERROR "the check without an archive gave ${status}\n"
                         "${text}")

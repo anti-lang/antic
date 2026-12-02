@@ -444,17 +444,16 @@ if(CASE STREQUAL "symbols_from")
     file(GLOB program "${dist}/tracer" "${dist}/tracer.exe")
     file(COPY ${program} DESTINATION "${deploy}")
     file(COPY "${dist}/tracer-symbols.zip" DESTINATION "${WORK}/archives")
-    file(WRITE "${deploy}/app.toml" "[runtime]\nthreads = 2\n")
 
     # The archive stands in no directory the inventory reads by itself.
     anti_passes("anti symbols inventory" "${deploy}" symbols inventory
-                --conf app.toml --out plain.zip)
+                . --out plain.zip)
     if(NOT anti_stdout MATCHES "^missing [^\n]*tracer[^\n]* [0-9a-f]+\nwrote plain\\.zip with 0 of 1 modules\n$")
         message(FATAL_ERROR "the inventory without --from printed:\n"
                             "${anti_stdout}")
     endif()
     anti_passes("anti symbols inventory --from" "${deploy}" symbols
-                inventory --conf app.toml --from ../archives
+                inventory . --from ../archives
                 --out option.zip)
     if(NOT anti_stdout MATCHES "^present [^\n]*tracer[^\n]* [0-9a-f]+\nwrote option\\.zip with 1 of 1 modules\n$")
         message(FATAL_ERROR "the inventory with --from printed:\n"
@@ -477,9 +476,8 @@ if(CASE STREQUAL "symbols_target")
         file(GLOB built "${dist}/tracer" "${dist}/tracer.exe"
              "${dist}/tracer-symbols.zip")
         file(COPY ${built} DESTINATION "${deploy}")
-        file(WRITE "${deploy}/app.toml" "[runtime]\nthreads = 2\n")
         anti_passes("anti symbols inventory for ${target}" "${deploy}"
-                    symbols inventory --conf app.toml --out out.zip)
+                    symbols inventory . --out out.zip)
         if(NOT anti_stdout MATCHES "^present \\./tracer(\\.exe)? ([0-9a-f]+)\nwrote out\\.zip with 1 of 1 modules\n$")
             message(FATAL_ERROR "the inventory of the program of ${target} "
                                 "printed:\n${anti_stdout}")
