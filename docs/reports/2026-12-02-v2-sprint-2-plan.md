@@ -64,7 +64,7 @@ step, so the suite stays green.
 | L5 | `anti.regex` on `Regex`, and the cut of `patterns.c` | L2 |
 | L6 | `anti.thread`, with B12 | L1, D8 |
 | B12 | The sendable check and the rules of workers | L6 |
-| B13 | The making forms of `C-9`, `E-3`, `R-1`, and the options of `B-5` and `TOOL-12` | B7 |
+| B13 | The making forms of `C-9`, `E-3`, `R-1`, the options of `B-5` and `TOOL-12`, and the program arguments after `--` of `TOOL-4` | B7 |
 | L7 | `anti.json` with the shapes of B14, and the rewrite of `object.c` and `registry.c` | L4, B7, B9 |
 | B14 | The shapes and the refusals of `J-4` | L7 |
 | L8 | `anti.graphics` to `LIB-16` to `LIB-26` | L1, L2 |
