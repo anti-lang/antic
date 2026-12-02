@@ -739,6 +739,8 @@ Where it lives: `src/anti/deps.c` resolves the graph and writes the lock file, a
 
 `anti build` reads `anti.toml` of the current directory, resolves, fetches and compiles. It prints nothing when it succeeds. `anti run` does the same for the host, with the memory checks on in dev mode, and runs the program.
 
+Under the memory checks the standard error of the program is a pipe, which `anti run` reads to name the frames of a report. A program that asks whether its standard error is a terminal gets no. `anti run --no-memory-checks` gives it the terminal. The standard input and the standard output are those of `anti run` in both.
+
 | Option | Effect |
 |---|---|
 | `--release` | release mode. Dev mode is the default of the tool |

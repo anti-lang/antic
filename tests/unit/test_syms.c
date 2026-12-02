@@ -373,21 +373,21 @@ static void report_universal(void)
    the script waits. The start of a frame stays back until its line ends,
    and one that never ends comes out with the end of the program. The rest
    of a line whose start was written is no frame, whatever it holds. */
-#define ASKED "test_syms-asked"
-static void report_unfinished_line(void)
-{
 #if !defined(_WIN32)
-    static const char script[] =
-        "printf 'name? ' >&2\n"
-        "i=0\n"
-        "while ! grep -q 'name? ' " ASKED "; do\n"
-        "  i=$((i + 1)); [ $i -lt 400 ] || exit 3; sleep 0.02\n"
-        "done\n"
-        "printf '#0 0x1 (" ASKED "+0x10)\\n' >&2\n"
-        "printf '    #0 0x1' >&2\n";
-    static const char wanted[] =
-        "name? #0 0x1 (" ASKED "+0x10)\n    #0 0x1";
-    static const char *const argv[] = {"/bin/sh", "-c", script, NULL};
+#define ASKED "test_syms-asked"
+#define ASKS(question)                                                       \
+    "printf '" question "' >&2\n"                                            \
+    "i=0\n"                                                                  \
+    "while ! grep -q '" question "' " ASKED "; do\n"                         \
+    "  i=$((i + 1)); [ $i -lt 400 ] || exit 3; sleep 0.02\n"                 \
+    "done\n"                                                                 \
+    "printf '#0 0x1 (" ASKED "+0x10)\\n' >&2\n"                              \
+    "printf '    #0 0x1' >&2\n"
+#define ASKED_LINES(question) \
+    question "#0 0x1 (" ASKED "+0x10)\n    #0 0x1"
+static void asks(const char *script, const char *wanted)
+{
+    const char *const argv[] = {"/bin/sh", "-c", script, NULL};
     struct text got = {0};
     int status = -1;
     int saved;
@@ -414,6 +414,16 @@ static void report_unfinished_line(void)
         close(saved);
     }
     remove(ASKED);
+}
+#endif
+
+/* A question that starts with a `#` is no start of a frame, whose `#` a
+   digit follows. */
+static void report_unfinished_line(void)
+{
+#if !defined(_WIN32)
+    asks(ASKS("name? "), ASKED_LINES("name? "));
+    asks(ASKS("# "), ASKED_LINES("# "));
 #endif
 }
 

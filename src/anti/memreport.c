@@ -210,14 +210,16 @@ static void report_line(struct report *r, const char *line, size_t length)
     fwrite(line, 1, length, stderr);
 }
 
-/* Whether the start of a line may become a frame of a report: blanks, then
-   nothing yet or a `#`. */
+/* Whether the start of a line may become a frame of a report: blanks, a `#`
+   and a digit, as far as the line goes. */
 static bool may_be_frame(const char *line, size_t length)
 {
     struct cursor c = {line, line + length};
 
     cursor_blank(&c);
-    return c.at == c.end || *c.at == '#';
+    return c.at == c.end ||
+           (*c.at == '#' && (c.at + 1 == c.end ||
+                             (c.at[1] >= '0' && c.at[1] <= '9')));
 }
 
 /* Write what the program wrote on its standard error. `anti run` has the
