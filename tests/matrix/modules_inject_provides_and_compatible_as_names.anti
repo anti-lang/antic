@@ -1,0 +1,197 @@
+//! `inject`, `provides` and `compatible` are ordinary names: of a constant, a
+//! type, an import, a type parameter, a parameter, a local, a field, a
+//! function, a value of an enum, a case of a variant and an interface field.
+import anti.io;
+import anti.lang;
+import anti.text as provides;
+
+fn line(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+const inject: int = 1;
+
+type compatible = int;
+
+struct Fields
+{
+	inject: int,
+	provides: int,
+	compatible: int,
+}
+
+union Views
+{
+	inject: int,
+	provides: u64,
+}
+
+enum Values
+{
+	inject,
+	provides = 5,
+	compatible,
+}
+
+variant Cases
+{
+	inject,
+	provides { n: int },
+	compatible { provides: int },
+}
+
+constraint Adds = add;
+
+// The words as a type parameter, parameters and locals.
+fn parameters<provides: Adds>(inject: provides, compatible: provides) -> provides
+{
+	let sum = inject + compatible;
+	return sum;
+}
+
+abstract class Base
+{
+	pub compatible: int = 11,
+
+	abstract fn provides(self) -> int;
+
+	pub fn inject(self) -> int
+	{
+		return self.compatible;
+	}
+}
+
+class Derived inherits Base
+{
+	const inner: int = 13;
+
+	concrete fn provides(self) -> int
+	{
+		return self.inject() + inner;
+	}
+
+	pub fn made() -> Derived
+	{
+		let compatible = Derived { };
+		return compatible;
+	}
+}
+
+abstract class Speaker
+{
+	abstract fn compatible(self) -> int;
+}
+
+class Holder
+{
+	implements inject: Speaker,
+	pub provides: int = 22,
+
+	concrete fn compatible(self) -> int
+	{
+		return 14;
+	}
+}
+
+fn types()
+{
+	let n: compatible = 15;
+	line(f"type {n}");
+}
+
+fn fields()
+{
+	let f = Fields { inject: 2, provides: 3, compatible: 4 };
+	f.inject += f.provides;
+	line(f"field {f.inject} {f.provides} {f.compatible}");
+	let v = Views { inject: 6 };
+	line(f"union {v.provides}");
+}
+
+fn values()
+{
+	let v = Values.compatible;
+	line(f"enum {Values.inject as int} {Values.provides as int} {v as int}");
+}
+
+fn case_of(c: Cases) -> int
+{
+	let n = 0;
+	switch c {
+		inject => {
+			n = 7;
+		},
+		provides inject => {
+			n = inject.n;
+		},
+		compatible compatible => {
+			n = compatible.provides;
+		},
+	}
+	return n;
+}
+
+fn cases()
+{
+	let first = case_of(Cases.inject);
+	let second = case_of(Cases.provides { n: 8 });
+	let third = case_of(Cases.compatible { provides: 9 });
+	line(f"case {first} {second} {third}");
+}
+
+fn locals()
+{
+	let inject = 16;
+	let sum = 0;
+	for compatible in 0..3 {
+		sum += compatible;
+	}
+	let (first, compatible) = (17, 18);
+	let closure = fn(inject: int) -> int { return inject * 2; };
+	line(f"local {inject} {sum} {first} {compatible} {closure(19)}");
+}
+
+fn fails(n: int) -> int may fail
+{
+	if n == 0 {
+		fail alloc lang.Error { message: "failed" };
+	}
+	return n;
+}
+
+fn caught()
+{
+	let n = fails(0) catch inject {
+		line(f"catch {inject.message}");
+		yield 20;
+	};
+	line(f"caught {n}");
+}
+
+fn members()
+{
+	let d = Derived.made();
+	let b: *Base = &d;
+	line(f"member {d.inject()} {b.provides()} {b.compatible}");
+	let h = Holder { };
+	let s: *Speaker = &h.inject;
+	line(f"interface {s.compatible()} {h.provides}");
+}
+
+fn main() -> int
+{
+	line(f"constant {inject}");
+	let bytes = provides.byte_count("ab");
+	line(f"alias {bytes}");
+	types();
+	fields();
+	values();
+	cases();
+	locals();
+	caught();
+	members();
+	line(f"parameter {parameters(21, 1)}");
+	return 0;
+}
