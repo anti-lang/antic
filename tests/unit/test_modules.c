@@ -5246,7 +5246,8 @@ static bool symbolic_length_reads(uint8_t kind, uint8_t op)
 
 /* A symbolic value of the type table has one of the six kinds, and an
    operation the checker folds: `-`, `~` and `!` before an operand, `as`
-   and the arithmetic, the shifts and the comparisons between two. */
+   and the arithmetic, the wrapping arithmetic, the shifts and the
+   comparisons between two. */
 static void damaged_symbolic_ops(void)
 {
     CHECK(symbolic_length_reads(SYMBOLIC_INT, 0));
@@ -5257,6 +5258,9 @@ static void damaged_symbolic_ops(void)
     CHECK(symbolic_length_reads(SYMBOLIC_CAST, TOKEN_AS));
     CHECK(!symbolic_length_reads(SYMBOLIC_CAST, TOKEN_MINUS));
     CHECK(symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_SHL));
+    CHECK(symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_PLUS_WRAP));
+    CHECK(symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_STAR_WRAP));
+    CHECK(!symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_PLUS_WRAP_ASSIGN));
     CHECK(!symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_TILDE));
     CHECK(!symbolic_length_reads(SYMBOLIC_BINARY, TOKEN_ASSIGN));
 }

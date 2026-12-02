@@ -122,7 +122,8 @@ static bool symbolic_op_ok(enum symbolic_kind kind, uint8_t op)
         return op == TOKEN_AS;
     default:
         return (op >= TOKEN_PLUS && op <= TOKEN_CARET) ||
-               (op >= TOKEN_SHL && op <= TOKEN_GE);
+               (op >= TOKEN_SHL && op <= TOKEN_GE) ||
+               (op >= TOKEN_PLUS_WRAP && op <= TOKEN_STAR_WRAP);
     }
 }
 
