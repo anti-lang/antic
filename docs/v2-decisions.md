@@ -76,3 +76,10 @@ Settled from an earlier answer: the monitor and window size queries of
 
 Settled by the coordinator from answer 3 of 2026-12-02: the reader makes
 the object from its field defaults alone and runs no `construct`.
+
+## Answers of 2026-12-02, third set
+
+1. `anti symbols` and `anti license` stay in v2.0 as they are.
+2. Code that v2.0 does not need, the features of the later list
+   included, is deleted from the v2 tree. Git history keeps it, and a
+   feature that comes back is taken from there.
