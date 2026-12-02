@@ -9,10 +9,10 @@
 # column "Rules", as T-1 for the numbers. Its five contexts are named by
 # the words of CONTEXTS, in the order of the columns. A cell that starts
 # with "n/a" requires nothing, and gives its reason as "n/a: <reason>".
-# Every other cell requires a test. A cell such as "`?*T` as a pointer. n/a
-# for `?T`" starts with what works, so it requires a test of that part. Its
-# later "n/a" names the part it leaves out, and the guard reads no reason
-# there.
+# Every other cell requires a test. A cell such as "fixed array fields. n/a
+# for slices: `P-10` refuses them" starts with what works, so it requires a
+# test of that part. Its later "n/a" names the part it leaves out and gives
+# the reason after a colon. A reason holds a word other than "n/a".
 #
 # A test names a cell with a line of a .anti file anywhere under tests:
 #   // done: T-1 libfile generic
@@ -31,7 +31,8 @@
 # The test fails when
 #   - the table has other columns than CONTEXTS names, or a row without a
 #     rule id or with the rule id of another row
-#   - a cell starts with "n/a" and is no "n/a: <reason>"
+#   - a cell starts with "n/a" and is no "n/a: <reason>", or holds a later
+#     "n/a" that is no "n/a for <part>: <reason>"
 #   - a required cell has no test that names it and no line of the list
 #   - a line of the list names a cell that a test names
 #   - a line of the list names no required cell of the table, or stands
@@ -115,10 +116,24 @@ foreach(line IN LISTS lines)
         list(GET cells ${column} cell)
         if(NOT cell MATCHES "^n/a")
             list(APPEND required_${feature} ${context})
-        elseif(NOT cell MATCHES "^n/a: *[^ ]")
+        elseif(NOT cell MATCHES "^n/a:" OR cell MATCHES "^n/a:[^A-Za-z0-9]*(n/a[^A-Za-z0-9]*)*$")
             string(APPEND faults "${SPEC}: the row of ${feature_name} gives "
                 "no reason for its n/a in ${context}, write `n/a: <reason>`\n")
         endif()
+        # Each later n/a, with the text up to the next one.
+        string(REGEX REPLACE "^n/a" "" rest "${cell}")
+        string(FIND "${rest}" "n/a" later)
+        while(NOT later EQUAL -1)
+            math(EXPR after "${later} + 3")
+            string(SUBSTRING "${rest}" ${after} -1 rest)
+            string(FIND "${rest}" "n/a" later)
+            string(SUBSTRING "${rest}" 0 ${later} part)
+            if(NOT part MATCHES "^ for [^:]+:.*[A-Za-z0-9]")
+                string(APPEND faults "${SPEC}: the row of ${feature_name} "
+                    "gives no reason for a later n/a in ${context}, write "
+                    "`n/a for <part>: <reason>`\n")
+            endif()
+        endwhile()
         math(EXPR column "${column} + 1")
     endforeach()
 endforeach()

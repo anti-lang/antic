@@ -194,8 +194,23 @@ string(REPLACE "n/a: no data" "n/a for slices" bare "${spec}")
 done_case(na_for_a_part
     "the row of Beta gives no reason for its n/a in json, write `n/a: <reason>`"
     SPEC "${bare}")
+# A reason that holds no word, or "n/a" alone.
+set(number 0)
+foreach(reason IN ITEMS "." "-" "n/a")
+    math(EXPR number "${number} + 1")
+    string(REPLACE "n/a: no C form" "n/a: ${reason}" bare "${spec}")
+    done_case(reason_without_a_word_${number}
+        "the row of Beta gives no reason for its n/a in header, write `n/a: <reason>`"
+        SPEC "${bare}")
+endforeach()
+# A later n/a of a cell gives the reason of the part it leaves out.
+string(REPLACE "n/a: no C form" "fixed arrays. n/a for slices" bare "${spec}")
+done_case(mixed_cell_without_a_reason
+    "the row of Beta gives no reason for a later n/a in header, write `n/a for <part>: <reason>`"
+    SPEC "${bare}" OPEN "${open}B-2 header\n")
 # A cell that starts with what works is required, whatever it leaves out.
-string(REPLACE "n/a: no C form" "fixed arrays. n/a for slices" mixed "${spec}")
+string(REPLACE "n/a: no C form" "fixed arrays. n/a for slices: refused" mixed
+       "${spec}")
 done_case(mixed_cell
     "B-2 header, Beta: no test names it and open.txt does not list it"
     SPEC "${mixed}")

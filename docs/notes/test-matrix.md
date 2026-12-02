@@ -1881,7 +1881,9 @@ module of `tests/anti-test/` the cells of `tests` blocks.
 A cell that starts with "n/a" requires nothing and gives its reason, as
 "n/a: no data". Every other cell requires a test. A cell that starts with
 what works requires a test of that part, as "fixed array fields. n/a for
-slices, refused" does. Its later "n/a" names the part it leaves out.
+slices: `P-10` refuses them" does. Its later "n/a" names the part it leaves
+out and gives the reason after a colon. A reason holds a word other than
+"n/a".
 
 Two limits hold for every test, and the guard checks a part of each:
 
@@ -1913,7 +1915,8 @@ test. The guard fails when:
   `tests/errors/` names `dev_release`.
 - The table has other columns, or a row has no rule id or the first rule
   id of another row.
-- A cell starts with "n/a" and gives no reason after `n/a: `.
+- A cell starts with "n/a" and gives no reason after `n/a: `, or a later
+  "n/a" gives none after `n/a for <part>: `.
 
 `done_covered_runner` builds a small tree for each of these cases and runs
 the runner on it.

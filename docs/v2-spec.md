@@ -1978,13 +1978,13 @@ apply.
 |---|---|---|---|---|---|---|
 | Numbers, `bool`, `char` | `T-1` to `T-3` | yes | yes | yes, by `B-1` and `B-3` | yes | yes |
 | `str` | `T-4` | yes | yes | yes | n/a: `P-10` refuses it, C takes `text.to_c` | yes |
-| Arrays and slices | `T-5` | yes | yes | yes | fixed array fields. n/a for slices, refused | yes |
+| Arrays and slices | `T-5` | yes | yes | yes | fixed array fields. n/a for slices: `P-10` refuses them | yes |
 | Structs, defaults, body functions | `T-6`, `T-7` | yes | yes | yes | yes, without the defaults | yes |
 | `packed`, `align`, bitfields | `T-8` | yes | yes | yes | yes | yes |
 | Unions | `T-9` | yes | yes | yes | yes | yes, as hex by `J-3` |
 | Enums with functions | `T-10` | yes | as a type argument | yes | yes | yes |
 | Tuples | `T-11`, `S-11` | yes | yes | yes | n/a: no C form in v2.0 | yes |
-| `?T`, `?*T`, narrowing, `??`, `let ... else` | `T-12`, `S-7`, `S-12` to `S-14` | yes | yes | yes | `?*T` as a pointer. n/a for `?T` | yes |
+| `?T`, `?*T`, narrowing, `??`, `let ... else` | `T-12`, `S-7`, `S-12` to `S-14` | yes | yes | yes | `?*T` as a pointer. n/a for `?T`: `P-10` does not list it | yes |
 | Default `==` and `hash` | `T-17` | yes | yes | yes | n/a: C has no operators | n/a: no data |
 | `switch`, loops, `defer`, block exit order | `S-15` to `S-22` | yes, in generic trees | yes | yes | n/a: statements | n/a: no data |
 | Iteration hooks and change count | `S-20`, `LIB-14` | yes | yes | trap in dev alone | n/a: `P-10` refuses an `operator fn` | n/a: hooks are no data, and the count is not saved |
@@ -2010,7 +2010,7 @@ apply.
 | Memory checks | `B-7` | yes | yes | dev alone | n/a: a build option, no item | n/a: a build option. Leaks of what the reader makes stand under `M-8` and `J-1` |
 | Handles | `LIB-2`, `LIB-3` | yes | yes | trap in dev, end in release | n/a: `Handle` is not exported | the empty handle |
 | `List`, `Map`, `Set` | `LIB-14` | yes, tested from library files | yes | yes | n/a: no generic is exported | through `json.Custom` |
-| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: `Vec2` and `Color` stand under `T-6`, and the handles under `LIB-2` |
+| `anti.graphics`, `anti.audio` | `LIB-16` to `LIB-32` | yes | n/a: no generic item | yes | n/a: no item is exported | n/a: the structs stand under `T-6`, the enums under `T-10` and the handles under `LIB-2` |
 | `tests` blocks | `TOOL-5`, `TOOL-6` | n/a: never in a library file | yes | `anti test` and `--release` | n/a: every build but a test run drops the block | n/a: functions, no data |
 
 ## Later list
