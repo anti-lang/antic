@@ -14,8 +14,12 @@ step, so the suite stays green.
 - The coder works in that worktree alone. It follows `CLAUDE.md`: a failing
   test first, `./c test changed` before each commit, a report. It commits
   to its branch and never pushes.
-- Two steps run at a time. The coordinating session rebases each finished
-  branch on `v2` and merges it. It runs the host suite and both sanitizer
+- A code expert of the team reviews each finished branch before the merge,
+  against the specification, the brief and `CLAUDE.md`, by Eddie's rule of
+  2026-12-02. A branch merges only once the expert accepts it. Changes the
+  expert asks for go back to the coder, and the expert reviews again.
+- Two steps run at a time, more if Eddie scales the team up. The
+  coordinating session rebases each accepted branch on `v2` and merges it. It runs the host suite and both sanitizer
   suites once for the pair, pushes `v2` and removes the worktrees and
   branches.
 - `tests/CMakeLists.txt`, `docs/notes/source-tree.md`, `rt_abi.h` and the
