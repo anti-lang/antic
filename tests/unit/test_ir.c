@@ -854,19 +854,6 @@ static void refused_forms(void)
     b0->insts[1].of.agg = 99;
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
-    /* A flag after the last of the four, and a flag that follows a
-       plain add. */
-    f = ir_function_add(&m, "main", "flags", IR_VOID, IR_NO_AGG);
-    x = ir_param_add(f, IR_I64, IR_NO_AGG);
-    b0 = ir_block_add(f);
-    t = ir_flag_op(f, b0, IR_ADD_FL, IR_I64, ir_temp_op(f, x),
-                   ir_temp_op(f, x), ir_int_op(IR_I8, 0));
-    ir_flag(f, b0, IR_FLAG_CARRY, ir_temp_op(f, t));
-    b0->insts[1].field = IR_FLAG_NEGATIVE + 1;
-    t = ir_binary(f, b0, IR_ADD, IR_I64, ir_temp_op(f, x), ir_temp_op(f, x));
-    ir_flag(f, b0, IR_FLAG_CARRY, ir_temp_op(f, t));
-    ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
-
     /* A bitfield load of a field that is no bitfield. */
     f = ir_function_add(&m, "main", "field", IR_VOID, IR_NO_AGG);
     p = ir_param_add(f, IR_PTR, IR_NO_AGG);
@@ -903,8 +890,6 @@ static void refused_forms(void)
              "main.types b0: slot names a type that does not exist\n"
              "main.types b0: store has the type of an aggregate that does "
              "not exist\n"
-             "main.flags b0: flag reads a flag of a temporary into an i8\n"
-             "main.flags b0: flag does not follow its operation\n"
              "main.field b0: bitload names a field that is not a bitfield\n"
              "main.slot b0: call names a table that is not a class and a "
              "slot\n"
@@ -918,8 +903,8 @@ static void refused_forms(void)
    result, the facts of a pointer on an integer, typed accesses of a lock,
    an aggregate and a union, a bitfield that names no type of the module,
    the operand of a table slot, the ranges of a load, a slot past the
-   temporaries, a branch on overflow and the reads of the flags at the
-   start of a block, and a call that never returns at the end of one. */
+   temporaries, a branch on overflow at the start of a block, and
+   a call that never returns at the end of one. */
 static void verifier_sides(void)
 {
     struct arena arena = {0};
@@ -1024,22 +1009,14 @@ static void verifier_sides(void)
     b0->insts[4].c.type = IR_F32;
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
-    /* A branch on overflow that starts its block, a flag that starts its
-       block, a flag of a temporary that the operation before it does not
-       write, in an i16, and a flag of a constant. */
+    /* A branch on overflow that starts its block. */
     f = ir_function_add(&m, "main", "starts", IR_VOID, IR_NO_AGG);
     x = ir_param_add(f, IR_I64, IR_NO_AGG);
     b0 = ir_block_add(f);
     b1 = ir_block_add(f);
     b2 = ir_block_add(f);
     ir_branch_ov(f, b0, ir_temp_op(f, x), b1, b2);
-    ir_flag(f, b1, IR_FLAG_CARRY, ir_temp_op(f, x));
     ir_ret(f, b1, IR_VOID, ir_int_op(IR_I64, 0));
-    ir_flag_op(f, b2, IR_ADD_FL, IR_I64, ir_temp_op(f, x), ir_temp_op(f, x),
-               ir_int_op(IR_I8, 0));
-    ir_flag(f, b2, IR_FLAG_CARRY, ir_temp_op(f, x));
-    b2->insts[1].type = IR_I16;
-    ir_flag(f, b2, IR_FLAG_CARRY, ir_int_op(IR_I64, 0));
     ir_ret(f, b2, IR_VOID, ir_int_op(IR_I64, 0));
 
     /* A call that never returns at the end of its block. */
@@ -1070,11 +1047,6 @@ static void verifier_sides(void)
              "main.ranges b0: load of void has a range of another type\n"
              "main.ranges b0: load of f32 has a range of another type\n"
              "main.starts b0: branchov does not follow its operation\n"
-             "main.starts b1: flag does not follow its operation\n"
-             "main.starts b2: flag reads a flag of a temporary into an i8\n"
-             "main.starts b2: flag does not follow its operation\n"
-             "main.starts b2: flag reads a flag of a temporary into an i8\n"
-             "main.starts b2: flag does not follow its operation\n"
              "main.last b0: stop never returns, and the block goes on after "
              "its call\n"
              "main.last b0: the block does not end with a terminator\n");

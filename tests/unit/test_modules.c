@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 105, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 106, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -371,7 +371,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 255, 255, 255, 255, 0, 0, 0, 0,              /* no type, field 0 */
     0, 0, 0, 0,                                     /* no arguments */
-    79, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
+    63, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
     1, 4, 1, 0, 0, 0, 0, 0, 0, 0,                   /* %1 */
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1760,9 +1760,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 106;
+    copy[4] = 107;
     refuses_file(copy, sizeof copy,
-                 "has format version 106, and antic reads version 105");
+                 "has format version 107, and antic reads version 106");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1923,6 +1923,21 @@ static void refuses_poke(const struct text *bytes, size_t at,
     memcpy(copy + at, value, count);
     refuses_file(copy, bytes->length, NULL);
     free(copy);
+}
+
+/* Whether the file with the count bytes of value written at byte at is
+   read. The place is one that refuses_poke takes. */
+static bool reads_poked(const struct text *bytes, size_t at,
+                        const void *value, size_t count)
+{
+    struct text copy = {0};
+    bool ok;
+
+    text_append_bytes(&copy, bytes->data, bytes->length);
+    memcpy(copy.data + at, value, count);
+    ok = reads_file(&copy);
+    text_free(&copy);
+    return ok;
 }
 
 /* The value of a class literal that defaults a field: its base is a value
@@ -2514,7 +2529,7 @@ static size_t signature_result(const struct text *bytes, size_t at)
    file never does: a result of no IR type, a result range on a result of
    no integer type or one its type does not hold or that holds one value,
    an extension past the zero extension, facts of a parameter past its two
-   bits, the flag of a function that
+   bits, a class of memory effects past the last one, the flag of a function that
    allocates on a function of C that gives no pointer, a variadic function
    of Anti and an exported function of C. Each file is read back first. */
 static void damaged_signatures(void)
@@ -2574,6 +2589,17 @@ static void damaged_signatures(void)
     value[0] = (uint8_t)(((const uint8_t *)bytes.data)[labs] | 4);
     refuses_poke(&bytes, labs, value, 1);
 
+    /* The memory effects, two bits for three classes, and the guarantees
+       above them. The reader takes the last class and refuses the value
+       after it, with and without guarantees. */
+    value[0] = IR_EFFECTS_WRITES_ARGS;
+    CHECK(reads_poked(&bytes, labs + 1, value, 1));
+    value[0] = IR_EFFECTS_WRITES_ARGS + 1;
+    refuses_poke(&bytes, labs + 1, value, 1);
+    value[0] = (uint8_t)(IR_EFFECTS_WRITES_ARGS + 1 | IR_GUARANTEES << 2);
+    refuses_poke(&bytes, labs + 1, value, 1);
+    refuses_poke(&bytes, small + 1, value, 1);
+
     text_free(&bytes);
     compilation_close(&s);
 }
@@ -2625,7 +2651,7 @@ static const char declared_source[] =
     "        return self.n;\n"
     "    }\n"
     "}\n"
-    "pub fn every(o: *Object, f: *Flags, m: *Mutex, r: *Regex,"
+    "pub fn every(o: *Object, m: *Mutex, r: *Regex,"
     " br: *ByteRegex, mt: *Match, bm: *ByteMatch, fd: *FieldDescriptor,"
     " c: *chan int) -> int {\n"
     "    return 0;\n"
@@ -2680,18 +2706,17 @@ static void declared_types(void)
     CHECK_STR(error, "");
     every = item_of(read, "every");
     guarded = item_of(read, "Guarded");
-    CHECK(every != NULL && every->type->param_count == 9);
-    if (every != NULL && every->type->param_count == 9) {
+    CHECK(every != NULL && every->type->param_count == 8);
+    if (every != NULL && every->type->param_count == 8) {
         struct type *const *p = every->type->params;
         CHECK(p[0]->element == types_object(&b.types));
-        CHECK(p[1]->element == types_flags(&b.types));
-        CHECK(p[2]->element == types_mutex(&b.types));
-        CHECK(p[3]->element == types_regex(&b.types));
-        CHECK(p[4]->element == types_byte_regex(&b.types));
-        CHECK(p[5]->element == types_match(&b.types, NULL));
-        CHECK(p[6]->element == types_match_of(&b.types, true));
-        CHECK(p[7]->element == types_field_descriptor(&b.types));
-        CHECK(p[8]->element ==
+        CHECK(p[1]->element == types_mutex(&b.types));
+        CHECK(p[2]->element == types_regex(&b.types));
+        CHECK(p[3]->element == types_byte_regex(&b.types));
+        CHECK(p[4]->element == types_match(&b.types, NULL));
+        CHECK(p[5]->element == types_match_of(&b.types, true));
+        CHECK(p[6]->element == types_field_descriptor(&b.types));
+        CHECK(p[7]->element ==
               types_chan(&b.types, types_builtin(&b.types, TYPE_I64)));
     }
     CHECK(guarded != NULL && guarded->type->field_count > 0);

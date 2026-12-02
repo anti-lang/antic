@@ -143,15 +143,7 @@ static struct fact *add_fact(struct index_walk *w, const struct symbol *sym)
 static void mark_changed(struct index_walk *w, const struct expr *e)
 {
     struct fact *f;
-    size_t i;
 
-    /* The flags form `(r, f) = e;` assigns each name of its tuple, T388. */
-    if (e != NULL && e->kind == EXPR_TUPLE) {
-        for (i = 0; i < e->as.tuple.count; i++) {
-            mark_changed(w, e->as.tuple.elements[i]);
-        }
-        return;
-    }
     if (e != NULL && e->kind == EXPR_NAME && e->symbol != NULL) {
         f = add_fact(w, e->symbol);
         f->changed = true;
@@ -164,18 +156,9 @@ static bool collect_stmt(void *data, const struct stmt *s)
 {
     struct index_walk *w = data;
     struct fact *f;
-    size_t i;
 
     switch (s->kind) {
     case STMT_LET:
-        for (i = 0; i < s->as.let.name_count; i++) {
-            if (s->as.let.names[i].assigns) {
-                f = add_fact(w, s->as.let.names[i].symbol);
-                if (f != NULL) {
-                    f->changed = true;
-                }
-            }
-        }
         if (s->as.let.name_count == 0 && s->as.let.symbol != NULL) {
             f = add_fact(w, s->as.let.symbol);
             f->value = s->as.let.value;
@@ -560,9 +543,6 @@ static struct range range_of(struct index_walk *w, const struct expr *e)
         }
         break;
     case EXPR_BINARY:
-        if (e->as.binary.carry) {
-            break;
-        }
         if (e->as.binary.op == TOKEN_PLUS || e->as.binary.op == TOKEN_MINUS) {
             r = sum(range_of(w, e->as.binary.left),
                     range_of(w, e->as.binary.right),

@@ -119,6 +119,11 @@ void anti_rt_mem_free(void *p);
    of "Decisions of 2026-10-11". In src/rt/mem.c. */
 _Noreturn void anti_rt_out_of_memory(int64_t size);
 
+/* As anti_rt_out_of_memory for count elements of size bytes each, neither
+   below 0. The standard library calls it where `alloc(T, n)` gave `none`.
+   In src/rt/mem.c. */
+_Noreturn void anti_rt_out_of_memory_for(int64_t count, int64_t size);
+
 /* Memory for count elements of size bytes each at align, a power of two,
    or NULL. Every byte is zero when zeroed is not 0. `free` of C releases
    it. The compiler calls it for `alloc(T, n)`, with 16 or the alignment

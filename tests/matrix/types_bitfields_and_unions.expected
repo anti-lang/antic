@@ -9,7 +9,6 @@ union writes 12345ffe
 constant widths 15 9 1
 unit breaks 5 3
 failing call 15 -7 1 2
-flags form 1 1 14 0
 lent elements 11 22 33 -9
 closure 6 160
 eq and hash 1 0 1 0

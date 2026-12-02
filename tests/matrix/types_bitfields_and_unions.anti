@@ -1,9 +1,9 @@
 //! Bitfields in a struct, in a packed struct and in a union, and unions of
 //! every kind of field. A bitfield is read, written and changed by a compound
 //! assignment at each width and sign, and where another rule meets it: a
-//! failing call, the flags form, a closure, a lent element, `==` and the hash.
-//! A union reads the bytes of one field through another. Every target of Anti
-//! stores the low byte first. A line names its subject.
+//! failing call, a closure, a lent element, `==` and the hash. A union reads
+//! the bytes of one field through another. Every target of Anti stores the low
+//! byte first. A line names its subject.
 
 import anti.lang;
 
@@ -170,10 +170,6 @@ fn other_rules()
 	printf("failing call %d %d %d %d\n".ptr, first, m.d, m.a as c_int,
 		m.b as c_int);
 	let lo = Mixed { a: 7, b: 31, c: 250, d: 0 };
-	let (r, f) = lo.c + lo.a;
-	let (r2, f2) = lo.a + lo.a;
-	printf("flags form %d %d %d %d\n".ptr, r as c_int, f.carry as c_int,
-		r2 as c_int, f2.carry as c_int);
 	let ms: [3]Mixed = [Mixed { a: 1, b: 10, c: 0, d: 0 },
 		Mixed { a: 2, b: 20, c: 0, d: 0 }, Mixed { a: 3, b: 30, c: 0, d: 0 }];
 	for x in &ms {

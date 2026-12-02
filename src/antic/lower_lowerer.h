@@ -442,8 +442,6 @@ struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
 
 const struct ir_global *lower_check_text(struct lowerer *l, int line,
                                          const char *operation);
-struct ir_operand lower_widen_operand(struct lowerer *l, struct ir_operand v,
-                                      const struct type *t);
 void lower_check_branch(struct lowerer *l, struct ir_operand cond, bool bad,
                         const struct ir_global *text, enum check_kind kind,
                         struct ir_operand a, struct ir_operand b,
@@ -459,13 +457,10 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                       struct ir_operand right, int line);
 void lower_bounds_check(struct lowerer *l, const struct expr *e,
                         struct ir_operand index, struct ir_operand length);
-/* The check of a dev build that v fits the width of the bitfield field,
-   and v held to the ends of that width. */
+/* The check of a dev build that v fits the width of the bitfield
+   field. */
 void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand v, int line);
-struct ir_operand lower_bitfield_saturate(struct lowerer *l,
-                                          const struct struct_field *field,
-                                          struct ir_operand v);
 void lower_slice_bounds_check(struct lowerer *l, const struct expr *e,
                               struct ir_operand low, struct ir_operand high,
                               struct ir_operand whole);
@@ -626,13 +621,6 @@ void lower_bind_cursor(struct lowerer *l, const struct iteration *it);
 struct ir_operand lower_address(struct lowerer *l,
                                 const struct expr *e);
 enum ir_op lower_binary_op(enum token_kind op, const struct type *t);
-struct ir_operand lower_shift_wrap(struct lowerer *l, const struct type *t,
-                                   struct ir_operand value,
-                                   struct ir_operand count);
-struct ir_operand lower_flag_operation(struct lowerer *l,
-                                       const struct expr *e,
-                                       uint8_t want,
-                                       struct ir_operand flags[4]);
 struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
                                    const struct type *t);
 const struct type *lower_integer_form(const struct type *t);

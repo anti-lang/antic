@@ -110,7 +110,6 @@ fn threads(t: *Tagged, xs: []int, m: Mutex, n: Mutex, c: chan int) -> int
 
 fn values(own p: *Tagged, from: *Allocator) -> int
 {
-	let high = mul_high(3, 4);
 	let where = here;
 	let f = fn(x: int) -> int { return x; };
 	let d = descriptor_of(Tagged);

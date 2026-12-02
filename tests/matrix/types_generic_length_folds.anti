@@ -11,7 +11,7 @@ struct Ops<N: int>
 	c: [(N << 1) >> 1]int,
 	d: [~(~N)]int,
 	e: [(N as u8) as int]int,
-	f: [N <<% 1]int,
+	f: [(N +% 1) -% 1 *% 2]int,
 }
 
 struct Truth<N: int, Z: int>
@@ -27,7 +27,7 @@ fn main() -> int
 		c: [0; 3],
 		d: [0; 3],
 		e: [0; 3],
-		f: [0; 6],
+		f: [0; 2],
 	};
 	printf("ops %d %d %d %d %d %d\n".ptr, o.a.len as c_int, o.b.len as c_int,
 		o.c.len as c_int, o.d.len as c_int, o.e.len as c_int, o.f.len as c_int);

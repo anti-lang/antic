@@ -2245,10 +2245,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
                       (unsigned)sym->moved_at.line);
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A Flags value that is not the base of a field is read whole. */
-    if (types_is_flags(sym->type) && c->field_base != e) {
-        sym->flags_read = FLAGS_READ_ALL;
-    }
     if (sym->kind == SYMBOL_CONST && sym->type == NULL) {
         struct const_value v;
         if (!sema_eval_const(c, e, &v)) {

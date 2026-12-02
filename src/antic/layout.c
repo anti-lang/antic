@@ -574,11 +574,6 @@ static enum ir_op signed_op(enum ir_op op)
     case IR_ZEXT: return IR_SEXT;
     case IR_UITOF: return IR_SITOF;
     case IR_FTOUI: return IR_FTOSI;
-    case IR_MULH_U: return IR_MULH_S;
-    case IR_ADD_SAT_U: return IR_ADD_SAT_S;
-    case IR_SUB_SAT_U: return IR_SUB_SAT_S;
-    case IR_MUL_SAT_U: return IR_MUL_SAT_S;
-    case IR_SHR_U_FL: return IR_SHR_S_FL;
     default: return op;
     }
 }

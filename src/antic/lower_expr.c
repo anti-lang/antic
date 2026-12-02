@@ -799,10 +799,6 @@ enum ir_op lower_binary_op(enum token_kind op, const struct type *t)
     case TOKEN_PLUS_WRAP: return IR_ADD;
     case TOKEN_MINUS_WRAP: return IR_SUB;
     case TOKEN_STAR_WRAP: return IR_MUL;
-    case TOKEN_PLUS_SAT: return is_signed ? IR_ADD_SAT_S : IR_ADD_SAT_U;
-    case TOKEN_MINUS_SAT: return is_signed ? IR_SUB_SAT_S : IR_SUB_SAT_U;
-    case TOKEN_STAR_SAT: return is_signed ? IR_MUL_SAT_S : IR_MUL_SAT_U;
-    case TOKEN_MUL_HIGH: return is_signed ? IR_MULH_S : IR_MULH_U;
     case TOKEN_EQ: return is_float ? IR_FEQ : IR_EQ;
     case TOKEN_NE: return is_float ? IR_FNE : IR_NE;
     case TOKEN_LT: return is_float ? IR_FLT : is_signed ? IR_SLT : IR_ULT;
@@ -1015,142 +1011,6 @@ static struct ir_operand object_of(struct lowerer *l, struct ir_operand p)
     return lower_rt_call(l, RT_FN_OBJECT_OF, &p);
 }
 
-/* A bool of 0 or 1 as a value of type, which is itself for an i8. */
-static struct ir_operand bool_as(struct lowerer *l, struct ir_operand v,
-                                 enum ir_type type)
-{
-    return type == IR_I8
-               ? v
-               : lower_temp(l, ir_unary(l->f, l->b, IR_ZEXT, type, v));
-}
-
-/* DESIGN: `a <<% n` is the shift where the count is below the width and
-   0 elsewhere. The count widens to 64 bits by its signedness and compares
-   unsigned against the width, as the dev-mode check of `<<` does. A
-   negative count therefore counts as one above it in a build without
-   the checks, and a dev build stops it before, by R032 of "Rules of
-   2026-10-13". The comparison becomes
-   a mask of all ones or of zero, so no branch is taken. A constant count
-   in the width leaves the shift alone after folding. */
-struct ir_operand lower_shift_wrap(struct lowerer *l, const struct type *t,
-                                   struct ir_operand value,
-                                   struct ir_operand count)
-{
-    enum ir_type type = lower_ir_type_of(t);
-    struct ir_operand wide = lower_widen_operand(l, count, t);
-    struct ir_operand width =
-        lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64,
-                                lower_size_operand(l, t),
-                                ir_int_op(IR_I64, 8)));
-    struct ir_operand inside =
-        lower_temp(l, ir_binary(l->f, l->b, IR_ULT, IR_I8, wide, width));
-    struct ir_operand shifted =
-        lower_temp(l, ir_binary(l->f, l->b, IR_SHL, type, value, count));
-    struct ir_operand one = bool_as(l, inside, type);
-    struct ir_operand mask =
-        lower_temp(l, ir_unary(l->f, l->b, IR_NEG, type, one));
-
-    return lower_temp(l, ir_binary(l->f, l->b, IR_AND, type, shifted, mask));
-}
-
-/* The flag operation of the operator op on operands of type t. */
-static enum ir_op flag_op(enum token_kind op, bool unary, const struct type *t)
-{
-    if (unary) {
-        return IR_NEG_FL;
-    }
-    switch (op) {
-    case TOKEN_PLUS: return IR_ADD_FL;
-    case TOKEN_MINUS: return IR_SUB_FL;
-    case TOKEN_STAR: return IR_MUL_FL;
-    case TOKEN_SHL: return IR_SHL_FL;
-    default: return types_is_signed(t) ? IR_SHR_S_FL : IR_SHR_U_FL;
-    }
-}
-
-/* DESIGN: the flags form is one flag operation and one IR_FLAG per field
-   in want, which holds the fields that the program reads. A field that
-   nothing reads costs nothing. `a + b + f.carry` is one operation with
-   the carry in, which the back end makes adc and adcs, and so is `a -
-   b - f.carry` with the borrow. A carry after any other operand is the
-   operand plus 0 and the carry. The operands are computed from left to
-   right, the carry last. Writes flags[k] for each bit k of want and
-   returns the result. */
-struct ir_operand lower_flag_operation(struct lowerer *l,
-                                       const struct expr *e,
-                                       uint8_t want,
-                                       struct ir_operand flags[4])
-{
-    enum ir_type type = lower_ir_type_of(e->type);
-    struct ir_operand a;
-    struct ir_operand b = lower_none();
-    struct ir_operand c = lower_none();
-    struct ir_operand result;
-    enum ir_op op;
-    int k;
-
-    if (e->kind == EXPR_UNARY) {
-        op = IR_NEG_FL;
-        a = lower_expr(l, e->as.unary.operand);
-    } else if (e->as.binary.carry) {
-        const struct expr *left = e->as.binary.left;
-        op = flag_op(e->as.binary.op, false, e->type);
-        if (left->kind == EXPR_BINARY &&
-            left->as.binary.op == e->as.binary.op &&
-            !left->as.binary.carry && left->type == e->type &&
-            left->as.binary.left->type == e->type) {
-            a = lower_expr(l, left->as.binary.left);
-            b = lower_expr(l, left->as.binary.right);
-        } else {
-            a = lower_expr(l, left);
-            b = ir_int_op(type, 0);
-        }
-        c = lower_expr(l, e->as.binary.right);
-    } else {
-        op = flag_op(e->as.binary.op, false, e->as.binary.left->type);
-        a = lower_expr(l, e->as.binary.left);
-        b = lower_expr(l, e->as.binary.right);
-    }
-    result = lower_temp(l, ir_flag_op(l->f, l->b, op, type, a, b, c));
-    for (k = 0; k < 4; k++) {
-        if ((want >> k) & 1) {
-            flags[k] = lower_temp(l,
-                                  ir_flag(l->f, l->b, (enum ir_flag)k, result));
-        }
-    }
-    return result;
-}
-
-/* `a + b + f.carry` or `a - f.carry` as a value. It keeps the check of
-   the plain operator in a dev build, over the whole operation, and reads
-   the overflow flag for it. */
-static struct ir_operand lower_carry(struct lowerer *l, const struct expr *e)
-{
-    struct ir_operand flags[4];
-    struct ir_operand result;
-    struct ir_operand a;
-    struct ir_operand b;
-    const struct ir_global *text;
-    const struct type *t = e->type;
-    char operation[64];
-
-    result = lower_flag_operation(
-        l, e, types_is_signed(t) ? 1u << IR_FLAG_OVERFLOW : 0u, flags);
-    if (!types_is_signed(t)) {
-        return result;
-    }
-    /* The operation stands before its one read. */
-    a = l->b->insts[l->b->count - 2].a;
-    b = l->b->insts[l->b->count - 2].b;
-    text_format(operation, sizeof operation, "overflow in %s",
-                e->as.binary.op == TOKEN_PLUS ? "+" : "-");
-    text = lower_check_text(l, e->pos.line, operation);
-    lower_check_branch(l, flags[IR_FLAG_OVERFLOW], true, text, CHECK_OVERFLOW,
-                       a, b,
-                       t);
-    return result;
-}
-
 /* A comparison of two `str` values at a and b. `==` and `!=` ask the
    runtime whether the bytes are the same, and the orderings compare them
    as unsigned bytes, which gives -1, 0 or 1. */
@@ -1200,9 +1060,6 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
     if (op == TOKEN_QUESTION_QUESTION) {
         return coalesce(l, e);
     }
-    if (e->as.binary.carry) {
-        return lower_carry(l, e);
-    }
     if (e->as.binary.equals) {
         return lower_equals(l, e);
     }
@@ -1244,9 +1101,6 @@ static struct ir_operand lower_binary(struct lowerer *l, const struct expr *e)
         right = object_of(l, right);
     }
     checked = lower_binary_checks(l, op, operands, left, right, e->pos.line);
-    if (op == TOKEN_SHL_WRAP) {
-        return lower_shift_wrap(l, operands, left, right);
-    }
     if (checked.kind != IR_NONE) {
         return checked;
     }
@@ -1547,31 +1401,6 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     return lower_temp(l, ir_unary(l->f, l->b, op, target, v));
 }
 
-/* `a <<% n` of symbolic values, with the mask of shift_wrap. The fold
-   refuses a count outside the width, so a count outside it shifts by 0
-   here and the mask gives the 0 of the rule. */
-static uint32_t shift_wrap_sym(struct lowerer *l, const struct symbolic *s,
-                               uint32_t value, uint32_t count)
-{
-    enum ir_type type = lower_ir_type_of(s->type);
-    uint32_t wide = ir_sym_op(l->m, types_is_signed(s->b->type) ? IR_SEXT
-                                                                : IR_ZEXT,
-                              IR_I64, count, IR_NO_AGG);
-    uint32_t size = ir_sym_size_of(l->m, lower_vtype_of(l, s->type));
-    uint32_t width =
-        ir_sym_op(l->m, IR_MUL, IR_I64, size, ir_sym_int(l->m, IR_I64, 8));
-    uint32_t inside = ir_sym_op(l->m, IR_ULT, IR_I8, wide, width);
-    uint32_t wide_one = ir_sym_op(l->m, IR_ZEXT, IR_I64, inside, IR_NO_AGG);
-    uint32_t wide_mask =
-        ir_sym_op(l->m, IR_NEG, IR_I64, wide_one, IR_NO_AGG);
-    uint32_t kept = ir_sym_op(l->m, IR_AND, IR_I64, wide, wide_mask);
-    uint32_t shifted = ir_sym_op(l->m, IR_SHL, type, value, kept);
-    uint32_t one = ir_sym_op(l->m, IR_ZEXT, type, inside, IR_NO_AGG);
-    uint32_t mask = ir_sym_op(l->m, IR_NEG, type, one, IR_NO_AGG);
-
-    return ir_sym_op(l->m, IR_AND, type, shifted, mask);
-}
-
 /* The IR form of a symbolic value: the operations of lower_binary and
    lower_cast on symbolic operands. */
 uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s)
@@ -1595,9 +1424,6 @@ uint32_t lower_sym_of(struct lowerer *l, const struct symbolic *s)
                          IR_NO_AGG);
     case SYMBOLIC_BINARY:
         a = lower_sym_of(l, s->a);
-        if (s->op == TOKEN_SHL_WRAP) {
-            return shift_wrap_sym(l, s, a, lower_sym_of(l, s->b));
-        }
         if (s->op == TOKEN_AND_AND || s->op == TOKEN_OR_OR) {
             return ir_sym_op(l->m, s->op == TOKEN_AND_AND ? IR_AND : IR_OR,
                              IR_I8, a, lower_sym_of(l, s->b));

@@ -592,7 +592,6 @@ struct type *sema_proved_type(struct checker *c, const struct symbol *sym)
 static void check_block_narrowing(struct checker *c, struct block *b,
                                   struct symbol **proved, size_t count);
 
-static void check_flags_assign(struct checker *c, struct stmt *s);
 
 /* DESIGN: `e[i] = v` on a type with the `index` or the `set_index` hook
    is the call `e.set_index(i, v)`, and the statement becomes that call.
@@ -858,10 +857,6 @@ static void check_assign(struct checker *c, struct stmt *s)
     struct type *v;
     enum token_kind op = s->as.assign.op;
 
-    if (target->kind == EXPR_TUPLE) {
-        check_flags_assign(c, s);
-        return;
-    }
     if (target->kind == EXPR_INDEX && sema_set_index(c, s)) {
         return;
     }
@@ -1413,184 +1408,23 @@ static void bind_elements(struct checker *c, struct binding *names,
     }
 }
 
-/* DESIGN: the flags form takes one arithmetic operation on an integer
-   type: `+`, `-`, `*`, `<<`, `>>` or unary `-`. A `-` directly before a
-   literal forms a constant rather than an operation, so it has no
-   flags. Returns false after a message. */
-static bool flags_operation(struct checker *c, const struct expr *value,
-                            const struct type *t)
-{
-    char spelling[OP_TEXT];
-    enum token_kind op = value->kind == EXPR_BINARY ? value->as.binary.op
-                         : value->kind == EXPR_UNARY ? value->as.unary.op
-                                                     : TOKEN_EOF;
-    bool known = value->kind == EXPR_BINARY
-                     ? op == TOKEN_PLUS || op == TOKEN_MINUS ||
-                           op == TOKEN_STAR || op == TOKEN_SHL ||
-                           op == TOKEN_SHR
-                     : op == TOKEN_MINUS;
-
-    if (sema_is_error(t)) {
-        return false;
-    }
-    if (op == TOKEN_EOF || !known) {
-        sema_error_at(c, value->pos, "the flags form takes one `+`, `-`, `*`, "
-                      "`<<`, `>>` or unary `-`, found %s%s%s",
-                      op != TOKEN_EOF ? "`" : "",
-                      op != TOKEN_EOF ? sema_op_text(op, spelling)
-                      : value->kind == EXPR_TUPLE ? "a tuple"
-                                                  : "another expression",
-                      op != TOKEN_EOF ? "`" : "");
-        return false;
-    }
-    if (value->kind == EXPR_UNARY &&
-        (value->as.unary.operand->kind == EXPR_INT ||
-         value->as.unary.operand->kind == EXPR_FLOAT)) {
-        sema_error_at(c, value->pos, "a `-` before a literal forms a constant, "
-                      "which has no flags");
-        return false;
-    }
-    if (!types_is_integer(t)) {
-        sema_error_at(c, value->pos,
-                      "the flags form takes an integer type, found "
-                      "`%s`", sema_tn(t));
-        return false;
-    }
-    return true;
-}
-
-/* `let (result, flags) = e;` destructures the `(T, Flags)` of the flags
-   form. The result name is always new. The flags name takes a Flags
-   variable in scope, which the statement then assigns, and is new
-   otherwise. The statement's own symbol holds the pair for the dump and
-   no place. */
-static void check_flags_let(struct checker *c, struct stmt *s, struct type *t)
-{
-    struct binding *names = s->as.let.names;
-    struct type *flags = types_flags(c->types);
-    struct type *pair[2];
-    struct symbol *value;
-    struct symbol *sym;
-
-    if (!flags_operation(c, s->as.let.value, t)) {
-        t = sema_builtin(c, TYPE_ERROR);
-    }
-    sym = sema_declare(c, SYMBOL_LOCAL, &names[0].name, names[0].pos,
-                       "`%.*s` is already declared in this block");
-    if (sym != NULL) {
-        sym->type = t;
-        names[0].symbol = sym;
-    }
-    sym = sema_lookup(c, &names[1].name);
-    if (sym != NULL &&
-        (sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM) &&
-        sym->type == flags) {
-        if (sym->read_only) {
-            refuse_read_only(c, names[1].pos, sym);
-        }
-        names[1].symbol = sym;
-        names[1].assigns = true;
-    } else {
-        sym = sema_declare(c, SYMBOL_LOCAL, &names[1].name, names[1].pos,
-                           "`%.*s` is already declared in this block");
-        if (sym != NULL) {
-            sym->type = flags;
-            names[1].symbol = sym;
-        }
-    }
-    value = arena_alloc(c->arena, sizeof *value);
-    value->kind = SYMBOL_LOCAL;
-    value->pos = s->as.let.name_pos;
-    pair[0] = t;
-    pair[1] = flags;
-    value->type = sema_is_error(t) ? t : types_tuple(c->types, pair, 2);
-    s->as.let.symbol = value;
-}
-
-/* `(result, flags) = e;` assigns the flags form to two names that exist:
-   a variable of the operand type and a Flags variable. */
-static void check_flags_assign(struct checker *c, struct stmt *s)
-{
-    struct expr *target = s->as.assign.target;
-    struct expr *value = s->as.assign.value;
-    const struct expr *outer;
-    struct type *places[2];
-    struct type *t;
-    size_t i;
-
-    if (s->as.assign.op != TOKEN_ASSIGN || target->as.tuple.count != 2 ||
-        target->as.tuple.elements[0]->kind != EXPR_NAME ||
-        target->as.tuple.elements[1]->kind != EXPR_NAME) {
-        sema_error_at(c, target->pos, "the flags form assigns to two names");
-        return;
-    }
-    for (i = 0; i < 2; i++) {
-        struct expr *name = target->as.tuple.elements[i];
-        struct symbol *sym = sema_lookup(c, &name->as.name);
-        if (sym == NULL) {
-            sema_error_at(c, name->pos, "unknown name `%.*s`",
-                          (int)name->as.name.length, name->as.name.text);
-            return;
-        }
-        if ((sym->kind != SYMBOL_LOCAL && sym->kind != SYMBOL_PARAM) ||
-            sym->type == NULL) {
-            sema_error_at(c, name->pos, "cannot assign to this expression");
-            return;
-        }
-        if (sym->read_only) {
-            refuse_read_only(c, name->pos, sym);
-            return;
-        }
-        name->symbol = sym;
-        name->type = sym->type;
-        places[i] = sym->type;
-    }
-    if (places[1] != types_flags(c->types)) {
-        sema_error_at(c, target->as.tuple.elements[1]->pos,
-                      "expected `%s`, found `%s`", LANG_FLAGS,
-                      sema_tn(places[1]));
-        return;
-    }
-    outer = c->flags_value;
-    c->flags_value = value;
-    t = sema_check_expr(c, value, places[0]);
-    c->flags_value = outer;
-    if (flags_operation(c, value, t)) {
-        sema_require(c, value, t, places[0]);
-    }
-}
-
 /* `let (a, b) = e;`. The value goes into a place of its own, which the
    statement's own symbol names and no scope holds. The names take the
    elements from there. */
 static void check_destructuring_let(struct checker *c, struct stmt *s)
 {
-    const struct expr *outer;
     const struct expr *let_value;
     struct symbol *value;
     struct context sized;
     struct type *t;
     size_t i;
-    bool flags_shape = s->as.let.name_count == 2 &&
-                       s->as.let.guard.kind == HANDLE_NONE &&
-                       (s->as.let.value->kind == EXPR_BINARY ||
-                        s->as.let.value->kind == EXPR_UNARY);
 
     sema_enter_sized(c, &sized);
-    /* An operation of integers gives no tuple, so a value of this shape
-       whose operands are integers is the flags form. */
-    outer = c->flags_value;
-    c->flags_value = flags_shape ? s->as.let.value : NULL;
     let_value = c->let_value;
     c->let_value = s->as.let.value;
     t = sema_check_expr(c, s->as.let.value, NULL);
     c->let_value = let_value;
-    c->flags_value = outer;
     sema_leave(c, &sized);
-    if (flags_shape && !sema_is_error(t) && t->kind != TYPE_TUPLE) {
-        check_flags_let(c, s, t);
-        return;
-    }
     if (s->as.let.guard.kind != HANDLE_NONE) {
         t = check_pointer_guard(c, s, t);
     }
@@ -2448,25 +2282,20 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
    `undo-never-runs`. False after a refusal. */
 /* DESIGN: the warning `unused-result`, C6 of "Compile-time checks of
    2026-10-20". A call that the statement e drops does nothing when antic
-   knows the function has no effects. antic knows it of three: the
-   default hash where sema_hash_without_effects says so, `mul_high`,
-   which becomes the instruction, and an `extern fn` that names a
-   function of the runtime whose row has the class none or reads its
-   arguments, with willreturn. Every function of the program and every
-   other C function may have effects, since no pass reads the effects of
-   a body. The arguments and the receiver still run, so the warning names
-   the call alone. A copy of a generic reads no statement again, so it
-   warns of nothing. */
+   knows the function has no effects. antic knows it of two: the default
+   hash where sema_hash_without_effects says so, and an `extern fn` that
+   names a function of the runtime whose row reads its arguments, with
+   willreturn. Every function of the program and every other C function may
+   have effects, since no pass reads the effects of a body. The arguments
+   and the receiver still run, so the warning names the call alone. A copy
+   of a generic reads no statement again, so it warns of nothing. */
 static void warn_unused_result(struct checker *c, const struct expr *e)
 {
     const char *name = NULL;
     size_t length = 0;
     const struct symbol *sym;
 
-    if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_MUL_HIGH) {
-        name = MUL_HIGH;
-        length = sizeof MUL_HIGH - 1;
-    } else if (e->kind == EXPR_CALL && sema_hash_without_effects(e)) {
+    if (e->kind == EXPR_CALL && sema_hash_without_effects(e)) {
         name = LANG_HOOK_HASH;
         length = sizeof LANG_HOOK_HASH - 1;
     } else if (e->kind == EXPR_CALL &&

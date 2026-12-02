@@ -1,0 +1,28 @@
+//! `mul_high`, `Flags` and `carry` are ordinary names: of a function, a class,
+//! a field, a parameter and a local.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Flags
+{
+	pub carry: int = 0,
+
+	pub fn mul_high(self, carry: int) -> int
+	{
+		return self.carry * carry;
+	}
+}
+
+fn mul_high(a: int, b: int, c: int) -> int
+{
+	return a * b + c;
+}
+
+fn main() -> int
+{
+	let f = Flags { carry: 5 };
+	let carry = mul_high(2, 3, 4);
+	let g = 1 + f.carry;
+	printf("%d %d %d\n".ptr, f.mul_high(6) as c_int, carry as c_int, g as c_int);
+	return 0;
+}

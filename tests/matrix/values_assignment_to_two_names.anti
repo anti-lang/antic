@@ -1,0 +1,9 @@
+//! `(a, b) = e;` assigns to no place, since the left side is a tuple.
+
+fn main() -> int
+{
+	let sum = 0;
+	let flags = 0;
+	(sum, flags) = sum + 2;
+	return sum;
+}

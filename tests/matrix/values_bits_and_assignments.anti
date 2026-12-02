@@ -677,12 +677,8 @@ class Box_compound_wrapping
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 		return acc;
 	}
 }
@@ -697,12 +693,8 @@ fn in_arm_compound_wrapping(n: int) -> int
 			w +%= n as u8 * 3;
 			w -%= 10;
 			w *%= 3;
-			w <<%= 1;
-			let s: i8 = 120;
-			s +|= n as i8 * 3;
-			s -|= 100;
-			s *|= 5;
-			acc += w as int + s as int;
+			w +%= w;
+			acc += w as int;
 		},
 	}
 	return acc;
@@ -725,12 +717,8 @@ fn in_if_let_compound_wrapping(n: int) -> int
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 	} else {
 		acc = -1;
 	}
@@ -746,12 +734,8 @@ fn in_defer_compound_wrapping(n: int, out: *int)
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 	}
 	acc = 5;
 }
@@ -765,12 +749,8 @@ fn in_undo_compound_wrapping(n: int, out: *int) may fail
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 	}
 	acc = 5;
 	*out = -1;
@@ -795,12 +775,8 @@ fn in_catch_compound_wrapping(n: int) -> int
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 		yield acc;
 	};
 	return got;
@@ -819,12 +795,8 @@ fn in_closure_compound_wrapping(start: int) -> int
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 		return acc;
 	});
 	return got + acc;
@@ -838,12 +810,8 @@ worker fn in_worker_compound_wrapping(t: *Task) -> int
 	w +%= n as u8 * 3;
 	w -%= 10;
 	w *%= 3;
-	w <<%= 1;
-	let s: i8 = 120;
-	s +|= n as i8 * 3;
-	s -|= 100;
-	s *|= 5;
-	acc += w as int + s as int;
+	w +%= w;
+	acc += w as int;
 	return acc;
 }
 
@@ -861,12 +829,8 @@ fn in_dispatch_compound_wrapping(t: *Task, start: int) -> int
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 		return acc;
 	});
 	return join(job);
@@ -887,12 +851,8 @@ fn in_sync_compound_wrapping(g: *Guarded_compound_wrapping, n: int) -> int
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 	}
 	return acc;
 }
@@ -911,12 +871,8 @@ fn in_select_compound_wrapping(c: chan int, n: int) -> int
 			w +%= n as u8 * 3;
 			w -%= 10;
 			w *%= 3;
-			w <<%= 1;
-			let s: i8 = 120;
-			s +|= n as i8 * 3;
-			s -|= 100;
-			s *|= 5;
-			acc += w as int + s as int;
+			w +%= w;
+			acc += w as int;
 		},
 	}
 	return acc;
@@ -932,12 +888,8 @@ fn in_generic_compound_wrapping<T>(n: int) -> int
 	w +%= n as u8 * 3;
 	w -%= 10;
 	w *%= 3;
-	w <<%= 1;
-	let s: i8 = 120;
-	s +|= n as i8 * 3;
-	s -|= 100;
-	s *|= 5;
-	acc += w as int + s as int;
+	w +%= w;
+	acc += w as int;
 	return acc;
 }
 
@@ -954,12 +906,8 @@ class Outer_compound_wrapping
 			w +%= n as u8 * 3;
 			w -%= 10;
 			w *%= 3;
-			w <<%= 1;
-			let s: i8 = 120;
-			s +|= n as i8 * 3;
-			s -|= 100;
-			s *|= 5;
-			acc += w as int + s as int;
+			w +%= w;
+			acc += w as int;
 			return acc;
 		}
 	}

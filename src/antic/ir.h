@@ -128,23 +128,6 @@ enum ir_op {
        end emits one instruction where it sets the overflow flag, and a
        multiply into twice the width where none does. */
     IR_ADD_OV, IR_SUB_OV, IR_MUL_OV,
-    /* result = op a, b: the upper half of the full product, signed or
-       unsigned. */
-    IR_MULH_S, IR_MULH_U,
-    /* result = op a, b: the operation clamped at the minimum or the
-       maximum of the type, signed or unsigned. The back end expands each
-       into plain operations once it knows the width. */
-    IR_ADD_SAT_S, IR_ADD_SAT_U, IR_SUB_SAT_S, IR_SUB_SAT_U, IR_MUL_SAT_S,
-    IR_MUL_SAT_U,
-    /* DESIGN: a flag operation gives the result of its arithmetic and
-       leaves the four flags of it, which IR_FLAG reads. The reads follow
-       the operation with nothing between, which the verifier checks, so a
-       target whose instruction sets a flag reads it there. c of + and -
-       is a carry or a borrow of type i8, or none. */
-    IR_ADD_FL, IR_SUB_FL, IR_MUL_FL, IR_SHL_FL, IR_SHR_S_FL, IR_SHR_U_FL,
-    IR_NEG_FL,
-    /* result i8 = the flag field of the flag operation that gave a */
-    IR_FLAG,
     /* result = op a, with the result type named by the instruction */
     IR_TRUNC, IR_SEXT, IR_ZEXT, IR_SITOF, IR_UITOF, IR_FTOSI, IR_FTOUI,
     IR_FEXT, IR_FTRUNC,
@@ -234,15 +217,6 @@ enum {
     IR_CALL_CONTEXT = 1
 };
 
-/* The flags IR_FLAG reads, in the order of the fields of Flags. */
-enum ir_flag {
-    IR_FLAG_OVERFLOW,   /* the signed result does not fit */
-    IR_FLAG_CARRY,      /* the carry of +, the borrow of -, the bit a shift
-                           moved out last, the unsigned product too wide */
-    IR_FLAG_ZERO,
-    IR_FLAG_NEGATIVE    /* the top bit of the result */
-};
-
 enum ir_operand_kind {
     IR_NONE,
     IR_TEMP,        /* A temporary, %n. */
@@ -280,7 +254,7 @@ struct ir_inst {
     struct ir_operand c;
     struct ir_vtype of;             /* IR_SLOT, IR_MEMCOPY, the bitfield ops,
                                        the type of an access */
-    uint32_t field;                 /* IR_BITLOAD, IR_BITSTORE, IR_FLAG */
+    uint32_t field;                 /* IR_BITLOAD, IR_BITSTORE */
     uint32_t member;                /* the field of the type of an access */
     struct ir_operand *args;        /* IR_CALL */
     size_t arg_count;
@@ -912,15 +886,6 @@ uint32_t ir_binary(struct ir_function *f, struct ir_block *b, enum ir_op op,
 /* Append op of type on x. Returns the temporary of the result. */
 uint32_t ir_unary(struct ir_function *f, struct ir_block *b, enum ir_op op,
                   enum ir_type type, struct ir_operand x);
-/* A flag operation of x and y, with the carry or borrow c of an add or a
-   subtract, or none. */
-uint32_t ir_flag_op(struct ir_function *f, struct ir_block *b, enum ir_op op,
-                    enum ir_type type, struct ir_operand x,
-                    struct ir_operand y, struct ir_operand c);
-/* Read flag of the flag operation whose result is of, right after it. */
-uint32_t ir_flag(struct ir_function *f, struct ir_block *b, enum ir_flag flag,
-                 struct ir_operand of);
-
 /* Append a copy of src into the temporary dst, of the type of dst. */
 void ir_assign(struct ir_function *f, struct ir_block *b, uint32_t dst,
                struct ir_operand src);

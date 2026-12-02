@@ -4,9 +4,9 @@
 //! itself, a copy of a slice, a literal `str`, a loop variable on the right of
 //! a sum, a step over an unknown length, a product by zero, a product and a
 //! difference that leave the bound the check follows, an unknown on both sides
-//! of a sum, a carry, a loop body that a `try` or a walk of a collection may
-//! leave, and a loop body whose every statement the check walks. A dev build
-//! checks each index the check allows.
+//! of a sum, a loop body that a `try` or a walk of a collection may leave, and
+//! a loop body whose every statement the check walks. A dev build checks each
+//! index the check allows.
 //!
 //! The forms after `walked_body` follow. Constants and sums past the bound, the
 //! length of a slice as the index of an array, and a loop whose bounds name
@@ -113,13 +113,6 @@ fn unknown_on_both_sides(n: int, s: []int) -> int
 		}
 	}
 	return total;
-}
-
-fn with_a_carry(a: int, b: int) -> int
-{
-	let xs = [1, 2, 3];
-	let (sum, f) = a + b;
-	return xs[a + b + f.carry] + sum;
 }
 
 fn checked(n: int) -> int may fail
@@ -496,7 +489,6 @@ fn main() -> int
 		difference_past_the_bound(xs[0..3]) as c_int);
 	printf("unknown on both sides: %d\n".ptr,
 		unknown_on_both_sides(4, xs[0..3]) as c_int);
-	printf("with a carry: %d\n".ptr, with_a_carry(0, 1) as c_int);
 	let tried = with_a_try() catch e {
 		return 1;
 	};

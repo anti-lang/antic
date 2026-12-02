@@ -260,7 +260,7 @@ Outside dev mode a program holds no check of that mode and no assertion. The opt
 | Overflow of signed `+ - *` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the result wraps |
 | The least value divided by -1, its remainder by -1 and unary `-` of it | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the least value, and 0 for the remainder |
 | A zero divisor of `/` and `%` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the division gives 0 |
-| The count of `<<` and `>>` below zero or at the width, and of `<<%` below zero | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the count is taken modulo the width, and `<<%` gives 0 |
+| The count of `<<` and `>>` below zero or at the width | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the count is taken modulo the width |
 | The range of a narrowing `as` | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the value is truncated |
 | `as` to `char` of a value outside the Unicode scalar values | [Integers]({{% relref "03-values#integers" %}}) | dropped, kept by `--checks` | the `char` holds the value unchecked |
 | A number converted to an enum | [Enums]({{% relref "08-structs-enums#enums" %}}) | dropped, kept by `--checks` | a value outside the declared ones is undefined behaviour |

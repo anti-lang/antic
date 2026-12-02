@@ -13,9 +13,9 @@ fn fill(s: []f32, seed: u64)
 {
 	let x = seed;
 	for i in 0..s.len {
-		x = x ^ (x <<% 13);
+		x = x ^ (x << 13);
 		x = x ^ (x >> 7);
-		x = x ^ (x <<% 17);
+		x = x ^ (x << 17);
 		s[i] = ((x >> 40) as f32) / 8388608.0 - 1.0;
 	}
 }

@@ -335,7 +335,6 @@ struct types {
     struct type *derived;
     struct symbolic *symbolics;
     struct type *object;            /* anti.lang.Object, the class root */
-    struct type *flags;             /* anti.lang.Flags */
     struct type *mutex;             /* anti.lang.Mutex */
     struct type *regex;             /* anti.lang.Regex */
     struct type *match;             /* anti.lang.Match without a literal */
@@ -461,11 +460,10 @@ struct type *types_object(struct types *types);
    `SourceLocation`, the value of `here`, and `StackTrace`, whose
    `capture` a `fail` calls. It declares the others of the module itself,
    as the list lang_declared of types.c names them: `Object`, the root of
-   every class chain, `Job`, which `dispatch` gives, the channel, `Flags`,
-   `Mutex`, `Regex` and `ByteRegex`, `Match` and `ByteMatch`, the hidden
-   lock of a synchronized class and `FieldDescriptor`. The names are
-   defined here and nowhere else, and so are the fields of them that the
-   compiler writes. */
+   every class chain, `Job`, which `dispatch` gives, the channel, `Mutex`,
+   `Regex` and `ByteRegex`, `Match` and `ByteMatch`, the hidden lock of a
+   synchronized class and `FieldDescriptor`. The names are defined here and
+   nowhere else, and so are the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
@@ -482,19 +480,8 @@ struct type *types_object(struct types *types);
 #define LANG_LOCATION_FUNCTION "function"
 #define LANG_LOCATION_MODULE "module"
 
-/* DESIGN: `Flags` is the built-in struct of the flags form, which the
-   compiler declares in `anti.lang` as it does `Object`. Its four bools
-   stand in this order, which lowering follows when it reads a flag. A
-   type of that name in the module wins over it, as a class named
-   `Object` does. It carries no descriptor, since no module declares it. */
-#define LANG_FLAGS "Flags"
-#define FLAGS_OVERFLOW "overflow"
-#define FLAGS_CARRY "carry"
-#define FLAGS_ZERO "zero"
-#define FLAGS_NEGATIVE "negative"
-
 /* DESIGN: `Mutex` is the built-in struct of `sync`, which the compiler
-   declares in `anti.lang` as it does `Flags`. A channel is `chan T`, a
+   declares in `anti.lang` as it does `Object`. A channel is `chan T`, a
    struct of `anti.lang` per element type, whose name is the keyword, so
    no module declares one. A Mutex holds one field, the lock word of the
    system, and cannot be copied. A channel holds the handle of the object
@@ -617,7 +604,7 @@ struct type *types_object(struct types *types);
 
 /* DESIGN: `FieldDescriptor` is the built-in struct that the `changed`
    hook takes, which the compiler declares in `anti.lang` as it does
-   `Flags`. Its five fields are one record of a class's field list, in
+   `Mutex`. Its five fields are one record of a class's field list, in
    the order `struct anti_field` of `src/rt/object.h` holds them, so a hook
    reads the record the descriptor already carries. The compiler declares
    it, so no import is needed where a class replaces `changed`, and it
@@ -761,10 +748,6 @@ struct type *types_make_declared(struct types *types, const struct name *name,
                                  struct type *part);
 /* Whether t is a Job that types_job made. */
 bool types_is_job(const struct type *t);
-/* The struct `anti.lang.Flags`, one for the compilation. */
-struct type *types_flags(struct types *types);
-/* Whether t is the struct that types_flags made. */
-bool types_is_flags(const struct type *t);
 /* The struct `anti.lang.FieldDescriptor`, one for the compilation. */
 struct type *types_field_descriptor(struct types *types);
 /* Whether t is the struct that types_field_descriptor made. */

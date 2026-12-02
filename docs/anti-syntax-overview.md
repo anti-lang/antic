@@ -145,7 +145,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `ui
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Job`, `Flags`, `Mutex`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch`, `FieldDescriptor` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Job`, `Mutex`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch`, `FieldDescriptor` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -230,7 +230,7 @@ let path = fr"C:\tools";
 
 ## Variables and constants
 
-`let` declares a mutable local with mandatory initialisation, and `let x: atomic int = 0;` an atomic local. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. A module holds no variables: a `let` stands in a body alone, and the one global that a program writes is a `static atomic` field of a class, see [Static fields and singletons](#static-fields-and-singletons). A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` and `+|` name a result outside it. Shadowing in an inner block is allowed. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers). `undefined` opts one local out of initialisation.
+`let` declares a mutable local with mandatory initialisation, and `let x: atomic int = 0;` an atomic local. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. A module holds no variables: a `let` stands in a body alone, and the one global that a program writes is a `static atomic` field of a class, see [Static fields and singletons](#static-fields-and-singletons). A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` names a result outside it. Shadowing in an inner block is allowed. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers). `undefined` opts one local out of initialisation.
 
 ```anti
 class Limits
@@ -254,7 +254,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *% <<%` and saturating `+| -| *|`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. `x in lo..hi`. Compound assignment `+=` and the rest, `+%=` and `+|=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. `x in lo..hi`. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -266,9 +266,9 @@ C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `==
 | | `== !=` |
 | | `< <= > >=` and `in` |
 | | `??`, from the right |
-| | `<< >> <<%` |
-| | `+ - +% -% +\| -\|` |
-| | `* / % *% *\|` |
+| | `<< >>` |
+| | `+ - +% -%` |
+| | `* / % *%` |
 | | `as`, `as?` and `is` |
 | tightest | `- ! ~ & *` before an operand |
 
@@ -291,14 +291,11 @@ let shape = Shape.Empty;
 let q = a / b;
 let neg = -a;
 let w = a +% b;
-let s = a +| b;
 let p = maybe ?? &fallback;
 let v = node?.next?.next;
 let addr = &a;
 let back = *addr;
 if c in 'a'..'z' { }
-let (sum, f) = a + b;
-if f.carry { }
 let round = shape is Shape.Circle;
 ```
 
@@ -334,8 +331,6 @@ right
 place
 value
 ```
-
-`let (result, flags) = e;` binds the wrapped result and a `Flags` struct with `overflow`, `carry`, `zero` and `negative`. A carry in is `a + b + f.carry`. `mul_high(a, b)` gives the upper half of the full product.
 
 ## Statements
 
@@ -390,8 +385,7 @@ assert(n > 0, "n must be positive");
 *slot = text.parse_int("7") catch { yield 0; };
 fs.flush(f) catch { yield; };
 
-let (sum, carried) = x + n;
-(sum, carried) = sum + n;
+let (quotient, rest) = (x / n, x % n);
 ```
 
 ```anti not-built
@@ -641,7 +635,7 @@ for i, x in items { }
 for (n, name) in pairs { }
 ```
 
-Elements are `t.0`, `t.1` and on. Destructuring is `let (a, b) = e;` and `for (a, b) in items`, which takes each element apart, and nowhere else: not in a parameter list, not in an assignment and not nested. `for i, x in items` binds the index beside the element, and `(r, f) = e;` is the flags form of [Operators](#operators) alone. Two tuple types are the same when their element types are the same in order. A tuple of more than three elements, or one that crosses a module boundary, is a struct that has not been named yet.
+Elements are `t.0`, `t.1` and on. Destructuring is `let (a, b) = e;` and `for (a, b) in items`, which takes each element apart, and nowhere else: not in a parameter list, not in an assignment and not nested. `for i, x in items` binds the index beside the element. Two tuple types are the same when their element types are the same in order. A tuple of more than three elements, or one that crosses a module boundary, is a struct that has not been named yet.
 
 ## Errors
 
@@ -751,7 +745,7 @@ let p = Point { x: 1 };
 
 `r.f()` on a struct with a field `f` of function type calls the field, and a free function `f` of the module stands back. Method-call sugar does not reach a union, whose functions are called as `f(&u)`.
 
-`packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field or a field that holds a Mutex, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps and `+|=` saturates at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
+`packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field or a field that holds a Mutex, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
 ## Enums
 
@@ -1722,7 +1716,7 @@ The value is constant data. `here` in an ordinary expression gives the position 
 
 ## Checks and debugging
 
-In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `<<%` for a count below zero alone, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or, for `<<` and `>>`, at or above the width, a count below zero of `<<%` in a length that a copy of a generic leaves, an `as` to an integer type that cannot hold the value an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. `--checks` and `--no-checks`, `--asserts` and `--no-asserts`, `--trace` and `--no-trace` and `-g` override the mode.
+In dev mode every array, slice and `str` index is bounds-checked, signed arithmetic traps on overflow, the least value divided by minus one and unary `-` of it among it, a narrowing `as` checks its range, a value stored into a bitfield is checked against its width, a conversion to `char` or to an enum checks the value, division and shifts are checked, `assert` and `show` are active, `-g` writes line information. In release none of it is emitted, and every target gives the result of ARM64: a division or a remainder by zero gives 0, the least value divided by minus one gives itself, a shift takes its count modulo the width, and a float out of the range of its integer type saturates, with 0 for NaN. Where the operands are constants, the checker refuses what a dev build would stop, in every mode: a signed `+`, `-`, `*` or unary `-` out of range, a division by zero or of the least value by minus one, a shift count below zero or at or above the width, an `as` to an integer type that cannot hold the value, an `as` to `char` of a value that is no Unicode scalar value, a constant index below zero on a fixed array, and a constant that does not fit the width of the bitfield it is stored into. `--checks` and `--no-checks`, `--asserts` and `--no-asserts`, `--trace` and `--no-trace` and `-g` override the mode.
 
 ```anti refused
 //! error: `100 + 100` does not fit `i8`
@@ -2170,10 +2164,10 @@ Keywords: `abstract alloc as assert atomic break catch chan class concrete const
 
 Contextual words: `packed align by in final own transient operator mutable trace snapshot keep concurrent synchronized unchecked allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
 
-Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *% <<%`, the saturating forms `+| -| *|`, their compound assignments `+%= -%= *%= <<%= +|= -|= *|=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
+Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 
-Built-in functions known by name: `mul_high`, `close(c)` on a channel unless a function `close` is in scope, and `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
+Built-in functions known by name: `close(c)` on a channel unless a function `close` is in scope, and `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
 
 Not built yet: `show`, `unreachable`, `undefined` and `embed`, which the lexer reads as names.

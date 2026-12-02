@@ -26,6 +26,8 @@ set(bytes_append_count 9223372036854775803)
 set(bytes_fill_count 9223372036854775807)
 set(bytes_copy_buffer 3)
 set(bytes_dup 24)
+set(bytes_elements 24)
+set(bytes_elements_count 9223372036854775807)
 # A case whose line names what the memory was for.
 set(line_snapshot "anti: out of memory for a snapshot of 16 bytes\n")
 string(REPLACE "," ";" cases "${CASES}")

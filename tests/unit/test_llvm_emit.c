@@ -3,12 +3,11 @@
    guards of release mode, the operations on memory, the signatures and
    the calls, the linkage, the attributes of a function, the entry of the
    runtime, the globals, the sections and the constructors, the module
-   flags, and the wide operations: overflow, flags, saturation and the
-   upper half of a product. An operand it has no translation of fails the
-   module. The expected texts follow the sections "Types and layout",
-   "Calling convention", "Attributes and metadata", "Instruction mapping",
-   "Defined results in release mode" and "Globals, sections and
-   constructors" of docs/work-order-llvm-back-end.md. */
+   flags, and the operations with overflow. An operand it has no
+   translation of fails the module. The expected texts follow the sections
+   "Types and layout", "Calling convention", "Attributes and metadata",
+   "Instruction mapping", "Defined results in release mode" and "Globals,
+   sections and constructors" of docs/work-order-llvm-back-end.md. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -1596,75 +1595,6 @@ static void word_classes(void)
     end(&x);
 }
 
-/* addfl and subfl give the plain result and keep four i1: the overflow
-   of the signed intrinsic, the carry or borrow of the unsigned one, and
-   zero and sign by comparison. A carry in runs both intrinsics again on
-   the result. The two carries cannot both be set, and the overflow of
-   the whole sum is set when exactly one of the two signed steps
-   overflowed, as the flag of adc. flag widens the i1 it reads. */
-static void flag_operations(void)
-{
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_block *b;
-    uint32_t p;
-    uint32_t q;
-    uint32_t c;
-    uint32_t r;
-
-    begin(&x);
-    f = ir_function_add(&x.m, "main", "f", IR_I8, IR_NO_AGG);
-    p = ir_param_add(f, IR_I64, IR_NO_AGG);
-    q = ir_param_add(f, IR_I64, IR_NO_AGG);
-    c = ir_param_add(f, IR_I8, IR_NO_AGG);
-    b = ir_block_add(f);
-    r = ir_flag_op(f, b, IR_ADD_FL, IR_I64, ir_temp_op(f, p),
-                   ir_temp_op(f, q), ir_temp_op(f, c));
-    ir_flag(f, b, IR_FLAG_OVERFLOW, ir_temp_op(f, r));
-    ir_flag(f, b, IR_FLAG_CARRY, ir_temp_op(f, r));
-    ir_flag(f, b, IR_FLAG_ZERO, ir_temp_op(f, r));
-    r = ir_flag_op(f, b, IR_SUB_FL, IR_I64, ir_temp_op(f, p),
-                   ir_temp_op(f, q), ir_temp_op(f, c));
-    r = ir_flag(f, b, IR_FLAG_NEGATIVE, ir_temp_op(f, r));
-    ir_ret(f, b, IR_I8, ir_temp_op(f, r));
-    CHECK(run(&x, TARGET_MACOS_ARM64));
-    CHECK(holds(&x, "  %v0 = load i64, ptr %t0, align 8\n"
-                    "  %v1 = load i64, ptr %t1, align 8\n"
-                    "  %v2 = load i8, ptr %t2, align 1\n"
-                    "  %v3 = call { i64, i1 } @llvm.sadd.with.overflow.i64("
-                    "i64 %v0, i64 %v1)\n"
-                    "  %v4 = call { i64, i1 } @llvm.uadd.with.overflow.i64("
-                    "i64 %v0, i64 %v1)\n"
-                    "  %v5 = extractvalue { i64, i1 } %v3, 0\n"
-                    "  %v6 = extractvalue { i64, i1 } %v3, 1\n"
-                    "  %v7 = extractvalue { i64, i1 } %v4, 1\n"
-                    "  %v8 = icmp ne i8 %v2, 0\n"
-                    "  %v9 = zext i1 %v8 to i64\n"
-                    "  %v10 = call { i64, i1 } @llvm.sadd.with.overflow.i64("
-                    "i64 %v5, i64 %v9)\n"
-                    "  %v11 = call { i64, i1 } @llvm.uadd.with.overflow.i64("
-                    "i64 %v5, i64 %v9)\n"
-                    "  %v12 = extractvalue { i64, i1 } %v10, 0\n"
-                    "  %v13 = extractvalue { i64, i1 } %v10, 1\n"
-                    "  %v14 = extractvalue { i64, i1 } %v11, 1\n"
-                    "  %v15 = xor i1 %v6, %v13\n"
-                    "  %v16 = or i1 %v7, %v14\n"
-                    "  %v17 = icmp eq i64 %v12, 0\n"
-                    "  %v18 = icmp slt i64 %v12, 0\n"
-                    "  store i64 %v12, ptr %t3, align 8\n"
-                    "  %v19 = zext i1 %v15 to i8\n"
-                    "  store i8 %v19, ptr %t4, align 1\n"
-                    "  %v20 = zext i1 %v16 to i8\n"
-                    "  store i8 %v20, ptr %t5, align 1\n"
-                    "  %v21 = zext i1 %v17 to i8\n"
-                    "  store i8 %v21, ptr %t6, align 1\n"));
-    CHECK(holds(&x, "@llvm.ssub.with.overflow.i64(i64 %v"));
-    CHECK(holds(&x, "@llvm.usub.with.overflow.i64(i64 %v"));
-    CHECK(holds(&x, "declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, "
-                    "i64)\n"));
-    end(&x);
-}
-
 /* addov, subov and mulov call the signed intrinsic with.overflow, store
    the result and keep its i1, which the branchov right after it takes. */
 static void overflow_branches(void)
@@ -1704,157 +1634,6 @@ static void overflow_branches(void)
     CHECK(translates(IR_MUL_OV, IR_I8, IR_I8, false,
                      "  %v2 = call { i8, i1 } @llvm.smul.with.overflow.i8("
                      "i8 %v0, i8 %v1)\n"));
-}
-
-/* The upper half of a product multiplies in twice the width, i128 at 64
-   bits, and shifts it down. */
-static void high_products(void)
-{
-    CHECK(translates(IR_MULH_S, IR_I64, IR_I64, false,
-                     "  %v2 = sext i64 %v0 to i128\n"
-                     "  %v3 = sext i64 %v1 to i128\n"
-                     "  %v4 = mul i128 %v2, %v3\n"
-                     "  %v5 = lshr i128 %v4, 64\n"
-                     "  %v6 = trunc i128 %v5 to i64\n"
-                     "  store i64 %v6, ptr %t2, align 8\n"));
-    CHECK(translates(IR_MULH_U, IR_I32, IR_I32, false,
-                     "  %v2 = zext i32 %v0 to i64\n"
-                     "  %v3 = zext i32 %v1 to i64\n"
-                     "  %v4 = mul i64 %v2, %v3\n"
-                     "  %v5 = lshr i64 %v4, 32\n"
-                     "  %v6 = trunc i64 %v5 to i32\n"));
-}
-
-/* A saturating sum or difference is its intrinsic. A saturating product
-   multiplies in twice the width and clamps to the bounds of the type. */
-static void saturating(void)
-{
-    CHECK(translates(IR_ADD_SAT_S, IR_I32, IR_I32, false,
-                     "  %v2 = call i32 @llvm.sadd.sat.i32(i32 %v0, i32 %v1)\n"
-                     "  store i32 %v2, ptr %t2, align 4\n"));
-    CHECK(translates(IR_ADD_SAT_U, IR_I8, IR_I8, false,
-                     "  %v2 = call i8 @llvm.uadd.sat.i8(i8 %v0, i8 %v1)\n"));
-    CHECK(translates(IR_SUB_SAT_S, IR_I16, IR_I16, false,
-                     "  %v2 = call i16 @llvm.ssub.sat.i16(i16 %v0, i16 %v1)\n"));
-    CHECK(translates(IR_SUB_SAT_U, IR_I64, IR_I64, false,
-                     "  %v2 = call i64 @llvm.usub.sat.i64(i64 %v0, i64 %v1)\n"));
-    CHECK(translates(IR_SUB_SAT_U, IR_I64, IR_I64, false,
-                     "declare i64 @llvm.usub.sat.i64(i64, i64)\n"));
-    CHECK(translates(IR_MUL_SAT_S, IR_I64, IR_I64, false,
-                     "  %v2 = sext i64 %v0 to i128\n"
-                     "  %v3 = sext i64 %v1 to i128\n"
-                     "  %v4 = mul i128 %v2, %v3\n"
-                     "  %v5 = call i128 @llvm.smax.i128(i128 %v4, "
-                     "i128 -9223372036854775808)\n"
-                     "  %v6 = call i128 @llvm.smin.i128(i128 %v5, "
-                     "i128 9223372036854775807)\n"
-                     "  %v7 = trunc i128 %v6 to i64\n"
-                     "  store i64 %v7, ptr %t2, align 8\n"));
-    CHECK(translates(IR_MUL_SAT_U, IR_I8, IR_I8, false,
-                     "  %v2 = zext i8 %v0 to i16\n"
-                     "  %v3 = zext i8 %v1 to i16\n"
-                     "  %v4 = mul i16 %v2, %v3\n"
-                     "  %v5 = call i16 @llvm.umin.i16(i16 %v4, i16 255)\n"
-                     "  %v6 = trunc i16 %v5 to i8\n"));
-}
-
-/* A function main.f(a: type, b: type) -> i8 whose body is the flag
-   operation op of a and b, or of a alone for negfl, and the reads of
-   its four flags, which it returns or'ed. Whether its text holds
-   body. */
-static bool flags_of(enum ir_op op, enum ir_type type, const char *body)
-{
-    struct fixture x;
-    struct ir_function *f;
-    struct ir_block *b;
-    struct ir_operand none;
-    uint32_t p;
-    uint32_t q;
-    uint32_t r;
-    uint32_t all = 0;
-    uint32_t k;
-    bool ok;
-
-    memset(&none, 0, sizeof none);
-    begin(&x);
-    f = ir_function_add(&x.m, "main", "f", IR_I8, IR_NO_AGG);
-    p = ir_param_add(f, type, IR_NO_AGG);
-    q = ir_param_add(f, type, IR_NO_AGG);
-    b = ir_block_add(f);
-    r = ir_flag_op(f, b, op, type, ir_temp_op(f, p),
-                   op == IR_NEG_FL ? none : ir_temp_op(f, q), none);
-    for (k = IR_FLAG_OVERFLOW; k <= IR_FLAG_NEGATIVE; k++) {
-        uint32_t read = ir_flag(f, b, (enum ir_flag)k, ir_temp_op(f, r));
-        all = k == IR_FLAG_OVERFLOW
-                  ? read
-                  : ir_binary(f, b, IR_OR, IR_I8, ir_temp_op(f, all),
-                              ir_temp_op(f, read));
-    }
-    ir_ret(f, b, IR_I8, ir_temp_op(f, all));
-    ok = run(&x, TARGET_LINUX_X86_64) && holds(&x, body);
-    end(&x);
-    return ok;
-}
-
-/* mulfl takes its overflow and its carry from the signed and unsigned
-   with.overflow. A shift takes the count modulo the width, and its carry
-   is the last bit moved out: none for a count of 0, else the bit the
-   shift by the count less one puts at the top or the bottom. The left
-   shift overflows when the arithmetic shift back does not give the
-   operand, and a right shift never does. negfl overflows at the least
-   value and carries for every other value but 0. */
-static void flag_rows(void)
-{
-    CHECK(flags_of(IR_MUL_FL, IR_I32,
-                   "  %v2 = call { i32, i1 } @llvm.smul.with.overflow.i32("
-                   "i32 %v0, i32 %v1)\n"
-                   "  %v3 = call { i32, i1 } @llvm.umul.with.overflow.i32("
-                   "i32 %v0, i32 %v1)\n"
-                   "  %v4 = extractvalue { i32, i1 } %v2, 0\n"
-                   "  %v5 = extractvalue { i32, i1 } %v2, 1\n"
-                   "  %v6 = extractvalue { i32, i1 } %v3, 1\n"
-                   "  %v7 = icmp eq i32 %v4, 0\n"
-                   "  %v8 = icmp slt i32 %v4, 0\n"
-                   "  store i32 %v4, ptr %t2, align 4\n"
-                   "  %v9 = zext i1 %v5 to i8\n"));
-    CHECK(flags_of(IR_SHL_FL, IR_I8,
-                   "  %v2 = and i8 %v1, 7\n"
-                   "  %v3 = shl i8 %v0, %v2\n"
-                   "  %v4 = ashr i8 %v3, %v2\n"
-                   "  %v5 = icmp ne i8 %v4, %v0\n"
-                   "  %v6 = icmp ne i8 %v2, 0\n"
-                   "  %v7 = sub i8 %v2, 1\n"
-                   "  %v8 = and i8 %v7, 7\n"
-                   "  %v9 = shl i8 %v0, %v8\n"
-                   "  %v10 = icmp slt i8 %v9, 0\n"
-                   "  %v11 = and i1 %v6, %v10\n"
-                   "  %v12 = icmp eq i8 %v3, 0\n"
-                   "  %v13 = icmp slt i8 %v3, 0\n"
-                   "  store i8 %v3, ptr %t2, align 1\n"
-                   "  %v14 = zext i1 %v5 to i8\n"));
-    CHECK(flags_of(IR_SHR_U_FL, IR_I64,
-                   "  %v2 = and i64 %v1, 63\n"
-                   "  %v3 = lshr i64 %v0, %v2\n"
-                   "  %v4 = icmp ne i64 %v2, 0\n"
-                   "  %v5 = sub i64 %v2, 1\n"
-                   "  %v6 = and i64 %v5, 63\n"
-                   "  %v7 = lshr i64 %v0, %v6\n"
-                   "  %v8 = trunc i64 %v7 to i1\n"
-                   "  %v9 = and i1 %v4, %v8\n"
-                   "  %v10 = icmp eq i64 %v3, 0\n"
-                   "  %v11 = icmp slt i64 %v3, 0\n"
-                   "  store i64 %v3, ptr %t2, align 8\n"
-                   "  %v12 = zext i1 false to i8\n"));
-    CHECK(flags_of(IR_SHR_S_FL, IR_I16,
-                   "  %v3 = ashr i16 %v0, %v2\n"));
-    CHECK(flags_of(IR_NEG_FL, IR_I32,
-                   "  %v1 = sub i32 0, %v0\n"
-                   "  %v2 = icmp eq i32 %v0, -2147483648\n"
-                   "  %v3 = icmp ne i32 %v0, 0\n"
-                   "  %v4 = icmp eq i32 %v1, 0\n"
-                   "  %v5 = icmp slt i32 %v1, 0\n"
-                   "  store i32 %v1, ptr %t2, align 4\n"
-                   "  %v6 = zext i1 %v2 to i8\n"));
 }
 
 /* An operand that the lowering never writes, here one of kind IR_NONE in
@@ -1939,9 +1718,6 @@ static bool aggregate_operation(enum ir_op op, enum ir_type type, bool unary)
         t = ir_load(f, b, type, ir_temp_op(f, p));
     } else if (op == IR_SEXT) {
         t = ir_unary(f, b, IR_SEXT, IR_I64, ir_temp_op(f, p));
-    } else if (op == IR_ADD_FL) {
-        t = ir_flag_op(f, b, IR_ADD_FL, type, ir_temp_op(f, p),
-                       ir_temp_op(f, q), odd_operand(IR_NONE, IR_I8));
     } else if (unary) {
         t = ir_unary(f, b, op, type, ir_temp_op(f, p));
     } else {
@@ -1967,7 +1743,6 @@ static void aggregate_operations(void)
     CHECK(aggregate_operation(IR_NEG, IR_I64, true));
     CHECK(aggregate_operation(IR_SEXT, IR_I32, true));
     CHECK(aggregate_operation(IR_LOAD, IR_PTR, true));
-    CHECK(aggregate_operation(IR_ADD_FL, IR_I64, false));
     CHECK(aggregate_operation(IR_ADD_OV, IR_I64, false));
 
     begin(&x);
@@ -1984,8 +1759,7 @@ static void aggregate_operations(void)
    when a second operand fails as well. */
 static void operands_untranslated(void)
 {
-    static const enum ir_op ops[] = {IR_ADD, IR_SEXT, IR_NEG, IR_MULH_S,
-                                     IR_MUL_SAT_S};
+    static const enum ir_op ops[] = {IR_ADD, IR_SEXT, IR_NEG};
     struct ir_operand none = odd_operand(IR_NONE, IR_I64);
     struct fixture x;
     struct ir_function *f;
@@ -2016,14 +1790,6 @@ static void operands_untranslated(void)
     ir_ret(f, f->blocks[0], IR_I32, ir_temp_op(f, t));
     CHECK(untranslated_as(&x, "this operand"));
 
-    /* The carry of a flag operation. */
-    begin(&x);
-    f = two_params(&x, IR_I64, &p, &q);
-    t = ir_flag_op(f, f->blocks[0], IR_ADD_FL, IR_I64, ir_temp_op(f, p),
-                   ir_temp_op(f, q), odd_operand(IR_BLOCK, IR_I8));
-    ir_ret(f, f->blocks[0], IR_I64, ir_temp_op(f, t));
-    CHECK(untranslated_as(&x, "this operand"));
-
     /* The condition of a branch. */
     begin(&x);
     f = two_params(&x, IR_I64, &p, &q);
@@ -2035,9 +1801,9 @@ static void operands_untranslated(void)
 }
 
 /* The forms of the IR that only the order the lowering writes makes
-   sound: a flag read and a branchov right after their operation, here of
-   the second parameter, since the first temporary is the one the emitter
-   starts from. */
+   sound: a branchov right after its operation, here of the second
+   parameter, since the first temporary is the one the emitter starts
+   from. */
 static void forms_untranslated(void)
 {
     struct fixture x;
@@ -2045,13 +1811,6 @@ static void forms_untranslated(void)
     struct ir_block *then_block;
     uint32_t p;
     uint32_t q;
-    uint32_t t;
-
-    begin(&x);
-    f = two_params(&x, IR_I64, &p, &q);
-    t = ir_flag(f, f->blocks[0], IR_FLAG_ZERO, ir_temp_op(f, q));
-    ir_ret(f, f->blocks[0], IR_I8, ir_temp_op(f, t));
-    CHECK(untranslated_as(&x, "a flag apart from its flag operation"));
 
     begin(&x);
     f = two_params(&x, IR_I64, &p, &q);
@@ -2063,9 +1822,9 @@ static void forms_untranslated(void)
 }
 
 /* The types of a temporary that the layouts leave alone. A temporary of
-   void is the type void. c_long, c_wchar and the word of a Mutex take the integer of their
-   width where layout_resolve has not replaced them: 8, 4 and 4 bytes on
-   macos-arm64 and 2 for c_wchar on Windows. */
+   void is the type void. c_long, c_wchar and the word of a Mutex take the
+   integer of their width where layout_resolve has not replaced them: 8, 4
+   and 4 bytes on macos-arm64 and 2 for c_wchar on Windows. */
 static void temporaries_unresolved(void)
 {
     struct fixture x;
@@ -2422,11 +2181,7 @@ void test_llvm_emit(void)
     tbaa_text();
     memory_classes();
     word_classes();
-    flag_operations();
     overflow_branches();
-    high_products();
-    saturating();
-    flag_rows();
     debug_lines();
     debug_spans();
     frames_kept();

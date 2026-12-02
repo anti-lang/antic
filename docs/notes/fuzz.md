@@ -50,7 +50,7 @@ A function body draws its statements from the constructs of
 `docs/notes/test-matrix.md`:
 
 - locals of `int`, `i32`, `u32`, `u8` and `u64`, and every compound
-  assignment of the wrapping, the saturating and the bitwise operators
+  assignment of the wrapping and the bitwise operators
 - `if`, `else if`, `for` over a range with and without `by`, `for` over an
   array with and without an index, `while`, `do`, `switch` with
   `fallthrough`, `break`, `continue` and `return`
@@ -58,7 +58,7 @@ A function body draws its statements from the constructs of
   struct values passed and returned
 - a pointer to a struct and a pointer to a local, arrays and module
   constants
-- tuples taken apart with `let (a, b)` and the flags form with a carry in
+- tuples taken apart with `let (a, b)`
 - dispatch through `*Shape`, `self.super`, a bound function and an
   interface pointer
 - the generic `pick<T>`, `gsum<T: Number>` and `Cell<T>`
@@ -79,8 +79,8 @@ A function body draws its statements from the constructs of
 The generator keeps each rule by the way it writes the code, so no program
 needs a filter after it is written:
 
-- Integer arithmetic uses the wrapping, the saturating and the bitwise
-  operators, whose results every mode defines. A divisor is `(e & 15) +% 1`
+- Integer arithmetic uses the wrapping and the bitwise operators, whose
+  results every mode defines. A divisor is `(e & 15) +% 1`
   and a shift count is masked below the width of its type.
 - A narrowing `as` takes a value masked into the range of its type first. A
   literal of a type other than `int` names its type, `(7 as u8)`, since an
@@ -99,11 +99,11 @@ needs a filter after it is written:
 - Nothing reads the time, the environment or a random source. The default
   hash is left out, since the runtime chooses its seed at start.
 
-The generator steered around three findings of
-`docs/audit/tests-findings.md`, each at the line that did so: the flags
-form of two constants, T180, a snapshot of an `if let` binding, T181, and a
-statement that starts with `(` after a `do` loop, T182. The fix of each
-removed its workaround, so the generator now steers around none.
+The generator steered around two findings of
+`docs/audit/tests-findings.md`, each at the line that did so: a snapshot of
+an `if let` binding, T181, and a statement that starts with `(` after a `do`
+loop, T182. The fix of each removed its workaround, so the generator now
+steers around none.
 
 ## The kinds of find
 

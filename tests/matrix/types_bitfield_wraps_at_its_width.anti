@@ -1,0 +1,50 @@
+//! `+%=` wraps at the width of a bitfield, by R049 of "Rules of 2026-10-13",
+//! and so do the forms of `-` and `*`. A line names its operator and its field.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Narrow
+{
+	a: u8 : 3,
+	b: i8 : 3,
+	c: u32 : 20,
+}
+
+class Counter
+{
+	pub n: u8 : 4 = 0,
+	pub s: i16 : 5 = 0,
+}
+
+fn wrapping()
+{
+	let w = Narrow { a: 7, b: 3, c: 0xFFFFF };
+	w.a +%= 1;
+	w.b +%= 1;
+	w.c +%= 2;
+	printf("+%%= %d %d %u\n".ptr, w.a as c_int, w.b as c_int, w.c);
+	w.a -%= 1;
+	w.b -%= 1;
+	w.c -%= 3;
+	printf("-%%= %d %d %u\n".ptr, w.a as c_int, w.b as c_int, w.c);
+	w.a = 5;
+	w.b = 3;
+	w.a *%= 3;
+	w.b *%= 3;
+	printf("*%%= %d %d\n".ptr, w.a as c_int, w.b as c_int);
+}
+
+fn fields_of_a_class()
+{
+	let c = Counter { n: 15, s: 15 };
+	c.n +%= 2;
+	c.s +%= 1;
+	printf("class +%%= %d %d\n".ptr, c.n as c_int, c.s as c_int);
+}
+
+fn main() -> int
+{
+	wrapping();
+	fields_of_a_class();
+	return 0;
+}

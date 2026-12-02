@@ -262,7 +262,6 @@ struct body_state {
     int deferring;
     const struct stmt *deferred;
     int deferred_loops;
-    const struct expr *field_base;
     const struct held_mutex *held_outside;
     const struct stmt *loops_open[LOOPS_OPEN_MAX];
 };
@@ -277,7 +276,6 @@ static void set_aside(struct checker *c, struct body_state *s)
     s->deferring = c->deferring;
     s->deferred = c->deferred;
     s->deferred_loops = c->deferred_loops;
-    s->field_base = c->field_base;
     s->held_outside = c->held_outside;
     memcpy(s->loops_open, c->loops_open, sizeof s->loops_open);
     c->loop_depth = 0;
@@ -286,7 +284,6 @@ static void set_aside(struct checker *c, struct body_state *s)
     c->deferring = 0;
     c->deferred = NULL;
     c->deferred_loops = 0;
-    c->field_base = NULL;
     /* DESIGN: the `sync` blocks around an anonymous function stay on the
        chain, and held_outside marks where they begin. A guarded field
        reads the blocks of its own function alone, since the anonymous
@@ -306,7 +303,6 @@ static void take_back(struct checker *c, const struct body_state *s)
     c->deferring = s->deferring;
     c->deferred = s->deferred;
     c->deferred_loops = s->deferred_loops;
-    c->field_base = s->field_base;
     c->held_outside = s->held_outside;
     memcpy(c->loops_open, s->loops_open, sizeof c->loops_open);
 }

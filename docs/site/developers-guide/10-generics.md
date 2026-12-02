@@ -798,7 +798,7 @@ C++ takes a value as a template argument, as `std::array<T, N>` takes its length
 - `N` serves where a constant may stand: the length of an array, `[N]int`, the default of a field and a constant of a class, `N * 2`.
 - A call infers `N` from the length of an array argument, as it infers a type: `total([1, 2, 3])` is `total<3>`.
 - A default of a field that names `N`, as `[0; N]` or `N + 1`, takes the argument of each copy. So does a constant of the class, so `Row<5>.WIDTH` is 10.
-- A copy runs the checks that a constant expression runs. `N <<% (N - 4)` with `N = 3` is refused in the copy, as `3 <<% -1` is.
+- A length of a copy runs the checks of range that a constant expression runs. `N + 9223372036854775807` with `N = 3` is refused in the copy, as `3 + 9223372036854775807` is.
 - The check that a constant expression stays in the range of its type is made once, in the generic, where `N` has no value. A copy whose default leaves the range takes what the back end computes. `pub n: i8 = (N + 100) as i8` gives -56 in `Row<100>`.
 - The parameter is `int`. `N: i8`, a float and a `bool` are refused.
 
@@ -867,10 +867,10 @@ fn make(n: int) -> int
 ```
 
 ```anti refused
-//! error: `3 <<% -1` shifts out of range
+//! error: `3 + 9223372036854775807` does not fit `int`
 fn cells<N: int>() -> int
 {
-	let a: [N <<% (N - 4)]int = [0; N <<% (N - 4)];
+	let a: [N + 9223372036854775807]int = [0; N + 9223372036854775807];
 	return a.len;
 }
 

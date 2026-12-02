@@ -1,0 +1,21 @@
+//! An error owns a copy of the text that `fail` gives it, with a NUL after it.
+//! A text of the largest `int` has no room for the NUL, and the program stops
+//! as for memory that runs out, with the bytes of the text alone.
+
+import anti.lang;
+
+extern fn anti_rt_text_slice(bytes: ?*byte, len: int) -> str;
+
+fn refuse(why: str) may fail
+{
+	fail why;
+}
+
+fn main() -> int
+{
+	let bytes: [4]byte = [0x41; 4];
+	refuse(anti_rt_text_slice(&bytes[0], 0x7FFFFFFFFFFFFFFF)) catch {
+		return 0;
+	};
+	return 1;
+}

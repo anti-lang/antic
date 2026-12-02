@@ -306,16 +306,16 @@ static bool is_scalar_value(uint64_t v)
 }
 
 /* Report an operation on the constant operands a and b that has no value.
-   Integer division and remainder fail by zero and for the minimum value by
-   -1. A shift fails for a count outside the bits of the type, and `<<%`
-   for a count below zero alone. `+`, `-`, `*` and unary `-` fail for a
-   result outside the range of their type. A conversion fails for a value
-   outside the range of the integer type, and for a value that is no
-   `char`. e is a binary expression, a unary `-` or a conversion to
-   result, and b is NULL for the last two. in_constant is set where e is
-   computed as a constant, and clear where its operands are constants in
-   an expression that runs. An unsigned `+`, `-` or `*` wraps when it
-   runs, so it is reported in a constant alone. */
+   Integer division and remainder fail by zero and for the minimum value
+   by -1. A shift fails for a count outside the bits of the type. `+`,
+   `-`, `*` and unary `-` fail for a result outside the range of their
+   type. A conversion fails for a value outside the range of the integer
+   type, and for a value that is no `char`. e is a binary expression, a
+   unary `-` or a conversion to result, and b is NULL for the last two.
+   in_constant is set where e is computed as a constant, and clear where
+   its operands are constants in an expression that runs. An unsigned `+`,
+   `-` or `*` wraps when it runs, so it is reported in a constant
+   alone. */
 static bool reports_undefined(struct checker *c, const struct expr *e,
                               const struct type *result,
                               const struct const_value *a,
@@ -348,11 +348,10 @@ static bool reports_undefined(struct checker *c, const struct expr *e,
         /* DESIGN: unary `-` of the least value has no value in its
            type, by R031 of "Rules of 2026-10-13". A literal under the
            `-` is the least value itself, which integer_literal holds to
-           the range. The flags form gives the wrapped result here, as
-           it does for `+`. */
+           the range. */
         int bits = types_is_target_sized(result) ? 64 : types_bits(result);
         if (a->kind == CONST_INT && types_is_signed(result) &&
-            e != c->flags_value && e->as.unary.operand->kind != EXPR_INT &&
+            e->as.unary.operand->kind != EXPR_INT &&
             arith_overflows('-', 0, a->as.integer, bits, true)) {
             operand_text(&x, e->as.unary.operand, a);
             sema_error_at(c, e->pos,
@@ -396,27 +395,16 @@ static bool reports_undefined(struct checker *c, const struct expr *e,
             sema_error_at(c, e->pos, "`%s %s %s` shifts out of range",
                           text_cstr(&x), o, text_cstr(&y));
             found = true;
-        } else if (op == TOKEN_SHL_WRAP && types_is_signed(t) &&
-                   sema_signed_bits(b->as.integer) < 0) {
-            /* DESIGN: `<<%` gives 0 for a count at or above the width,
-               and a count below zero is no count, by R032 of "Rules of
-               2026-10-13". */
-            sema_error_at(c, e->pos, "`%s %s %s` shifts out of range",
-                          text_cstr(&x), o, text_cstr(&y));
-            found = true;
         } else if (sign != 0 && a->kind != CONST_SYMBOLIC &&
-                   e != c->flags_value &&
                    (in_constant || types_is_signed(t)) &&
                    arith_overflows(sign, a->as.integer, b->as.integer,
                                    types_is_target_sized(t) ? 64 : bits,
                                    types_is_signed(t))) {
             /* DESIGN: a constant has the value the reader computes, by
                R029 of "Rules of 2026-10-13", in an unsigned type as
-               well. `+%` and `+|` name a result outside the range. A
-               signed operation that runs stops a dev build, so it is
-               refused wherever its operands are constants. The
-               operation of the flags form traps in no build and gives
-               the wrapped result, so it is no such operation. */
+               well. `+%` names a result outside the range. A signed
+               operation that runs stops a dev build, so it is refused
+               wherever its operands are constants. */
             sema_error_at(c, e->pos, "`%s %s %s` does not fit `%s`",
                           text_cstr(&x), o, text_cstr(&y), sema_tn(t));
             found = true;
@@ -745,30 +733,6 @@ static void const_integer(enum token_kind op, const struct type *operand,
     case TOKEN_STAR_WRAP:
         out->as.integer = a->as.integer * b->as.integer;
         break;
-    /* A count at or above the width gives 0, and a negative count
-       holds its sign in the bits above, which makes it one. A
-       target-sized type computes at 64 bits and must fit the narrower
-       width, as every constant of it does. */
-    case TOKEN_SHL_WRAP:
-        out->as.integer =
-            b->as.integer >= (uint64_t)(types_is_target_sized(operand)
-                                            ? 64
-                                            : bits)
-                ? 0
-                : a->as.integer << b->as.integer;
-        break;
-    case TOKEN_PLUS_SAT:
-    case TOKEN_MINUS_SAT:
-    case TOKEN_STAR_SAT:
-        out->as.integer = arith_saturate(
-            op == TOKEN_PLUS_SAT ? '+' : op == TOKEN_MINUS_SAT ? '-' : '*',
-            a->as.integer, b->as.integer,
-            types_is_target_sized(operand) ? 64 : bits, is_signed);
-        break;
-    case TOKEN_MUL_HIGH:
-        out->as.integer =
-            arith_mul_high(a->as.integer, b->as.integer, bits, is_signed);
-        break;
     case TOKEN_AMP: out->as.integer = a->as.integer & b->as.integer; break;
     case TOKEN_PIPE: out->as.integer = a->as.integer | b->as.integer; break;
     case TOKEN_CARET: out->as.integer = a->as.integer ^ b->as.integer; break;
@@ -847,13 +811,6 @@ static bool defined_integer(enum token_kind op, const struct type *t,
     if ((op == TOKEN_SHL || op == TOKEN_SHR) &&
         ((types_is_signed(t) && sema_signed_bits(b->as.integer) < 0) ||
          b->as.integer >= (uint64_t)bits)) {
-        return false;
-    }
-    if (op == TOKEN_SHL_WRAP && types_is_signed(t) &&
-        sema_signed_bits(b->as.integer) < 0) {
-        return false;
-    }
-    if (op == TOKEN_MUL_HIGH && types_is_target_sized(t)) {
         return false;
     }
     return sign == 0 ||
@@ -958,11 +915,11 @@ static int folded_bits(const struct type *t)
 }
 
 /* Whether s, an operation whose operands are numbers, has no value in its
-   type by the rules a constant is held to: `<<%` by a signed count below
-   zero, a sum, a difference or a product past the range, unary `-` of the
-   least value and a conversion to an integer type that does not hold the
-   value. A division by zero and a shift out of range are left to the back
-   end, which refuses them on each target. */
+   type by the rules a constant is held to: a sum, a difference or a
+   product past the range, unary `-` of the least value and a conversion
+   to an integer type that does not hold the value. A division by zero and
+   a shift out of range are left to the back end, which refuses them on
+   each target. */
 static bool without_value(const struct symbolic *s)
 {
     struct const_value a;
@@ -984,9 +941,6 @@ static bool without_value(const struct symbolic *s)
     if (s->b == NULL || s->b->kind != SYMBOLIC_INT ||
         !types_is_integer(t)) {
         return false;
-    }
-    if (s->op == TOKEN_SHL_WRAP) {
-        return types_is_signed(t) && sema_signed_bits(s->b->value) < 0;
     }
     return sign != 0 && arith_overflows(sign, s->a->value, s->b->value,
                                         folded_bits(t), types_is_signed(t));
@@ -1014,12 +968,11 @@ static const struct symbolic *first_without_value(const struct symbolic *s)
 }
 
 /* DESIGN: a copy of a generic refuses an operation of a length that has
-   no value in its type as a constant does. Q13 of "Answers of 2026-10-24"
-   in docs/decisions.md names `<<%` by a count below zero, and T231 of
-   docs/audit/tests-findings.md a sum, a difference, a product, a negation
-   and a conversion that leave the range. sema_fold_symbolic leaves each
-   open, since it has no value, and the back end took the count as one at
-   or above the width and wrapped the others. */
+   no value in its type as a constant does. T231 of
+   docs/audit/tests-findings.md names a sum, a difference, a product, a
+   negation and a conversion that leave the range. sema_fold_symbolic
+   leaves each open, since it has no value, and the back end wrapped
+   them. */
 bool sema_refuse_copy_without_value(struct checker *c, struct pos pos,
                                     const struct type *t)
 {
@@ -1047,13 +1000,9 @@ bool sema_refuse_copy_without_value(struct checker *c, struct pos pos,
     } else {
         types_symbolic_print(&spelled, found, false);
     }
-    if (found->op == TOKEN_SHL_WRAP && found->kind == SYMBOLIC_BINARY) {
-        sema_error_at(c, pos, "`%s` shifts out of range", text_cstr(&spelled));
-    } else {
-        sema_error_at(c, pos, "`%s` does not fit `%s`", text_cstr(&spelled),
-                      sema_tn(found->kind == SYMBOLIC_CAST ? found->type
-                                                           : found->a->type));
-    }
+    sema_error_at(c, pos, "`%s` does not fit `%s`", text_cstr(&spelled),
+                  sema_tn(found->kind == SYMBOLIC_CAST ? found->type
+                                                       : found->a->type));
     text_free(&spelled);
     return true;
 }
@@ -1092,13 +1041,6 @@ static bool const_binary(struct checker *c, struct expr *e,
     }
     if (reports_undefined(c, e, e->type, &a, &b, true)) {
         return false;
-    }
-    /* The upper half of a product of c_long has another value at
-       each width, and no symbolic value carries the signedness of
-       c_wchar. */
-    if (op == TOKEN_MUL_HIGH && types_is_target_sized(operand)) {
-        return fail_const(c, e, "`" MUL_HIGH "` of a type whose width "
-                          "the target decides");
     }
     if (a.kind == CONST_SYMBOLIC || b.kind == CONST_SYMBOLIC) {
         out->type = e->type;
@@ -1679,17 +1621,6 @@ bool sema_refuse_runtime_parts(struct checker *c, const struct expr *e)
     }
     switch (e->kind) {
     case EXPR_CALL:
-        /* The built-in `mul_high` becomes an operator, which folds. */
-        if (e->as.call.callee->kind == EXPR_NAME &&
-            sema_name_is(&e->as.call.callee->as.name, MUL_HIGH) &&
-            sema_lookup(c, &e->as.call.callee->as.name) == NULL) {
-            for (i = 0; i < e->as.call.arg_count; i++) {
-                if (sema_refuse_runtime_parts(c, e->as.call.args[i])) {
-                    return true;
-                }
-            }
-            return false;
-        }
         return !fail_const(c, e, "a call");
     case EXPR_FREE:
     case EXPR_OBJECT:

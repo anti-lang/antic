@@ -649,7 +649,7 @@ target_link_libraries(rt_oom_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 add_test(NAME unit_rt_oom
     COMMAND "${CMAKE_COMMAND}"
         "-DPROGRAM=$<TARGET_FILE:rt_oom_tests>"
-        "-DCASES=take,append,fill,append_count,fill_count,copy_buffer,dup,start,snapshot"
+        "-DCASES=take,append,fill,append_count,fill_count,copy_buffer,dup,elements,elements_count,start,snapshot"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
 # T139. The listing of anti.fs when the C library refuses its memory.
@@ -766,10 +766,9 @@ antic_program_test(program_arith_facts_checks
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/arith_facts.anti"
     OPTIONS "--checks"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-checks")
-# The wrapping and saturating operators, mul_high and the flags form in
-# dev mode, whose checks trap on the plain operators and on none of these.
-foreach(name IN ITEMS wrapping saturating compound_wrapping mul_high flags
-        carry_chain variants)
+# The wrapping operators in dev mode, whose checks trap on the plain
+# operators and on none of these, and variants.
+foreach(name IN ITEMS wrapping compound_wrapping variants)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
@@ -1083,9 +1082,9 @@ if(ANTIC_EMULATED_TARGET)
             ${emulator}
             WORK "${CMAKE_CURRENT_BINARY_DIR}/matrix-x86_64")
     endforeach()
-    # The programs of dev mode above, and those of the wide operations.
+    # The programs of dev mode above, and that of the wrapping operators.
     foreach(name IN ITEMS return42 return_pieces deep_nesting long_float
-            flags saturating mul_high carry_chain wrapping)
+            wrapping)
         antic_program_test(program_${name}_dev_${emulated}
             "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
             OPTIONS "${ANTIC_X86_64_OPTIONS},--dev"
@@ -1828,12 +1827,6 @@ antic_check_test(overflow_mul "overflow in"
 antic_check_test(overflow_mul32 "overflow in"
     "overflow_mul32\\.anti:[0-9]+: overflow in \\*: left 100000, right 100000"
     ON)
-antic_check_test(overflow_carry "overflow in"
-    "overflow_carry\\.anti:[0-9]+: overflow in \\+: left 9223372036854775806, right 1"
-    ON)
-antic_check_test(overflow_borrow "overflow in"
-    "overflow_borrow\\.anti:[0-9]+: overflow in -: left -9223372036854775807, right 1"
-    ON)
 antic_check_test(narrow "out of range"
     "narrow\\.anti:[0-9]+: value out of range for i8: value 300"
     ON)
@@ -1936,14 +1929,6 @@ antic_check_test(overflow_negate_least "overflow in"
     ON)
 antic_check_test(overflow_negate_least_i8 "overflow in"
     "overflow_negate_least_i8\\.anti:[0-9]+: overflow in -: value -128"
-    ON)
-# R032: `<<%` by a count below zero stops a dev build. A count at or
-# above the width gives 0 and is no failure.
-antic_check_test(shift_wrap_negative "shift count out of range"
-    "shift_wrap_negative\\.anti:[0-9]+: shift count out of range for <<%: count -1, width 64"
-    ON)
-antic_check_test(shift_wrap_negative_compound "shift count out of range"
-    "shift_wrap_negative_compound\\.anti:[0-9]+: shift count out of range for <<%: count -1, width 8"
     ON)
 # R048: a value that does not fit the width of a bitfield stops a dev
 # build where it is stored, in a write, a compound assignment and a
@@ -2134,6 +2119,7 @@ add_test(NAME trap_table
 # The room_ programs: a collection asked for room whose size no `int`
 # holds stops the program as memory that runs out, finding S316, in a
 # product, a sum, a doubling and a shift of the room of each collection.
+# room_error_kept: the copy of a text of the largest `int` stops it as well.
 foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         singleton_memory pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
@@ -2145,7 +2131,7 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         send_closed send_closed_waiting take_in_refused error_text_refused
         trace_names_refused room_list room_list_reserve room_deque_reserve
         room_grid room_map room_map_reserve room_hash_map room_sorted
-        room_pool room_pool_shift room_bitset)
+        room_pool room_pool_shift room_bitset room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -2800,7 +2786,7 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
-        failing tuples flags variants nested names handlers ledger
+        failing tuples variants nested names handlers ledger
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
@@ -5144,8 +5130,8 @@ antic_warnings_test(warning_blocking_under_lock
 # and in the header of a function silences it.
 antic_warnings_test(warning_unused_result
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/unused_result.s,unused_result.anti"
-    "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `mul_high` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:14:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result]"
-    "unused_result.anti:20:;unused_result.anti:26:;unused_result.anti:44:")
+    "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result]"
+    "unused_result.anti:19:;unused_result.anti:25:;unused_result.anti:43:")
 
 # Doc warnings come only with --doc-warnings, which anti check passes.
 add_expect_test(warning_note STATUS 0
@@ -5416,8 +5402,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "generic_length_overflow|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_overflow.s,generic_length_overflow.anti"
         "generic_length_minus_least|-S,--target,linux-x86_64,-o,${LISTINGS}/generic_length_minus_least.s,generic_length_minus_least.anti"
         "layout_text_wrapping|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_text_wrapping.s,layout_text_wrapping.anti"
-        "layout_text_saturating|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_text_saturating.s,layout_text_saturating.anti"
-        "layout_text_mul_high|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_text_mul_high.s,layout_text_mul_high.anti"
         "layout_sum|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_sum.s,layout_sum.anti"
         "layout_span|-S,--target,linux-x86_64,-o,${LISTINGS}/layout_span.s,layout_span.anti"
         "frame_limit|-S,--runtime,${ANTIC_RUNTIME_DIR},--target,linux-x86_64,-o,${LISTINGS}/frame_limit.s,frame_limit.anti"
@@ -6265,16 +6249,14 @@ antic_dump_test(ast nodes
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/nodes.anti")
 
 # The sides of the tree that no other dump reaches: a `\` in a doc
-# comment, `<<%`, `+%`, `+|`, `-%` and `-|`, an anonymous function without
-# a result, a byte string, a variant without its types and an enum without
-# a base.
+# comment, `+%`, `-%` and `*%`, an anonymous function without a result, a
+# byte string, a variant without its types and an enum without a base.
 antic_dump_test(ast sides
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.ast"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `p?.x`, `to_slice`, `mul_high`, a call
-# whose error the `catch` of its block takes, the bound names of the
+# `p?.x`, `to_slice`, a call whose error the `catch` of its block takes, the bound names of the
 # arms of a `switch` and of a `select` and the descriptor of the interface
 # that `instance` of a library takes.
 antic_dump_test(types checked_nodes
@@ -6294,12 +6276,6 @@ endforeach()
 antic_dump_test(types scale
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/scale.types"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/scale.anti")
-
-# lanes_and_flags.ir holds a subtraction that gives its flags, which no
-# other listing shows.
-antic_dump_test(ir lanes_and_flags
-    "${CMAKE_CURRENT_SOURCE_DIR}/dump/lanes_and_flags.ir"
-    ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/lanes_and_flags.anti")
 
 # main.ir is the IR listing that antic prints for main.anti.
 antic_dump_test(ir main

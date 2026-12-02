@@ -1324,8 +1324,7 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
                     i < value->as.tuple.count
                 ? value->as.tuple.elements[i]
                 : value;
-        if (s->as.let.names[i].symbol == NULL ||
-            s->as.let.names[i].assigns) {
+        if (s->as.let.names[i].symbol == NULL) {
             continue;
         }
         at = declare(w, s->as.let.names[i].symbol, w->depth, w->ends);

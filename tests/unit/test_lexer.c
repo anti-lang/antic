@@ -396,26 +396,25 @@ void test_lexer(void)
             TOKEN_AS, TOKEN_QUESTION, TOKEN_STAR, TOKEN_IDENT};
         kinds("a ?? b?.c ?*d as? *e", k, sizeof k / sizeof k[0]);
     }
-    /* The wrapping and saturating operators are one token each. A `%`
-       or `|` after the plain operator joins it, and a `=` after that
-       makes the compound assignment. */
+    /* The wrapping operators are one token each. A `%` after the plain
+       operator joins it, and a `=` after that makes the compound
+       assignment. A `%` after `<<` and a `|` after `+` are tokens of
+       their own. */
     {
         static const enum token_kind k[] = {
             TOKEN_IDENT, TOKEN_PLUS_WRAP, TOKEN_IDENT, TOKEN_MINUS_WRAP,
-            TOKEN_IDENT, TOKEN_STAR_WRAP, TOKEN_IDENT, TOKEN_SHL_WRAP,
-            TOKEN_IDENT, TOKEN_PLUS_SAT, TOKEN_IDENT, TOKEN_MINUS_SAT,
-            TOKEN_IDENT, TOKEN_STAR_SAT, TOKEN_IDENT, TOKEN_SHL_WRAP_ASSIGN,
+            TOKEN_IDENT, TOKEN_STAR_WRAP, TOKEN_IDENT, TOKEN_SHL,
+            TOKEN_PERCENT, TOKEN_IDENT, TOKEN_PLUS, TOKEN_PIPE,
+            TOKEN_IDENT, TOKEN_SHL, TOKEN_PERCENT_ASSIGN,
             TOKEN_PLUS, TOKEN_PERCENT_ASSIGN, TOKEN_OR_OR};
-        kinds("a +% b -% c *% d <<% e +| f -| g *| h <<%= + %= ||", k,
+        kinds("a +% b -% c *% d <<% e +| f <<%= + %= ||", k,
               sizeof k / sizeof k[0]);
     }
     {
         static const enum token_kind k[] = {
             TOKEN_PLUS_WRAP_ASSIGN, TOKEN_MINUS_WRAP_ASSIGN,
-            TOKEN_STAR_WRAP_ASSIGN, TOKEN_SHL_WRAP_ASSIGN,
-            TOKEN_PLUS_SAT_ASSIGN, TOKEN_MINUS_SAT_ASSIGN,
-            TOKEN_STAR_SAT_ASSIGN, TOKEN_PLUS_WRAP, TOKEN_ASSIGN};
-        kinds("+%= -%= *%= <<%= +|= -|= *|= +% =", k, sizeof k / sizeof k[0]);
+            TOKEN_STAR_WRAP_ASSIGN, TOKEN_PLUS_WRAP, TOKEN_ASSIGN};
+        kinds("+%= -%= *%= +% =", k, sizeof k / sizeof k[0]);
     }
     {
         static const enum token_kind k[] = {

@@ -898,27 +898,25 @@ internal fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
 }
 
 /// The product of two sizes of a room, such as a count of elements and the
-/// bytes of each. A product that no `int` holds stops the program as memory
-/// that runs out, since no allocator gives that much, in a dev build and a
-/// release build alike.
+/// bytes of each, neither below 0. A product that no `int` holds stops the
+/// program as memory that runs out, since no allocator gives that much, in a
+/// dev build and a release build alike.
 internal fn room_times(a: int, b: int) -> int
 {
-	let (product, flags) = a * b;
-	if flags.overflow {
+	if b > 0 && a > LARGEST / b {
 		anti_rt_out_of_memory(LARGEST);
 	}
-	return product;
+	return a * b;
 }
 
-/// The sum of two sizes of a room, which stops the program as `room_times` does
-/// when no `int` holds it.
+/// The sum of two sizes of a room, one of them at least 0, which stops the
+/// program as `room_times` does when no `int` holds it.
 internal fn room_plus(a: int, b: int) -> int
 {
-	let (sum, flags) = a + b;
-	if flags.overflow {
+	if b > 0 && a > LARGEST - b {
 		anti_rt_out_of_memory(LARGEST);
 	}
-	return sum;
+	return a + b;
 }
 
 /// The base of the collections that keep their elements in one block of room

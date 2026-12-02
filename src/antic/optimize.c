@@ -249,9 +249,6 @@ static bool fold_inst(const struct ir_inst *inst, struct ir_operand *out)
     case IR_SHL: case IR_SHR_S: case IR_SHR_U:
     case IR_EQ: case IR_NE: case IR_SLT: case IR_SLE: case IR_SGT:
     case IR_SGE: case IR_ULT: case IR_ULE: case IR_UGT: case IR_UGE:
-    case IR_MULH_S: case IR_MULH_U: case IR_ADD_SAT_S: case IR_ADD_SAT_U:
-    case IR_SUB_SAT_S: case IR_SUB_SAT_U: case IR_MUL_SAT_S:
-    case IR_MUL_SAT_U:
         if (inst->a.kind != IR_INT || inst->b.kind != IR_INT ||
             ir_fold_int(inst->op, inst->a.type, inst->a.as.integer,
                         inst->b.as.integer, &v) != IR_FOLDED) {

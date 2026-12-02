@@ -1,0 +1,14 @@
+//! A `bool` is no operand of `+`, and the field `carry` of a struct is no
+//! exception.
+
+struct State
+{
+	carry: bool,
+}
+
+fn main() -> int
+{
+	let f = State { carry: true };
+	let n = 3;
+	return n + 4 + f.carry;
+}

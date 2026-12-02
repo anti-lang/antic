@@ -3,9 +3,8 @@
 //! one, a `construct` whose first argument does not convert, a struct called as
 //! a function, a struct whose field `hash` is called, a local named `Regex`, a
 //! function of `Object` that is not there, a function of a struct that is not
-//! there, a field called, a private constant of another class and a field of
-//! `Flags` that is not there. A class field without a default takes the literal
-//! of a class that implements an interface.
+//! there, a field called and a private constant of another class. A class field
+//! without a default takes the literal of a class that implements an interface.
 
 import anti.lang;
 
@@ -93,9 +92,5 @@ fn main() -> int
 	let w = Vec2.missing();
 	let a = v.x();
 	let b = v.nope();
-	let x = 1;
-	let y = 2;
-	let (sum, fl) = x + y;
-	let q = fl.missing;
 	return 0;
 }

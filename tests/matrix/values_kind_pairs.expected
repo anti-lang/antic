@@ -18,7 +18,7 @@ least str 5
 least char 97
 -- optional
 narrowed 9 -1
-bound 380 -1
+bound 369 -1
 defaulted 251 0
 -- may_fail
 operands -1 trail 12

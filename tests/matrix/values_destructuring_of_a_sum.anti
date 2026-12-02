@@ -1,0 +1,8 @@
+//! `let (a, b) = e;` takes a tuple apart, and a sum of two numbers is none.
+
+fn main() -> int
+{
+	let x = 1;
+	let (sum, flags) = x + 2;
+	return sum;
+}

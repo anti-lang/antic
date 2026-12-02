@@ -64,7 +64,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/pattern.h` | The interface of `pattern.c`. |
 | `src/antic/sema.c` | The shared helpers of the checker, the resolution of types and signatures, the passes over the function bodies and over what crosses to C, and `sema_check`, which runs every pass in order. |
 | `src/antic/sema.h` | The interface of the checker to the driver, lowering and the header: symbols, constants, the interface of a module, `sema_check` and the queries of the later passes. |
-| `src/antic/sema_call.c` | Checks calls and members: fields and their visibility, the functions of a class, `construct`, errors and their handlers and `mul_high`. |
+| `src/antic/sema_call.c` | Checks calls and members: fields and their visibility, the functions of a class, `construct`, errors and their handlers. |
 | `src/antic/sema_chain.c` | Takes a chain of declarations that name each other apart and resolves them leaves first. |
 | `src/antic/sema_checker.h` | The state of the checker and the functions its files share, each under the file that defines it. |
 | `src/antic/sema_class.c` | Checks the class model of every type with fields once the module is declared, with the fields a `construct` sets, and gives lowering and the C header the primary table. |
@@ -177,7 +177,7 @@ and the driver that runs a compilation.
 | `src/antic/llvm_emit.h` | The interface of the translation of a laid-out module of the IR into LLVM IR text, which `llvm_emit.c` and its three files beside it define. |
 | `src/antic/llvm_emit_call.c` | The C convention of the LLVM text: the classification, the parameters and the prologue of a function, the arguments and the result of a call, the atomic calls, the signature and the linkage. |
 | `src/antic/llvm_emit_facts.c` | The facts for opt: the ranges of the loads, the `!tbaa` tree, the facts of the tables, the weights of a cold branch and the functions whose frame a stack trace keeps. |
-| `src/antic/llvm_emit_function.c` | The text of a function: the operands and constants, the scalar, memory and wide operations, the flags, each instruction and the definition. |
+| `src/antic/llvm_emit_function.c` | The text of a function: the operands and constants, the scalar and memory operations, the overflow of the arithmetic, each instruction and the definition. |
 | `src/antic/llvm_emit_nan.c` | One NaN on every target: the slots no view reaches, the floats that need no canonical NaN, the functions code outside Anti calls and the select of the canonical NaN. |
 | `src/antic/llvm_emit_parts.h` | What the files of the LLVM text share, `struct emitter` and the functions of more than one file, each under the file that defines it. |
 | `src/antic/llvm_run.c` | The runs of opt and llc on the text, with the options of each mode. |
@@ -526,7 +526,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_abi.c` | `abi_classify`, one case per rule of the calling conventions. |
 | `tests/unit/shared_library.c` | A shared library with one symbol, which `test_platform.c` loads. |
 | `tests/unit/test_alloc_oom.c` | A program that asks one allocation helper of antic for more memory than a host gives, for `run_alloc_oom.cmake`. |
-| `tests/unit/test_arith.c` | The upper half of a product and the saturating operations of `arith.c` at every width. |
+| `tests/unit/test_arith.c` | The decimal reader, the quotient, the overflow, the shifts and the conversion to f32 of `arith.c`. |
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
 | `tests/unit/test_coff.c` | The join of COFF objects. |
 | `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |

@@ -210,7 +210,6 @@ struct checker {
     int deferring;              /* above 0, a `defer` or `undo` is checked */
     const struct stmt *deferred;    /* the innermost of them, or NULL */
     int deferred_loops;         /* loop_depth where deferred began */
-    const struct expr *field_base; /* the base of the field checked now */
     const struct held_mutex *held; /* the `sync` blocks around it */
     /* The innermost `sync` around the anonymous function checked now,
        where the blocks of its own body end, or NULL. */
@@ -227,9 +226,6 @@ struct checker {
     /* The name that the `=` checked now gives a new value, which is no
        use of the value it held. */
     const struct expr *assigned;
-    /* The operation of the flags form checked now, whose result wraps
-       and sets the flags rather than leave its range, or NULL. */
-    const struct expr *flags_value;
     /* The copies named before the functions had their types, whose
        constraints are checked once they do. */
     struct pending_check *pending;
@@ -334,7 +330,7 @@ struct proved {
 };
 
 /* Copy the spelling of an operator without its backticks into buffer.
-   The longest is `mul_high`. */
+   The longest is `<<=`. */
 #define OP_TEXT 16
 
 /* The language hooks of the operator table. `for x in e` calls the
@@ -739,10 +735,10 @@ const struct symbolic *sema_fold_symbolic(struct checker *c,
                                           const struct symbolic *s);
 /* Report, at pos, the first operation in a length of t, an array type or
    one that points to arrays, whose operands are numbers and which has no
-   value in its type: `<<%` by a count below zero, or a sum, a
-   difference, a product, a negation or a conversion past the range. A
-   copy of a generic leaves such a length where the arguments of the copy
-   make the operands numbers. True when it reported. */
+   value in its type: a sum, a difference, a product, a negation or a
+   conversion past the range. A copy of a generic leaves such a length
+   where the arguments of the copy make the operands numbers. True when it
+   reported. */
 bool sema_refuse_copy_without_value(struct checker *c, struct pos pos,
                                     const struct type *t);
 /* Refuse the first call or `??` in e, a constant expression, in the order

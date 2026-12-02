@@ -251,12 +251,8 @@ fixtures
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
+		w +%= w;
+		acc += w as int;
 		return acc;
 	}
 
@@ -274,19 +270,7 @@ fixtures
 		let w = big +% n;
 		let back = w -% big;
 		let m = big *% 2;
-		let gone = n <<% 64;
-		acc += back + m + gone + (n <<% 2);
-		return acc;
-	}
-
-	fn fix_saturating(n: int) -> int
-	{
-		let acc = 0;
-		let small: i8 = 100;
-		let up = small +| (n as i8 * 10);
-		let down = (0 - small) -| (n as i8 * 10);
-		let times = small *| (n as i8);
-		acc += up as int - down as int + times as int;
+		acc += back + m + (n << 2);
 		return acc;
 	}
 
@@ -321,14 +305,6 @@ fixtures
 		if no {
 			acc += 100;
 		}
-		return acc;
-	}
-
-	fn fix_mul_high(n: int) -> int
-	{
-		let acc = 0;
-		let wide = (n as u64) << 60;
-		acc += mul_high(wide, 32) as int + mul_high(0 - n, 2);
 		return acc;
 	}
 
@@ -918,13 +894,13 @@ tests
 	fn compound_wrapping_in_fixtures()
 	{
 		let got0 = fix_compound_wrapping(1);
-		assert(got0 == 293);
+		assert(got0 == 178);
 		let got1 = fix_compound_wrapping(2);
-		assert(got1 == 323);
+		assert(got1 == 196);
 		let got2 = fix_compound_wrapping(3);
-		assert(got2 == 341);
+		assert(got2 == 214);
 		let got3 = fix_compound_wrapping(4);
-		assert(got3 == 359);
+		assert(got3 == 232);
 	}
 
 	fn compound_wrapping_in_tests()
@@ -935,13 +911,9 @@ tests
 		w +%= n as u8 * 3;
 		w -%= 10;
 		w *%= 3;
-		w <<%= 1;
-		let s: i8 = 120;
-		s +|= n as i8 * 3;
-		s -|= 100;
-		s *|= 5;
-		acc += w as int + s as int;
-		assert(acc == 341);
+		w +%= w;
+		acc += w as int;
+		assert(acc == 214);
 	}
 
 	fn arith_in_fixtures()
@@ -984,33 +956,8 @@ tests
 		let w = big +% n;
 		let back = w -% big;
 		let m = big *% 2;
-		let gone = n <<% 64;
-		acc += back + m + gone + (n <<% 2);
+		acc += back + m + (n << 2);
 		assert(acc == 13);
-	}
-
-	fn saturating_in_fixtures()
-	{
-		let got0 = fix_saturating(1);
-		assert(got0 == 320);
-		let got1 = fix_saturating(2);
-		assert(got1 == 367);
-		let got2 = fix_saturating(3);
-		assert(got2 == 382);
-		let got3 = fix_saturating(4);
-		assert(got3 == 382);
-	}
-
-	fn saturating_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let small: i8 = 100;
-		let up = small +| (n as i8 * 10);
-		let down = (0 - small) -| (n as i8 * 10);
-		let times = small *| (n as i8);
-		acc += up as int - down as int + times as int;
-		assert(acc == 382);
 	}
 
 	fn shift_in_fixtures()
@@ -1097,27 +1044,6 @@ tests
 			acc += 100;
 		}
 		assert(acc == 12);
-	}
-
-	fn mul_high_in_fixtures()
-	{
-		let got0 = fix_mul_high(1);
-		assert(got0 == 1);
-		let got1 = fix_mul_high(2);
-		assert(got1 == 3);
-		let got2 = fix_mul_high(3);
-		assert(got2 == 5);
-		let got3 = fix_mul_high(4);
-		assert(got3 == 7);
-	}
-
-	fn mul_high_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let wide = (n as u64) << 60;
-		acc += mul_high(wide, 32) as int + mul_high(0 - n, 2);
-		assert(acc == 5);
 	}
 
 	fn as_in_fixtures()

@@ -1,1 +1,0 @@
-antic: the array length `mul_high(size_of(c_long), 2)` is 0 on linux-x86_64, and an array length is at least 1

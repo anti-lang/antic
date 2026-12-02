@@ -8,7 +8,7 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             classes, failing, tuples, flags, ledger, variants,
+#             classes, failing, tuples, ledger, variants,
 #             nested, names, handlers, generics, optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
@@ -389,17 +389,6 @@ elseif(CASE STREQUAL "never" OR CASE STREQUAL "never_cpp")
         tool_run("" ${CXX} -std=c++17 -I "${dir}" -fsyntax-only
                     "${SOURCES}/never.cpp")
     endif()
-elseif(CASE STREQUAL "flags")
-    # Flags crosses as the struct of four bools the header writes for it,
-    # passed and returned by value and held as a field.
-    library(flags static "${dir}")
-    expect_header("${dir}/flags.h" flags.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/flags${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/flags.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/flags${EXE}" "${SOURCES}/flags.expected")
 elseif(CASE STREQUAL "tight")
     # The struct the header writes for a packed class has the size Anti
     # gives the class.

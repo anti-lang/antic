@@ -1,0 +1,11 @@
+//! `Flags` names no type until a program declares one.
+
+fn carry_of(f: Flags) -> bool
+{
+	return f.carry;
+}
+
+fn main() -> int
+{
+	return 0;
+}

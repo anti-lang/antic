@@ -1,16 +1,15 @@
 //! The warning `unused-result` prints in a dev build, which goes on. It names
-//! the function whose call has no effects: the default hash, `mul_high` and a
-//! function of the runtime whose row reads its arguments. A function of the
-//! runtime with other effects gets none. `allow(unused-result, "reason")`
-//! silences it before a statement and last in the header of a function.
-//! allow_levels.anti silences it in a release build.
+//! the function whose call has no effects: the default hash and a function of
+//! the runtime whose row reads its arguments. A function of the runtime with
+//! other effects gets none. `allow(unused-result, "reason")` silences it before
+//! a statement and last in the header of a function. allow_levels.anti silences
+//! it in a release build.
 
 extern fn anti_rt_hash_bytes(bytes: ?*byte, count: i64) -> u64;
 
 fn warned(n: int, s: str)
 {
 	n.hash();
-	mul_high(n, n);
 	anti_rt_hash_bytes(s.ptr as ?*byte, s.len as i64);
 }
 

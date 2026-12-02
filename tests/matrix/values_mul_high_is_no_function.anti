@@ -1,0 +1,6 @@
+//! `mul_high` names nothing until a program declares it.
+
+fn main() -> int
+{
+	return mul_high(3, 4);
+}

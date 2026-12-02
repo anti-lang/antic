@@ -31,6 +31,7 @@ import anti.text;
 
 extern fn anti_rt_main_thread() -> c_int;
 extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// A point or a size in units of the square.
 pub struct Vec2
@@ -1798,7 +1799,7 @@ pub class Recorder inherits Display
 			return;
 		}
 		let room = alloc(Call, capacity) else {
-			anti_rt_out_of_memory(capacity *| size_of(Call));
+			anti_rt_out_of_memory_for(capacity, size_of(Call));
 		};
 		self.room = room;
 		self.capacity = capacity;

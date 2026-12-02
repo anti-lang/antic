@@ -276,11 +276,6 @@ function values
   result
     type int
   block
-    let_stmt high
-      call
-        ident mul_high
-        int_lit 3
-        int_lit 4
     let_stmt where
       here
     let_stmt f

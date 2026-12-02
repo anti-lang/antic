@@ -1,11 +1,10 @@
-call_forms.anti:84:10: error: `Made` has no `construct` with arguments, so a literal builds it
-call_forms.anti:85:15: error: expected `int`, found `str`
-call_forms.anti:87:10: error: cannot call `int`
-call_forms.anti:88:11: error: `H` is a type, not a value
-call_forms.anti:90:10: error: `int` has no field `compile`
-call_forms.anti:91:11: error: `Object` has no function `nothing`
-call_forms.anti:93:10: error: `Vec2` has no function `missing`
-call_forms.anti:94:10: error: cannot call `f32`
-call_forms.anti:95:10: error: `Vec2` has no function `nope`
-call_forms.anti:99:10: error: `Flags` has no field `missing`
-call_forms.anti:65:10: error: `SECRET` is private to `A`
+call_forms.anti:83:10: error: `Made` has no `construct` with arguments, so a literal builds it
+call_forms.anti:84:15: error: expected `int`, found `str`
+call_forms.anti:86:10: error: cannot call `int`
+call_forms.anti:87:11: error: `H` is a type, not a value
+call_forms.anti:89:10: error: `int` has no field `compile`
+call_forms.anti:90:11: error: `Object` has no function `nothing`
+call_forms.anti:92:10: error: `Vec2` has no function `missing`
+call_forms.anti:93:10: error: cannot call `f32`
+call_forms.anti:94:10: error: `Vec2` has no function `nope`
+call_forms.anti:64:10: error: `SECRET` is private to `A`

@@ -375,15 +375,11 @@ static const char *operator_spelling(enum token_kind op)
     case TOKEN_LE: return "<=";
     case TOKEN_GT: return ">";
     case TOKEN_GE: return ">=";
-    /* The wrapping and saturating operators stand in a length as the
-       source writes them, T163 of docs/audit/tests-findings.md. */
+    /* The wrapping operators stand in a length as the source writes
+       them, T163 of docs/audit/tests-findings.md. */
     case TOKEN_PLUS_WRAP: return "+%";
     case TOKEN_MINUS_WRAP: return "-%";
     case TOKEN_STAR_WRAP: return "*%";
-    case TOKEN_SHL_WRAP: return "<<%";
-    case TOKEN_PLUS_SAT: return "+|";
-    case TOKEN_MINUS_SAT: return "-|";
-    case TOKEN_STAR_SAT: return "*|";
     default: return "?";
     }
 }
@@ -438,16 +434,6 @@ void types_symbolic_print(struct text *out, const struct symbolic *s,
         break;
     }
     case SYMBOLIC_BINARY:
-        /* `mul_high` is a built-in that the checker makes an operator,
-           and the source writes it as a call. */
-        if (s->op == TOKEN_MUL_HIGH) {
-            text_append(out, MUL_HIGH "(");
-            types_symbolic_print(out, s->a, qualified);
-            text_append(out, ", ");
-            types_symbolic_print(out, s->b, qualified);
-            text_append(out, ")");
-            break;
-        }
         print_operand(out, s->a, qualified);
         text_appendf(out, " %s ", operator_spelling(s->op));
         print_operand(out, s->b, qualified);
@@ -817,7 +803,6 @@ static const struct lang_declared {
     {LANG_OBJECT, TYPE_CLASS, is_object, types_object, NULL, true, false},
     {LANG_JOB, TYPE_STRUCT, types_is_job, NULL, types_job, false, false},
     {LANG_CHAN, TYPE_STRUCT, types_is_chan, NULL, types_chan, false, false},
-    {LANG_FLAGS, TYPE_STRUCT, types_is_flags, types_flags, NULL, true, true},
     {LANG_MUTEX, TYPE_STRUCT, types_is_mutex, types_mutex, NULL, true,
      false},
     {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, NULL, true, true},
@@ -951,38 +936,6 @@ struct type *types_job(struct types *types, struct type *result)
     field.type = types_pointer(types, types_builtin(types, TYPE_U8));
     types_set_fields(types, t, &field, 1);
     return t;
-}
-
-struct type *types_flags(struct types *types)
-{
-    static const char module_text[] = LANG_MODULE;
-    static const char name_text[] = LANG_FLAGS;
-    static const char *const names[] = {FLAGS_OVERFLOW, FLAGS_CARRY,
-                                        FLAGS_ZERO, FLAGS_NEGATIVE};
-    struct struct_field fields[4];
-    struct name module;
-    struct name name;
-    size_t i;
-
-    if (types->flags != NULL) {
-        return types->flags;
-    }
-    module.text = module_text;
-    module.length = sizeof module_text - 1;
-    name.text = name_text;
-    name.length = sizeof name_text - 1;
-    types->flags = types_struct(types, module, name);
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < 4; i++) {
-        fields[i].name.text = names[i];
-        fields[i].name.length = strlen(names[i]);
-        fields[i].type = types_builtin(types, TYPE_BOOL);
-        fields[i].vis = VIS_PUB;
-    }
-    types_set_fields(types, types->flags, fields, 4);
-    types->flags->layout = LAYOUT_DONE;
-    types->flags->nest = 1;
-    return types->flags;
 }
 
 /* DESIGN: the five fields stand in the order of `struct anti_field` of
@@ -1386,11 +1339,6 @@ bool types_is_field_descriptor(const struct type *t)
 bool types_is_watch(const struct type *t)
 {
     return lang_item(t, TYPE_STRUCT, LANG_WATCH);
-}
-
-bool types_is_flags(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_FLAGS) && t->result == NULL;
 }
 
 bool types_is_job(const struct type *t)

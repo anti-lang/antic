@@ -34,8 +34,8 @@
      a name and of a `let`, the operands of an operator, the body of a
      loop, the type of an expression that lowering evaluates.
    - A number that indexes a type stays inside it: the case of a variant,
-     the value of an enum, the lanes of a shuffle and the place of `else`
-     among the arms of a `switch`.
+     the value of an enum and the place of `else` among the arms of a
+     `switch`.
    - A name that lowering looks up names a field of its type: the field
      a field expression reads and the names of a struct literal, of the
      case of a variant literal and of a slice literal.

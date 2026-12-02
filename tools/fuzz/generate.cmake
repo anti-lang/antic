@@ -7,10 +7,10 @@
 # each construct keeps.
 #
 # DESIGN: the program stays defined by construction, not by a filter.
-#   - Integer arithmetic is the wrapping, the saturating and the bitwise
-#     operators, whose result every mode defines. A divisor is `(e & 15) +% 1`,
-#     a shift count is masked below the width, and a narrowing `as` takes a
-#     value masked into the range of its type.
+#   - Integer arithmetic is the wrapping and the bitwise operators, whose
+#     result every mode defines. A divisor is `(e & 15) +% 1`, a shift count is
+#     masked below the width, and a narrowing `as` takes a value masked into
+#     the range of its type.
 #   - An index is masked below the length, which is a power of two.
 #   - Every loop runs at most eight turns, and a `while` or `do` loop counts
 #     its turn before its body, so `continue` cannot skip the count.
@@ -332,8 +332,7 @@ function(fuzz_expr out type depth)
         set(${out} "${text}" PARENT_SCOPE)
         return()
     endif()
-    set(kinds wrap:36 bits:14 shift:8 divide:6 saturate:6 unary:6 convert:12
-        pick:4 high:2)
+    set(kinds wrap:42 bits:16 shift:8 divide:6 unary:6 convert:12 pick:4)
     if(type STREQUAL "int")
         list(APPEND kinds call:8)
     endif()
@@ -348,26 +347,19 @@ function(fuzz_expr out type depth)
             set(kind wrap)
         endif()
     endif()
-    if(kind STREQUAL "wrap" OR kind STREQUAL "bits" OR kind STREQUAL "saturate"
-       OR kind STREQUAL "high")
+    if(kind STREQUAL "wrap" OR kind STREQUAL "bits")
         fuzz_expr(a ${type} ${next})
         fuzz_expr(b ${type} ${next})
         if(kind STREQUAL "wrap")
             fuzz_pick(op "+%" "-%" "*%")
-        elseif(kind STREQUAL "bits")
-            fuzz_pick(op "&" "|" "^")
-        elseif(kind STREQUAL "saturate")
-            fuzz_pick(op "+|" "-|" "*|")
-        endif()
-        if(kind STREQUAL "high")
-            set(text "mul_high(${a}, ${b})")
         else()
-            set(text "(${a} ${op} ${b})")
+            fuzz_pick(op "&" "|" "^")
         endif()
+        set(text "(${a} ${op} ${b})")
     elseif(kind STREQUAL "shift")
         fuzz_expr(a ${type} ${next})
         fuzz_expr(b ${type} ${next})
-        fuzz_pick(op "<<" ">>" "<<%")
+        fuzz_pick(op "<<" ">>")
         set(text "(${a} ${op} (${b} & ${top}))")
     elseif(kind STREQUAL "divide")
         fuzz_expr(a ${type} ${next})
@@ -488,7 +480,7 @@ function(fuzz_statement out decl_out)
     fuzz_tabs(t ${ctx_indent})
     set(decl "")
     set(kinds let:12 assign:16 struct:4 array:3 cell:3 dispatch:4 optional:5
-        failing:5 own:5 closure:4 defer:3 tuple:2 flags:3 snapshot:2
+        failing:5 own:5 closure:4 defer:3 tuple:2 snapshot:2
         channel:1 scaled:2 pointer:4)
     if(structs_all)
         list(APPEND kinds copy:2 bump:2 mix:2)
@@ -530,10 +522,10 @@ function(fuzz_statement out decl_out)
         endif()
         fuzz_expr(e ${type} 0)
         fuzz_weighted(op "=:4" "+%=:4" "-%=:2" "*%=:2" "^=:3" "|=:1" "&=:1"
-                      "+|=:1" "shift:1")
+                      "shift:1")
         if(op STREQUAL "shift")
             math(EXPR top "${fuzz_bits_${type}} - 1")
-            set(text "${t}${place} <<%= (${e} & ${top});\n")
+            set(text "${t}${place} <<= (${e} & ${top});\n")
         else()
             set(text "${t}${place} ${op} ${e};\n")
         endif()
@@ -951,46 +943,6 @@ function(fuzz_statement out decl_out)
         fuzz_declare(${type} ${b} TRUE)
         fuzz_declare(int "${name}.0" FALSE)
         fuzz_declare(${type} "${name}.1" FALSE)
-
-    elseif(kind STREQUAL "flags")
-        fuzz_pick(type ${FUZZ_SCALARS})
-        fuzz_name(r v)
-        fuzz_name(f g)
-        fuzz_expr(a ${type} 1)
-        fuzz_expr(b ${type} 1)
-        math(EXPR top "${fuzz_bits_${type}} - 1")
-        fuzz_weighted(form add:3 sub:2 mul:2 shl:1 shr:1 neg:1 carry:2)
-        if(form STREQUAL "add")
-            set(op "${a} + ${b}")
-        elseif(form STREQUAL "sub")
-            set(op "${a} - ${b}")
-        elseif(form STREQUAL "mul")
-            set(op "${a} * ${b}")
-        elseif(form STREQUAL "shl")
-            set(op "${a} << (${b} & ${top})")
-        elseif(form STREQUAL "shr")
-            set(op "${a} >> (${b} & ${top})")
-        elseif(form STREQUAL "neg" AND fuzz_signed_${type} AND
-               NOT a MATCHES "^[0-9]+$")
-            # A `-` directly before a literal forms a constant, which the
-            # flags form refuses.
-            set(op "-${a}")
-        else()
-            set(op "${a} + ${b}")
-        endif()
-        set(text "${t}let (${r}, ${f}) = ${op};\n")
-        if(form STREQUAL "carry")
-            fuzz_name(r2 v)
-            fuzz_name(f2 g)
-            fuzz_expr(c ${type} 1)
-            string(APPEND text "${t}let (${r2}, ${f2}) = ${r} + ${c} + ${f}.carry;\n")
-            fuzz_declare(${type} ${r2} FALSE)
-            list(APPEND decl "leaf#bool#${f2}.carry" "leaf#bool#${f2}.overflow")
-        endif()
-        fuzz_declare(${type} ${r} TRUE)
-        foreach(field overflow carry zero negative)
-            list(APPEND decl "leaf#bool#${f}.${field}")
-        endforeach()
 
     elseif(kind STREQUAL "snapshot")
         fuzz_place(place int)

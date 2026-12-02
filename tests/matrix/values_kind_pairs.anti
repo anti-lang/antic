@@ -135,7 +135,7 @@ fn narrowed(n: int) -> int
 fn bound(n: int) -> int
 {
 	if let held = pick(n) {
-		let twice = held +| held;
+		let twice = held +% held;
 		return twice as int + (held >> 1) as int;
 	}
 	return -1;

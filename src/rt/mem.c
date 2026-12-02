@@ -87,6 +87,16 @@ _Noreturn void anti_rt_out_of_memory(int64_t size)
     anti_rt_fail_memory("for %lld bytes", (long long)size);
 }
 
+/* DESIGN: a product past the largest int64_t has no bytes to name, and
+   `alloc(T, n)` refuses it for that reason, so the message names the
+   largest. */
+_Noreturn void anti_rt_out_of_memory_for(int64_t count, int64_t size)
+{
+    anti_rt_out_of_memory(size > 0 && count > INT64_MAX / size
+                              ? INT64_MAX
+                              : count * size);
+}
+
 /* A size of zero is one byte, as for anti_rt_mem_alloc, since realloc may
    free the memory and give NULL for it. */
 void *anti_rt_grow(void *p, int64_t size)

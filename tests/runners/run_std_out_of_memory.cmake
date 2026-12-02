@@ -1,8 +1,9 @@
 # M330. Memory that runs out in the standard library stops the program
 # with a message, by decision 4 of "Decisions of 2026-10-11". `alloc(T, n)`
 # gives `none` when the memory runs out, so every one of a module is bound
-# with `else` and a block that calls anti_rt_out_of_memory, which ends the
-# program through the failure routine of the runtime. No module fails
+# with `else` and a block that calls anti_rt_out_of_memory or
+# anti_rt_out_of_memory_for, which end the program through the failure
+# routine of the runtime. No module fails
 # with "out of memory" either. Run with cmake -P and ROOT, the directory
 # whose `.anti` files are read at every depth.
 #
@@ -26,7 +27,7 @@ foreach(source IN LISTS sources)
     string(REPLACE "fn alloc(" "fn declared(" content "${content}")
     string(REGEX MATCHALL "[^.A-Za-z_0-9]alloc\\([^)]*\\)" calls "${content}")
     string(REGEX MATCHALL
-        "[^.A-Za-z_0-9]alloc\\([^)]*\\) else {[^}]*anti_rt_out_of_memory\\([^}]*}"
+        "[^.A-Za-z_0-9]alloc\\([^)]*\\) else {[^}]*anti_rt_out_of_memory(_for)?\\([^}]*}"
         stopped "${content}")
     string(REGEX MATCHALL "fail [^\n]*\"out of memory\"" failures "${content}")
     list(LENGTH calls call_count)

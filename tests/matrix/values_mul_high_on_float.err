@@ -1,1 +1,0 @@
-values_mul_high_on_float.anti:6:10: error: `mul_high` needs integer operands, found `float`

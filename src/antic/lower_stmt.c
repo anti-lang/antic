@@ -740,10 +740,6 @@ static enum token_kind compound_op(enum token_kind op)
     case TOKEN_PLUS_WRAP_ASSIGN: return TOKEN_PLUS_WRAP;
     case TOKEN_MINUS_WRAP_ASSIGN: return TOKEN_MINUS_WRAP;
     case TOKEN_STAR_WRAP_ASSIGN: return TOKEN_STAR_WRAP;
-    case TOKEN_SHL_WRAP_ASSIGN: return TOKEN_SHL_WRAP;
-    case TOKEN_PLUS_SAT_ASSIGN: return TOKEN_PLUS_SAT;
-    case TOKEN_MINUS_SAT_ASSIGN: return TOKEN_MINUS_SAT;
-    case TOKEN_STAR_SAT_ASSIGN: return TOKEN_STAR_SAT;
     default: return TOKEN_SHR;
     }
 }
@@ -775,7 +771,6 @@ static struct ir_operand call_into_slot(struct lowerer *l,
     return lower_temp(l, ir_load(l->f, l->b, p->type, out));
 }
 
-static void lower_flags_assign(struct lowerer *l, const struct stmt *s);
 
 /* An assignment evaluates the place first and the value second. A
    compound assignment reads the old value before it evaluates the new
@@ -816,10 +811,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
     struct ir_operand old = lower_none();
     struct ir_operand v;
 
-    if (target->kind == EXPR_TUPLE) {
-        lower_flags_assign(l, s);
-        return;
-    }
     if (assign_writes_tables(target)) {
         l->f->writes_tables = true;
     }
@@ -866,9 +857,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         struct ir_operand checked =
             lower_binary_checks(l, op, target->type, old, v,
                                 target->pos.line);
-        if (op == TOKEN_SHL_WRAP) {
-            checked = lower_shift_wrap(l, target->type, old, v);
-        }
         v = checked.kind != IR_NONE
                 ? checked
                 : lower_temp(l, ir_binary(l->f, l->b,
@@ -883,18 +871,12 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
     } else if (p.bitfield) {
         /* DESIGN: a wrapping operator keeps the low bits of its result,
            which is the wrap at the width of the field, so the store
-           needs no check. A saturating one is held to the ends of the
-           field. Every other value is checked against the width. */
+           needs no check. Every other value is checked against the
+           width. */
         switch (s->as.assign.op) {
         case TOKEN_PLUS_WRAP_ASSIGN:
         case TOKEN_MINUS_WRAP_ASSIGN:
         case TOKEN_STAR_WRAP_ASSIGN:
-        case TOKEN_SHL_WRAP_ASSIGN:
-            break;
-        case TOKEN_PLUS_SAT_ASSIGN:
-        case TOKEN_MINUS_SAT_ASSIGN:
-        case TOKEN_STAR_SAT_ASSIGN:
-            v = lower_bitfield_saturate(l, p.bits, v);
             break;
         default:
             lower_bitfield_check(l, p.bits, v, target->pos.line);
@@ -1201,79 +1183,6 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
     }
 }
 
-/* Whether s is `let (result, flags) = e;` of the flags form, whose value
-   is the operation rather than a tuple. */
-static bool is_flags_let(const struct stmt *s)
-{
-    return s->kind == STMT_LET && s->as.let.name_count == 2 &&
-           s->as.let.value->type != NULL &&
-           types_is_integer(s->as.let.value->type);
-}
-
-/* Write the flags of want into the Flags value at address. */
-static void store_flags(struct lowerer *l, struct ir_operand address,
-                        const struct type *t, uint8_t want,
-                        const struct ir_operand flags[4])
-{
-    int k;
-
-    for (k = 0; k < 4; k++) {
-        if ((want >> k) & 1) {
-            struct ir_operand at = lower_offset_address(
-                l, address, lower_field_offset(l, t, &t->fields[k].name));
-            ir_store(l->f, l->b, IR_I8, flags[k], at);
-        }
-    }
-}
-
-/* DESIGN: `let (result, flags) = e;` binds the result as any `let` binds
-   a value, and writes the fields of the flags that the function reads.
-   The flags are a local of their own, or the Flags variable in scope
-   that the statement assigns. Either is a place of the frame. */
-static void lower_flags_let(struct lowerer *l, const struct stmt *s)
-{
-    struct symbol *result = s->as.let.names[0].symbol;
-    struct symbol *flags = s->as.let.names[1].symbol;
-    struct ir_operand values[4];
-    struct ir_operand v =
-        lower_flag_operation(l, s->as.let.value, flags->flags_read, values);
-
-    if (result->address_taken) {
-        ir_store(l->f, l->b, lower_ir_type_of(result->type), v,
-                 lower_temp(l, result->ir));
-    } else {
-        result->ir = ir_unary(l->f, l->b, IR_COPY,
-                              lower_ir_type_of(result->type), v);
-    }
-    store_flags(l, lower_temp(l, flags->ir), flags->type, flags->flags_read,
-                values);
-}
-
-/* `(result, flags) = e;` assigns the result and the flags to the two
-   names, which exist. */
-static void lower_flags_assign(struct lowerer *l, const struct stmt *s)
-{
-    const struct expr *target = s->as.assign.target;
-    const struct expr *flags = target->as.tuple.elements[1];
-    struct ir_operand values[4];
-    struct place result;
-    struct place into;
-    struct ir_operand v = lower_flag_operation(
-        l, s->as.assign.value, flags->symbol->flags_read, values);
-
-    if (!lower_place(l, target->as.tuple.elements[0], &result) ||
-        !lower_place(l, flags, &into)) {
-        return;
-    }
-    if (result.in_temp) {
-        ir_assign(l->f, l->b, result.temp, v);
-    } else {
-        ir_store(l->f, l->b, result.type, v, result.address);
-    }
-    store_flags(l, into.address, flags->type, flags->symbol->flags_read,
-                values);
-}
-
 /* Whether the temporary of sym is a slot of the entry block, which
    lower_reserve_slots gave it. */
 static bool in_slot(const struct lowerer *l, const struct symbol *sym)
@@ -1320,15 +1229,9 @@ static void lower_let(struct lowerer *l, const struct stmt *s)
 {
     size_t i;
 
-    if (is_flags_let(s)) {
-        lower_flags_let(l, s);
-        return;
-    }
     start_lifetime(l, s->as.let.symbol);
     for (i = 0; i < s->as.let.name_count; i++) {
-        if (!s->as.let.names[i].assigns) {
-            start_lifetime(l, s->as.let.names[i].symbol);
-        }
+        start_lifetime(l, s->as.let.names[i].symbol);
     }
     lower_let_value(l, s);
     if (s->as.let.name_count > 0 && l->b != NULL) {
@@ -2046,17 +1949,14 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
     switch (s->kind) {
     case STMT_LET:
         sym = s->as.let.symbol;
-        /* The pair of the flags form has no place of its own. */
-        if (!is_flags_let(s) &&
-            (sym->address_taken || lower_is_aggregate(sym->type))) {
+        if (sym->address_taken || lower_is_aggregate(sym->type)) {
             sym->ir = ir_slot(l->f, entry, lower_vtype_of(l, sym->type));
         }
         /* The names of `let (a, b) = e;` are locals like any other,
-           and the value they come from is the symbol above. A flags
-           name that assigns a Flags variable has its place already. */
+           and the value they come from is the symbol above. */
         for (j = 0; j < s->as.let.name_count; j++) {
             struct symbol *bound = s->as.let.names[j].symbol;
-            if (bound != NULL && !s->as.let.names[j].assigns &&
+            if (bound != NULL &&
                 (bound->address_taken || lower_is_aggregate(bound->type))) {
                 bound->ir = ir_slot(l->f, entry,
                                     lower_vtype_of(l, bound->type));

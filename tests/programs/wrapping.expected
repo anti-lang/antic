@@ -8,18 +8,6 @@ byte_max +% 1 0
 0 -% byte_max 1
 big *% big 0
 wide *% wide 24464
-one <<% 63 -9223372036854775808
-one <<% 64 0
-3 <<% 70 0
-i8 1 <<% 7 -128
-i8 1 <<% 8 0
-u8 0x81 <<% 1 2
-u32 <<% 31 2147483648
-u32 <<% 32 0
 const u8 4
 const i8 127
 const u16 24464
-const out 0
-const top -9223372036854775808
-const size 0
-const size neg 0

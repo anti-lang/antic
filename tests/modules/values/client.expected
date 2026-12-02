@@ -90,10 +90,10 @@ compound 9 25
 compound 13 29
 compound 15 31
 compound 11 27
-compound_wrapping 293 309
-compound_wrapping 323 339
-compound_wrapping 341 357
-compound_wrapping 359 375
+compound_wrapping 178 194
+compound_wrapping 196 212
+compound_wrapping 214 230
+compound_wrapping 232 248
 arith 9 25
 arith 11 27
 arith 11 27
@@ -102,10 +102,6 @@ wrapping 3 19
 wrapping 8 24
 wrapping 13 29
 wrapping 18 34
-saturating 320 336
-saturating 367 383
-saturating 382 398
-saturating 382 398
 shift 8 24
 shift 16 32
 shift 24 40
@@ -122,10 +118,6 @@ unary 104 120
 unary 107 123
 unary 12 28
 unary 19 35
-mul_high 1 17
-mul_high 3 19
-mul_high 5 21
-mul_high 7 23
 as 503 519
 as 507 523
 as 510 526

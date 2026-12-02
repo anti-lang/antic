@@ -517,12 +517,8 @@ pub fn run_compound_wrapping(n: int) -> int
 	w +%= n as u8 * 3;
 	w -%= 10;
 	w *%= 3;
-	w <<%= 1;
-	let s: i8 = 120;
-	s +|= n as i8 * 3;
-	s -|= 100;
-	s *|= 5;
-	acc += w as int + s as int;
+	w +%= w;
+	acc += w as int;
 	return acc;
 }
 
@@ -534,12 +530,8 @@ pub fn gen_compound_wrapping<T>(n: int) -> int
 	w +%= n as u8 * 3;
 	w -%= 10;
 	w *%= 3;
-	w <<%= 1;
-	let s: i8 = 120;
-	s +|= n as i8 * 3;
-	s -|= 100;
-	s *|= 5;
-	acc += w as int + s as int;
+	w +%= w;
+	acc += w as int;
 	return acc;
 }
 
@@ -567,8 +559,7 @@ pub fn run_wrapping(n: int) -> int
 	let w = big +% n;
 	let back = w -% big;
 	let m = big *% 2;
-	let gone = n <<% 64;
-	acc += back + m + gone + (n <<% 2);
+	acc += back + m + (n << 2);
 	return acc;
 }
 
@@ -580,33 +571,7 @@ pub fn gen_wrapping<T>(n: int) -> int
 	let w = big +% n;
 	let back = w -% big;
 	let m = big *% 2;
-	let gone = n <<% 64;
-	acc += back + m + gone + (n <<% 2);
-	return acc;
-}
-
-/// The three saturating operators, at the limits of `i8`.
-pub fn run_saturating(n: int) -> int
-{
-	let acc = 0;
-	let small: i8 = 100;
-	let up = small +| (n as i8 * 10);
-	let down = (0 - small) -| (n as i8 * 10);
-	let times = small *| (n as i8);
-	acc += up as int - down as int + times as int;
-	return acc;
-}
-
-/// The three saturating operators, at the limits of `i8`, in a generic
-/// function.
-pub fn gen_saturating<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let small: i8 = 100;
-	let up = small +| (n as i8 * 10);
-	let down = (0 - small) -| (n as i8 * 10);
-	let times = small *| (n as i8);
-	acc += up as int - down as int + times as int;
+	acc += back + m + (n << 2);
 	return acc;
 }
 
@@ -683,24 +648,6 @@ pub fn gen_unary<T>(n: int) -> int
 	if no {
 		acc += 100;
 	}
-	return acc;
-}
-
-/// `mul_high`, the upper half of a product.
-pub fn run_mul_high(n: int) -> int
-{
-	let acc = 0;
-	let wide = (n as u64) << 60;
-	acc += mul_high(wide, 32) as int + mul_high(0 - n, 2);
-	return acc;
-}
-
-/// `mul_high`, the upper half of a product, in a generic function.
-pub fn gen_mul_high<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let wide = (n as u64) << 60;
-	acc += mul_high(wide, 32) as int + mul_high(0 - n, 2);
 	return acc;
 }
 

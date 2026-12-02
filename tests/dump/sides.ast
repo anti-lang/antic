@@ -1,4 +1,4 @@
-module_doc "The sides of the dump of the tree that no other dump reaches: a `\\` in a doc\ncomment, the shift that wraps and the wrapping and saturating forms of `+`\nand `-`, an anonymous function without a result, a byte string, a variant in\nthe tree without its types and an enum without a base."
+module_doc "The sides of the dump of the tree that no other dump reaches: a `\\` in a doc\ncomment, the wrapping forms of `+`, `-` and `*`, an anonymous function\nwithout a result, a byte string, a variant in the tree without its types and\nan enum without a base."
 variant_decl Shape
   doc "The cases of a value, with a `\\` in their comment."
   case Dot
@@ -14,23 +14,15 @@ function main
     type int
   block
     let_stmt a
-      shift <<%
+      multiplicative *%
         int_lit 1
         int_lit 2
     let_stmt b
       additive +%
         ident a
         int_lit 1
-    let_stmt c
-      additive +|
-        ident a
-        int_lit 1
     let_stmt d
       additive -%
-        ident a
-        int_lit 1
-    let_stmt e
-      additive -|
         ident a
         int_lit 1
     let_stmt bytes
@@ -43,10 +35,6 @@ function main
     return_stmt
       additive +
         additive +
-          additive +
-            additive +
-              ident a
-              ident b
-            ident c
-          ident d
-        ident e
+          ident a
+          ident b
+        ident d

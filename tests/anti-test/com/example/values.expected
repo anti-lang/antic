@@ -50,8 +50,6 @@ ok com.example.values.arith_in_fixtures
 ok com.example.values.arith_in_tests
 ok com.example.values.wrapping_in_fixtures
 ok com.example.values.wrapping_in_tests
-ok com.example.values.saturating_in_fixtures
-ok com.example.values.saturating_in_tests
 ok com.example.values.shift_in_fixtures
 ok com.example.values.shift_in_tests
 ok com.example.values.bitwise_in_fixtures
@@ -60,8 +58,6 @@ ok com.example.values.compare_in_fixtures
 ok com.example.values.compare_in_tests
 ok com.example.values.unary_in_fixtures
 ok com.example.values.unary_in_tests
-ok com.example.values.mul_high_in_fixtures
-ok com.example.values.mul_high_in_tests
 ok com.example.values.as_in_fixtures
 ok com.example.values.as_in_tests
 ok com.example.values.index_in_fixtures
@@ -76,4 +72,4 @@ ok com.example.values.size_of_in_fixtures
 ok com.example.values.size_of_in_tests
 ok com.example.values.fn_in_fixtures
 ok com.example.values.fn_in_tests
-anti test: 78 tests in 1 modules, 0 modules failed
+anti test: 74 tests in 1 modules, 0 modules failed

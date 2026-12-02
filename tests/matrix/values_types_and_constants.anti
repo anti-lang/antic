@@ -84,9 +84,8 @@ const RATIO: f64 = 1.0 / 4.0;
 const BYTES_OF_PT: int = size_of(Pt) * 2;
 const SMALL: u8 = 200 +% 100;
 const MASK: u16 = ~0;
-const SHIFTED: i8 = 1 <<% 7;
-const CLAMPED: i8 = 100 +| 100;
-const HIGH: u64 = mul_high(18446744073709551615, 18446744073709551615);
+const SHIFTED: i8 = 1 << 6;
+const BELOW: i8 = 100 +% 100;
 
 fn folding_part() -> int
 {
@@ -106,8 +105,7 @@ fn folding_part() -> int
 	printf("float %g\n".ptr, RATIO);
 	printf("size_of %lld\n".ptr, BYTES_OF_PT);
 	printf("wrapped %d %d %d %d\n".ptr, SMALL as c_int, MASK as c_int,
-		SHIFTED as c_int, CLAMPED as c_int);
-	printf("high %llu\n".ptr, HIGH);
+		SHIFTED as c_int, BELOW as c_int);
 	return 0;
 }
 

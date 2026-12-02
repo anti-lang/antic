@@ -80,20 +80,12 @@ enum token_kind {
        file stores the kind of an operator, so no kind moves. */
     TOKEN_ATOMIC, TOKEN_DISPATCH, TOKEN_JOIN, TOKEN_JOIN_ALL,
     TOKEN_QUESTION_QUESTION, TOKEN_QUESTION_DOT,
-    /* The wrapping operators `+% -% *% <<%` and the saturating ones
-       `+| -| *|`. */
-    TOKEN_PLUS_WRAP, TOKEN_MINUS_WRAP, TOKEN_STAR_WRAP, TOKEN_SHL_WRAP,
-    TOKEN_PLUS_SAT, TOKEN_MINUS_SAT, TOKEN_STAR_SAT,
-    /* Their compound assignments, `+%= -%= *%= <<%=` and `+|= -|= *|=`,
-       from TOKEN_PLUS_WRAP_ASSIGN to TOKEN_STAR_SAT_ASSIGN, the second
-       range of parser_is_assign_op. */
+    /* The wrapping operators `+% -% *%`. */
+    TOKEN_PLUS_WRAP, TOKEN_MINUS_WRAP, TOKEN_STAR_WRAP,
+    /* Their compound assignments, `+%= -%= *%=`, from
+       TOKEN_PLUS_WRAP_ASSIGN to TOKEN_STAR_WRAP_ASSIGN, the second range of
+       parser_is_assign_op. */
     TOKEN_PLUS_WRAP_ASSIGN, TOKEN_MINUS_WRAP_ASSIGN, TOKEN_STAR_WRAP_ASSIGN,
-    TOKEN_SHL_WRAP_ASSIGN, TOKEN_PLUS_SAT_ASSIGN, TOKEN_MINUS_SAT_ASSIGN,
-    TOKEN_STAR_SAT_ASSIGN,
-    /* DESIGN: `mul_high(a, b)` is a built-in with the operands of a binary
-       operator, so the checker makes a binary expression of the call with
-       this kind. No source text lexes as it. */
-    TOKEN_MUL_HIGH,
     /* `re"..."`, a pattern literal, raw, its bytes in value.text. It
        stands after every earlier kind, so no stored value moves. */
     TOKEN_PATTERN,
@@ -104,9 +96,6 @@ enum token_kind {
 
     TOKEN_KIND_COUNT
 };
-
-/* The name of the built-in that TOKEN_MUL_HIGH stands for. */
-#define MUL_HIGH "mul_high"
 
 /* Bytes that belong to a token: the decoded bytes of a string literal,
    or the digits of a float literal without separators. */

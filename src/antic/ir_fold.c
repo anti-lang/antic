@@ -89,21 +89,6 @@ enum ir_fold ir_fold_int(enum ir_op op, enum ir_type type, uint64_t a,
     case IR_ULE: *out = a <= b; return IR_FOLDED;
     case IR_UGT: *out = a > b; return IR_FOLDED;
     case IR_UGE: *out = a >= b; return IR_FOLDED;
-    case IR_MULH_S:
-    case IR_MULH_U: *out = arith_mul_high(a, b, n, op == IR_MULH_S); break;
-    case IR_ADD_SAT_S:
-    case IR_ADD_SAT_U:
-    case IR_SUB_SAT_S:
-    case IR_SUB_SAT_U:
-    case IR_MUL_SAT_S:
-    case IR_MUL_SAT_U:
-        *out = arith_saturate(
-            op == IR_ADD_SAT_S || op == IR_ADD_SAT_U   ? '+'
-            : op == IR_SUB_SAT_S || op == IR_SUB_SAT_U ? '-'
-                                                       : '*',
-            a, b, n,
-            op == IR_ADD_SAT_S || op == IR_SUB_SAT_S || op == IR_MUL_SAT_S);
-        break;
     default:
         return IR_FOLD_NOT_BINARY;
     }

@@ -70,7 +70,7 @@ field 10, function 501
 
 A struct has no default `<`. An `operator fn` at module level replaces a default or adds an operator, as the section on operators of [chapter 9]({{% relref "09-classes" %}}) shows. With `operator fn lt` declared, `>`, `<=` and `>=` follow from it.
 
-The default `x.hash()` computes a value and changes nothing. A call of it whose result nothing takes does nothing, and the warning `unused-result` names it. A dev build prints the warning and a release build refuses it. `mul_high(a, b)` gets the same warning. A hash that reaches an `operator fn hash` of the program or the `hash` of a class gets none, since antic does not read the effects of a function body.
+The default `x.hash()` computes a value and changes nothing. A call of it whose result nothing takes does nothing, and the warning `unused-result` names it. A dev build prints the warning and a release build refuses it. A hash that reaches an `operator fn hash` of the program or the `hash` of a class gets none, since antic does not read the effects of a function body.
 
 ```anti refused
 //! error: `hash` has no effects and its result is dropped, so the call does nothing [unused-result]
@@ -650,7 +650,7 @@ A bitfield is a field with a width in bits after its type, `kind: u8 : 4`. The t
 
 - A read gives a value of the field's type. `mid: i32 : 5` holds -16 to 15 and reads as an `i32`.
 - A write takes a value that fits the width. A constant that does not fit is refused, in a write, in a literal and in the default of a field. A dev build stops a write, a compound assignment and a literal whose value does not fit, as it stops a narrowing `as`. A release build keeps the low bits of the value.
-- `+%=`, `-%=`, `*%=` and `<<%=` wrap at the width of the field, and `+|=`, `-|=` and `*|=` saturate at its ends. None of them is checked.
+- `+%=`, `-%=` and `*%=` wrap at the width of the field. None of them is checked.
 - A bitfield has no address. `&h.kind` is refused.
 - `_: u32 : 0` is the zero-width bitfield of C. It ends the unit, so the next field starts at the next multiple of the alignment of its type. The name `_` names nothing, and no literal mentions it.
 - A struct, a union and a class body hold bitfields. A union holds no zero-width one.

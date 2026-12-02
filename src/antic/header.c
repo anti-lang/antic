@@ -453,8 +453,6 @@ static void declaration(struct text *out, const struct type *t,
     case TYPE_VARIANT:
         if (types_is_lang_error(t)) {
             text_append(out, "struct anti_Error");
-        } else if (types_is_flags(t)) {
-            text_append(out, "struct anti_" LANG_FLAGS);
         } else if (t == owner) {
             text_appendf(out, "%s ", t->is_union ? "union" : "struct");
             c_type_name(out, t);
@@ -566,27 +564,6 @@ static void emit_tuples(struct text *out, const struct type *t,
                         const struct interface *const *ifaces, size_t count,
                         struct emitted *done);
 
-/* DESIGN: Flags is a struct of four bools that no module declares. The
-   header writes it once, as it writes a tuple, before the first aggregate
-   or signature that names it. */
-static void flags_view(struct text *out, const struct type *t,
-                       struct emitted *done)
-{
-    size_t i;
-
-    if (was_emitted(done, t)) {
-        return;
-    }
-    mark_emitted(done, t);
-    text_append(out, "/* The flags of one arithmetic operation. */\n"
-                     "struct anti_" LANG_FLAGS " {\n");
-    for (i = 0; i < t->field_count; i++) {
-        text_appendf(out, "    bool %.*s;\n", (int)t->fields[i].name.length,
-                     t->fields[i].name.text);
-    }
-    text_append(out, "};\n\n");
-}
-
 /* The export aggregate that type t holds by value, and every tuple it
    names, emitted first. */
 static void emit_uses(struct text *out, const struct type *t,
@@ -602,7 +579,7 @@ static void emit_uses(struct text *out, const struct type *t,
     }
     if ((t->kind != TYPE_STRUCT && t->kind != TYPE_VARIANT &&
          t->kind != TYPE_CLASS) ||
-        types_is_flags(t) || was_emitted(done, t)) {
+        was_emitted(done, t)) {
         return;
     }
     for (i = 0; i < count; i++) {
@@ -700,11 +677,6 @@ static void emit_tuples(struct text *out, const struct type *t,
             emit_tuples(out, t->params[i], ifaces, count, done);
         }
         tuple_view(out, t, ifaces, count, done);
-        return;
-    case TYPE_STRUCT:
-        if (types_is_flags(t)) {
-            flags_view(out, t, done);
-        }
         return;
     default:
         return;

@@ -21,8 +21,7 @@ logic 1 1
 text 4 97
 float 0.25
 size_of 32
-wrapped 44 65535 -128 127
-high 18446744073709551614
+wrapped 44 65535 64 -56
 -- inference
 default 256 8 0.10000000000000001
 declared 0

@@ -1502,8 +1502,8 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
    declares the struct writes it, whether a class there names it or not.
    It cannot know which classes of other modules hold it. A union
    has none, since no walk knows which of its fields holds the value. A
-   Job, Flags, a Mutex and a channel have none either, since no module
-   declares them. */
+   Job, a Mutex and a channel have none either, since no module declares
+   them. */
 struct ir_global *lower_struct_descriptor(struct lowerer *l,
                                           const struct type *t)
 {
@@ -1515,7 +1515,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     size_t count = lower_own_fields(t);
     size_t k;
 
-    if (t->is_union || types_is_job(t) || types_is_flags(t) ||
+    if (t->is_union || types_is_job(t) ||
         types_is_mutex(t) || types_is_chan(t) || types_is_regex(t) ||
         types_is_match(t) || types_is_object_lock(t)) {
         return NULL;

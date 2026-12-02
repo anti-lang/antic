@@ -6,7 +6,7 @@ holds what a reader of the language or a user of the tools can observe,
 under "Locking and channels".
 
 - The lexer reads `sync`, `chan`, `send`, `recv` and `select` as keywords of their own. They left the list of reserved words, and `thread` stays in it. Five new token kinds moved every kind after them, so the library format rose to version 45.
-- `close` and `Mutex` are names. The checker takes `close(c)` as the built-in when no function or local of that name is in scope, as it does for `mul_high`, and `Mutex` as the built-in type when the module declares no type of that name, as it does for `Flags`.
+- `close` and `Mutex` are names. The checker takes `close(c)` as the built-in when no function or local of that name is in scope, and `Mutex` as the built-in type when the module declares no type of that name.
 - The parser reads `chan T` as `TYPEX_CHAN`. `chan T(n)`, `send(c, v)` and `recv(c)` become `EXPR_SYNC_OP` with an operation each. The checker writes the same node for `Mutex.new()`, `m.destroy()`, `close(c)` and `delete(c)` of a channel, so every later pass reads one node kind.
 - `delete(c)` of a channel whose element type has a teardown lowers to a loop before the call of `anti_rt_chan_delete`, `destroy_held` of `lower_sync.c`. Each turn calls `anti_rt_chan_held`, which takes the oldest value into a slot of the frame without waiting and gives `NULL` when the channel is empty, and tears the slot down with `lower_destroy_owned`. The runtime runs no teardown itself, since the teardown of a value is code of the program. A channel of values that own nothing gets no loop.
 - `destroy` after `.` is a member name, as `super` is. The built-in `destroy(p)` never stands there.

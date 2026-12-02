@@ -6,14 +6,6 @@
 
 #include "sema_checker.h"
 
-/* Whether e is written `x.carry`, the form a carry into `+` and a borrow
-   into `-` take when x is a Flags value. */
-static bool names_carry(const struct expr *e)
-{
-    return e->kind == EXPR_FIELD && !e->as.field.optional &&
-           sema_name_is(&e->as.field.name, FLAGS_CARRY);
-}
-
 static const char *operator_name(enum token_kind op);
 
 /* The type a literal on the right of op takes beside a left operand of
@@ -111,9 +103,7 @@ static bool binary_operands(struct checker *c, struct expr *e,
             return !sema_is_error(*left) && !sema_is_error(*right);
         }
     }
-    /* A literal before a carry takes the type of the context, since the
-       carry is a bool. */
-    if (sema_is_untyped(l) && !sema_is_untyped(r) && !names_carry(r)) {
+    if (sema_is_untyped(l) && !sema_is_untyped(r)) {
         *right = sema_check_expr(c, r, outer);
         *left = sema_check_expr(c, l, sema_is_error(*right) ? outer : *right);
     } else {
@@ -849,22 +839,6 @@ static struct type *check_arithmetic(struct checker *c, struct expr *e,
     if (shared_binary(c, e, operator_name(op), left, right, &shared)) {
         return shared;
     }
-    /* DESIGN: `a + f.carry` and `a - f.carry` take the `carry` of a Flags
-       value as a carry or a borrow into the operation. The field is a
-       bool, and the operation keeps the type of a. */
-    if ((op == TOKEN_PLUS || op == TOKEN_MINUS) &&
-        names_carry(e->as.binary.right) &&
-        types_is_flags(
-            sema_struct_of(e->as.binary.right->as.field.base->type))) {
-        if (!types_is_integer(left)) {
-            sema_error_at(c, e->pos,
-                          "a carry goes into an integer, found `%s`",
-                          sema_tn(left));
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        e->as.binary.carry = true;
-        return left;
-    }
     if (left != right) {
         sema_error_at(c, e->pos,
                       "the operands of `%s` have the types `%s` and "
@@ -885,8 +859,8 @@ static struct type *check_arithmetic(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if ((op == TOKEN_SLASH || op == TOKEN_PERCENT || op == TOKEN_SHL ||
-         op == TOKEN_SHR || op == TOKEN_SHL_WRAP || op == TOKEN_PLUS ||
-         op == TOKEN_MINUS || op == TOKEN_STAR) &&
+         op == TOKEN_SHR || op == TOKEN_PLUS || op == TOKEN_MINUS ||
+         op == TOKEN_STAR) &&
         types_is_integer(left) && sema_undefined_on_constants(c, e, left)) {
         return sema_builtin(c, TYPE_ERROR);
     }

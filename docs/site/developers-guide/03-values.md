@@ -1,16 +1,16 @@
 ---
 title: "Values"
-description: "The types and literals of Anti, variables and constants, integers that wrap or saturate, overflow checks, floats, text and bytes, tuples and inference."
-summary: "Types, literals, variables and constants, integers with `+%` and `+|` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, tuples and type inference, each with how antic builds it and what it costs."
+description: "The types and literals of Anti, variables and constants, integers that wrap, overflow checks, floats, text and bytes, tuples and inference."
+summary: "Types, literals, variables and constants, integers with `+%` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, tuples and type inference, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 30
 tags: [compilers, programming-languages]
-keywords: [types, literals, integer overflow, wrapping arithmetic, saturating arithmetic, strings, tuples, type inference]
+keywords: [types, literals, integer overflow, wrapping arithmetic, strings, tuples, type inference]
 ---
 
-A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping and the saturating operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs, enums and variants, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
+A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs, enums and variants, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
 
 Some examples mark a function `export fn`. An exported function keeps its plain name and stays in the release module, so a release excerpt can show it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `export fn`.
 
@@ -541,9 +541,9 @@ The binary operators bind in the order of the table, from the loosest to the tig
 | | `== !=` |
 | | `< <= > >=` and `in` |
 | | `??`, from the right |
-| | `<< >> <<%` |
-| | `+ - +% -% +\| -\|` |
-| | `* / % *% *\|` |
+| | `<< >>` |
+| | `+ - +% -%` |
+| | `* / % *%` |
 | | `as`, `as?` and `is` |
 | | `- ! ~ & *` before an operand |
 | tightest | `.`, `?.`, a call and an index after an operand |
@@ -753,22 +753,20 @@ Java wraps every integer operation in two's complement and throws on a division 
 
 ### The feature
 
-Anti has three families of arithmetic operators. Each states what happens when a result leaves the range of its type.
+Anti has two families of arithmetic operators. Each states what happens when a result leaves the range of its type.
 
 | Operators | On overflow | Types |
 |---|---|---|
 | `+ - *` | signed: a dev build stops with a message, a release build wraps. Unsigned: wraps in both | every number |
-| `+% -% *% <<%` | wraps in every build | integers |
-| `+\| -\| *\|` | clamps at the least or the greatest value of the type | integers |
+| `+% -% *%` | wraps in every build | integers |
 
-Every operator has a compound assignment, `+=`, `+%=` and `+|=` among them. Anti has no `++` and no `--`.
+Every operator has a compound assignment, `+=` and `+%=` among them. Anti has no `++` and no `--`.
 
 The other integer operators are `/` and `%`, the shifts `<<` and `>>`, the bit operators `& | ^ ~` and unary `-`.
 
 - `/` truncates toward zero, and `%` takes the sign of the left operand: `-7 / 2` is `-3` and `-7 % 2` is `-1`.
 - `>>` on a signed type keeps the sign, and on an unsigned type shifts zeros in.
 - Unary `-` takes a signed integer or a float. On an unsigned type it is an error.
-- `mul_high(a, b)` gives the upper half of the full product of two integers of one type.
 
 A dev build inserts a check before each operation of the table. A failed check prints the file, the line, the operation and the values to the standard error and aborts. A release build drops the check and gives the result in the last column, the same on every target.
 
@@ -779,13 +777,12 @@ A dev build inserts a check before each operation of the table. A failed check p
 | the least value divided by `-1`, or its remainder | `overflow in /: left -9223372036854775808, right -1` | the least value, and 0 for the remainder |
 | unary `-` of the least value | `overflow in -: value -9223372036854775808` | the least value |
 | shift count below 0 or at or above the width | `shift count out of range for <<: count 65, width 64` | the shift by the count modulo the width |
-| `<<%` by a count below 0 | `shift count out of range for <<%: count -1, width 64` | 0 |
 | `as` to an integer type that cannot hold the value | `value out of range for i16: value 70000` | the low bits |
 | `as` to `char` outside the Unicode scalar values | `value out of range for char: value 1114112` | the value, unchecked |
 
-Each message starts with the file and the line, as in `ints.anti:7: overflow in +`. Two cases have a defined result and no check in either mode. `<<%` gives 0 for a count at or above the width. An unsigned `+`, `-` or `*` wraps.
+Each message starts with the file and the line, as in `ints.anti:7: overflow in +`. An unsigned `+`, `-` or `*` wraps and has no check in either mode.
 
-With constant operands the checker refuses every operation of the table. `127 + 1` as an `i8`, `7 / 0`, `1 << 70`, `70000 as i16` and `0xD800 as u32 as char` are compile errors. So are the least value divided by `-1`, unary `-` of the least value and `<<%` by a count below zero. A `const` is held to the range of an unsigned type as well: `const N: u8 = 200 + 100;` is refused, and `200 +% 100` gives 44.
+With constant operands the checker refuses every operation of the table. `127 + 1` as an `i8`, `7 / 0`, `1 << 70`, `70000 as i16` and `0xD800 as u32 as char` are compile errors. So are the least value divided by `-1` and unary `-` of the least value. A `const` is held to the range of an unsigned type as well: `const N: u8 = 200 + 100;` is refused, and `200 +% 100` gives 44.
 
 The program runs each case in release mode.
 
@@ -802,11 +799,6 @@ export fn checked(a: int, b: int) -> int
 export fn wrapping(a: int, b: int) -> int
 {
 	return a +% b;
-}
-
-export fn saturating(a: int, b: int) -> int
-{
-	return a +| b;
 }
 
 export fn divide(a: int, b: int) -> int
@@ -832,18 +824,14 @@ fn main(args: []str) -> int
 	let one = args.len;
 	show("max + 1", checked(max, one));
 	show("max +% 1", wrapping(max, one));
-	show("max +| 1", saturating(max, one));
 	show("7 / 0", divide(7, one - 1));
 	show("-7 / 2", divide(-7, one + 1));
 	show("-7 % 2", -7 % (one + 1));
 	show("1 << 65", 1 << (one + 64));
-	show("1 <<% 65", 1 <<% (one + 64));
 	show("-8 >> 1", -8 >> one);
 	show("70001 as i16", narrow(70000 + one) as int);
 	let b: u8 = 200;
 	show("200 + 100 as u8", (b + 100 * (one as u8)) as int);
-	show("200 +| 100 as u8", (b +| 100 * (one as u8)) as int);
-	show("mul_high(max, 4)", mul_high(max, one + 3));
 	return 0;
 }
 ```
@@ -851,17 +839,13 @@ fn main(args: []str) -> int
 ```text output
 max + 1 = -9223372036854775808
 max +% 1 = -9223372036854775808
-max +| 1 = 9223372036854775807
 7 / 0 = 0
 -7 / 2 = -3
 -7 % 2 = -1
 1 << 65 = 2
-1 <<% 65 = 0
 -8 >> 1 = -4
 70001 as i16 = 4465
 200 + 100 as u8 = 44
-200 +| 100 as u8 = 255
-mul_high(max, 4) = 1
 ```
 
 A dev build of the same program stops at the first line of `main` that calls `checked`. The texts of its checks stand in the dev module as constants.
@@ -875,64 +859,6 @@ value out of range for i16\00"
 ...
 shift count out of range for <<\00"
 ```
-
-`let (result, flags) = e;` gives the wrapped result of one integer operation and its flags. The form takes a pair apart into two variables, as "Tuples" below describes. `e` is one `+`, `-`, `*`, `<<`, `>>` or unary `-`. `flags` has the built-in struct type `Flags` with four `bool` fields: `overflow`, `carry`, `zero` and `negative`. The form never stops a program, in any build.
-
-`a + b + f.carry` adds the carry of an earlier operation, and `a - b - f.carry` subtracts its borrow.
-
-```anti
-//! name: wide
-import anti.io;
-import anti.text;
-
-export struct Wide
-{
-	lo: u64,
-	hi: u64,
-}
-
-export fn add_wide(a: *Wide, b: *Wide, sum: *Wide)
-{
-	let (lo, f) = a.lo + b.lo;
-	sum.lo = lo;
-	sum.hi = a.hi + b.hi + f.carry;
-}
-
-fn main() -> int
-{
-	let a = Wide { lo: 18446744073709551615, hi: 0 };
-	let b = Wide { lo: 1, hi: 0 };
-	let sum = Wide { lo: 0, hi: 0 };
-	add_wide(&a, &b, &sum);
-	let line = f"lo {sum.lo} hi {sum.hi}";
-	io.println(line);
-	free(line.ptr);
-	let small: u8 = 200;
-	let (r, flags) = small + 100;
-	let report = f"r {r} carry {flags.carry} overflow {flags.overflow} zero {flags.zero}";
-	io.println(report);
-	free(report.ptr);
-	let big: i8 = 127;
-	let w: i8 = 0;
-	let g = Flags { overflow: false, carry: false, zero: false, negative: false };
-	(w, g) = big + 1;
-	let (c, h) = 127 as i8 + 1;
-	let again = f"w {w} overflow {g.overflow} negative {g.negative}, c {c} overflow {h.overflow}";
-	io.println(again);
-	free(again.ptr);
-	return 0;
-}
-```
-
-```text output
-lo 0 hi 1
-r 44 carry true overflow false zero false
-w -128 overflow true negative true, c -128 overflow true
-```
-
-`overflow` is the signed overflow and `carry` the unsigned one. 200 plus 100 in a `u8` carries out of 8 bits. Read as signed bytes the sum is -56 plus 100, which fits.
-
-The form assigns as well: `(w, g) = e;` writes two variables that exist, and a variable whose address the program took is such a place too. The operation of the form is no constant expression. `127 as i8 + 1` alone is refused for its range, and inside the form it gives the wrapped result and its flags, as `c` shows. A shift keeps its rule, so a constant count below zero stays refused there.
 
 The checker refuses each of the following.
 
@@ -1000,28 +926,7 @@ b0:
   %v2 = add i64 %p1, %p0
   ret i64 %v2
 }
-...
-define internal noundef i64 @saturating(i64 noundef %p0, i64 noundef %p1) #4 {
-b0:
-  %v2 = tail call i64 @llvm.sadd.sat.i64(i64 %p0, i64 %p1)
-  ret i64 %v2
-}
 ```
-
-`+|` is the intrinsic `llvm.sadd.sat`, or `llvm.uadd.sat` on an unsigned type. `-|` is `ssub.sat` or `usub.sat`. `*|` multiplies in twice the width and clamps the product with selects. The machine code of the saturating add has no branch.
-
-```asm excerpt=ints target=linux-x86_64 mode=release
-<saturating>:
-leaq (%rdi,%rsi), %rcx
-sarq $0x3f, %rcx
-movabsq $-0x8000000000000000, %rax
-xorq %rcx, %rax
-addq %rsi, %rdi
-cmovnoq %rdi, %rax
-retq
-```
-
-The first four instructions compute the clamp value from the sign of the wrapped sum. It is the greatest `int` when the sum wrapped to a negative number and the least otherwise. `addq` adds again and sets the overflow flag, and `cmovnoq` takes the sum when the flag is clear. On arm64 the function is four instructions: `adds`, `asr`, `eor` and `csel`.
 
 A release build keeps the defined results of a division in the code. The dev check is dropped, and the selects stay.
 
@@ -1042,24 +947,9 @@ b0:
 
 `%v5` is the divisor, replaced by 1 when it is 0 or -1. `sdiv` therefore never sees a pair that LLVM leaves undefined. `%v8` takes `0 - a` for a divisor of -1, and `%v9` takes 0 for a divisor of 0. On arm64 the function is eight instructions and `ret`, with one `sdiv` and no branch. On x86_64 `llc` adds a branch of its own: a 64-bit `idivq` is slow, so the code tests whether both operands fit in 32 bits and then takes `divl`. A divisor that `opt` can prove to be neither 0 nor -1, such as a constant, leaves the `sdiv` alone.
 
-A shift masks its count, `and i64 %count, 63` before `shl`, which x86_64 and arm64 do in the shift instruction itself, so the machine code holds no `and`. `<<%` compares its count with the width and selects 0 at or above it, a `cmp` and a `cmov` or `csel`. A narrowing `as` is one `trunc` in release mode. In dev mode the value is also converted back and compared with the original, which is the range check.
+A shift masks its count, `and i64 %count, 63` before `shl`, which x86_64 and arm64 do in the shift instruction itself, so the machine code holds no `and`. A narrowing `as` is one `trunc` in release mode. In dev mode the value is also converted back and compared with the original, which is the range check.
 
-A carry in becomes one add-with-carry instruction. This is `add_wide` in release mode.
-
-```asm excerpt=wide target=linux-x86_64 mode=release
-<add_wide>:
-movq (%rdi), %rax
-addq (%rsi), %rax
-movq %rax, (%rdx)
-movq 0x8(%rsi), %rax
-adcq 0x8(%rdi), %rax
-movq %rax, 0x8(%rdx)
-retq
-```
-
-`addq (%rsi), %rax` adds the low words and sets the carry flag. The two `movq` lines after it leave the flag alone. `adcq 0x8(%rdi), %rax` adds the high words and that carry in one instruction. arm64 writes the pair as `adds` and `adc`. A flag that a function never reads costs nothing.
-
-Where it lives: `lower_binary_checks` of `src/antic/lower_check.c` writes the checks of an operator and `lower_narrow_check` of the same file the one of `as`. `optimize_drop_failures` of `src/antic/optimize.c` drops them. `src/antic/arith.c` computes the wrapping and saturating results of constants, and `src/antic/llvm_emit_function.c` writes the intrinsics. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
+Where it lives: `lower_binary_checks` of `src/antic/lower_check.c` writes the checks of an operator and `lower_narrow_check` of the same file the one of `as`. `optimize_drop_failures` of `src/antic/optimize.c` drops them. `src/antic/arith.c` computes the results of constants, and `src/antic/llvm_emit_function.c` writes the intrinsics. `anti_rt_check_failed` of `src/rt/check.c` prints the message.
 
 ### What it costs
 
@@ -1068,32 +958,9 @@ Where it lives: `lower_binary_checks` of `src/antic/lower_check.c` writes the ch
 | signed `+ -` | the instruction and one branch on the overflow flag | the instruction |
 | signed `*` | x86_64: `imulq` and `jo`. arm64: `smulh`, `mul`, `cmp`, `b.ne` | the instruction |
 | unsigned `+ - *`, and `+% -% *%` | the instruction | the instruction |
-| `+\| -\|` | no check. x86_64: 6 instructions. arm64: 4 | the same |
 | `/` and `%` | a compare and a branch for the zero check, and on a signed type a second test and branch for the least value divided by -1, then the release code | the division and three selects |
 | `<< >>` | a compare and a branch on the count, then the release code | the shift |
-| `<<%` | on a signed type a compare and a branch for a count below zero, then the release code | the shift, a compare and a select |
 | narrowing `as` | a conversion back, a compare and a branch | one `trunc` |
-| flags form | no check. One instruction per flag read | the same |
-
-A flag costs one instruction where the function reads it, as `setb` after the add on x86_64 or `cset` on arm64.
-
-```anti
-//! name: flagcost
-export fn carry_of(a: u64, b: u64) -> bool
-{
-	let (sum, f) = a + b;
-	return f.carry;
-}
-```
-
-```asm excerpt=flagcost target=linux-x86_64 mode=release
-<carry_of>:
-addq %rsi, %rdi
-setb %al
-retq
-```
-
-The sum is computed for its flag alone, and `setb` copies the carry flag into the result. A flag the function never reads costs nothing, as `add_wide` above shows for `zero` and `negative`.
 
 An integer value takes the bytes of its type, 1 to 8. No operation of this section allocates memory or takes a lock. The one call into the runtime is `anti_rt_check_failed` on the failure arm, which a program that passes its checks never runs.
 
@@ -1104,10 +971,7 @@ The operator states the intent, and the counts above follow from it.
 | Intent | Form | Cost in release |
 |---|---|---|
 | ordinary arithmetic, where an overflow is a defect | `+ - *` | one instruction, and the dev build finds the defect |
-| arithmetic modulo 2 to the width, as in a hash or a checksum | `+% -% *% <<%` | one instruction, and no dev check stops the program |
-| a value held at the end of its range, as an audio sample | `+\| -\| *\|` | for an `int`, six instructions for `+\|` on x86_64 and four on arm64, thirteen and twelve for `*\|`, with no branch |
-| a carry into the next word, or an overflow the program handles | the flags form | the instruction, and one more per flag read |
-| the upper half of a product | `mul_high` | one instruction: `mulx` at `v3` or `imulq` on x86_64, `umulh` or `smulh` on arm64 |
+| arithmetic modulo 2 to the width, as in a hash or a checksum | `+% -% *%` | one instruction, and no dev check stops the program |
 
 `+%` is the form for a computation that is meant to wrap, since `+` stops it in a dev build. `+` is the form for any other, since its release code is the same instruction as that of `+%`, and a dev build checks it.
 
@@ -1131,7 +995,6 @@ For a C++ programmer:
 
 - No integer conversion is implicit, so no comparison mixes signed and unsigned.
 - A narrowing `as` is checked in dev mode. `static_cast` never is.
-- `+|` replaces `std::add_sat` of C++26, and the flags form replaces the checked builtins.
 
 ## Floats
 
@@ -2053,8 +1916,6 @@ equal true
 (i8, i8) 2, (i8, int) 16, (int, str) 24
 (i8, int, i8) 24, (int, i8, i8) 16
 ```
-
-The flags form of the integer section, `let (result, flags) = a + b;`, is this destructuring over a pair `(T, Flags)`.
 
 The checker refuses each of the following.
 

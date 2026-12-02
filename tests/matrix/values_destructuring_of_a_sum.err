@@ -1,0 +1,1 @@
+values_destructuring_of_a_sum.anti:6:6: error: a destructuring takes a tuple, found `int`

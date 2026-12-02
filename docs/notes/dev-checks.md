@@ -76,10 +76,7 @@ A signed value plus 2^(n-1) is compared with 2^n as unsigned, which holds both e
 in one comparison. `lower_assign` calls it for `=` and for a plain compound
 assignment, and `prepare` of `lower_owning.c` for a field of a literal. A number
 of the IR that fits gets no test, since the checker held it. `+%=` and the other
-wrapping forms keep the low bits and need none. `lower_bitfield_saturate` holds the
-result of `+|=`, `-|=` and `*|=` to the ends of the field, by R049. The IR has no
-smaller-of-two, so each end is a saturating add or subtract of the type and its
-inverse.
+wrapping forms keep the low bits and need none, by R049.
 
 Conversions to `char` and to an enum replace the two tests with one of their
 own, in `scalar_check` and `enum_check`. A `char` must be at most `0x10FFFF`
@@ -112,12 +109,6 @@ prints `overflow in -` with the one value. A build without the checks turns the
 operation back into the subtraction that a negation emits, so its LLVM text
 keeps its bytes. The text of the check takes a number among the constants of
 the module, which moves the numbers after it.
-
-`<<%`, by R032. A signed count is compared against zero before the shift, and
-the failure prints `shift count out of range for <<%`. A count at or above the
-width gives 0 and is no failure.
-
-Not checked: the flags form, which never stops.
 
 ## Compound assignment
 

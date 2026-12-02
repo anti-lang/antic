@@ -1,0 +1,8 @@
+//! `<<%=` is `<<` and `%=`, and no expression starts with `%=`.
+
+fn main() -> int
+{
+	let n = 3;
+	n << %= 1;
+	return n;
+}

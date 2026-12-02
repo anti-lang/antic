@@ -216,14 +216,6 @@ fn main() -> int
 		values.gen_wrapping<str>(3) as c_int);
 	printf("wrapping %d %d\n".ptr, values.run_wrapping(4) as c_int,
 		values.gen_wrapping<str>(4) as c_int);
-	printf("saturating %d %d\n".ptr, values.run_saturating(1) as c_int,
-		values.gen_saturating<str>(1) as c_int);
-	printf("saturating %d %d\n".ptr, values.run_saturating(2) as c_int,
-		values.gen_saturating<str>(2) as c_int);
-	printf("saturating %d %d\n".ptr, values.run_saturating(3) as c_int,
-		values.gen_saturating<str>(3) as c_int);
-	printf("saturating %d %d\n".ptr, values.run_saturating(4) as c_int,
-		values.gen_saturating<str>(4) as c_int);
 	printf("shift %d %d\n".ptr, values.run_shift(1) as c_int,
 		values.gen_shift<str>(1) as c_int);
 	printf("shift %d %d\n".ptr, values.run_shift(2) as c_int,
@@ -256,14 +248,6 @@ fn main() -> int
 		values.gen_unary<str>(3) as c_int);
 	printf("unary %d %d\n".ptr, values.run_unary(4) as c_int,
 		values.gen_unary<str>(4) as c_int);
-	printf("mul_high %d %d\n".ptr, values.run_mul_high(1) as c_int,
-		values.gen_mul_high<str>(1) as c_int);
-	printf("mul_high %d %d\n".ptr, values.run_mul_high(2) as c_int,
-		values.gen_mul_high<str>(2) as c_int);
-	printf("mul_high %d %d\n".ptr, values.run_mul_high(3) as c_int,
-		values.gen_mul_high<str>(3) as c_int);
-	printf("mul_high %d %d\n".ptr, values.run_mul_high(4) as c_int,
-		values.gen_mul_high<str>(4) as c_int);
 	printf("as %d %d\n".ptr, values.run_as(1) as c_int,
 		values.gen_as<str>(1) as c_int);
 	printf("as %d %d\n".ptr, values.run_as(2) as c_int,

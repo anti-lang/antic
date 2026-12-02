@@ -70,11 +70,6 @@ struct emitter {
     uint32_t slots;                 /* the next %a<n> of the function */
     uint64_t frame;                 /* the bytes of its allocas so far */
     struct classified signature;    /* of the function */
-    /* The four i1 values of the last flag operation, in the order of
-       enum ir_flag, each a value or a constant, and its result
-       temporary. */
-    char flags[4][24];
-    uint32_t flag_result;
     /* The i1 of the last addov, subov or mulov, and its result
        temporary, which the branchov right after it reads. */
     uint32_t overflow;

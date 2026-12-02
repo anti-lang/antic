@@ -29,8 +29,8 @@ const struct ir_global *lower_check_text(struct lowerer *l, int line,
 }
 
 /* The value v of an integer type as the i64 the failure routine takes. */
-struct ir_operand lower_widen_operand(struct lowerer *l, struct ir_operand v,
-                                      const struct type *t)
+static struct ir_operand widen_operand(struct lowerer *l, struct ir_operand v,
+                                       const struct type *t)
 {
     if (lower_ir_type_of(t) == IR_I64) {
         return v;
@@ -54,9 +54,9 @@ static void check_call(struct lowerer *l, struct ir_block *fail,
 
     l->b = fail;
     if (widen != NULL) {
-        a = lower_widen_operand(l, a, widen);
+        a = widen_operand(l, a, widen);
         if (b.kind != IR_NONE) {
-            b = lower_widen_operand(l, b, widen);
+            b = widen_operand(l, b, widen);
         }
     }
     args[0] = lower_temp(l, ir_addr(l->f, l->b, ir_global_op(text)));
@@ -109,9 +109,7 @@ static enum ir_op overflow_op(enum token_kind op)
    By R031 of "Rules of 2026-10-13" the least value of a signed type
    divided by -1 is an overflow of / and of %. The least value is the one
    value that is below itself less one, which wraps to the largest, so
-   the test names no limit and holds for a target-sized type. By R032
-   `<<%` checks its count against zero alone, since it gives 0 for a
-   count at or above the width. */
+   the test names no limit and holds for a target-sized type. */
 struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                       const struct type *t,
                                       struct ir_operand left,
@@ -181,25 +179,9 @@ struct ir_operand lower_binary_checks(struct lowerer *l, enum token_kind op,
                                CHECK_OVERFLOW, left, right, t);
         }
         return lower_none();
-    case TOKEN_SHL_WRAP:
-        if (!types_is_signed(t)) {
-            return lower_none();
-        }
-        count = lower_widen_operand(l, right, t);
-        width = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64,
-                                        lower_size_operand(l, t),
-                                        ir_int_op(IR_I64, 8)));
-        ok = lower_temp(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, count,
-                                     ir_int_op(IR_I64, 0)));
-        lower_check_branch(l, ok, false,
-                           lower_check_text(l, line,
-                                            "shift count out of range for "
-                                            "<<%"),
-                           CHECK_SHIFT, count, width, NULL);
-        return lower_none();
     case TOKEN_SHL:
     case TOKEN_SHR:
-        count = lower_widen_operand(l, right, t);
+        count = widen_operand(l, right, t);
         width = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64,
                                         lower_size_operand(l, t),
                                         ir_int_op(IR_I64, 8)));
@@ -260,47 +242,6 @@ void lower_bitfield_check(struct lowerer *l, const struct struct_field *field,
                        is_signed ? CHECK_VALUE : CHECK_VALUE_U, v,
                        lower_none(), field->type);
     text_free(&operation);
-}
-
-/* DESIGN: `+|=`, `-|=` and `*|=` on a bitfield saturate at its width, by
-   R049 of "Rules of 2026-10-13". The operator has saturated v at the type
-   of the field, and holding that to the ends of the narrower width gives
-   what the operator gives at the width. The IR has no smaller-of-two, so
-   each end is a saturating step of the type and its inverse: v plus the
-   distance from the largest value of the field to the largest of the
-   type saturates exactly where v is above the field, and less that
-   distance it is the smaller of v and the end. The least end of a signed
-   field is the same with `-`. */
-struct ir_operand lower_bitfield_saturate(struct lowerer *l,
-                                          const struct struct_field *field,
-                                          struct ir_operand v)
-{
-    enum ir_type type = lower_ir_type_of(field->type);
-    bool is_signed = types_is_signed(field->type);
-    int width = types_bits(field->type);
-    int bits = field->bits;
-    uint64_t all = width == 64 ? UINT64_MAX : ((uint64_t)1 << width) - 1;
-    uint64_t above;
-    struct ir_operand distance;
-
-    if (bits == 0 || bits >= width) {
-        return v;
-    }
-    /* Both ends of a signed field lie the same distance inside the ends
-       of its type. */
-    above = is_signed ? (all >> 1) - (((uint64_t)1 << (bits - 1)) - 1)
-                      : all - (((uint64_t)1 << bits) - 1);
-    distance = ir_int_op(type, above);
-    v = lower_temp(l, ir_binary(l->f, l->b,
-                                is_signed ? IR_ADD_SAT_S : IR_ADD_SAT_U, type,
-                                v, distance));
-    v = lower_temp(l, ir_binary(l->f, l->b, IR_SUB, type, v, distance));
-    if (is_signed) {
-        v = lower_temp(l, ir_binary(l->f, l->b, IR_SUB_SAT_S, type, v,
-                                    distance));
-        v = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, type, v, distance));
-    }
-    return v;
 }
 
 /* DESIGN: unary `-` of a signed integer is 0 less the value, so its
@@ -510,7 +451,7 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
                                                   : "value out of range for ");
     types_name(&operation, to);
     if (to->kind == TYPE_CHAR || to->kind == TYPE_ENUM) {
-        struct ir_operand wide = lower_widen_operand(l, v, source_form);
+        struct ir_operand wide = widen_operand(l, v, source_form);
         if (to->kind == TYPE_CHAR) {
             scalar_check(l, e, from, wide, text_cstr(&operation), kind, v);
         } else {

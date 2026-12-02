@@ -10,7 +10,7 @@
 bool parser_is_assign_op(enum token_kind kind)
 {
     return (kind >= TOKEN_ASSIGN && kind <= TOKEN_SHR_ASSIGN) ||
-           (kind >= TOKEN_PLUS_WRAP_ASSIGN && kind <= TOKEN_STAR_SAT_ASSIGN);
+           (kind >= TOKEN_PLUS_WRAP_ASSIGN && kind <= TOKEN_STAR_WRAP_ASSIGN);
 }
 
 static struct stmt *new_stmt(struct parser *p, enum stmt_kind kind,

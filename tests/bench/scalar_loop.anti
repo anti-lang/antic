@@ -9,9 +9,9 @@ fn fill(s: []int)
 {
 	let x: u64 = 88172645463325252;
 	for i in 0..s.len {
-		x = x ^ (x <<% 13);
+		x = x ^ (x << 13);
 		x = x ^ (x >> 7);
-		x = x ^ (x <<% 17);
+		x = x ^ (x << 17);
 		s[i] = (x >> 40) as int;
 	}
 }

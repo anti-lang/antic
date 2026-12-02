@@ -4,9 +4,9 @@
 //! name them without an import cycle: `Error` with its text, `NoneDereference`,
 //! `SourceLocation`, the trace of a stack in `StackTrace`, the hook handler
 //! `TraceHandler` with `Trace`, the walk guards `Changes` and `Watch`, the
-//! constraint `Ordered` and the hash seed. `Object`, `Job`, `Flags`, `Mutex`,
-//! `Regex`, `ByteRegex`, `Match`, `ByteMatch` and `FieldDescriptor` belong to
-//! it as well, and the compiler declares them itself.
+//! constraint `Ordered` and the hash seed. `Object`, `Job`, `Mutex`, `Regex`,
+//! `ByteRegex`, `Match`, `ByteMatch` and `FieldDescriptor` belong to it as
+//! well, and the compiler declares them itself.
 //!
 //! `Error` is the error convention of the language. A function that can fail is
 //! declared `-> R may fail`, or `may fail` when it has no result. It returns
@@ -31,6 +31,7 @@ extern fn anti_rt_trace_symbolize(frame: ?*RawFrame, out: ?*Frame);
 extern fn anti_rt_trace_install(handler: ?*TraceHandler);
 extern fn anti_rt_hash_seed() -> u64;
 extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// The most frames a trace keeps, the innermost ones.
 const TRACE_DEPTH: int = 64;
@@ -138,7 +139,7 @@ pub class StackTrace
 			return t;
 		}
 		let list = alloc(RawFrame, count) else {
-			anti_rt_out_of_memory(count *| size_of(RawFrame));
+			anti_rt_out_of_memory_for(count, size_of(RawFrame));
 		};
 		let i = 0;
 		while i < count do {
@@ -184,7 +185,7 @@ pub class StackTrace
 			return none_named;
 		}
 		let list = alloc(Frame, self.frames.len) else {
-			anti_rt_out_of_memory(self.frames.len *| size_of(Frame));
+			anti_rt_out_of_memory_for(self.frames.len, size_of(Frame));
 		};
 		let i = 0;
 		while i < self.frames.len do {
@@ -307,8 +308,9 @@ pub class Error
 		if trace.len > 0 {
 			length += 1 + trace.len;
 		}
-		let room = alloc(byte, length +| 1) else {
-			anti_rt_out_of_memory(length +| 1);
+		let size = with_nul(length);
+		let room = alloc(byte, size) else {
+			anti_rt_out_of_memory(size);
 		};
 		let at = put_line(room, 0, self.at, self.code, self.message);
 		below = self.cause;
@@ -356,8 +358,9 @@ pub class Error
 	/// with a message.
 	fn keep(self, message: str)
 	{
-		let room = alloc(byte, message.len +| 1) else {
-			anti_rt_out_of_memory(message.len +| 1);
+		let size = with_nul(message.len);
+		let room = alloc(byte, size) else {
+			anti_rt_out_of_memory(size);
 		};
 		let end = put_text(room, 0, message);
 		room[end] = 0;
@@ -495,6 +498,17 @@ internal singleton class Fatal
 {
 	/// The function that runs before `fatal` ends the program, or `none`.
 	pub atomic hook: ?fn() = none,
+}
+
+/// The bytes of a text of `length` bytes and the NUL after it. The largest
+/// `int` has no room for the NUL and stays as it is, since no `alloc` gives as
+/// many bytes.
+fn with_nul(length: int) -> int
+{
+	if length == 0x7FFF_FFFF_FFFF_FFFF {
+		return length;
+	}
+	return length + 1;
 }
 
 /// The number of bytes `put_line` writes for one error of a chain.

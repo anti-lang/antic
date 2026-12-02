@@ -139,7 +139,7 @@ rules, and the tests named there pin each fact.
   default, and opt applies the profile before the link. The LTO of lld
   takes none.
 
-## Defined results and wide operations
+## Defined results and operations with overflow
 
 - A division by zero gives 0, and the least value divided by minus one gives
   itself with a remainder of 0. The signed forms divide by 1 where the divisor
@@ -150,8 +150,6 @@ rules, and the tests named there pin each fact.
 - Signed `+ - *` are plain `add`, `sub` and `mul` without `nsw`, so they wrap.
   The checks of dev mode use the signed `with.overflow` intrinsics, and the
   branch after one reads its `i1`.
-- `docs/notes/flags.md` holds the translation of the flag operations, the
-  saturating ones and `mul_high`.
 
 ## Debug information
 

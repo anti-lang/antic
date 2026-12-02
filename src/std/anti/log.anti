@@ -32,7 +32,7 @@ import anti.text;
 import anti.time;
 import anti.toml;
 
-extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// How much a logger writes, from everything to nothing but a failure.
 pub enum Level: u8 { Trace, Debug, Info, Warn, Error, Fatal, Off }
@@ -609,7 +609,7 @@ fn sinks_of(doc: *toml.Document) -> *FileLogger
 		}
 	}
 	let legs = alloc(Leg, room) else {
-		anti_rt_out_of_memory(room *| size_of(Leg));
+		anti_rt_out_of_memory_for(room, size_of(Leg));
 	};
 	let logger = alloc FileLogger { legs: []Leg { ptr: legs, len: room } };
 	for k in 0..doc.len() {

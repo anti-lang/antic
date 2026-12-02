@@ -435,8 +435,6 @@ static void records_check_kinds(void)
     checks_kinds_of("fn f(a: int, b: int) -> int { return a / b; }",
                     ANTI_CHECK_LEFT, ANTI_CHECK_OVERFLOW);
     checks_kind_of("fn f(a: int) -> int { return -a; }", ANTI_CHECK_VALUE);
-    checks_kind_of("fn f(a: int, b: int) -> int { return a <<% b; }",
-                   ANTI_CHECK_SHIFT);
     checks_kind_of("fn f(a: uint, b: uint) -> uint { return a / b; }",
                    ANTI_CHECK_LEFT_U);
     checks_kind_of("fn f(a: int, b: int) -> int { return a << b; }",
@@ -761,34 +759,6 @@ static void records_type_ids(void)
                   "Size.fields");
     }
     CHECK(global_of(&l.ir, "Bits.descriptor") == NULL);
-    lowered_release(&l);
-}
-
-/* The flags form is one flag operation and one read per field that the
-   function reads. A field nothing reads costs nothing. */
-static void flag_reads(void)
-{
-    struct lowered l;
-    struct text out = {0};
-    const char *text;
-
-    lowered_run(&l, "fn f(a: int, b: int) -> bool {\n"
-            "    let (r, g) = a + b;\n"
-            "    return g.carry && r > 0;\n"
-            "}\n"
-            "fn h(a: u8, g: Flags) -> u8 {\n"
-            "    return a + a + g.carry;\n"
-            "}\n");
-    CHECK(l.ok);
-    ir_print(&out, &l.ir);
-    text = text_cstr(&out);
-    CHECK(strstr(text, " = addfl i64 %0, %1\n") != NULL);
-    CHECK(strstr(text, " = flag carry %") != NULL);
-    CHECK(strstr(text, "flag overflow") == NULL);
-    CHECK(strstr(text, "flag zero") == NULL);
-    CHECK(strstr(text, "flag negative") == NULL);
-    CHECK(strstr(text, " = addfl i8 %0, %0, %") != NULL);
-    text_free(&out);
     lowered_release(&l);
 }
 
@@ -1311,7 +1281,6 @@ void test_lower(void)
 {
     runtime_types();
     check_texts();
-    flag_reads();
     /* A bitfield is read and written through the address of its struct and
        the field, and the back end lowers both to shifts and masks. A value
        that is no constant is checked against the width before its store,

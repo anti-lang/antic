@@ -816,7 +816,9 @@ static bool read_signature_head(struct reader *r, struct ir_module *program,
     if (r->failed) {
         return false;
     }
-    if (!valid_type(s->result) || s->effects >> 2 > IR_GUARANTEES ||
+    if (!valid_type(s->result) ||
+        (s->effects & 3) > IR_EFFECTS_WRITES_ARGS ||
+        s->effects >> 2 > IR_GUARANTEES ||
         ((s->flags & 128) != 0 &&
          (s->result < IR_I8 || s->result > IR_I64 ||
           ir_int_op((enum ir_type)s->result, s->low).as.integer != s->low ||

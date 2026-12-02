@@ -1816,12 +1816,11 @@ C and C++ warn of an expression statement that has no effect, such as `x + 1;`, 
 
 ### The feature
 
-A call statement whose result nothing takes gives the warning `unused-result` when antic knows that the function has no effects. Such a call does nothing. antic knows it of three calls.
+A call statement whose result nothing takes gives the warning `unused-result` when antic knows that the function has no effects. Such a call does nothing. antic knows it of two calls.
 
 | Call | Why it has no effects |
 |---|---|
 | the default hash, `x.hash()`, of a value whose parts reach no `operator fn hash`, no `hash` of a class and no `Regex` | it is arithmetic, loads and `anti_rt_hash_bytes`, which reads its arguments alone |
-| `mul_high(a, b)` | it is one instruction |
 | an `extern fn` that names a function of the runtime whose row has no effects or reads its arguments alone, returns, and has a result | the row of the runtime function says so |
 
 The message names the function: `` `hash` has no effects and its result is dropped, so the call does nothing ``.
@@ -1878,16 +1877,6 @@ fn main() -> int
 {
 	let n = 7;
 	n.hash();
-	return 0;
-}
-```
-
-```anti refused
-//! error: `mul_high` has no effects and its result is dropped, so the call does nothing [unused-result]
-fn main() -> int
-{
-	let a: u64 = 7;
-	mul_high(a, a);
 	return 0;
 }
 ```
@@ -1953,7 +1942,6 @@ Where it lives: `warn_unused_result` of `src/antic/sema_stmt.c` gives the warnin
 | Cost | Dev | Release |
 |---|---|---|
 | A dropped default hash of `Key` | 31 instructions of the IR and one call of `anti_rt_hash_bytes` | nothing |
-| A dropped `mul_high` | one instruction | nothing |
 | The warning itself | no code | no code: the build is refused unless an `allow` names it |
 | Heap allocations, locks, checks | none | none |
 

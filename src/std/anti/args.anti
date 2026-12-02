@@ -16,7 +16,7 @@ import anti.lang;
 import anti.text;
 
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
-extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
 
 /// The code of the error of an option that no declaration holds.
 pub const UNKNOWN_OPTION: int = 1;
@@ -346,7 +346,7 @@ fn grown<T>(items: []T, used: int, wanted: int) -> []T
 		size = size * 2;
 	}
 	let room = alloc(T, size) else {
-		anti_rt_out_of_memory(size *| size_of(T));
+		anti_rt_out_of_memory_for(size, size_of(T));
 	};
 	if items.ptr != none {
 		memcpy(room as ?*byte, items.ptr as ?*byte,

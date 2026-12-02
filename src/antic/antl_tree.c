@@ -687,7 +687,6 @@ static void io_bindings(struct io *io, struct binding **list, size_t *count)
         io_name(io, &(*list)[i].name);
         io_pos(io, &(*list)[i].pos);
         io_sym(io, &(*list)[i].symbol);
-        io_bool(io, &(*list)[i].assigns);
     }
 }
 
@@ -798,7 +797,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_int(io, &s->loops);
     io_bool(io, &s->captured);
     io_bool(io, &s->own_param);
-    io_u8(io, &s->flags_read);
     io_citem(io, &s->frame);
     io_int(io, &s->depth);
     io_citem(io, &s->closure);
@@ -990,7 +988,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_token(io, &e->as.binary.op);
         io_expr(io, &e->as.binary.left);
         io_expr(io, &e->as.binary.right);
-        io_bool(io, &e->as.binary.carry);
         io_bool(io, &e->as.binary.equals);
         io_exprs(io, &e->as.binary.eq_calls, &e->as.binary.eq_count);
         break;

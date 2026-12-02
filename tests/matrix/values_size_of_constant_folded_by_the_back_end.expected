@@ -1,7 +1,5 @@
 exit 0
 rest 1
-less 0
-more 255
-times 127
-high 4
-uhigh 8
+less 65532
+more 10
+times 64

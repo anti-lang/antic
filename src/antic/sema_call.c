@@ -1,6 +1,6 @@
 /* The checks of calls and members: fields, functions of a class,
-   visibility, `construct`, errors and their handlers, `mul_high`, and
-   the cases and the field inits of a literal. */
+   visibility, `construct`, errors and their handlers, and the
+   cases and the field inits of a literal. */
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -1715,36 +1715,6 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     return handled_result(c, e, fn);
 }
 
-/* DESIGN: `mul_high(a, b)` is a built-in, and a function or a local of
-   that name wins over it, as a class named `Object` does. The call
-   becomes a binary expression, so the rules of an operator hold for it:
-   two operands of one integer type, constants, and the lowering. */
-static struct type *check_mul_high(struct checker *c, struct expr *e,
-                                   struct type *expected)
-{
-    struct expr *a;
-    struct expr *b;
-
-    if (e->as.call.arg_count != 2) {
-        sema_error_at(c, e->pos, "`" MUL_HIGH "` takes 2 arguments, found %zu",
-                      e->as.call.arg_count);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.call.handler.kind != HANDLE_NONE) {
-        sema_error_at(c, e->as.call.handler.pos,
-                      "this call cannot fail, so it has no error to handle");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    a = e->as.call.args[0];
-    b = e->as.call.args[1];
-    e->kind = EXPR_BINARY;
-    memset(&e->as, 0, sizeof e->as);
-    e->as.binary.op = TOKEN_MUL_HIGH;
-    e->as.binary.left = a;
-    e->as.binary.right = b;
-    return sema_check_binary(c, e, expected);
-}
-
 /* The pub class of another module that a dotted path names. The
    qualifier names that module by its alias or by its whole path. NULL
    when neither answers. */
@@ -1914,8 +1884,8 @@ struct callee_form {
 };
 
 /* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field, `mul_high`, `close`, `take`,
-   `Mutex.new()` and `Regex.compile`. */
+   an operation on an atomic field, `close`, `take`, `Mutex.new()` and
+   `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
 {
@@ -1923,11 +1893,6 @@ static bool builtin_call(struct checker *c, struct expr *e,
 
     /* An operation on an atomic field becomes one node of its own. */
     if (sema_atomic_call(c, e, &form->result)) {
-        return true;
-    }
-    if (callee->kind == EXPR_NAME && sema_name_is(&callee->as.name, MUL_HIGH) &&
-        sema_lookup(c, &callee->as.name) == NULL) {
-        form->result = check_mul_high(c, e, expected);
         return true;
     }
     if (callee->kind == EXPR_NAME &&
@@ -2513,8 +2478,8 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     /* DESIGN: the base of a member reached through a type names that
        type and has it as its type, `E` of `E.A` and `m.T` of `m.T.x`
        alike, so every reader of a field's base finds one. A name of a
-       type is no place. An untyped base was read through NULL by `&E.A`,
-       `E.A = 1` and `1 + E.carry` (S09 of the audit). */
+       type is no place. An untyped base was read through NULL by `&E.A`
+       and `E.A = 1` (S09 of the audit). */
     base->type = t;
     if (t->kind == TYPE_VARIANT) {
         return variant_case_value(c, e, t);
@@ -2842,11 +2807,8 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
 struct type *sema_check_field(struct checker *c, struct expr *e)
 {
     const struct symbol *module = sema_qualifier(c, e);
-    const struct expr *saved_base;
     struct type *base;
-    struct name *name = &e->as.field.name;
     struct type *s;
-    const struct struct_field *f;
 
     /* A base the caller checked is not read again, which would repeat
        its effects, the move of an `own` argument among them. */
@@ -2857,21 +2819,12 @@ struct type *sema_check_field(struct checker *c, struct expr *e)
     } else if (type_namespace(c, e, &base)) {
         return base;
     } else {
-        saved_base = c->field_base;
-        c->field_base = e->as.field.base;
         base = sema_check_expr(c, e->as.field.base, NULL);
-        c->field_base = saved_base;
     }
     if (sema_is_error(base)) {
         return base;
     }
     base = sema_usable_pointer(c, e->as.field.base, base);
-    if (types_is_flags(base) && e->as.field.base->kind == EXPR_NAME &&
-        e->as.field.base->symbol != NULL &&
-        (f = types_find_field(base, name)) != NULL) {
-        e->as.field.base->symbol->flags_read |=
-            (uint8_t)(1u << (f - base->fields));
-    }
     if ((s = sema_struct_of(base)) != NULL) {
         return check_struct_field(c, e, base, s);
     }
