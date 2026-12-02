@@ -671,7 +671,7 @@ static struct type *check_index_target(struct checker *c,
     struct type *t;
 
     base->prechecked = true;
-    t = sema_check_storage(c, target);
+    t = sema_check_expr(c, target, NULL);
     base->prechecked = marked;
     return t;
 }
@@ -870,7 +870,7 @@ static void check_assign(struct checker *c, struct stmt *s)
     c->assigned = op == TOKEN_ASSIGN && target->kind == EXPR_NAME ? target
                                                                   : NULL;
     t = target->kind == EXPR_INDEX ? check_index_target(c, target)
-                                   : sema_check_storage(c, target);
+                                   : sema_check_expr(c, target, NULL);
     c->assigned = NULL;
     if (sema_is_error(t)) {
         sema_check_expr(c, s->as.assign.value, NULL);
@@ -926,10 +926,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         (target->kind == EXPR_INDEX &&
          target->as.index.base->type->kind == TYPE_STR)) {
         sema_error_at(c, target->pos, "cannot assign to this expression");
-        return;
-    }
-    if (op != TOKEN_ASSIGN && sema_refuses_half(c, s->pos, t)) {
-        sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }
     sema_note_write(c, target);
@@ -1135,10 +1131,6 @@ static bool size_on_every_target(const struct symbolic *s, uint64_t *out)
         }
         if (s->of->kind == TYPE_CHAR) {
             *out = 4;
-            return true;
-        }
-        if (s->of->kind == TYPE_F16) {
-            *out = 2;
             return true;
         }
         if (types_is_target_sized(s->of) || types_bits(s->of) == 0) {

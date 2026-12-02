@@ -101,7 +101,7 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
 | `p + n`, `n + p`, `p + 1`, `n * 1`, `sin(n)`, `floor(n)` | as the input | as the input |
 | `min(p, n)`, `max(n, p)` | one input | one input |
 | `-p`, `abs(n)`, `copysign` | the bits | the bits |
-| `(0/0) as f64`, `(0/0) as f16` | positive | negative |
+| `(0/0) as f64` | positive | negative |
 | `copysign(1, 0/0)` | `1` | `-1` |
 | `(0/0) as i32` | `0` | `0` |
 
@@ -116,9 +116,8 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
   and nothing makes two targets agree. In the probe both took `p`.
 - `min` and `max` give the operand that is a number. Two NaNs give one of
   them, through `fminnm` on ARM64 and a compare and a blend on x86_64.
-- A conversion between `f32`, `f64` and `f16` keeps the sign and the top of
-  the payload on both, so the sign of the default NaN survives it. The
-  software conversions of `f16` at `v1` and `v2` follow the same rule.
+- A conversion between `f32` and `f64` keeps the sign and the top of the
+  payload on both, so the sign of the default NaN survives it.
 - Negation, `abs` and `copysign` change the sign bit alone, which is the
   same on every target, so they show the sign of the default NaN.
 - A float converted to an integer saturates, so a NaN gives 0 on both.
@@ -138,7 +137,6 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
 - C: every float passed to C as an argument, in a struct or in memory, and
   every float an exported function returns. `printf` of C prints `-nan` on
   x86_64.
-- An `f16` is bits in memory.
 - `==` does not see them. It compares a float by value, the default `==` of
   a struct, a tuple, a variant and an array too, and a NaN equals nothing
   on every target. `serialize`, `f"..."` and `text.Builder` write every NaN
@@ -149,18 +147,19 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
 A. The canonical NaN after every operation that can make a NaN, on every
 target. antic writes `fcmp uno` and a `select` of the canonical NaN after
 each `+`, `-`, `*`, `/` and `%` of a float, each conversion between two
-float types, and each call of a float function of the runtime or of C. The C of the runtime does the same at each float
-it makes. A NaN is canonical in every register and every byte, apart from
-one that a program writes as bits, which is the same on every target.
+float types, and each call of a float function of the runtime or of C. The
+C of the runtime does the same at each float it makes. A NaN is canonical in
+every register and every byte, apart from one that a program writes as bits,
+which is the same on every target.
 Negation, `abs` and `copysign` keep the bits they are given.
 
 B. The canonical NaN where a program can see the bits, on every target.
 antic writes the same `select` at a store of a float to memory that a view
-or C can reach, which is every store but one to a local whose address is
-never taken. It writes it at each float argument of a C function and
-result of an exported one, at `hash`, at the sign operand of `copysign`,
-at a write of a union and at a conversion to `f16`. A NaN in a register may
-differ, and no operation of the language can tell.
+or C can reach. That is every store but one to a local whose address is
+never taken. It writes it at each float argument of a C function and at each
+float result of an exported one. `hash`, the sign operand of `copysign` and a
+write of a union get one as well. A NaN in a register may differ, and no
+operation of the language can tell.
 
 C. The default NaN of the processor on ARM64 and option A on x86_64. The
 bit DN of FPCR makes every operation of ARM64 give the canonical NaN, a NaN

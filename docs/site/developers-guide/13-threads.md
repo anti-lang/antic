@@ -1298,7 +1298,7 @@ Java has `AtomicInteger` and `AtomicReference` as objects with methods. C++ has 
 | A static field of a class | `static atomic total: int = 0;` |
 | A local | `let seen: atomic int = 0;` |
 
-An atomic local holds an integer of 8, 16, 32 or 64 bits, a `bool`, a `char` or a pointer. An atomic field holds the same, an `f16` and a plain function value as well, which is one C function pointer. A struct takes no atomic field, and neither a parameter nor a result is atomic.
+An atomic local holds an integer of 8, 16, 32 or 64 bits, a `bool`, a `char` or a pointer. An atomic field holds the same and a plain function value as well, which is one C function pointer. A struct takes no atomic field, and neither a parameter nor a result is atomic.
 
 Every static field is atomic. The parser refuses one without the word, since a static field is a global that every thread reaches. [Chapter 9]({{% relref "09-classes" %}}) describes static fields.
 
@@ -1324,7 +1324,6 @@ Not every type takes all eight.
 | An integer, a `char` | all eight |
 | `bool` | `load`, `store`, `swap`, `and`, `or` and `compare_swap` |
 | A pointer, a nullable pointer, a function value | `load`, `store`, `swap` and `compare_swap` |
-| `f16` | `load`, `store`, `swap` and `compare_swap`, which move its 16 bits |
 
 A `bool` has no arithmetic, so `and` and `or` keep it 0 or 1. A pointer has none either, so it never holds an address the program did not take, nor `none` where its type holds none.
 
@@ -1501,16 +1500,6 @@ class Slot { pub atomic last: ?*int = none, }
 fn bump(s: *Slot, p: *int)
 {
 	s.last.add(p);
-}
-```
-
-```anti refused
-//! error: `f16` has no arithmetic, convert with `as f32`
-class Gauge { pub atomic level: f16 = 0.0 as f16, }
-
-fn raise(g: *Gauge)
-{
-	g.level.add(1.0 as f16);
 }
 ```
 

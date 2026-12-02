@@ -76,16 +76,6 @@ fn compare(raw: *byte) -> int
 	return 0;
 }
 
-fn halves()
-{
-	let x: f32 = 0.5;
-	for round in 0..3 {
-		let h: f16 = x as f16;
-		printf("half %.4f\n".ptr, h as f64);
-		x = x * 3.0;
-	}
-}
-
 fn copies() -> int
 {
 	let raw = alloc(int, 2) else { return 1; };
@@ -140,7 +130,6 @@ fn main() -> int
 	if compare(raw) != 0 {
 		return 1;
 	}
-	halves();
 	if copies() != 0 {
 		return 1;
 	}

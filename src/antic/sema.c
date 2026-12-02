@@ -517,7 +517,6 @@ static struct type *builtin_of_token(struct checker *c, enum token_kind k)
     case TOKEN_C_LONG: return sema_builtin(c, TYPE_CLONG);
     case TOKEN_C_ULONG: return sema_builtin(c, TYPE_CULONG);
     case TOKEN_C_WCHAR: return sema_builtin(c, TYPE_CWCHAR);
-    case TOKEN_F16: return sema_builtin(c, TYPE_F16);
     case TOKEN_F32:
     case TOKEN_C_FLOAT: return sema_builtin(c, TYPE_F32);
     case TOKEN_F64:
@@ -620,32 +619,6 @@ struct type *sema_imported_struct(struct checker *c,
         return sema_builtin(c, TYPE_ERROR);
     }
     return sym->type;
-}
-
-/* DESIGN: f16 is storage: sixteen bits in a field, an array, a slice or
-   a variable. What a function takes and gives is a value. The value of
-   an f16 is the f32 that a read gives, so neither a parameter nor a
-   result is f16. C's __fp16 follows the same rule. */
-static bool refuses_half_value(struct checker *c, struct pos pos,
-                               const struct type *t, const char *what)
-{
-    if (t->kind != TYPE_F16) {
-        return false;
-    }
-    sema_error_at(c, pos, "%s cannot be `f16`, which is storage only", what);
-    return true;
-}
-
-/* An operator on an f16. A read of one is an f32 already, so the operand
-   is an `as f16`, which the program converts back itself. */
-bool sema_refuses_half(struct checker *c, struct pos pos,
-                       const struct type *t)
-{
-    if (t->kind != TYPE_F16) {
-        return false;
-    }
-    sema_error_at(c, pos, "`f16` has no arithmetic, convert with `as f32`");
-    return true;
 }
 
 /* DESIGN: a channel carries values under the rule of `parallel`, so
@@ -794,18 +767,10 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
         if (sema_is_error(params[i])) {
             return params[i];
         }
-        if (refuses_half_value(c, t->params[i]->pos, params[i],
-                               "a parameter")) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
     }
     if (t->result != NULL &&
         sema_is_error(result = sema_resolve_type(c, t->result))) {
         return result;
-    }
-    if (t->result != NULL &&
-        refuses_half_value(c, t->result->pos, result, "a result")) {
-        return sema_builtin(c, TYPE_ERROR);
     }
     /* `fn(A) -> R may fail` takes the ABI form a `may fail` function
        has, so a value of it holds such a function as it is. */
@@ -1230,10 +1195,6 @@ static struct type *function_type_of(struct checker *c, struct item *it)
         if (sema_is_error(params[i + extra])) {
             return params[i + extra];
         }
-        if (refuses_half_value(c, it->params[i].type->pos, params[i + extra],
-                               "a parameter")) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
     }
     next = c->ctx;
     next.value_result = it->is_operator && it->result != NULL &&
@@ -1245,10 +1206,6 @@ static struct type *function_type_of(struct checker *c, struct item *it)
     }
     if (it->result != NULL && sema_is_error(result)) {
         return result;
-    }
-    if (it->result != NULL &&
-        refuses_half_value(c, it->result->pos, result, "a result")) {
-        return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `-> lent *T` is the result of `operator fn value` alone. It
        lends an element of a collection for one turn of a loop, so that

@@ -148,11 +148,6 @@ enum ir_op {
     /* result = op a, with the result type named by the instruction */
     IR_TRUNC, IR_SEXT, IR_ZEXT, IR_SITOF, IR_UITOF, IR_FTOSI, IR_FTOUI,
     IR_FEXT, IR_FTRUNC,
-    /* DESIGN: an f16 is its sixteen bits in an i16, since nothing but
-       these two operations reads it as a number. hext widens the bits in a
-       to an f32 and htrunc rounds the f32 in a to the bits, to nearest
-       with ties to even. */
-    IR_HEXT, IR_HTRUNC,
     /* Memory. */
     IR_SLOT,        /* Result ptr: a stack slot for a value of type of. */
     IR_LOAD,        /* Result: load type from a. field is an ir_access. */
@@ -344,7 +339,6 @@ struct ir_param {
    when they fail, so its class writes errno as well. */
 enum ir_effects {
     IR_EFFECTS_ANY,         /* no attribute */
-    IR_EFFECTS_NONE,        /* memory(none) */
     IR_EFFECTS_READS_ARGS,  /* memory(argmem: read) */
     /* memory(argmem: readwrite, inaccessiblemem: readwrite,
        errnomem: write): it writes through its arguments and allocates */

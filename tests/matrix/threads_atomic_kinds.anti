@@ -1,9 +1,9 @@
 //! The eight atomic operations on each kind of value an atomic holds, on a
 //! field and on a local: every integer type with all eight, at the highest
-//! value of its type, and a `bool`, a `char`, a pointer, a nullable pointer and
-//! an `f16` field with the ones that are no arithmetic. A `bool` takes `and`
-//! and `or` as well. Each line holds what the operations gave, in the order the
-//! program wrote them.
+//! value of its type, and a `bool`, a `char`, a pointer and a nullable pointer
+//! with the ones that are no arithmetic. A `bool` takes `and` and `or` as well.
+//! Each line holds what the operations gave, in the order the program wrote
+//! them.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -22,7 +22,6 @@ class Cells
 	pub atomic v_byte: byte = 0,
 	pub atomic on: bool = false,
 	pub atomic letter: char = 'a',
-	pub atomic half: f16 = 0.0 as f16,
 }
 
 class Links
@@ -363,16 +362,6 @@ fn of_char(c: *Cells)
 		field_second as c_int, c.letter.load() as u32);
 }
 
-fn of_f16(c: *Cells)
-{
-	c.half.store(1.5 as f16);
-	let swapped = c.half.swap(2.5 as f16);
-	let first = c.half.compare_swap(2.5 as f16, 0.25 as f16);
-	let second = c.half.compare_swap(2.5 as f16, 8.0 as f16);
-	printf("f16 field %g %d %d %g\n".ptr, swapped as f64, first as c_int, second as c_int,
-		c.half.load() as f64);
-}
-
 fn of_pointer(links: *Links, a: *int, b: *int)
 {
 	let p: atomic *int = a;
@@ -430,7 +419,6 @@ fn main() -> int
 	of_byte(cells);
 	of_bool(cells);
 	of_char(cells);
-	of_f16(cells);
 	of_pointer(links, &a, &b);
 	of_nullable_pointer(links, &a, &b);
 	delete(links);

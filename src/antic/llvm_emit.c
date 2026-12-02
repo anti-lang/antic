@@ -296,12 +296,33 @@ static void entry(struct emitter *e, const struct ir_module *m)
     }
 }
 
+/* Append the memory effects of a C function and its guarantees to out,
+   each attribute after a space. A function of the class IR_EFFECTS_ANY
+   gets none, since LLVM reads no guarantee without a class. */
+static void effects(struct text *out, enum ir_effects kind, uint8_t guarantees)
+{
+    switch (kind) {
+    case IR_EFFECTS_ANY:
+        return;
+    case IR_EFFECTS_READS_ARGS:
+        text_append(out, " memory(argmem: read)");
+        break;
+    case IR_EFFECTS_WRITES_ARGS:
+        text_append(out, " memory(argmem: readwrite, inaccessiblemem: "
+                         "readwrite, errnomem: write)");
+        break;
+    }
+    text_append(out, (guarantees & IR_WILLRETURN) != 0 ? " willreturn" : "");
+    text_append(out, (guarantees & IR_NOSYNC) != 0 ? " nosync" : "");
+    text_append(out, (guarantees & IR_NOFREE) != 0 ? " nofree" : "");
+}
+
 static void declaration(struct emitter *e, const struct ir_function *f)
 {
     e->f = f;
     text_append(e->out, "declare ");
     if (llvm_emit_signature(e, f, false, NULL)) {
-        llvm_emit_effects(e->out, f->effects, f->guarantees);
+        effects(e->out, f->effects, f->guarantees);
         text_append(e->out, f->never_returns ? " noreturn cold #1\n"
                                              : " #1\n");
     }

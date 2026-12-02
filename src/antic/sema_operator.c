@@ -111,27 +111,19 @@ static bool binary_operands(struct checker *c, struct expr *e,
             return !sema_is_error(*left) && !sema_is_error(*right);
         }
     }
-    /* A literal beside an f16 takes no type from it, so the refusal of
-       the f16 is the one message. A literal before a carry takes the type
-       of the context, since the carry is a bool. */
+    /* A literal before a carry takes the type of the context, since the
+       carry is a bool. */
     if (sema_is_untyped(l) && !sema_is_untyped(r) && !names_carry(r)) {
         *right = sema_check_expr(c, r, outer);
-        *left = sema_check_expr(c, l, (*right)->kind == TYPE_F16 ? NULL
-                                      : sema_is_error(*right)    ? outer
-                                                                 : *right);
+        *left = sema_check_expr(c, l, sema_is_error(*right) ? outer : *right);
     } else {
         *left = sema_check_expr(c, l, outer);
         *right = sema_check_expr(
             c, r,
-            (*left)->kind == TYPE_F16 ? NULL
-            : sema_is_error(*left)    ? outer
+            sema_is_error(*left) ? outer
             : sema_is_untyped(r)
                 ? right_literal_type(c, e->as.binary.op, *left)
                 : *left);
-    }
-    if (sema_refuses_half(c, e->pos, *left) ||
-        sema_refuses_half(c, e->pos, *right)) {
-        return false;
     }
     /* A `?T` takes part in an operator after a test alone, and compares
        with `none` above. `==` and `!=` of two `?T` values compare them
@@ -948,10 +940,6 @@ struct type *sema_check_in(struct checker *c, struct expr *e)
     }
     first = first == 3 ? 0 : first;
     types[first] = sema_check_expr(c, operands[first], NULL);
-    if (!sema_is_error(types[first]) &&
-        sema_refuses_half(c, e->pos, types[first])) {
-        types[first] = sema_builtin(c, TYPE_ERROR);
-    }
     for (i = 0; i < 3; i++) {
         if (i != first) {
             types[i] = sema_check_expr(c, operands[i],

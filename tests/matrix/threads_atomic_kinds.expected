@@ -25,7 +25,6 @@ bool local 1 0 1 1 0 1
 bool field 1 0 1 1 0 1
 char local 98 1 0 100
 char field 98 1 0 100
-f16 field 1.5 1 0 0.25
 pointer local 20 1 0 20
 pointer field 20 1 0 20
 nullable_pointer local -1 20 1 0 10

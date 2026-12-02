@@ -1,10 +1,9 @@
 //! The default `==` and the default hash take every part by one rule, so two
 //! values that `==` finds equal hash alike. A union with `operator fn eq`
-//! inside a struct compares through it. An `f16` compares as its `f32`, so zero
-//! of either sign is one value in a class as in a struct of `f32`. A function
-//! with its context compares and hashes by its code. A Mutex in an array is no
-//! data, whether or not it is held, and the hash of a Mutex or of an array of
-//! them is that of no part.
+//! inside a struct compares through it. Zero of either sign is one value in a
+//! class with an `f32`. A function with its context compares and hashes by its
+//! code. A Mutex in an array is no data, whether or not it is held, and the
+//! hash of a Mutex or of an array of them is that of no part.
 
 import anti.lang;
 
@@ -27,9 +26,8 @@ struct Boxed
 	n: int,
 }
 
-class Halves
+class Single
 {
-	pub small: f16 = 0.0 as f16,
 	pub wide: f32 = 0.0,
 }
 
@@ -79,9 +77,9 @@ fn main() -> int
 	let z = Boxed { w: Word { whole: 1 }, n: 1 };
 	printf("union %d %d\n".ptr, b(x == y), b(x == z));
 
-	let p = alloc Halves { small: -0.0 as f16, wide: -0.0 };
-	let q = alloc Halves { small: 0.0 as f16, wide: 0.0 };
-	printf("f16 %d %d\n".ptr, b(*p == *q), same(p.hash(), q.hash()));
+	let p = alloc Single { wide: -0.0 };
+	let q = alloc Single { wide: 0.0 };
+	printf("f32 %d %d\n".ptr, b(*p == *q), same(p.hash(), q.hash()));
 	delete(p);
 	delete(q);
 

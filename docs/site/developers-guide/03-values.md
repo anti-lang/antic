@@ -1,13 +1,13 @@
 ---
 title: "Values"
-description: "The types and literals of Anti, variables and constants, integers that wrap or saturate, overflow checks, floats and f16, text and bytes, tuples and inference."
-summary: "Types, literals, variables and constants, integers with `+%` and `+|` and the overflow checks of dev mode, floats and `f16`, `str` and `[]byte` with their layout, tuples and type inference, each with how antic builds it and what it costs."
+description: "The types and literals of Anti, variables and constants, integers that wrap or saturate, overflow checks, floats, text and bytes, tuples and inference."
+summary: "Types, literals, variables and constants, integers with `+%` and `+|` and the overflow checks of dev mode, floats, `str` and `[]byte` with their layout, tuples and type inference, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 30
 tags: [compilers, programming-languages]
-keywords: [types, literals, integer overflow, wrapping arithmetic, saturating arithmetic, f16, strings, tuples, type inference]
+keywords: [types, literals, integer overflow, wrapping arithmetic, saturating arithmetic, strings, tuples, type inference]
 ---
 
 A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping and the saturating operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs, enums and variants, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
@@ -29,7 +29,6 @@ The scalar types have fixed widths, and four of them have a second name.
 | `i8`, `i16`, `i32`, `i64` | `int` for `i64` | 8 to 64 | signed, two's complement |
 | `u8`, `u16`, `u32`, `u64` | `byte` for `u8`, `uint` for `u64` | 8 to 64 | unsigned |
 | `f32`, `f64` | `float` for `f64` | 32, 64 | IEEE 754 binary |
-| `f16` | | 16 | IEEE 754 half, storage alone |
 | `bool` | | 8 | `true` and `false` |
 | `char` | | 32 | one Unicode scalar value |
 
@@ -138,7 +137,6 @@ A scalar value has no header and no box. It is its bytes. They stand in a regist
 | `i64`, `u64` | `i64` | `i64` |
 | `f32` | `f32` | `float` |
 | `f64` | `f64` | `double` |
-| `f16` | `i16`, the bits of the half | `i16`, cast to `half` where it converts to or from `f32` |
 | `*T`, `?*T` | `ptr` | `ptr` |
 
 Signedness stands in the operation and not in the type: `sdiv` or `udiv`, `sext` or `zext`. A literal is an operand of an instruction and has no code of its own.
@@ -231,7 +229,6 @@ fn main() -> int
 	show("i16", size_of(i16));
 	show("i32", size_of(i32));
 	show("int", size_of(int));
-	show("f16", size_of(f16));
 	show("f32", size_of(f32));
 	show("float", size_of(float));
 	show("char", size_of(char));
@@ -249,7 +246,6 @@ byte          1
 i16           2
 i32           4
 int           8
-f16           2
 f32           4
 float         8
 char          4
@@ -665,7 +661,7 @@ let y = (x = 2);
 
 ### How antic builds it
 
-An operator on two scalars is one instruction or one intrinsic of LLVM, and the integer and float sections below give each. No operator of this chapter calls a function, apart from `==` and `<` on a `str` and the conversions of an `f16` below the level `v3`, which call the runtime. An operator of a class is a call, as [chapter 9]({{% relref "09-classes" %}}) describes.
+An operator on two scalars is one instruction or one intrinsic of LLVM, and the integer and float sections below give each. No operator of this chapter calls a function, apart from `==` and `<` on a `str`, which call the runtime. An operator of a class is a call, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
 Lowering writes the operands in the order of the text, one temporary each, and then the operation. This is the start of `main` above, after lowering.
 
@@ -725,7 +721,7 @@ Where it lives: `parser_precedence` and `binary_links` of `src/antic/parser_expr
 | `b as int` of a `bool` | one `zext` | one `zext` |
 | the order of evaluation | none: each operand is computed once, where it stands | none |
 | Heap allocations | 0 | 0 |
-| Calls into the runtime | 0, apart from `==` and `<` on a `str` and an `f16` below `v3` | the same |
+| Calls into the runtime | 0, apart from `==` and `<` on a `str` | the same |
 
 The order of evaluation adds no instruction: lowering computes each operand once, in the order of the text, as the IR of `order` shows. `==` and `<` on a `str` call `anti_rt_same_bytes` and `anti_rt_compare_bytes` of `src/rt/text.c` with the pointer and the length of both sides. A condition of two cheap tests costs no branch in a release build, as `both` shows.
 
@@ -1137,11 +1133,11 @@ For a C++ programmer:
 - A narrowing `as` is checked in dev mode. `static_cast` never is.
 - `+|` replaces `std::add_sat` of C++26, and the flags form replaces the checked builtins.
 
-## Floats and f16
+## Floats
 
 ### What you know
 
-`float` and `double` of Java, C and C++ are the IEEE 754 binary types of 32 and 64 bits. C and C++ convert between them and from integers implicitly, and a compiler may contract `a * b + c` into one fused instruction. C has `_Float16` on some targets, and Java converts half-precision bits with `Float.float16ToFloat`.
+`float` and `double` of Java, C and C++ are the IEEE 754 binary types of 32 and 64 bits. C and C++ convert between them and from integers implicitly, and a compiler may contract `a * b + c` into one fused instruction.
 
 ### The feature
 
@@ -1158,18 +1154,10 @@ The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no flo
 | `f32` to `f64` | exact |
 | `f64` to `f32` | the nearest `f32` |
 
-`f16` is the half-precision type, for storage alone. A field, an array element, a slice element or a variable may have it. A read of an `f16` gives an `f32`, so arithmetic on halves is `f32` arithmetic. A write takes `as f16`, which rounds to the nearest half. A value above the range of a half becomes an infinity.
-
 ```anti
 //! name: floats
 import anti.io;
 import anti.text;
-
-export struct Sample
-{
-	level: f16,
-	gain: f32,
-}
 
 export fn scale(x: f64, y: f64) -> f64
 {
@@ -1184,16 +1172,6 @@ export fn below(x: f64, y: f64) -> bool
 export fn to_int(x: f64) -> int
 {
 	return x as int;
-}
-
-export fn level(s: *Sample) -> f32
-{
-	return s.level * s.gain;
-}
-
-export fn set_level(s: *Sample, v: f32)
-{
-	s.level = v as f16;
 }
 
 fn say(line: str)
@@ -1216,12 +1194,6 @@ fn main(args: []str) -> int
 	say(f"2.9 as int = {to_int(2.9)}, -2.9 as int = {to_int(-2.9)}");
 	say(f"1.0e30 as int = {to_int(1.0e30)}, nan as int = {to_int(nan)}");
 	say(f"scale(3, 4) = {scale(3.0, 4.0)}, below = {below(one, 2.0)}");
-	let s = Sample { level: 0.0 as f16, gain: 2.0 };
-	set_level(&s, third);
-	say(f"f16 1/3 = {s.level}, level = {level(&s)}");
-	set_level(&s, 65536.0);
-	say(f"65536 as f16 = {s.level}");
-	say(f"size_of(Sample) = {size_of(Sample)}");
 	return 0;
 }
 ```
@@ -1235,9 +1207,6 @@ nan == nan is false, nan != nan is true
 2.9 as int = 2, -2.9 as int = -2
 1.0e30 as int = 9223372036854775807, nan as int = 0
 scale(3, 4) = 12.5, below = true
-f16 1/3 = 0.33325195, level = 0.6665039
-65536 as f16 = inf
-size_of(Sample) = 8
 ```
 
 The runtime computes the digits of a float from its exact value with integers and never asks the C library. Every target therefore prints the same text.
@@ -1261,11 +1230,6 @@ let y = x * 2.5;
 let a = 7;
 let b = 2.0;
 let c = a < b;
-```
-
-```anti refused
-//! error: expected `f16`, found a float literal
-let h: f16 = 1.5;
 ```
 
 ```anti refused
@@ -1298,65 +1262,24 @@ b0:
 
 `scale` is exported, so C reads the bits of its result. The `fcmp uno` and the `select` give a NaN the canonical bits there, `+qnan` in the text of `opt`, so C sees one NaN on every target. A float that stays in the registers of the program takes no select.
 
-An `f16` is an `i16` of its bits in the IR of antic. The LLVM text loads the `i16`, casts it to a `half` and widens it, or narrows a `float` to a `half` and stores its bits. In release mode `opt` folds the load and the cast into a `load half`.
-
-```llvm excerpt=floats target=linux-x86_64 mode=release
-  %v12 = load half, ptr %p0, align 2, !tbaa !18
-  %v4 = fpext half %v12 to float
-  %v6 = getelementptr inbounds nuw i8, ptr %p0, i64 4
-  %v8 = load float, ptr %v6, align 4, !tbaa !22
-  %v11 = fmul float %v8, %v4
-  %v13 = fcmp uno float %v11, 0.000000e+00
-  %v14 = select i1 %v13, float +qnan, float %v11
-  ret float %v14
-}
-...
-  %v1 = fcmp uno float %p1, 0.000000e+00
-  %v2 = select i1 %v1, float +qnan, float %p1
-  %v3 = fptrunc float %v2 to half
-  store half %v3, ptr %p0, align 2, !tbaa !18
-```
-
-`load half` reads the two bytes of `level` at offset 0, and `fpext` widens them. `gain` stands at offset 4, after two bytes of padding. `fptrunc` rounds the `f32` to a half before the store.
-
-At `v3` the conversion is one instruction, `vcvtph2ps` or `vcvtps2ph`.
-
-```asm excerpt=floats target=linux-x86_64 mode=release
-<level>:
-vpinsrw $0x0, (%rdi), %xmm0, %xmm0
-vcvtph2ps %xmm0, %xmm0
-vmulss 0x4(%rdi), %xmm0, %xmm0
-vcmpunordss %xmm0, %xmm0, %xmm1
-vbroadcastss (%rip), %xmm2
-vblendvps %xmm1, %xmm2, %xmm0, %xmm0
-retq
-```
-
-`level` is exported, so the select of the canonical NaN closes it: `vcmpunordss` finds a NaN, and `vblendvps` puts the canonical one in its place.
-
-arm64 converts with `fcvt s0, h0` and `fcvt h0, s0` at every level. The x86_64 levels `v1` and `v2` have no such instruction. There the LLVM text calls `anti_rt_f16_to_f32` and `anti_rt_f32_to_f16` of `src/rt/f16.c`, which take and give the half in the low 16 bits of an integer register.
-
 A conversion to an integer is one instruction on arm64, `fcvtzs`, which saturates by itself. On x86_64 `to_int` is seven instructions: `vcvttsd2si` and two compares with conditional moves for the upper bound and the NaN.
 
-Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions and both forms of the `f16` conversion. `lower_cast` of `src/antic/lower_expr.c` lowers `as`. `src/rt/f16.h` holds the conversion that the checker, the optimizer and the runtime share. `anti_rt_builder_float` of `src/rt/text.c` writes the digits.
+Where it lives: `src/antic/llvm_emit_function.c` writes the float instructions. `lower_cast` of `src/antic/lower_expr.c` lowers `as`. `anti_rt_builder_float` of `src/rt/text.c` writes the digits.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes per value | `f16` 2, `f32` 4, `f64` 8 | the same |
+| Bytes per value | `f32` 4, `f64` 8 | the same |
 | `+ - * /` and a comparison | one instruction | one instruction |
 | Checks | none | none |
 | `as` between `f32` and `f64`, integer to float | one instruction, apart from `u64` to float on x86_64: 5 | the same |
 | float to integer | arm64: 1 instruction. x86_64: 7 to a signed type, 15 to `u64` | the same |
-| read or write of an `f16` | arm64 and `v3`: one conversion instruction. `v1`, `v2`: one call into the runtime | the same |
 | Heap allocations | 0 | 0 |
-
-`Sample` above is 8 bytes: 2 for the `f16`, 2 of padding and 4 for the `f32`. An array `[1000]f16` is 2,000 bytes where `[1000]f32` is 4,000.
 
 A dev build and a release build compute the same float results, since neither adds a check or a fast-math flag.
 
-The width is a choice of precision and memory. `float` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width, so `f32` pays in an array and in data for a C library, where twice the values fit the same bytes. `f16` holds 3 to 4 digits in a quarter of the bytes, and every read and write adds a conversion. It pays for a large array that the program reads far more often than it computes on.
+The width is a choice of precision and memory. `float` holds 15 to 17 significant decimal digits and is the type of a float literal without a context. `f32` holds 6 to 9 in half the bytes. A scalar operation costs one instruction at either width. `f32` pays in an array and in data for a C library, where twice the values fit the same bytes.
 
 ### Pitfalls
 
@@ -1373,12 +1296,6 @@ For a C programmer:
 - `%` takes no float. The remainder of two floats is `fmod` of the C library through a binding.
 - A float out of range converted to an integer is defined. In C it is undefined behaviour.
 - `a * b + c` is never contracted, whatever the processor level.
-
-For a C++ programmer:
-
-- An `f16` is no arithmetic type. An expression reads it as `f32`, and only `as f16` writes one.
-- `let h: f16 = 1.5;` is an error, since a literal is never a half. The form is `1.5 as f16`.
-- An x86_64 program built with `--cpu v1` or `--cpu v2` calls the runtime for every `f16` read and write.
 
 ## Text and bytes
 

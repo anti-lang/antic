@@ -24,7 +24,7 @@ union Word
 
 variant Held
 {
-	Some { data: [2]f16 },
+	Some { data: [2]Word },
 	Nothing,
 }
 
@@ -111,12 +111,12 @@ fn replaced(a: Replaced, b: Replaced) -> bool
 	return a == b;
 }
 
-fn tuples(a: ([2]f16, int), b: ([2]f16, int)) -> bool
+fn tuples(a: ([2]Word, int), b: ([2]Word, int)) -> bool
 {
 	return a == b;
 }
 
-fn halves(a: [2]f16, b: [2]f16) -> bool
+fn word_pairs(a: [2]Word, b: [2]Word) -> bool
 {
 	return a == b;
 }

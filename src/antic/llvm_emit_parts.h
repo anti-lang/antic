@@ -127,10 +127,6 @@ void llvm_emit_operand(struct emitter *e, const struct ir_operand *o,
 void llvm_emit_store_result(struct emitter *e, const struct ir_inst *inst,
                             const char *value);
 uint32_t llvm_emit_fresh(struct emitter *e);
-void llvm_emit_effects(struct text *out, enum ir_effects kind,
-                       uint8_t guarantees);
-void llvm_emit_runtime_function(struct emitter *e, const char *result,
-                                enum rt_function f, const char *parameters);
 void llvm_emit_copy_bytes(struct emitter *e, const char *dst, const char *src,
                           uint64_t size);
 bool llvm_emit_is_main(const struct emitter *e, const struct ir_function *f);

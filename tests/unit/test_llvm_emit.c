@@ -1,12 +1,12 @@
-/* llvm_emit_module of the steps emit-core to emit-wide: the
-   temporaries, the blocks, copy, jump, branch and ret, the scalar
-   operations with the guards of release mode, the operations on memory,
-   the signatures and the calls, the linkage, the attributes of a
-   function, the entry of the runtime, the globals, the sections and the
-   constructors, the module flags, and the wide operations: overflow,
-   flags, saturation and the upper half of a product. An operand it has no translation of fails the module. The
-   expected texts follow the sections "Types and layout", "Calling
-   convention", "Attributes and metadata", "Instruction mapping",
+/* llvm_emit_module of the steps emit-core to emit-wide: the temporaries,
+   the blocks, copy, jump, branch and ret, the scalar operations with the
+   guards of release mode, the operations on memory, the signatures and
+   the calls, the linkage, the attributes of a function, the entry of the
+   runtime, the globals, the sections and the constructors, the module
+   flags, and the wide operations: overflow, flags, saturation and the
+   upper half of a product. An operand it has no translation of fails the
+   module. The expected texts follow the sections "Types and layout",
+   "Calling convention", "Attributes and metadata", "Instruction mapping",
    "Defined results in release mode" and "Globals, sections and
    constructors" of docs/work-order-llvm-back-end.md. */
 
@@ -774,7 +774,7 @@ static void comparisons(void)
 }
 
 /* The conversions, with the saturating intrinsics for a float to an
-   integer and half for an f16. */
+   integer. */
 static void conversions(void)
 {
     struct fixture x;
@@ -794,18 +794,6 @@ static void conversions(void)
                      "  %v1 = fpext float %v0 to double\n"));
     CHECK(translates(IR_FTRUNC, IR_F64, IR_F32, true,
                      "  %v1 = fptrunc double %v0 to float\n"));
-    CHECK(translates(IR_HEXT, IR_I16, IR_F32, true,
-                     "  %v1 = bitcast i16 %v0 to half\n"
-                     "  %v2 = fpext half %v1 to float\n"
-                     "  store float %v2, ptr %t1, align 4\n"));
-    /* One NaN on every target: the rounding takes the canonical NaN. */
-    CHECK(translates(IR_HTRUNC, IR_F32, IR_I16, true,
-                     "  %v1 = fcmp uno float %v0, 0.0\n"
-                     "  %v2 = select i1 %v1, float 0x7FF8000000000000, float "
-                     "%v0\n"
-                     "  %v3 = fptrunc float %v2 to half\n"
-                     "  %v4 = bitcast half %v3 to i16\n"
-                     "  store i16 %v4, ptr %t1, align 2\n"));
 
     /* Each intrinsic is declared once, after the definitions. */
     begin(&x);

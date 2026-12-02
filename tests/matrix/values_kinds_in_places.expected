@@ -12,7 +12,6 @@ let uint 18446744073709551615 1
 let byte 255 1
 let f32 1.5 -0.25
 let f64 1.5 -0.25
-let f16 1.5 -0.25
 let bool 1 0
 let char 97 1114111
 let str 3 5
@@ -47,7 +46,6 @@ const uint 18446744073709551615 1
 const byte 255 1
 const f32 1.5 -0.25
 const f64 1.5 -0.25
-const f16 1.5 -0.25
 const bool 1 0
 const char 97 1114111
 const str 3 5
@@ -103,7 +101,6 @@ field uint 18446744073709551615 1
 field byte 255 1
 field f32 1.5 -0.25
 field f64 1.5 -0.25
-field f16 1.5 -0.25
 field bool 1 0
 field char 97 1114111
 field str 3 5

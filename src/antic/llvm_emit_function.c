@@ -369,48 +369,6 @@ static void intrinsic(struct emitter *e, const char *result, const char *name,
     }
 }
 
-/* Append the memory effects of a C function and its guarantees to out,
-   each attribute after a space. A function of the class IR_EFFECTS_ANY
-   gets none, since LLVM reads no guarantee without a class. */
-void llvm_emit_effects(struct text *out, enum ir_effects kind,
-                       uint8_t guarantees)
-{
-    switch (kind) {
-    case IR_EFFECTS_ANY:
-        return;
-    case IR_EFFECTS_NONE:
-        text_append(out, " memory(none)");
-        break;
-    case IR_EFFECTS_READS_ARGS:
-        text_append(out, " memory(argmem: read)");
-        break;
-    case IR_EFFECTS_WRITES_ARGS:
-        text_append(out, " memory(argmem: readwrite, inaccessiblemem: "
-                         "readwrite, errnomem: write)");
-        break;
-    }
-    text_append(out, (guarantees & IR_WILLRETURN) != 0 ? " willreturn" : "");
-    text_append(out, (guarantees & IR_NOSYNC) != 0 ? " nosync" : "");
-    text_append(out, (guarantees & IR_NOFREE) != 0 ? " nofree" : "");
-}
-
-/* Declare the function f of the runtime once, with the result and the
-   parameters of the text and the memory effects of its row. */
-void llvm_emit_runtime_function(struct emitter *e, const char *result,
-                                enum rt_function f, const char *parameters)
-{
-    const struct rt_signature *s = rt_signature(f);
-    struct text line = {0};
-
-    text_appendf(&line, "declare %s @%s(%s)", result, s->name, parameters);
-    llvm_emit_effects(&line, s->effects, s->guarantees);
-    text_append(&line, "\n");
-    if (strstr(text_cstr(&e->intrinsics), text_cstr(&line)) == NULL) {
-        text_append(&e->intrinsics, text_cstr(&line));
-    }
-    text_free(&line);
-}
-
 /* An operation of two operands of one type: the plain instructions, the
    shifts with the count modulo the width, the guarded divisions and the
    comparisons, which widen their i1 to the i8 of a bool.
@@ -490,17 +448,6 @@ static const char *float_suffix(enum ir_type type)
     return type == IR_F32 ? "f32" : "f64";
 }
 
-/* DESIGN: an f16 is its bits in an i16, so hext and htrunc pass through
-   half where the level has an instruction for them: ARM64 and x86-64-v3.
-   x86-64-v1 and v2 call anti_rt_f16_to_f32 and anti_rt_f32_to_f16 of the
-   runtime, as the entry on f16 in docs/decisions.md says. They are the
-   functions antic folds constants with, so a folded conversion and one at
-   run time agree. */
-static bool f16_calls(const struct emitter *e)
-{
-    return cpu_arch(e->o->cpu) == ARCH_X86_64 && !cpu_has(e->o->cpu, CPU_F16C);
-}
-
 /* DESIGN: a float out of the range of the integer type saturates, and NaN
    gives 0, on every target. llvm.fptosi.sat and llvm.fptoui.sat define
    exactly that, where fptosi and fptoui give poison. */
@@ -530,50 +477,6 @@ static void conversion(struct emitter *e, const struct ir_inst *inst)
         intrinsic(e, target, name, source);
         text_appendf(e->out, "  %%v%" PRIu32 " = call %s @%s(%s %s)\n",
                      llvm_emit_fresh(e), target, name, source, text_cstr(&a));
-        break;
-    }
-    case IR_HEXT: {
-        uint32_t half = llvm_emit_fresh(e);
-        if (f16_calls(e)) {
-            llvm_emit_runtime_function(e, "float", RT_FN_F16_TO_F32, "i32");
-            text_appendf(e->out, "  %%v%" PRIu32 " = zext %s %s to i32\n",
-                         half, source, text_cstr(&a));
-            text_appendf(e->out, "  %%v%" PRIu32 " = call float @%s(i32 "
-                                 "%%v%" PRIu32 ")\n",
-                         llvm_emit_fresh(e), rt_name(RT_FN_F16_TO_F32), half);
-            break;
-        }
-        text_appendf(e->out, "  %%v%" PRIu32 " = bitcast %s %s to half\n",
-                     half, source, text_cstr(&a));
-        text_appendf(e->out, "  %%v%" PRIu32 " = fpext half %%v%" PRIu32
-                             " to %s\n",
-                     llvm_emit_fresh(e), half, target);
-        break;
-    }
-    case IR_HTRUNC: {
-        uint32_t half;
-        /* The sixteen bits of an f16 are memory, and the rounding keeps
-           the sign and the top of the payload of a NaN, of one that came
-           as bits as well. */
-        if (inst->a.kind == IR_TEMP) {
-            llvm_emit_canonical(e, from, &a);
-        }
-        half = llvm_emit_fresh(e);
-        if (f16_calls(e)) {
-            llvm_emit_runtime_function(e, "i32", RT_FN_F32_TO_F16, "float");
-            text_appendf(e->out, "  %%v%" PRIu32 " = call i32 @%s(%s %s)\n",
-                         half, rt_name(RT_FN_F32_TO_F16), source,
-                         text_cstr(&a));
-            text_appendf(e->out, "  %%v%" PRIu32 " = trunc i32 %%v%" PRIu32
-                                 " to %s\n",
-                         llvm_emit_fresh(e), half, target);
-            break;
-        }
-        text_appendf(e->out, "  %%v%" PRIu32 " = fptrunc %s %s to half\n",
-                     half, source, text_cstr(&a));
-        text_appendf(e->out, "  %%v%" PRIu32 " = bitcast half %%v%" PRIu32
-                             " to %s\n",
-                     llvm_emit_fresh(e), half, target);
         break;
     }
     default:
@@ -1456,7 +1359,6 @@ static void instruction(struct emitter *e, const struct ir_inst *inst)
         break;
     case IR_TRUNC: case IR_SEXT: case IR_ZEXT: case IR_SITOF: case IR_UITOF:
     case IR_FTOSI: case IR_FTOUI: case IR_FEXT: case IR_FTRUNC:
-    case IR_HEXT: case IR_HTRUNC:
         conversion(e, inst);
         break;
     case IR_SLOT:

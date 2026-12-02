@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../rt/f16.h"
 #include "arith.h"
 #include "sema_checker.h"
 
@@ -598,13 +597,7 @@ static bool const_as(struct checker *c, struct expr *e,
         }
         return symbolic_value(c, out, SYMBOLIC_CAST, TOKEN_AS, &a, NULL);
     }
-    if (e->type->kind == TYPE_F16) {
-        /* The runtime's own rounding, so a constant and a computed
-           value of one f32 are the same sixteen bits. */
-        out->kind = CONST_FLOAT;
-        out->as.floating =
-            anti_rt_f16_widen(anti_rt_f16_narrow((float)a.as.floating));
-    } else if (types_is_float(e->type)) {
+    if (types_is_float(e->type)) {
         /* An integer converts to an f32 in one rounding, as the program
            does: through an f64 first, a value just above the middle of
            two f32 neighbours lands on the middle and rounds the other

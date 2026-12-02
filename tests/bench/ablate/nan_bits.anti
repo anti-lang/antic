@@ -74,8 +74,5 @@ fn main(args: []str) -> int
 	let one: f32 = 1.0;
 	let c = math.copysign(one, q);
 	show32("copysign(1, 0/0)", c);
-	let h: f16 = (zero / zero) as f16;
-	let back: f32 = h;
-	show32("0/0 as f16 as f32", back);
 	return 0;
 }

@@ -19,7 +19,6 @@
 #include "types.h"
 
 #include "atomic.h"
-#include "f16.h"
 #include "hash.h"
 #include "hooks.h"
 #include "layout.h"
@@ -693,8 +692,6 @@ static void records_type_ids(void)
         {ANTI_TYPE_SLICE | ANTI_TYPE_STRUCT << 8, "Size.descriptor"},
         {ANTI_TYPE_PTR | ANTI_TYPE_CLASS << 8, "Inner.descriptor:written"},
         {ANTI_TYPE_SLICE | ANTI_TYPE_U8 << 8, "enum.main.Mode.descriptor"},
-        {ANTI_TYPE_F16, "(none)"},
-        {ANTI_TYPE_SLICE | ANTI_TYPE_F16 << 8, "(none)"},
         /* An array holds its element through every level and their
            count. An array of arrays carries a descriptor of its levels,
            and one of a struct reaches the descriptor of the struct. */
@@ -737,7 +734,7 @@ static void records_type_ids(void)
         "    n: f32, o: f64, p: str, q: *i32, r: fn(i32) -> i32,\n"
         "    s: []u16, t: [4]i8, u: Size, v: Bits, w: Mode, x: Inner,\n"
         "    y: *Size, z: []Size, own next: *Inner, modes: []Mode,\n"
-        "    half: f16, halves: []f16, grid: [2][3]u16, path: [2]Size,\n"
+        "    grid: [2][3]u16, path: [2]Size,\n"
         "    pick: Pick, maybe: ?i32, pipe: chan i32,\n"
         "    own run: fn(i32) -> i32, pair: (i32, str),\n"
         "}\n");
@@ -1005,8 +1002,6 @@ static const struct rt_effects_row rt_effects_rows[] = {
        program ends when it fails. */
     {"anti_rt_copy_buffer", IR_EFFECTS_WRITES_ARGS, IR_NOFREE},
     /* Arithmetic on the argument. */
-    {"anti_rt_f16_to_f32", IR_EFFECTS_NONE, RT_SETTLED},
-    {"anti_rt_f32_to_f16", IR_EFFECTS_NONE, RT_SETTLED},
     /* realloc of the argument, which frees it, and the end of the program
        when it fails. */
     {"anti_rt_grow", IR_EFFECTS_WRITES_ARGS, 0},
@@ -1733,21 +1728,6 @@ void test_lower(void)
            "    %2 = fext f64 %1\n"
            "    %3 = fadd f64 %2, 0.5\n"
            "    ret f64 %3\n"
-           "}\n");
-
-    /* An f16 in memory is sixteen bits. A read widens them to an f32 and
-       `as f16` narrows an f32 to them, each one operation of the IR. */
-    lowers("fn h(p: *f16, x: f32) -> f32 {\n"
-           "    *p = x as f16;\n"
-           "    return *p;\n"
-           "}\n",
-           "fn main.h(%0: ptr nonnull deref(size_of i16), %1: f32) -> f32 {\n"
-           "b0:\n"
-           "    %2 = htrunc i16 %1\n"
-           "    store i16 %2, %0 !type i16\n"
-           "    %3 = load i16 %0 !type i16\n"
-           "    %4 = hext f32 %3\n"
-           "    ret f32 %4\n"
            "}\n");
 
     /* A function without a result returns at its end. */

@@ -42,7 +42,7 @@ float operand 0.300000012 0.30000000000000004
 -- sizes
 signed 1 2 4 8 8
 unsigned 1 2 4 8 8 1
-floats 2 4 8 8
+floats 4 8 8
 bool char str 1 4 16
 pointers 8 8 8 8
 slice array 16 10 24

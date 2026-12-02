@@ -47,19 +47,6 @@ static int has_feature(const char *list, const char *item)
     return 0;
 }
 
-/* A feature that cpu.c gives a level is in its LLVM feature string, and a
-   feature it does not give is absent. */
-static void agrees(enum cpu_level level, unsigned feature, const char *item)
-{
-    const char *features = llvm_target_features(level);
-    int wanted = cpu_has(level, feature) ? 1 : 0;
-    if (has_feature(features, item) != wanted) {
-        check_failures++;
-        fprintf(stderr, "%s: %s %s %s\n", cpu_name(level),
-                wanted ? "lacks" : "has", item, features);
-    }
-}
-
 void test_llvm_target(void)
 {
     int i;
@@ -118,15 +105,7 @@ void test_llvm_target(void)
     for (i = 0; i < CPU_LEVEL_COUNT; i++) {
         enum cpu_level level = (enum cpu_level)i;
         CHECK(llvm_target_features(level)[0] != '\0');
-        if (cpu_arch(level) == ARCH_X86_64) {
-            agrees(level, CPU_AVX, "+avx");
-            agrees(level, CPU_F16C, "+f16c");
-            agrees(level, CPU_SSE4, "+sse4.2");
-            agrees(level, CPU_SSE4, "+popcnt");
-        } else {
-            agrees(level, CPU_LSE, "+lse");
-            agrees(level, CPU_FP16, "+fullfp16");
-            agrees(level, CPU_DOTPROD, "+dotprod");
+        if (cpu_arch(level) == ARCH_ARM64) {
             CHECK(has_feature(llvm_target_features(level), "+neon"));
         }
     }

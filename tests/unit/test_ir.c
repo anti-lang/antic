@@ -867,15 +867,6 @@ static void refused_forms(void)
     ir_flag(f, b0, IR_FLAG_CARRY, ir_temp_op(f, t));
     ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
 
-    /* The two conversions of an f16 with the result of the other. */
-    f = ir_function_add(&m, "main", "halves", IR_VOID, IR_NO_AGG);
-    x = ir_param_add(f, IR_I16, IR_NO_AGG);
-    p = ir_param_add(f, IR_F32, IR_NO_AGG);
-    b0 = ir_block_add(f);
-    ir_unary(f, b0, IR_HEXT, IR_F64, ir_temp_op(f, x));
-    ir_unary(f, b0, IR_HTRUNC, IR_I32, ir_temp_op(f, p));
-    ir_ret(f, b0, IR_VOID, ir_int_op(IR_I64, 0));
-
     /* A bitfield load of a field that is no bitfield. */
     f = ir_function_add(&m, "main", "field", IR_VOID, IR_NO_AGG);
     p = ir_param_add(f, IR_PTR, IR_NO_AGG);
@@ -914,8 +905,6 @@ static void refused_forms(void)
              "not exist\n"
              "main.flags b0: flag reads a flag of a temporary into an i8\n"
              "main.flags b0: flag does not follow its operation\n"
-             "main.halves b0: hext gives f32, not f64\n"
-             "main.halves b0: htrunc gives i16, not i32\n"
              "main.field b0: bitload names a field that is not a bitfield\n"
              "main.slot b0: call names a table that is not a class and a "
              "slot\n"
@@ -927,8 +916,9 @@ static void refused_forms(void)
 /* The forms the verifier refuses that the tests above leave: an operand
    past the temporaries after the operands of a call, a range on a void
    result, the facts of a pointer on an integer, typed accesses of a lock,
-   an aggregate and a union, a bitfield that names no type of the module, the operand of a table slot, the ranges of a load, a slot past
-   the temporaries, a branch on overflow and the reads of the flags at the
+   an aggregate and a union, a bitfield that names no type of the module,
+   the operand of a table slot, the ranges of a load, a slot past the
+   temporaries, a branch on overflow and the reads of the flags at the
    start of a block, and a call that never returns at the end of one. */
 static void verifier_sides(void)
 {

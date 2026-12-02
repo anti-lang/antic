@@ -21,9 +21,9 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Source text]({{% relref "02-how-antic-works#source-text" %}}) | 0 in the program. The text of `///` and `//!` in the library file, which `--strip-docs` leaves out | 0 | 0 | 0 | none | none |
 | [Types and literals]({{% relref "03-values#types-and-literals" %}}) | `bool` 1, `i16` 2, `i32` 4, `int` 8, `char` 4, a pointer 8 | 0 | 0 | 0 | dev: the range of a narrowing `as` | none |
 | [Variables and constants]({{% relref "03-values#variables-and-constants" %}}) | a local: one stack slot in dev, a register in release. A scalar constant: 0 | 0 | 0 | 0 | none | none |
-| [Operators]({{% relref "03-values#operators" %}}) | 0 | 0 | 0, apart from `==` and `<` on a `str`, and an `f16` below `v3` | 0 | none | none |
+| [Operators]({{% relref "03-values#operators" %}}) | 0 | 0 | 0, apart from `==` and `<` on a `str` | 0 | none | none |
 | [Integers]({{% relref "03-values#integers" %}}) | 1 to 8 | 0 | `anti_rt_check_failed`, on a failed check alone | 0 | dev: overflow of signed `+ - *`, of the least value divided by -1 and of unary `-` of it, a zero divisor, a shift count, a narrowing `as` and `as` to `char`. Release: none, and `--checks` keeps them | none |
-| [Floats and f16]({{% relref "03-values#floats-and-f16" %}}) | `f16` 2, `f32` 4, `f64` 8 | 0 | one per read or write of an `f16` at `v1` and `v2`, 0 elsewhere | 0 | none | none |
+| [Floats]({{% relref "03-values#floats" %}}) | `f32` 4, `f64` 8 | 0 | 0 | 0 | none | none |
 | [Text and bytes]({{% relref "03-values#text-and-bytes" %}}) | a `str` 16, a `char` 4 | an `f"..."`: one block of at least 32 bytes | `anti_rt_same_bytes` per `==`, one call per part of an `f"..."` | 0 | dev: the bounds of `s[i]` | none |
 | [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | `Regex` 8, `Match` 96, `?Match` 104. A program with a pattern links PCRE2 | per literal three blocks at start, kept to the end. Per search two blocks that the search frees. `patch` with a byte sequence: none | one per search, test, step of `find_all` and `split`, and per `patch` | 0 | none in either mode. `exponential-pattern` refuses at compile time | none |
 | [Tuples]({{% relref "03-values#tuples" %}}) | the C struct of the elements, padding included | 0 | 0 | 0 | none | none |

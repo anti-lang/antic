@@ -1496,14 +1496,6 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
         return v;
     }
 
-    /* An f16 converts to and from an f32 alone, and to itself. */
-    if (from->kind == TYPE_F16 || to->kind == TYPE_F16) {
-        if (from->kind == to->kind) {
-            return v;
-        }
-        op = to->kind == TYPE_F16 ? IR_HTRUNC : IR_HEXT;
-        return lower_temp(l, ir_unary(l->f, l->b, op, target, v));
-    }
     /* `v is Shape.Circle` compares the tag with the number of the case.
        The operand is a variant, so v is its address. A fresh variant
        lives to the end of the statement, which tears it down. */

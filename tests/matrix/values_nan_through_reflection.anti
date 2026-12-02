@@ -1,10 +1,10 @@
 //! One NaN on every target through `reflect.set`, by Q1 of "Answers of
 //! 2026-11-06, fourth set". The runtime writes the float of a `Value` into the
-//! field of an object, an `f32`, an `f64` or an `f16`, and each context is a
-//! function of its own that reads the bits of that field. Each line holds the
-//! bits of three NaNs: 0/0 of a zero read at run time, whose sign follows the
-//! processor, its negation and a negative NaN with a payload. Every target
-//! gives the canonical NaN for all three.
+//! field of an object, an `f32` or an `f64`, and each context is a function of
+//! its own that reads the bits of that field. Each line holds the bits of three
+//! NaNs: 0/0 of a zero read at run time, whose sign follows the processor, its
+//! negation and a negative NaN with a payload. Every target gives the canonical
+//! NaN for all three.
 
 import anti.reflect;
 
@@ -50,7 +50,6 @@ class Sample
 {
 	pub single: f32 = 0.0,
 	pub double: f64 = 0.0,
-	pub half: f16 = 0.0 as f16,
 }
 
 /// The bits of field `index` of a new Sample after `reflect.set` wrote `x`.
@@ -65,10 +64,8 @@ fn written(x: f64, index: int) -> u64
 	let bits: u64 = 0;
 	if index == 0 {
 		bits = *(&s.single as *u32) as u64;
-	} else if index == 1 {
-		bits = *(&s.double as *u64);
 	} else {
-		bits = *(&s.half as *u16) as u64;
+		bits = *(&s.double as *u64);
 	}
 	delete(s);
 	return bits;
@@ -125,7 +122,7 @@ fn set_in_if_let(z: f32, kind: int) -> u64
 {
 	let bits: u64 = 0;
 	if let k = held(kind) {
-		bits = written(make(z, k) as f64, 2);
+		bits = written(make(z, k) as f64, 0);
 	} else {
 		bits = 1;
 	}
@@ -172,7 +169,7 @@ fn main(args: []str) -> int
 	delete(holder);
 	line("loop", set_in_loop(z, 0), set_in_loop(z, 1), set_in_loop(z, 2));
 	line("arm", set_in_arm(z, 0), set_in_arm(z, 1), set_in_arm(z, 2));
-	line("f16", set_in_if_let(z, 0), set_in_if_let(z, 1), set_in_if_let(z, 2));
+	line("if_let", set_in_if_let(z, 0), set_in_if_let(z, 1), set_in_if_let(z, 2));
 	let d0: u64 = 0;
 	let d1: u64 = 0;
 	let d2: u64 = 0;

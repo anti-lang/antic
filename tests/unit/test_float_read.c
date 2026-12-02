@@ -15,14 +15,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "f16.h"
 #include "std.h"
 
 /* Digits after the point that hold every digit of the exact value of a
-   double, of a float and of a half. A half-way point takes one more. */
+   double and of a float. A half-way point takes one more. */
 #define DOUBLE_PLACES 1075
 #define SINGLE_PLACES 150
-#define HALF_PLACES 25
 
 /* splitmix64 with a fixed seed, so a failure repeats. */
 static uint64_t next_random(uint64_t *state)
@@ -199,8 +197,8 @@ static void hard_cases(void)
     CHECK(read_as("+1.5E+2", 52, 11) == 0x4062C00000000000ull);
     CHECK(read_as("-2.5e-3", 52, 11) == 0xBF647AE147AE147Bull);
 
-    /* Through an f64, the first text of each width below meets the tie
-       between two neighbours and rounds up. */
+    /* Through an f64, the first text below meets the tie between two
+       neighbours and rounds up. */
     CHECK(read_as("1.00000017881393432617187499", 23, 8) == 0x3F800001);
     CHECK(read_as("1.000000178813934326171875", 23, 8) == 0x3F800002);
     CHECK(read_as("3.4028235e38", 23, 8) == 0x7F7FFFFF);
@@ -210,16 +208,6 @@ static void hard_cases(void)
     CHECK(read_as("7.1e-46", 23, 8) == 1);
     CHECK(read_as("0.1", 23, 8) == 0x3DCCCCCD);
     CHECK(read_as("16777217", 23, 8) == 0x4B800000);
-
-    CHECK(read_as("1.00146484374999999", 10, 5) == 0x3C01);
-    CHECK(read_as("1.00146484375", 10, 5) == 0x3C02);
-    CHECK(read_as("65504", 10, 5) == 0x7BFF);
-    CHECK(read_as("65519.99", 10, 5) == 0x7BFF);
-    CHECK(read_as("65520", 10, 5) == 0x7C00);
-    CHECK(read_as("5.96e-8", 10, 5) == 1);
-    CHECK(read_as("2.98e-8", 10, 5) == 0);
-    CHECK(read_as("2.99e-8", 10, 5) == 1);
-    CHECK(read_as("0.1", 10, 5) == 0x2E66);
 }
 
 /* A text that is not a number is refused whole. */
@@ -324,7 +312,6 @@ static void halfway_points(void)
 {
     uint64_t state = 3;
     int wrong = 0;
-    uint32_t h;
     int i;
 
     /* Doubles from every binade, the smallest and the largest pairs
@@ -353,32 +340,6 @@ static void halfway_points(void)
                             (double)single_of(bits + 1), bits, bits + 1, 23,
                             8, SINGLE_PLACES);
     }
-
-    /* Every pair of finite halves. */
-    for (h = 0; h < 0x7BFF; h++) {
-        wrong += neighbours((double)anti_rt_f16_to_f32(h),
-                            (double)anti_rt_f16_to_f32(h + 1), h, h + 1, 10,
-                            5, HALF_PLACES);
-    }
-    CHECK(wrong == 0);
-}
-
-/* Every finite half comes back from the text of its f32, which is what
-   serialize writes for an f16. */
-static void halves_come_back(void)
-{
-    int wrong = 0;
-    uint32_t h;
-
-    for (h = 0; h <= 0xFFFF; h++) {
-        char *text;
-        if (((h >> 10) & 0x1F) == 0x1F) {
-            continue;
-        }
-        text = written((double)anti_rt_f16_to_f32(h), -1, 0, 1);
-        wrong += read_as(text, 10, 5) != h;
-        free(text);
-    }
     CHECK(wrong == 0);
 }
 
@@ -389,5 +350,4 @@ void test_float_read(void)
     doubles_come_back();
     singles_come_back();
     halfway_points();
-    halves_come_back();
 }

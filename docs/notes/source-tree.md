@@ -307,8 +307,6 @@ reads as well says so in its row.
 | `src/rt/digest.c` | SHA-256 for antic and `anti`. |
 | `src/rt/digest.h` | The calls of `digest.c`, in pieces and over a stream. |
 | `src/rt/errno.c` | The value of `errno` for an `extern fn`. |
-| `src/rt/f16.c` | The two `f16` conversions a program calls where the processor has no instruction. |
-| `src/rt/f16.h` | The conversions between `f16` and `f32`, shared with antic. |
 | `src/rt/fail.h` | The failure routines: the one form of every failure the runtime reports, and the failed assertions, checks and casts of a program. |
 | `src/rt/fault.c` | The seam of fault injection, which the copies of `tools/faults.cmake` alone compile: the count of each kind of call and the error that `ANTI_FAULT` names. |
 | `src/rt/fault.h` | The seam through which a call of the system goes in the runtime, `anti` and antic, and the macros that compile to the call itself without `ANTI_FAULTS`. |
@@ -470,7 +468,7 @@ The data files of a directory have no row of their own.
 | Directory | Purpose |
 |---|---|
 | `tests/abi/` | C sources, Anti programs and expected outputs that compare the layouts and the calls of C with those of Anti, and the link probes of the native libraries. |
-| `tests/asm/` | Sources of the tests that read the code antic writes for a target and a level: the atomics, `f16`, the size of a Mutex and the unwind data of Windows. |
+| `tests/asm/` | Sources of the tests that read the code antic writes for a target and a level: the atomics, the size of a Mutex and the unwind data of Windows. |
 | `tests/anti-build/` | The projects that `anti build`, `anti run` and `anti license` run over. |
 | `tests/anti-symbols/` | The projects `tracer` and `moved` of `anti symbols`. |
 | `tests/anti-test/` | The modules that `anti test` runs. |
@@ -537,7 +535,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_cpu.c` | The level table of antic, the names of `--cpu` and the start-up check of the runtime. |
 | `tests/unit/test_deps.c` | The manifest, the version constraints and the repository URLs of `anti build`. |
 | `tests/unit/test_deserialize.c` | `Object.deserialize` of `src/rt/registry.c` against malformed and cut-off text. |
-| `tests/unit/test_f16.c` | The conversions between `f16` and `f32`. |
 | `tests/unit/test_files.c` | The file helpers of `anti` and the walk over a directory tree. |
 | `tests/unit/test_files_oom.c` | A program that asks one allocation helper of `anti` for more memory than a host gives, for `run_files_oom.cmake`. |
 | `tests/unit/test_float_read.c` | The reader and the writer of the text of a float in `src/rt/text.c`. |

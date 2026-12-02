@@ -385,7 +385,7 @@ static void reflect_contract(void)
         {"Fn", ANTI_TYPE_FN}, {"Slice", ANTI_TYPE_SLICE},
         {"Array", ANTI_TYPE_ARRAY}, {"Struct", ANTI_TYPE_STRUCT},
         {"Union", ANTI_TYPE_UNION}, {"Enum", ANTI_TYPE_ENUM},
-        {"Class", ANTI_TYPE_CLASS}, {"F16", ANTI_TYPE_F16},
+        {"Class", ANTI_TYPE_CLASS},
         {"Variant", ANTI_TYPE_VARIANT}, {"Optional", ANTI_TYPE_OPTIONAL},
         {"Handle", ANTI_TYPE_HANDLE}, {"Regex", ANTI_TYPE_REGEX},
         {"Tuple", ANTI_TYPE_TUPLE}

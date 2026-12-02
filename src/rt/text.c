@@ -665,8 +665,8 @@ void anti_rt_builder_clear(struct anti_builder *b)
    bring its value into [1/2, 1) and count the powers of two. Doubling it by
    the bits of the mantissa then leaves the mantissa as the whole part.
    The digits after the point round it, a tie to the even value. The
-   width is a parameter, so an f32 and an f16 round once, from the text,
-   and never twice through an f64. Each step is exact except for digits
+   width is a parameter, so an f32 rounds once, from the text, and never
+   twice through an f64. Each step is exact except for digits
    past EXACT_DIGITS, which are dropped and remembered. A half-way point
    between two doubles has at most 769 digits. Every value on the way
    therefore stays at or above the image of each such point below the

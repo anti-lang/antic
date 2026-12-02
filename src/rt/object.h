@@ -46,7 +46,6 @@ enum anti_type {
     ANTI_TYPE_UNION,
     ANTI_TYPE_ENUM,
     ANTI_TYPE_CLASS,
-    ANTI_TYPE_F16,      /* after the others, so their ids stay. */
     ANTI_TYPE_VARIANT,  /* carries its descriptor: the tag, then the cases. */
     ANTI_TYPE_OPTIONAL, /* a `?T` of a value: the value, then the flag. */
     ANTI_TYPE_HANDLE,   /* compared by identity, of the words above. */

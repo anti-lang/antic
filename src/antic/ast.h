@@ -316,7 +316,6 @@ struct expr {
             bool apart;             /* its `?` stood apart from `as` */
             bool test;              /* `is`, which gives a bool */
             bool from_sub;          /* the source may be a sub-object */
-            bool promoted;          /* the checker's read of an f16 */
             struct type *target;        /* the class of `is` and `as` */
             /* `v is Shape.Circle`: the index of the case plus 1, set by
                the checker, and 0 for every other `is` and `as`. */

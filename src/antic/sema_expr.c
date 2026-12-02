@@ -1112,9 +1112,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
         if (operand->kind == EXPR_FLOAT) {
             return float_literal(c, e, operand, expected);
         }
-        if (sema_refuses_half(c, e->pos, t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
         if (!sema_is_error(t) && !types_is_signed(t) && !types_is_float(t)) {
             sema_error_at(c, e->pos,
                           "unary `-` needs a signed integer or a float, "
@@ -1181,7 +1178,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
     case TOKEN_AMP:
         ending = c->ending_object;
         c->ending_object = false;
-        t = sema_check_storage(c, operand);
+        t = sema_check_expr(c, operand, NULL);
         if (sema_is_error(t)) {
             return t;
         }
@@ -1485,12 +1482,6 @@ static bool check_collect(struct checker *c, struct expr *e)
 /* The table of the conversions `as` takes between built-in types. */
 static bool can_convert(const struct type *from, const struct type *to)
 {
-    /* An f16 is made from an f32 and read as one, and it converts to
-       nothing else. */
-    if (from->kind == TYPE_F16 || to->kind == TYPE_F16) {
-        return (from->kind == TYPE_F16 || from->kind == TYPE_F32) &&
-               (to->kind == TYPE_F16 || to->kind == TYPE_F32);
-    }
     /* DESIGN: an enum converts to and from its underlying type and to
        any other numeric type, as a C enum does. Its values carry no
        other meaning to the compiler. check_cast refuses a float and
@@ -1568,15 +1559,6 @@ static struct type *check_class_cast(struct checker *c, struct expr *e,
         return types_pointer_nullable(c->types, to->element);
     }
     return e->as.cast.test ? sema_builtin(c, TYPE_BOOL) : to;
-}
-
-/* A float literal, alone or after unary `-`. */
-static bool is_float_literal(const struct expr *e)
-{
-    if (e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_MINUS) {
-        e = e->as.unary.operand;
-    }
-    return e->kind == EXPR_FLOAT;
 }
 
 /* DESIGN: `v is Shape.Circle` tests the tag of v. The case is named by
@@ -1657,14 +1639,7 @@ static struct type *check_cast(struct checker *c, struct expr *e)
 {
     const struct type_expr *target = e->as.cast.type;
     struct expr *operand = e->as.cast.operand;
-    /* A float literal before `as f16` is an f32, the one type an f16 is
-       made from. The read the checker wrote converts the f16 itself. */
-    struct type *from =
-        e->as.cast.promoted ? sema_check_storage(c, operand)
-        : target->kind == TYPEX_BUILTIN && target->builtin == TOKEN_F16 &&
-                is_float_literal(operand)
-            ? sema_check_expr(c, operand, sema_builtin(c, TYPE_F32))
-            : sema_check_expr(c, operand, NULL);
+    struct type *from = sema_check_expr(c, operand, NULL);
     struct type *to;
 
     if (e->as.cast.test && !sema_is_error(from) && from->kind == TYPE_VARIANT) {
@@ -3091,48 +3066,15 @@ static struct type *refuse_tried(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
-/* DESIGN: a read of an f16 gives an f32. The checker writes it as an
-   `as f32` of the f16, marked promoted, so that lowering converts it
-   where it converts every other `as`. An `as f16` stays f16, because it
-   is the value that a write takes. */
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected)
 {
     struct type *t;
-    struct expr *read;
-    struct expr *cast;
 
     if (e->prechecked) {
         return e->type;
     }
     t = check_expr_inner(c, e, value_expected(e, expected));
-    if (e->tried.line != 0 && !sema_is_error(t)) {
-        t = refuse_tried(c, e, t);
-    }
-    e->type = t;
-    if (t->kind != TYPE_F16 || e->kind == EXPR_CAST) {
-        return t;
-    }
-    read = sema_new_node(c, e->kind, e->pos);
-    *read = *e;
-    cast = format_cast(c, read, TOKEN_F32);
-    cast->as.cast.promoted = true;
-    cast->type = sema_builtin(c, TYPE_F32);
-    cast->as.cast.type->type = cast->type;
-    *e = *cast;
-    return e->type;
-}
-
-/* e where it names storage: the target of an assignment and the operand
-   of `&`. A read of an f16 there stays an f16. */
-struct type *sema_check_storage(struct checker *c, struct expr *e)
-{
-    struct type *t;
-
-    if (e->prechecked) {
-        return e->type;
-    }
-    t = check_expr_inner(c, e, NULL);
     if (e->tried.line != 0 && !sema_is_error(t)) {
         t = refuse_tried(c, e, t);
     }

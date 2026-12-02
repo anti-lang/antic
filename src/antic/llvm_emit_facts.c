@@ -111,9 +111,7 @@ enum {
    on the target, and an access of a field names the struct, the field's
    type and the offset. Two fields of two structs then never alias, a
    field and an access of its scalar type alone may, and bytes, a bool, a
-   lock word and an aggregate field stay out of the struct node. f16 is
-   storage of 16 bits and shares the node of i16, which keeps it beside
-   u16, the one type a view of it reads. */
+   lock word and an aggregate field stay out of the struct node. */
 static unsigned tbaa_scalar(const struct emitter *e, enum ir_type type)
 {
     switch (type) {

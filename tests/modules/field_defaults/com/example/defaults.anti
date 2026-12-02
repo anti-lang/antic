@@ -24,7 +24,7 @@ pub class Defaults
 	pub wide: u64 = 0xFFFF_FFFF_FFFF_FFFF,
 	pub real: f64 = 2.5,
 	pub single: f32 = 0.25,
-	pub half: f16 = 1.5 as f16,
+	pub half: f32 = 1.5,
 	pub yes: bool = true,
 	pub letter: char = 'q',
 	pub text: str = "default",

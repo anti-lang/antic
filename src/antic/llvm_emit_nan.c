@@ -6,11 +6,10 @@
    form B of "One NaN on every target" in docs/notes/math.md. A program
    sees the bits of a float only where they leave the registers: memory
    that a view or C can reach, a union, a float that C takes or that a
-   function C calls gives back, the hash, the sign of copysign and the
-   sixteen bits of an f16. The text writes the canonical NaN, 0x7fc00000
-   and 0x7ff8000000000000, at each of them, as a select after `fcmp uno`.
-   A NaN in a register keeps the bits of the processor, and no operation
-   of the language can tell.
+   function C calls gives back, the hash and the sign of copysign. The
+   text writes the canonical NaN, 0x7fc00000 and 0x7ff8000000000000, at
+   each of them, as a select after `fcmp uno`. A NaN in a register keeps
+   the bits of the processor, and no operation of the language can tell.
 
    A store into a slot that no view reaches needs none. Such a slot is one
    whose address serves loads and stores alone, directly or through an
@@ -329,9 +328,8 @@ static void find_known(struct emitter *e, const struct slots *s)
         if (inst->op == IR_LOAD) {
             e->nan_known[t] = !is_temp(&inst->a, s->count) ||
                               !e->nan_private[inst->a.as.temp];
-        } else if (inst->op == IR_SITOF || inst->op == IR_UITOF ||
-                   inst->op == IR_HEXT) {
-            /* An integer gives no NaN, and an f16 is bits from memory. */
+        } else if (inst->op == IR_SITOF || inst->op == IR_UITOF) {
+            /* An integer gives no NaN. */
             e->nan_known[t] = true;
         }
     }

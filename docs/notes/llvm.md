@@ -151,8 +151,7 @@ rules, and the tests named there pin each fact.
   The checks of dev mode use the signed `with.overflow` intrinsics, and the
   branch after one reads its `i1`.
 - `docs/notes/flags.md` holds the translation of the flag operations, the
-  saturating ones and `mul_high`, and `docs/notes/floats.md` the one of
-  `f16`.
+  saturating ones and `mul_high`.
 
 ## Debug information
 
@@ -227,9 +226,9 @@ rules, and the tests named there pin each fact.
   unwind data of the assembly llc writes for `tests/asm/unwind.anti`.
   `docs/notes/value-rules.md` says how to write each again.
 - The tests that read assembly read the one of llc, whose instruction lines
-  start with a tab. `cpu_level_<level>` and `f16_<target>_<level>` read a dev
-  build, and `asm_copies_<target>` the assembly as it is. `trap_table` reads the body of `main` up to the comment
-  llc writes after every function.
+  start with a tab. `cpu_level_<level>` reads a dev build, and
+  `asm_copies_<target>` the assembly as it is. `trap_table` reads the body
+  of `main` up to the comment llc writes after every function.
 - `llvm_division` and `llvm_flags` check the defined results and the flags in
   release mode, `llvm_build_id_<target>` the one build id of a `-g` build and
   a plain build, and `llvm_inline_lines` the line of an inlined callee.

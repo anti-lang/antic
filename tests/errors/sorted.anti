@@ -11,10 +11,16 @@ struct Plain
 	x: int,
 }
 
-/// A value with no `eq`, since `f16` has no operator.
+union Word
+{
+	whole: u32,
+	real: f32,
+}
+
+/// A value with no `eq`, since a union has none.
 struct Half
 {
-	data: [2]f16,
+	data: [2]Word,
 }
 
 fn main() -> int

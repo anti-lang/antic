@@ -188,12 +188,6 @@ struct Hold_f64
 	tag: int,
 }
 
-struct Hold_f16
-{
-	f: f16,
-	tag: int,
-}
-
 struct Hold_bool
 {
 	f: bool,
@@ -589,14 +583,6 @@ fn let_on_f64()
 	printf("let f64 %g %g\n".ptr, second, third);
 }
 
-fn let_on_f16()
-{
-	let first: f16 = 1.5 as f16;
-	let second = first;
-	let third: f16 = -0.25 as f16;
-	printf("let f16 %g %g\n".ptr, second as f64, third as f64);
-}
-
 fn let_on_bool()
 {
 	let first: bool = true;
@@ -866,13 +852,6 @@ fn const_on_f64()
 	const FIRST: f64 = 1.5;
 	const SECOND: f64 = -0.25;
 	printf("const f64 %g %g\n".ptr, FIRST, SECOND);
-}
-
-fn const_on_f16()
-{
-	const FIRST: f16 = 1.5 as f16;
-	const SECOND: f16 = -0.25 as f16;
-	printf("const f16 %g %g\n".ptr, FIRST as f64, SECOND as f64);
 }
 
 fn const_on_bool()
@@ -1417,14 +1396,6 @@ fn field_on_f64()
 	printf("field f64 %g %g\n".ptr, h.f, i.f);
 }
 
-fn field_on_f16()
-{
-	let h = Hold_f16 { f: 1.5 as f16, tag: 1 };
-	let i = Hold_f16 { tag: 2, f: 1.5 as f16 };
-	i.f = -0.25 as f16;
-	printf("field f16 %g %g\n".ptr, h.f as f64, i.f as f64);
-}
-
 fn field_on_bool()
 {
 	let h = Hold_bool { f: true, tag: 1 };
@@ -1828,7 +1799,6 @@ fn main() -> int
 	let_on_byte();
 	let_on_f32();
 	let_on_f64();
-	let_on_f16();
 	let_on_bool();
 	let_on_char();
 	let_on_str();
@@ -1863,7 +1833,6 @@ fn main() -> int
 	const_on_byte();
 	const_on_f32();
 	const_on_f64();
-	const_on_f16();
 	const_on_bool();
 	const_on_char();
 	const_on_str();
@@ -1919,7 +1888,6 @@ fn main() -> int
 	field_on_byte();
 	field_on_f32();
 	field_on_f64();
-	field_on_f16();
 	field_on_bool();
 	field_on_char();
 	field_on_str();

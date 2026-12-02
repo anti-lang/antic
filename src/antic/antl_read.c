@@ -1219,7 +1219,7 @@ bool antl_read_value(struct reader *r, struct type *of, struct const_value *v,
     case CONST_FLOAT: {
         uint64_t bits = antl_get_u64(r);
         memcpy(&v->as.floating, &bits, sizeof bits);
-        return !r->failed && (types_is_float(t) || t->kind == TYPE_F16);
+        return !r->failed && types_is_float(t);
     }
     case CONST_BOOL:
         v->as.boolean = antl_get_flag(r);

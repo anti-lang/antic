@@ -811,11 +811,6 @@ enum lower_part {
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
                               size_t count, const struct expr **own);
 
-/* The scalar v of type t as the default `==` and hash read it, with its
-   IR type in *type. An `f16` reads as its `f32`. */
-struct ir_operand lower_part_scalar(struct lowerer *l, const struct type *t,
-                                    struct ir_operand v, enum ir_type *type);
-
 /* Whether the field f of a struct, a tuple or a case holds no part of the
    value: a unit break or a lock. */
 bool lower_field_skipped(const struct struct_field *f);

@@ -163,18 +163,6 @@ fn array_of_f64()
 		xs[3] as f64);
 }
 
-// An f16 is storage: a read gives an f32, and a write takes `as f16`.
-
-fn array_of_f16()
-{
-	let xs: [4]f16 = [1.5 as f16, 2.5 as f16, 3.5 as f16, 4.5 as f16];
-	let i = 2;
-	xs[i] = (xs[0] + xs[1]) as f16;
-	xs[3] = xs[i - 1] as f16;
-	printf("f16 %g %g %g %g\n".ptr, xs[0] as f64, xs[1] as f64, xs[i] as f64,
-		xs[3] as f64);
-}
-
 fn array_of_bool()
 {
 	let xs: [4]bool = [true, false, true, false];
@@ -463,7 +451,6 @@ fn main() -> int
 	array_of_byte();
 	array_of_f32();
 	array_of_f64();
-	array_of_f16();
 	array_of_bool();
 	array_of_char();
 	array_of_str();

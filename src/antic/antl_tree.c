@@ -1000,7 +1000,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_bool(io, &e->as.cast.checked);
         io_bool(io, &e->as.cast.test);
         io_bool(io, &e->as.cast.from_sub);
-        io_bool(io, &e->as.cast.promoted);
         io_type(io, &e->as.cast.target);
         io_u32(io, &e->as.cast.variant_case);
         break;

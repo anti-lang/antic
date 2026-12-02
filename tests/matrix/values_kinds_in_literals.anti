@@ -197,12 +197,6 @@ fn array_on_f64()
 	printf("array f64 %g %g\n".ptr, xs[0], xs[1]);
 }
 
-fn array_on_f16()
-{
-	let xs: [2]f16 = [1.5 as f16, -0.25 as f16];
-	printf("array f16 %g %g\n".ptr, xs[0] as f64, xs[1] as f64);
-}
-
 fn array_on_bool()
 {
 	let xs: [2]bool = [true, false];
@@ -435,13 +429,6 @@ fn array_repeat_on_f64()
 	let xs: [3]f64 = [1.5; 3];
 	let ys: [2]f64 = [-0.25; 2];
 	printf("array_repeat f64 %g %g\n".ptr, xs[2], ys[0]);
-}
-
-fn array_repeat_on_f16()
-{
-	let xs: [3]f16 = [1.5 as f16; 3];
-	let ys: [2]f16 = [-0.25 as f16; 2];
-	printf("array_repeat f16 %g %g\n".ptr, xs[2] as f64, ys[0] as f64);
 }
 
 fn array_repeat_on_bool()
@@ -706,13 +693,6 @@ fn slice_literal_on_f64()
 	printf("slice_literal f64 %g %g\n".ptr, s[0], s[1]);
 }
 
-fn slice_literal_on_f16()
-{
-	let xs: [2]f16 = [1.5 as f16, -0.25 as f16];
-	let s = []f16 { ptr: &xs[0], len: 2 };
-	printf("slice_literal f16 %g %g\n".ptr, s[0] as f64, s[1] as f64);
-}
-
 fn slice_literal_on_bool()
 {
 	let xs: [2]bool = [true, false];
@@ -969,13 +949,6 @@ fn tuple_element_on_f64()
 	printf("tuple_element f64 %g %g\n".ptr, t.0, u.1);
 }
 
-fn tuple_element_on_f16()
-{
-	let t: (f16, int) = (1.5 as f16, 7);
-	let u: (int, f16) = (7, -0.25 as f16);
-	printf("tuple_element f16 %g %g\n".ptr, t.0 as f64, u.1 as f64);
-}
-
 fn tuple_element_on_bool()
 {
 	let t: (bool, int) = (true, 7);
@@ -1156,7 +1129,6 @@ fn main() -> int
 	array_on_byte();
 	array_on_f32();
 	array_on_f64();
-	array_on_f16();
 	array_on_bool();
 	array_on_char();
 	array_on_str();
@@ -1192,7 +1164,6 @@ fn main() -> int
 	array_repeat_on_byte();
 	array_repeat_on_f32();
 	array_repeat_on_f64();
-	array_repeat_on_f16();
 	array_repeat_on_bool();
 	array_repeat_on_char();
 	array_repeat_on_str();
@@ -1228,7 +1199,6 @@ fn main() -> int
 	slice_literal_on_byte();
 	slice_literal_on_f32();
 	slice_literal_on_f64();
-	slice_literal_on_f16();
 	slice_literal_on_bool();
 	slice_literal_on_char();
 	slice_literal_on_str();
@@ -1264,7 +1234,6 @@ fn main() -> int
 	tuple_element_on_byte();
 	tuple_element_on_f32();
 	tuple_element_on_f64();
-	tuple_element_on_f16();
 	tuple_element_on_bool();
 	tuple_element_on_char();
 	tuple_element_on_str();

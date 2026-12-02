@@ -1,10 +1,10 @@
 //! An argument and a result of a `dispatch`, and an element and a result of a
 //! `parallel`, with each kind of value that holds no pointer: the numbers,
-//! `f16`, `bool`, `char`, `str`, a fixed array, an optional value, a tuple, a
-//! struct, a packed struct, a union, an enum, a variant and a class value. A
-//! worker takes a pointer to a synchronized object, to a concurrent object and
-//! to a Mutex as well. Each kind is a worker of its own, which gives its
-//! argument back.
+//! `bool`, `char`, `str`, a fixed array, an optional value, a tuple, a struct,
+//! a packed struct, a union, an enum, a variant and a class value. A worker
+//! takes a pointer to a synchronized object, to a concurrent object and to a
+//! Mutex as well. Each kind is a worker of its own, which gives its argument
+//! back.
 
 import anti.lang;
 
@@ -387,21 +387,6 @@ fn of_f64(t: *Task)
 	free(parts.ptr);
 }
 
-worker fn last_f16(chunk: []f16) -> f32
-{
-	return chunk[chunk.len - 1];
-}
-
-fn of_f16()
-{
-	let items: [2]f16 = [1.5 as f16, -0.5 as f16];
-	let whole = parallel items[0..2] by 1 -> last_f16;
-	let halves = parallel items[0..2] by 2 -> last_f16;
-	printf("f16 %g %g\n".ptr, halves[0] as f64, whole[0] as f64);
-	free(whole.ptr);
-	free(halves.ptr);
-}
-
 worker fn pass_bool(t: *Task, v: bool) -> bool
 {
 	t.n += 1;
@@ -750,7 +735,6 @@ fn main() -> int
 	of_byte(t);
 	of_f32(t);
 	of_f64(t);
-	of_f16();
 	of_bool(t);
 	of_char(t);
 	of_str(t);

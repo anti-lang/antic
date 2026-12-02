@@ -144,17 +144,6 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
     }
 }
 
-struct ir_operand lower_part_scalar(struct lowerer *l, const struct type *t,
-                                    struct ir_operand v, enum ir_type *type)
-{
-    if (t->kind == TYPE_F16) {
-        *type = IR_F32;
-        return lower_temp(l, ir_unary(l->f, l->b, IR_HEXT, IR_F32, v));
-    }
-    *type = lower_ir_type_of(t);
-    return v;
-}
-
 bool lower_field_skipped(const struct struct_field *f)
 {
     return types_field_is_unit_break(f) || is_lock(f->type);
@@ -204,12 +193,9 @@ const struct symbol *lower_root_fn(const struct type *t,
 static struct ir_operand same_value(struct lowerer *l, const struct type *t,
                                     struct ir_operand x, struct ir_operand y)
 {
-    enum ir_type type;
-    enum ir_op op;
+    enum ir_type type = lower_ir_type_of(t);
+    enum ir_op op = type == IR_F32 || type == IR_F64 ? IR_FEQ : IR_EQ;
 
-    x = lower_part_scalar(l, t, x, &type);
-    y = lower_part_scalar(l, t, y, &type);
-    op = type == IR_F32 || type == IR_F64 ? IR_FEQ : IR_EQ;
     return lower_temp(l, ir_binary(l->f, l->b, op, IR_I8, x, y));
 }
 

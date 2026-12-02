@@ -132,7 +132,6 @@ struct numbers {
     int64_t n;
     uint64_t wide;
     double f;
-    uint16_t half;
     float single;
     uint8_t flag;
     uint32_t letter;
@@ -260,7 +259,6 @@ static const struct anti_field numbers_fields[] = {
     FIELD("n", struct numbers, n, ANTI_TYPE_I64, 0, NULL),
     FIELD("wide", struct numbers, wide, ANTI_TYPE_U64, 0, NULL),
     FIELD("f", struct numbers, f, ANTI_TYPE_F64, 0, NULL),
-    FIELD("half", struct numbers, half, ANTI_TYPE_F16, 0, NULL),
     FIELD("single", struct numbers, single, ANTI_TYPE_F32, 0, NULL),
     FIELD("flag", struct numbers, flag, ANTI_TYPE_BOOL, 0, NULL),
     FIELD("letter", struct numbers, letter, ANTI_TYPE_CHAR, 0, NULL),
@@ -344,7 +342,7 @@ static const struct anti_descriptor *const packed_up[2] = {
     &anti_lang_Object_descriptor, &packed_d};
 
 static const struct anti_descriptor numbers_d =
-    CLASS("Numbers", sizeof(struct numbers), numbers_up, numbers_fields, 9);
+    CLASS("Numbers", sizeof(struct numbers), numbers_up, numbers_fields, 8);
 static const struct anti_descriptor named_d =
     CLASS("Named", sizeof(struct named), named_up, named_fields, 1);
 static const struct anti_descriptor drawing_d =
@@ -589,7 +587,7 @@ static void numbers(void)
     CHECK(reads("{\"type\":\"Numbers\",\"letter\":\"\\u00e9\"}"));
     cut_everywhere("{\"type\":\"Numbers\",\"small\":-12,\"octet\":200,"
                    "\"n\":-9223372036854775808,\"wide\":18446744073709551615,"
-                   "\"f\":-1.5e-300,\"half\":0.5,\"single\":3.25,"
+                   "\"f\":-1.5e-300,\"single\":3.25,"
                    "\"flag\":true,\"letter\":\"\xc3\xa9\"}");
 }
 

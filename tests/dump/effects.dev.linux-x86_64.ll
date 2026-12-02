@@ -171,26 +171,6 @@ b3:
   br i1 %v55, label %b1, label %b2
 }
 
-define hidden noundef float @effects.halves(float noundef %p0) #0 {
-b0:
-  %t0 = alloca float, align 4
-  %t1 = alloca i16, align 2
-  %t2 = alloca float, align 4
-  store float %p0, ptr %t0, align 4
-  %v0 = load float, ptr %t0, align 4
-  %v1 = fcmp uno float %v0, 0.0
-  %v2 = select i1 %v1, float 0x7FF8000000000000, float %v0
-  %v3 = call i32 @anti_rt_f32_to_f16(float %v2)
-  %v4 = trunc i32 %v3 to i16
-  store i16 %v4, ptr %t1, align 2
-  %v5 = load i16, ptr %t1, align 2
-  %v6 = zext i16 %v5 to i32
-  %v7 = call float @anti_rt_f16_to_f32(i32 %v6)
-  store float %v7, ptr %t2, align 4
-  %v8 = load float, ptr %t2, align 4
-  ret float %v8
-}
-
 define hidden { i64, i64 } @effects.collect() #0 {
 b0:
   %t0 = alloca ptr, align 8
@@ -436,8 +416,6 @@ declare void @anti_rt_snapshot_free(ptr noundef) #1
 declare noundef ptr @anti_rt_snapshot_new(i64 noundef) #1
 declare void @anti_rt_snapshot_text(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: readwrite, inaccessiblemem: readwrite, errnomem: write) willreturn nosync nofree #1
 declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)
-declare i32 @anti_rt_f32_to_f16(float) memory(none) willreturn nosync nofree
-declare float @anti_rt_f16_to_f32(i32) memory(none) willreturn nosync nofree
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
 declare void @llvm.lifetime.start.p0(ptr)
 declare void @llvm.lifetime.end.p0(ptr)

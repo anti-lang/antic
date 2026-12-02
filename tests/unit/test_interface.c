@@ -31,7 +31,7 @@ static void builtin_types(void)
 {
     CHECK(lexer_token_is_builtin_type(TOKEN_BOOL_TYPE));
     CHECK(lexer_token_is_builtin_type(TOKEN_INT_TYPE));
-    CHECK(lexer_token_is_builtin_type(TOKEN_F16));
+    CHECK(lexer_token_is_builtin_type(TOKEN_F32));
     CHECK(lexer_token_is_builtin_type(TOKEN_C_WCHAR));
     CHECK(!lexer_token_is_builtin_type(TOKEN_SIZE_OF));
     CHECK(!lexer_token_is_builtin_type(TOKEN_WORKER));

@@ -31,10 +31,6 @@ fn main() -> int
 	let b = List<[]f64>.new();
 	b.push(doubles[0..1]);
 	io.println(b.to_text());
-	let halves: [1]f16 = [0.5 as f16];
-	let c = List<[]f16>.new();
-	c.push(halves[0..1]);
-	io.println(c.to_text());
 	let grids = List<Grid>.new();
 	grids.push(Grid { cells: [[1, 2], [3, 4]] });
 	io.println(grids.to_text());

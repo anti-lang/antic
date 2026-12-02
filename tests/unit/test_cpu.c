@@ -69,26 +69,6 @@ static void names(void)
     CHECK_STR(cpu_name(CPU_ARMV8_2), "armv8.2");
 }
 
-/* The features the back end asks for. x86-64-v3 writes the VEX forms, and
-   armv8.2 and above have the atomics in one instruction. */
-static void features(void)
-{
-    CHECK(!cpu_has(CPU_V1, CPU_AVX));
-    CHECK(!cpu_has(CPU_V2, CPU_AVX));
-    CHECK(cpu_has(CPU_V2, CPU_SSE4));
-    CHECK(cpu_has(CPU_V3, CPU_AVX));
-    CHECK(cpu_has(CPU_V3, CPU_SSE4));
-    /* F16C converts an f16 in one instruction, from v3 on. */
-    CHECK(!cpu_has(CPU_V1, CPU_F16C));
-    CHECK(!cpu_has(CPU_V2, CPU_F16C));
-    CHECK(cpu_has(CPU_V3, CPU_F16C));
-    CHECK(!cpu_has(CPU_ARMV8_0, CPU_LSE));
-    CHECK(cpu_has(CPU_ARMV8_2, CPU_LSE));
-    CHECK(cpu_has(CPU_ARMV8_5, CPU_LSE));
-    CHECK(cpu_has(CPU_ARMV8_2, CPU_FP16));
-    CHECK(cpu_has(CPU_ARMV8_2, CPU_DOTPROD));
-}
-
 /* The ids the runtime reads, which rise with the level inside one
    architecture. Both sides name each level with the function of
    src/rt/cpu_level.h. */
@@ -182,7 +162,6 @@ void test_cpu(void)
 {
     defaults();
     names();
-    features();
     ids();
     refusal();
     machine();

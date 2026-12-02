@@ -547,7 +547,7 @@ struct type *sema_check_take(struct checker *c, struct expr *e)
         return result;
     }
     arg = e->as.call.args[0];
-    t = sema_check_storage(c, arg);
+    t = sema_check_expr(c, arg, NULL);
     if (sema_is_error(t)) {
         return t;
     }

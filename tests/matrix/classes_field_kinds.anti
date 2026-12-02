@@ -57,7 +57,6 @@ class Kinds
 	pub k10: byte,
 	pub k11: f32,
 	pub k12: f64,
-	pub k13: f16,
 	pub k14: bool,
 	pub k15: char,
 	pub k16: str,
@@ -90,7 +89,6 @@ fn fresh(x: *int) -> Kinds
 		k10: 1,
 		k11: 1.5,
 		k12: 1.5,
-		k13: 1.5 as f16,
 		k14: false,
 		k15: 'a',
 		k16: "one",
@@ -214,13 +212,6 @@ fn main() -> int
 		let hashed = a.hash() == o.hash();
 		o.k12 = 2.5;
 		report("f64", &a, &o, before, hashed);
-	}
-	{
-		let o = fresh(x);
-		let before = a.equals(&o);
-		let hashed = a.hash() == o.hash();
-		o.k13 = 2.5 as f16;
-		report("f16", &a, &o, before, hashed);
 	}
 	{
 		let o = fresh(x);

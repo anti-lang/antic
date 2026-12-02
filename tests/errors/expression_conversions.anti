@@ -112,7 +112,7 @@ fn main() -> int
 	let y = &c as? int;
 	let z = &c is int;
 	let aa = &c as int;
-	let ab = ~3 as f16;
+	let ab = ~3 as str;
 	let ac = n as Missing;
 	return 0;
 }

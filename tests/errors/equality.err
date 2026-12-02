@@ -5,8 +5,8 @@ equality.anti:91:9: error: `!=` is not defined on `Word`
 equality.anti:96:9: error: `==` is not defined on `Holder`, whose field `word` has no `eq`
 equality.anti:101:9: error: `==` is not defined on `Found`, whose field `hit` has no `eq`
 equality.anti:106:9: error: `==` is not defined on `Hit`, whose field `found` has no `eq`
-equality.anti:116:9: error: `==` is not defined on `([2]f16, int)`
-equality.anti:121:9: error: `==` is not defined on `[2]f16`
+equality.anti:116:9: error: `==` is not defined on `([2]Word, int)`
+equality.anti:121:9: error: `==` is not defined on `[2]Word`
 equality.anti:126:9: error: `==` is not defined on `Held`
 equality.anti:131:9: error: `==` is not defined on `?[]int`
 equality.anti:137:10: error: `Point` has no `lt`, which `larger` needs for `T`. A struct or a class has no default order and declares `operator fn lt`

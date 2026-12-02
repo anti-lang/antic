@@ -103,7 +103,7 @@ fn format_part(args: []str) -> int
 	put(f"hex {i8_low:x} {u8_high:X} {u64_high:x} {i64_low:x}");
 	put(f"binary {u8_high:b} {i8_low:b}");
 	let tenth32: f32 = 0.1;
-	let half: f16 = 0.5 as f16;
+	let half: f32 = 0.5;
 	put(f"float {0.1 * one} {tenth32} {1.0e15 * one} {1.0e16 * one}");
 	put(f"small {1.0e-4 * one} {1.0e-5 * one} {half}");
 	put(f"special {zero / zero} {one / zero} {-one / zero} {-0.0 * one}");

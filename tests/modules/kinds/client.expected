@@ -23,7 +23,6 @@ c_size_t 42
 c_wchar 42
 i8 below zero -1 u8 at its end 255
 f32 1.50 f64 1.25 c_float 3.00 c_double 6.00
-f16 3.50 5.50
 bool 0 1
 char b z
 str ab long

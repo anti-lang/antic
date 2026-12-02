@@ -22,5 +22,5 @@ expression_conversions.anti:111:10: error: `as` needs a class pointer on each si
 expression_conversions.anti:112:10: error: `as` needs a class pointer on each side, found `*Circle` and `int`
 expression_conversions.anti:113:10: error: `is` needs a class pointer on each side, found `*Circle` and `int`
 expression_conversions.anti:114:11: error: cannot convert `*Circle` to `int`
-expression_conversions.anti:115:11: error: cannot convert `int` to `f16`
+expression_conversions.anti:115:11: error: cannot convert `int` to `str`
 expression_conversions.anti:116:16: error: unknown type `Missing`

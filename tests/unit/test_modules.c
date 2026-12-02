@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 104, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 105, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -330,7 +330,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0,                                     /* module doc */
     2, 0, 0, 0,                                     /* types */
     11,                                             /* 0: uint */
-    23, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,      /* 1: fn(int) -> int */
+    22, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,      /* 1: fn(int) -> int */
     2, 0, 0, 0,                                     /* items */
     2, 5, 0, 0, 0, 'S', 'C', 'A', 'L', 'E', 0, 0, 0, 0, 0,
     8, 0, 0, 0,                                     /* spells `uint` */
@@ -371,7 +371,7 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 255, 255, 255, 255, 0, 0, 0, 0,              /* no type, field 0 */
     0, 0, 0, 0,                                     /* no arguments */
-    81, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
+    79, 4, 3, 0, 0, 0, 255, 255, 255, 255,          /* line 3: ret i64 */
     1, 4, 1, 0, 0, 0, 0, 0, 0, 0,                   /* %1 */
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -1264,51 +1264,6 @@ static void keeps_constants(void)
     compilation_close(&a);
 }
 
-/* An f16 constant and a struct of f16 fields cross a library file. The
-   constant is its value, which the importer writes as its bits. */
-static void keeps_halves(void)
-{
-    struct compilation a;
-    struct compilation b;
-    struct text bytes = {0};
-    struct text ir = {0};
-    struct ir_module program;
-    struct module *module;
-    char error[160] = "";
-    bool ok;
-
-    compilation_open(&a);
-    build_library(&a, "tone",
-                  "pub struct Texel { u: f16, v: f16 }\n"
-                  "pub const ONE: f16 = 1.0 as f16;\n",
-                  &bytes);
-    compilation_open(&b);
-    ir_module_init(&program, &b.arena, "main");
-    compilation_add(&b, compilation_read(&b, (const uint8_t *)bytes.data,
-                                         bytes.length, &program, error,
-                                         sizeof error));
-    CHECK_STR(error, "");
-    module = compilation_check(&b, "main",
-                               "import tone;\n"
-                               "fn main() -> int {\n"
-                               "    let t = tone.Texel { u: tone.ONE as f16,"
-                               " v: 0.5 as f16 };\n"
-                               "    return (t.u + t.v) as int;\n"
-                               "}\n",
-                               true, &ok);
-    CHECK(ok);
-    if (ok) {
-        lower_as(module, "main", &program, 0);
-    }
-    ir_print(&ir, &program);
-    CHECK(strstr(text_cstr(&ir), "hext f32 15360\n") != NULL);
-    text_free(&bytes);
-    text_free(&ir);
-    ir_module_free(&program);
-    compilation_close(&b);
-    compilation_close(&a);
-}
-
 /* A call through a function pointer keeps its signature in the library
    file. */
 /* A C function with an aggregate result keeps its aggregate in a library
@@ -1805,9 +1760,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 105;
+    copy[4] = 106;
     refuses_file(copy, sizeof copy,
-                 "has format version 105, and antic reads version 104");
+                 "has format version 106, and antic reads version 105");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -6128,7 +6083,6 @@ void test_modules(void)
     keeps_access_types();
     keeps_literals();
     keeps_constants();
-    keeps_halves();
     keeps_signatures();
     keeps_generic_marks();
     keeps_context_signatures();

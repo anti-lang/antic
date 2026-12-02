@@ -12,7 +12,6 @@ array uint 18446744073709551615 1
 array byte 255 1
 array f32 1.5 -0.25
 array f64 1.5 -0.25
-array f16 1.5 -0.25
 array bool 1 0
 array char 97 1114111
 array str 3 5
@@ -48,7 +47,6 @@ array_repeat uint 18446744073709551615 1
 array_repeat byte 255 1
 array_repeat f32 1.5 -0.25
 array_repeat f64 1.5 -0.25
-array_repeat f16 1.5 -0.25
 array_repeat bool 1 0
 array_repeat char 97 1114111
 array_repeat str 3 5
@@ -84,7 +82,6 @@ slice_literal uint 18446744073709551615 1
 slice_literal byte 255 1
 slice_literal f32 1.5 -0.25
 slice_literal f64 1.5 -0.25
-slice_literal f16 1.5 -0.25
 slice_literal bool 1 0
 slice_literal char 97 1114111
 slice_literal str 3 5
@@ -120,7 +117,6 @@ tuple_element uint 18446744073709551615 1
 tuple_element byte 255 1
 tuple_element f32 1.5 -0.25
 tuple_element f64 1.5 -0.25
-tuple_element f16 1.5 -0.25
 tuple_element bool 1 0
 tuple_element char 97 1114111
 tuple_element str 3 5

@@ -39,8 +39,7 @@ enum token_kind {
     TOKEN_ALLOC, TOKEN_FREE, TOKEN_SIZE_OF,
     /* The words of the built-in types, from bool to c_wchar, which
        lexer_token_is_builtin_type reads as one range. */
-    TOKEN_BOOL_TYPE, TOKEN_BYTE_TYPE, TOKEN_CHAR_TYPE, TOKEN_F16, TOKEN_F32,
-    TOKEN_F64,
+    TOKEN_BOOL_TYPE, TOKEN_BYTE_TYPE, TOKEN_CHAR_TYPE, TOKEN_F32, TOKEN_F64,
     TOKEN_FLOAT_TYPE, TOKEN_I8, TOKEN_I16, TOKEN_I32, TOKEN_I64,
     TOKEN_INT_TYPE, TOKEN_STR_TYPE, TOKEN_U8, TOKEN_U16, TOKEN_U32,
     TOKEN_U64, TOKEN_UINT_TYPE,

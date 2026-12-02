@@ -101,9 +101,8 @@ static struct ir_operand hash_value(struct lowerer *l, struct ir_operand v,
                                     const struct type *t)
 {
     const struct type *form = t->kind == TYPE_ENUM ? t->base : t;
-    enum ir_type type;
+    enum ir_type type = lower_ir_type_of(t);
 
-    v = lower_part_scalar(l, t, v, &type);
     if (type == IR_F32 || type == IR_F64) {
         return mix(l, float_bits(l, v, type));
     }

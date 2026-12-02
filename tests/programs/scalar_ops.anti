@@ -1,10 +1,10 @@
 //! Every scalar operation of the IR, on values that antic's optimizer cannot
 //! fold, since each comes from the counter of a loop that runs once. The
 //! arithmetic, the bitwise operations and the shifts of each integer width,
-//! division and remainder, the comparisons, the float arithmetic, the
-//! conversions and `f16`. No operand leaves the range its operation defines, so
-//! every target gives one result. The program returns the number of results
-//! that differ from the expected values, and exits with 0.
+//! division and remainder, the comparisons, the float arithmetic and the
+//! conversions. No operand leaves the range its operation defines, so every
+//! target gives one result. The program returns the number of results that
+//! differ from the expected values, and exits with 0.
 
 fn main() -> int
 {
@@ -98,15 +98,6 @@ fn main() -> int
 		if u as f64 != 18446744073709551616.0 { wrong += 1; }
 		if (c as f32) != 200.0 { wrong += 1; }
 		if (m as f32) != -7.0 { wrong += 1; }
-
-		let h: f16 = (x as f32) as f16;
-		if h * 2.0 != 3.0 { wrong += 1; }
-		let tie: f16 = ((i as f32) + 1.00048828125) as f16;
-		if tie != 1.0 { wrong += 1; }
-		let up: f16 = ((i as f32) + 1.00146484375) as f16;
-		if up != 1.001953125 { wrong += 1; }
-		let huge: f16 = ((i as f32) + 70000.0) as f16;
-		if !(huge > 65504.0) { wrong += 1; }
 	}
 	return wrong;
 }

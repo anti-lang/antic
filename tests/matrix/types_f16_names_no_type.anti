@@ -1,0 +1,7 @@
+//! `f16` names no type, since the floats are `f32` and `f64`.
+
+fn main() -> int
+{
+	let half: f16 = 1.5;
+	return 0;
+}

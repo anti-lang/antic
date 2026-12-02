@@ -12,7 +12,6 @@ void test_cpu(void);
 void test_llvm_target(void);
 void test_abi(void);
 void test_llvm_emit(void);
-void test_f16(void);
 void test_text(void);
 void test_diagnostic_cut(void);
 void test_name_size(void);
@@ -82,7 +81,6 @@ static const struct group groups[] = {
     {"llvm_target", test_llvm_target},
     {"abi", test_abi},
     {"llvm_emit", test_llvm_emit},
-    {"f16", test_f16},
     {"text", test_text},
     {"text", test_diagnostic_cut},
     {"text", test_name_size},

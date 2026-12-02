@@ -38,12 +38,6 @@ pub variant Shape
 	Empty,
 }
 
-pub struct Halves
-{
-	a: f16,
-	b: f16,
-}
-
 pub class Counter
 {
 	pub n: int = 0,
@@ -215,11 +209,6 @@ pub fn pass_c_float(v: c_float) -> c_float
 pub fn pass_c_double(v: c_double) -> c_double
 {
 	return v * 4.0;
-}
-
-pub fn pass_f16(h: Halves) -> Halves
-{
-	return Halves { a: (h.b + 1.0) as f16, b: (h.a + 4.0) as f16 };
 }
 
 pub fn pass_bool(v: bool) -> bool

@@ -3,7 +3,7 @@ reflect function 7fc00000 7fc00000 7fc00000
 reflect method 7fc00000 7fc00000 7fc00000
 reflect loop 7fc00000 7fc00000 7fc00000
 reflect arm 7fc00000 7fc00000 7fc00000
-reflect f16 7e00 7e00 7e00
+reflect if_let 7fc00000 7fc00000 7fc00000
 reflect defer 7fc00000 7fc00000 7fc00000
 reflect closure 7fc00000 7fc00000 7fc00000
 reflect generic 7fc00000 7fc00000 7fc00000

@@ -18,7 +18,7 @@ cmake -DFIND=build/fuzz/finds/1046 -P tools/fuzz/reduce.cmake
 ```
 
 - `generate.cmake` writes the program of one seed. `-DSIZE` sets the count
-  of functions, 6 by default, named `fun0` and on, since `f16` is a
+  of functions, 6 by default, named `fun0` and on, since `f32` is a
   keyword. A seed has at most nine digits, and one seed gives the same
   program on every run and every host.
 - `run.cmake` checks the seeds `FIRST` to `FIRST + COUNT - 1`, `JOBS` of

@@ -47,7 +47,6 @@ const char *ir_op_name(enum ir_op op)
         [IR_TRUNC] = "trunc", [IR_SEXT] = "sext", [IR_ZEXT] = "zext",
         [IR_SITOF] = "sitof", [IR_UITOF] = "uitof", [IR_FTOSI] = "ftosi",
         [IR_FTOUI] = "ftoui", [IR_FEXT] = "fext", [IR_FTRUNC] = "ftrunc",
-        [IR_HEXT] = "hext", [IR_HTRUNC] = "htrunc",
         [IR_SLOT] = "slot", [IR_LOAD] = "load", [IR_STORE] = "store",
         [IR_PTRADD] = "ptradd", [IR_MEMCOPY] = "memcopy", [IR_ADDR] = "addr",
         [IR_BITLOAD] = "bitload", [IR_BITSTORE] = "bitstore",
@@ -225,7 +224,10 @@ static void param_type(struct text *out, const struct ir_module *m,
    result. A function of the class IR_EFFECTS_ANY shows none. */
 static void effects(struct text *out, const struct ir_function *f)
 {
-    static const char *const classes[] = {"", "none", "reads", "writes"};
+    static const char *const classes[] = {
+        [IR_EFFECTS_READS_ARGS] = "reads",
+        [IR_EFFECTS_WRITES_ARGS] = "writes",
+    };
 
     if (f->effects == IR_EFFECTS_ANY) {
         return;

@@ -384,8 +384,8 @@ enum type_id {
     TYPE_ID_U32, TYPE_ID_U64, TYPE_ID_CULONG, TYPE_ID_CWCHAR, TYPE_ID_F32,
     TYPE_ID_F64, TYPE_ID_STR, TYPE_ID_PTR, TYPE_ID_FN, TYPE_ID_SLICE,
     TYPE_ID_ARRAY, TYPE_ID_STRUCT, TYPE_ID_UNION, TYPE_ID_ENUM,
-    TYPE_ID_CLASS, TYPE_ID_F16, TYPE_ID_VARIANT, TYPE_ID_OPTIONAL,
-    TYPE_ID_HANDLE, TYPE_ID_REGEX, TYPE_ID_TUPLE
+    TYPE_ID_CLASS, TYPE_ID_VARIANT, TYPE_ID_OPTIONAL, TYPE_ID_HANDLE,
+    TYPE_ID_REGEX, TYPE_ID_TUPLE
 };
 
 /* The type id of t alone, without the type it is built on. */
@@ -400,7 +400,6 @@ static uint64_t type_id_of(const struct type *t)
         [TYPE_U64] = TYPE_ID_U64,       [TYPE_CULONG] = TYPE_ID_CULONG,
         [TYPE_CWCHAR] = TYPE_ID_CWCHAR, [TYPE_F32] = TYPE_ID_F32,
         [TYPE_F64] = TYPE_ID_F64,       [TYPE_STR] = TYPE_ID_STR,
-        [TYPE_F16] = TYPE_ID_F16,
     };
 
     /* DESIGN: a Mutex and an object lock are locks, which are no data. A

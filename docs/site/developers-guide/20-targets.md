@@ -61,11 +61,6 @@ export fn tick(m: *Meter) -> int
 	return m.ticks.add(1);
 }
 
-export fn widen(samples: *f16, i: int) -> f32
-{
-	return samples[i];
-}
-
 fn main() -> int
 {
 	let m = Meter { ticks: 0 };
@@ -122,11 +117,11 @@ A level names a set of instructions. x86_64 has `v1`, `v2` and `v3`, the levels 
 | Level | Instruction sets beyond the level below | What antic writes with them |
 |---|---|---|
 | `v1` | SSE and SSE2 | scalar and vector floats in SSE registers |
-| `v2` | SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, CMPXCHG16B | no instruction in the three functions below |
-| `v3` | AVX, AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE | the VEX forms of the float instructions, `f16` conversions in one instruction |
+| `v2` | SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT, CMPXCHG16B | no instruction in the two functions below |
+| `v3` | AVX, AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE | the VEX forms of the float instructions |
 | `armv8.0` | NEON and floating point | an atomic operation as a loop of exclusive load and store |
 | `armv8.2` | LSE, half-precision arithmetic, the dot products | an atomic operation in one instruction |
-| `armv8.5` | the extensions of ARMv8.3 to ARMv8.5, pointer authentication and BTI among them | the code of `armv8.2` in the three functions below |
+| `armv8.5` | the extensions of ARMv8.3 to ARMv8.5, pointer authentication and BTI among them | the code of `armv8.2` in the two functions below |
 
 `tools/cpu-levels` holds the exact feature string of each level, and the test `cpu_levels_pin` compares it with the table of antic.
 
@@ -166,7 +161,7 @@ anti: this program needs a processor with AVX2 (x86-64-v3, 2013 or later)
 
 The level is a fact of the build, and the program carries it in three places. Each function of the LLVM module names the processor and its features in its attributes. llc then chooses the instructions the level has. The link takes the runtime compiled for the same level, from `lib/<target>/<level>/` of the runtime archive, with its bitcode for LTO beside it. A Linux target holds `libmimalloc.a` per level as well. The `main` of that runtime checks the processor before the program runs. A level changes no size of a value and no layout. The IR of antic and the library files are therefore the same at every level.
 
-The release build at `v1` writes `blend` with the SSE forms and `widen` as a call of the runtime.
+The release build at `v1` writes `blend` with the SSE forms.
 
 ```asm excerpt=levels target=linux-x86_64 mode=release option=cpu-v1
 <blend>:
@@ -180,17 +175,12 @@ andpd %xmm2, %xmm0
 andnpd %xmm1, %xmm2
 orpd %xmm2, %xmm0
 retq
-...
-<widen>:
-movzwl (%rdi,%rsi,2), %edi
-jmp
 ```
 
 - `subsd`, `mulsd` and `addsd` take two operands, and the second is also the destination.
 - `blend` is exported, so its result takes the canonical NaN. `v1` has no blend instruction, so `cmpunordsd` makes a mask and `andpd`, `andnpd` and `orpd` choose by it.
-- `widen` loads the 16 bits of the `f16` into `%edi` and jumps to `anti_rt_f16_to_f32`, a tail call. The disassembly shows the jump without the name of its target.
 
-At `v3`, the default of both x86_64 targets, the same source gives the VEX forms and no call.
+At `v3`, the default of both x86_64 targets, the same source gives the VEX forms.
 
 ```asm excerpt=levels target=linux-x86_64 mode=release
 <blend>:
@@ -200,19 +190,13 @@ vaddsd %xmm1, %xmm0, %xmm0
 vcmpunordsd %xmm0, %xmm0, %xmm1
 vblendvpd %xmm1, (%rip), %xmm0, %xmm0
 retq
-...
-<widen>:
-vpinsrw $0x0, (%rdi,%rsi,2), %xmm0, %xmm0
-vcvtph2ps %xmm0, %xmm0
-retq
 ```
 
 - A VEX instruction takes three operands, the last one the destination.
 - `vblendvpd` of AVX chooses the canonical NaN in one instruction, where `v1` took four.
-- `vcvtph2ps` is the F16C conversion from half to single precision. `vpinsrw` puts the 16 bits into the register first.
 - `blend` is a multiply and an add at `v3` as well. The LLVM text carries no flag that lets LLVM contract the two, so the FMA of the level does not fuse them. The result is the same on every level.
 
-`tick` is `lock xaddq` on all three levels. `v2` gives the code of `v1` for the three functions.
+`tick` is `lock xaddq` on all three levels. `v2` gives the code of `v1` for both functions.
 
 linux-arm64 defaults to `armv8.0`, where an atomic add is a loop.
 
@@ -240,7 +224,7 @@ ldaddal x8, x0, [x9]
 ret
 ```
 
-`ldaddal` adds `x8` to the word at `x9` and leaves the old value in `x0`. The target macos-arm64 writes the same instruction by default, since its level is `armv8.5`. `blend` is `fsub`, `fmul` and `fadd` on every ARM64 level, and `widen` is a load and one `fcvt`.
+`ldaddal` adds `x8` to the word at `x9` and leaves the old value in `x0`. The target macos-arm64 writes the same instruction by default, since its level is `armv8.5`. `blend` is `fsub`, `fmul` and `fadd` on every ARM64 level.
 
 Where it lives: the table and the defaults are in `src/antic/cpu.c`, and `src/antic/llvm_target.c` holds the attributes of each level. `anti_rt_cpu_check` and the messages are in `src/rt/cpu.c`, compiled once per level, and `src/rt/start.c` calls the check.
 
@@ -251,12 +235,11 @@ Where it lives: the table and the defaults are in `src/antic/cpu.c`, and `src/an
 | Bytes of a value | the same at every level. `antic -c` writes the same bytes for the module of this chapter at `v1` and at `v3` |
 | The check at start | one call, once per run, in every build |
 | `blend`, the arithmetic of floats | three instructions and the return at every level. `v3` writes the VEX forms of three operands |
-| `widen`, a read of an `f16` | `v1` and `v2`: a load and a tail call of `anti_rt_f16_to_f32`. `v3`: two instructions and the return, no call. ARM64: a load and one `fcvt` at every level |
 | `tick`, an atomic add | x86_64: one `lock xaddq` at every level. ARM64: five instructions and the return at `armv8.0`, four of them a loop, and one `ldaddal` at `armv8.2` and `armv8.5` |
 | The runtime archive | one runtime per target and level, three per target |
 | Heap allocations, locks | none, at every level |
 
-The choice of a level is a choice of the machines a program runs on. The default level runs on the machines its message at start names: x86-64-v3 of 2013 and later, every ARMv8 processor for linux-arm64, ARMv8.2 for windows-arm64 and Apple Silicon for macOS. The excerpts of this guide are of that level unless they name another. `v1` and `armv8.0` run on every processor of their architecture and pay a call per `f16` read or write on x86_64 and a loop per atomic change on ARM64. A program for one known machine takes the highest level that machine has. The native libraries limit the choice: a program that imports `anti.regex`, the module over PCRE2, stays at the default level.
+The choice of a level is a choice of the machines a program runs on. The default level runs on the machines its message at start names. These are x86-64-v3 of 2013 and later, every ARMv8 processor for linux-arm64, ARMv8.2 for windows-arm64 and Apple Silicon for macOS. The excerpts of this guide are of that level unless they name another. `v1` and `armv8.0` run on every processor of their architecture and pay a loop per atomic change on ARM64. A program for one known machine takes the highest level that machine has. The native libraries limit the choice: a program that imports `anti.regex`, the module over PCRE2, stays at the default level.
 
 ### Pitfalls
 

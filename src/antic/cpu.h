@@ -2,7 +2,7 @@
 #define ANTIC_CPU_H
 
 /* The interface of cpu.c: the processor levels of the targets, their
-   names, their features and the default of each target. */
+   names and the default of each target. */
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -26,16 +26,6 @@ enum cpu_level {
     CPU_LEVEL_COUNT
 };
 
-/* What a level gives the back end and the runtime archive. */
-enum cpu_feature {
-    CPU_AVX = 1u << 0,      /* VEX forms of the scalar float instructions */
-    CPU_SSE4 = 1u << 1,     /* SSE4.1, SSE4.2 and POPCNT */
-    CPU_LSE = 1u << 2,      /* an atomic operation in one instruction */
-    CPU_FP16 = 1u << 3,     /* half-precision conversion */
-    CPU_DOTPROD = 1u << 4,  /* the dot products */
-    CPU_F16C = 1u << 5      /* the F16C conversions */
-};
-
 /* The name of level as --cpu takes it, from the table of the runtime: v1,
    armv8.2 and the others. */
 const char *cpu_name(enum cpu_level level);
@@ -45,9 +35,6 @@ enum target_arch cpu_arch(enum cpu_level level);
 
 /* The id of level that the runtime reads, from src/rt/cpu_level.h. */
 int32_t cpu_id(enum cpu_level level);
-
-/* Whether level has feature, a flag of enum cpu_feature. */
-bool cpu_has(enum cpu_level level, unsigned feature);
 
 /* The -march= value of clang, which builds the native libraries of the
    runtime archive for a level. */

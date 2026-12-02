@@ -14,15 +14,15 @@
    of its IEEE 754 bits. No pointer, padding or host byte order reaches the
    file. It stores enum values of types.h, sema.h and ir.h. These checks
    fail when one of them changes, and the version changes with it. */
-_Static_assert(TYPE_STRUCT == 24, "raise ANTL_VERSION, then update this");
-_Static_assert(TYPE_VARIANT == 28, "raise ANTL_VERSION, then update this");
-_Static_assert(TYPE_OPTIONAL == 30, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPE_STRUCT == 23, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPE_VARIANT == 27, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPE_OPTIONAL == 29, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOL_CONSTRAINT == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(CONST_SYMBOLIC == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(SYMBOLIC_CAST == 4, "raise ANTL_VERSION, then update this");
-_Static_assert(TOKEN_KIND_COUNT == 179, "raise ANTL_VERSION, then update this");
+_Static_assert(TOKEN_KIND_COUNT == 178, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_LOCK == 11, "raise ANTL_VERSION, then update this");
-_Static_assert(IR_UNREACHABLE == 82, "raise ANTL_VERSION, then update this");
+_Static_assert(IR_UNREACHABLE == 80, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_FAIL_GUARD == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_SYM == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_EXT_ZERO == 2, "raise ANTL_VERSION, then update this");

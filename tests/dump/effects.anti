@@ -1,8 +1,8 @@
 //! A call of each runtime function whose declaration carries memory effects:
-//! `==`, `<` and `hash` on a `str`, the conversions of an `f16` below
-//! x86-64-v3, `to_slice` and the copy of a `str` into a snapshot. Only the
-//! `dup` of a class copies an owned buffer, and its tables would fill the text,
-//! so `anti_rt_copy_buffer` is left to the unit test of the classes.
+//! `==`, `<` and `hash` on a `str`, `to_slice` and the copy of a `str` into a
+//! snapshot. Only the `dup` of a class copies an owned buffer, and its tables
+//! would fill the text, so `anti_rt_copy_buffer` is left to the unit test of
+//! the classes.
 
 struct Count
 {
@@ -26,12 +26,6 @@ fn texts(a: str, b: str) -> u64
 		return 1;
 	}
 	return a.hash();
-}
-
-fn halves(x: f32) -> f32
-{
-	let h: f16 = x as f16;
-	return h;
 }
 
 fn collect() -> []int

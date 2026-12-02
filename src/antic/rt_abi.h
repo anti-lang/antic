@@ -99,8 +99,6 @@
    guarantees of the function. Each is read from the C body in src/rt/,
    and the unit test runtime_effects holds the same reading. */
 #define RT_ANY (IR_EFFECTS_ANY, 0)
-/* Arithmetic on its arguments alone. */
-#define RT_PURE (IR_EFFECTS_NONE, IR_GUARANTEES)
 /* Reads the memory its arguments point to and nothing else. */
 #define RT_READS (IR_EFFECTS_READS_ARGS, IR_GUARANTEES)
 /* Copies between the memory its arguments point to. */
@@ -186,10 +184,6 @@
       (PTR, const void *), (I64, int64_t))                                 \
     X(RT_FN_DUP, anti_rt_dup, RETURNS, RT_ANY, (PTR, void *),              \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
-    X(RT_FN_F16_TO_F32, anti_rt_f16_to_f32, RETURNS, RT_PURE,              \
-      (F32, float), (I32, uint32_t))                                       \
-    X(RT_FN_F32_TO_F16, anti_rt_f32_to_f16, RETURNS, RT_PURE,              \
-      (I32, uint32_t), (F32, float))                                       \
     X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \
       (PTR, struct anti_object *), (PTR, void *))                          \
     X(RT_FN_GROW, anti_rt_grow, RETURNS, RT_REALLOCATES, (PTR, void *),    \

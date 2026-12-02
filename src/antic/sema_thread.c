@@ -67,21 +67,20 @@ static struct type *atomic_place(const struct expr *e)
     return f != NULL && f->atomic ? f->type : NULL;
 }
 
-/* DESIGN: an atomic field holds what one operation of the runtime
-   moves, as an atomic local does: an integer, a `bool`, a `char` or a
-   pointer, and an `f16`, whose bits the operations without arithmetic
-   move. A function pointer is a pointer: a plain field of function type
-   holds one C function pointer, as `hook` of `Fatal` in anti.lang
-   does. An `own fn` holds two words. "Static fields and singletons" in docs/anti-object-model.md
-   gives the list, and decision 27 of "Decisions of 2026-10-11" refuses
-   a `static atomic` of `f64`. A field of a type parameter is checked
-   in each copy, where its argument stands. */
+/* DESIGN: an atomic field holds what one operation of the runtime moves,
+   as an atomic local does: an integer, a `bool`, a `char` or a pointer. A
+   function pointer is a pointer: a plain field of function type holds one
+   C function pointer, as `hook` of `Fatal` in anti.lang does. An `own fn`
+   holds two words. "Static fields and singletons" in
+   docs/anti-object-model.md gives the list, and decision 27 of "Decisions
+   of 2026-10-11" refuses a `static atomic` of `f64`. A field of a type
+   parameter is checked in each copy, where its argument stands. */
 void sema_refuse_atomic_field(struct checker *c, struct pos pos,
                               const struct type *t)
 {
     if (sema_is_error(t) || t->kind == TYPE_PARAM || types_is_integer(t) ||
         t->kind == TYPE_BOOL || t->kind == TYPE_CHAR ||
-        t->kind == TYPE_POINTER || t->kind == TYPE_F16 ||
+        t->kind == TYPE_POINTER ||
         (t->kind == TYPE_FN && !t->owned && !t->bound)) {
         return;
     }
@@ -212,8 +211,7 @@ bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
     was = c->atomic_place;
     c->atomic_place = true;
     sema_enter_quiet(c, &quiet);
-    /* The place is storage, so an f16 there stays an f16. */
-    t = sema_check_storage(c, place);
+    t = sema_check_expr(c, place, NULL);
     sema_leave(c, &quiet);
     c->atomic_place = was;
     if (t == NULL || sema_is_error(t)) {
@@ -233,13 +231,6 @@ bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
                           atomic_ops[i].name,
                           atomic_ops[i].args,
                           atomic_ops[i].args == 1 ? "" : "s");
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-        /* An f16 has its bits exchanged and compared, and no arithmetic. */
-        if ((atomic_ops[i].op == ATOMIC_ADD || atomic_ops[i].op == ATOMIC_SUB ||
-             atomic_ops[i].op == ATOMIC_AND || atomic_ops[i].op == ATOMIC_OR) &&
-            sema_refuses_half(c, e->pos, t)) {
             *out = sema_builtin(c, TYPE_ERROR);
             return true;
         }

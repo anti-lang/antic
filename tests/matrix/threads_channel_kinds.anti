@@ -1,6 +1,6 @@
 //! `chan T(n)`, `send` and `recv` with each kind of value a channel carries:
-//! the numbers, `f16`, `bool`, `char`, `str`, a fixed array, an optional value,
-//! a tuple, a struct, a packed struct, a union, an enum, a variant, a class
+//! the numbers, `bool`, `char`, `str`, a fixed array, an optional value, a
+//! tuple, a struct, a packed struct, a union, an enum, a variant, a class
 //! value, a synchronized and a concurrent class value and a generic parameter.
 //! Each kind is a function of its own, which sends two values and prints what
 //! `recv` gives for each.
@@ -265,21 +265,6 @@ fn of_f64()
 	delete(c);
 }
 
-fn of_f16()
-{
-	let c = chan f16(2);
-	send(c, 1.5 as f16);
-	send(c, -0.5 as f16);
-	let a = recv(c) else {
-		return;
-	};
-	let b = recv(c) else {
-		return;
-	};
-	printf("f16 %g %g\n".ptr, *a as f64, *b as f64);
-	delete(c);
-}
-
 fn of_bool()
 {
 	let c = chan bool(2);
@@ -504,7 +489,6 @@ fn main() -> int
 	of_byte();
 	of_f32();
 	of_f64();
-	of_f16();
 	of_bool();
 	of_char();
 	of_str();

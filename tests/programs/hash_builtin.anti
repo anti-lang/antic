@@ -47,11 +47,9 @@ fn main() -> int
 	let half: f32 = 0.5;
 	let quiet: f32 = -0.0;
 	let loud: f32 = 0.0;
-	let h1: f16 = -0.0 as f16;
-	let h2: f16 = 0.0 as f16;
-	printf("floats %d %d %d %d %d\n".ptr, (zero == negative) as c_int,
+	printf("floats %d %d %d %d\n".ptr, (zero == negative) as c_int,
 		same(zero.hash(), negative.hash()), same(quiet.hash(), loud.hash()),
-		same(h1.hash(), h2.hash()), same(half.hash(), loud.hash()));
+		same(half.hash(), loud.hash()));
 
 	let n = 5;
 	let p: *int = &n;

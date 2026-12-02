@@ -226,7 +226,7 @@ packed struct Kinds
 	b: bool,
 	ch: char,
 	i: i16,
-	h: f16,
+	h: i16,
 	pt: Point,
 }
 
@@ -236,7 +236,7 @@ fn kinds_at_odd_offsets()
 	let k = Kinds {
 		tag: 1, c: chan int(1), xs: data[0..3], f: twice, o: 5,
 		t: (1, 2), e: Level.High, v: Shape.Round { r: 9 }, w: Word { whole: 0x1FF },
-		b: true, ch: 'z', i: -300, h: 1.5 as f16, pt: Point { x: 3, y: 4 }
+		b: true, ch: 'z', i: -300, h: 1500, pt: Point { x: 3, y: 4 }
 	};
 	send(k.c, 4);
 	let v = recv(k.c) else {

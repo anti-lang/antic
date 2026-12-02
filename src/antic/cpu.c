@@ -15,18 +15,14 @@
 static const struct {
     enum target_arch arch;
     int32_t id;
-    unsigned features;
     const char *clang_arch;
 } levels[CPU_LEVEL_COUNT] = {
-    [CPU_V1] = {ARCH_X86_64, ANTI_CPU_X86_64_V1, 0, "x86-64"},
-    [CPU_V2] = {ARCH_X86_64, ANTI_CPU_X86_64_V2, CPU_SSE4, "x86-64-v2"},
-    [CPU_V3] = {ARCH_X86_64, ANTI_CPU_X86_64_V3,
-                CPU_SSE4 | CPU_AVX | CPU_F16C, "x86-64-v3"},
-    [CPU_ARMV8_0] = {ARCH_ARM64, ANTI_CPU_ARMV8_0, 0, "armv8-a"},
-    [CPU_ARMV8_2] = {ARCH_ARM64, ANTI_CPU_ARMV8_2,
-                     CPU_LSE | CPU_FP16 | CPU_DOTPROD, "armv8.2-a"},
-    [CPU_ARMV8_5] = {ARCH_ARM64, ANTI_CPU_ARMV8_5,
-                     CPU_LSE | CPU_FP16 | CPU_DOTPROD, "armv8.5-a"},
+    [CPU_V1] = {ARCH_X86_64, ANTI_CPU_X86_64_V1, "x86-64"},
+    [CPU_V2] = {ARCH_X86_64, ANTI_CPU_X86_64_V2, "x86-64-v2"},
+    [CPU_V3] = {ARCH_X86_64, ANTI_CPU_X86_64_V3, "x86-64-v3"},
+    [CPU_ARMV8_0] = {ARCH_ARM64, ANTI_CPU_ARMV8_0, "armv8-a"},
+    [CPU_ARMV8_2] = {ARCH_ARM64, ANTI_CPU_ARMV8_2, "armv8.2-a"},
+    [CPU_ARMV8_5] = {ARCH_ARM64, ANTI_CPU_ARMV8_5, "armv8.5-a"},
 };
 
 /* DESIGN: the x86_64 baseline of a release build is x86-64-v3, and the
@@ -55,11 +51,6 @@ enum target_arch cpu_arch(enum cpu_level level)
 int32_t cpu_id(enum cpu_level level)
 {
     return levels[level].id;
-}
-
-bool cpu_has(enum cpu_level level, unsigned feature)
-{
-    return (levels[level].features & feature) != 0;
 }
 
 const char *cpu_clang_arch(enum cpu_level level)

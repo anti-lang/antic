@@ -63,8 +63,6 @@ fn main() -> int
 	printf("i8 below zero %lld u8 at its end %lld\n".ptr, kinds.pass_i8(-2) as int, kinds.pass_u8(254) as int);
 	printf("f32 %.2f f64 %.2f c_float %.2f c_double %.2f\n".ptr, kinds.pass_f32(1.0) as f64,
 		kinds.pass_f64(1.0), kinds.pass_c_float(1.5) as f64, kinds.pass_c_double(1.5) as f64);
-	let h = kinds.pass_f16(kinds.Halves { a: 1.5 as f16, b: 2.5 as f16 });
-	printf("f16 %.2f %.2f\n".ptr, h.a as f64, h.b as f64);
 	printf("bool %d %d\n".ptr, kinds.pass_bool(true) as c_int, kinds.pass_bool(false) as c_int);
 	printf("char %c %c\n".ptr, kinds.pass_char('a') as u32, kinds.pass_char('q') as u32);
 	let s1 = kinds.pass_str("ab");

@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "../rt/f16.h"
 #include "alloc.h"
 #include "arith.h"
 #include "sema.h"
@@ -43,7 +42,6 @@ enum ir_type lower_ir_type_of(const struct type *t)
         return IR_I8;
     case TYPE_I16:
     case TYPE_U16:
-    case TYPE_F16:
         return IR_I16;
     case TYPE_CHAR:
     case TYPE_I32:
@@ -858,12 +856,7 @@ struct ir_operand lower_constant(struct lowerer *l,
     switch (v->kind) {
     case CONST_SYMBOLIC:
         return ir_sym_operand(l->m, lower_sym_of(l, v->as.symbolic));
-    /* An f16 is its bits. The value is one a half holds exactly, so the
-       rounding changes nothing. */
     case CONST_FLOAT:
-        if (v->type->kind == TYPE_F16) {
-            return ir_int_op(type, anti_rt_f16_narrow((float)v->as.floating));
-        }
         return ir_float_op(type, v->as.floating);
     case CONST_BOOL:
         return ir_int_op(type, v->as.boolean);

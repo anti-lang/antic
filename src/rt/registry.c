@@ -669,7 +669,6 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
     case ANTI_TYPE_CHAR:
         return read_char(r, bytes);
     /* The text rounds once, to the width of the field. */
-    case ANTI_TYPE_F16:
     case ANTI_TYPE_F32:
     case ANTI_TYPE_F64: {
         const unsigned char *start;
@@ -678,14 +677,7 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
         if (!number_span(r, &start, &length)) {
             return false;
         }
-        if (t == ANTI_TYPE_F16) {
-            uint16_t half;
-            if (!anti_rt_read_float(start, length, 10, 5, &value)) {
-                return false;
-            }
-            half = (uint16_t)value;
-            memcpy(bytes, &half, sizeof half);
-        } else if (t == ANTI_TYPE_F32) {
+        if (t == ANTI_TYPE_F32) {
             uint32_t single;
             if (!anti_rt_read_float(start, length, 23, 8, &value)) {
                 return false;

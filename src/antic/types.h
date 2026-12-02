@@ -33,10 +33,6 @@ enum type_kind {
     TYPE_U64,
     TYPE_CULONG,    /* 32 bits on Windows, 64 bits elsewhere */
     TYPE_CWCHAR,    /* 16 bits on Windows, 32 bits elsewhere, unsigned */
-    /* DESIGN: f16 is storage. It is sixteen bits in memory, a read gives
-       an f32 and `as f16` makes one from an f32. It has no arithmetic,
-       so no predicate of the float types holds for it. */
-    TYPE_F16,
     TYPE_F32,
     TYPE_F64,
     TYPE_STR,
@@ -995,7 +991,7 @@ bool types_is_target_sized(const struct type *t);
 /* Whether t is a signed integer type, i8 to i64 and c_long. t is not
    NULL. */
 bool types_is_signed(const struct type *t);
-/* Whether t is f32 or f64. f16 is storage and is not. t is not NULL. */
+/* Whether t is f32 or f64. t is not NULL. */
 bool types_is_float(const struct type *t);
 /* Whether t is an integer or a float type, as types_is_integer and
    types_is_float say. t is not NULL. */

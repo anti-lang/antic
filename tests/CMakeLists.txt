@@ -432,7 +432,7 @@ antic_test_area(unit)
 
 # The unit tests link anti_core, every file of anti but its main, and the
 # files of the runtime they test.
-antic_rt_sources(unit_rt_sources assert atomic cpu f16 fs mem platform_posix
+antic_rt_sources(unit_rt_sources assert atomic cpu fs mem platform_posix
     platform_windows text)
 add_executable(antic_unit_tests
     unit/test_main.c
@@ -462,7 +462,6 @@ add_executable(antic_unit_tests
     unit/test_whole.c
     unit/test_sha256.c
     unit/test_arith.c
-    unit/test_f16.c
     unit/test_symbols.c
     unit/test_float_read.c
     unit/test_coff.c
@@ -489,8 +488,8 @@ add_executable(antic_unit_tests
     unit/test_contract.c
     ${unit_rt_sources})
 target_link_libraries(antic_unit_tests PRIVATE anti_core ${CMAKE_DL_LIBS})
-# test_f16.c calls nextafterf, which glibc keeps in libm. libSystem and the
-# CRT of Windows hold it themselves.
+# glibc keeps the functions of math.h in libm. libSystem and the CRT of
+# Windows hold them themselves.
 if(ANTIC_HOST_OS STREQUAL "linux")
     target_link_libraries(antic_unit_tests PRIVATE m)
 endif()
@@ -592,7 +591,7 @@ add_test(NAME unit_conf_race COMMAND rt_conf_tests)
 # program of its own with stand-ins for the classes and the registry. The
 # runtime of an Anti program carries no sanitizer, and this program does in
 # the sanitizer builds.
-antic_rt_sources(deserialize_sources registry object json utf f16 text cast hash
+antic_rt_sources(deserialize_sources registry object json utf text cast hash
     mem assert atomic fs platform_posix platform_windows)
 add_executable(rt_deserialize_tests unit/test_deserialize.c
     ${deserialize_sources})
@@ -602,7 +601,7 @@ add_test(NAME unit_deserialize COMMAND rt_deserialize_tests)
 
 # The walks of src/rt/object.c over records that antic does not write, in
 # a program of its own.
-antic_rt_sources(object_sources object json utf f16 text cast hash mem assert
+antic_rt_sources(object_sources object json utf text cast hash mem assert
     atomic fs platform_posix platform_windows)
 add_executable(rt_object_tests unit/test_object.c ${object_sources})
 target_link_libraries(rt_object_tests PRIVATE Threads::Threads
@@ -5145,7 +5144,7 @@ antic_warnings_test(warning_blocking_under_lock
 # and in the header of a function silences it.
 antic_warnings_test(warning_unused_result
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/unused_result.s,unused_result.anti"
-    "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `mul_high` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:14:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:43:2: warning: `anti_rt_f16_to_f32` has no effects and its result is dropped, so the call does nothing [unused-result]"
+    "unused_result.anti:12:2: warning: `hash` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:13:2: warning: `mul_high` has no effects and its result is dropped, so the call does nothing [unused-result];unused_result.anti:14:2: warning: `anti_rt_hash_bytes` has no effects and its result is dropped, so the call does nothing [unused-result]"
     "unused_result.anti:20:;unused_result.anti:26:;unused_result.anti:44:")
 
 # Doc warnings come only with --doc-warnings, which anti check passes.
@@ -5489,7 +5488,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "switch_str|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str.s,switch_str.anti"
         "switch_str_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str_no_import.s,switch_str_no_import.anti"
         "hex_bytes|-S,-o,${LISTINGS}/hex_bytes.s,hex_bytes.anti"
-        "half|-S,-o,${LISTINGS}/half.s,half.anti"
         "format_literal|-S,-o,${LISTINGS}/format_literal.s,format_literal.anti"
         "format_spec|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_spec.s,format_spec.anti"
         "format_types|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_types.s,format_types.anti"
@@ -5869,37 +5867,6 @@ foreach(target linux-arm64 macos-arm64 windows-arm64)
         set_tests_properties(atomic_load_${target}_${level} PROPERTIES
             SKIP_REGULAR_EXPRESSION "SKIP: ")
     endforeach()
-endforeach()
-
-# The two conversions of f16. ARM64 and x86-64-v3 have one instruction
-# for each, and v1 and v2, which lack F16C, call the runtime. No call
-# reaches the conversions of compiler-rt.
-set(f16_call "anti_rt_f16_to_f32|anti_rt_f32_to_f16")
-set(f16_f16c "\tvcvtph2ps\t|\tvcvtps2ph\t")
-set(f16_fcvt "\tfcvt\ts|\tfcvt\th")
-set(f16_rt "__extendhfsf2|__truncsfhf2")
-foreach(case "linux-x86_64,v1,${f16_call},cvtph2ps|cvtps2ph|${f16_rt}"
-        "linux-x86_64,v2,${f16_call},cvtph2ps|cvtps2ph|${f16_rt}"
-        "linux-x86_64,v3,${f16_f16c},${f16_call}|${f16_rt}"
-        "windows-x86_64,v1,${f16_call},cvtph2ps|cvtps2ph|${f16_rt}"
-        "windows-x86_64,v3,${f16_f16c},${f16_call}|${f16_rt}"
-        "linux-arm64,armv8.0,${f16_fcvt},${f16_call}|${f16_rt}"
-        "macos-arm64,armv8.5,${f16_fcvt},${f16_call}|${f16_rt}")
-    string(REPLACE "," ";" parts "${case}")
-    list(GET parts 0 target)
-    list(GET parts 1 level)
-    list(GET parts 2 uses)
-    list(GET parts 3 avoids)
-    add_test(NAME f16_${target}_${level}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DTARGET=${target}"
-            "-DLEVEL=${level}"
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/asm/half.anti"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/f16"
-            "-DUSES=${uses}"
-            "-DAVOIDS=${avoids}"
-            -P "${ANTIC_RUNNERS}/run_cpu_level.cmake")
 endforeach()
 
 # DESIGN: the start-up check on a real machine below the level. Rosetta
@@ -6616,8 +6583,6 @@ foreach(target_triple "linux-x86_64,x86_64-unknown-linux-gnu"
             "${CMAKE_CURRENT_SOURCE_DIR}/dump/${source}.anti"
             "${CMAKE_CURRENT_BINARY_DIR}/asm")
     endforeach()
-    antic_asm_test(half "${CMAKE_CURRENT_SOURCE_DIR}/asm/half.anti"
-        "${CMAKE_CURRENT_BINARY_DIR}/asm")
     # Sizes, C types, unions, bitfields, packed and aligned structs and
     # export, from the program and ABI tests.
     foreach(source programs/sizes programs/c_types programs/bitfields
@@ -6661,13 +6626,6 @@ foreach(target_triple "linux-x86_64,x86_64-unknown-linux-gnu"
         "${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/geo.anti"
         "${CMAKE_CURRENT_BINARY_DIR}/asm"
         OPTIONS "--lib|shared|-I|${CMAKE_CURRENT_SOURCE_DIR}/clib")
-    # The calls of the runtime that convert f16 below x86-64-v3.
-    if(target MATCHES "x86_64$")
-        antic_asm_test(half_v1
-            "${CMAKE_CURRENT_SOURCE_DIR}/asm/half.anti"
-            "${CMAKE_CURRENT_BINARY_DIR}/asm-v1"
-            OPTIONS "--cpu|v1")
-    endif()
 endforeach()
 
 # The optimizer examples. Each NAME.anti in tests/opt has its

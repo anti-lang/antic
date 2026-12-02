@@ -440,8 +440,6 @@ struct type *sema_array_of(struct checker *c, struct expr *e,
 struct type *sema_imported_struct(struct checker *c,
                                   const struct name *module,
                                   const struct name *name, struct pos pos);
-bool sema_refuses_half(struct checker *c, struct pos pos,
-                       const struct type *t);
 /* Refuse a channel at pos whose element holds a pointer, and give
    whether it did. */
 bool sema_refuse_chan_element(struct checker *c, struct pos pos,
@@ -523,7 +521,6 @@ extern const struct name sema_hidden_value;
 const char *sema_format_name(const struct expr *e);
 struct type *sema_check_expr(struct checker *c, struct expr *e,
                              struct type *expected);
-struct type *sema_check_storage(struct checker *c, struct expr *e);
 bool sema_is_untyped(const struct expr *e);
 void sema_error_may_be_none(struct checker *c, const struct expr *e,
                             const struct type *t);

@@ -1631,7 +1631,7 @@ An atomic field has no `=` and no `+=`, and it is not read by its name alone. It
 | `add(v)`, `sub(v)`, `and(v)`, `or(v)`, `swap(v)` | the value the field held before |
 | `compare_swap(expected, new)` | `true` when the field held `expected` and now holds `new` |
 
-An atomic field, static or not, holds an integer, a `bool`, a `char`, an `f16`, a pointer or a plain function pointer, which is one C function pointer. Any other type is refused at the name of the field, an `f64` among them. "Atomics" of [chapter 13]({{% relref "13-threads#atomics" %}}) gives the operations that each of these types takes and the instructions they compile to.
+An atomic field, static or not, holds an integer, a `bool`, a `char`, a pointer or a plain function pointer, which is one C function pointer. Any other type is refused at the name of the field, an `f64` among them. "Atomics" of [chapter 13]({{% relref "13-threads#atomics" %}}) gives the operations that each of these types takes and the instructions they compile to.
 
 ```anti
 //! name: slots
@@ -1646,7 +1646,7 @@ fn hello()
 class Slots
 {
 	pub atomic letter: char = 'a',
-	pub atomic half: f16 = 0.0 as f16,
+	pub atomic count: u16 = 0,
 	pub atomic hook: ?fn() = none,
 }
 
@@ -1654,13 +1654,13 @@ fn main() -> int
 {
 	let s = Slots { };
 	s.letter.store('z');
-	s.half.store(1.5 as f16);
+	s.count.store(7);
 	s.hook.store(hello);
 	let h = s.hook.load() else {
 		return 1;
 	};
 	h();
-	let line = f"letter {s.letter.load()}, half {s.half.load()}, size {size_of(Slots)}";
+	let line = f"letter {s.letter.load()}, count {s.count.load()}, size {size_of(Slots)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1669,7 +1669,7 @@ fn main() -> int
 
 ```text output
 hook
-letter z, half 1.5, size 24
+letter z, count 7, size 24
 ```
 
 `atomic` also marks an instance field and a local, which [chapter 13]({{% relref "13-threads" %}}) covers.
@@ -2476,7 +2476,7 @@ Every class has a descriptor: its name, its base, its size, its fields and its `
 | `call(obj, i, args)` | calls function `i` with a slice of `Value`, gives a `Value`, and may fail |
 | `new("Circle")` | a new object of the class of that name, a `?*Object` |
 
-A `Value` is a struct of 24 bytes: `kind`, a `ValueKind` of one byte, and `data`, a `Payload`. `Payload` is a union of `anti.reflect` with the fields `i`, `u`, `f`, `b`, `c`, `s` and `p`, for an `int`, a `uint`, an `f64`, a `bool`, a `char`, a `str` and a pointer. `of_int`, `of_float` and their siblings build a `Value`, and `v.data.f` reads the float of one. The kind says which field of the union holds the value, as the tag of a variant would. A signed integer of any width is an `Int`, and `f16`, `f32` and `f64` are a `Float`.
+A `Value` is a struct of 24 bytes: `kind`, a `ValueKind` of one byte, and `data`, a `Payload`. `Payload` is a union of `anti.reflect` with the fields `i`, `u`, `f`, `b`, `c`, `s` and `p`, for an `int`, a `uint`, an `f64`, a `bool`, a `char`, a `str` and a pointer. `of_int`, `of_float` and their siblings build a `Value`, and `v.data.f` reads the float of one. The kind says which field of the union holds the value, as the tag of a variant would. A signed integer of any width is an `Int`, and `f32` and `f64` are a `Float`.
 
 `set` and `call` follow the error convention of [chapter 6]({{% relref "06-errors" %}}). They fail with the code `BAD_INDEX`, `NOT_CARRIED` for a type no `Value` carries, `WRONG_KIND` or `WRONG_COUNT`.
 

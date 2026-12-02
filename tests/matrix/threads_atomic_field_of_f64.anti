@@ -1,5 +1,5 @@
-//! `atomic` applies to an integer, a `bool`, a `char` and a pointer, and to an
-//! `f16` field. An atomic field of `f64` is refused.
+//! `atomic` applies to an integer, a `bool`, a `char` and a pointer. An atomic
+//! field of `f64` is refused.
 
 class Gauge
 {
