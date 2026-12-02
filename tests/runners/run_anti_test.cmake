@@ -87,6 +87,7 @@ if(status EQUAL 0)
     message(FATAL_ERROR "a failing test reported success\n${text}")
 endif()
 expect("${text}" "ok com.example.failing.two_is_two" "the passing test")
+# [TOOL-6]
 expect("${text}" "FAIL com.example.failing.two_is_three" "the failing test")
 expect("${text}" "com/example/failing.anti:24: assertion failed: n == 3"
        "the position of the assertion")

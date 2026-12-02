@@ -1,9 +1,9 @@
 //! Each case makes one error that `--memory-checks` finds in a run: a read
 //! after `free`, a read and a write after `delete`, a second `free`, a write
-//! past a heap block and a block that is never freed. The argument names the
-//! case. `clean` makes none, so a build with the checks runs it to its end and
-//! reports nothing. It compiles a pattern literal as well, whose blocks the
-//! runtime keeps until exit.
+//! past a heap block, a `free` of memory that `alloc` did not give and a block
+//! that is never freed. The argument names the case. `clean` makes none, so a
+//! build with the checks runs it to its end and reports nothing. It compiles a
+//! pattern literal as well, whose blocks the runtime keeps until exit.
 
 import anti.regex;
 import anti.text;
@@ -81,6 +81,13 @@ fn clean() -> int
 	return n - 7;
 }
 
+fn free_inside() -> int
+{
+	let p = alloc Pair { a: 1, b: 2 };
+	free(&p.b);
+	return 0;
+}
+
 fn main(args: []str, env: []str) -> int
 {
 	let status = 0;
@@ -90,6 +97,7 @@ fn main(args: []str, env: []str) -> int
 		"write_after_delete" => status = write_after_delete(),
 		"double_free" => status = free_twice(),
 		"overflow" => status = write_past_end(),
+		"foreign" => status = free_inside(),
 		"leak" => status = kept().n - 7,
 		else => status = clean(),
 	}

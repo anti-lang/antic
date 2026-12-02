@@ -14,9 +14,9 @@
 # options hook and the function that marks the blocks of the runtime as
 # kept, except on Windows, whose runtime has no leak check. On every
 # other host a build with the option reports a read after free, a read and
-# a write after delete, a double free and a write past the end of a heap
-# block, each ending the program with status 1, and on macOS and Linux a
-# leak. The clean case compiles a
+# a write after delete, a double free, a write past the end of a heap block
+# and a free of memory that `alloc` did not give, each ending the program
+# with status 1, and on macOS and Linux a leak. The clean case compiles a
 # pattern literal, and runs to its end with the leak check on and no
 # report. On macOS each report names the function
 # of the program that made the error.
@@ -107,7 +107,7 @@ antic_build(--memory-checks --runtime "${RUNTIME}" -o
 # main, under the name anti.rt.main that shares its address. See the entry
 # on inlined frames in docs/decisions.md.
 foreach(case read_after_free read_after_delete write_after_delete free_twice
-        write_past_end kept)
+        write_past_end free_inside kept)
     set(in_${case} "(in anti\\.rt\\.main|in memory_checks\\.${case})")
 endforeach()
 function(reports case)
@@ -145,6 +145,10 @@ reports(overflow
     "ERROR: AddressSanitizer: heap-buffer-overflow"
     "WRITE of size 8"
     "#0 0x[0-9a-f]+ ${in_write_past_end}")
+# [B-7] names a free of memory that `alloc` did not give.
+reports(foreign
+    "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
+    "${in_free_inside}")
 if(NOT HOST MATCHES "^windows")
     reports(leak
         "ERROR: LeakSanitizer: detected memory leaks"
