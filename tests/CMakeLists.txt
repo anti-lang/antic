@@ -1400,6 +1400,14 @@ add_test(NAME std_collection_modules
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-collection-modules"
         -P "${ANTIC_RUNNERS}/run_std_collection_modules.cmake")
 
+# The configure step takes the files of a deleted module out of the
+# runtime archive, which a package copies whole.
+add_test(NAME std_stale_files
+    COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
+        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-stale-files"
+        -P "${ANTIC_RUNNERS}/run_std_stale_files.cmake")
+
 # The parts every collection shares in dev mode. The copies of the
 # generics of anti.collection come from its library file into the module
 # of the program, and the link names an object of each module it imports.

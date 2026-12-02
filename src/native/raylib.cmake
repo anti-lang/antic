@@ -74,6 +74,9 @@ add_custom_command(OUTPUT "${antic_graphics_library}"
     VERBATIM)
 add_custom_target(graphics_module ALL DEPENDS "${antic_graphics_library}")
 add_dependencies(graphics_module raylib_module)
+# The modules of the runtime archive that are built here, for the last step
+# of CMakeLists.txt.
+set(ANTIC_STD_NATIVE_MODULES raylib graphics PARENT_SCOPE)
 
 # The seven modules of the library. rglfw.c holds GLFW, and raudio.c the
 # audio module over miniaudio.

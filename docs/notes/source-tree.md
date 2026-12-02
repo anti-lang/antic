@@ -822,6 +822,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_spec_rules.cmake` | Refuses a rule id of `docs/v2-spec.md` that no test names and `tests/spec-rules-open.txt` does not list. |
 | `tests/runners/run_std_collection_modules.cmake` | Tests the ordering function of `tools/std-modules.cmake`. |
 | `tests/runners/run_std_out_of_memory.cmake` | Checks that memory that runs out in the standard library stops the program with a message. |
+| `tests/runners/run_std_stale_files.cmake` | Checks that a file of a deleted module leaves the runtime archive, and that the archive of the tree holds none. |
 | `tests/runners/run_std_tests.cmake` | Runs `anti test` on one module in both modes. |
 | `tests/runners/run_symbols.cmake` | Looks up two functions in a program built with `-g`. |
 | `tests/runners/run_symbols_layout.cmake` | Compares the sections of a shipped program with those of its debug link. |
@@ -901,7 +902,7 @@ the data the scripts read.
 | `tools/pins.cmake` | Reads the pins of `tools/` and builds the URL of a pinned source. |
 | `tools/release.sh` | Makes a release in ten steps, from the preflight to the report. |
 | `tools/sources.cmake` | Lists the C sources of antic and `anti` for the build and the packer. |
-| `tools/std-modules.cmake` | Orders the collection modules of the standard library by their imports. |
+| `tools/std-modules.cmake` | Orders the collection modules of the standard library by their imports, and removes the files of a deleted module from the runtime archive. |
 | `tools/target-compile.cmake` | The compile of C for every target: the triple clang compiles it for and the headers of its sysroot. |
 | `tools/uninstall.ps1` | Removes an install of Windows that carries the marker, with the two executables the installer put on the path. |
 | `tools/uninstall.sh` | Removes an install that carries the marker, with its executables and its profile line. |

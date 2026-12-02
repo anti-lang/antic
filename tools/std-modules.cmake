@@ -1,6 +1,8 @@
 # The collection modules of the standard library. CMakeLists.txt builds every
 # .anti file under src/std/anti/collection/ with no list of its own, and the
-# test std_collection_modules checks the order this file gives.
+# test std_collection_modules checks the order this file gives. The file also
+# keeps the runtime archive free of the files of a deleted module, which the
+# test std_stale_files checks.
 #
 # DESIGN: antic resolves an import from a library file alone, so a module
 # compiles after every module it imports. The order comes from the lines
@@ -63,4 +65,35 @@ function(antic_std_collection_modules dir out)
         list(LENGTH pending left)
     endwhile()
     set("${out}" "${ordered}" PARENT_SCOPE)
+endfunction()
+
+# Removes every file below std, std/ of the runtime archive, that is not the
+# library file of one of the modules after it, each by its path under
+# std/anti/, and every directory that belongs to none of them.
+#
+# DESIGN: the configure step calls it. A module leaves the build through a
+# list that a CMake file holds or through the glob of the collection
+# modules, and either makes a build configure again before it compiles.
+# Nothing of that build then imports the deleted module. The build alone
+# writes below std/ and writes nothing but library files there, so whatever
+# else stands there is a leftover.
+function(antic_std_remove_stale std)
+    if(NOT std MATCHES "/std$" OR ARGC EQUAL 1)
+        message(FATAL_ERROR "`${std}` is no std/ of a runtime archive, or no "
+                            "module is given")
+    endif()
+    file(GLOB_RECURSE files LIST_DIRECTORIES true RELATIVE "${std}" "${std}/*")
+    set(kept "")
+    foreach(module IN LISTS ARGN)
+        set(path "anti/${module}.antl")
+        while(path)
+            list(APPEND kept "${path}")
+            get_filename_component(path "${path}" DIRECTORY)
+        endwhile()
+    endforeach()
+    foreach(file IN LISTS files)
+        if(NOT file IN_LIST kept)
+            file(REMOVE_RECURSE "${std}/${file}")
+        endif()
+    endforeach()
 endfunction()

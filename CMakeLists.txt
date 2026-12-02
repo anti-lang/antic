@@ -793,6 +793,9 @@ set(ANTIC_RUNNERS "${PROJECT_SOURCE_DIR}/tests/runners")
 add_subdirectory(tests)
 # The native libraries of the runtime archive and their tests.
 add_subdirectory(src/native)
+# A tree that was built before a module was deleted holds its library file.
+antic_std_remove_stale("${ANTIC_RUNTIME_DIR}/std"
+    ${ANTIC_STD_MODULES} ${ANTIC_STD_NATIVE_MODULES})
 
 # The targets and the test environment of a coverage tree, after the last
 # directory that instruments a program.
