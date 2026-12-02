@@ -1695,7 +1695,6 @@ The five `doc-` warnings and `undocumented` come with `--doc-warnings`, which `a
 | Safety check | Meaning |
 |---|---|
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. |
-| `exponential-pattern` | A pattern literal nests repeats over text that overlaps, which can take exponential time. |
 | `escaping-local` | A reference to a local or a parameter would outlive it. |
 | `lock-order` | Two places take the same two locks in opposite orders. |
 
@@ -1782,7 +1781,7 @@ let r = re"\d+";
 let m = "7 of 9".matches(r);
 ```
 
-Flags are PCRE2's inline flags, `(?i)`, and `\d`, `\w` and `\s` mean their ASCII sets, with `(*UCP)` for the Unicode ones. A pattern that can take exponential time fails the safety check `exponential-pattern`. No match reads or writes anything global.
+Flags are PCRE2's inline flags, `(?i)`, and `\d`, `\w` and `\s` mean their ASCII sets, with `(*UCP)` for the Unicode ones. No match reads or writes anything global.
 
 ## Bytes
 

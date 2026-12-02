@@ -41,42 +41,100 @@ static void least_counts(void)
     CHECK(least_of("(?:ab){65535}", 0) == 131070);
 }
 
-static bool nested(const char *pattern)
-{
-    struct pattern_span inner;
-    struct pattern_span outer;
+/* A pattern and the fewest characters of its whole match. */
+struct least_case {
+    const char *pattern;
+    int64_t count;
+};
 
-    return pattern_exponential(pattern, strlen(pattern), &inner, &outer);
+/* The forms of PCRE2 that the reader takes apart: blanks and comments
+   under `(?x)`, flags, verbs, references, escapes, classes, quoted runs,
+   groups, callouts, conditions and repeats. A form that the reader cannot
+   follow counts as empty, and a branch reset, `(?n)`, `\K` and
+   `(*ACCEPT)` give no count at all. */
+static void least_of_each_form(void)
+{
+    static const struct least_case cases[] = {
+        {"(?x)(\\d+\t\\.)", 2},
+        {"(?x)a b#c\nd", 3},
+        {"(?s)(a+)b", 2},
+        {"(?i)ab(?^)c", 3},
+        {"(?i-x:ab)c", 3},
+        {"(*asr:(a+)b)", 2},
+        {"(*atomic:ab)c", 3},
+        {"(*COMMIT:a)(b+)c", 2},
+        {"(*pla:ab)c", 1},
+        {"(*ACCEPT)ab", 0},
+        {"(?|(ab)|(cd))e", 0},
+        {"(?n)(a)b", 0},
+        {"\\Kab", 0},
+        {"(\\g+1a|b)(c)", 2},
+        {"(a)\\1\\k<x>\\g{1}", 1},
+        {"(?<n>ab)(?'m'c)(?P<q>d)(?P>q)", 4},
+        {"(?R)?(?1)(?&n)a", 1},
+        {"(a+\\x4)", 2},
+        {"\\x{41}\\x41\\o{101}\\cA", 4},
+        {"\\C\\N\\R\\X\\P{L}\\pL", 6},
+        {"^a$\\bb\\B\\A\\Z\\z\\G", 2},
+        {"\xc3\xa9[\xc3\xa9-z]", 2},
+        {"[[:\\\\x]a", 2},
+        {"[[:alpha:]-z]b", 2},
+        {"[[a]b", 2},
+        {"[]a]b", 2},
+        {"[^]x]b", 2},
+        {"[a-]b", 2},
+        {"[\\d-z]b", 2},
+        {"[\\Q\\a]\\E-z]b", 2},
+        {"(?[[a-z]-[b]])c", 2},
+        {"\\Qab\\Ec", 3},
+        {"\\Qxa\\E{3}", 4},
+        {"a\\Eb", 2},
+        {"(|a)b", 1},
+        {"a|bc|def", 1},
+        {"a(?:)b", 2},
+        {"(?=a+)ab", 2},
+        {"(?!a)(?<=b)(?<!c)d", 1},
+        {"(?(1)ab|c)d", 2},
+        {"(?(1)ab)d", 1},
+        {"(?#x)a(?C1)b(?C`)`)c", 3},
+        {"(a+){3}", 3},
+        {"(a+)++b*?", 1},
+        {"a{ 2 , 3 }b{,4}c{,}", 6},
+        {"a{x}", 4},
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CHECK(least_of(cases[i].pattern, 0) == cases[i].count);
+    }
 }
 
 /* PCRE2 reads two octal digits after `\0`, so `\0777` is `?` and then
-   `7`, inside a class and outside one. The reader took a third digit and
-   read one character outside ASCII, a gap of the readers under rule 14
-   in docs/audit/front-end.md. */
+   `7`. The reader took a third digit and read one character outside
+   ASCII, a gap of the readers under rule 14 in docs/audit/front-end.md. */
 static void octal_escapes(void)
 {
     CHECK(least_of("\\0777", 0) == 2);
-    CHECK(nested("(?:7+[\\0777])+"));
+    CHECK(least_of("[\\0777]b", 0) == 2);
 }
 
 /* `[:` opens a POSIX class only where `:]` follows before any `]`, as
    PCRE2 reads it. Otherwise `[` and `:` are characters of the class, so
-   the class of `[[:a]b(c+)+` ends at its first `]` and the nested repeat
-   after it is seen. The scan skips `\]` and `\\` as one and reads any
-   other escape a byte at a time, so the class of `[[:x\d]` ends at its
-   `]` too. */
+   the class of `[[:a]b` ends at its first `]`. The scan skips `\]` and
+   `\\` as one and reads any other escape a byte at a time, so the class
+   of `[[:x\d]b` ends at its `]` too. */
 static void posix_class_ends(void)
 {
-    CHECK(nested("[[:a]b(c+)+"));
     CHECK(least_of("[[:a]b", 0) == 2);
-    CHECK(!nested("[[:alpha:]]+"));
-    CHECK(nested("[[:x\\d]b(c+)+"));
+    CHECK(least_of("[[:alpha:]]b", 0) == 2);
+    CHECK(least_of("[[:x\\d]b", 0) == 2);
 }
 
 void test_pattern(void)
 {
     least_cap();
     least_counts();
+    least_of_each_form();
     octal_escapes();
     posix_class_ends();
 }

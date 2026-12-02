@@ -34,7 +34,6 @@ static const struct name_entry NAMES[NAME_COUNT] = {
     [NAME_UNUSED_UNCHECKED] = {"unused-unchecked", KIND_WARNING},
     [NAME_NOTHING_EXPORTED] = {"nothing-exported", KIND_WARNING},
     [NAME_UNGUARDED_FIELD] = {"unguarded-field", KIND_SAFETY_CHECK},
-    [NAME_EXPONENTIAL_PATTERN] = {"exponential-pattern", KIND_SAFETY_CHECK},
     [NAME_ESCAPING_LOCAL] = {"escaping-local", KIND_SAFETY_CHECK},
     [NAME_LOCK_ORDER] = {"lock-order", KIND_SAFETY_CHECK},
     [NAME_BLOCKING_UNDER_LOCK] = {"blocking-under-lock", KIND_WARNING},

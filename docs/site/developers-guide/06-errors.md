@@ -1182,7 +1182,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |
 | `single-segment-path` | warning | a library whose module path has one segment | 18 |
 | `doc-markup`, `doc-unresolved`, `doc-note-only`, `doc-dropped`, `undocumented` | warning | the doc comments, under `--doc-warnings`, and `undocumented` under `--warn-undocumented` as well | 18 |
-| `exponential-pattern` | safety check | nested repeats over overlapping text in a pattern literal | 3 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
 | `unguarded-field` | safety check | a field of a concurrent class that nothing guards | 14 |
 | `lock-order` | safety check | two places that take the same locks in opposite orders | 14 |
@@ -1206,7 +1205,6 @@ Both words are contextual. Before a statement, `allow(...)` followed by `;` or b
 //! name: clauses
 import anti.io;
 import anti.text;
-import anti.regex;
 
 fn close_it(n: int) may fail
 	allow(never-fails, "an implementation of the contract may fail")
@@ -1225,20 +1223,9 @@ fn reuse(e: int) -> int
 	return e;
 }
 
-fn repeated(s: str) -> bool
-{
-	unchecked(exponential-pattern, "the texts are a few bytes long")
-	if s.matches(re"(a+)+b") {
-		return true;
-	}
-	return false;
-}
-
 fn main() -> int
 {
-	let yes = repeated("aab");
-	let no = repeated("aa");
-	let line = f"reuse {reuse(4)}, repeated {yes} {no}";
+	let line = f"reuse {reuse(4)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1246,12 +1233,12 @@ fn main() -> int
 ```
 
 ```text output
-reuse 4, repeated true false
+reuse 4
 ```
 
-The program builds in release mode, which refuses every warning, so each clause silences a finding that is there. The clause in the header of `close_it` covers the function, the one in `reuse` the call statement, and the one in `repeated` the `if` with its pattern.
+The program builds in release mode, which refuses every warning, so each clause silences a finding that is there. The clause in the header of `close_it` covers the function, and the one in `reuse` the call statement.
 
-A release build refuses each of the following. The first three are warnings that a dev build prints.
+A release build refuses each of the following. The first two are warnings that a dev build prints.
 
 ```anti refused
 //! error: `allow(never-fails)` silences nothing [unused-allow]
@@ -1270,19 +1257,6 @@ fn close_it(n: int) may fail
 	if n < 0 {
 		return;
 	}
-}
-```
-
-```anti refused
-//! error: the repeat `a+` inside `(a+)+` can take exponential time
-import anti.regex;
-
-fn repeated(s: str) -> bool
-{
-	if s.matches(re"(a+)+b") {
-		return true;
-	}
-	return false;
 }
 ```
 
@@ -1346,8 +1320,6 @@ b2:
 ```
 
 Both paths return a null error pointer, `ret ptr 0`. Every caller still tests that pointer after the call, as the first section of this chapter shows. The warning `never-fails` therefore points at a compare and a branch per call that never finds an error. The `allow` keeps that cost where an implementation of an interface may fail and another does not.
-
-`unchecked(exponential-pattern, ...)` keeps the pattern as written. PCRE2 still backtracks through it, and its match limit stops a search that runs too long, as [chapter 3]({{% relref "03-values" %}}) describes.
 
 Where it lives: `src/antic/warnings.c` holds the one table of the names, the pass that applies the clauses, `warnings_apply`, and `warnings_promote`, which turns the warnings into errors. The parser records each clause and its range. `diagnostics_warn` of `src/antic/diagnostic.c` writes a warning, and `docs/notes/warnings.md` gives the meaning and the fix of each name.
 

@@ -12,19 +12,10 @@ user of the tools can observe, under "Regular expressions".
   calls it from `src/antic/pattern.c`, so the check and the program read a pattern with
   one set of options. `pattern_position` of `src/antic/sema_pattern.c` walks the source text
   of the literal to the byte PCRE2 names.
-- `pattern_exponential` reads the pattern into a tree of its own: sets, empty matches,
-  sequences, alternatives, groups and repeats. A set is 256 bits, one per byte value, and
-  a character outside ASCII sets the upper half. Under `(?i)` a letter sets both cases.
-  Backreferences, calls of a group and the classes of set operations match every byte.
-  The walk asks each varying repeat for the first bytes of its body. It meets them with the
-  bytes that can follow the repeat up to each unbounded repeat around it. It stops at an
-  atomic group, a lookaround or a possessive repeat.
-- By R140 an assertion right after the repeat narrows the bytes that can follow it. `\b`
-  after a repeat of word characters alone lets no word character follow, and after a
-  repeat of other characters alone lets only word characters follow. `(?=x)` lets only the
-  first bytes of x follow when x cannot be empty. `(a+\b)+` and `(a+(?=b))+` pass, and
-  `\B`, a lookbehind and a negative lookahead narrow nothing.
-  `pattern_exponential_assertions` of `tests/errors/` holds both sides.
+- `pattern_least_bytes` reads the pattern into a tree of its own: characters, empty
+  matches, sequences, alternatives, groups and repeats. A class is one character, and the
+  tree holds which bytes neither matches. A backreference and a call of a group count as
+  empty. A branch reset, `(?n)`, `\K` and `(*ACCEPT)` give the count 0.
 - The checker takes `Regex` for a type or a literal where no name of the module has it, as
   it takes `Mutex`. A call `Regex.compile(...)` has its callee rewritten to
   `<regex>.compile`, a module name in a scope of its own bound to `anti.regex`, and then
@@ -93,8 +84,8 @@ user of the tools can observe, under "Regular expressions".
 - `method_call` of `src/antic/sema_pattern.c` serves `str` and `[]byte`, and puts
   `bytes_` before the name of the function for bytes. `patch_call` writes every argument
   that `patch` leaves out as a literal 0, resolves a literal `into` to a group number and
-  measures the fit with `pattern_least_bytes`, which counts on the tree of
-  `pattern_exponential` with the number of each capturing group. `convert_call` writes
+  measures the fit with `pattern_least_bytes`, whose tree holds the number of each
+  capturing group. `convert_call` writes
   `to_bytes` and `to_text` as calls of `anti.text`.
 - The runtime searches bytes with the functions of text. The functions whose names end
   in `_bytes` stand under names of their own because `anti.regex` declares each external
@@ -110,5 +101,5 @@ user of the tools can observe, under "Regular expressions".
   `programs/pattern_replace.anti` in both modes, `programs/failing_nested.anti`,
   `traps/pattern_limit.anti`, `programs/pattern_bytes.anti` and
   `programs/pattern_patch.anti` in both modes, and the listings `pattern_malformed`,
-  `pattern_exponential`, `pattern_import`, `pattern_level`, `pattern_methods` and
+  `pattern_import`, `pattern_level`, `pattern_methods` and
   `pattern_bytes` of `tests/errors/`.

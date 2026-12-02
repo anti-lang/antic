@@ -1021,26 +1021,10 @@ static struct pos pattern_position(const struct expr *e, size_t offset)
     return p;
 }
 
-/* The bytes of span of the pattern, cut to fit a message. */
-static void pattern_piece(char *out, size_t size, const struct expr *e,
-                          struct pattern_span span)
-{
-    size_t length = span.end - span.start;
-
-    if (length > 24) {
-        text_format(out, size, "%.*s...", 21,
-                    e->as.text.bytes + span.start);
-    } else {
-        text_format(out, size, "%.*s", (int)length,
-                    e->as.text.bytes + span.start);
-    }
-}
-
 /* DESIGN: a pattern literal is checked where it stands. PCRE2, linked
    into antic, compiles it with the options the program compiles it with
    at start, so a malformed pattern is an error at the byte PCRE2 names.
-   The safety check `exponential-pattern` then reads its repeats. The
-   module imports `anti.regex`, whose classes are the failures of a
+   The module imports `anti.regex`, whose classes are the failures of a
    pattern and which names what the program links, as an `f"..."` asks
    for `anti.text`. A literal takes its mode from where it stands, as an
    anonymous function takes its types: where a `ByteRegex` is expected it
@@ -1049,8 +1033,6 @@ struct type *sema_check_pattern(struct checker *c, struct expr *e,
                                 struct type *expected)
 {
     bool bytes = expected != NULL && types_is_byte_regex(expected);
-    struct pattern_span inner;
-    struct pattern_span outer;
     char message[ANTI_PATTERN_MESSAGE];
     size_t offset = 0;
 
@@ -1065,18 +1047,6 @@ struct type *sema_check_pattern(struct checker *c, struct expr *e,
         sema_error_at(c, pattern_position(e, offset), "malformed pattern: %s",
                       message);
         return sema_builtin(c, TYPE_ERROR);
-    }
-    if (pattern_exponential(e->as.text.bytes, e->as.text.length, &inner,
-                            &outer)) {
-        char in[32];
-        char around[32];
-        pattern_piece(in, sizeof in, e, inner);
-        pattern_piece(around, sizeof around, e, outer);
-        sema_check_at(c, NAME_EXPONENTIAL_PATTERN,
-                      pattern_position(e, inner.start),
-                      "the repeat `%s` inside `%s` can take exponential time, "
-                      "write a possessive quantifier, `a++`, or an atomic "
-                      "group, `(?>...)`", in, around);
     }
     return bytes ? types_byte_regex(c->types) : types_regex(c->types);
 }

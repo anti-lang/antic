@@ -11,9 +11,9 @@ fn quiet() -> int
 }
 
 fn checked() -> int
-	allow(unused-unchecked, "the clause inside waits for a pattern")
+	allow(unused-unchecked, "the clause inside waits for a lock")
 {
-	unchecked(exponential-pattern, "no pattern is here")
+	unchecked(lock-order, "no lock is here")
 	return 2;
 }
 

@@ -2,6 +2,6 @@
 
 fn main() -> int
 {
-	unchecked(exponential-pattern, "") let n = 1;
+	unchecked(lock-order, "") let n = 1;
 	return 0;
 }

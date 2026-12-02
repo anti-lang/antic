@@ -41,7 +41,6 @@ The checker runs the safety checks and two warnings of the program as well. A sa
 | `blocking-under-lock` | warning | a wait while a lock is held | `src/antic/sema_lock.c` |
 | `unused-result` | warning | a dropped call of a function that antic knows has no effects | `src/antic/sema_stmt.c` |
 | `unguarded-field` | safety check | a field of a concurrent class that no Mutex guards | `src/antic/sema_safety.c` |
-| `exponential-pattern` | safety check | nested repeats over overlapping text in a pattern literal | `src/antic/sema_pattern.c` |
 
 `src/antic/warnings.c` holds the one table of the names. [Chapter 6]({{% relref "06-errors" %}}) describes the clauses, and each chapter the check of its feature.
 

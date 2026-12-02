@@ -6,7 +6,7 @@
 import anti.lang;
 
 allow(assert-call, "no assert calls a function");
-unchecked(exponential-pattern, "no pattern is here");
+unchecked(lock-order, "no lock is here");
 allow(undocumented, "the doc warnings decide");
 
 class Node
@@ -33,6 +33,6 @@ fn main() -> int
 {
 	allow(shadowed-catch, "nothing is shadowed")
 	fails(1) catch fatal;
-	unchecked(exponential-pattern, "no pattern here either")
+	unchecked(lock-order, "no lock here either")
 	return 0;
 }

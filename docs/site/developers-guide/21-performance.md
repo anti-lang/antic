@@ -25,7 +25,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Integers]({{% relref "03-values#integers" %}}) | 1 to 8 | 0 | `anti_rt_check_failed`, on a failed check alone | 0 | dev: overflow of signed `+ - *`, of the least value divided by -1 and of unary `-` of it, a zero divisor, a shift count, a narrowing `as` and `as` to `char`. Release: none, and `--checks` keeps them | none |
 | [Floats]({{% relref "03-values#floats" %}}) | `f32` 4, `f64` 8 | 0 | 0 | 0 | none | none |
 | [Text and bytes]({{% relref "03-values#text-and-bytes" %}}) | a `str` 16, a `char` 4 | an `f"..."`: one block of at least 32 bytes | `anti_rt_same_bytes` per `==`, one call per part of an `f"..."` | 0 | dev: the bounds of `s[i]` | none |
-| [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | `Regex` 8, `Match` 96, `?Match` 104. A program with a pattern links PCRE2 | per literal three blocks at start, kept to the end. Per search two blocks that the search frees. `patch` with a byte sequence: none | one per search, test, step of `find_all` and `split`, and per `patch` | 0 | none in either mode. `exponential-pattern` refuses at compile time | none |
+| [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | `Regex` 8, `Match` 96, `?Match` 104. A program with a pattern links PCRE2 | per literal three blocks at start, kept to the end. Per search two blocks that the search frees. `patch` with a byte sequence: none | one per search, test, step of `find_all` and `split`, and per `patch` | 0 | none in either mode | none |
 | [Tuples]({{% relref "03-values#tuples" %}}) | the C struct of the elements, padding included | 0 | 0 | 0 | none | none |
 | [Type inference]({{% relref "03-values#type-inference" %}}) | as with the type written | 0 | 0 | 0 | none | none |
 | [if and while]({{% relref "04-flow#if-and-while" %}}) | 0 | 0 | 0 | 0 | none | none |
@@ -271,7 +271,6 @@ A safety check is a proof of the compiler, and it costs nothing at run time. It 
 | `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it | a read of a dead frame, which no build reports, since `--memory-checks` covers the heap alone |
 | `unguarded-field` | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | a field of a concurrent class that nothing guards | the proof that no two threads race on the field |
 | `lock-order` | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | two places that take the same locks in opposite orders | the proof of one order. The check of dev mode is then the only one |
-| `exponential-pattern` | [Pattern literals]({{% relref "03-values#pattern-literals" %}}) | nested repeats over overlapping text in a pattern literal | a bound on the time of a search: a text that fails to match costs time exponential in its length |
 
 Two warnings complete the table. A dev build prints them, and a release build refuses them as it refuses every warning. `allow(name, "reason")` silences one and adds no code.
 

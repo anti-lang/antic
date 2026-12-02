@@ -1601,13 +1601,7 @@ import anti.regex;
 const R: Regex = re"a+";
 ```
 
-The safety check `exponential-pattern` refuses nested repeats over text that overlaps, such as `(a+)+`. PCRE2 backtracks through every way to split the text between the two repeats, so a text that fails to match costs time exponential in its length. The message names the fixes, a possessive quantifier and an atomic group, which forbid the backtracking. The check lets `(a+\b)+` and `(a+(?=b))+` pass, since the assertion after the inner repeat stops the split. `unchecked(exponential-pattern, "reason")` overrules the check where the input is known to be short.
-
-```anti refused
-//! error: the repeat `a+` inside `(a+)+` can take exponential time
-import anti.regex;
-let m = "aaaa".matches(re"(a+)+b");
-```
+PCRE2 backtracks through every way to split a text between two nested repeats such as `(a+)+`. A text that fails to match then costs time exponential in its length, up to the match limit. A possessive quantifier, `a++`, and an atomic group, `(?>...)`, forbid the backtracking. The compiler refuses no such pattern.
 
 `data.patch(find, with)` writes the bytes `with` over every place where `find` stands in `data`, in place, and gives the number of places. `find` is a byte sequence or a byte pattern, and `data` a `[]byte`. A `str` has no `patch`, since a text never changes.
 
@@ -1799,7 +1793,7 @@ b0:
 
 `anti_rt_bytes_patch` compares bytes with `memcmp` and copies `with` with `memcpy`. `anti_rt_regex_patch` first walks every match and records where each write goes, and then writes. No search reads a byte that a write changed, and a `with` that does not fit stops the call before any byte changes.
 
-Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2. `src/antic/sema_pattern.c` checks the groups, the templates and `exponential-pattern`, and `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `patch_call` and `convert_call` of `src/antic/sema_pattern.c` write the calls of `patch`, `to_bytes` and `to_text`. `src/std/anti/regex.anti` holds the functions the methods call, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2, `anti_rt_bytes_patch` and `anti_rt_regex_patch` among it.
+Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCRE2. `src/antic/sema_pattern.c` checks the groups and the templates, and `lower_pattern` and `lower_patterns_start` of `src/antic/lower_pattern.c` write the globals and the constructor. `patch_call` and `convert_call` of `src/antic/sema_pattern.c` write the calls of `patch`, `to_bytes` and `to_text`. `src/std/anti/regex.anti` holds the functions the methods call, and `src/rt/regex.c` and `src/rt/patterns.c` hold the runtime over PCRE2, `anti_rt_bytes_patch` and `anti_rt_regex_patch` among it.
 
 ### What it costs
 
@@ -1839,7 +1833,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- The grammar is that of PCRE2, not ECMAScript, and the engine backtracks. `exponential-pattern` refuses the nested repeats that make it slow.
+- The grammar is that of PCRE2, not ECMAScript, and the engine backtracks. Nested repeats over the same text make it slow, and the match limit ends such a search.
 - A `Match` owns no memory and holds no positions of its groups. Each group read runs the search again.
 - `re"..."` is raw, so `re"\d"` is the `R"(\d)"` of C++.
 

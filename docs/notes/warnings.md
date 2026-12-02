@@ -74,10 +74,8 @@ silence it.
 ## Safety checks
 
 `unchecked(name, "reason")` overrules one of these. `sema_thread.c` holds
-`unguarded-field`, which reads the fields of a concurrent class, and
-`pattern.c` holds `exponential-pattern`, which `sema_check_pattern` runs on
-every pattern literal. `tests/programs/lock_free_queue.anti` and
-`tests/programs/pattern_literals.anti` overrule each. `sema_escape.c` holds
+`unguarded-field`, which reads the fields of a concurrent class.
+`tests/programs/lock_free_queue.anti` overrules it. `sema_escape.c` holds
 `escaping-local`, a walk of every function body after the checker, and
 `tests/errors/escaping_local.anti` overrules it.
 `sema_lock.c` holds
@@ -90,7 +88,6 @@ closes it.
 | Name | Meaning | Fix |
 |---|---|---|
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. | Guard the field with `guarded by`, make it `atomic`, or fix it at construction. |
-| `exponential-pattern` | A pattern literal nests repeats over text that overlaps, which can take exponential time. | Use the possessive quantifiers or an atomic group, `a++` or `(?>...)`. |
 | `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block, sent, passed to a `dispatch` its block does not join or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
 | `lock-order` | The graph of lock orders of the program holds a cycle, so two places take the same locks in opposite orders. | Take the locks in one order everywhere, or both with `sync a, b`. |
 

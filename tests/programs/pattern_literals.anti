@@ -1,8 +1,8 @@
 //! Every pattern literal is compiled once, before `main`, into a global of its
 //! module, so the first use finds it compiled and every use reads the same
-//! pattern. Two literals of the same text share one. A pattern that can take
-//! exponential time compiles and runs where `unchecked(exponential-pattern)`
-//! overrules the check, and a `Regex` passes to a worker as a `str` does.
+//! pattern. Two literals of the same text share one. A pattern that nests a
+//! repeat in a repeat compiles, and a `Regex` passes to a worker as a `str`
+//! does.
 
 import anti.lang;
 import anti.regex;
@@ -42,9 +42,8 @@ fn main() -> int
 	printf("groups %d\n".ptr, groups(first) as c_int);
 	printf("one pattern %d\n".ptr, (first.handle == again.handle) as c_int);
 	printf("shared %d\n".ptr, (first.handle == same_text().handle) as c_int);
-	unchecked(exponential-pattern, "a line of a configuration file is short")
 	let words = re"^(\w+\s?)*$";
-	printf("unchecked %d\n".ptr, groups(words) as c_int);
+	printf("nested repeats %d\n".ptr, groups(words) as c_int);
 	let items = [1, 2, 3, 4];
 	let parts = parallel items[0..4] by 2 -> count(words);
 	let total = 0;

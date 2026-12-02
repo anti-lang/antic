@@ -22,8 +22,8 @@ The constructs come from the sources of the front end:
   `parser_expr.c`, `parser_type.c` and `parser_clause.c` build the tree.
 - `src/antic/ast.h` names the node kinds, and each list below says which
   parser file builds a kind.
-- `src/antic/pattern.c` reads a pattern literal for the safety check
-  `exponential-pattern`.
+- `src/antic/pattern.c` reads a pattern literal for the least length of a
+  match.
 - `src/antic/types.h` and the `sema_*.c` files give the kinds of value.
 
 The cells come from the 710 `.anti` files under `tests/`:

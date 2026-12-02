@@ -3,8 +3,7 @@
 
 /* The interface of pattern.c, the checks of a pattern literal: the
    compile with PCRE2, the count and the numbers of its groups, the least
-   length of a match and the safety check `exponential-pattern`, and the
-   pieces of a replacement template. */
+   length of a match and the pieces of a replacement template. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,12 +11,6 @@
 
 /* The room a message of PCRE2 takes in a diagnostic. */
 #define ANTI_PATTERN_MESSAGE 112
-
-/* A span of the pattern, in bytes. */
-struct pattern_span {
-    size_t start;
-    size_t end;
-};
 
 /* Whether the pattern of length bytes compiles, as a byte pattern when
    bytes_mode holds. When it does not, *offset is the byte PCRE2 names and
@@ -62,12 +55,5 @@ struct pattern_piece {
    Returns false at the end of the template. */
 bool pattern_template_piece(const char *bytes, size_t length, size_t *offset,
                             struct pattern_piece *piece);
-
-/* Whether the pattern, which compiles, nests a repeat inside another over
-   text that overlaps, which can take exponential time. Then *inner is the
-   inner repeat and *outer the one around it. */
-bool pattern_exponential(const char *bytes, size_t length,
-                         struct pattern_span *inner,
-                         struct pattern_span *outer);
 
 #endif

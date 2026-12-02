@@ -1025,14 +1025,12 @@ branches. The rows of the section of `pattern.c` above keep theirs.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `pattern_compiles` | A room of no bytes for the message. | Each caller passes a buffer of its own. |
-| `set_range` | A byte past 255. | Every caller passes a range of bytes. |
-| `take_char` | The first byte of a character of UTF-8 at the end of the pattern. | The lexer takes a source of valid UTF-8 alone, so a literal holds every byte of each character. |
+| `skip_char` | The first byte of a character of UTF-8 at the end of the pattern. | The lexer takes a source of valid UTF-8 alone, so a literal holds every byte of each character. |
 | `read_number` | Ten digits or more. | PCRE2 refuses a count of a repeat above 65535 and a reference to a group that the pattern lacks. |
 | `class_char` | `\p` and `\c` at the end of the pattern. | PCRE2 refuses both before the reader runs. |
-| `posix_class` | An empty name, and a name of four or six letters other than `word` and `xdigit`. | PCRE2 refuses a POSIX name it does not know. |
 | `posix_end` and `parse_class` | A class that the end of the pattern stops, inside a POSIX name or `\Q` or after a `-`. | PCRE2 refuses a class without its `]`. |
 | `read_flags`, `group_body`, `verb_group`, `flag_group` and `parse_group` | A group, a verb, flags, a condition or a class of set operations that the end of the pattern stops, and `(?` or `(?-` at the end. | PCRE2 refuses a group without its `)`. |
-| `first_of`, `narrow_after` and `least` | A group without a child and an alternative without a branch. | `group_body` gives every group the one child that `parse_alt` returns, and `parse_alt` makes an alternative of two branches at the least. |
+| `least` | A group without a child and an alternative without a branch. | `group_body` gives every group the one child that `parse_alt` returns, and `parse_alt` makes an alternative of two branches at the least. |
 | `pattern_least_bytes` | A group that the pattern lacks. | `patch_group` of `sema_pattern.c` refuses it before the count. |
 
 ## The sides of `src/antic/antl_verify.c`
@@ -1244,16 +1242,13 @@ so the row of `read_macros` left the section of batch 3ad.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `pattern_compiles`, `pattern_group_count` and `pattern_group_number` of `src/antic/pattern.c` | A message of PCRE2 with no room, and a compile that gives no code. | Each caller passes a room of its own, and the checker counts the groups of a pattern that compiled once already. |
-| `take_char`, `class_char`, `parse_escape`, `posix_end`, `parse_class`, `read_flags`, `verb_group` and `group_body` of `src/antic/pattern.c` | A pattern that ends inside a character, an escape, a class, a POSIX name, a group or a `\Q`, a group without its `)` and a range whose end is a class escape. | antic hands the reader a pattern that PCRE2 compiled, and PCRE2 refuses each of these, so every construct the reader opens closes before the end. |
-| `posix_class` of `src/antic/pattern.c` | An empty POSIX name, a name of four bytes other than `word` and one of six other than `xdigit`. | PCRE2 refuses a POSIX name it does not know, and `word` and `xdigit` are its names of those lengths. |
-| `verb_group` of `src/antic/pattern.c` | A named group of six bytes other than `atomic`. | PCRE2 names no other group of six bytes. |
+| `skip_char`, `class_char`, `parse_escape`, `posix_end`, `parse_class`, `read_flags`, `verb_group` and `group_body` of `src/antic/pattern.c` | A pattern that ends inside a character, an escape, a class, a POSIX name, a group or a `\Q`, a group without its `)` and a range whose end is a class escape. | antic hands the reader a pattern that PCRE2 compiled, and PCRE2 refuses each of these, so every construct the reader opens closes before the end. |
 | `read_number` of `src/antic/pattern.c` | A count or a reference of more than nine digits. | PCRE2 refuses a repeat past 65535 and a reference past the groups of the pattern. |
-| `first_of`, `least`, `narrow_after`, `follow_within` and `parse_cat` of `src/antic/pattern.c` | A group or an alternation without children, a `\Q` sequence of none and a child outside its parent. | `group_body` adds the alternation it reads to every group, an alternation holds one branch at the least, and `add_child` keeps every child in its parent. The `switch` over every kind of node has no `default`, which the measurement counts. |
+| `least` and `parse_cat` of `src/antic/pattern.c` | A group or an alternation without children, and a `\Q` sequence of none. | `group_body` adds the alternation it reads to every group, and an alternation holds one branch at the least. The `switch` over every kind of node has no `default`, which the measurement counts. |
 | `pattern_least_bytes` of `src/antic/pattern.c` | A group that the tree does not hold. | Each caller passes a group of the literal, which the checker counted from the same pattern. |
 
-The sides left unsorted: `set_range` of `src/antic/pattern.c` for a range
-past 255 in a text pattern and `skip_extended` there for a control byte
-below a tab under `(?x)`, which a literal may hold. In the code of the
+The side left unsorted: `skip_extended` of `src/antic/pattern.c` for a
+control byte below a tab under `(?x)`, which a literal may hold. In the code of the
 fixes of this batch they are `append_lf` of `src/anti/fmt.c` for a CR
 without its LF inside a token, `emit_comment` there for an empty line of
 a block comment of its own line, and `first_paragraph` of
@@ -2245,7 +2240,7 @@ neither file. Each file misses two sides, and each side is a guard.
   library that another module writes under `unchecked`.
 - The lines after the `switch` of each operation of `src/rt/atomic.c`,
   which every arm leaves through `return`. The `return` after the
-  `switch` of `first_of` and `least` in `pattern.c`, which covers every
+  `switch` of `least` in `pattern.c`, which covers every
   kind of node.
 - The quiet check that `sema_move_local` leaves, which no probe of batch
   3h reached. A damaged file reaches the mark of a generic copy above 1

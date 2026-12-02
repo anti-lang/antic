@@ -9,7 +9,6 @@ import anti.regex;
 fn main() -> int
 {
 	let text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
-	unchecked(exponential-pattern, "the test runs into the match limit")
 	let m = text.matches(re"(*LIMIT_MATCH=1000)^(\w+\s?)*$");
 	if m != none {
 		return 0;
