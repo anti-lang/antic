@@ -548,7 +548,7 @@ destruct Base
 failed: a name is not empty
 ```
 
-The third run constructs `Base` and fails in `Named`. The `destruct` of `Named` does not run, since its `construct` did not finish. What was built before it is torn down in reverse order: the fields of `Named` first, of which `part` holds a `Part` and `buffer` holds `none`, and then the base, whose `construct` finished, so `destruct Base` runs. A field of `self` that the `construct` set before its `fail` goes the same way. What a `construct` holds in a local at its `fail` is released by an `undo` of [chapter 4]({{% relref "04-flow" %}}).
+The third run constructs `Base` and fails in `Named`. The `destruct` of `Named` does not run, since its `construct` did not finish. What was built before it is torn down in reverse order: the fields of `Named` first, of which `part` holds a `Part` and `buffer` holds `none`, and then the base, whose `construct` finished, so `destruct Base` runs. A field of `self` that the `construct` set before its `fail` goes the same way. What a `construct` holds in a local at its `fail` is released by a `defer` with a flag, as [chapter 4]({{% relref "04-flow" %}}) shows.
 
 The checker refuses each of the following.
 
@@ -745,7 +745,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. An `undo` releases what the failing path holds in a local.
+- A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
 - The teardown runs `destruct` of the class and its bases first and the fields after them. C++ destroys the members of a class before its bases.
 - No copy constructor exists. `=` copies a class value that owns nothing and is refused for one that owns something, where `dup` copies.
 

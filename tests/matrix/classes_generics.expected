@@ -5,7 +5,6 @@ loop 1 41
 arm 1 20
 if_let 1 20
 defer 1 21
-undo 1 22
 catch 1 20
 closure 1 20
 worker 1 20
@@ -19,7 +18,6 @@ loop 2 49
 arm 2 24
 if_let 2 24
 defer 2 25
-undo 2 26
 catch 2 24
 closure 2 24
 worker 2 24

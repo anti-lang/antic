@@ -1,5 +1,5 @@
 //! A `for` that takes each element of an array in place, in each of these
-//! places: method, loop body, switch arm, if let, defer, undo, catch handler,
+//! places: method, loop body, switch arm, if let, defer, catch handler,
 //! closure, dispatch or parallel, select arm, nested type. Each place is a
 //! function of its own, and the program prints one line per place and input.
 
@@ -94,24 +94,6 @@ fn in_defer(n: int, out: *int)
 		acc += items[0] + items[1] + items[2];
 	}
 	acc = 5;
-}
-
-fn in_undo(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let items = [n, 20, 300];
-		for p in &items {
-			*p += 1;
-		}
-		acc += items[0] + items[1] + items[2];
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky(n: int) -> int may fail
@@ -251,27 +233,6 @@ fn main() -> int
 	printf("defer %d\n".ptr, deferred as c_int);
 	in_defer(4, &deferred);
 	printf("defer %d\n".ptr, deferred as c_int);
-	let undone = 0;
-	in_undo(0, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(1, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(2, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(3, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(4, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
 	printf("catch %d\n".ptr, in_catch(0) as c_int);
 	printf("catch %d\n".ptr, in_catch(1) as c_int);
 	printf("catch %d\n".ptr, in_catch(2) as c_int);

@@ -2061,7 +2061,7 @@ static struct type *check_name(struct checker *c, struct expr *e)
                       sym->moved_into->name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A local declared inside the `defer` or `undo` block lives in it
+    /* A local declared inside the block of a `defer` lives in it
        alone, so no exit of the function names it, by T201 of
        docs/audit/tests-findings.md. */
     if ((sym->kind == SYMBOL_LOCAL || sym->kind == SYMBOL_PARAM) &&

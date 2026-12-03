@@ -1,8 +1,8 @@
 //! `may fail` and `fail`. A function declared `may fail` returns `?*Error` and
 //! writes what it computed through an out pointer, which is the convention a
 //! program used to write by hand. `fail e;` and `fail "text";` leave on the
-//! error channel, `try` forwards inside another `may fail` function, and `undo`
-//! runs on the fail path and not on `return`.
+//! error channel, `try` forwards inside another `may fail` function, and
+//! `defer` runs on the fail path as on `return`.
 
 import anti.lang;
 
@@ -35,23 +35,28 @@ fn ensure_even(n: int) may fail
 	printf("even %d\n".ptr, n as c_int);
 }
 
-/// `undo` runs in reverse order of declaration, before the `defer` of the same
-/// block, and only when the block leaves through an error.
+/// `defer` runs in reverse order of declaration on both channels, and a flag
+/// tells the two apart.
 fn guarded(n: int) -> int may fail
 {
-	undo printf("undo first\n".ptr);
-	undo printf("undo second\n".ptr);
-	defer printf("defer\n".ptr);
+	let failed = true;
+	defer printf("defer first\n".ptr);
+	defer {
+		if failed {
+			printf("failed\n".ptr);
+		}
+	}
 	let h = try halve(n);
+	failed = false;
 	return h;
 }
 
-/// An `undo` of an inner block runs before the one of the block outside it.
+/// A `defer` of an inner block runs before the one of the block outside it.
 fn nested(n: int) -> int may fail
 {
-	undo printf("outer undo\n".ptr);
+	defer printf("outer defer\n".ptr);
 	{
-		undo printf("inner undo\n".ptr);
+		defer printf("inner defer\n".ptr);
 		let h = try halve(n);
 		printf("inner %d\n".ptr, h as c_int);
 	}

@@ -5,7 +5,6 @@ loop 1 31
 arm 1 15
 if_let 1 15
 defer 1 16
-undo 1 17
 catch 1 15
 closure 1 15
 worker 1 15
@@ -19,7 +18,6 @@ loop 2 37
 arm 2 18
 if_let 2 18
 defer 2 19
-undo 2 20
 catch 2 18
 closure 2 18
 worker 2 18
@@ -27,4 +25,4 @@ dispatch 2 18
 select 2 18
 generic 2 40018
 nested 2 18
-total 45
+total 42

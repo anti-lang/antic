@@ -5,7 +5,6 @@ loop 1 1022031
 arm 1 511015
 if_let 1 511015
 defer 1 511016
-undo 1 511017
 catch 1 511015
 closure 1 511015
 worker 1 511015
@@ -19,7 +18,6 @@ loop 2 1022037
 arm 2 511018
 if_let 2 511018
 defer 2 511019
-undo 2 511020
 catch 2 511018
 closure 2 511018
 worker 2 511018

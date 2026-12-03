@@ -35,7 +35,7 @@ final class Refuser inherits Source
 /// Read through the pointer and forward the failure of the entry.
 fn twice(s: *Source, n: int) -> int may fail
 {
-	undo printf("rolled back\n".ptr);
+	defer printf("read\n".ptr);
 	let v = try s.read(n);
 	return v + v;
 }

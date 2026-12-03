@@ -1,10 +1,9 @@
 //! `catch fatal` in each of these places: function, method, loop body, switch
-//! arm, if let, defer, undo, catch handler, closure, worker, dispatch or
-//! parallel, select arm, generic body, nested type. Each place is a function of
-//! its own, with `catch fatal` on a call that gives a value, on one that gives
-//! none and on a pointer that may be `none`. No call fails here, so every line
-//! prints. The tests `errors_fatal_*` hold a `catch fatal` that ends the
-//! program.
+//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
+//! select arm, generic body, nested type. Each place is a function of its own,
+//! with `catch fatal` on a call that gives a value, on one that gives none and
+//! on a pointer that may be `none`. No call fails here, so every line prints.
+//! The tests `errors_fatal_*` hold a `catch fatal` that ends the program.
 
 import anti.lang;
 
@@ -136,22 +135,6 @@ fn in_defer(n: int, out: *int)
 		acc += *p;
 	}
 	acc = 1;
-}
-
-fn in_undo(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let got = risky(n) catch fatal;
-		acc += got;
-		step(n + 1) catch fatal;
-		let seven = 7;
-		let p = find(n, &seven) catch fatal;
-		acc += *p;
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -300,11 +283,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(n, &deferred);
 		printf("defer %d %d\n".ptr, n as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(n, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, n as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, n as c_int, in_catch(n) as c_int);
 		printf("closure %d %d\n".ptr, n as c_int, in_closure(n) as c_int);
 		task.n = n;

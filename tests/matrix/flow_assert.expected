@@ -21,11 +21,6 @@ defer 6
 defer 7
 defer 8
 defer 9
-undo -1
-undo 6
-undo 7
-undo 8
-undo 9
 catch -1
 catch 1
 catch 2

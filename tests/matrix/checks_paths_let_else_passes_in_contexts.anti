@@ -1,7 +1,7 @@
 //! C3 lets through every `else` of a `let` that leaves: `continue` and `break`
 //! in a loop, `return` in a function, `yield` in a handler and a `break` of a
-//! loop of its own in a `defer` and an `undo`, which take no `return`. Each
-//! context is a function of its own and prints one line.
+//! loop of its own in a `defer`, which takes no `return`. Each context is a
+//! function of its own and prints one line.
 
 import anti.lang;
 
@@ -61,21 +61,6 @@ fn in_defer(k: int) -> int
 		printf("defer: %d\n".ptr, shown);
 	}
 	return k;
-}
-
-fn in_undo(k: int) may fail
-{
-	undo {
-		let shown = 0;
-		for i in 0..1 {
-			let v = held(k) else {
-				break;
-			};
-			shown = v;
-		}
-		printf("undo: %d\n".ptr, shown);
-	}
-	fail "undone";
 }
 
 fn failing(k: int) -> int may fail
@@ -159,9 +144,6 @@ fn main() -> int
 	let d5 = in_defer(5);
 	let d6 = in_defer(6);
 	printf("after defer: %d %d\n".ptr, d5, d6);
-	in_undo(7) catch e {
-		printf("after undo\n".ptr);
-	};
 	printf("catch handler: %d %d\n".ptr, in_catch(9), in_catch(8));
 	printf("closure: %d %d\n".ptr, in_closure(1), in_closure(2));
 	printf("worker: %d\n".ptr, in_worker());

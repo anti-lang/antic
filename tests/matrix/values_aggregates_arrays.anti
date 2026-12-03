@@ -60,21 +60,6 @@ fn in_defer_array(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_array(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let xs = [n, 20, 300];
-		acc += xs[0] + xs[1] + xs[2] + xs.len;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_array(n: int) -> int may fail
 {
 	if n != 0 {
@@ -229,21 +214,6 @@ fn in_defer_array_repeat(n: int, out: *int)
 		acc += xs[0] + xs[3] + xs.len;
 	}
 	acc = 5;
-}
-
-fn in_undo_array_repeat(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let xs = [n * 2; 4];
-		acc += xs[0] + xs[3] + xs.len;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_array_repeat(n: int) -> int may fail
@@ -406,22 +376,6 @@ fn in_defer_slice_literal(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_slice_literal(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let xs = [n, 20, 300];
-		let s = []int { ptr: &xs[0], len: 2 };
-		acc += s[0] + s[1] + s.len;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn apply_slice_literal(n: int, f: fn(int) -> int) -> int
 {
 	return f(n);
@@ -531,27 +485,6 @@ fn main() -> int
 		printf("array defer %d\n".ptr, deferred as c_int);
 		in_defer_array(4, &deferred);
 		printf("array defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_array(0, &undone) catch {
-			yield;
-		};
-		printf("array undo %d\n".ptr, undone as c_int);
-		in_undo_array(1, &undone) catch {
-			yield;
-		};
-		printf("array undo %d\n".ptr, undone as c_int);
-		in_undo_array(2, &undone) catch {
-			yield;
-		};
-		printf("array undo %d\n".ptr, undone as c_int);
-		in_undo_array(3, &undone) catch {
-			yield;
-		};
-		printf("array undo %d\n".ptr, undone as c_int);
-		in_undo_array(4, &undone) catch {
-			yield;
-		};
-		printf("array undo %d\n".ptr, undone as c_int);
 		printf("array catch %d\n".ptr, in_catch_array(0) as c_int);
 		printf("array catch %d\n".ptr, in_catch_array(1) as c_int);
 		printf("array catch %d\n".ptr, in_catch_array(2) as c_int);
@@ -613,27 +546,6 @@ fn main() -> int
 		printf("array_repeat defer %d\n".ptr, deferred as c_int);
 		in_defer_array_repeat(4, &deferred);
 		printf("array_repeat defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_array_repeat(0, &undone) catch {
-			yield;
-		};
-		printf("array_repeat undo %d\n".ptr, undone as c_int);
-		in_undo_array_repeat(1, &undone) catch {
-			yield;
-		};
-		printf("array_repeat undo %d\n".ptr, undone as c_int);
-		in_undo_array_repeat(2, &undone) catch {
-			yield;
-		};
-		printf("array_repeat undo %d\n".ptr, undone as c_int);
-		in_undo_array_repeat(3, &undone) catch {
-			yield;
-		};
-		printf("array_repeat undo %d\n".ptr, undone as c_int);
-		in_undo_array_repeat(4, &undone) catch {
-			yield;
-		};
-		printf("array_repeat undo %d\n".ptr, undone as c_int);
 		printf("array_repeat catch %d\n".ptr, in_catch_array_repeat(0) as c_int);
 		printf("array_repeat catch %d\n".ptr, in_catch_array_repeat(1) as c_int);
 		printf("array_repeat catch %d\n".ptr, in_catch_array_repeat(2) as c_int);
@@ -695,27 +607,6 @@ fn main() -> int
 		printf("slice_literal defer %d\n".ptr, deferred as c_int);
 		in_defer_slice_literal(4, &deferred);
 		printf("slice_literal defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_slice_literal(0, &undone) catch {
-			yield;
-		};
-		printf("slice_literal undo %d\n".ptr, undone as c_int);
-		in_undo_slice_literal(1, &undone) catch {
-			yield;
-		};
-		printf("slice_literal undo %d\n".ptr, undone as c_int);
-		in_undo_slice_literal(2, &undone) catch {
-			yield;
-		};
-		printf("slice_literal undo %d\n".ptr, undone as c_int);
-		in_undo_slice_literal(3, &undone) catch {
-			yield;
-		};
-		printf("slice_literal undo %d\n".ptr, undone as c_int);
-		in_undo_slice_literal(4, &undone) catch {
-			yield;
-		};
-		printf("slice_literal undo %d\n".ptr, undone as c_int);
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(1) as c_int);
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(2) as c_int);
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(3) as c_int);

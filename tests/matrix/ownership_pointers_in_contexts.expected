@@ -29,12 +29,6 @@ dup in defer: 1011
 none in defer: 1
 ?? in defer: 6
 to_slice in defer: 321
-&x in undo: 7
-*p in undo: 14
-dup in undo: 1013
-none in undo: 1
-?? in undo: 7
-to_slice in undo: 324
 &x in catch handler: 15
 *p in catch handler: 30
 dup in catch handler: 1029

@@ -1,9 +1,9 @@
-//! `take(x.f)` in these places: loop body, switch arm, if let, defer, undo,
-//! catch handler, closure, worker, dispatch or parallel, select arm, nested
-//! type. Each place takes the node out of the `own` field of a `Holder` and
-//! gives the value of the node plus 100 when the field holds `none` afterwards.
-//! Each `Node` counts the live nodes, so the last line shows that every node
-//! taken was freed once.
+//! `take(x.f)` in these places: loop body, switch arm, if let, defer, catch
+//! handler, closure, worker, dispatch or parallel, select arm, nested type.
+//! Each place takes the node out of the `own` field of a `Holder` and gives the
+//! value of the node plus 100 when the field holds `none` afterwards. Each
+//! `Node` counts the live nodes, so the last line shows that every node taken
+//! was freed once.
 
 import anti.lang;
 
@@ -124,15 +124,6 @@ fn in_defer(k: int, out: *int)
 	}
 }
 
-fn in_undo(k: int, out: *int) may fail
-{
-	let h = filled(k);
-	undo {
-		*out = gone(take(h.head), &h);
-	}
-	fail "undone";
-}
-
 fn in_catch(k: int) -> int
 {
 	let h = filled(k);
@@ -240,10 +231,6 @@ fn main() -> int
 	let out = 0;
 	in_defer(5, &out);
 	printf("take in defer: %d\n".ptr, out as c_int);
-	in_undo(6, &out) catch {
-		yield;
-	};
-	printf("take in undo: %d\n".ptr, out as c_int);
 	printf("take in catch handler: %d\n".ptr, in_catch(7) as c_int);
 	printf("take in closure: %d\n".ptr, in_closure(8) as c_int);
 	printf("take in worker: %d\n".ptr, in_worker(9) as c_int);

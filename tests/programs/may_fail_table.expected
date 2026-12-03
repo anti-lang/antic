@@ -1,8 +1,9 @@
 exit 0
+read
 a 12
-rolled back
+read
 b 0 n is negative
 b -1
-rolled back
+read
 c 12 the source refuses
 c -2

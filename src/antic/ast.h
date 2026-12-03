@@ -526,7 +526,6 @@ enum stmt_kind {
     STMT_WHILE,
     STMT_FOR,
     STMT_DEFER,
-    STMT_UNDO,
     STMT_FAIL,
     STMT_SWITCH,
     STMT_ASSERT,
@@ -541,12 +540,6 @@ enum stmt_kind {
 struct stmt {
     enum stmt_kind kind;
     struct pos pos;
-    /* DESIGN: whether the statement leaves the enclosing blocks through
-       an error, which is what `undo` runs on. `fail` always does, and so
-       does a `return` of an `*Error` in a function that returns
-       `?*Error`. The checker knows the types and decides it once, so
-       lowering reads one flag. */
-    bool error_exit;
     union {
         struct {
             struct name name;
@@ -624,7 +617,7 @@ struct stmt {
                array. */
             struct iteration hooks;
         } for_loop;
-        struct stmt *deferred;      /* STMT_DEFER, STMT_UNDO */
+        struct stmt *deferred;      /* STMT_DEFER */
         /* `fail e;` and `fail "text";`. The second form names the
            `anti.lang.Error.new` that builds the error from the text,
            and value is then the text. */

@@ -1,5 +1,5 @@
-//! Atomics beside failing calls: a `try` as the operand of an atomic `add`, an
-//! `undo` and a handler that change an atomic, and a `yield` of an atomic
+//! Atomics beside failing calls: a `try` as the operand of an atomic `add`, a
+//! `defer` and a handler that change an atomic, and a `yield` of an atomic
 //! `load`. `seen` adds what `risky` gave, `bad` counts the calls that failed
 //! and `last` holds the last value or the sum of the codes.
 
@@ -23,8 +23,14 @@ class Tally
 
 fn add(n: int) may fail
 {
-	undo Tally.bad.add(1);
+	let failed = true;
+	defer {
+		if failed {
+			Tally.bad.add(1);
+		}
+	}
 	Tally.seen.add(try risky(n));
+	failed = false;
 }
 
 class Cell

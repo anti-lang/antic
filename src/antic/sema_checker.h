@@ -59,15 +59,16 @@ struct narrowing {
     struct type *type;
 };
 
-/* DESIGN: the context of the code being checked is where it stands and
-   how it is checked. sema_enter makes one current and sema_leave puts the
-   one before it back, and nothing else writes it. A switch written by
-   hand saved some fields and not others, so a constant first evaluated in
-   a signature resolved its names there (S04 of the audit). A declaration that is resolved on
-   its first use, a constant, an alias or a constraint set, is resolved in
-   the context of the declaration, which sema_declaration_context gives.
-   That context is never quiet, so a probe caches no result a loud check
-   would not, and the declaration reports its own errors at its place. */
+/* DESIGN: the context of the code being checked is where it stands and how
+   it is checked. sema_enter makes one current and sema_leave puts the one
+   before it back, and nothing else writes it. A switch written by hand saved
+   some fields and not others, so a constant first evaluated in a signature
+   resolved its names there (S04 of the audit). A declaration that is
+   resolved on its first use, a constant, an alias or a constraint set, is
+   resolved in the context of the declaration, which sema_declaration_context
+   gives. That context is never quiet, so a probe caches no result a loud
+   check would not, and the declaration reports its own errors at its
+   place. */
 struct context {
     struct scope *scope;        /* the innermost block, or the module's */
     struct item *function;      /* the function whose body is checked */
@@ -162,9 +163,8 @@ struct checker {
        now, whose parts the local owns as it owns those of the value, or
        NULL. */
     const struct expr *owning_literal;
-    int deferring;              /* above 0, a `defer` or `undo` is checked */
-    const struct stmt *deferred;    /* the innermost of them, or NULL */
-    int deferred_loops;         /* loop_depth where deferred began */
+    int deferring;              /* above 0, a `defer` is checked */
+    int deferred_loops;         /* loop_depth where the innermost began */
     int const_depth;            /* constants evaluated inside each other */
     int alias_depth;            /* `type` lines resolved inside each other */
     int set_depth;              /* `constraint` sets resolved likewise */

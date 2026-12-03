@@ -1,4 +1,4 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`, `select`,\na walk by pointer, `here`, an anonymous function with a result, a pattern\nand `delete` and `destroy` with an allocator. Then the marks the parser\nreads that a later stage decides on: an `own` parameter, `lent` before a\ntuple element, `?fn`, `may fail` and `keep own` of a function type, the note\nof a variant case, the case after `is`, `as?` against `as` and the pattern\nof a `for`. The parser takes the file and the checker would refuse it, so\n`--dump-ast` is its one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, `dispatch`, `parallel`, `select`, a walk\nby pointer, `here`, an anonymous function with a result, a pattern and\n`delete` and `destroy` with an allocator. Then the marks the parser reads\nthat a later stage decides on: an `own` parameter, `lent` before a tuple\nelement, `?fn`, `may fail` and `keep own` of a function type, the note of a\nvariant case, the case after `is`, `as?` against `as` and the pattern of a\n`for`. The parser takes the file and the checker would refuse it, so\n`--dump-ast` is its one use."
 import anti.lang
 type_decl Keeper
   type fn
@@ -103,11 +103,6 @@ function risky
     type int
   may_fail
   block
-    undo_stmt
-      block
-        simple_stmt =
-          ident v
-          int_lit 0
     defer_stmt
       block
         simple_stmt =

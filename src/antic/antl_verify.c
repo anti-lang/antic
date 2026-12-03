@@ -562,7 +562,6 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         check_for(v, s);
         break;
     case STMT_DEFER:
-    case STMT_UNDO:
         need(v, s->as.deferred != NULL);
         break;
     case STMT_FAIL:
@@ -933,7 +932,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, loop);
         break;
     case STMT_DEFER:
-    case STMT_UNDO:
         join(&r, walk_stmt(v, s->as.deferred, d));
         break;
     case STMT_FAIL:

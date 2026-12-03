@@ -13,11 +13,6 @@ array defer 329
 array defer 330
 array defer 331
 array defer 332
-array undo -1
-array undo 329
-array undo 330
-array undo 331
-array undo 332
 array catch -1
 array catch 324
 array catch 325
@@ -61,11 +56,6 @@ array_repeat defer 13
 array_repeat defer 17
 array_repeat defer 21
 array_repeat defer 25
-array_repeat undo -1
-array_repeat undo 13
-array_repeat undo 17
-array_repeat undo 21
-array_repeat undo 25
 array_repeat catch -1
 array_repeat catch 8
 array_repeat catch 12
@@ -109,11 +99,6 @@ slice_literal defer 28
 slice_literal defer 29
 slice_literal defer 30
 slice_literal defer 31
-slice_literal undo -1
-slice_literal undo 28
-slice_literal undo 29
-slice_literal undo 30
-slice_literal undo 31
 slice_literal closure 46
 slice_literal closure 48
 slice_literal closure 50

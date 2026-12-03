@@ -174,26 +174,6 @@ pub fn gen_yield<T>(ok: bool, own v: T, own other: T) -> T
 	return got;
 }
 
-/// `undo`, which runs where the function fails.
-pub fn run_undo(n: int, out: *int) may fail
-{
-	undo *out += 100;
-	if n == 0 {
-		fail "undone";
-	}
-	try risky(n);
-	*out += 1;
-}
-
-/// `undo` in a generic function.
-pub fn gen_undo<T>(n: int, slot: *T, own done: T, own undone: T) may fail
-{
-	undo *slot = dup(undone);
-	*slot = done;
-	try step(n);
-	try risky(n);
-}
-
 /// The line of a position.
 pub fn line_of(at: lang.SourceLocation) -> int
 {

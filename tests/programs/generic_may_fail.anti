@@ -1,8 +1,8 @@
 //! A generic function may be `may fail`, with the usual two channels: the
 //! result through the out pointer of its copy and the error as the value of the
 //! call. A generic function forwards the error of another with `try`, runs
-//! `undo` on the fail path, returns a tuple and takes a failing function of its
-//! type parameter. A function of a generic class and a function with type
+//! `defer` on the fail path, returns a tuple and takes a failing function of
+//! its type parameter. A function of a generic class and a function with type
 //! parameters of its own fail the same way. Each copy is handled with `catch`,
 //! `try` and `catch fatal`.
 
@@ -27,7 +27,7 @@ fn chain<T: lt>(own a: T, own b: T, own c: T) -> T may fail
 
 fn split<T: lt>(own a: T, own b: T) -> (T, T) may fail
 {
-	undo printf("undo\n".ptr);
+	defer printf("defer\n".ptr);
 	let high = try ordered(dup(a), b);
 	return (a, high);
 }

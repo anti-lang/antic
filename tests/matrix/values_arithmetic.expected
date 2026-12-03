@@ -1,9 +1,4 @@
 exit 0
-arith undo -1
-arith undo 14
-arith undo 16
-arith undo 16
-arith undo 18
 arith select 9
 arith select 11
 arith select 11
@@ -22,11 +17,6 @@ wrapping defer 8
 wrapping defer 13
 wrapping defer 18
 wrapping defer 23
-wrapping undo -1
-wrapping undo 8
-wrapping undo 13
-wrapping undo 18
-wrapping undo 23
 wrapping catch -1
 wrapping catch 3
 wrapping catch 8
@@ -70,11 +60,6 @@ unary defer 109
 unary defer 112
 unary defer 17
 unary defer 24
-unary undo -1
-unary undo 109
-unary undo 112
-unary undo 17
-unary undo 24
 unary select 104
 unary select 107
 unary select 12
@@ -87,11 +72,6 @@ as defer 508
 as defer 512
 as defer 515
 as defer 519
-as undo -1
-as undo 508
-as undo 512
-as undo 515
-as undo 519
 as dispatch 503
 as dispatch 507
 as dispatch 510

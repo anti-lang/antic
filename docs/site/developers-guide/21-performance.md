@@ -32,7 +32,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [for over ranges and collections]({{% relref "04-flow#for-over-ranges-and-collections" %}}) | the iterator in the frame, 64 for a `List<int>` | 0 | 0 | 0 | dev: the change check of a collection loop | none |
 | [switch]({{% relref "04-flow#switch" %}}) | 0 | 0 | 0. A `str` `switch` of n arms makes up to n calls of `anti.text.equal` | 0 | none | none |
 | [break and continue]({{% relref "04-flow#break-and-continue" %}}) | 0 | 0 | 0 | 0 | none | one copy of each deferred statement per exit |
-| [defer and undo]({{% relref "04-flow#defer-and-undo" %}}) | 0 in the frame | 0 | 0 | 0 | none | a `defer` once per exit of its block, an `undo` once per failing exit |
+| [defer]({{% relref "04-flow#defer" %}}) | 0 in the frame | 0 | 0 | 0 | none | a `defer` once per exit of its block |
 | [Paths that end a function]({{% relref "04-flow#paths-that-end-a-function" %}}) | 0 | 0 | 0 | 0 | none of their own. `n as Dir` keeps its dev check | none. A path the checker proves dead has no code |
 | [Declaration and parameters]({{% relref "05-functions#declaration-and-parameters" %}}) | a struct of up to 16 bytes in two registers, a larger one as a copy | 0 | 0 | 0 | none | none |
 | [Defaults and source locations]({{% relref "05-functions#defaults-and-source-locations" %}}) | 64 of read-only data per `here` | 0 | 0 | 0 | none | none |

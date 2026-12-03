@@ -21,11 +21,6 @@ defer 946
 defer 947
 defer 948
 defer 949
-undo -1
-undo 946
-undo 947
-undo 948
-undo 949
 catch -1
 catch 941
 catch 942

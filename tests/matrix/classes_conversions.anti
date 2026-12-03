@@ -1,6 +1,6 @@
 //! `is`, `as` and `as?` on a pointer to a base and on a pointer to an
 //! interface, and `==` and `!=` on two pointers of one chain, in each of these
-//! places: function, method, loop body, switch arm, if let, defer, undo, catch
+//! places: function, method, loop body, switch arm, if let, defer, catch
 //! handler, closure, worker, dispatch or parallel, select arm, generic body,
 //! nested type. Each place is a function of its own, and the program prints one
 //! line per place and input. A square is reached as a `*Shape` and as a
@@ -286,43 +286,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		}
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let sq = Square { side: k };
-		let ci = Circle { side: k };
-		let shape: *Shape = &sq;
-		let other: *Shape = &ci;
-		let named: *Named = &sq;
-		if shape is *Square {
-			acc += 1;
-		}
-		if other is *Square {
-			acc += 10;
-		}
-		let back = shape as *Square;
-		acc += back.side * 100;
-		let found = other as? *Square;
-		if found == none {
-			acc += 2000;
-		}
-		let whole = named as *Square;
-		if whole == shape {
-			acc += 10000;
-		}
-		if named == shape {
-			acc += 100000;
-		}
-		if other != shape {
-			acc += 1000000;
-		}
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -632,11 +595,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

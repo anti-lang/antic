@@ -711,15 +711,14 @@ static struct name bare_name(const struct symbol *sym)
     return n;
 }
 
-/* DESIGN: a local passed to an `own` parameter moves, and so does an
-   `own` parameter that `=` or `let` stores. The checker marks the move,
-   and no check refuses a use of the local after it. A `defer` or an
-   `undo` that names the local runs at an exit after the move, and a
-   closure that captures it may run later, so both are refused, and so
-   is a move inside a closure, which may run more than once. A parameter
-   that is not `own` belongs to the caller, so one whose value may own
-   memory does not move, as `sema_refuse_caller_value` says. Returns
-   whether e moved. */
+/* DESIGN: a local passed to an `own` parameter moves, and so does an `own`
+   parameter that `=` or `let` stores. The checker marks the move, and no
+   check refuses a use of the local after it. A `defer` that names the local
+   runs at an exit after the move, and a closure that captures it may run
+   later, so both are refused, and so is a move inside a closure, which may
+   run more than once. A parameter that is not `own` belongs to the caller,
+   so one whose value may own memory does not move, as
+   `sema_refuse_caller_value` says. Returns whether e moved. */
 bool sema_move_local(struct checker *c, struct expr *e,
                      const struct name *into)
 {
@@ -742,9 +741,9 @@ bool sema_move_local(struct checker *c, struct expr *e,
         return false;
     }
     if (sym->deferred) {
-        sema_error_at(c, e->pos, "`%.*s` moves into `%.*s` while a `defer` or "
-                      "an `undo` names it", (int)sym->name.length,
-                      sym->name.text, (int)into->length, into->text);
+        sema_error_at(c, e->pos, "`%.*s` moves into `%.*s` while a `defer` "
+                      "names it", (int)sym->name.length, sym->name.text,
+                      (int)into->length, into->text);
         return false;
     }
     if (sema_refuse_caller_value(c, e)) {
@@ -773,8 +772,8 @@ static bool moves_at_call(const struct type *t)
    every exit after it passes over the error. The error is not named
    after the move, so the checker refuses a mention after it in the order
    of the text. That order is the order of execution unless a loop inside
-   the handler repeats the move, or a `defer` or an `undo` that the
-   handler registered names the error at an exit after it. Both are
+   the handler repeats the move, or a `defer` that the handler
+   registered names the error at an exit after it. Both are
    refused.
 
    DESIGN: any other local moves by `sema_move_local`. A literal or a
@@ -796,8 +795,8 @@ bool sema_move_caught(struct checker *c, const struct symbol *callee,
     }
     if (moved->deferred) {
         sema_error_at(c, arg->pos,
-                      "`%.*s` moves into `%.*s` while a `defer` or an "
-                      "`undo` of its handler names it",
+                      "`%.*s` moves into `%.*s` while a `defer` of its "
+                      "handler names it",
                       (int)arg->as.name.length, arg->as.name.text,
                       (int)callee->name.length, callee->name.text);
         return false;

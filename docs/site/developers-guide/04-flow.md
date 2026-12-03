@@ -1,13 +1,13 @@
 ---
 title: "Flow"
-description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer and undo, and the paths that end a function."
-summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and a variant, `break` and `continue`, `defer` and `undo`, and the paths that end a function, each with how antic builds it and what it costs."
+description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer, and the paths that end a function."
+summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and a variant, `break` and `continue`, `defer`, and the paths that end a function, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 40
 tags: [compilers, programming-languages]
-keywords: [control flow, if, while, for loop, switch, break, continue, defer, undo, missing return, noreturn]
+keywords: [control flow, if, while, for loop, switch, break, continue, defer, missing return, noreturn]
 ---
 
 A statement of this chapter becomes basic blocks and branches in the IR of antic, and nothing else. No statement here allocates or takes a lock. A `for` over a collection calls its iterator, and a `switch` on a `str` calls `anti.text.equal`. A dev build calls the runtime when a check fails.
@@ -1159,7 +1159,7 @@ For a C++ programmer:
 - A local of a class type is destroyed at `break` and `continue`, as a destructor runs there in C++.
 - The deferred code is copied to each exit. It is not one function called from each.
 
-## defer and undo
+## defer
 
 ### What you know
 
@@ -1169,11 +1169,11 @@ C frees what a function took at the end, often behind a `goto cleanup` label. C+
 
 `defer stmt;` records one statement. It runs at every exit of the block that holds the `defer`. The exits are the closing brace, a `return`, a `break`, a `continue` and an error that leaves the block. The statements of one block run in the reverse order of their declaration.
 
-`undo stmt;` records one statement that runs only when the block is left by an error: a `fail`, or a `try` that forwards one. On that exit every `undo` of the block runs, last declared first, and after them every `defer` of the block.
+A release that follows a failure alone is a `defer` that reads a flag. The block sets the flag where it succeeds.
 
 [Chapter 6]({{% relref "06-errors" %}}) describes errors. This section needs three of its forms. A function marked `may fail` can end with an error, which `fail` raises. `try` before a call passes the error of that call on to the caller. `catch { }` after a call takes the error and goes on.
 
-Both take effect where they stand. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
+A `defer` takes effect where it stands. An exit above a `defer` does not run it. A deferred statement reads its variables when it runs, not when it is declared.
 
 The statement is a call, an assignment or a block. A call that may fail carries its handler, `defer fs.close(f) catch fatal;`.
 
@@ -1194,13 +1194,18 @@ fn step(name: str, ok: bool) may fail
 
 fn build(ok: bool) may fail
 {
+	let built = false;
 	io.println("open a");
 	defer io.println("defer: close a");
-	undo io.println("undo: remove a");
+	defer {
+		if !built {
+			io.println("defer: remove a");
+		}
+	}
 	io.println("open b");
 	defer io.println("defer: close b");
-	undo io.println("undo: remove b");
 	try step("write", ok);
+	built = true;
 	io.println("done");
 }
 
@@ -1245,9 +1250,8 @@ defer: close a
 open a
 open b
 write
-undo: remove b
-undo: remove a
 defer: close b
+defer: remove a
 defer: close a
 --
 inner block ends
@@ -1255,7 +1259,7 @@ deferred, n is 3
 order gave 3
 ```
 
-The first call of `build` succeeds and runs the two `defer` statements. The second fails in `step`. Both `undo` statements run before either `defer`. In `order` the deferred block prints 3, the value of `n` at the `return`, and the `defer` of the inner block runs at that block's brace.
+The first call of `build` succeeds, and the `defer` with the flag prints nothing. The second fails in `step` before the flag is set. In `order` the deferred block prints 3, the value of `n` at the `return`, and the `defer` of the inner block runs at that block's brace.
 
 `return v;` with a result that fits a register, such as an `int` or a pointer, computes `v` before the deferred statements run. A deferred statement that assigns the local afterwards does not change the result. A result that is a struct, a tuple or a `str` and names a local is read from that local after the deferred statements ran.
 
@@ -1294,18 +1298,12 @@ fn main() -> int
 scalar 1, aggregate 99
 ```
 
-The parser refuses a `defer` directly in a `defer` and an `undo` directly in an `undo`.
+The parser refuses a `defer` directly in a `defer`.
 
 ```anti refused
 //! error: a `defer` holds one statement, not another `defer`
 let n = 0;
 defer defer n = 1;
-```
-
-```anti refused
-//! error: an `undo` holds one statement, not another `undo`
-let n = 0;
-undo undo n = 1;
 ```
 
 ```anti refused
@@ -1322,7 +1320,7 @@ fn build() -> int
 }
 ```
 
-A deferred statement runs on the way out of its block, so nothing inside it may leave it. The checker refuses `return`, `break`, `continue`, `fail`, `try` and `yield` inside a `defer` or an `undo`. A `break` or a `continue` of a loop that stands inside the same statement stays allowed.
+A deferred statement runs on the way out of its block, so nothing inside it may leave it. The checker refuses `return`, `break`, `continue`, `fail`, `try` and `yield` inside a `defer`. A `break` or a `continue` of a loop that stands inside the same statement stays allowed.
 
 ```anti refused
 //! error: `return` inside a `defer`
@@ -1333,49 +1331,15 @@ fn run(n: int) -> int
 }
 ```
 
-An `undo` runs on a failing exit, so it belongs in a function that can fail. In any other function it never runs, and the checker gives the warning `undo-never-runs`. A release build refuses every warning, as [chapter 6]({{% relref "06-errors" %}}) describes, so the block below fails there.
-
-```anti refused
-//! error: an `undo` in a function that cannot fail never runs [undo-never-runs]
-extern fn note(n: c_int);
-
-fn plain()
-{
-	undo note(1);
-	note(2);
-}
-```
-
-An `undo` inside a `defer` or inside another `undo` is refused. The statement around it runs on the way out of its block, after the failure that an `undo` waits for, so the inner `undo` would never run. A `defer` inside an `undo` is allowed and runs at the end of the block of the `undo`.
-
-```anti refused
-//! error: `undo` inside a `defer`
-extern fn note(n: c_int);
-
-fn risky() may fail
-{
-	fail "stopped";
-}
-
-fn build() may fail
-{
-	defer {
-		undo note(1);
-	}
-	try risky();
-}
-```
-
-A local that a `defer` or an `undo` names cannot move into an `own` parameter, since the deferred statement would read it after the move. [Chapter 11]({{% relref "11-ownership" %}}) shows that refusal.
+A local that a `defer` names cannot move into an `own` parameter, since the deferred statement would read it after the move. [Chapter 11]({{% relref "11-ownership" %}}) shows that refusal.
 
 ### How antic builds it
 
-A deferred statement has no run-time record. Its code stands again at every exit of its block, the last declared first. A failing exit runs the `undo` statements of a block before its `defer` statements. Nothing is pushed or popped while the program runs. Lowering writes the copies as it walks the function.
+A deferred statement has no run-time record. Its code stands again at every exit of its block, the last declared first. Nothing is pushed or popped while the program runs. Lowering writes the copies as it walks the function.
 
 ```anti
 //! name: paths
 extern fn close_a();
-extern fn remove_a();
 
 fn step(ok: bool) may fail
 {
@@ -1387,7 +1351,6 @@ fn step(ok: bool) may fail
 fn build(ok: bool) may fail
 {
 	defer close_a();
-	undo remove_a();
 	try step(ok);
 }
 ```
@@ -1399,7 +1362,6 @@ b0:
     %2 = eq i8 %1, 0
     branch %2, b2, b1
 b1:
-    call void @remove_a()
     call void @close_a()
     ret ptr %1
 b2:
@@ -1408,20 +1370,19 @@ b2:
 }
 ```
 
-`build` may fail, so it returns a pointer: the error, or 0 for none. [Chapter 6]({{% relref "06-errors" %}}) describes that form. `b0` calls `step` and compares the pointer it returns with 0. `b1` is the failing exit of the `try`. It runs the `undo`, then the `defer`, and returns the error. `b2` is the closing brace. It runs the `defer` alone and returns 0.
+`build` may fail, so it returns a pointer: the error, or 0 for none. [Chapter 6]({{% relref "06-errors" %}}) describes that form. `b0` calls `step` and compares the pointer it returns with 0. `b1` is the failing exit of the `try`. It runs the `defer` and returns the error. `b2` is the closing brace. It runs the `defer` and returns 0.
 
-The `defer` stands twice and the `undo` once. Neither is called through a pointer, neither is recorded in the frame, and no table of the executable describes them. A function without an exit by error holds no code for its `undo` statements at all.
+The `defer` stands twice. It is not called through a pointer, it is not recorded in the frame, and no table of the executable describes it.
 
-Where it lives: the `TOKEN_DEFER` and `TOKEN_UNDO` cases of `statement` in `src/antic/parser_stmt.c`. `push_exit_action`, `lower_run_defers` and `lower_run_defers_to` of `src/antic/lower_stmt.c` keep the list and write the copies, and `lower_block` runs the list at the closing brace.
+Where it lives: the `TOKEN_DEFER` case of `statement` in `src/antic/parser_stmt.c`. `push_exit_action`, `lower_run_defers` and `lower_run_defers_to` of `src/antic/lower_stmt.c` keep the list and write the copies, and `lower_block` runs the list at the closing brace.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Declaring a `defer` or an `undo` | no instruction | no instruction |
+| Declaring a `defer` | no instruction | no instruction |
 | A `defer` at run time | its statement, once per exit taken | the same |
-| An `undo` at run time | its statement on a failing exit, nothing otherwise | the same |
-| Code size | one copy of a `defer` per exit of its block, one copy of an `undo` per failing exit | the same, and `opt` may merge copies |
+| Code size | one copy of a `defer` per exit of its block | the same, and `opt` may merge copies |
 | Bytes in the frame | 0 | 0 |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
@@ -1440,13 +1401,13 @@ For a Java programmer:
 For a C programmer:
 
 - The deferred statement reads the variable at the exit. `defer free(p);` frees what `p` holds then, so `p` is not reassigned in between.
-- `undo` replaces the `if (failed)` before a cleanup label. It runs on the error exit alone.
+- The `if (failed)` before a cleanup label is a `defer` whose block tests a flag.
 - A deferred statement cannot jump. `return`, `fail`, `try` and a `break` or `continue` of a loop outside it are refused, so cleanup code never leaves its function early.
 
 For a C++ programmer:
 
-- The order is that of destructors, last declared first, with one difference: every `undo` of a block runs before its `defer` statements.
-- A `defer` is not an object. It cannot be dismissed, as a scope guard can. `undo` is the form that runs on failure alone.
+- The order is that of destructors, last declared first.
+- A `defer` is not an object. It cannot be dismissed, as a scope guard can. A flag that its block tests does the same.
 - A deferred statement that changes a struct local changes the result of a `return` that names it. A scalar result is fixed before the deferred statements run.
 
 ## Paths that end a function

@@ -31,11 +31,6 @@ fn plain(n: int)
 	printf("catch %d %d\n".ptr, n as c_int,
 		errors.run_catch_unnamed(n) as c_int);
 	printf("yield %d %d\n".ptr, n as c_int, errors.run_yield(n) as c_int);
-	let out = 0;
-	errors.run_undo(n, &out) catch e {
-		failed(e);
-	};
-	printf("undo %d %d\n".ptr, n as c_int, out as c_int);
 }
 
 fn generic(n: int)
@@ -58,11 +53,6 @@ fn generic(n: int)
 	printf("generic catch %d %d\n".ptr, n as c_int, e as c_int);
 	let f = errors.gen_yield<?int>(n > 1, n, none);
 	printf("generic yield %d %d\n".ptr, n as c_int, (f ?? -1) as c_int);
-	let slot = "empty";
-	errors.gen_undo<str>(n, &slot, "done", "undone") catch err {
-		failed(err);
-	};
-	printf("generic undo %d %s\n".ptr, n as c_int, slot.ptr);
 }
 
 fn main() -> int

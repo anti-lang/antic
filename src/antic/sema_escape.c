@@ -1021,11 +1021,11 @@ static bool leave_stmt(void *data, const struct stmt *s)
     return !scan->leaves;
 }
 
-/* Whether the statement s may leave the block it stands in, or names the
-   job sym, which may then be given away before its join. A NULL sym
-   names no job. A loop or a handler s holds keeps its own `break`,
-   `continue` and `yield`, and a closure its own `return`. A `return` that joins the job leaves after
-   the join, so its value alone is read. */
+/* Whether the statement s may leave the block it stands in, or names the job
+   sym, which may then be given away before its join. A NULL sym names no
+   job. A loop or a handler s holds keeps its own `break`, `continue` and
+   `yield`, and a closure its own `return`. A `return` that joins the job
+   leaves after the join, so its value alone is read. */
 static bool may_leave(const struct stmt *s, const struct symbol *sym)
 {
     struct leave_scan scan = {sym, false, false, false};
@@ -1360,7 +1360,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         walk_for(w, s);
         return;
     case STMT_DEFER:
-    case STMT_UNDO:
         walk_stmt(w, s->as.deferred);
         return;
     case STMT_FAIL:

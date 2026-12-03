@@ -1,0 +1,22 @@
+//! `undo` before a call. The word is a name, and a name with a call after it is
+//! no statement. A `defer` that reads a flag does what an error exit alone
+//! does.
+
+import anti.lang;
+
+fn rolled_back() { }
+
+fn step(n: int) -> int may fail
+{
+	undo rolled_back();
+	if n < 0 {
+		fail "negative";
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	let n = step(1) catch fatal;
+	return n;
+}

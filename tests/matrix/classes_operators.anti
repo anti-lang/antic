@@ -1,11 +1,11 @@
 //! An `operator fn` of a struct at module level and of a class in its body, the
 //! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
 //! class value, and `hash`, in each of these places: function, method, loop
-//! body, switch arm, if let, defer, undo, catch handler, closure, worker,
-//! dispatch or parallel, select arm, generic body, nested type. Each place is a
-//! function of its own, and the program prints one line per place and input.
-//! `!=` is the opposite of `eq`, `>` swaps the operands of `lt`, and `<=` and
-//! `>=` derive from it.
+//! body, switch arm, if let, defer, catch handler, closure, worker, dispatch or
+//! parallel, select arm, generic body, nested type. Each place is a function of
+//! its own, and the program prints one line per place and input. `!=` is the
+//! opposite of `eq`, `>` swaps the operands of `lt`, and `<=` and `>=` derive
+//! from it.
 
 import anti.lang;
 
@@ -251,35 +251,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		}
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
-		let back = -vec;
-		let twice = 2;
-		let m = Money { cents: k } + Money { cents: 5 } * twice;
-		acc += vec.x + m.cents - back.y;
-		let above = vec > back;
-		let below = back <= vec;
-		let near = Money { cents: 31 } == Money { cents: 30 + k };
-		let far = Money { cents: 31 } != Money { cents: 41 };
-		let more = m >= Money { cents: k };
-		let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
-		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
-		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
-			if flag {
-				acc += 1000 << i;
-			}
-		}
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -533,11 +504,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

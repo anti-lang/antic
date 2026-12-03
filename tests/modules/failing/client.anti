@@ -16,8 +16,8 @@ fn double(n: int) -> int
 /// Halve n twice, forwarding the failure of either step.
 fn quarter(n: int) -> int may fail
 {
-	undo printf("undone\n".ptr);
 	defer printf("always\n".ptr);
+	defer printf("first\n".ptr);
 	let a = try counter.half(n);
 	let b = try counter.half(a);
 	return b;

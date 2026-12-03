@@ -46,22 +46,6 @@ fn in_defer_literal_float(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_literal_float(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let x = 2.5;
-		let y = 1.0e2;
-		acc += (x * (n as float)) as int + (y as int);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 worker fn in_worker_literal_float(t: *Task) -> int
 {
 	let n = t.n;
@@ -203,22 +187,6 @@ fn in_defer_literal_char(n: int, out: *int)
 		acc += (c as u32) as int + (tab as u32) as int + n;
 	}
 	acc = 5;
-}
-
-fn in_undo_literal_char(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let c = 'a';
-		let tab = '\t';
-		acc += (c as u32) as int + (tab as u32) as int + n;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_literal_char(n: int) -> int may fail
@@ -440,27 +408,6 @@ fn in_defer_bool(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_bool(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let on = true;
-		let off = false;
-		if on {
-			acc += n;
-		}
-		if off {
-			acc += 100;
-		}
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 worker fn work_bool(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
@@ -599,23 +546,6 @@ fn in_defer_here(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_here(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_here(n: int) -> int may fail
 {
 	if n != 0 {
@@ -748,27 +678,6 @@ fn main() -> int
 		printf("literal_float defer %d\n".ptr, deferred as c_int);
 		in_defer_literal_float(4, &deferred);
 		printf("literal_float defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_literal_float(0, &undone) catch {
-			yield;
-		};
-		printf("literal_float undo %d\n".ptr, undone as c_int);
-		in_undo_literal_float(1, &undone) catch {
-			yield;
-		};
-		printf("literal_float undo %d\n".ptr, undone as c_int);
-		in_undo_literal_float(2, &undone) catch {
-			yield;
-		};
-		printf("literal_float undo %d\n".ptr, undone as c_int);
-		in_undo_literal_float(3, &undone) catch {
-			yield;
-		};
-		printf("literal_float undo %d\n".ptr, undone as c_int);
-		in_undo_literal_float(4, &undone) catch {
-			yield;
-		};
-		printf("literal_float undo %d\n".ptr, undone as c_int);
 		task.n = 1;
 		let job0 = dispatch task -> in_worker_literal_float();
 		printf("literal_float worker %d\n".ptr, join(job0) as c_int);
@@ -830,27 +739,6 @@ fn main() -> int
 		printf("literal_char defer %d\n".ptr, deferred as c_int);
 		in_defer_literal_char(4, &deferred);
 		printf("literal_char defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_literal_char(0, &undone) catch {
-			yield;
-		};
-		printf("literal_char undo %d\n".ptr, undone as c_int);
-		in_undo_literal_char(1, &undone) catch {
-			yield;
-		};
-		printf("literal_char undo %d\n".ptr, undone as c_int);
-		in_undo_literal_char(2, &undone) catch {
-			yield;
-		};
-		printf("literal_char undo %d\n".ptr, undone as c_int);
-		in_undo_literal_char(3, &undone) catch {
-			yield;
-		};
-		printf("literal_char undo %d\n".ptr, undone as c_int);
-		in_undo_literal_char(4, &undone) catch {
-			yield;
-		};
-		printf("literal_char undo %d\n".ptr, undone as c_int);
 		printf("literal_char catch %d\n".ptr, in_catch_literal_char(0) as c_int);
 		printf("literal_char catch %d\n".ptr, in_catch_literal_char(1) as c_int);
 		printf("literal_char catch %d\n".ptr, in_catch_literal_char(2) as c_int);
@@ -940,27 +828,6 @@ fn main() -> int
 		printf("bool defer %d\n".ptr, deferred as c_int);
 		in_defer_bool(4, &deferred);
 		printf("bool defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_bool(0, &undone) catch {
-			yield;
-		};
-		printf("bool undo %d\n".ptr, undone as c_int);
-		in_undo_bool(1, &undone) catch {
-			yield;
-		};
-		printf("bool undo %d\n".ptr, undone as c_int);
-		in_undo_bool(2, &undone) catch {
-			yield;
-		};
-		printf("bool undo %d\n".ptr, undone as c_int);
-		in_undo_bool(3, &undone) catch {
-			yield;
-		};
-		printf("bool undo %d\n".ptr, undone as c_int);
-		in_undo_bool(4, &undone) catch {
-			yield;
-		};
-		printf("bool undo %d\n".ptr, undone as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 1) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 2) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 3) as c_int);
@@ -1001,27 +868,6 @@ fn main() -> int
 		printf("here defer %d\n".ptr, deferred as c_int);
 		in_defer_here(4, &deferred);
 		printf("here defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_here(0, &undone) catch {
-			yield;
-		};
-		printf("here undo %d\n".ptr, undone as c_int);
-		in_undo_here(1, &undone) catch {
-			yield;
-		};
-		printf("here undo %d\n".ptr, undone as c_int);
-		in_undo_here(2, &undone) catch {
-			yield;
-		};
-		printf("here undo %d\n".ptr, undone as c_int);
-		in_undo_here(3, &undone) catch {
-			yield;
-		};
-		printf("here undo %d\n".ptr, undone as c_int);
-		in_undo_here(4, &undone) catch {
-			yield;
-		};
-		printf("here undo %d\n".ptr, undone as c_int);
 		printf("here catch %d\n".ptr, in_catch_here(0) as c_int);
 		printf("here catch %d\n".ptr, in_catch_here(1) as c_int);
 		printf("here catch %d\n".ptr, in_catch_here(2) as c_int);

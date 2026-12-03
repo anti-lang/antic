@@ -661,24 +661,6 @@ static struct stmt *statement_level(struct parser *p)
             return NULL;
         }
         return s;
-    /* DESIGN: `undo stmt;` records a statement that runs only when the
-       enclosing block leaves through an error, before the `defer`
-       statements of the same block. `defer` is always, `undo` is only if
-       this block fails. */
-    case TOKEN_UNDO:
-        parser_next(p);
-        s = new_stmt(p, STMT_UNDO, t);
-        /* The message stands at the inner `undo`, the statement it
-           refuses. */
-        if (parser_check(p, TOKEN_UNDO)) {
-            parser_error_here(p, "an `undo` holds one statement, not another "
-                                 "`undo`");
-            return NULL;
-        }
-        if ((s->as.deferred = statement(p)) == NULL) {
-            return NULL;
-        }
-        return s;
     /* `fail e;` leaves on the error channel, and `fail "text";` is
        `fail Error.new(0, "text");`. */
     case TOKEN_FAIL:
@@ -721,8 +703,8 @@ static struct stmt *statement_level(struct parser *p)
     return expression_statement(p, t);
 }
 
-/* A nested block, `defer` and `undo` each hold a statement, so each
-   statement is one level. */
+/* A nested block and a `defer` each hold a statement, so each statement
+   is one level. */
 static struct stmt *statement(struct parser *p)
 {
     size_t mark = p->clauses->count;

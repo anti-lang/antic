@@ -33,7 +33,7 @@
 
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_TAKE == 34, "raise ANTL_VERSION, then update this");
-_Static_assert(STMT_SELECT == 17, "raise ANTL_VERSION, then update this");
+_Static_assert(STMT_SELECT == 16, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
@@ -1101,7 +1101,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
 
     IO_ENUM(io, s->kind, STMT_SELECT);
     io_pos(io, &s->pos);
-    io_bool(io, &s->error_exit);
     switch (s->kind) {
     case STMT_LET:
     case STMT_CONST:
@@ -1155,7 +1154,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_iteration(io, &s->as.for_loop.hooks);
         break;
     case STMT_DEFER:
-    case STMT_UNDO:
         io_stmt(io, &s->as.deferred);
         break;
     case STMT_FAIL:

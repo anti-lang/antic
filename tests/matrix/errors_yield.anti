@@ -1,9 +1,9 @@
 //! `yield` in each of these places: function, method, loop body, switch arm, if
-//! let, defer, undo, catch handler, closure, worker, dispatch or parallel,
-//! select arm, generic body, nested type. Each place is a function of its own.
-//! A handler yields from inside an `if` and at its end, and the handler of a
-//! call without a result ends with a `yield` that takes no value. The program
-//! prints one line per place and input.
+//! let, defer, catch handler, closure, worker, dispatch or parallel, select
+//! arm, generic body, nested type. Each place is a function of its own. A
+//! handler yields from inside an `if` and at its end, and the handler of a call
+//! without a result ends with a `yield` that takes no value. The program prints
+//! one line per place and input.
 
 import anti.lang;
 
@@ -163,28 +163,6 @@ fn in_defer(n: int, out: *int)
 		};
 	}
 	acc = 1;
-}
-
-fn in_undo(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let got = risky(n) catch e {
-			if e.code > 3 {
-				yield e.code * 100;
-			}
-			let twice = e.code * 2;
-			yield twice;
-		};
-		acc += got;
-		step(n) catch {
-			acc += 1000;
-			yield;
-		};
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -375,11 +353,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(n, &deferred);
 		printf("defer %d %d\n".ptr, n as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(n, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, n as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, n as c_int, in_catch(n) as c_int);
 		printf("closure %d %d\n".ptr, n as c_int, in_closure(n) as c_int);
 		task.n = n;

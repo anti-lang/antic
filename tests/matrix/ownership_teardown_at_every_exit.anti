@@ -1,10 +1,10 @@
 //! An owning local is torn down once on every exit of its block: the closing
 //! brace, `return`, `break`, `continue`, `fail`, `try`, the handler of a
 //! `catch` that leaves, the end of a block inside it, an arm of a `switch` and
-//! the body of a closure. A `defer` and an `undo` still read the local, a move
-//! on one path of an `if` leaves the other path to tear it down, and an `if
-//! let` and a `let ... else` take a fresh value over. Each line prints the keys
-//! alive after the exit, which is 0 where every teardown ran once.
+//! the body of a closure. A `defer` still reads the local, a move on one path
+//! of an `if` leaves the other path to tear it down, and an `if let` and a `let
+//! ... else` take a fresh value over. Each line prints the keys alive after the
+//! exit, which is 0 where every teardown ran once.
 
 import anti.lang;
 
@@ -97,8 +97,7 @@ fn by_break_and_continue(n: int) -> int
 fn by_fail(n: int, seen: *int) -> int may fail
 {
 	let a = key(1);
-	undo *seen = a.n + 100;
-	defer *seen += a.n;
+	defer *seen = a.n + 100;
 	let b = key(2);
 	if n > 0 {
 		fail "refused";

@@ -1,9 +1,9 @@
 //! `select`, in each of these places: function, method, loop body, switch arm,
-//! if let, defer, undo, catch handler, closure, worker, dispatch or parallel,
-//! select arm, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input. A place selects over an
-//! empty channel and one that holds a number, and then over a closed one, whose
-//! arm gets `none`.
+//! if let, defer, catch handler, closure, worker, dispatch or parallel, select
+//! arm, generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input. A place selects over an empty
+//! channel and one that holds a number, and then over a closed one, whose arm
+//! gets `none`.
 
 import anti.lang;
 
@@ -211,37 +211,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		delete(d);
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let c = chan int(1);
-		let d = chan int(1);
-		send(d, k);
-		select {
-			c x => acc -= 1000,
-			d y => {
-				if let v = y {
-					acc += *v;
-				}
-			},
-		}
-		close(c);
-		select {
-			c x => {
-				if x == none {
-					acc += 100;
-				}
-			},
-		}
-		delete(c);
-		delete(d);
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -514,11 +483,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

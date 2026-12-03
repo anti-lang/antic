@@ -34,26 +34,15 @@ struct loop_flow {
     size_t base;                    /* the pending statements of the loop */
 };
 
-/* DESIGN: a `defer` or an `undo` runs where its block is left, so the
-   walk reads it at each exit with the state of that exit, and not where
-   it stands. An exit runs the pending statements of every block it
-   leaves, innermost first and the last declared first in each block, so
-   a `defer` sees what a later one deleted. An error exit, `fail` or `try`,
-   runs the `undo` statements of a block before its `defer` statements, as
-   lowering does.
-   The walk of an exit goes on from a copy of the state, which the path
-   goes on without. */
-struct pending {
-    const struct stmt *s;           /* the statement the exit runs */
-    bool undo;
-    size_t block;                   /* the depth of its block */
-};
-
+/* DESIGN: a `defer` runs where its block is left, so the walk reads it at
+   each exit with the state of that exit, and not where it stands. An exit
+   runs the pending statements of every block it leaves, the last declared
+   first, so a `defer` sees what a later one deleted. The walk of an exit
+   goes on from a copy of the state, which the path goes on without. */
 struct exits {
-    struct pending *items;
+    const struct stmt **items;      /* the statements an exit runs */
     size_t count;
     size_t capacity;
-    size_t depth;                   /* the depth of the block walked now */
 };
 
 /* The `own` fields a path ended. The index of a field is its index in
@@ -77,7 +66,7 @@ struct free_walk {
 static void walk_block(struct free_walk *w, const struct block *b);
 static void walk_stmt(struct free_walk *w, const struct stmt *s);
 static void walk_expr(struct free_walk *w, const struct expr *e);
-static void run_exits(struct free_walk *w, size_t base, bool failing);
+static void run_exits(struct free_walk *w, size_t base);
 
 static struct state state_none(void)
 {
@@ -251,7 +240,7 @@ static void walk_handler(struct free_walk *w, const struct handler *h)
     size_t yield_base = w->yield_base;
 
     if (h->kind == HANDLE_TRY) {
-        run_exits(w, 0, true);
+        run_exits(w, 0);
     }
     if (h->kind != HANDLE_BLOCK || h->body == NULL) {
         return;
@@ -525,16 +514,14 @@ static void walk_for(struct free_walk *w, const struct stmt *s)
 }
 
 /* Run the pending statements above base at an exit, from a copy of the
-   state now. failing marks an error exit. A deferred statement keeps the
-   `defer` statements inside it in a list of its own, so each runs where
-   its block in the deferred statement is left, by T413. */
-static void run_exits(struct free_walk *w, size_t base, bool failing)
+   state now. A deferred statement keeps the `defer` statements inside it
+   in a list of its own, so each runs where its block in the deferred
+   statement is left, by T413. */
+static void run_exits(struct free_walk *w, size_t base)
 {
     struct free_walk inner;
-    struct exits own = {NULL, 0, 0, 0};
+    struct exits own = {NULL, 0, 0};
     const struct exits *x = w->exits;
-    size_t last;
-    size_t start;
     size_t i;
 
     if (!w->now.live || x->count <= base) {
@@ -545,21 +532,8 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     inner.exits = &own;
     inner.loop = NULL;
     inner.yields = NULL;
-    for (last = x->count; last > base && inner.now.live; last = start) {
-        for (start = last; start > base && x->items[start - 1].block ==
-                                               x->items[last - 1].block;
-             start--) {
-        }
-        for (i = last; failing && i > start; i--) {
-            if (x->items[i - 1].undo) {
-                walk_stmt(&inner, x->items[i - 1].s);
-            }
-        }
-        for (i = last; i > start; i--) {
-            if (!x->items[i - 1].undo) {
-                walk_stmt(&inner, x->items[i - 1].s);
-            }
-        }
+    for (i = x->count; i > base && inner.now.live; i--) {
+        walk_stmt(&inner, x->items[i - 1]);
     }
     state_free(&inner.now);
     free(own.items);
@@ -602,20 +576,16 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
     case STMT_FOR:
         walk_for(w, s);
         return;
-    case STMT_DEFER:
-    case STMT_UNDO: {
+    case STMT_DEFER: {
         struct exits *x = w->exits;
         x->items = alloc_grow(x->items, &x->capacity, x->count,
                               sizeof *x->items);
-        x->items[x->count].s = s->as.deferred;
-        x->items[x->count].undo = s->kind == STMT_UNDO;
-        x->items[x->count].block = x->depth;
-        x->count++;
+        x->items[x->count++] = s->as.deferred;
         return;
     }
     case STMT_FAIL:
         walk_expr(w, s->as.fail.value);
-        run_exits(w, 0, true);
+        run_exits(w, 0);
         leave(w, NULL);
         return;
     case STMT_SWITCH:
@@ -631,12 +601,12 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         return;
     case STMT_RETURN:
         walk_expr(w, s->as.return_value);
-        run_exits(w, 0, false);
+        run_exits(w, 0);
         leave(w, NULL);
         return;
     case STMT_YIELD:
         walk_expr(w, s->as.yielded);
-        run_exits(w, w->yield_base, false);
+        run_exits(w, w->yield_base);
         leave(w, w->yields);
         return;
     case STMT_BLOCK:
@@ -645,7 +615,7 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
     case STMT_BREAK:
     case STMT_CONTINUE:
         if (w->loop != NULL) {
-            run_exits(w, w->loop->base, false);
+            run_exits(w, w->loop->base);
         }
         leave(w, w->loop == NULL           ? NULL
                  : s->kind == STMT_BREAK ? &w->loop->breaks
@@ -654,19 +624,17 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
     }
 }
 
-/* The closing brace is an exit of the block, and never an error. */
+/* The closing brace is an exit of the block. */
 static void walk_block(struct free_walk *w, const struct block *b)
 {
     size_t base = w->exits->count;
     size_t i;
 
-    w->exits->depth++;
     for (i = 0; b != NULL && i < b->count; i++) {
         walk_stmt(w, b->stmts[i]);
     }
-    run_exits(w, base, false);
+    run_exits(w, base);
     w->exits->count = base;
-    w->exits->depth--;
 }
 
 void sema_mark_dead_fields(struct checker *c, const struct item *it,
@@ -674,7 +642,7 @@ void sema_mark_dead_fields(struct checker *c, const struct item *it,
 {
     struct free_walk w;
     struct fields fields = {NULL, 0, 0};
-    struct exits exits = {NULL, 0, 0, 0};
+    struct exits exits = {NULL, 0, 0};
     size_t i;
 
     /* A body with an error has types the pass cannot trust. A safety

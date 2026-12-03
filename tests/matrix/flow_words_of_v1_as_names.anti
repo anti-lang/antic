@@ -1,5 +1,5 @@
-//! `fallthrough` is no word of the language, so it names a function, a
-//! parameter, a local and a field.
+//! `fallthrough` and `undo` are no words of the language, so each names a
+//! function, a parameter, a local and a field.
 
 // [L-10]
 
@@ -8,6 +8,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 struct Step
 {
 	fallthrough: int,
+	undo: int,
 }
 
 fn fallthrough(fallthrough: int) -> int
@@ -15,10 +16,17 @@ fn fallthrough(fallthrough: int) -> int
 	return fallthrough + 1;
 }
 
+fn undo(undo: int) -> int
+{
+	return undo * 2;
+}
+
 fn main() -> int
 {
-	let s = Step { fallthrough: fallthrough(1) };
+	let s = Step { fallthrough: fallthrough(1), undo: undo(4) };
 	let fallthrough = s.fallthrough + 3;
+	let undo = s.undo + 1;
 	printf("%d %d\n".ptr, s.fallthrough as c_int, fallthrough as c_int);
+	printf("%d %d\n".ptr, s.undo as c_int, undo as c_int);
 	return 0;
 }

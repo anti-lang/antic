@@ -1,9 +1,9 @@
 //! The atomic operations `add`, `sub`, `and` and `or`, on a field and on a
 //! static field, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, undo, catch handler, closure, worker, dispatch or
-//! parallel, select arm, generic body, nested type. Each place is a function of
-//! its own, and the program prints one line per place and input. Each gives the
-//! value from before it.
+//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
+//! select arm, generic body, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input. Each gives the value
+//! from before it.
 
 import anti.lang;
 
@@ -163,28 +163,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		acc += Counter.total.load();
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		e.counter.hits.store(k);
-		acc += e.counter.hits.add(3);
-		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
-		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -393,11 +371,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

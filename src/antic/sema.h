@@ -114,12 +114,12 @@ struct symbol {
        made, or that was made from one, see sema_value_view. */
     bool holds_view;
     /* The error a `catch` binds: the loops its handler stands in, the
-       function it moved into, and whether a `defer` or an `undo` of the
-       handler names it. */
+       function it moved into, and whether a `defer` of the handler names
+       it. */
     int caught_loops;
     const struct symbol *moved_into;
     bool deferred;
-    /* The `defer` and `undo` blocks around the declaration. */
+    /* The `defer` blocks around the declaration. */
     int deferring;
     /* A `keep own` parameter that moved into an owner. */
     bool snapshot_moved;

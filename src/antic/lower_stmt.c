@@ -51,13 +51,12 @@ static struct exit_action *new_exit_action(struct lowerer *l)
 
 /* Record one exit action of the innermost block. */
 static void push_exit_action(struct lowerer *l, const struct stmt *stmt,
-                             const struct symbol *local, bool undo)
+                             const struct symbol *local)
 {
     struct exit_action *action = new_exit_action(l);
 
     action->stmt = stmt;
     action->local = local;
-    action->undo = undo;
 }
 
 /* DESIGN: R074 of "Answers of 2026-10-18". A value that `recv` gives
@@ -337,7 +336,7 @@ static void lower_for_hooks(struct lowerer *l, const struct stmt *s)
     l->defers = &around;
     lower_bind_cursor(l, it);
     if (sema_needs_teardown(it->cursor->type)) {
-        push_exit_action(l, NULL, it->cursor, false);
+        push_exit_action(l, NULL, it->cursor);
     }
     loop.continue_to = test;
     loop.break_to = exit;
@@ -375,7 +374,7 @@ static void lower_for_hooks(struct lowerer *l, const struct stmt *s)
        of the value leaves its pointers alone. */
     if ((it->place == NULL || types_holds_lent(sym->type)) &&
         sema_needs_teardown(sym->type)) {
-        push_exit_action(l, NULL, sym, false);
+        push_exit_action(l, NULL, sym);
     }
     if (s->as.for_loop.pattern) {
         bind_pattern(l, s, lower_temp(l, sym->ir));
@@ -903,7 +902,7 @@ static void destroy_local(struct lowerer *l, const struct symbol *sym)
 void lower_push_own_action(struct lowerer *l, const struct symbol *param)
 {
     if (sema_needs_teardown(param->type)) {
-        push_exit_action(l, NULL, param, false);
+        push_exit_action(l, NULL, param);
     }
 }
 
@@ -968,7 +967,7 @@ static void destructure(struct lowerer *l, const struct stmt *s)
             bound->ir = ir_load(l->f, l->b, lower_ir_type_of(bound->type), at);
         }
         if (sema_needs_teardown(bound->type)) {
-            push_exit_action(l, NULL, bound, false);
+            push_exit_action(l, NULL, bound);
         }
     }
 }
@@ -1021,7 +1020,7 @@ static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
     }
     l->b = rest;
     if (sema_needs_teardown(sym->type)) {
-        push_exit_action(l, NULL, sym, false);
+        push_exit_action(l, NULL, sym);
     }
 }
 
@@ -1079,7 +1078,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
            call that wrote nothing so reaches no teardown. */
         if (has_out && sema_needs_teardown(sym->type) &&
             s->as.let.name_count == 0) {
-            push_exit_action(l, NULL, sym, false);
+            push_exit_action(l, NULL, sym);
         }
         return;
     }
@@ -1097,7 +1096,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         /* A destructuring hands each part to its name, which tears it
            down, so the value it takes apart takes no teardown. */
         if (sema_needs_teardown(sym->type) && s->as.let.name_count == 0) {
-            push_exit_action(l, NULL, sym, false);
+            push_exit_action(l, NULL, sym);
         }
         if (!lower_none_in_first_word(sym->type)) {
             return;
@@ -1381,7 +1380,7 @@ static void bind_case_fields(struct lowerer *l, const struct switch_arm *at,
     if (sema_needs_teardown(at->bound->type)) {
         lower_copy_owned(l, at->bound->type, fields,
                          lower_temp(l, at->bound->ir));
-        push_exit_action(l, NULL, at->bound, false);
+        push_exit_action(l, NULL, at->bound);
     }
 }
 
@@ -1570,8 +1569,7 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         return;
     }
     case STMT_DEFER:
-    case STMT_UNDO:
-        push_exit_action(l, s->as.deferred, NULL, s->kind == STMT_UNDO);
+        push_exit_action(l, s->as.deferred, NULL);
         return;
     case STMT_FAIL:
         lower_fail(l, s);
@@ -1647,7 +1645,7 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
             if (s->as.return_value->kind == EXPR_NAME) {
                 l->moved = s->as.return_value->symbol;
             }
-            lower_run_defers_to(l, NULL, s->error_exit);
+            lower_run_defers_to(l, NULL, false);
             l->moved = NULL;
             if (l->b == NULL) {
                 return;
@@ -1684,29 +1682,15 @@ static void run_deferred_stmt(struct lowerer *l, const struct defers *scope,
     free(own.items);
 }
 
-/* Run the statements of one block scope, last declared first.
-   DESIGN: the statements of `undo` run before the `defer` statements of
-   the same block, so the block undoes what it did while its locals are
-   still there. One reverse pass takes the `undo` actions and a second
-   takes the rest, which is the order the specification gives. */
+/* Run the statements of one block scope, last declared first. failing
+   marks an exit that gives an error. */
 void lower_run_defers(struct lowerer *l, const struct defers *scope,
                       bool failing)
 {
     size_t i;
 
-    if (failing) {
-        for (i = scope->count; i > 0 && l->b != NULL; i--) {
-            const struct exit_action *action = &scope->items[i - 1];
-            if (action->undo) {
-                run_deferred_stmt(l, scope, action->stmt);
-            }
-        }
-    }
     for (i = scope->count; i > 0 && l->b != NULL; i--) {
         const struct exit_action *action = &scope->items[i - 1];
-        if (action->undo) {
-            continue;
-        }
         /* DESIGN: an exit of the function writes no end of a lifetime.
            The return reads the value of an aggregate where it stands,
            in the slot of the local `return v` names, after these actions
@@ -1876,7 +1860,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         lower_reserve_slots(l, entry, s->as.for_loop.body);
         break;
     case STMT_DEFER:
-    case STMT_UNDO:
         reserve_stmt(l, entry, s->as.deferred);
         break;
     case STMT_SWITCH:

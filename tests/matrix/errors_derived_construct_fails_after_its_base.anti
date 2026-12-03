@@ -31,11 +31,17 @@ class Machine
 	fn construct(self, n: int) may fail
 	{
 		let part = alloc Part { };
-		undo delete(part);
+		let kept = false;
+		defer {
+			if !kept {
+				delete(part);
+			}
+		}
 		if n > 2 {
 			fail lang.Error.new(n, "too big");
 		}
 		self.part = part;
+		kept = true;
 		self.n = n;
 	}
 }

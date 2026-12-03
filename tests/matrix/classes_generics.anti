@@ -1,7 +1,7 @@
 //! A generic function with a hook as its constraint, one with a named
 //! constraint and one that may fail, a generic class with `N: int` and a nested
 //! type, a generic variant and a generic interface, in each of these places:
-//! function, method, loop body, switch arm, if let, defer, undo, catch handler,
+//! function, method, loop body, switch arm, if let, defer, catch handler,
 //! closure, worker, dispatch or parallel, select arm, generic body, nested
 //! type. Each place is a function of its own, and the program prints one line
 //! per place and input. Every copy is one of `int`.
@@ -308,37 +308,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 	acc = 1;
 }
 
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let big = larger<int>(k, 3);
-		let numbers = [k, 2, 3];
-		let sum = total<int>(numbers[0..3], 0);
-		let fits = checked<int>(k, 0) catch {
-			yield 0 - 1;
-		};
-		let low = checked<int>(k, 100) catch {
-			yield 0 - 1;
-		};
-		let stack = Stack<int, 4>(0);
-		stack.push(k);
-		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
-		let steps = Steps { };
-		let drained = drain<int>(&steps, 3, 0);
-		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
-	}
-	acc = 2;
-	fail "undone";
-}
-
 fn always() may fail
 {
 	fail "always";
@@ -604,11 +573,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

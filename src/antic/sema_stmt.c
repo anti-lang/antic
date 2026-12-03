@@ -1887,28 +1887,21 @@ static void mark_view(struct symbol *sym, const struct expr *value)
     }
 }
 
-/* DESIGN: decision 19 of "Decisions of 2026-10-11". A `defer` or an
-   `undo` runs on the way out of its block, so `return`, `break`,
-   `continue`, `fail`, `try` and, by R002 of "Rules of 2026-10-13",
-   `yield` cannot leave the statement. word names the exit refused at
-   pos. False when the checker stands in no such statement. */
+/* DESIGN: decision 19 of "Decisions of 2026-10-11". A `defer` runs on the
+   way out of its block, so `return`, `break`, `continue`, `fail`, `try`
+   and, by R002 of "Rules of 2026-10-13", `yield` cannot leave the
+   statement. word names the exit refused at pos. False when the checker
+   stands in no such statement. */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word)
 {
     if (c->deferring == 0) {
         return false;
     }
-    sema_error_at(c, pos, "`%s` inside %s", word,
-                  c->deferred->kind == STMT_DEFER ? "a `defer`"
-                                                  : "an `undo`");
+    sema_error_at(c, pos, "`%s` inside a `defer`", word);
     return true;
 }
 
-/* DESIGN: R005 of "Rules of 2026-10-13". An `undo` runs when its block
-   leaves through an error. The block of a `defer` or of another `undo`
-   leaves through none, since decision 19 refuses `fail` and `try` there,
-   so an `undo` in one is refused. A function that cannot fail has no such
-   exit either, and its `undo` is the warning `undo-never-runs`. False after a refusal. */
 /* DESIGN: the warning `unused-result`, C6 of "Compile-time checks of
    2026-10-20". A call that the statement e drops does nothing when antic
    knows the function has no effects. antic knows it of two: the default
@@ -1943,19 +1936,6 @@ static void warn_unused_result(struct checker *c, const struct expr *e)
                      "`%.*s` has no effects and its result is dropped, so "
                      "the call does nothing",
                      (int)length, name);
-}
-
-static bool check_undo(struct checker *c, const struct stmt *s)
-{
-    if (sema_refuse_in_deferred(c, s->pos, "undo")) {
-        return false;
-    }
-    if (!sema_in_failing_function(c)) {
-        diagnostics_warn(c->diags, NAME_UNDO_NEVER_RUNS, s->pos.line,
-                         s->pos.column, "an `undo` in a function that "
-                         "cannot fail never runs");
-    }
-    return true;
 }
 
 /* The value of s that a new owner takes over, by sema_check_kept, or
@@ -2083,7 +2063,7 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             sema_error_at(c, s->pos, "`yield` stands in a `catch` handler");
             return;
         }
-        /* A `defer` or an `undo` that began inside the handler holds the
+        /* A `defer` that began inside the handler holds the
            `yield`, which would leave the statement before its end. R002
            of "Rules of 2026-10-13" refuses it as decision 19 refuses the
            other exits. A handler inside the statement takes its own
@@ -2141,19 +2121,12 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
                              "which a release build does not run");
         }
         return;
-    case STMT_DEFER:
-    case STMT_UNDO: {
-        const struct stmt *outer = c->deferred;
+    case STMT_DEFER: {
         int outer_loops = c->deferred_loops;
-        if (s->kind == STMT_UNDO && !check_undo(c, s)) {
-            return;
-        }
         c->deferring++;
-        c->deferred = s;
         c->deferred_loops = c->loop_depth;
         check_stmt(c, s->as.deferred);
         c->deferred_loops = outer_loops;
-        c->deferred = outer;
         c->deferring--;
         return;
     }
@@ -2171,7 +2144,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             sema_check_expr(c, s->as.fail.value, NULL);
             return;
         }
-        s->error_exit = true;
         c->saw_fail = true;
         sema_resolve_origin(c, s);
         /* `fail "text";` builds the error from the text, and so does a
@@ -2205,7 +2177,7 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             return;
         }
         /* R001 of "Rules of 2026-10-13": the loop may stand inside the
-           same `defer` or `undo`. */
+           same `defer`. */
         if (c->loop_depth == c->deferred_loops) {
             sema_refuse_in_deferred(c, s->pos,
                                     s->kind == STMT_BREAK ? "break"

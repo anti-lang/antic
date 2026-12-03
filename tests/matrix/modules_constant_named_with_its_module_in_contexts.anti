@@ -1,7 +1,7 @@
 //! A constant of another module named with its module, followed by a call of a
 //! function of the module that declares its type, `graphics.PINK.fade(0.5)`, by
 //! a field, `graphics.PINK.r`, and by the hook `hash`, in each of these places:
-//! function, method, loop body, switch arm, if let, defer, undo, catch handler,
+//! function, method, loop body, switch arm, if let, defer, catch handler,
 //! closure, worker, dispatch or parallel, select arm, generic body, nested
 //! type. Each place is a function of its own, and the program prints one line
 //! per place and input.
@@ -156,28 +156,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		}
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let one = 1;
-	let pi: f32 = 3.14159265358979323846;
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		acc += k;
-		let c = graphics.PINK.fade(0.5);
-		acc += c.a as int + graphics.PINK.r as int;
-		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-		if args.UNKNOWN_OPTION.hash() == one.hash() {
-			acc += 1000;
-		}
-		if math.PI.hash() == pi.hash() {
-			acc += 10000;
-		}
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -372,11 +350,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

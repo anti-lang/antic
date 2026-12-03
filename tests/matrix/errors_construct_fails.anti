@@ -1,8 +1,8 @@
 //! A `construct` that may fail, on the heap and as a value, with a handler,
 //! `try`, `fail e`, `catch fatal` and a handler that yields `none`. A
 //! `construct` that fails leaves no object behind: `destruct` does not run on
-//! it, and the `undo` of the `construct` frees what it had taken. A derived
-//! `construct` forwards the error of its base, and the test
+//! it, and a `defer` of the `construct` with a flag frees what it had taken. A
+//! derived `construct` forwards the error of its base, and the test
 //! `errors_derived_construct_fails_after_its_base` holds one that fails itself.
 //! `Part` counts itself alive, so each line prints what the call gave and the
 //! parts alive after it.
@@ -34,11 +34,17 @@ class Machine
 	fn construct(self, n: int) may fail
 	{
 		let part = alloc Part { };
-		undo delete(part);
+		let kept = false;
+		defer {
+			if !kept {
+				delete(part);
+			}
+		}
 		if n > 2 {
 			fail lang.Error.new(n, "too big");
 		}
 		self.part = part;
+		kept = true;
 		self.n = n;
 	}
 }

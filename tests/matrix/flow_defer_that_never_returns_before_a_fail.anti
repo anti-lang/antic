@@ -1,4 +1,4 @@
-//! Of two `undo` statements on the path of a `fail`, the last runs first. A
+//! Of two `defer` statements on the path of a `fail`, the last runs first. A
 //! call in it that never returns ends the program, so the first never runs.
 
 import anti.lang;
@@ -18,8 +18,8 @@ fn stop(n: int) -> never
 
 fn refuse() may fail
 {
-	undo stop(2);
-	undo stop(1);
+	defer stop(2);
+	defer stop(1);
 	printf("fail\n".ptr);
 	fail "refused";
 }

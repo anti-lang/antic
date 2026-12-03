@@ -233,9 +233,9 @@ const struct stmt *lower_base_construct_call(const struct item *it)
 /* DESIGN: R025 of "Rules of 2026-10-13". A `construct` that may fail
    tears down what was built before it on every exit that gives an
    error. The teardown is the last exit action of the scope around the
-   body, so the `undo` and `defer` statements of the body and its locals
-   go first. base_built holds 1 once the call of the base's `construct`
-   gave no error. */
+   body, so the `defer` statements of the body and its locals go first.
+   base_built holds 1 once the call of the base's `construct` gave no
+   error. */
 static void open_unbuild(struct lowerer *l, const struct item *it)
 {
     if (it->owner == NULL || it->owner->symbol == NULL ||

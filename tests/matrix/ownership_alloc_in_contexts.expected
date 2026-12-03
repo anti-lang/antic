@@ -35,12 +35,6 @@ alloc with arguments in defer: 30
 free in defer: 1
 delete in defer: 10
 destroy in defer: 10
-alloc of a literal in undo: 26
-alloc(T, n) in undo: 24
-alloc with arguments in undo: 52
-free in undo: 1
-delete in undo: 10
-destroy in undo: 10
 alloc of a literal in catch handler: 14
 alloc(T, n) in catch handler: 24
 alloc with arguments in catch handler: 14

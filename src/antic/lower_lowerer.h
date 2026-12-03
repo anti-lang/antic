@@ -56,13 +56,12 @@ struct loop {
    every exit of it, in reverse order of declaration. A `return` runs the
    scopes of the whole function, and `break` or `continue` those the loop
    encloses. Nothing unwinds. */
-/* One exit action of a block: a deferred statement, the statement of an
-   `undo`, the end of a local whose class has to be torn down, or the
-   delete of the error a handler binds. */
+/* One exit action of a block: a deferred statement, the end of a local
+   whose class has to be torn down, or the delete of the error a handler
+   binds. */
 struct exit_action {
     const struct stmt *stmt;
     const struct symbol *local; /* the local, or the name of the error */
-    bool undo;                  /* `undo`: the error exits alone run it */
     bool error;                 /* delete the error in error_temp */
     uint32_t error_temp;
     const struct type *error_type;

@@ -120,23 +120,6 @@ fn in_defer_let_typed(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_let_typed(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let x: i32 = 5;
-		let y: u8 = 200;
-		let z: f32 = 0.5;
-		acc += x as int + y as int + (z * 4.0) as int + n;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_let_typed(n: int) -> int may fail
 {
 	if n != 0 {
@@ -305,21 +288,6 @@ fn in_defer_let_tuple(n: int, out: *int)
 		acc += q * 10 + r;
 	}
 	acc = 5;
-}
-
-fn in_undo_let_tuple(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let (q, r) = (n / 2, n % 2);
-		acc += q * 10 + r;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_let_tuple(n: int) -> int may fail
@@ -505,22 +473,6 @@ fn in_defer_const(n: int, out: *int)
 		acc += TWICE * n;
 	}
 	acc = 5;
-}
-
-fn in_undo_const(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		const STEP: int = 3;
-		const TWICE: int = STEP * 2;
-		acc += TWICE * n;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_const(n: int) -> int may fail
@@ -730,20 +682,6 @@ fn in_defer_size_of(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_size_of(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		acc += size_of(i32) * n + size_of(Pt) + size_of([3]u16);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_size_of(n: int) -> int may fail
 {
 	if n != 0 {
@@ -855,23 +793,6 @@ fn in_if_let_fn(n: int) -> int
 	return acc;
 }
 
-fn in_undo_fn(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let k = n + 1;
-		acc += call_with(n, fn(v) {
-			return v * k;
-		});
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_fn(n: int) -> int may fail
 {
 	if n != 0 {
@@ -970,27 +891,6 @@ fn main() -> int
 		printf("let_typed defer %d\n".ptr, deferred as c_int);
 		in_defer_let_typed(4, &deferred);
 		printf("let_typed defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_let_typed(0, &undone) catch {
-			yield;
-		};
-		printf("let_typed undo %d\n".ptr, undone as c_int);
-		in_undo_let_typed(1, &undone) catch {
-			yield;
-		};
-		printf("let_typed undo %d\n".ptr, undone as c_int);
-		in_undo_let_typed(2, &undone) catch {
-			yield;
-		};
-		printf("let_typed undo %d\n".ptr, undone as c_int);
-		in_undo_let_typed(3, &undone) catch {
-			yield;
-		};
-		printf("let_typed undo %d\n".ptr, undone as c_int);
-		in_undo_let_typed(4, &undone) catch {
-			yield;
-		};
-		printf("let_typed undo %d\n".ptr, undone as c_int);
 		printf("let_typed catch %d\n".ptr, in_catch_let_typed(0) as c_int);
 		printf("let_typed catch %d\n".ptr, in_catch_let_typed(1) as c_int);
 		printf("let_typed catch %d\n".ptr, in_catch_let_typed(2) as c_int);
@@ -1053,27 +953,6 @@ fn main() -> int
 		printf("let_tuple defer %d\n".ptr, deferred as c_int);
 		in_defer_let_tuple(4, &deferred);
 		printf("let_tuple defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_let_tuple(0, &undone) catch {
-			yield;
-		};
-		printf("let_tuple undo %d\n".ptr, undone as c_int);
-		in_undo_let_tuple(1, &undone) catch {
-			yield;
-		};
-		printf("let_tuple undo %d\n".ptr, undone as c_int);
-		in_undo_let_tuple(2, &undone) catch {
-			yield;
-		};
-		printf("let_tuple undo %d\n".ptr, undone as c_int);
-		in_undo_let_tuple(3, &undone) catch {
-			yield;
-		};
-		printf("let_tuple undo %d\n".ptr, undone as c_int);
-		in_undo_let_tuple(4, &undone) catch {
-			yield;
-		};
-		printf("let_tuple undo %d\n".ptr, undone as c_int);
 		printf("let_tuple catch %d\n".ptr, in_catch_let_tuple(0) as c_int);
 		printf("let_tuple catch %d\n".ptr, in_catch_let_tuple(1) as c_int);
 		printf("let_tuple catch %d\n".ptr, in_catch_let_tuple(2) as c_int);
@@ -1140,27 +1019,6 @@ fn main() -> int
 		printf("const defer %d\n".ptr, deferred as c_int);
 		in_defer_const(4, &deferred);
 		printf("const defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_const(0, &undone) catch {
-			yield;
-		};
-		printf("const undo %d\n".ptr, undone as c_int);
-		in_undo_const(1, &undone) catch {
-			yield;
-		};
-		printf("const undo %d\n".ptr, undone as c_int);
-		in_undo_const(2, &undone) catch {
-			yield;
-		};
-		printf("const undo %d\n".ptr, undone as c_int);
-		in_undo_const(3, &undone) catch {
-			yield;
-		};
-		printf("const undo %d\n".ptr, undone as c_int);
-		in_undo_const(4, &undone) catch {
-			yield;
-		};
-		printf("const undo %d\n".ptr, undone as c_int);
 		printf("const catch %d\n".ptr, in_catch_const(0) as c_int);
 		printf("const catch %d\n".ptr, in_catch_const(1) as c_int);
 		printf("const catch %d\n".ptr, in_catch_const(2) as c_int);
@@ -1243,27 +1101,6 @@ fn main() -> int
 		printf("size_of defer %d\n".ptr, deferred as c_int);
 		in_defer_size_of(4, &deferred);
 		printf("size_of defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_size_of(0, &undone) catch {
-			yield;
-		};
-		printf("size_of undo %d\n".ptr, undone as c_int);
-		in_undo_size_of(1, &undone) catch {
-			yield;
-		};
-		printf("size_of undo %d\n".ptr, undone as c_int);
-		in_undo_size_of(2, &undone) catch {
-			yield;
-		};
-		printf("size_of undo %d\n".ptr, undone as c_int);
-		in_undo_size_of(3, &undone) catch {
-			yield;
-		};
-		printf("size_of undo %d\n".ptr, undone as c_int);
-		in_undo_size_of(4, &undone) catch {
-			yield;
-		};
-		printf("size_of undo %d\n".ptr, undone as c_int);
 		printf("size_of catch %d\n".ptr, in_catch_size_of(0) as c_int);
 		printf("size_of catch %d\n".ptr, in_catch_size_of(1) as c_int);
 		printf("size_of catch %d\n".ptr, in_catch_size_of(2) as c_int);
@@ -1307,27 +1144,6 @@ fn main() -> int
 		printf("fn if_let %d\n".ptr, in_if_let_fn(2) as c_int);
 		printf("fn if_let %d\n".ptr, in_if_let_fn(3) as c_int);
 		printf("fn if_let %d\n".ptr, in_if_let_fn(4) as c_int);
-		let undone = 0;
-		in_undo_fn(0, &undone) catch {
-			yield;
-		};
-		printf("fn undo %d\n".ptr, undone as c_int);
-		in_undo_fn(1, &undone) catch {
-			yield;
-		};
-		printf("fn undo %d\n".ptr, undone as c_int);
-		in_undo_fn(2, &undone) catch {
-			yield;
-		};
-		printf("fn undo %d\n".ptr, undone as c_int);
-		in_undo_fn(3, &undone) catch {
-			yield;
-		};
-		printf("fn undo %d\n".ptr, undone as c_int);
-		in_undo_fn(4, &undone) catch {
-			yield;
-		};
-		printf("fn undo %d\n".ptr, undone as c_int);
 		printf("fn catch %d\n".ptr, in_catch_fn(0) as c_int);
 		printf("fn catch %d\n".ptr, in_catch_fn(1) as c_int);
 		printf("fn catch %d\n".ptr, in_catch_fn(2) as c_int);

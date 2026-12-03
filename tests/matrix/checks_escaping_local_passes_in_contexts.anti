@@ -56,16 +56,6 @@ fn in_defer() -> int
 	return x;
 }
 
-fn in_undo() may fail
-{
-	let x = 5;
-	undo {
-		let p = &x;
-		printf("undo: %d\n".ptr, bump(p));
-	}
-	fail "undone";
-}
-
 fn failing(k: int) -> int may fail
 {
 	fail "refused";
@@ -143,9 +133,6 @@ fn main() -> int
 	printf("loop body: %d\n".ptr, in_loop());
 	printf("switch arm: %d\n".ptr, in_switch(1));
 	printf("after defer: %d\n".ptr, in_defer());
-	in_undo() catch e {
-		printf("after undo\n".ptr);
-	};
 	printf("catch handler: %d\n".ptr, in_catch(2));
 	printf("closure: %d\n".ptr, in_closure(3));
 	printf("worker: %d\n".ptr, in_worker());

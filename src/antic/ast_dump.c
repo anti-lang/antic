@@ -699,10 +699,6 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
         simple(d, depth, "defer_stmt", NULL);
         dump_stmt(d, depth + 1, s->as.deferred);
         break;
-    case STMT_UNDO:
-        simple(d, depth, "undo_stmt", NULL);
-        dump_stmt(d, depth + 1, s->as.deferred);
-        break;
     case STMT_FAIL:
         simple(d, depth, "fail_stmt", NULL);
         dump_expr(d, depth + 1, s->as.fail.value);

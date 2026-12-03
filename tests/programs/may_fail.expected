@@ -5,17 +5,18 @@ odd -1
 p 4 5
 even 4
 ensure 4
-defer
+defer first
 g 3
-undo second
-undo first
-defer
+failed
+defer first
 guarded n is odd
 bad -2
 inner 2
+inner defer
+outer defer
 n 4
-inner undo
-outer undo
+inner defer
+outer defer
 nested n is odd
 m -3
 even 8

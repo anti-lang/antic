@@ -1,6 +1,6 @@
-//! An `if` without an `else`, in each of these places: if let, defer, undo,
-//! dispatch or parallel, select arm, nested type. Each place is a function of
-//! its own, and the program prints one line per place and input.
+//! An `if` without an `else`, in each of these places: if let, defer, dispatch
+//! or parallel, select arm, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input.
 
 import anti.lang;
 
@@ -43,22 +43,6 @@ fn in_defer(n: int, out: *int)
 		}
 	}
 	acc = 5;
-}
-
-fn in_undo(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		if n > 2 {
-			acc += n;
-		}
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 worker fn work(t: *Task, f: fn(int) -> int) -> int
@@ -137,27 +121,6 @@ fn main() -> int
 	printf("defer %d\n".ptr, deferred as c_int);
 	in_defer(4, &deferred);
 	printf("defer %d\n".ptr, deferred as c_int);
-	let undone = 0;
-	in_undo(0, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(1, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(2, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(3, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(4, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);

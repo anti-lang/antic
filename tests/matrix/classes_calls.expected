@@ -5,7 +5,6 @@ loop 1 441
 arm 1 220
 if_let 1 220
 defer 1 221
-undo 1 222
 catch 1 220
 closure 1 220
 worker 1 220
@@ -19,7 +18,6 @@ loop 2 553
 arm 2 276
 if_let 2 276
 defer 2 277
-undo 2 278
 catch 2 276
 closure 2 276
 worker 2 276

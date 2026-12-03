@@ -1,15 +1,15 @@
 //! A class literal, `alloc T { }`, `T(args)` and `alloc T(args)` with a
 //! `construct` that may fail, `delete`, `destroy` and the teardown at the end
 //! of a block, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, undo, catch handler, closure, worker, dispatch or
-//! parallel, select arm, generic body, nested type. Each place is a function of
-//! its own, and the program prints one line per place and input. Every
-//! `construct` and every `destruct` counts itself, and the last two lines hold
-//! the counts. A `construct` that fails leaves no object. The `destruct` of its
-//! own class does not run, and the one of its base does, since the `construct`
-//! of the base finished, by R025 of the rules of 2026-10-13. A worker deletes
-//! no object, so the place worker holds the values alone, and a `defer` and an
-//! `undo` leave the teardown of their local to the end of the block.
+//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
+//! select arm, generic body, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input. Every `construct` and
+//! every `destruct` counts itself, and the last two lines hold the counts. A
+//! `construct` that fails leaves no object. The `destruct` of its own class
+//! does not run, and the one of its base does, since the `construct` of the
+//! base finished, by R025 of the rules of 2026-10-13. A worker deletes no
+//! object, so the place worker holds the values alone, and a `defer` leaves the
+//! teardown of its local to the end of the block.
 
 import anti.lang;
 
@@ -208,28 +208,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		delete(bad);
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
-		let whole = alloc Whole(k + 2) catch fatal;
-		let local = Whole(k + 3) catch fatal;
-		let bad = alloc Whole(0 - k) catch {
-			acc += 1000;
-			yield alloc Whole { m: 0 };
-		};
-		acc += part.n + heap.n + whole.m + local.m + bad.m;
-		delete(heap);
-		delete(whole);
-		delete(bad);
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -435,11 +413,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

@@ -1,8 +1,7 @@
 //! What leaves a block is built before its deferred statements run: the error
 //! of a `fail`, the value of a `return` in a function that may fail and the
-//! value of a `yield`. A `defer` and an `undo` that change what the expression
-//! read change nothing of what the caller gets. The `undo` runs before the
-//! `defer` of its block, which the order of the digits shows.
+//! value of a `yield`. A `defer` that changes what the expression read changes
+//! nothing of what the caller gets. The digits show which `defer` ran.
 
 import anti.lang;
 
@@ -15,10 +14,6 @@ fn fails(n: int, trail: *int) may fail
 		code = 500;
 		*trail = *trail * 10 + 1;
 	}
-	undo {
-		code = 600;
-		*trail = *trail * 10 + 2;
-	}
 	fail lang.Error.new(code, "built first");
 }
 
@@ -28,10 +23,6 @@ fn returns(n: int, trail: *int) -> int may fail
 	defer {
 		value = 500;
 		*trail = *trail * 10 + 1;
-	}
-	undo {
-		value = 600;
-		*trail = *trail * 10 + 2;
 	}
 	if n < 0 {
 		fail "negative";

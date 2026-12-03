@@ -1,7 +1,7 @@
 //! The exported items of a module, used by the module itself: an `export fn`,
 //! an `export struct`, an `export union`, an `export const`, the function of an
 //! `export class` and a copy that `export type` names, in each of these places:
-//! function, method, loop body, switch arm, if let, defer, undo, catch handler,
+//! function, method, loop body, switch arm, if let, defer, catch handler,
 //! closure, worker, dispatch or parallel, select arm, generic body, nested
 //! type. Each place is a function of its own, and the program prints one line
 //! per place and input.
@@ -177,24 +177,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 	acc = 1;
 }
 
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
-		acc += matrix_sum(p) as int;
-		let w = MatrixWord { whole: 0x0100 + k as u32 };
-		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
-		meter.add(k as c_int);
-		acc += meter.add(MATRIX_STEP) as int * 100;
-		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
-	}
-	acc = 2;
-	fail "undone";
-}
-
 fn always() may fail
 {
 	fail "always";
@@ -365,11 +347,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

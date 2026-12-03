@@ -370,7 +370,7 @@ For a C programmer:
 For a C++ programmer:
 
 - `may fail` is part of the type of the function, as `noexcept` is, with the meaning reversed.
-- No destructor runs during unwinding, since nothing unwinds. Each frame runs its `defer` and `undo` statements at the failing exit, as [chapter 4]({{% relref "04-flow" %}}) shows.
+- No destructor runs during unwinding, since nothing unwinds. Each frame runs its `defer` statements at the failing exit, as [chapter 4]({{% relref "04-flow" %}}) shows.
 - An error is always an object on the heap, never a value thrown by copy.
 
 ## try and handlers
@@ -623,7 +623,7 @@ Every form is the compare of the last section, followed by another block.
 
 | Form | The block after a failed call |
 |---|---|
-| `try` | the `undo` and `defer` statements of the blocks left, then `ret` with the error |
+| `try` | the `defer` statements of the blocks left, then `ret` with the error |
 | `catch e { }` | the handler, then `anti_rt_delete` of the error at each exit |
 | `catch fatal` | a call of `Error.fatal`, which does not return |
 
@@ -1154,7 +1154,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `shadowed-catch` | warning | the name a `catch` binds hides a variable of an outer scope | 6 |
 | `assert-call` | warning | an `assert` condition calls a function, which a release build does not run | 6 |
 | `unused-allow` | warning | an `allow` that silences nothing | 6 |
-| `undo-never-runs` | warning | an `undo` that no failing exit runs | 4 |
 | `unused-result` | warning | a dropped result of a call without effects | 5 |
 | `unfilled-abstract` | warning | an abstract class that no class of the program fills | 9 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |

@@ -1,11 +1,11 @@
 //! `type_name`, `equals` and `hash` of `Object` through a `*Object`, `dup` of a
 //! class value, and the field list that the default `serialize` reads, in each
 //! of these places: function, method, loop body, switch arm, if let, defer,
-//! undo, catch handler, closure, worker, dispatch or parallel, select arm,
-//! generic body, nested type. Each place is a function of its own, and the
-//! program prints one line per place and input. `construct` and `destruct`
-//! count the objects, and the last line holds the counts. `dup` runs no
-//! `construct`, so the end of the blocks tears down twice as many.
+//! catch handler, closure, worker, dispatch or parallel, select arm, generic
+//! body, nested type. Each place is a function of its own, and the program
+//! prints one line per place and input. `construct` and `destruct` count the
+//! objects, and the last line holds the counts. `dup` runs no `construct`, so
+//! the end of the blocks tears down twice as many.
 
 import anti.lang;
 import anti.text;
@@ -212,32 +212,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		}
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let first = Watched { n: k };
-		let second = dup(first);
-		let one: *Object = &first;
-		let two: *Object = &second;
-		let same = one.equals(two) && one.hash() == two.hash();
-		second.n += 1;
-		let differs = !one.equals(two);
-		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
-		one.serialize(&out);
-		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
-			if flag {
-				acc += 100 << i;
-			}
-		}
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -470,11 +444,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

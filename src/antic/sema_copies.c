@@ -1461,7 +1461,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         xfor(cl, n, s);
         break;
     case STMT_DEFER:
-    case STMT_UNDO:
         n->as.deferred = xs(cl, s->as.deferred);
         break;
     case STMT_FAIL:

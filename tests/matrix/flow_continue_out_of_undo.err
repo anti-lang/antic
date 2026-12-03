@@ -1,1 +1,0 @@
-flow_continue_out_of_undo.anti:10:8: error: `continue` inside an `undo`

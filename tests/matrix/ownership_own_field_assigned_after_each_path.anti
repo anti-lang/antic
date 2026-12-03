@@ -182,15 +182,15 @@ class Box
 		printf(" body".ptr);
 	}
 
-	pub fn undo_before_a_defer(self) may fail
+	pub fn defers_before_a_fail(self) may fail
 	{
 		defer {
 			self.one = alloc Key { n: 25 };
 		}
-		undo {
+		defer {
 			delete(self.one);
 		}
-		fail "undone";
+		fail "refused";
 	}
 
 	pub fn right_operand(self, go: bool)
@@ -330,7 +330,7 @@ fn main() -> int
 	b.defers_in_their_order();
 	done(b);
 	b = box(16);
-	b.undo_before_a_defer() catch e { printf(" caught".ptr); };
+	b.defers_before_a_fail() catch e { printf(" caught".ptr); };
 	done(b);
 	b = box(17);
 	b.right_operand(true);

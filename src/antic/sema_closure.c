@@ -234,7 +234,6 @@ struct body_state {
     bool saw_fail;
     const struct expr *top_call;
     int deferring;
-    const struct stmt *deferred;
     int deferred_loops;
 };
 
@@ -245,12 +244,10 @@ static void set_aside(struct checker *c, struct body_state *s)
     s->saw_fail = c->saw_fail;
     s->top_call = c->top_call;
     s->deferring = c->deferring;
-    s->deferred = c->deferred;
     s->deferred_loops = c->deferred_loops;
     c->loop_depth = 0;
     memset(&c->handler, 0, sizeof c->handler);
     c->deferring = 0;
-    c->deferred = NULL;
     c->deferred_loops = 0;
 }
 
@@ -261,7 +258,6 @@ static void take_back(struct checker *c, const struct body_state *s)
     c->saw_fail = s->saw_fail;
     c->top_call = s->top_call;
     c->deferring = s->deferring;
-    c->deferred = s->deferred;
     c->deferred_loops = s->deferred_loops;
 }
 

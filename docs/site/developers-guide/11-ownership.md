@@ -565,7 +565,7 @@ After a move the name holds no value of its own until an assignment gives it a n
 
 Two cases run code after the move wherever it stands, and the checker refuses the move in each.
 
-- A `defer` or an `undo` that names the local runs after the move.
+- A `defer` that names the local runs after the move.
 - A closure that captured the local may read it after the move.
 
 A move on one path of an `if` is accepted, and so is a move on each path. The code tears the local down at the end of its block only when it did not move.
@@ -823,7 +823,7 @@ fn main() -> int
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `a` moves into `consume` while a `defer` or an `undo` names it
+//! error: `a` moves into `consume` while a `defer` names it
 class Box
 {
 	pub own data: ?*int = none,

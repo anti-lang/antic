@@ -5,7 +5,6 @@ loop 0 2011
 arm 0 1005
 if_let 0 1005
 defer 0 1006
-undo 0 1007
 catch 0 1005
 closure 0 1005
 worker 0 1005
@@ -19,7 +18,6 @@ loop 1 31
 arm 1 15
 if_let 1 15
 defer 1 16
-undo 1 17
 catch 1 15
 closure 1 15
 worker 1 15
@@ -33,7 +31,6 @@ loop 2 51
 arm 2 25
 if_let 2 25
 defer 2 26
-undo 2 27
 catch 2 25
 closure 2 25
 worker 2 25
@@ -47,7 +44,6 @@ loop 3 9
 arm 3 4
 if_let 3 4
 defer 3 5
-undo 3 6
 catch 3 4
 closure 3 4
 worker 3 4

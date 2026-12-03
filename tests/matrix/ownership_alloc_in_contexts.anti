@@ -1,6 +1,6 @@
 //! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
 //! `free`, `delete` and `destroy`, each in these places: method, loop body,
-//! switch arm, if let, defer, undo, catch handler, closure, worker, dispatch or
+//! switch arm, if let, defer, catch handler, closure, worker, dispatch or
 //! parallel, select arm, generic body, nested type. Each place is a function of
 //! its own that fills a `Marks`, and the program prints one line per construct
 //! and place. A `Node` and a `Built` count themselves alive, so the line of
@@ -288,43 +288,6 @@ fn in_defer(k: int, m: *Marks)
 	}
 }
 
-fn in_undo(k: int, m: *Marks) may fail
-{
-	let p = alloc Node { n: k };
-	let b = alloc Built(k);
-	let q = three(k) else {
-		return;
-	};
-	undo {
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
-	}
-	undo {
-		delete(b);
-		m.deleted = 10 + Built.live.load();
-	}
-	undo {
-		free(q);
-		m.freed = 1;
-	}
-	undo {
-		let late = alloc Node { n: k + 20 };
-		m.literal = late.n;
-		delete(late);
-		if let more = alloc(int, 2) {
-			more[0] = k;
-			more[1] = k * 3;
-			m.many = more[0] + more[1];
-			free(more);
-		}
-		let other = alloc Built(k + 20);
-		m.built = other.n;
-		delete(other);
-	}
-	fail "undone";
-}
-
 fn in_catch(k: int, m: *Marks)
 {
 	let got = failing(k) catch e {
@@ -544,10 +507,6 @@ fn main() -> int
 	show("else of if let", &m);
 	in_defer(5, &m);
 	show("defer", &m);
-	in_undo(6, &m) catch {
-		yield;
-	};
-	show("undo", &m);
 	in_catch(7, &m);
 	show("catch handler", &m);
 	in_closure(8, &m);

@@ -6,15 +6,15 @@
 #include "ast.h"
 
 /* DESIGN: the walk reaches each expression and each statement of a body
-   once, in the order of the text. Where the checker wrote a node that
-   holds a node of the text, the walk takes the written node and not the
-   part again: the test of an arm of a `switch` on a `str` holds the arm's
-   value, the start of an iteration holds the collection, and the current
-   value of a walk in place holds the call of `value`. Those parts are
-   walked alone while the checker has not written the node. An anonymous function is an
-   item of its own, and the walk does not enter its body. The callee of
-   a call is walked as any other expression, so a visitor finds the
-   function a call reaches there. */
+   once, in the order of the text. Where the checker wrote a node that holds
+   a node of the text, the walk takes the written node and not the part
+   again: the test of an arm of a `switch` on a `str` holds the arm's value,
+   the start of an iteration holds the collection, and the current value of a
+   walk in place holds the call of `value`. Those parts are walked alone
+   while the checker has not written the node. An anonymous function is an
+   item of its own, and the walk does not enter its body. The callee of a
+   call is walked as any other expression, so a visitor finds the function a
+   call reaches there. */
 
 static void walk_list(const struct ast_visitor *v, struct expr *const *list,
                       size_t count)
@@ -223,7 +223,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
         ast_walk_block(v, s->as.for_loop.body);
         return;
     case STMT_DEFER:
-    case STMT_UNDO:
         ast_walk_stmt(v, s->as.deferred);
         return;
     case STMT_FAIL:

@@ -1,8 +1,8 @@
 //! Every construct of the errors area in a function of a `tests` block and in a
 //! private function the tests call, a helper. `anti test` compiles both, and
 //! each test asserts what its construct computes. A test takes no `may fail`,
-//! so a `fail`, a `try` on a call and an `undo` of the `tests` block stand in
-//! an anonymous function of a test.
+//! so a `fail` and a `try` on a call of the `tests` block stand in an anonymous
+//! function of a test.
 
 import anti.lang;
 
@@ -111,16 +111,6 @@ fn helper_yield(n: int) -> int
 		yield;
 	};
 	return got;
-}
-
-fn helper_undo(n: int, out: *int) may fail
-{
-	undo *out += 100;
-	if n == 0 {
-		fail "undone";
-	}
-	try risky(n);
-	*out += 1;
 }
 
 fn helper_here() -> int
@@ -287,32 +277,6 @@ tests
 			yield;
 		};
 		assert(got == 1400);
-	}
-
-	fn undo_in_a_helper()
-	{
-		let a = 0;
-		helper_undo(0, &a) catch { };
-		assert(a == 100);
-		let b = 0;
-		helper_undo(1, &b) catch { };
-		assert(b == 1);
-		let c = 0;
-		helper_undo(3, &c) catch { };
-		assert(c == 100);
-	}
-
-	fn undo_in_tests()
-	{
-		let out = 0;
-		let got = apply(3, fn(n) {
-			undo out += 100;
-			let v = try risky(n);
-			out += 1;
-			return v;
-		});
-		assert(got == -4);
-		assert(out == 100);
 	}
 
 	fn here_in_a_helper()

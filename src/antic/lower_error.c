@@ -11,10 +11,10 @@
 #include "lower_lowerer.h"
 
 /* DESIGN: a failing call that is an operand, as in `return try f();` or
-   `g(try f())`, has no place of a `let` or an assignment to write into. It writes a slot of the
-   frame, whose tables are zeroed first so that the `=` the callee runs
-   destroys nothing, and the value is read from there. An aggregate is
-   its slot, as the value of any other call is its memory. */
+   `g(try f())`, has no place of a `let` or an assignment to write into. It
+   writes a slot of the frame, whose tables are zeroed first so that the `=`
+   the callee runs destroys nothing, and the value is read from there. An
+   aggregate is its slot, as the value of any other call is its memory. */
 struct ir_operand lower_handled_operand(struct lowerer *l,
                                         const struct expr *e)
 {
@@ -342,9 +342,8 @@ static void write_origin(struct lowerer *l, const struct stmt *s,
 }
 
 /* `fail e;`, `fail "text";` and `fail` of any other `str` leave on the
-   error channel. The error is
-   built before the deferred statements of the block run, so an `undo` or
-   a `defer` cannot change what the function reports. */
+   error channel. The error is built before the deferred statements of the
+   block run, so a `defer` cannot change what the function reports. */
 void lower_fail(struct lowerer *l, const struct stmt *s)
 {
     struct ir_operand err;

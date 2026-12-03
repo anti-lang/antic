@@ -1,5 +1,5 @@
 //! A `continue` that skips one turn of a loop, in each of these places: method,
-//! switch arm, if let, defer, undo, closure, dispatch or parallel, select arm,
+//! switch arm, if let, defer, closure, dispatch or parallel, select arm,
 //! generic body, nested type. Each place is a function of its own, and the
 //! program prints one line per place and input.
 
@@ -84,25 +84,6 @@ fn in_defer(n: int, out: *int)
 		}
 	}
 	acc = 5;
-}
-
-fn in_undo(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		for i in 0..5 {
-			if i == n {
-				continue;
-			}
-			acc += i;
-		}
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn apply(n: int, f: fn(int) -> int) -> int
@@ -233,23 +214,6 @@ fn main() -> int
 	printf("defer %d\n".ptr, deferred as c_int);
 	in_defer(12, &deferred);
 	printf("defer %d\n".ptr, deferred as c_int);
-	let undone = 0;
-	in_undo(0, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(1, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(4, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
-	in_undo(12, &undone) catch {
-		yield;
-	};
-	printf("undo %d\n".ptr, undone as c_int);
 	printf("closure %d\n".ptr, in_closure(0) as c_int);
 	printf("closure %d\n".ptr, in_closure(1) as c_int);
 	printf("closure %d\n".ptr, in_closure(4) as c_int);

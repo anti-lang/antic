@@ -5,7 +5,6 @@ loop 1 6863
 arm 1 3431
 if_let 1 3431
 defer 1 3432
-undo 1 3433
 catch 1 3431
 closure 1 3431
 worker 1 431
@@ -19,7 +18,6 @@ loop 2 6865
 arm 2 3432
 if_let 2 3432
 defer 2 3433
-undo 2 3434
 catch 2 3432
 closure 2 3432
 worker 2 432

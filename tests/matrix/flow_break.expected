@@ -11,10 +11,6 @@ defer 5
 defer 6
 defer 9
 defer 15
-undo -1
-undo 6
-undo 9
-undo 15
 closure 0
 closure 2
 closure 8

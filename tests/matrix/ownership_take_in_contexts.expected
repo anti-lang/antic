@@ -3,7 +3,6 @@ take in loop body: 203
 take in switch arm: 103
 take in if let: 104
 take in defer: 105
-take in undo: 106
 take in catch handler: 107
 take in closure: 108
 take in worker: 219

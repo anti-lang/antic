@@ -1,5 +1,5 @@
 //! `chan T(n)`, `send`, `recv` and `close`, in each of these places: function,
-//! method, loop body, switch arm, if let, defer, undo, catch handler, closure,
+//! method, loop body, switch arm, if let, defer, catch handler, closure,
 //! worker, dispatch or parallel, select arm, generic body, nested type. Each
 //! place is a function of its own, and the program prints one line per place
 //! and input. A place makes a channel of two, sends two numbers, closes it and
@@ -150,27 +150,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 		delete(c);
 	}
 	acc = 1;
-}
-
-fn in_undo(e: *Env, k: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let c = chan int(2);
-		send(c, k);
-		send(c, k * 10);
-		close(c);
-		while true do {
-			let v = recv(c) else {
-				break;
-			};
-			acc += *v;
-		}
-		delete(c);
-	}
-	acc = 2;
-	fail "undone";
 }
 
 fn always() may fail
@@ -370,11 +349,6 @@ fn main() -> int
 		let deferred = 0;
 		in_defer(e, k, &deferred);
 		printf("defer %d %d\n".ptr, k as c_int, deferred as c_int);
-		let undone = 0;
-		in_undo(e, k, &undone) catch {
-			yield;
-		};
-		printf("undo %d %d\n".ptr, k as c_int, undone as c_int);
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);

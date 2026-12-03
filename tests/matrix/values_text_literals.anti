@@ -73,21 +73,6 @@ fn in_defer_literal_raw(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_literal_raw(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let s = r"a\nb";
-		acc += s.len * n + (s[1] as int);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_literal_raw(n: int) -> int may fail
 {
 	if n != 0 {
@@ -259,22 +244,6 @@ fn in_defer_literal_bytes(n: int, out: *int)
 		acc += b.len * n + (b[1] as int) + raw.len;
 	}
 	acc = 5;
-}
-
-fn in_undo_literal_bytes(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let b = b"\x00\xff";
-		let raw = br"\x00";
-		acc += b.len * n + (b[1] as int) + raw.len;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_literal_bytes(n: int) -> int may fail
@@ -464,21 +433,6 @@ fn in_defer_literal_hex(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_literal_hex(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let h = x"00 AB CC";
-		acc += h.len * n + (h[1] as int);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_literal_hex(n: int) -> int may fail
 {
 	if n != 0 {
@@ -642,24 +596,6 @@ fn in_defer_format(n: int, out: *int)
 		free(raw.ptr);
 	}
 	acc = 5;
-}
-
-fn in_undo_format(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let s = f"n={n:>4}";
-		let raw = rf"\d{n}";
-		acc += s.len * 10 + raw.len + n;
-		free(s.ptr);
-		free(raw.ptr);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn apply_format(n: int, f: fn(int) -> int) -> int
@@ -832,25 +768,6 @@ fn in_defer_pattern(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_pattern(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		if "a12".matches(re"[0-9]+") {
-			acc += n;
-		}
-		if "abc".matches(re"[0-9]+") {
-			acc += 100;
-		}
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_pattern(n: int) -> int may fail
 {
 	if n != 0 {
@@ -1018,27 +935,6 @@ fn main() -> int
 		printf("literal_raw defer %d\n".ptr, deferred as c_int);
 		in_defer_literal_raw(4, &deferred);
 		printf("literal_raw defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_literal_raw(0, &undone) catch {
-			yield;
-		};
-		printf("literal_raw undo %d\n".ptr, undone as c_int);
-		in_undo_literal_raw(1, &undone) catch {
-			yield;
-		};
-		printf("literal_raw undo %d\n".ptr, undone as c_int);
-		in_undo_literal_raw(2, &undone) catch {
-			yield;
-		};
-		printf("literal_raw undo %d\n".ptr, undone as c_int);
-		in_undo_literal_raw(3, &undone) catch {
-			yield;
-		};
-		printf("literal_raw undo %d\n".ptr, undone as c_int);
-		in_undo_literal_raw(4, &undone) catch {
-			yield;
-		};
-		printf("literal_raw undo %d\n".ptr, undone as c_int);
 		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(0) as c_int);
 		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(1) as c_int);
 		printf("literal_raw catch %d\n".ptr, in_catch_literal_raw(2) as c_int);
@@ -1109,27 +1005,6 @@ fn main() -> int
 		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
 		in_defer_literal_bytes(4, &deferred);
 		printf("literal_bytes defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_literal_bytes(0, &undone) catch {
-			yield;
-		};
-		printf("literal_bytes undo %d\n".ptr, undone as c_int);
-		in_undo_literal_bytes(1, &undone) catch {
-			yield;
-		};
-		printf("literal_bytes undo %d\n".ptr, undone as c_int);
-		in_undo_literal_bytes(2, &undone) catch {
-			yield;
-		};
-		printf("literal_bytes undo %d\n".ptr, undone as c_int);
-		in_undo_literal_bytes(3, &undone) catch {
-			yield;
-		};
-		printf("literal_bytes undo %d\n".ptr, undone as c_int);
-		in_undo_literal_bytes(4, &undone) catch {
-			yield;
-		};
-		printf("literal_bytes undo %d\n".ptr, undone as c_int);
 		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(0) as c_int);
 		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(1) as c_int);
 		printf("literal_bytes catch %d\n".ptr, in_catch_literal_bytes(2) as c_int);
@@ -1204,27 +1079,6 @@ fn main() -> int
 		printf("literal_hex defer %d\n".ptr, deferred as c_int);
 		in_defer_literal_hex(4, &deferred);
 		printf("literal_hex defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_literal_hex(0, &undone) catch {
-			yield;
-		};
-		printf("literal_hex undo %d\n".ptr, undone as c_int);
-		in_undo_literal_hex(1, &undone) catch {
-			yield;
-		};
-		printf("literal_hex undo %d\n".ptr, undone as c_int);
-		in_undo_literal_hex(2, &undone) catch {
-			yield;
-		};
-		printf("literal_hex undo %d\n".ptr, undone as c_int);
-		in_undo_literal_hex(3, &undone) catch {
-			yield;
-		};
-		printf("literal_hex undo %d\n".ptr, undone as c_int);
-		in_undo_literal_hex(4, &undone) catch {
-			yield;
-		};
-		printf("literal_hex undo %d\n".ptr, undone as c_int);
 		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(0) as c_int);
 		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(1) as c_int);
 		printf("literal_hex catch %d\n".ptr, in_catch_literal_hex(2) as c_int);
@@ -1290,27 +1144,6 @@ fn main() -> int
 		printf("format defer %d\n".ptr, deferred as c_int);
 		in_defer_format(4, &deferred);
 		printf("format defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_format(0, &undone) catch {
-			yield;
-		};
-		printf("format undo %d\n".ptr, undone as c_int);
-		in_undo_format(1, &undone) catch {
-			yield;
-		};
-		printf("format undo %d\n".ptr, undone as c_int);
-		in_undo_format(2, &undone) catch {
-			yield;
-		};
-		printf("format undo %d\n".ptr, undone as c_int);
-		in_undo_format(3, &undone) catch {
-			yield;
-		};
-		printf("format undo %d\n".ptr, undone as c_int);
-		in_undo_format(4, &undone) catch {
-			yield;
-		};
-		printf("format undo %d\n".ptr, undone as c_int);
 		printf("format closure %d\n".ptr, in_closure_format(1) as c_int);
 		printf("format closure %d\n".ptr, in_closure_format(2) as c_int);
 		printf("format closure %d\n".ptr, in_closure_format(3) as c_int);
@@ -1368,27 +1201,6 @@ fn main() -> int
 		printf("pattern defer %d\n".ptr, deferred as c_int);
 		in_defer_pattern(4, &deferred);
 		printf("pattern defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_pattern(0, &undone) catch {
-			yield;
-		};
-		printf("pattern undo %d\n".ptr, undone as c_int);
-		in_undo_pattern(1, &undone) catch {
-			yield;
-		};
-		printf("pattern undo %d\n".ptr, undone as c_int);
-		in_undo_pattern(2, &undone) catch {
-			yield;
-		};
-		printf("pattern undo %d\n".ptr, undone as c_int);
-		in_undo_pattern(3, &undone) catch {
-			yield;
-		};
-		printf("pattern undo %d\n".ptr, undone as c_int);
-		in_undo_pattern(4, &undone) catch {
-			yield;
-		};
-		printf("pattern undo %d\n".ptr, undone as c_int);
 		printf("pattern catch %d\n".ptr, in_catch_pattern(0) as c_int);
 		printf("pattern catch %d\n".ptr, in_catch_pattern(1) as c_int);
 		printf("pattern catch %d\n".ptr, in_catch_pattern(2) as c_int);

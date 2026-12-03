@@ -71,21 +71,6 @@ fn in_defer_shift(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_shift(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let neg = 0 - 256;
-		acc += (n << 3) + (256 >> n) + (neg >> n);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_shift(n: int) -> int may fail
 {
 	if n != 0 {
@@ -228,20 +213,6 @@ fn in_defer_bitwise(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_bitwise(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 fn risky_bitwise(n: int) -> int may fail
 {
 	if n != 0 {
@@ -376,20 +347,6 @@ fn in_defer_compare(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_undo_compare(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		acc += (n == 2) as int + (n != 2) as int * 2 + (n < 3) as int * 4 + (n <= 3) as int * 8 + (n > 1) as int * 16 + (n >= 4) as int * 32;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
-}
-
 worker fn work_compare(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
@@ -458,24 +415,6 @@ fn in_defer_assign(n: int, out: *int)
 		acc = acc + x;
 	}
 	acc = 5;
-}
-
-fn in_undo_assign(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let x = 0;
-		x = n * 3;
-		let p = &x;
-		*p = x + 1;
-		acc = acc + x;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 worker fn work_assign(t: *Task, f: fn(int) -> int) -> int
@@ -547,31 +486,6 @@ fn in_if_let_compound(n: int) -> int
 		acc = -1;
 	}
 	return acc;
-}
-
-fn in_undo_compound(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let x = n;
-		x += 5;
-		x -= 1;
-		x *= 3;
-		x /= 2;
-		x %= 7;
-		x <<= 2;
-		x >>= 1;
-		x |= 8;
-		x &= 0xff;
-		x ^= 1;
-		acc += x;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 worker fn work_compound(t: *Task, f: fn(int) -> int) -> int
@@ -705,25 +619,6 @@ fn in_defer_compound_wrapping(n: int, out: *int)
 		acc += w as int;
 	}
 	acc = 5;
-}
-
-fn in_undo_compound_wrapping(n: int, out: *int) may fail
-{
-	let acc = 0;
-	undo *out = acc;
-	undo {
-		let w: u8 = 250;
-		w +%= n as u8 * 3;
-		w -%= 10;
-		w *%= 3;
-		w +%= w;
-		acc += w as int;
-	}
-	acc = 5;
-	*out = -1;
-	if n != 0 {
-		fail "undone";
-	}
 }
 
 fn risky_compound_wrapping(n: int) -> int may fail
@@ -893,27 +788,6 @@ fn main() -> int
 		printf("shift defer %d\n".ptr, deferred as c_int);
 		in_defer_shift(4, &deferred);
 		printf("shift defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_shift(0, &undone) catch {
-			yield;
-		};
-		printf("shift undo %d\n".ptr, undone as c_int);
-		in_undo_shift(1, &undone) catch {
-			yield;
-		};
-		printf("shift undo %d\n".ptr, undone as c_int);
-		in_undo_shift(2, &undone) catch {
-			yield;
-		};
-		printf("shift undo %d\n".ptr, undone as c_int);
-		in_undo_shift(3, &undone) catch {
-			yield;
-		};
-		printf("shift undo %d\n".ptr, undone as c_int);
-		in_undo_shift(4, &undone) catch {
-			yield;
-		};
-		printf("shift undo %d\n".ptr, undone as c_int);
 		printf("shift catch %d\n".ptr, in_catch_shift(0) as c_int);
 		printf("shift catch %d\n".ptr, in_catch_shift(1) as c_int);
 		printf("shift catch %d\n".ptr, in_catch_shift(2) as c_int);
@@ -971,27 +845,6 @@ fn main() -> int
 		printf("bitwise defer %d\n".ptr, deferred as c_int);
 		in_defer_bitwise(4, &deferred);
 		printf("bitwise defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_bitwise(0, &undone) catch {
-			yield;
-		};
-		printf("bitwise undo %d\n".ptr, undone as c_int);
-		in_undo_bitwise(1, &undone) catch {
-			yield;
-		};
-		printf("bitwise undo %d\n".ptr, undone as c_int);
-		in_undo_bitwise(2, &undone) catch {
-			yield;
-		};
-		printf("bitwise undo %d\n".ptr, undone as c_int);
-		in_undo_bitwise(3, &undone) catch {
-			yield;
-		};
-		printf("bitwise undo %d\n".ptr, undone as c_int);
-		in_undo_bitwise(4, &undone) catch {
-			yield;
-		};
-		printf("bitwise undo %d\n".ptr, undone as c_int);
 		printf("bitwise catch %d\n".ptr, in_catch_bitwise(0) as c_int);
 		printf("bitwise catch %d\n".ptr, in_catch_bitwise(1) as c_int);
 		printf("bitwise catch %d\n".ptr, in_catch_bitwise(2) as c_int);
@@ -1052,27 +905,6 @@ fn main() -> int
 		printf("compare defer %d\n".ptr, deferred as c_int);
 		in_defer_compare(4, &deferred);
 		printf("compare defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_compare(0, &undone) catch {
-			yield;
-		};
-		printf("compare undo %d\n".ptr, undone as c_int);
-		in_undo_compare(1, &undone) catch {
-			yield;
-		};
-		printf("compare undo %d\n".ptr, undone as c_int);
-		in_undo_compare(2, &undone) catch {
-			yield;
-		};
-		printf("compare undo %d\n".ptr, undone as c_int);
-		in_undo_compare(3, &undone) catch {
-			yield;
-		};
-		printf("compare undo %d\n".ptr, undone as c_int);
-		in_undo_compare(4, &undone) catch {
-			yield;
-		};
-		printf("compare undo %d\n".ptr, undone as c_int);
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 1) as c_int);
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 2) as c_int);
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 3) as c_int);
@@ -1099,27 +931,6 @@ fn main() -> int
 		printf("assign defer %d\n".ptr, deferred as c_int);
 		in_defer_assign(4, &deferred);
 		printf("assign defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_assign(0, &undone) catch {
-			yield;
-		};
-		printf("assign undo %d\n".ptr, undone as c_int);
-		in_undo_assign(1, &undone) catch {
-			yield;
-		};
-		printf("assign undo %d\n".ptr, undone as c_int);
-		in_undo_assign(2, &undone) catch {
-			yield;
-		};
-		printf("assign undo %d\n".ptr, undone as c_int);
-		in_undo_assign(3, &undone) catch {
-			yield;
-		};
-		printf("assign undo %d\n".ptr, undone as c_int);
-		in_undo_assign(4, &undone) catch {
-			yield;
-		};
-		printf("assign undo %d\n".ptr, undone as c_int);
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 1) as c_int);
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 2) as c_int);
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 3) as c_int);
@@ -1137,27 +948,6 @@ fn main() -> int
 		printf("compound if_let %d\n".ptr, in_if_let_compound(2) as c_int);
 		printf("compound if_let %d\n".ptr, in_if_let_compound(3) as c_int);
 		printf("compound if_let %d\n".ptr, in_if_let_compound(4) as c_int);
-		let undone = 0;
-		in_undo_compound(0, &undone) catch {
-			yield;
-		};
-		printf("compound undo %d\n".ptr, undone as c_int);
-		in_undo_compound(1, &undone) catch {
-			yield;
-		};
-		printf("compound undo %d\n".ptr, undone as c_int);
-		in_undo_compound(2, &undone) catch {
-			yield;
-		};
-		printf("compound undo %d\n".ptr, undone as c_int);
-		in_undo_compound(3, &undone) catch {
-			yield;
-		};
-		printf("compound undo %d\n".ptr, undone as c_int);
-		in_undo_compound(4, &undone) catch {
-			yield;
-		};
-		printf("compound undo %d\n".ptr, undone as c_int);
 		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 1) as c_int);
 		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 2) as c_int);
 		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 3) as c_int);
@@ -1193,27 +983,6 @@ fn main() -> int
 		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
 		in_defer_compound_wrapping(4, &deferred);
 		printf("compound_wrapping defer %d\n".ptr, deferred as c_int);
-		let undone = 0;
-		in_undo_compound_wrapping(0, &undone) catch {
-			yield;
-		};
-		printf("compound_wrapping undo %d\n".ptr, undone as c_int);
-		in_undo_compound_wrapping(1, &undone) catch {
-			yield;
-		};
-		printf("compound_wrapping undo %d\n".ptr, undone as c_int);
-		in_undo_compound_wrapping(2, &undone) catch {
-			yield;
-		};
-		printf("compound_wrapping undo %d\n".ptr, undone as c_int);
-		in_undo_compound_wrapping(3, &undone) catch {
-			yield;
-		};
-		printf("compound_wrapping undo %d\n".ptr, undone as c_int);
-		in_undo_compound_wrapping(4, &undone) catch {
-			yield;
-		};
-		printf("compound_wrapping undo %d\n".ptr, undone as c_int);
 		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(0) as c_int);
 		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(1) as c_int);
 		printf("compound_wrapping catch %d\n".ptr, in_catch_compound_wrapping(2) as c_int);
