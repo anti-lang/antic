@@ -1,0 +1,12 @@
+//! `concurrent` is a name, so a parameter of two words gets one message. The
+//! function type after it starts no item.
+
+fn call(concurrent f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

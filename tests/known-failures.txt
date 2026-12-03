@@ -30,3 +30,4 @@ matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_fil
 matrix_threads_parallel_of_a_value_to_an_own_parameter_dev T500 Each of the two chunks tears the value down, and so does the caller.
 matrix_threads_parallel_of_a_value_to_an_own_parameter_release T500 Each of the two chunks tears the value down, and so does the caller.
 matrix_threads_parallel_of_a_value_to_an_own_parameter_memory_checks T500 Each of the two chunks tears the value down, and so does the caller.
+matrix_closures_two_words_before_a_function_type_refused T501 The parser takes the `fn` of the type for an item and gives a second message.
