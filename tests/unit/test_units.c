@@ -87,7 +87,7 @@ static void reads(void)
 }
 
 /* A function after `main` leaves the module a program. A `main` in the
-   `tests` block is a test and makes none. */
+   `tests` block, which the checker refuses, does not make the module one. */
 static void reads_after(void)
 {
     static const char *const roots[] = {"units-src"};

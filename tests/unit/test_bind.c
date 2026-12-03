@@ -281,8 +281,8 @@ static void json_messages(void)
 }
 
 /* `anti bind api_parts.json` in the process: the reader of the
-   description, the module it settles and the writer. The module is the one tests/bind/ holds, which the test
-   anti_bind_api_parts compiles as well. */
+   description, the module it settles and the writer. The module is the one
+   tests/bind/ holds, which the test anti_bind_api_parts compiles as well. */
 static void binds_description(void)
 {
     struct bind_request q;

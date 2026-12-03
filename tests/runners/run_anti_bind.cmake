@@ -112,9 +112,11 @@ endfunction()
 # struct and union of it, and every field that is no pointer and no function
 # value. The headers of raylib follow the pin of raylib, so a new pin may add
 # a struct that the probe does not hold yet. The label of a field is its name
-# in C, without the `_` after a word of Anti.
+# in C, without the `_` after a word of Anti. The brackets of an array leave
+# the text first, since a list of CMake holds no `;` after an open `[`.
 function(expect_probed name)
     file(READ "${WORK}/out/${name}.anti" binding)
+    string(REGEX REPLACE "[][]" "" binding "${binding}")
     file(READ "${BIND}/probe_${name}.anti" probe)
     string(REGEX MATCHALL "\npub [a-z ]*(struct|union) [A-Za-z0-9_]+[^\n]*\n{\n[^}]*}"
            records "${binding}")
@@ -123,8 +125,11 @@ function(expect_probed name)
         string(REGEX MATCH "(struct|union) ([A-Za-z0-9_]+)" head "${record}")
         set(owner "${CMAKE_MATCH_2}")
         set(labels "${owner} size")
-        string(REGEX MATCHALL "\t[A-Za-z0-9_]+: [^?*f]" fields "${record}")
+        string(REGEX MATCHALL "\t[A-Za-z0-9_]+: [^\n]+" fields "${record}")
         foreach(field IN LISTS fields)
+            if(field MATCHES ": ([?*]|fn[(])")
+                continue()
+            endif()
             string(REGEX MATCH "[A-Za-z0-9_]+" field "${field}")
             string(REGEX REPLACE "_$" "" field "${field}")
             list(APPEND labels "${owner}.${field}\"")

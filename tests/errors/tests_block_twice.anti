@@ -1,5 +1,6 @@
 //! Two `tests` blocks in one module.
 
+// [TOOL-5]
 tests
 {
 	fn first()
