@@ -1526,6 +1526,28 @@ not re-open a settled decision without asking Eddie.
   899 s for that of `Mutex` and `sync`, 2587 in 89 s for that of atomic
   locals, 2140 in 57 s for the commit of T500, 7665 in 1550 s for the tidying,
   7533 in 1385 s after the rebase and 7535 in 1228 s after the review.
+  The steps D10 and D8 of sprint 2 of v2 measured `host` once for the pair,
+  in the same three parts, up to test 7086: 358 s, 258 s and 328 s before
+  the push. They ran each sanitizer suite in the six parts of `asan`, the
+  last up to test 7084: `asan` 234 s, 178 s, 248 s, 172 s, 407 s and 368 s,
+  `ubsan` 237 s, 179 s, 249 s, 182 s, 402 s and 371 s. `./c test changed`
+  ran beside another coder. D10 ran 7858 tests in 1732 s for the deletion of
+  `fallthrough`, 7672 in 1379 s for that of `do while`, 2338 in about 200 s
+  for that of `x in lo..hi`, 3682 in 248 s for that of `?.`, 7790 in 908 s
+  for that of `catch none`, where three tests failed on a leftover `in`,
+  7397 in 1454 s for that of `try` blocks, where an example of the guide
+  failed, 3695 in 530 s for that of `undo`, 7355 in 1590 s for that of the
+  guards of `catch` on a pointer, where one test failed on a leftover
+  `catch`, each of which passed once its commit held the fix, 2092 in 70 s
+  for the commit of T520, 132 in 56 s for its fix, 7358 in 2126 s on the
+  final code and 7358 in 1689 s after the review. D8 ran 7424 in 1285 s for
+  the deletion of channels and `select`, where 24 tests failed on expected
+  files and leftover channels, which passed once they stood right, 7257 in
+  1422 s for that of `parallel`, `dispatch` and `join`, where 740 tests
+  found no `cmake` while Homebrew replaced it and passed after, 7257 in
+  1265 s on the final code, 7262 in 1261 s after the review, 7086 in 1180 s
+  after the rebase on D10 and 129 in 50 s for the stray `break` of the
+  rebase.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1937,13 +1959,13 @@ The work orders of v1 and what each session built stand in this section of
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
 - Sprint 1 defined the core. Sprint 2 has built the steps M1, M2,
-  M4 and D1 to D7.
-- 7535 ctest tests pass on the development Mac, and two of them, the
+  M4, D1 to D8 and D10.
+- 7086 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
-  `host=windows`, and the lines of T475, T478, T491, T492,
-  T500 and T501.
-  The ASan and the UBSan builds run 7533 each
+  `host=windows`, and the lines of T475, T478, T491, T492
+  and T501.
+  The ASan and the UBSan builds run 7084 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
