@@ -10,7 +10,7 @@ allow(no-such-name, "no warning has this name");
 allow(never-fails, "");
 
 fn main() -> int
-	allow(lock-order, "a safety check is an error")
+	allow(escaping-local, "a safety check is an error")
 {
 	allow(may-fail-unhandled, "an error is never silenced")
 	return 0;

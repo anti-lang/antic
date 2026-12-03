@@ -1677,14 +1677,12 @@ Every warning and every safety check has a stable name at the end of its message
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |
 | `nothing-exported` | `--lib static` builds a module without an exported item. |
 | `unused-allow` | An `allow` silences nothing. |
-| `blocking-under-lock` | A `recv`, a `send`, a `select`, a `join` or a `join_all`, or a call that leads to one, may wait while a lock is held. |
 | `unused-result` | The program drops the result of a call that has no effects. |
 
 | Safety check | Meaning |
 |---|---|
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. |
 | `escaping-local` | A reference to a local or a parameter would outlive it. |
-| `lock-order` | Two places take the same two locks in opposite orders. |
 
 ## Wire formats
 

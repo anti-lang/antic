@@ -1177,12 +1177,10 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `undo-never-runs` | warning | an `undo` that no failing exit runs | 4 |
 | `unused-result` | warning | a dropped result of a call without effects | 5 |
 | `unfilled-abstract` | warning | an abstract class that no class of the program fills | 9 |
-| `blocking-under-lock` | warning | a wait while a lock is held | 13 |
 | `nothing-exported` | warning | `--lib static` of a module that exports nothing | 17 |
 | `single-segment-path` | warning | a library whose module path has one segment | 18 |
 | `escaping-local` | safety check | a reference to a local that would outlive it | 11 |
 | `unguarded-field` | safety check | a field of a concurrent class that nothing guards | 14 |
-| `lock-order` | safety check | two places that take the same locks in opposite orders | 14 |
 
 A dev build prints a warning and goes on, and antic exits with 0. A release build refuses every warning as an error with the same message and name, so a program that compiles in release mode has none. `--warnings-as-errors` gives a dev build the same rule, and `anti check` passes it. A safety check refuses the program in every build.
 

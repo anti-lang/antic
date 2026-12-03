@@ -428,7 +428,6 @@ The interface in the file carries what another module may name, and what the che
 - the value of each constant, and the default of each field, a function it names included;
 - each class with its `pub` and protected functions, its constants and static fields, the mark of a singleton, and the name alone of each private function;
 - the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own, and a type nested in a generic class, are not carried yet;
-- the locks each function takes, the edges of the lock order its code adds and the first wait each function may reach. `lock-order` of [chapter 14]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) and `blocking-under-lock` of [chapter 13]({{% relref "13-threads#waits-under-a-lock" %}}) follow them across modules;
 - the imports, the `link` lines and the doc text of the module.
 
 A file of another format version is refused when a module imports it.
@@ -487,9 +486,9 @@ On windows-x86_64 the same IR gives 4 and 8:
 
 A dev build compiles the object of a module from its library file, for one target. A release build reads the IR of every library file the program reaches and compiles the whole program, as [chapter 2]({{% relref "02-how-antic-works" %}}) describes. Both lay out every type once per target, in the back end.
 
-The file starts with the magic `ANTL` and the version as a 32-bit number, 93. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module follow. Then come the table of types, the items, the trees of the generics, the IR and the lock facts. Its bytes depend on the source and the options alone, so every host writes the same file.
+The file starts with the magic `ANTL` and the version as a 32-bit number, 93. The package header, the module path, the imports, the frameworks, the Linux libraries and the doc text of the module follow. Then come the table of types, the items, the trees of the generics and the IR. Its bytes depend on the source and the options alone, so every host writes the same file.
 
-Where it lives: `antl_write` of `src/antic/antl_write.c` writes the file, `src/antic/antl_read.c` and `src/antic/antl_read_ir.c` read it, `src/antic/antl_tree.c` holds the trees of the generics and `src/antic/antl_locks.c` the lock facts. `src/antic/layout.c` lays out the types for a target.
+Where it lives: `antl_write` of `src/antic/antl_write.c` writes the file, `src/antic/antl_read.c` and `src/antic/antl_read_ir.c` read it, and `src/antic/antl_tree.c` holds the trees of the generics. `src/antic/layout.c` lays out the types for a target.
 
 ### What it costs
 

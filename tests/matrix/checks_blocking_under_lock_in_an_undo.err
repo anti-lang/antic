@@ -1,1 +1,0 @@
-checks_blocking_under_lock_in_an_undo.anti:16:12: error: `recv` may wait while the `sync` of line 15 holds its lock [blocking-under-lock]

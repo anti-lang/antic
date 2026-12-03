@@ -1970,15 +1970,13 @@ set_tests_properties(lock_order PROPERTIES TIMEOUT 120)
 # orders, a ring of three locks, a lock that `destroy` ended and the hidden
 # lock of an object that its thread takes again. lock_order_once holds the
 # two orders of a pair more than once, which a dev build reports once.
-# lock_order_unfollowed takes a pair both ways through an interface and a
-# function value, which the safety check `lock-order` does not follow.
 # check_join_twice: a second `join` of one job that the checker cannot see
 # traps in a dev build, by decision 23 of "Decisions of 2026-10-11".
 # DESIGN: run_dev_report.cmake stops a program after ANTIC_REPORT_SECONDS,
 # so a program that hangs fails its test as an ordinary failure, which
 # WILL_FAIL of tests/known-failures.txt expects.
 set(ANTIC_REPORT_SECONDS 20)
-foreach(name IN ITEMS lock_orders lock_order_once lock_order_unfollowed)
+foreach(name IN ITEMS lock_orders lock_order_once)
     add_test(NAME ${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -3670,9 +3668,6 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(generic_limits LIBRARIES gen)
 antic_library_files(externs LIBRARIES first second)
-antic_library_files(lock_orders LIBRARIES locks)
-antic_library_files(lock_sides LIBRARIES pairs left right top)
-antic_library_files(waits LIBRARIES waits)
 antic_library_files(symbols LIBRARIES shop shop/app shop/till shop/shelf shop/cart
     shop/desk)
 
@@ -3718,16 +3713,6 @@ foreach(case
         "modules_internal_struct_as_a_type|levels|org.other"
         "modules_internal_union|levels|org.other"
         "modules_internal_variant|levels|org.other"
-        "modules_blocking_under_lock|waits|"
-        "modules_lock_order|lock_orders|"
-        "modules_lock_order_of_a_copy_of_a_generic|lock_sides|"
-        "modules_lock_order_of_a_direct_import|lock_orders|"
-        "modules_lock_order_of_a_direct_import_of_two_types|lock_orders|"
-        "modules_lock_order_of_a_module_alias|lock_orders|"
-        "modules_lock_order_of_a_module_not_imported|lock_sides|"
-        "modules_lock_order_of_a_synchronized_class|lock_orders|"
-        "modules_lock_order_of_two_libraries|lock_sides|"
-        "modules_lock_order_through_a_call|lock_orders|"
         "modules_member_private_field|levels|"
         "modules_member_private_field_from_a_class_below|levels|"
         "modules_member_private_field_in_a_literal|levels|"
@@ -4688,14 +4673,6 @@ antic_warnings_test(warning_unused_clause_waits_for_a_clause_inside_alone
     "allow_unused_waits_apart.anti:8:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
     "allow_unused_waits_apart.anti:5:;allow_unused_waits_apart.anti:15:;allow_unused_waits_apart.anti:17:")
 
-# The warning `blocking-under-lock` in a dev build, which goes on. It
-# names the innermost lock, and an `allow` before a statement and in the
-# header of a function silences it.
-antic_warnings_test(warning_blocking_under_lock
-    "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/blocking_under_lock.s,blocking_under_lock.anti"
-    "blocking_under_lock.anti:26:3: warning: `send` may wait while the `sync` of line 25 holds its lock [blocking-under-lock];blocking_under_lock.anti:33:3: warning: `send` may wait while the `sync` of line 32 holds its locks [blocking-under-lock];blocking_under_lock.anti:41:4: warning: `send` may wait while the `sync` of line 40 holds its lock [blocking-under-lock]"
-    "blocking_under_lock.anti:50:;blocking_under_lock.anti:58:")
-
 # The warning `unused-result` in a dev build, which goes on. It names the
 # function whose call has no effects, and an `allow` before a statement
 # and in the header of a function silences it.
@@ -4937,7 +4914,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "allow_places|-S,-o,${LISTINGS}/allow_places.s,allow_places.anti"
         "allow_unused|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/allow_unused.s,allow_unused.anti"
         "escaping_local|--dev,-S,-o,${LISTINGS}/escaping_local.s,escaping_local.anti"
-        "lock_order|--dev,-S,-o,${LISTINGS}/lock_order.s,lock_order.anti"
         "catch_none|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/catch_none.s,catch_none.anti"
         "nested_public|-S,-o,${LISTINGS}/nested_public.s,nested_public.anti"
         "nested_outside|-S,-o,${LISTINGS}/nested_outside.s,nested_outside.anti"
@@ -5019,8 +4995,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "tests_block_function_of_an_unknown_parameter_type|--front-end,--tests,tests_block_function_of_an_unknown_parameter_type.anti"
         "checks_escaping_local_in_a_tests_block|--front-end,--tests,checks_escaping_local_in_a_tests_block.anti"
         "checks_paths_let_else_in_a_tests_block|--front-end,--tests,checks_paths_let_else_in_a_tests_block.anti"
-        "checks_lock_order_in_a_tests_block|--front-end,--tests,checks_lock_order_in_a_tests_block.anti"
-        "checks_blocking_under_lock_in_a_tests_block|--front-end,--tests,--warnings-as-errors,checks_blocking_under_lock_in_a_tests_block.anti"
         "checks_unused_result_in_a_tests_block|--front-end,--tests,--warnings-as-errors,checks_unused_result_in_a_tests_block.anti"
         "hex_escape_short|--front-end,hex_escape_short.anti"
         "tuple_element_hexadecimal|--front-end,tuple_element_hexadecimal.anti"

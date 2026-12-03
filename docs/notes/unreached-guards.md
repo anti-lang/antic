@@ -10,7 +10,7 @@ Eddie kept the guards of this note, the guards of
 reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_generic.c`, `antl_tree.c`, `sema_escape.c`, `whole.c`,
 `whole_tables.c`, `lower_place.c`, `coff.c`, `llvm_emit_call.c`,
-`build.c`, `sema_lock.c`, `lower_stmt.c`, `lower_expr.c`, `lower_desc.c`,
+`build.c`, `lower_stmt.c`, `lower_expr.c`, `lower_desc.c`,
 `platform.c`, `parser_stmt.c`, `types.c`, `patterns.c`, `repo.c`,
 `sema_call.c`, `sema_value.c`, `registry.c`, `header.c`,
 `parser_decl.c`, `lexer.c`, `antl_read_ir.c`, `sema_free.c`,
@@ -33,8 +33,7 @@ of the checker were checked against the source of
 source of `docs/reports/2026-11-11-coverage-phase-3c.md`, and those of
 `lower_place.c`, `coff.c`, `llvm_emit_call.c` and `build.c` against the
 source of `docs/reports/2026-11-12-coverage-phase-3d.md`. Those of
-`sema_copies.c` and `sema_lock.c` were checked against
-the source of `docs/reports/2026-11-13-coverage-phase-3e.md`, and those
+`sema_copies.c` were checked against the source of `docs/reports/2026-11-13-coverage-phase-3e.md`, and those
 of the four files of batch 3f against the source of
 `docs/reports/2026-11-13-coverage-phase-3f.md`. Those of the four files
 of batch 3g were checked against the source of
@@ -329,19 +328,6 @@ input.
 | `deliver_notice` | A notice printed by a path dependency. | A path dependency builds with `BUILD_NOTICE_BUILD`. |
 | `root_module` | A project without a module. | The build refuses a `src/` that holds no `.anti` file. |
 | `build_path_dependency`, `build_targets`, `run_built` | A host that is no target of Anti. | anti runs on the six hosts of its targets alone. |
-
-## `src/antic/sema_lock.c`
-
-The safety check `lock-order` and the warning `blocking-under-lock`,
-sorted by batch 3e of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `declaring` | A field that no level of the chain declares, after which it names the type itself. | The checker accepts a field that the type of the place or a base declares, and the first level the walk asks holds it. |
-| `mutex_lock` | A static field that is a Mutex. | A static field is atomic, and an atomic field holds no Mutex. The provisional entry on the names of the locks of C4 names one all the same. |
-| `function_of` | A function asked for a second time, which gives its index. | The walk asks for each function of the module once, and for each anonymous function once, where it stands. |
-| `first_wait` | A walk that reaches no wait, which returns false. | A function waits when one of its sites waits or calls a function that waits, and the walk enters each such callee that it has not entered yet. |
-| `warn_waits` | A quiet check, after which it warns of nothing. | The pass runs once per module after the checker, never inside a quiet check. |
 
 ## `src/antic/lower_stmt.c`
 
@@ -1329,21 +1315,6 @@ The side left unsorted, which a test can reach: `object_lock_of` of
 `src/antic/lower_sync.c` for `sync a, b` of two synchronized objects
 that are locals and not pointers.
 
-## The sides of batch 3aj
-
-Batch 3aj of the third phase read the section of the lock orders of a
-library file in `src/antic/antl_locks.c`. It also read the doc warnings of
-`anti check`, which v2 deleted.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `antl_read_locks` of `src/antic/antl_locks.c` | A kind of a wait below zero. | `antl_get_int` refuses a number above the largest `int`, so the kind it gives is never below zero. |
-
-The sides left unsorted, which a test can reach. In `antl_read_locks` of
-`src/antic/antl_locks.c` the end of the file inside the first of two
-entries of each loop and before the kind of a wait. Each needs names long
-enough that the count of the entries passes the test of the bytes left.
-
 ## The sides of batch 3ak
 
 Batch 3ak of the third phase read the clause `allow` in
@@ -1434,26 +1405,6 @@ beside a first of another type. In `scalar_bytes` of the same file a
 field of a type of no fixed width, and in `offsets_apart` the pairs of
 offsets that are no two fields of one struct, no start and field of the
 struct of the slot and no two elements of one array.
-
-## The sides of batch 3an
-
-Batch 3an of the third phase read the safety check `lock-order` and the
-warning `blocking-under-lock` in `src/antic/sema_lock.c` against C4 and C5
-of "Compile-time checks of 2026-10-20" in `docs/decisions.md` and their
-`[provisional]` entries. The rows of the file under its own heading above
-stand as they were.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `same_text` of `src/antic/sema_lock.c` | Two names of length 0. | Every lock names its field, its type and its module, each of one byte or more. |
-| `declaring` and `field_lock` of `src/antic/sema_lock.c` | A type that is missing or has no name, and a walk of the chain past a level that does not declare the field. | Every caller passes the type of a struct or a class, which has a name, and the first level holds the field, as the row of `declaring` above says. |
-| `mutex_lock` of `src/antic/sema_lock.c` | A place of no type or of a type that is no Mutex, and a static field. | The checker refuses a `sync` on anything but a Mutex or a synchronized object, and the second goes to `object_lock`. The static field stands in the row of `mutex_lock` above. |
-| `synchronized_class` of `src/antic/sema_lock.c` | A symbol of no function, a function without a type or a first parameter, a `self` that is no pointer and a `self` of no class. | A function with `self` is a function of a class, whose `self` is a pointer to that class. |
-| `library_locks`, `library_wait` and `take_call` of `src/antic/sema_lock.c` | A function of no library, a call without a callee and a name without a symbol. | `take_call` asks for a function of a library alone, and the checker gives every call a callee and every name its symbol. |
-| `walk_args` and `walk_expr` of `src/antic/sema_lock.c` | A `dispatch` or a `parallel` without its call, and an anonymous function without its item or its body. | The parser gives each of them its parts. |
-| `generic_item`, `collect` and `read_function` of `src/antic/sema_lock.c` | A function of a generic class that names no class around it, a function without a symbol or with the type of an error, and a hidden lock that has no index. | A function of a class names that class as the class around it, the pass runs after a checker that found no error, and a synchronized class has a name. |
-| `warned_before` of `src/antic/sema_lock.c` | A site at the place of an earlier site that reaches no wait. | Two sites stand at one place in two copies of one generic alone, and each copy calls the same functions by name. A call whose function differs between copies goes through a table or a constraint, which the pass does not follow. |
-| `find_path`, `module_spelling` and `keep_facts` of `src/antic/sema_lock.c` | A path from a lock to itself, a lock of a type without a module, and a function without a symbol. | `find_cycles` skips an edge from a lock to itself, every type names its module, and the pass reads functions with a symbol, apart from anonymous ones, which `keep_facts` skips first. |
 
 ## The sides of batch 3ao
 
@@ -2201,8 +2152,8 @@ neither file. Each file misses two sides, and each side is a guard.
 - The sides of a condition in `lower_place.c`, `coff.c`,
   `llvm_emit_call.c` and `build.c` that the report of batch 3d did not
   sort.
-- The sides of a condition in `sema_copies.c` and `sema_lock.c` that the
-  report of batch 3e did not sort.
+- The sides of a condition in `sema_copies.c` that the report of batch 3e
+  did not sort.
 - The sides of a condition in `lower_stmt.c`, `lower_expr.c`,
   `lower_desc.c` and `platform.c` that the report of batch 3f did not
   sort.

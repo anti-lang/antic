@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 111, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 112, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -381,9 +381,6 @@ static const uint8_t scale_antl[] = {
     0, 0, 0, 0,                                     /* no reads of tables */
     0, 0, 0, 0,                                     /* no writes of tables */
     0, 0, 0, 0,                                     /* no copies of generics */
-    0, 0, 0, 0,                                     /* no locks of functions */
-    0, 0, 0, 0,                                     /* no edges of lock orders */
-    0, 0, 0, 0,                                     /* no functions that wait */
 };
 
 static void writes_format(void)
@@ -1596,142 +1593,17 @@ static void refuses_file(const uint8_t *data, size_t size,
 
 static bool reads_file(const struct text *bytes);
 
-/* A function that waits, appended to the last count of scale_antl: the
-   name `f`, the kind, line 1 and the module `m`. A kind past the last of
-   enum wait_kind is damage. */
-/* A library file written by hand may record an edge from a lock to the
-   same lock, which the graph of a client leaves out, sema_lock.c. The
-   library takes `a` and then `b`, and the edge it keeps then leads from
-   `a` to `a`, so the client that takes `b` and then `a` closes no cycle
-   and is accepted. */
-static void lock_edge_to_itself(void)
-{
-    static const char pairs[] = "pub struct Pair { a: Mutex, b: Mutex, n: int }\n"
-                                "pub fn forward(p: *Pair) {\n"
-                                "    sync p.a {\n"
-                                "        sync p.b {\n"
-                                "            p.n += 1;\n"
-                                "        }\n"
-                                "    }\n"
-                                "}\n";
-    static const char client[] = "import pairs;\n"
-                                 "fn backward(p: *pairs.Pair) {\n"
-                                 "    sync p.b {\n"
-                                 "        sync p.a {\n"
-                                 "            p.n += 1;\n"
-                                 "        }\n"
-                                 "    }\n"
-                                 "}\n";
-    struct compilation s;
-    struct interface *iface;
-    struct lock_facts *facts;
-    struct lock_edge *edges;
-    struct module *module;
-    bool ok;
-
-    compilation_open(&s);
-    iface = arena_alloc(&s.arena, sizeof *iface);
-    module = compilation_check(&s, "pairs", pairs, true, &ok);
-    CHECK(ok);
-    if (ok) {
-        sema_interface(module, "pairs", &s.arena, iface);
-    }
-    CHECK(ok && iface->locks != NULL && iface->locks->edge_count == 1);
-    if (ok && iface->locks != NULL && iface->locks->edge_count == 1) {
-        facts = arena_alloc(&s.arena, sizeof *facts);
-        *facts = *iface->locks;
-        edges = arena_alloc(&s.arena, sizeof *edges);
-        edges[0] = facts->edges[0];
-        edges[0].taken = edges[0].held;
-        facts->edges = edges;
-        iface->locks = facts;
-        compilation_add(&s, iface);
-        compilation_check(&s, "main", client, true, &ok);
-        expect_accepted(ok, &s.diags, client);
-    }
-    compilation_close(&s);
-}
-
-static void damaged_wait(void)
-{
-    uint8_t longer[sizeof scale_antl + 18];
-    uint8_t *record = longer + sizeof scale_antl;
-
-    memcpy(longer, scale_antl, sizeof scale_antl);
-    longer[sizeof scale_antl - 4] = 1;
-    memset(record, 0, 18);
-    record[0] = 1;
-    record[4] = 'f';
-    record[5] = WAIT_KIND_COUNT;
-    record[9] = 1;
-    record[13] = 1;
-    record[17] = 'm';
-    refuses_file(longer, sizeof longer, NULL);
-}
-
-/* A section of the lock orders without its functions, which a file
-   written by hand may hold. */
-static void drop_lock_functions(struct damaged *d)
-{
-    struct lock_facts *facts = arena_alloc(d->arena, sizeof *facts);
-
-    *facts = *d->written->locks;
-    facts->function_count = 0;
-    d->written->locks = facts;
-}
-
-/* The section of the lock orders with one entry of each kind: `forward`
-   takes two locks, which add an edge, and `take` waits on a channel.
-   Every shorter file fails without reading past its end, in each loop of
-   the reader. A file whose section holds the edge and the wait alone
-   reads as well. */
-static void damaged_locks(void)
-{
-    static const char source[] = "pub struct Pair { a: Mutex, b: Mutex, n: int }\n"
-                                 "pub fn forward(p: *Pair) {\n"
-                                 "    sync p.a {\n"
-                                 "        sync p.b {\n"
-                                 "            p.n += 1;\n"
-                                 "        }\n"
-                                 "    }\n"
-                                 "}\n"
-                                 "pub fn take(c: chan int) -> int {\n"
-                                 "    let v = recv(c) else { return 0; };\n"
-                                 "    return *v;\n"
-                                 "}\n";
-    struct compilation s;
-    struct text bytes = {0};
-    size_t n;
-
-    compilation_open(&s);
-    if (build_library(&s, "pairs", source, &bytes)) {
-        CHECK(reads_file(&bytes));
-        for (n = 8; n < bytes.length; n++) {
-            refuses_file((const uint8_t *)bytes.data, n, NULL);
-        }
-    }
-    text_free(&bytes);
-    compilation_close(&s);
-    compilation_open(&s);
-    if (build_damaged(&s, "pairs", source, drop_lock_functions, &bytes)) {
-        CHECK(reads_file(&bytes));
-    }
-    text_free(&bytes);
-    compilation_close(&s);
-}
-
 static void damaged_files(void)
 {
     /* Where the fields a poke below reaches sit, counted back from the
-       end of the file. First the three counts of the lock orders, the
-       counts of the copies of generics, of the writes and of the reads of
-       tables and the count of the classes, two instructions of 53 bytes
-       each and the 15 bytes that open the body.
+       end of the file. First the counts of the copies of generics, of the
+       writes and of the reads of tables and the count of the classes, two
+       instructions of 53 bytes each and the 15 bytes that open the body.
        Then the one parameter of the signature with its facts, its count,
        the source of the function and its result with its extension. */
     enum {
-        TAIL = 12 + 4 + 4 + 4 + 4 + 2 * 53 + 15,
-        MUL_OPERAND = 12 + 4 + 4 + 4 + 4 + 2 * 53 - 12,
+        TAIL = 4 + 4 + 4 + 4 + 2 * 53 + 15,
+        MUL_OPERAND = 4 + 4 + 4 + 4 + 2 * 53 - 12,
         PARAM_FACTS = TAIL + 4 + 1,
         PARAM_DEREF = TAIL + 4,
         PARAM_EXT = PARAM_FACTS + 4 + 1,
@@ -1750,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 112;
+    copy[4] = 113;
     refuses_file(copy, sizeof copy,
-                 "has format version 112, and antic reads version 111");
+                 "has format version 113, and antic reads version 112");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -6126,9 +5998,6 @@ void test_modules(void)
     dependencies();
     damaged_files();
     spelling_records();
-    damaged_wait();
-    damaged_locks();
-    lock_edge_to_itself();
     damaged_records();
     damaged_fields();
     damaged_constants();

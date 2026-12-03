@@ -21,9 +21,8 @@
    thread-safe. sema_escape.c refuses a reference to a local that would
    outlive the local. sema_free.c finds the `=` into an `own` field of
    `self` that `delete`, `destroy` or a move left dead, which tears
-   nothing down. sema_lock.c refuses a cycle in the graph of lock orders.
-   sema_generic.c checks generics, and sema_copies.c compiles their
-   copies. sema_hash.c checks hashing and the default `==`, and
+   nothing down. sema_generic.c checks generics, and sema_copies.c
+   compiles their copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
    checks what crosses to C and writes the interface of a module.
 
@@ -860,14 +859,6 @@ void sema_check_escapes(struct checker *c, const struct item *it,
    an error of the checker. */
 void sema_mark_dead_fields(struct checker *c, const struct item *it,
                            size_t first);
-
-/* sema_lock.c */
-
-/* The safety check `lock-order` over the functions of the module, the
-   copies of its generics among them, and the edges of its libraries,
-   and the warning `blocking-under-lock` over the same functions. It
-   keeps what the modules that import it need in c->module->locks. */
-void sema_check_lock_order(struct checker *c);
 
 /* sema_safety.c */
 

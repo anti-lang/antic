@@ -86,11 +86,9 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Channels and select]({{% relref "13-threads#channels-and-select" %}}) | a channel value 8. On the heap 56 and `n` values, and a monitor | two per `chan T(n)` | one per `send`, `recv`, `close` and `select` | the lock of the channel once per `send` and `recv`, one atomic load per `send` and `close` | both modes: the capacity, the closed flag and a null handle | none |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | the bytes of its type | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`, and on x86-64 for `and` and `or` whose value the program uses. No lock | none | none |
 | [Locks]({{% relref "13-threads#locks" %}}) | a `Mutex`: 4 on Linux and macOS, 8 on Windows | 0 | one to enter a `sync`, one per exit taken | a free lock on Linux: one compare-and-swap, and one exchange to give it back | dev: a `Mutex` its thread holds already, and the order of the locks, with no option | one unlock call per exit of the block |
-| [Waits under a lock]({{% relref "13-threads#waits-under-a-lock" %}}) | 0 | 0 | 0 | 0 | none at run time: `blocking-under-lock` warns in a dev build and refuses a release build | none |
 | [Synchronized classes]({{% relref "14-concurrent-classes#synchronized-classes" %}}) | 24 per object for the hidden lock | 0 | two per call of a function that is not private | a free lock: one atomic load, the word as a `Mutex`, one atomic store | dev: the record of the order | one unlock call per exit of a function |
 | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | the fields alone. A `Mutex` field is one word, a guard 0 | 0 | the `sync` around a guarded field | an atomic field: one atomic instruction per access, or the loop of the row above | dev: the test of each `sync` for a `Mutex` its thread holds. `unguarded-field` runs in the compiler | none |
 | [sync blocks]({{% relref "14-concurrent-classes#sync-blocks" %}}) | 0 | 0 | one lock call, and one unlock call per exit taken. One pair call each for `sync a, b` | a lock taken again: one atomic load and one add | dev: the record of the order | none |
-| [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | 0 | 0 | 0 | 0 | none at run time: `lock-order` refuses a cycle in every build | none |
 | [Lock order in dev mode]({{% relref "14-concurrent-classes#lock-order-in-dev-mode" %}}) | dev: 16 on the stack of the thread per lock held, 40 per new pair. Release: 0 | dev: one `calloc` of 64 records, and one per doubling. Release: 0 | dev: inside the lock calls. Release: 0 | dev: the lock of the table when the thread holds another lock | dev alone. No option turns it on in release or off in dev | none |
 | [The options of the runtime]({{% relref "15-runtime-options#the-options-of-the-runtime" %}}) | the names and the messages of the three options, in every program | 0 | 0 | 0 | at start: every argument | none |
 | [List]({{% relref "16-collections#list" %}}) | 112, and `size_of(T)` per element of capacity | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_mem_alloc` and `anti_rt_mem_free` per growth | 0 | dev: the index of `l[i]` and `remove_at(i)`, and the overflow checks inside | one copy per element type: 60 functions for `List<int>` in dev and 39 in release |
@@ -263,13 +261,11 @@ A safety check is a proof of the compiler, and it costs nothing at run time. It 
 |---|---|---|
 | `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it |
 | `unguarded-field` | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | a field of a concurrent class that nothing guards |
-| `lock-order` | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | two places that take the same locks in opposite orders |
 
-Two warnings complete the table. A dev build prints them, and a release build refuses them as it refuses every warning. `allow(name, "reason")` silences one and adds no code.
+One warning completes the table. A dev build prints it, and a release build refuses it as it refuses every warning. `allow(name, "reason")` silences one and adds no code.
 
 | Warning | Section | Points at | What `allow` gives up |
 |---|---|---|---|
-| `blocking-under-lock` | [Waits under a lock]({{% relref "13-threads#waits-under-a-lock" %}}) | a wait inside a `sync` | nothing at run time. The lock stays held for as long as the wait lasts |
 | `unused-result` | [Calls without effects]({{% relref "05-functions#calls-without-effects" %}}) | a call without effects whose result nothing takes | nothing at run time. A release build drops the call |
 
 ### A check in the code

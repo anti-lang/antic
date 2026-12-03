@@ -25,24 +25,7 @@ A name stands at the end of its message, `` `e` shadows the outer `e`
 | `single-segment-path` | A library's module path has one segment, which is for a program's own files. | Give the module a path under the package, `com.example.geometry`. |
 | `unused-allow` | An `allow` silences nothing. | Remove the clause. |
 | `nothing-exported` | `--lib static` builds a module without an exported item, so C finds nothing in the library, by R131 of "Rules of 2026-10-13". | Export what C calls, or allow it where the library is linked for its module alone. |
-| `blocking-under-lock` | A `recv`, a `send`, a `select`, a `join` or a `join_all`, or a call of a function that reaches one, stands in a `sync` block or in a function of a synchronized class that holds the hidden lock. | Take what the lock guards, leave the block, then wait, or allow it where the wait cannot block for long. |
 | `unused-result` | The program drops the result of a call to a function without effects, so the call does nothing. | Use the result, or remove the call. |
-
-`sema_lock.c` holds `blocking-under-lock` beside `lock-order`. It reads the
-same calls, so a call through a table, an interface or a function value is
-not followed. Every channel has room for a bounded number of values, so any
-`send` may find it full, and a `select` has no `else`, so every one may
-wait. The message names the innermost lock, and for a call the first wait
-the callee reaches:
-
-```text
-`next_two` may wait in `recv` on line 7 of `com.example.waits` while the `sync` of line 19 holds its lock [blocking-under-lock]
-```
-
-A library file carries the first wait of each function of its module that
-waits. A call of a library function is then followed as well.
-`tests/errors/blocking_under_lock.anti` and `tests/errors/allow_levels.anti`
-silence it.
 
 `warn_unused_result` of `sema_stmt.c` gives `unused-result` at a statement
 that is a call. antic knows two calls without effects. The first is the
@@ -66,18 +49,13 @@ silence it.
 A safety check is an error with a name, and nothing silences it.
 `sema_safety.c` holds `unguarded-field`, which reads the fields of a
 concurrent class. `sema_escape.c` holds `escaping-local`, a walk of every
-function body after the checker. `sema_lock.c` holds `lock-order`, which
-builds the graph of lock orders of the module and its libraries once every
-function is checked. A library file carries the locks of its functions and
-the edges of its code, so a cycle across modules is refused in the module
-that closes it. `tests/errors/escaping_local.anti` and
-`tests/errors/lock_order.anti` hold the refusal in a dev build.
+function body after the checker. `tests/errors/escaping_local.anti` holds its
+refusal in a dev build.
 
 | Name | Meaning | Fix |
 |---|---|---|
 | `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. | Guard the field with `guarded by`, make it `atomic`, or fix it at construction. |
 | `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block, sent, passed to a `dispatch` its block does not join or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
-| `lock-order` | The graph of lock orders of the program holds a cycle, so two places take the same locks in opposite orders. | Take the locks in one order everywhere, or both with `sync a, b`. |
 
 ## Levels and cover
 

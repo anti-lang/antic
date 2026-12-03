@@ -2,19 +2,6 @@
 //! function of a `tests` block. `anti test` compiles the block, and each test
 //! asserts what its forms compute.
 
-struct Pair
-{
-	a: Mutex,
-	b: Mutex,
-	n: int,
-}
-
-struct Inbox
-{
-	lock: Mutex,
-	count: int,
-}
-
 fn bump(p: *int) -> int
 {
 	*p += 1;
@@ -27,14 +14,6 @@ fn held(k: int) -> ?int
 		return none;
 	}
 	return k;
-}
-
-fn take(c: chan int) -> int
-{
-	let v = recv(c) else {
-		return 0;
-	};
-	return *v;
 }
 
 tests
@@ -61,32 +40,6 @@ tests
 			total += v;
 		}
 		assert(total == 4);
-	}
-
-	fn lock_order_taken_one_way()
-	{
-		let p = Pair { n: 0 };
-		for i in 0..2 {
-			sync p.a {
-				sync p.b {
-					p.n += 1;
-				}
-			}
-		}
-		assert(p.n == 2);
-	}
-
-	fn blocking_outside_the_lock()
-	{
-		let box = Inbox { count: 0 };
-		let c = chan int(1);
-		send(c, 4);
-		let v = take(c);
-		sync box.lock {
-			box.count += v;
-		}
-		delete(c);
-		assert(box.count == 4);
 	}
 
 	fn unused_result_taken()

@@ -59,8 +59,8 @@ fn bump(box: *Box)
 	box.bump();
 }
 
-/// Takes `b` and then what `then` takes. The safety check `lock-order` follows
-/// no call through a function value, so antic compiles the other order.
+/// Takes `b` and then what `then` takes, the other order where `then` takes
+/// `a`.
 fn holding_b(pair: *Pair, then: fn(*Pair))
 {
 	sync pair.b {

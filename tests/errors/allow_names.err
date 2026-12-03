@@ -2,5 +2,5 @@ allow_names.anti:7:7: error: `type-mismatch` is no warning, and `allow` silences
 allow_names.anti:8:7: error: `unguarded-field` is no warning, and `allow` silences a warning alone
 allow_names.anti:9:7: error: `no-such-name` is no warning, and `allow` silences a warning alone
 allow_names.anti:10:1: error: the reason of `allow(never-fails)` is empty
-allow_names.anti:13:8: error: `lock-order` is no warning, and `allow` silences a warning alone
+allow_names.anti:13:8: error: `escaping-local` is no warning, and `allow` silences a warning alone
 allow_names.anti:15:8: error: `may-fail-unhandled` is no warning, and `allow` silences a warning alone
