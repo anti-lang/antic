@@ -38,10 +38,6 @@ dispatch 1
 dispatch 2
 dispatch 3
 dispatch 4
-select 1
-select 2
-select 3
-select 4
 generic 9 117
 generic 10 118
 generic 11 119

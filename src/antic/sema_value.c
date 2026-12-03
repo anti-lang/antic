@@ -588,7 +588,7 @@ static bool holds_param(const struct type *t)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        return !types_is_chan(t) && sema_has_params(t);
+        return sema_has_params(t);
     default:
         return false;
     }
@@ -759,11 +759,11 @@ bool sema_move_local(struct checker *c, struct expr *e,
    locals to `max<T>(own a: T, own b: T)` keeps them. The type is concrete
    at the call site. A value that owns something, one of a type parameter
    and one that holds a pointer move, since the callee takes over what a
-   pointer reaches. A channel is a handle, and it moves. */
+   pointer reaches. */
 static bool moves_at_call(const struct type *t)
 {
     return sema_type_owns(t) || sema_needs_teardown(t) ||
-           holds_param(t) || !types_pointer_free(t) || types_is_chan(t);
+           holds_param(t) || !types_pointer_free(t);
 }
 
 /* DESIGN: the error a handler binds moves into an `own` parameter, and

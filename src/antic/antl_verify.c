@@ -587,11 +587,6 @@ static void check_stmt(struct verify *v, const struct stmt *s)
     case STMT_BLOCK:
         need(v, s->as.block != NULL);
         break;
-    case STMT_SELECT:
-        for (i = 0; i < s->as.select.count; i++) {
-            need(v, s->as.select.arms[i].body != NULL);
-        }
-        break;
     default:
         break;
     }
@@ -842,11 +837,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.format.start, d));
         join(&s, walk_expr(v, e->as.format.take, d));
         break;
-    case EXPR_SYNC_OP:
-        join(&s, walk_expr(v, e->as.sync_op.target, d));
-        join(&s, walk_expr(v, e->as.sync_op.value, d));
-        join(&s, walk_typex(v, e->as.sync_op.element, d));
-        break;
     case EXPR_TAKE:
         join(&s, walk_expr(v, e->as.take, d));
         break;
@@ -953,9 +943,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_BLOCK:
         join(&r, walk_block(v, s->as.block, d));
-        break;
-    case STMT_SELECT:
-        join(&r, walk_arms(v, s->as.select.arms, s->as.select.count, d));
         break;
     case STMT_BREAK:
     case STMT_CONTINUE:

@@ -1,9 +1,9 @@
 //! The atomic operations `add`, `sub`, `and` and `or`, on a field and on a
 //! static field, in each of these places: function, method, loop body, switch
 //! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! select arm, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input. Each gives the value
-//! from before it.
+//! generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input. Each gives the value from
+//! before it.
 
 import anti.lang;
 
@@ -17,7 +17,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 	counter: *Counter,
 }
@@ -277,33 +276,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			let k = *v;
-			e.counter.hits.store(k);
-			acc += e.counter.hits.add(3);
-			acc += e.counter.hits.sub(1);
-			acc += e.counter.hits.or(8);
-			acc += e.counter.hits.and(12);
-			acc += e.counter.hits.load();
-			Counter.total.store(k);
-			acc += Counter.total.add(3);
-			acc += Counter.total.sub(1);
-			acc += Counter.total.or(8);
-			acc += Counter.total.and(12);
-			acc += Counter.total.load();
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -358,7 +330,7 @@ fn main() -> int
 {
 	let counter = alloc Counter { };
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task, counter: counter };
+	let e = alloc Env { task: task, counter: counter };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -375,12 +347,10 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
 	delete(counter);
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

@@ -23,7 +23,6 @@ let optional 5 -1
 let may_fail_fn 11 -1
 let fn 11 9
 let tuple 1 2
-let channel 1 0
 let struct 2 4
 let packed_struct 2 4
 let union 7 9
@@ -79,7 +78,6 @@ assign optional 5 -1
 assign may_fail_fn 11 -1
 assign fn 11 9
 assign tuple 1 2
-assign channel 1 0
 assign struct 2 4
 assign packed_struct 2 4
 assign union 7 9
@@ -112,7 +110,6 @@ field optional 5 -1
 field may_fail_fn 11 -1
 field fn 11 9
 field tuple 1 2
-field channel 1 0
 field struct 2 4
 field packed_struct 2 4
 field union 7 9
@@ -146,7 +143,6 @@ call optional 5 -1
 call may_fail_fn 11 -1
 call fn 11 9
 call tuple 1 2
-call channel 1 0
 call struct 2 4
 call packed_struct 2 4
 call union 7 9

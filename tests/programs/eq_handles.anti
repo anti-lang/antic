@@ -1,8 +1,7 @@
-//! The fields that hold a handle compare by what the handle means. A channel
-//! and an `own fn` compare by identity, the handle or the code and the
-//! snapshot. A Regex compares by its pattern text and its mode, so a literal
-//! and the same text compiled at run time are equal, in a class and in a struct
-//! alike.
+//! The fields that hold a handle compare by what the handle means. An `own fn`
+//! compares by identity, the code and the snapshot. A Regex compares by its
+//! pattern text and its mode, so a literal and the same text compiled at run
+//! time are equal, in a class and in a struct alike.
 
 import anti.lang;
 import anti.regex;
@@ -12,11 +11,6 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 fn twice(n: int) -> int
 {
 	return n * 2;
-}
-
-class Piped
-{
-	pub pipe: chan int,
 }
 
 class Slot
@@ -47,13 +41,6 @@ fn b(v: bool) -> c_int
 
 fn main() -> int
 {
-	let one = chan int(1);
-	let two = chan int(1);
-	let p = alloc Piped { pipe: one };
-	let q = alloc Piped { pipe: one };
-	let r = alloc Piped { pipe: two };
-	printf("chan %d %d\n".ptr, b(*p == *q), b(*p == *r));
-
 	let k = 3;
 	let plain = alloc Slot(twice);
 	let also = alloc Slot(twice);

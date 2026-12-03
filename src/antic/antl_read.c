@@ -624,10 +624,9 @@ static struct type *read_tuple(struct reader *r, uint32_t at)
 
 /* A type of `anti.lang` that the compiler declares, of kind and in the
    form the byte gives, after its module and its name. The file names it
-   in the plain form, with the element of a channel or the result of a
-   Job after the name. A match of a literal is written as the plain
-   match of its form, since the literal stays in the module that wrote
-   it. */
+   in the plain form, with the result of a Job after the name. A match of
+   a literal is written as the plain match of its form, since the literal
+   stays in the module that wrote it. */
 static struct type *read_declared(struct reader *r, uint32_t at,
                                   uint8_t kind, uint8_t form,
                                   const struct name *name, bool with_part,

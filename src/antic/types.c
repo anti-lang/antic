@@ -781,11 +781,10 @@ static bool is_plain_match(const struct type *t)
    so the writer and the reader of library files ask it as well.
 
    kind is the kind of the type and is says whether a type is it. make
-   gives the one type of the name. A channel and a Job are one type per
-   element and per result, which with gives, and a library file writes
-   that part after the name. named marks the types a program names, which
-   a channel and a Job are not, and literal those a struct literal
-   builds. */
+   gives the one type of the name. A Job is one type per result, which
+   with gives, and a library file writes that part after the name. named
+   marks the types a program names, which a Job is not, and literal those
+   a struct literal builds. */
 static const struct lang_declared {
     const char *name;
     enum type_kind kind;
@@ -797,7 +796,6 @@ static const struct lang_declared {
 } lang_declared[] = {
     {LANG_OBJECT, TYPE_CLASS, is_object, types_object, NULL, true, false},
     {LANG_JOB, TYPE_STRUCT, types_is_job, NULL, types_job, false, false},
-    {LANG_CHAN, TYPE_STRUCT, types_is_chan, NULL, types_chan, false, false},
     {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, NULL, true, true},
     {LANG_BYTE_REGEX, TYPE_STRUCT, types_is_byte_regex, types_byte_regex,
      NULL, true, true},
@@ -855,7 +853,7 @@ struct type *types_declared_part(const struct type *t)
     if (d == NULL || d->with == NULL) {
         return NULL;
     }
-    return types_is_chan(t) ? t->element : t->result;
+    return t->result;
 }
 
 bool types_names_declared(const struct name *module, const struct name *name,
@@ -922,50 +920,9 @@ struct type *types_job(struct types *types, struct type *result)
     return t;
 }
 
-/* The struct of one field that a channel of element is, its handle. */
-static struct type *handle_struct(struct types *types, struct type *element)
-{
-    static const char name_text[] = LANG_CHAN;
-    static const char module_text[] = LANG_MODULE;
-    static const char field_text[] = SYNC_HANDLE;
-    struct struct_field field;
-    struct type *t;
-
-    t = arena_alloc(types->arena, sizeof *t);
-    t->kind = TYPE_STRUCT;
-    t->module.text = module_text;
-    t->module.length = sizeof module_text - 1;
-    t->name.text = name_text;
-    t->name.length = sizeof name_text - 1;
-    t->element = element;
-    t->depth = depth_above(depth_of(element));
-    t->next = types->derived;
-    types->derived = t;
-    memset(&field, 0, sizeof field);
-    field.name.text = field_text;
-    field.name.length = sizeof field_text - 1;
-    field.type = types_pointer(types, types_builtin(types, TYPE_U8));
-    types_set_fields(types, t, &field, 1);
-    t->layout = LAYOUT_DONE;
-    t->nest = 1;
-    return t;
-}
-
-struct type *types_chan(struct types *types, struct type *element)
-{
-    struct type *t;
-
-    for (t = types->derived; t != NULL; t = t->next) {
-        if (types_is_chan(t) && t->element == element) {
-            return t;
-        }
-    }
-    return handle_struct(types, element);
-}
-
 /* DESIGN: the handle of a Regex is `*u8` to the checker, the address of
-   the pattern the runtime compiled, as the handle of a channel is. A
-   ByteRegex has the same one field. */
+   the pattern the runtime compiled. A ByteRegex has the same one
+   field. */
 static struct type *pattern_struct(struct types *types, const char *name)
 {
     static const char module_text[] = LANG_MODULE;
@@ -1194,11 +1151,6 @@ struct type *types_match_plain(struct types *types, struct type *t)
         return t;
     }
     return types_match_of(types, types_is_byte_match(t));
-}
-
-bool types_is_chan(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_CHAN) && t->element != NULL;
 }
 
 bool types_is_watch(const struct type *t)
@@ -1946,12 +1898,6 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
     };
     size_t i;
 
-    /* A channel is written as the program writes its type. */
-    if (types_is_chan(t)) {
-        text_append(out, LANG_CHAN " ");
-        print_type(out, t->element, qualified);
-        return;
-    }
     switch (t->kind) {
     case TYPE_POINTER:
         if (t->lent) {
@@ -2220,12 +2166,9 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_CLASS:
     case TYPE_TUPLE:
     case TYPE_VARIANT:
-        /* DESIGN: a channel exists to be shared between threads. A worker
-           takes one beside its values, and a copy names the same one. A
-           Regex never changes after it is compiled, so a worker takes one
-           as it takes a `str`. */
-        if (types_is_chan(t) || types_is_regex(t) ||
-            !ptr_set_add(answered, t)) {
+        /* DESIGN: a Regex never changes after it is compiled, so a worker
+           takes one as it takes a `str`. */
+        if (types_is_regex(t) || !ptr_set_add(answered, t)) {
             return true;
         }
         /* DESIGN: the pointer-free test of `parallel` exempts the table

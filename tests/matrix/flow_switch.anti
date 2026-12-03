@@ -1,7 +1,7 @@
 //! A `switch` on an integer without an `else`, in each of these places: switch
-//! arm, if let, defer, catch handler, closure, dispatch or parallel, select
-//! arm, nested type. Each place is a function of its own, and the program
-//! prints one line per place and input.
+//! arm, if let, defer, catch handler, closure, dispatch or parallel, nested
+//! type. Each place is a function of its own, and the program prints one line
+//! per place and input.
 
 import anti.lang;
 
@@ -133,27 +133,6 @@ fn in_dispatch(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			switch n {
-				1 => acc += 10,
-				3 => {
-					acc += 20;
-				},
-			}
-		},
-	}
-	return acc;
-}
-
 class Outer
 {
 	class Inner
@@ -215,12 +194,6 @@ fn main() -> int
 	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
-	let c = chan int(1);
-	printf("select %d\n".ptr, in_select(c, 1) as c_int);
-	printf("select %d\n".ptr, in_select(c, 2) as c_int);
-	printf("select %d\n".ptr, in_select(c, 3) as c_int);
-	printf("select %d\n".ptr, in_select(c, 4) as c_int);
-	delete(c);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(1) as c_int);
 	printf("nested %d\n".ptr, outer.go(2) as c_int);

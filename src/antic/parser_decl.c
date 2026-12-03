@@ -74,7 +74,6 @@ static bool lent_marks_result(struct parser *p)
     case TOKEN_LBRACKET:
     case TOKEN_LPAREN:
     case TOKEN_FN:
-    case TOKEN_CHAN:
         return true;
     case TOKEN_IDENT:
         return parser_peek_at(p, 2)->kind != TOKEN_LPAREN &&

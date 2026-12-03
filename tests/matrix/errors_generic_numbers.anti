@@ -92,16 +92,6 @@ fn result_of(f: fn(int) -> int may fail) -> int
 	return got;
 }
 
-fn mark_of(c: chan int) -> int
-{
-	let p = recv(c) else {
-		return -1;
-	};
-	let mark = *p;
-	send(c, mark);
-	return mark;
-}
-
 fn pointee(p: ?*int) -> int
 {
 	if let q = p {

@@ -1,0 +1,42 @@
+//! The words of the constructs of v1 that ran, joined and fed threads are
+//! names: a struct, a constant, a class, a function, a parameter, a local and a
+//! field carry them. A statement that starts with one is an assignment or a
+//! call, and a struct literal follows a type of the name.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+const recv: int = 3;
+
+struct chan
+{
+	n: int,
+	close: int,
+}
+
+class select
+{
+	pub send: int = 5,
+}
+
+fn send(select: int) -> int
+{
+	select += recv;
+	return select;
+}
+
+fn close(c: chan) -> int
+{
+	return c.n + c.close;
+}
+
+fn main() -> int
+{
+	let chan = chan { n: 4, close: 6 };
+	let held = select { };
+	printf("%d %d\n".ptr, send(1) as c_int, close(chan) as c_int);
+	let select = held.send;
+	select += 1;
+	send(select);
+	printf("%d\n".ptr, select as c_int);
+	return 0;
+}

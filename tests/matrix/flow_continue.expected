@@ -23,10 +23,6 @@ dispatch 10
 dispatch 9
 dispatch 6
 dispatch 10
-select 10
-select 9
-select 6
-select 10
 generic 18 126
 generic 17 125
 generic 14 122

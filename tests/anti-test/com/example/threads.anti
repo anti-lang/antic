@@ -69,50 +69,6 @@ fn helper_parallel(k: int) -> int
 	return acc;
 }
 
-fn helper_channel(k: int) -> int
-{
-	let acc = 0;
-	let c = chan int(2);
-	send(c, k);
-	send(c, k * 10);
-	close(c);
-	while true do {
-		let v = recv(c) else {
-			break;
-		};
-		acc += *v;
-	}
-	delete(c);
-	return acc;
-}
-
-fn helper_select(k: int) -> int
-{
-	let acc = 0;
-	let c = chan int(1);
-	let d = chan int(1);
-	send(d, k);
-	select {
-		c x => acc -= 1000,
-		d y => {
-			if let v = y {
-				acc += *v;
-			}
-		},
-	}
-	close(c);
-	select {
-		c x => {
-			if x == none {
-				acc += 100;
-			}
-		},
-	}
-	delete(c);
-	delete(d);
-	return acc;
-}
-
 fn helper_atomic_places(k: int) -> int
 {
 	let acc = 0;
@@ -186,68 +142,6 @@ tests
 		}
 		free(lengths.ptr);
 		assert(acc == 56);
-	}
-
-	fn channel_in_a_helper()
-	{
-		let first = helper_channel(1);
-		assert(first == 11);
-		let second = helper_channel(2);
-		assert(second == 22);
-	}
-
-	fn channel_in_tests()
-	{
-		let k = 3;
-		let acc = 0;
-		let c = chan int(2);
-		send(c, k);
-		send(c, k * 10);
-		close(c);
-		while true do {
-			let v = recv(c) else {
-				break;
-			};
-			acc += *v;
-		}
-		delete(c);
-		assert(acc == 33);
-	}
-
-	fn select_in_a_helper()
-	{
-		let first = helper_select(1);
-		assert(first == 101);
-		let second = helper_select(2);
-		assert(second == 102);
-	}
-
-	fn select_in_tests()
-	{
-		let k = 3;
-		let acc = 0;
-		let c = chan int(1);
-		let d = chan int(1);
-		send(d, k);
-		select {
-			c x => acc -= 1000,
-			d y => {
-				if let v = y {
-					acc += *v;
-				}
-			},
-		}
-		close(c);
-		select {
-			c x => {
-				if x == none {
-					acc += 100;
-				}
-			},
-		}
-		delete(c);
-		delete(d);
-		assert(acc == 103);
 	}
 
 	fn atomic_places_in_a_helper()

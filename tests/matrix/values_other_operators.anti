@@ -7,10 +7,9 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 // `==` and `!=` on the kinds of value that are no numbers, and `<` to `>=` on
 // the ones that have an order. A struct, a packed struct, a tuple, a variant,
-// a fixed array and a class compare part by part. A pointer, a channel and a
-// function value compare by identity. A `char` orders by its code point and a
-// `str` by its bytes. A struct with `operator fn lt` takes `>`, `<=` and `>=`
-// from it.
+// a fixed array and a class compare part by part. A pointer and a function
+// value compare by identity. A `char` orders by its code point and a `str` by
+// its bytes. A struct with `operator fn lt` takes `>`, `<=` and `>=` from it.
 
 struct Pt
 {
@@ -80,8 +79,6 @@ fn equality(zero: int)
 	let maybe: ?*int = &a;
 	let held: ?int = a;
 	let f: fn(int) -> int = up;
-	let c1 = chan int(1);
-	let c2 = chan int(1);
 	let row = [a, 2, 3];
 	let counter = Counter { n: a };
 	show("bool", yes == true, yes != true);
@@ -95,8 +92,6 @@ fn equality(zero: int)
 	show("optional value", held == none, held != none);
 	show("function value", f == up, f != up);
 	show("other function", f == down, f != down);
-	show("channel", c1 == c1, c1 != c1);
-	show("other channel", c1 == c2, c1 != c2);
 	show("struct", Pt { x: a, y: 2 } == Pt { x: 1, y: 2 },
 		Pt { x: a, y: 2 } != Pt { x: 1, y: 2 });
 	show("struct of another field", Pt { x: a, y: 2 } == Pt { x: 1, y: 3 },
@@ -110,8 +105,6 @@ fn equality(zero: int)
 		Shape.Circle { r: a } != Shape.Empty);
 	show("fixed array", row == [1, 2, 3], row != [1, 2, 3]);
 	show("class", counter == Counter { n: 1 }, counter != Counter { n: 1 });
-	delete(c1);
-	delete(c2);
 }
 
 fn order(zero: int)

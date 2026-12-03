@@ -165,8 +165,8 @@ int32_t anti_rt_arm64_level(void);
    variables, numbered 0 and 1. A thread waits on one while it holds the
    lock, and the wait gives the lock back until a wake. A monitor is the
    one form of a lock and a condition the runtime has: the pool of
-   src/rt/threads.c, the channels and the selects of src/rt/sync.c and
-   every lock at file scope. */
+   src/rt/threads.c, the channels of src/rt/sync.c and every lock at
+   file scope. */
 struct anti_rt_monitor;
 
 /* The locks the runtime keeps at file scope. Each is a monitor with an
@@ -175,7 +175,6 @@ struct anti_rt_monitor;
 enum anti_rt_lock {
     ANTI_RT_LOCK_SIGNALS,       /* the functions of src/rt/signal.c */
     ANTI_RT_LOCK_POOL,          /* the pool and its jobs, src/rt/threads.c */
-    ANTI_RT_LOCK_SELECT,        /* the selects that wait, src/rt/sync.c */
     ANTI_RT_LOCK_ORDERS,        /* the orders of the locks, src/rt/lock.c */
     ANTI_RT_LOCK_TRACE_TEXTS,   /* the kept texts of src/rt/trace.c */
     ANTI_RT_LOCK_TRACE_FILES,   /* the files and build ids, src/rt/trace.c */

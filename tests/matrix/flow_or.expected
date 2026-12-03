@@ -22,10 +22,6 @@ dispatch 1
 dispatch 1
 dispatch 10
 dispatch 10
-select 1
-select 1
-select 10
-select 10
 nested 1001
 nested 1001
 nested 1010

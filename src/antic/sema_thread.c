@@ -1,7 +1,6 @@
 /* The checks of the calls that threads share data through: the atomic
-   operations, the operations of a channel, and the workers that
-   `parallel` and `dispatch` run and `join` waits for, with the second
-   `join` of one job. */
+   operations, and the workers that `parallel` and `dispatch` run and
+   `join` waits for, with the second `join` of one job. */
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -452,98 +451,6 @@ void sema_join_flow_free(struct join_flow *flow)
     free(flow->done);
     free(flow->locals);
     free(flow->named);
-}
-
-/* Channels */
-
-/* The channel that the operation what reads. A pointer to one is
-   written `*p`, as it is for the value a `switch` takes. */
-static struct type *channel_of(struct checker *c, struct expr *e,
-                               const char *what)
-{
-    struct type *t = sema_check_expr(c, e, NULL);
-
-    if (!sema_is_error(t) && !types_is_chan(t)) {
-        sema_error_at(c, e->pos, "`%s` takes a channel, found `%s`", what,
-                      sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return t;
-}
-
-/* Rewrite the call e into the operation op on target. None of the calls
-   can fail, so a handler on one is refused. */
-static bool sync_call(struct checker *c, struct expr *e, enum sync_op op,
-                      struct expr *target)
-{
-    if (e->as.call.handler.kind != HANDLE_NONE) {
-        sema_error_at(c, e->as.call.handler.pos,
-                      "this call cannot fail, so it has no error to handle");
-        return false;
-    }
-    e->kind = EXPR_SYNC_OP;
-    memset(&e->as, 0, sizeof e->as);
-    e->as.sync_op.op = op;
-    e->as.sync_op.target = target;
-    return true;
-}
-
-/* `close(c)` ends what a channel takes. What it holds is still
-   received. */
-struct type *sema_check_close(struct checker *c, struct expr *e)
-{
-    struct type *t;
-
-    if (e->as.call.arg_count != 1) {
-        sema_error_at(c, e->pos, "`" CHAN_CLOSE "` takes 1 argument, found %zu",
-                      e->as.call.arg_count);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    t = channel_of(c, e->as.call.args[0], CHAN_CLOSE);
-    if (sema_is_error(t) || !sync_call(c, e, SYNC_CLOSE, e->as.call.args[0])) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return sema_builtin(c, TYPE_VOID);
-}
-
-/* `chan T(n)`, `send(c, v)` and `recv(c)`, which the parser writes. The
-   nodes the checker writes from calls carry their type already. */
-struct type *sema_check_sync_op(struct checker *c, struct expr *e)
-{
-    struct type *i64 = sema_builtin(c, TYPE_I64);
-    struct type *t;
-
-    switch (e->as.sync_op.op) {
-    case SYNC_CHAN_NEW:
-        t = sema_chan_element(c, e->as.sync_op.element);
-        if (!sema_require(c, e->as.sync_op.value,
-                          sema_check_expr(c, e->as.sync_op.value, i64), i64) ||
-            sema_is_error(t)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        return types_chan(c->types, t);
-    case SYNC_SEND:
-        t = channel_of(c, e->as.sync_op.target, "send");
-        if (sema_is_error(t)) {
-            sema_check_expr(c, e->as.sync_op.value, NULL);
-            return t;
-        }
-        if (!sema_require(c, e->as.sync_op.value,
-                          sema_check_expr(c, e->as.sync_op.value, t->element),
-                          t->element)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        /* The channel holds a copy of the value, which an `own` field
-           would give two owners. */
-        sema_refuse_owned_copy(c, e->as.sync_op.value, t->element);
-        return sema_builtin(c, TYPE_VOID);
-    case SYNC_RECV:
-        t = channel_of(c, e->as.sync_op.target, "recv");
-        return sema_is_error(t) ? t
-                                : types_pointer_nullable(c->types, t->element);
-    default:
-        return e->type;
-    }
 }
 
 /* Workers */

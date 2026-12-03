@@ -12,22 +12,6 @@ class Task
 	pub n: int = 0,
 }
 
-fn in_select_arith(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			acc += (n + 3) * 2 - n / 2 + n % 3;
-		},
-	}
-	return acc;
-}
-
 fn in_arm_wrapping(n: int) -> int
 {
 	let acc = 0;
@@ -155,26 +139,6 @@ fn in_dispatch_wrapping(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_wrapping(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let big: int = 9223372036854775807;
-			let w = big +% n;
-			let back = w -% big;
-			let m = big *% 2;
-			acc += back + m + (n << 2);
-		},
-	}
-	return acc;
-}
-
 fn in_generic_wrapping<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -271,27 +235,6 @@ fn in_defer_unary(n: int, out: *int)
 	acc = 5;
 }
 
-fn in_select_unary(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let neg = -n;
-			let no = !(n > 2);
-			acc += neg * neg - -3;
-			if no {
-				acc += 100;
-			}
-		},
-	}
-	return acc;
-}
-
 class Outer_unary
 {
 	class Inner_unary
@@ -350,35 +293,10 @@ fn in_dispatch_as(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_as(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let small = (n + 250) as u8;
-			let f = n as f64;
-			let wide = small as u32;
-			acc += small as int + (f * 1.5) as int + wide as int;
-		},
-	}
-	return acc;
-}
-
 fn main() -> int
 {
 	let task = alloc Task { };
 	{
-		let c = chan int(1);
-		printf("arith select %d\n".ptr, in_select_arith(c, 1) as c_int);
-		printf("arith select %d\n".ptr, in_select_arith(c, 2) as c_int);
-		printf("arith select %d\n".ptr, in_select_arith(c, 3) as c_int);
-		printf("arith select %d\n".ptr, in_select_arith(c, 4) as c_int);
-		delete(c);
 	}
 	{
 		printf("wrapping arm %d\n".ptr, in_arm_wrapping(0) as c_int);
@@ -425,12 +343,6 @@ fn main() -> int
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 2) as c_int);
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 3) as c_int);
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 4) as c_int);
-		let c = chan int(1);
-		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 1) as c_int);
-		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 2) as c_int);
-		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 3) as c_int);
-		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 4) as c_int);
-		delete(c);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(1) as c_int,
 			in_generic_wrapping<str>(1) as c_int);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(2) as c_int,
@@ -466,12 +378,6 @@ fn main() -> int
 		printf("unary defer %d\n".ptr, deferred as c_int);
 		in_defer_unary(4, &deferred);
 		printf("unary defer %d\n".ptr, deferred as c_int);
-		let c = chan int(1);
-		printf("unary select %d\n".ptr, in_select_unary(c, 1) as c_int);
-		printf("unary select %d\n".ptr, in_select_unary(c, 2) as c_int);
-		printf("unary select %d\n".ptr, in_select_unary(c, 3) as c_int);
-		printf("unary select %d\n".ptr, in_select_unary(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_unary { };
 		printf("unary nested %d\n".ptr, outer.go(1) as c_int);
 		printf("unary nested %d\n".ptr, outer.go(2) as c_int);
@@ -492,12 +398,6 @@ fn main() -> int
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 2) as c_int);
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 3) as c_int);
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 4) as c_int);
-		let c = chan int(1);
-		printf("as select %d\n".ptr, in_select_as(c, 1) as c_int);
-		printf("as select %d\n".ptr, in_select_as(c, 2) as c_int);
-		printf("as select %d\n".ptr, in_select_as(c, 3) as c_int);
-		printf("as select %d\n".ptr, in_select_as(c, 4) as c_int);
-		delete(c);
 	}
 	delete(task);
 	return 0;

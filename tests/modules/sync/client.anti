@@ -1,17 +1,9 @@
 //! A class of a library with an atomic field, which a dispatched worker of the
-//! program adds to, and channels that pass between the program and the library.
+//! program adds to.
 
 import com.example.queue;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
-
-worker fn feed(chunk: []int, out: chan int) -> int
-{
-	for x in chunk {
-		send(out, x);
-	}
-	return chunk.len;
-}
 
 worker fn post(ledger: *queue.Ledger, times: int) -> int
 {
@@ -30,25 +22,5 @@ fn main() -> int
 	printf("%d %d %d\n".ptr, ledger.total() as c_int, posts as c_int,
 		ledger.posts as c_int);
 	free(ledger);
-
-	let c = queue.channel(8);
-	let numbers = [1, 2, 3, 4];
-	let all = numbers[0..4];
-	let counts = parallel all by 2 -> feed(c);
-	free(counts.ptr);
-	close(c);
-	printf("%d\n".ptr, queue.drain(c) as c_int);
-	delete(c);
-
-	let a = queue.channel(2);
-	let b = queue.channel(1);
-	send(a, 1);
-	send(a, 2);
-	send(b, 10);
-	close(a);
-	close(b);
-	printf("%d\n".ptr, queue.merge(a, b) as c_int);
-	delete(a);
-	delete(b);
 	return 0;
 }

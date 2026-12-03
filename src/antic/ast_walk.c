@@ -147,10 +147,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         }
         ast_walk_expr(v, e->as.format.take);
         return;
-    case EXPR_SYNC_OP:
-        ast_walk_expr(v, e->as.sync_op.target);
-        ast_walk_expr(v, e->as.sync_op.value);
-        return;
     case EXPR_COLLECT:
         walk_iteration(v, &e->as.collect);
         return;
@@ -243,9 +239,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
         return;
     case STMT_BLOCK:
         ast_walk_block(v, s->as.block);
-        return;
-    case STMT_SELECT:
-        walk_arms(v, s->as.select.arms, s->as.select.count);
         return;
     case STMT_BREAK:
     case STMT_CONTINUE:

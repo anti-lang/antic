@@ -1,6 +1,6 @@
 //! Inside a generic function `dup` copies a value of any type. `=` copies a
-//! `str`, a slice, a union, an enum and a channel, and `dup(*p)` of each gives
-//! the value it was given. Outside a generic `dup` of each is refused.
+//! `str`, a slice, a union and an enum, and `dup(*p)` of each gives the value
+//! it was given. Outside a generic `dup` of each is refused.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -36,13 +36,5 @@ fn main() -> int
 	let level = Level.High;
 	let level2 = twin<Level>(&level);
 	printf("enum: %d\n".ptr, (level2 == Level.High) as c_int);
-	let line = chan int(1);
-	let line2 = twin<chan int>(&line);
-	send(line2, 9);
-	let got = recv(line) else {
-		return 1;
-	};
-	printf("channel: %d\n".ptr, *got as c_int);
-	delete(line);
 	return 0;
 }

@@ -26,7 +26,6 @@ enum: 1 0
 variant: 1 0
 function value: 10 15
 optional value: 4 -1
-channel: 1 1
 function that may fail: 100 200
 interface: 7 8
 pointer to a pointer: 3

@@ -17,7 +17,6 @@ in a closure 29 1
 failing call into a field 18 150 1
 sizes 96 16 8
 packed and aligned 3 1104 5
-channel 4
 slice and function 3 16
 optional 5 7
 tuple 1 42
@@ -25,7 +24,7 @@ enum 2 70000
 variant 9 1
 union 100
 scalars 1 122 -301 1500 14
-size 106
+size 98
 locals 0 0
 element 0 3
 field 0

@@ -9,7 +9,6 @@ catch 0 1000
 closure 0 1000
 worker 0 1000
 dispatch 0 1000
-select 0 1000
 generic 0 81000 11000
 nested 0 1000
 function 1 10
@@ -22,7 +21,6 @@ catch 1 10
 closure 1 10
 worker 1 10
 dispatch 1 10
-select 1 10
 generic 1 80010 10010
 nested 1 10
 function 2 20
@@ -35,7 +33,6 @@ catch 2 20
 closure 2 20
 worker 2 20
 dispatch 2 20
-select 2 20
 generic 2 80020 10020
 nested 2 20
 function failed: 3 refused
@@ -59,8 +56,6 @@ worker failed: 3 refused
 worker 3 -1
 dispatch failed: 3 refused
 dispatch 3 -1
-select failed: 3 refused
-select 3 -1
 generic failed: 3 refused
 generic failed: 3 refused
 generic 3 79999 9999

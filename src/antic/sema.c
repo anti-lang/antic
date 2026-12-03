@@ -582,31 +582,6 @@ struct type *sema_imported_struct(struct checker *c,
     return sym->type;
 }
 
-/* DESIGN: a channel carries values under the rule of `parallel`, so
-   no two threads reach one piece of memory through what it carries. A
-   channel of a type parameter is held to the rule in each copy, where
-   the argument stands, by T058 of docs/audit/tests-findings.md. */
-bool sema_refuse_chan_element(struct checker *c, struct pos pos,
-                              const struct type *element)
-{
-    if (sema_is_error(element) || types_pointer_free(element)) {
-        return false;
-    }
-    sema_error_at(c, pos, "a channel carries values alone, and `%s` holds "
-                  "a pointer", sema_tn(element));
-    return true;
-}
-
-struct type *sema_chan_element(struct checker *c, struct type_expr *t)
-{
-    struct type *element = sema_resolve_type(c, t);
-
-    if (sema_refuse_chan_element(c, t->pos, element)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return element;
-}
-
 /* A type of an imported module, `module.Name`. */
 static struct type *resolve_imported(struct checker *c, struct type_expr *t)
 {
@@ -819,9 +794,6 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
         sema_leave(c, &saved);
         return types_tuple(c->types, elements, t->param_count);
     }
-    case TYPEX_CHAN:
-        element = sema_chan_element(c, t->element);
-        return sema_is_error(element) ? element : types_chan(c->types, element);
     case TYPEX_CONST:
         sema_error_at(c, t->pos, "expected a type, found a constant");
         return sema_builtin(c, TYPE_ERROR);

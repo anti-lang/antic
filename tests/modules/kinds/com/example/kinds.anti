@@ -3,8 +3,8 @@
 //! the floats, `bool`, `char`, `str`, a slice, an array, a pointer, a nullable
 //! pointer, an optional value, a tuple, a function value, a closure, a function
 //! that may fail, the structs, a union, an enum, a variant, the classes, an
-//! interface, a channel, an owning and a lent value and a type parameter. The
-//! client calls each one and prints what comes back.
+//! interface, an owning and a lent value and a type parameter. The client calls
+//! each one and prints what comes back.
 
 import anti.lang;
 
@@ -343,12 +343,6 @@ pub fn pass_atomic(t: *Tally, k: int) -> *Tally
 {
 	t.add(k);
 	return t;
-}
-
-pub fn pass_channel(c: chan int) -> chan int
-{
-	send(c, 8);
-	return c;
 }
 
 pub fn make_owned(n: int) -> *Counter

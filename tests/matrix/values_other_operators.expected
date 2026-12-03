@@ -11,8 +11,6 @@ nullable pointer 0 1
 optional value 0 1
 function value 1 0
 other function 0 1
-channel 1 0
-other channel 0 1
 struct 1 0
 struct of another field 0 1
 packed struct 1 0

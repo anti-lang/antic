@@ -109,10 +109,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_FAIL] = {"fail", CAT_KEYWORD},
     [TOKEN_HERE] = {"here", CAT_KEYWORD},
     [TOKEN_VARIANT] = {"variant", CAT_KEYWORD},
-    [TOKEN_CHAN] = {"chan", CAT_KEYWORD},
-    [TOKEN_SEND] = {"send", CAT_KEYWORD},
-    [TOKEN_RECV] = {"recv", CAT_KEYWORD},
-    [TOKEN_SELECT] = {"select", CAT_KEYWORD},
     [TOKEN_LPAREN] = {"(", CAT_SYMBOL},
     [TOKEN_RPAREN] = {")", CAT_SYMBOL},
     [TOKEN_LBRACE] = {"{", CAT_SYMBOL},
@@ -184,8 +180,7 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
 
 /* The words the language reserves for threads and does not use yet.
    They lex as TOKEN_RESERVED, which no grammar rule accepts. `worker`
-   and `parallel` left the list when they got a token, and channels took
-   `chan`, `recv`, `select` and `send`. */
+   and `parallel` left the list when they got a token. */
 static const char *const reserved[] = {
     "thread",
 };

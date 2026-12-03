@@ -124,15 +124,6 @@ fn main() -> int
 	printf("interface %.*s\n".ptr, name.len as c_int, name.ptr);
 	let tally = kinds.Tally { };
 	printf("class with an atomic field %lld\n".ptr, kinds.pass_atomic(&tally, 6).add(1));
-	let gate = chan int(2);
-	let back = kinds.pass_channel(gate);
-	let got = recv(back);
-	let sent = 0;
-	if let x = got {
-		sent = *x;
-	}
-	printf("channel %lld\n".ptr, sent);
-	delete(gate);
 	let owned = kinds.make_owned(12);
 	printf("owning value %lld\n".ptr, kinds.pass_own(owned));
 	printf("lent value %lld\n".ptr, kinds.pass_lent(&counter, fn(c) { c.n += 30; }));

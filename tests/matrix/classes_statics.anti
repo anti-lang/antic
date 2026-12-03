@@ -1,11 +1,11 @@
 //! A static atomic field, a constant of a class, a static function and `get()`
 //! of a singleton, in each of these places: function, method, loop body, switch
 //! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! select arm, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input. The last line holds
-//! what the static field counted. A worker reaches no `mutable` field of a
-//! singleton, so the two places that run on a worker read the field that is
-//! fixed after creation alone.
+//! generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input. The last line holds what the
+//! static field counted. A worker reaches no `mutable` field of a singleton, so
+//! the two places that run on a worker read the field that is fixed after
+//! creation alone.
 
 import anti.lang;
 
@@ -19,7 +19,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 }
 
@@ -207,25 +206,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			let k = *v;
-			Counter.total.add(k);
-			let settings = Settings.get();
-			settings.last = k;
-			acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -264,7 +244,7 @@ fn main() -> int
 {
 
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task };
+	let e = alloc Env { task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -281,12 +261,10 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
 	printf("total %d\n".ptr, Counter.total.load() as c_int);
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

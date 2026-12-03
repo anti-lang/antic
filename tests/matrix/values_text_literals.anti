@@ -134,23 +134,6 @@ fn in_dispatch_literal_raw(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_literal_raw(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let s = r"a\nb";
-			acc += s.len * n + (s[1] as int);
-		},
-	}
-	return acc;
-}
-
 fn in_generic_literal_raw<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -309,24 +292,6 @@ fn in_dispatch_literal_bytes(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_literal_bytes(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let b = b"\x00\xff";
-			let raw = br"\x00";
-			acc += b.len * n + (b[1] as int) + raw.len;
-		},
-	}
-	return acc;
 }
 
 fn in_generic_literal_bytes<T>(n: int) -> int
@@ -494,23 +459,6 @@ fn in_dispatch_literal_hex(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_literal_hex(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let h = x"00 AB CC";
-			acc += h.len * n + (h[1] as int);
-		},
-	}
-	return acc;
-}
-
 fn in_generic_literal_hex<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -647,26 +595,6 @@ fn in_dispatch_format(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_format(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let s = f"n={n:>4}";
-			let raw = rf"\d{n}";
-			acc += s.len * 10 + raw.len + n;
-			free(s.ptr);
-			free(raw.ptr);
-		},
-	}
-	return acc;
 }
 
 class Outer_format
@@ -845,27 +773,6 @@ fn in_dispatch_pattern(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_pattern(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			if "a12".matches(re"[0-9]+") {
-				acc += n;
-			}
-			if "abc".matches(re"[0-9]+") {
-				acc += 100;
-			}
-		},
-	}
-	return acc;
-}
-
 fn in_generic_pattern<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -960,12 +867,6 @@ fn main() -> int
 		printf("literal_raw dispatch %d\n".ptr, in_dispatch_literal_raw(task, 2) as c_int);
 		printf("literal_raw dispatch %d\n".ptr, in_dispatch_literal_raw(task, 3) as c_int);
 		printf("literal_raw dispatch %d\n".ptr, in_dispatch_literal_raw(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_raw select %d\n".ptr, in_select_literal_raw(c, 1) as c_int);
-		printf("literal_raw select %d\n".ptr, in_select_literal_raw(c, 2) as c_int);
-		printf("literal_raw select %d\n".ptr, in_select_literal_raw(c, 3) as c_int);
-		printf("literal_raw select %d\n".ptr, in_select_literal_raw(c, 4) as c_int);
-		delete(c);
 		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(1) as c_int,
 			in_generic_literal_raw<str>(1) as c_int);
 		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(2) as c_int,
@@ -1030,12 +931,6 @@ fn main() -> int
 		printf("literal_bytes dispatch %d\n".ptr, in_dispatch_literal_bytes(task, 2) as c_int);
 		printf("literal_bytes dispatch %d\n".ptr, in_dispatch_literal_bytes(task, 3) as c_int);
 		printf("literal_bytes dispatch %d\n".ptr, in_dispatch_literal_bytes(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_bytes select %d\n".ptr, in_select_literal_bytes(c, 1) as c_int);
-		printf("literal_bytes select %d\n".ptr, in_select_literal_bytes(c, 2) as c_int);
-		printf("literal_bytes select %d\n".ptr, in_select_literal_bytes(c, 3) as c_int);
-		printf("literal_bytes select %d\n".ptr, in_select_literal_bytes(c, 4) as c_int);
-		delete(c);
 		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(1) as c_int,
 			in_generic_literal_bytes<str>(1) as c_int);
 		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(2) as c_int,
@@ -1104,12 +999,6 @@ fn main() -> int
 		printf("literal_hex dispatch %d\n".ptr, in_dispatch_literal_hex(task, 2) as c_int);
 		printf("literal_hex dispatch %d\n".ptr, in_dispatch_literal_hex(task, 3) as c_int);
 		printf("literal_hex dispatch %d\n".ptr, in_dispatch_literal_hex(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_hex select %d\n".ptr, in_select_literal_hex(c, 1) as c_int);
-		printf("literal_hex select %d\n".ptr, in_select_literal_hex(c, 2) as c_int);
-		printf("literal_hex select %d\n".ptr, in_select_literal_hex(c, 3) as c_int);
-		printf("literal_hex select %d\n".ptr, in_select_literal_hex(c, 4) as c_int);
-		delete(c);
 		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(1) as c_int,
 			in_generic_literal_hex<str>(1) as c_int);
 		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(2) as c_int,
@@ -1164,12 +1053,6 @@ fn main() -> int
 		printf("format dispatch %d\n".ptr, in_dispatch_format(task, 2) as c_int);
 		printf("format dispatch %d\n".ptr, in_dispatch_format(task, 3) as c_int);
 		printf("format dispatch %d\n".ptr, in_dispatch_format(task, 4) as c_int);
-		let c = chan int(1);
-		printf("format select %d\n".ptr, in_select_format(c, 1) as c_int);
-		printf("format select %d\n".ptr, in_select_format(c, 2) as c_int);
-		printf("format select %d\n".ptr, in_select_format(c, 3) as c_int);
-		printf("format select %d\n".ptr, in_select_format(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_format { };
 		printf("format nested %d\n".ptr, outer.go(1) as c_int);
 		printf("format nested %d\n".ptr, outer.go(2) as c_int);
@@ -1226,12 +1109,6 @@ fn main() -> int
 		printf("pattern dispatch %d\n".ptr, in_dispatch_pattern(task, 2) as c_int);
 		printf("pattern dispatch %d\n".ptr, in_dispatch_pattern(task, 3) as c_int);
 		printf("pattern dispatch %d\n".ptr, in_dispatch_pattern(task, 4) as c_int);
-		let c = chan int(1);
-		printf("pattern select %d\n".ptr, in_select_pattern(c, 1) as c_int);
-		printf("pattern select %d\n".ptr, in_select_pattern(c, 2) as c_int);
-		printf("pattern select %d\n".ptr, in_select_pattern(c, 3) as c_int);
-		printf("pattern select %d\n".ptr, in_select_pattern(c, 4) as c_int);
-		delete(c);
 		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(1) as c_int,
 			in_generic_pattern<str>(1) as c_int);
 		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(2) as c_int,

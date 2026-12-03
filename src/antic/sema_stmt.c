@@ -69,15 +69,6 @@ static bool visit_worker_expr(void *data, const struct expr *e)
             walk_function(w, e->as.call.callee->symbol->item);
         }
         return true;
-    /* A channel is shared between workers as an object is, so a worker
-       deletes neither. */
-    case EXPR_SYNC_OP:
-        if (e->as.sync_op.op == SYNC_CHAN_DELETE) {
-            sema_error_at(w->c, e->pos, "`%.*s` is a `worker fn` and cannot "
-                          "`delete` an object another one may hold",
-                          (int)w->worker->name.length, w->worker->name.text);
-        }
-        return true;
     default:
         return true;
     }
@@ -243,21 +234,6 @@ bool sema_switch_runs_an_arm(const struct stmt *s)
            (over->kind == TYPE_ENUM || over->kind == TYPE_VARIANT);
 }
 
-/* A `select` waits until one of its channels is ready and runs that arm
-   alone, so it ends the path when every arm does. */
-static bool select_ends(const struct stmt *s,
-                        bool (*ends)(const struct stmt *))
-{
-    size_t i;
-
-    for (i = 0; i < s->as.select.count; i++) {
-        if (!ends(s->as.select.arms[i].body)) {
-            return false;
-        }
-    }
-    return s->as.select.count > 0;
-}
-
 static bool stmt_returns(const struct stmt *s);
 
 /* Whether the arm of a `switch`, a statement or a block, ends the path
@@ -281,9 +257,6 @@ static bool stmt_returns(const struct stmt *s)
     }
     if (loops_forever(s)) {
         return true;
-    }
-    if (s->kind == STMT_SELECT) {
-        return select_ends(s, arm_returns);
     }
     /* A block returns when its last statement does, which is also the
        form the checker writes for an `if let` on a `?T`: a `let` and an
@@ -343,8 +316,6 @@ static bool stmt_leaves(const struct stmt *s)
                block_leaves(s->as.switch_stmt.otherwise->as.block);
     case STMT_WHILE:
         return loops_forever(s);
-    case STMT_SELECT:
-        return select_ends(s, stmt_leaves);
     case STMT_IF:
         if (s->as.if_chain.else_body == NULL) {
             return false;
@@ -1078,7 +1049,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_JOIN:
     case EXPR_FORMAT:
     case EXPR_COLLECT:
-    case EXPR_SYNC_OP:
     case EXPR_TAKE:
         *found = true;
         break;
@@ -1247,41 +1217,6 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
 }
 
 static void check_stmt(struct checker *c, struct stmt *s);
-
-/* DESIGN: an arm of `select` names a channel, and the name it binds
-   holds what `recv` of that channel would give: a `?*T`, `none` once
-   the channel is closed and empty. The name lives in the arm alone. */
-static void check_select(struct checker *c, struct stmt *s)
-{
-    size_t i;
-
-    for (i = 0; i < s->as.select.count; i++) {
-        struct switch_arm *arm = &s->as.select.arms[i];
-        struct type *t = sema_check_expr(c, arm->value, NULL);
-        struct scope scope;
-
-        if (!sema_is_error(t) && !types_is_chan(t)) {
-            sema_error_at(c, arm->value->pos, "an arm of a `select` names a "
-                          "channel, found `%s`", sema_tn(t));
-            t = sema_builtin(c, TYPE_ERROR);
-        }
-        if (arm->binds.length == 0) {
-            check_stmt(c, arm->body);
-            continue;
-        }
-        sema_enter_scope(c, &scope);
-        arm->bound = sema_declare(c, SYMBOL_LOCAL, &arm->binds, arm->binds_pos,
-                                  "`%.*s` is already declared in this block");
-        if (arm->bound != NULL) {
-            arm->bound->type = sema_is_error(t)
-                                   ? t
-                                   : types_pointer_nullable(c->types,
-                                                            t->element);
-        }
-        check_stmt(c, arm->body);
-        sema_leave_scope(c, &scope);
-    }
-}
 
 /* Refuse the arm of the value values[i] when an arm before it has the
    same value. */
@@ -2173,9 +2108,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
         return;
     case STMT_BLOCK:
         sema_check_block(c, s->as.block);
-        return;
-    case STMT_SELECT:
-        check_select(c, s);
         return;
     }
 }

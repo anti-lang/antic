@@ -54,7 +54,6 @@ enum token_kind {
     TOKEN_CATCH, TOKEN_TRY, TOKEN_YIELD,
     TOKEN_TESTS,
     TOKEN_FAIL, TOKEN_HERE, TOKEN_VARIANT,
-    TOKEN_CHAN, TOKEN_SEND, TOKEN_RECV, TOKEN_SELECT,
     TOKEN_RESERVED,
 
     /* Operators and punctuation */

@@ -1,5 +1,4 @@
-//! A library of shared state: a class with an atomic field, and functions that
-//! make, drain and merge channels.
+//! A library of shared state: a class with an atomic field.
 
 /// A sum in an atomic field.
 pub class Ledger
@@ -17,49 +16,4 @@ pub class Ledger
 	{
 		return self.sum.load();
 	}
-}
-
-pub fn channel(capacity: int) -> chan int
-{
-	return chan int(capacity);
-}
-
-/// The sum of what c holds until it is closed and empty.
-pub fn drain(c: chan int) -> int
-{
-	let sum = 0;
-	while true do {
-		let v = recv(c) else {
-			break;
-		};
-		sum += *v;
-	}
-	return sum;
-}
-
-/// The sum of what a and b hold until both are closed and empty.
-pub fn merge(a: chan int, b: chan int) -> int
-{
-	let sum = 0;
-	let a_open = true;
-	let b_open = true;
-	while a_open || b_open do {
-		select {
-			a x => {
-				let v = x else {
-					a_open = false;
-					continue;
-				};
-				sum += *v;
-			},
-			b y => {
-				let v = y else {
-					b_open = false;
-					continue;
-				};
-				sum += *v;
-			},
-		}
-	}
-	return sum;
 }

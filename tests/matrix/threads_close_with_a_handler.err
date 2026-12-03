@@ -1,1 +1,0 @@
-threads_close_with_a_handler.anti:6:11: error: this call cannot fail, so it has no error to handle

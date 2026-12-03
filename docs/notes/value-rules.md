@@ -94,8 +94,8 @@ should alter may move.
   in `take_place` and the destructuring of its callers. A new teardown of
   tuples or structs reaches that code, and `std_collection_parts` finds a
   double teardown there.
-- A channel and a `Job` are `TYPE_STRUCT`. A rule
-  that keys on `TYPE_STRUCT`, such as `dup` of a struct, leaves them out.
+- A `Job` is `TYPE_STRUCT`. A rule that keys on `TYPE_STRUCT`, such as `dup` of
+  a struct, leaves it out.
 - A copy of a generic checks again only the nodes whose type holds a type
   parameter. A mark set on the generic node, such as `value` of `dup`, keeps
   its meaning in every copy. The tree of a library file must carry it.

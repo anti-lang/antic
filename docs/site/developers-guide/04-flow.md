@@ -1437,7 +1437,6 @@ The checker reads the form of the last statement of a block, never the values. T
 - An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
 - A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
-- A `select` through every arm, since it runs one arm and waits until a channel is ready. [Chapter 13]({{% relref "13-threads" %}}) describes it.
 
 A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
 
@@ -1702,7 +1701,7 @@ A call of a function that returns `never` ends its block with `unreachable` in t
 
 The fact holds as long as no value outside the enum reaches the `switch`. A value of an enum comes from a literal or from `n as Dir`. A dev build checks the `as` and stops the program with `value not declared by Dir: value 7`. A release build drops that check, and a `switch` that receives such a value then runs code that assumes another, with no defined result.
 
-Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends`, `loops_forever` and `select_ends` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
+Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends` and `loops_forever` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
 
 ### What it costs
 

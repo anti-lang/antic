@@ -1,8 +1,8 @@
 //! A read and a write through `*p` for each kind of value. Each line prints the
 //! value read through the pointer, and the value of the variable after a write
 //! through it. The last lines hold a pointer to an optional value, to a
-//! channel, to a function type that may fail and to a pointer to an interface,
-//! and a pointer to a pointer.
+//! function type that may fail and to a pointer to an interface, and a pointer
+//! to a pointer.
 
 import anti.lang;
 
@@ -233,15 +233,6 @@ fn handles()
 	let ro = *po;
 	*po = none;
 	printf("optional value: %d %d\n".ptr, (ro ?? -1) as c_int, (o ?? -1) as c_int);
-	let ch = chan int(1);
-	let other = chan int(1);
-	let held = ch;
-	let pc = &held;
-	let rc = *pc;
-	*pc = other;
-	printf("channel: %d %d\n".ptr, (rc == ch) as c_int, (held == other) as c_int);
-	delete(ch);
-	delete(other);
 	let f: fn(int) -> int may fail = failing;
 	let pf = &f;
 	let rf = *pf;

@@ -11,10 +11,6 @@ struct_literal dispatch 12
 struct_literal dispatch 22
 struct_literal dispatch 32
 struct_literal dispatch 42
-struct_literal select 12
-struct_literal select 22
-struct_literal select 32
-struct_literal select 42
 tuple arm -1
 tuple arm 10
 tuple arm 13
@@ -37,10 +33,6 @@ tuple dispatch 10
 tuple dispatch 13
 tuple dispatch 16
 tuple dispatch 19
-tuple select 10
-tuple select 13
-tuple select 16
-tuple select 19
 tuple nested 1010
 tuple nested 1013
 tuple nested 1016
@@ -68,10 +60,6 @@ tuple_element dispatch 11
 tuple_element dispatch 22
 tuple_element dispatch 33
 tuple_element dispatch 44
-tuple_element select 11
-tuple_element select 22
-tuple_element select 33
-tuple_element select 44
 tuple_element generic 19 127
 tuple_element generic 30 138
 tuple_element generic 41 149
@@ -99,10 +87,6 @@ index catch 31
 index catch 41
 index catch 51
 index catch 61
-index select 31
-index select 41
-index select 51
-index select 61
 index nested 1031
 index nested 1041
 index nested 1051
@@ -130,10 +114,6 @@ slice worker 140
 slice worker 250
 slice worker 360
 slice worker 470
-slice select 140
-slice select 250
-slice select 360
-slice select 470
 slice generic 148 256
 slice generic 258 366
 slice generic 368 476
@@ -142,7 +122,3 @@ slice nested 1140
 slice nested 1250
 slice nested 1360
 slice nested 1470
-field select 4
-field select 8
-field select 12
-field select 16

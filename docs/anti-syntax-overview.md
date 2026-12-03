@@ -144,7 +144,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `ui
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Job`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Job`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -387,7 +387,7 @@ let v = show(compute(x));
 if x < 0 { unreachable; }
 ```
 
-`switch` takes an enum, an integer, a `char`, a `str` or a variant, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum or a variant, where it names every value. A `while true` without a `break` of its own ends the path as well. So does a `select` whose every arm ends it. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
+`switch` takes an enum, an integer, a `char`, a `str` or a variant, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum or a variant, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
 
 ## Loops
 
@@ -1409,33 +1409,9 @@ fn main() -> int
 
 Worker parameters are pointer-free. The table pointer and `own` fields do not count. A `dispatch` that passes a value that owns something and lives on in the caller to a parameter that is not `own` gives the job a `dup` of it, which the job tears down once the worker has returned. A worker cannot `delete` an object, which another worker may hold. A `worker fn` that may fail is called directly with a handler, and `parallel` and `dispatch` refuse it. `[]Circle` chunks like any array, `[]*Shape` is refused and points at `dispatch`. `--anti.threads` sets the pool size.
 
-`chan T` is a bounded queue of pointer-free values, and `select` waits on more than one channel, written like `switch` over them.
-
-<!-- overview: context, docs-style:ignore
-```anti
-fn take(x: ?*int) { }
-let a = chan int(4);
-let b = chan int(4);
-```
--->
-```anti
-let c = chan int(16);
-send(c, 42);
-close(c);
-let v = recv(c) else { return 0; };     // v is *int, none once closed and empty
-
-select {
-	a x => take(x),                     // x is ?*int
-	b y => take(y),
-}
-delete(c);
-```
-
-`close` stops what a channel takes, and what it holds is still received. A `send` on a closed channel stops the program, and so does a channel made with a capacity below 1. The value `recv` gives, and the value an arm of `select` takes, belongs to the block that holds the `recv` or the `select`, the block of the local a `let` binds it to, and is torn down at its end. `delete(c)` ends a channel and tears down every value it still holds, the oldest first. An arm of a `select` is a call, an assignment or a block, as an arm of a `switch` is, and may leave the binding out. A worker takes a `chan T` beside its values.
-
 ## Shared state
 
-Any value may be read from more than one thread at once. Changing one from more than one thread needs a `chan T` or an atomic. A worker takes no pointer as an argument. It reaches shared state through the object of its `dispatch`.
+Any value may be read from more than one thread at once. Changing one from more than one thread needs an atomic. A worker takes no pointer as an argument. It reaches shared state through the object of its `dispatch`.
 
 ```anti
 class Counter
@@ -1938,7 +1914,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch tests true try type union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail false fn for free here if implements import inherits internal is join join_all let none parallel protected pub return self singleton size_of static struct super switch tests true try type union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
 Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 
@@ -1946,6 +1922,6 @@ Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping f
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 
-Built-in functions known by name: `close(c)` on a channel unless a function `close` is in scope, and `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
+Built-in function known by name: `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
 
 Not built yet: `show`, `unreachable`, `undefined` and `embed`, which the lexer reads as names.

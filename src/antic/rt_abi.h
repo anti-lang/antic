@@ -141,18 +141,6 @@
       (I8, bool))                                                          \
     X(RT_FN_CAST_FAILED, anti_rt_cast_failed, NEVER, RT_ANY, (VOID, void), \
       (PTR, const unsigned char *), (I64, int64_t))                        \
-    X(RT_FN_CHAN_CLOSE, anti_rt_chan_close, RETURNS, RT_ANY, (VOID, void), \
-      (PTR, void *))                                                       \
-    X(RT_FN_CHAN_DELETE, anti_rt_chan_delete, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_CHAN_HELD, anti_rt_chan_held, RETURNS, RT_ANY, (PTR, void *),  \
-      (PTR, void *), (PTR, void *))                                        \
-    X(RT_FN_CHAN_NEW, anti_rt_chan_new, RETURNS, RT_ANY, (PTR, void *),    \
-      (I64, int64_t), (I64, int64_t))                                      \
-    X(RT_FN_CHAN_RECV, anti_rt_chan_recv, RETURNS, RT_ANY, (PTR, void *),  \
-      (PTR, void *), (PTR, void *))                                        \
-    X(RT_FN_CHAN_SEND, anti_rt_chan_send, RETURNS, RT_ANY, (VOID, void),   \
-      (PTR, void *), (PTR, const void *))                                  \
     X(RT_FN_CHECK_FAILED, anti_rt_check_failed, NEVER, RT_ANY,             \
       (VOID, void), (PTR, const unsigned char *), (I64, int64_t),          \
       (I32, int32_t), (I64, int64_t), (I64, int64_t))                      \
@@ -208,9 +196,6 @@
     X(RT_FN_SAME_BYTES, anti_rt_same_bytes, RETURNS, RT_READS, (I32, int), \
       (PTR, const unsigned char *), (I64, int64_t),                        \
       (PTR, const unsigned char *), (I64, int64_t))                        \
-    X(RT_FN_SELECT, anti_rt_select, RETURNS, RT_ANY, (I64, int64_t),       \
-      (PTR, void *const *), (PTR, void *const *), (I64, int64_t),          \
-      (PTR, void **))                                                      \
     X(RT_FN_SNAPSHOT_DUP, anti_rt_snapshot_dup, RETURNS, RT_ANY,           \
       (PTR, void *), (PTR, const void *))                                  \
     X(RT_FN_SNAPSHOT_FREE, anti_rt_snapshot_free, RETURNS, RT_ANY,         \

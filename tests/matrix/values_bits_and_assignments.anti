@@ -132,23 +132,6 @@ fn in_dispatch_shift(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_shift(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let neg = 0 - 256;
-			acc += (n << 3) + (256 >> n) + (neg >> n);
-		},
-	}
-	return acc;
-}
-
 class Outer_shift
 {
 	class Inner_shift
@@ -270,22 +253,6 @@ fn in_dispatch_bitwise(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_bitwise(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
-		},
-	}
-	return acc;
-}
-
 fn in_generic_bitwise<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -363,22 +330,6 @@ fn in_dispatch_compare(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_compare(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			acc += (n == 2) as int + (n != 2) as int * 2 + (n < 3) as int * 4 + (n <= 3) as int * 8 + (n > 1) as int * 16 + (n >= 4) as int * 32;
-		},
-	}
-	return acc;
-}
-
 fn held_assign(n: int) -> ?int
 {
 	if n == 0 {
@@ -435,26 +386,6 @@ fn in_dispatch_assign(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_assign(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let x = 0;
-			x = n * 3;
-			let p = &x;
-			*p = x + 1;
-			acc = acc + x;
-		},
-	}
-	return acc;
 }
 
 fn held_compound(n: int) -> ?int
@@ -698,27 +629,6 @@ fn in_dispatch_compound_wrapping(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_compound_wrapping(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let w: u8 = 250;
-			w +%= n as u8 * 3;
-			w -%= 10;
-			w *%= 3;
-			w +%= w;
-			acc += w as int;
-		},
-	}
-	return acc;
-}
-
 fn in_generic_compound_wrapping<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -813,12 +723,6 @@ fn main() -> int
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 2) as c_int);
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 3) as c_int);
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 4) as c_int);
-		let c = chan int(1);
-		printf("shift select %d\n".ptr, in_select_shift(c, 1) as c_int);
-		printf("shift select %d\n".ptr, in_select_shift(c, 2) as c_int);
-		printf("shift select %d\n".ptr, in_select_shift(c, 3) as c_int);
-		printf("shift select %d\n".ptr, in_select_shift(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_shift { };
 		printf("shift nested %d\n".ptr, outer.go(1) as c_int);
 		printf("shift nested %d\n".ptr, outer.go(2) as c_int);
@@ -870,12 +774,6 @@ fn main() -> int
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 2) as c_int);
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 3) as c_int);
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 4) as c_int);
-		let c = chan int(1);
-		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 1) as c_int);
-		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 2) as c_int);
-		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 3) as c_int);
-		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 4) as c_int);
-		delete(c);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(1) as c_int,
 			in_generic_bitwise<str>(1) as c_int);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(2) as c_int,
@@ -909,12 +807,6 @@ fn main() -> int
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 2) as c_int);
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 3) as c_int);
 		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 4) as c_int);
-		let c = chan int(1);
-		printf("compare select %d\n".ptr, in_select_compare(c, 1) as c_int);
-		printf("compare select %d\n".ptr, in_select_compare(c, 2) as c_int);
-		printf("compare select %d\n".ptr, in_select_compare(c, 3) as c_int);
-		printf("compare select %d\n".ptr, in_select_compare(c, 4) as c_int);
-		delete(c);
 	}
 	{
 		printf("assign if_let %d\n".ptr, in_if_let_assign(0) as c_int);
@@ -935,12 +827,6 @@ fn main() -> int
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 2) as c_int);
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 3) as c_int);
 		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 4) as c_int);
-		let c = chan int(1);
-		printf("assign select %d\n".ptr, in_select_assign(c, 1) as c_int);
-		printf("assign select %d\n".ptr, in_select_assign(c, 2) as c_int);
-		printf("assign select %d\n".ptr, in_select_assign(c, 3) as c_int);
-		printf("assign select %d\n".ptr, in_select_assign(c, 4) as c_int);
-		delete(c);
 	}
 	{
 		printf("compound if_let %d\n".ptr, in_if_let_compound(0) as c_int);
@@ -1008,12 +894,6 @@ fn main() -> int
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 2) as c_int);
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 3) as c_int);
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 4) as c_int);
-		let c = chan int(1);
-		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 1) as c_int);
-		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 2) as c_int);
-		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 3) as c_int);
-		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 4) as c_int);
-		delete(c);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(1) as c_int,
 			in_generic_compound_wrapping<str>(1) as c_int);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(2) as c_int,

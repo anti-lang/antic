@@ -1,0 +1,15 @@
+//! `select` is no statement. Its word is a name, so the brace after it opens a
+//! struct literal.
+
+fn wait(a: int, b: int)
+{
+	select {
+		a x => a = 2,
+		b => b = 3,
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

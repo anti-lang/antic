@@ -283,9 +283,9 @@ void antl_visit_type(struct writer *w, const struct type *t)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        /* A channel names its element and a Job its result, which
-           come first. So do the parameters of a generic, and the
-           generic and the arguments of a copy. */
+        /* A Job names its result, which comes first. So do the
+           parameters of a generic, and the generic and the arguments of
+           a copy. */
         if (types_declared_part(t) != NULL) {
             antl_visit_type(w, types_declared_part(t));
         }
@@ -557,8 +557,8 @@ static void put_type(struct writer *w, const struct type *t)
                 }
             }
         }
-        /* `chan T` is one struct per element type, and a `Job` one per
-           result of a worker, so that part follows its name. */
+        /* A `Job` is one struct per result of a worker, so that part
+           follows its name. */
         if (types_declared_part(t) != NULL) {
             antl_put_type_ref(w, types_declared_part(t));
         }

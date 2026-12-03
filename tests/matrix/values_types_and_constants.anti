@@ -229,8 +229,8 @@ fn sizes_part() -> int
 		size_of(f64), size_of(float));
 	printf("bool char str %lld %lld %lld\n".ptr, size_of(bool), size_of(char),
 		size_of(str));
-	printf("pointers %lld %lld %lld %lld\n".ptr, size_of(*int),
-		size_of(?*int), size_of(fn(int) -> int), size_of(chan int));
+	printf("pointers %lld %lld %lld\n".ptr, size_of(*int),
+		size_of(?*int), size_of(fn(int) -> int));
 	printf("slice array %lld %lld %lld\n".ptr, size_of([]u8),
 		size_of([5]u16), size_of([2][3]i32));
 	printf("optional %lld %lld %lld\n".ptr, size_of(?u8), size_of(?int),

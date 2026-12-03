@@ -39,10 +39,6 @@ let_typed dispatch 208
 let_typed dispatch 209
 let_typed dispatch 210
 let_typed dispatch 211
-let_typed select 208
-let_typed select 209
-let_typed select 210
-let_typed select 211
 let_typed nested 1208
 let_typed nested 1209
 let_typed nested 1210
@@ -78,10 +74,6 @@ let_tuple dispatch 1
 let_tuple dispatch 10
 let_tuple dispatch 11
 let_tuple dispatch 20
-let_tuple select 1
-let_tuple select 10
-let_tuple select 11
-let_tuple select 20
 let_tuple generic 9 117
 let_tuple generic 18 126
 let_tuple generic 19 127
@@ -133,10 +125,6 @@ const dispatch 6
 const dispatch 12
 const dispatch 18
 const dispatch 24
-const select 6
-const select 12
-const select 18
-const select 24
 const generic 14 122
 const generic 20 128
 const generic 26 134
@@ -145,10 +133,6 @@ const nested 1006
 const nested 1012
 const nested 1018
 const nested 1024
-call select 6
-call select 8
-call select 10
-call select 12
 call nested 1006
 call nested 1008
 call nested 1010
@@ -188,10 +172,6 @@ size_of dispatch 26
 size_of dispatch 30
 size_of dispatch 34
 size_of dispatch 38
-size_of select 26
-size_of select 30
-size_of select 34
-size_of select 38
 fn arm -1
 fn arm 2
 fn arm 6
@@ -207,10 +187,6 @@ fn catch 2
 fn catch 6
 fn catch 12
 fn catch 20
-fn select 2
-fn select 6
-fn select 12
-fn select 20
 fn nested 1002
 fn nested 1006
 fn nested 1012

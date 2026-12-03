@@ -189,25 +189,6 @@ fn in_dispatch_let_typed(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_let_typed(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let x: i32 = 5;
-			let y: u8 = 200;
-			let z: f32 = 0.5;
-			acc += x as int + y as int + (z * 4.0) as int + n;
-		},
-	}
-	return acc;
-}
-
 class Outer_let_typed
 {
 	class Inner_let_typed
@@ -340,23 +321,6 @@ fn in_dispatch_let_tuple(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_let_tuple(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let (q, r) = (n / 2, n % 2);
-			acc += q * 10 + r;
-		},
-	}
-	return acc;
 }
 
 fn in_generic_let_tuple<T>(n: int) -> int
@@ -540,24 +504,6 @@ fn in_dispatch_const(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_const(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			const STEP: int = 3;
-			const TWICE: int = STEP * 2;
-			acc += TWICE * n;
-		},
-	}
-	return acc;
-}
-
 fn in_generic_const<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -591,22 +537,6 @@ class Outer_const
 		let inner = Inner_const { base: 1000 };
 		return inner.run(n);
 	}
-}
-
-fn in_select_call(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			acc += twice(n) + twice(twice(1));
-		},
-	}
-	return acc;
 }
 
 class Outer_call
@@ -739,22 +669,6 @@ fn in_dispatch_size_of(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_size_of(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			acc += size_of(i32) * n + size_of(Pt) + size_of([3]u16);
-		},
-	}
-	return acc;
-}
-
 fn in_arm_fn(n: int) -> int
 {
 	let acc = 0;
@@ -812,25 +726,6 @@ fn in_catch_fn(n: int) -> int
 		yield acc;
 	};
 	return got;
-}
-
-fn in_select_fn(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let k = n + 1;
-			acc += call_with(n, fn(v) {
-				return v * k;
-			});
-		},
-	}
-	return acc;
 }
 
 class Outer_fn
@@ -916,12 +811,6 @@ fn main() -> int
 		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 2) as c_int);
 		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 3) as c_int);
 		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 4) as c_int);
-		let c = chan int(1);
-		printf("let_typed select %d\n".ptr, in_select_let_typed(c, 1) as c_int);
-		printf("let_typed select %d\n".ptr, in_select_let_typed(c, 2) as c_int);
-		printf("let_typed select %d\n".ptr, in_select_let_typed(c, 3) as c_int);
-		printf("let_typed select %d\n".ptr, in_select_let_typed(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_let_typed { };
 		printf("let_typed nested %d\n".ptr, outer.go(1) as c_int);
 		printf("let_typed nested %d\n".ptr, outer.go(2) as c_int);
@@ -966,12 +855,6 @@ fn main() -> int
 		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 2) as c_int);
 		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 3) as c_int);
 		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 4) as c_int);
-		let c = chan int(1);
-		printf("let_tuple select %d\n".ptr, in_select_let_tuple(c, 1) as c_int);
-		printf("let_tuple select %d\n".ptr, in_select_let_tuple(c, 2) as c_int);
-		printf("let_tuple select %d\n".ptr, in_select_let_tuple(c, 3) as c_int);
-		printf("let_tuple select %d\n".ptr, in_select_let_tuple(c, 4) as c_int);
-		delete(c);
 		printf("let_tuple generic %d %d\n".ptr, in_generic_let_tuple<int>(1) as c_int,
 			in_generic_let_tuple<str>(1) as c_int);
 		printf("let_tuple generic %d %d\n".ptr, in_generic_let_tuple<int>(2) as c_int,
@@ -1044,12 +927,6 @@ fn main() -> int
 		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 2) as c_int);
 		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 3) as c_int);
 		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 4) as c_int);
-		let c = chan int(1);
-		printf("const select %d\n".ptr, in_select_const(c, 1) as c_int);
-		printf("const select %d\n".ptr, in_select_const(c, 2) as c_int);
-		printf("const select %d\n".ptr, in_select_const(c, 3) as c_int);
-		printf("const select %d\n".ptr, in_select_const(c, 4) as c_int);
-		delete(c);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(1) as c_int,
 			in_generic_const<str>(1) as c_int);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(2) as c_int,
@@ -1065,12 +942,6 @@ fn main() -> int
 		printf("const nested %d\n".ptr, outer.go(4) as c_int);
 	}
 	{
-		let c = chan int(1);
-		printf("call select %d\n".ptr, in_select_call(c, 1) as c_int);
-		printf("call select %d\n".ptr, in_select_call(c, 2) as c_int);
-		printf("call select %d\n".ptr, in_select_call(c, 3) as c_int);
-		printf("call select %d\n".ptr, in_select_call(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_call { };
 		printf("call nested %d\n".ptr, outer.go(1) as c_int);
 		printf("call nested %d\n".ptr, outer.go(2) as c_int);
@@ -1126,12 +997,6 @@ fn main() -> int
 		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 2) as c_int);
 		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 3) as c_int);
 		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 4) as c_int);
-		let c = chan int(1);
-		printf("size_of select %d\n".ptr, in_select_size_of(c, 1) as c_int);
-		printf("size_of select %d\n".ptr, in_select_size_of(c, 2) as c_int);
-		printf("size_of select %d\n".ptr, in_select_size_of(c, 3) as c_int);
-		printf("size_of select %d\n".ptr, in_select_size_of(c, 4) as c_int);
-		delete(c);
 	}
 	{
 		printf("fn arm %d\n".ptr, in_arm_fn(0) as c_int);
@@ -1149,12 +1014,6 @@ fn main() -> int
 		printf("fn catch %d\n".ptr, in_catch_fn(2) as c_int);
 		printf("fn catch %d\n".ptr, in_catch_fn(3) as c_int);
 		printf("fn catch %d\n".ptr, in_catch_fn(4) as c_int);
-		let c = chan int(1);
-		printf("fn select %d\n".ptr, in_select_fn(c, 1) as c_int);
-		printf("fn select %d\n".ptr, in_select_fn(c, 2) as c_int);
-		printf("fn select %d\n".ptr, in_select_fn(c, 3) as c_int);
-		printf("fn select %d\n".ptr, in_select_fn(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_fn { };
 		printf("fn nested %d\n".ptr, outer.go(1) as c_int);
 		printf("fn nested %d\n".ptr, outer.go(2) as c_int);

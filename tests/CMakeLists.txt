@@ -449,7 +449,6 @@ add_executable(antic_unit_tests
     unit/test_sema.c
     unit/test_nullable.c
     unit/test_variant.c
-    unit/test_sync.c
     unit/test_ir.c
     unit/test_layout.c
     unit/test_lower.c
@@ -664,6 +663,22 @@ add_test(NAME unit_lock
         "-DPROGRAM=$<TARGET_FILE:rt_lock_tests>"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-lock"
         -P "${ANTIC_RUNNERS}/run_rt_lock.cmake")
+# The channels of the runtime, which no program reaches before
+# `thread.Channel<T>`. The sources build with the seam of fault.h, which
+# refuses their memory and their locks on request.
+antic_rt_sources(channel_sources sync assert atomic utf platform_posix
+    platform_windows)
+add_executable(rt_channels_tests unit/test_channels.c ${channel_sources}
+    "${PROJECT_SOURCE_DIR}/${ANTIC_FAULTS_SOURCE}")
+target_compile_definitions(rt_channels_tests PRIVATE ANTI_FAULTS=1)
+target_include_directories(rt_channels_tests PRIVATE ../src/rt)
+target_link_libraries(rt_channels_tests PRIVATE Threads::Threads
+    ${CMAKE_DL_LIBS})
+add_test(NAME unit_channels
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:rt_channels_tests>"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-channels"
+        -P "${ANTIC_RUNNERS}/run_rt_channels.cmake")
 # The seed of the hashes when the system gives no random bytes. hash.c
 # builds with anti_rt_entropy named after the stand-in of the test, which
 # gives none.
@@ -683,7 +698,7 @@ add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # coverage tree measures src/rt/ through them.
 antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
-    rt_lock_tests
+    rt_lock_tests rt_channels_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
@@ -815,10 +830,9 @@ foreach(name IN ITEMS generic_copies generic_constants generic_methods
         DEV ${dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
-# Workers that share atomic fields, and channels, in dev mode, whose checks
-# run inside every arm of a `select`.
-foreach(name IN ITEMS workers_share_an_atomic channels select_two
-        channel_workers pointer_operators lock_free_queue)
+# Workers that share atomic fields in dev mode.
+foreach(name IN ITEMS workers_share_an_atomic pointer_operators
+        lock_free_queue)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
@@ -1006,8 +1020,8 @@ if(ANTIC_EMULATED_TARGET)
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
-    foreach(name IN ITEMS workers_share_an_atomic channels select_two
-            channel_workers parallel_join generic_workers lock_free_queue)
+    foreach(name IN ITEMS workers_share_an_atomic parallel_join
+            generic_workers lock_free_queue)
         set_tests_properties(program_${name}_${emulated} PROPERTIES
             TIMEOUT 120)
     endforeach()
@@ -1057,14 +1071,12 @@ if(ANTIC_EMULATED_TARGET)
         PROPERTIES ENVIRONMENT "MallocScribble=1")
 endif()
 
-# The workers of tests/programs/channel_workers.anti wait on each other, so
-# each needs a thread of the pool. Its .args file passes --anti.threads=4,
-# which every run of the program takes. A program that leaves a channel
-# waiting or a waiter of the pool asleep stops, and the timeout reports it.
+# A program that leaves a waiter of the pool asleep stops, and the timeout
+# reports it.
 # tests/programs/parallel_join.anti passes --anti.threads=6 for the joiner,
 # the job it waits for and a chunk.
-foreach(name IN ITEMS workers_share_an_atomic channels select_two
-        channel_workers parallel_join generic_workers lock_free_queue)
+foreach(name IN ITEMS workers_share_an_atomic parallel_join generic_workers
+        lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
 endforeach()
 
@@ -1887,8 +1899,7 @@ add_test(NAME trap_table
 # group past those of its pattern, and stops with the count of the
 # pattern. pattern_patch_into: a `patch` whose computed `into` names no
 # group of its pattern literal stops with the count of the pattern and the
-# `into`, pattern_patch_into_two_groups with two groups. chan_capacity: a
-# channel made for no value stops the program.
+# `into`, pattern_patch_into_two_groups with two groups.
 # cast_failed: `p as *T` on an object of no class below T stops it with
 # the name of T. pattern_group_name and pattern_template: a group name and
 # a template computed at run time that the pattern literal lacks stop the
@@ -1901,11 +1912,10 @@ add_test(NAME trap_table
 # time stops it with the count of the pattern, and
 # pattern_group_name_long a name longer than any name PCRE2 takes with
 # the name.
-# send_closed and send_closed_waiting: a `send` on a closed channel stops
-# it, one that waits on a full channel included. take_in_refused,
-# error_text_refused and trace_names_refused: the text that `take_in`
-# makes, the text of an error and the names of a trace stop the program
-# when they find no memory, by decision 4 of "Decisions of 2026-10-11".
+# take_in_refused, error_text_refused and trace_names_refused: the text
+# that `take_in` makes, the text of an error and the names of a trace stop
+# the program when they find no memory, by decision 4 of "Decisions of
+# 2026-10-11".
 # The room_ programs: a collection asked for room whose size no `int`
 # holds stops the program as memory that runs out, finding S316, in a
 # product, a sum and a doubling of the room of each collection.
@@ -1914,11 +1924,11 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         singleton_memory pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
-        chan_capacity cast_failed pattern_group_name pattern_group_name_empty
+        cast_failed pattern_group_name pattern_group_name_empty
         pattern_patch_name_empty
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
-        send_closed send_closed_waiting take_in_refused error_text_refused
+        take_in_refused error_text_refused
         trace_names_refused room_list room_list_reserve room_map
         room_map_buckets room_map_reserve room_error_kept)
     add_test(NAME trap_${name}
@@ -3347,9 +3357,8 @@ antic_modules_test(qualified_arguments
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified_arguments")
 
-# A class of a library with an atomic field that a worker adds to, and
-# channels that pass between the program and a library, which drains one
-# and selects over two.
+# A class of a library with an atomic field that a worker of the program
+# adds to.
 antic_modules_test(sync
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/sync"
     LIBRARIES queue
@@ -5590,8 +5599,8 @@ antic_dump_test(ast sides
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `to_slice`, the bound names of the arms of a `switch` and of a `select`,
-# and `take` of an `own` field.
+# `to_slice`, the bound names of the arms of a `switch` and `take` of an
+# `own` field.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"

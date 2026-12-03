@@ -1,7 +1,6 @@
-//! An arm of a `switch` or a `select` that is one call takes every call a
-//! statement takes: `free`, `delete`, `join` and a call with its handler. Each
-//! form is a function of its own, and the program prints one line per form and
-//! input.
+//! An arm of a `switch` that is one call takes every call a statement takes:
+//! `free`, `delete`, `join` and a call with its handler. Each form is a
+//! function of its own, and the program prints one line per form and input.
 
 import anti.lang;
 
@@ -78,22 +77,6 @@ fn with_handler(n: int) -> int
 	return caught;
 }
 
-fn in_select(n: int) -> int
-{
-	let c = chan int(1);
-	send(c, n);
-	let held = alloc(int, 1);
-	let p = held else {
-		delete(c);
-		return -1;
-	};
-	select {
-		c x => free(p),
-	}
-	delete(c);
-	return n;
-}
-
 fn main() -> int
 {
 	for n in 0..2 {
@@ -101,7 +84,6 @@ fn main() -> int
 		printf("delete %d %d\n".ptr, n as c_int, with_delete(n) as c_int);
 		printf("join %d %d\n".ptr, n as c_int, with_join(n) as c_int);
 		printf("handler %d %d\n".ptr, n as c_int, with_handler(n) as c_int);
-		printf("select %d %d\n".ptr, n as c_int, in_select(n) as c_int);
 	}
 	return 0;
 }

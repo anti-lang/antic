@@ -1,10 +1,9 @@
 expression_operands.anti:19:14: error: `dup` needs a class pointer, found `Bits`
-expression_operands.anti:21:14: error: `dup` needs a class pointer, found `chan int`
-expression_operands.anti:24:15: error: unknown name `missing_high`
-expression_operands.anti:25:10: error: unknown name `missing_base`
-expression_operands.anti:26:21: error: expected `int`, found `str`
-expression_operands.anti:27:22: error: expected `(int, int)`, found `(int, int, int)`
-expression_operands.anti:28:11: error: unknown name `missing_element`
-expression_operands.anti:29:10: error: unknown name `missing_operand`
-expression_operands.anti:30:13: error: unknown name `missing_part`
-expression_operands.anti:32:10: error: `try` forwards an error, and a value that may be `none` has none: use `let ... else` or `??`
+expression_operands.anti:22:15: error: unknown name `missing_high`
+expression_operands.anti:23:10: error: unknown name `missing_base`
+expression_operands.anti:24:21: error: expected `int`, found `str`
+expression_operands.anti:25:22: error: expected `(int, int)`, found `(int, int, int)`
+expression_operands.anti:26:11: error: unknown name `missing_element`
+expression_operands.anti:27:10: error: unknown name `missing_operand`
+expression_operands.anti:28:13: error: unknown name `missing_part`
+expression_operands.anti:30:10: error: `try` forwards an error, and a value that may be `none` has none: use `let ... else` or `??`

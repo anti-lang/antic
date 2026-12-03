@@ -1146,16 +1146,6 @@ fn main() -> int
 }
 ```
 
-```anti refused
-//! error: `delete` takes 1 argument, found 2
-import anti.mem;
-
-fn end(c: chan int)
-{
-	delete(c, mem.LibcAllocator.get());
-}
-```
-
 ### How antic builds it
 
 An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 8 and 9, after the descriptor and the seven functions of the root.

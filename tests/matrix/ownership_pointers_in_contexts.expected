@@ -43,12 +43,6 @@ none in closure: 1
 to_slice in closure: 330
 the six in a worker: 279502831
 the six in a dispatch: 1402
-&x in select arm: 13
-*p in select arm: 26
-dup in select arm: 1025
-none in select arm: 1
-?? in select arm: 13
-to_slice in select arm: 342
 &x in generic body: 14
 *p in generic body: 28
 dup in generic body: 1027

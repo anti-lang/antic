@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 124, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 125, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 125;
+    copy[4] = 126;
     refuses_file(copy, sizeof copy,
-                 "has format version 125, and antic reads version 124");
+                 "has format version 126, and antic reads version 125");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2511,7 +2511,7 @@ static const char declared_source[] =
     "    return t.n + k;\n"
     "}\n"
     "pub fn every(o: *Object, r: *Regex,"
-    " br: *ByteRegex, mt: *Match, bm: *ByteMatch, c: *chan int) -> int {\n"
+    " br: *ByteRegex, mt: *Match, bm: *ByteMatch) -> int {\n"
     "    return 0;\n"
     "}\n"
     "pub fn job<T>(k: int, extra: T) -> int {\n"
@@ -2562,16 +2562,14 @@ static void declared_types(void)
                             &program, error, sizeof error);
     CHECK_STR(error, "");
     every = item_of(read, "every");
-    CHECK(every != NULL && every->type->param_count == 6);
-    if (every != NULL && every->type->param_count == 6) {
+    CHECK(every != NULL && every->type->param_count == 5);
+    if (every != NULL && every->type->param_count == 5) {
         struct type *const *p = every->type->params;
         CHECK(p[0]->element == types_object(&b.types));
         CHECK(p[1]->element == types_regex(&b.types));
         CHECK(p[2]->element == types_byte_regex(&b.types));
         CHECK(p[3]->element == types_match(&b.types, NULL));
         CHECK(p[4]->element == types_match_of(&b.types, true));
-        CHECK(p[5]->element ==
-              types_chan(&b.types, types_builtin(&b.types, TYPE_I64)));
     }
     if (read != NULL) {
         antl_write(&again, read, &program, false);
@@ -5559,18 +5557,17 @@ static const char text_stub[] =
 static struct text lang_text;
 
 /* A generic `tree` whose body holds the records tree_source lacks: an
-   atomic operation, an operation of a channel, the handler of a call that
-   can fail and an interpolation with an alignment and a kind. */
+   atomic operation, the handler of a call that can fail and an
+   interpolation with an alignment and a kind. */
 static const char ops_source[] =
     "import anti.text;\n"
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
     "pub class TCounter { pub atomic hits: int = 0, }\n"
-    "pub fn tree<T>(own x: T, n: int, c: chan int) -> int {\n"
+    "pub fn tree<T>(own x: T, n: int) -> int {\n"
     "    let counter = TCounter { };\n"
     "    let added = counter.hits.add(1);\n"
-    "    send(c, n);\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
@@ -5655,14 +5652,19 @@ static void state_past_states(struct damaged *s)
     tree_let(s, "sum")->as.binary.right->symbol->state = EVAL_DONE + 1;
 }
 
+static void expr_past_kinds(struct damaged *s)
+{
+    tree_let(s, "added")->kind = EXPR_TAKE + 1;
+}
+
+static void stmt_past_kinds(struct damaged *s)
+{
+    tree_stmt(s, STMT_EXPR, 0)->kind = STMT_BLOCK + 1;
+}
+
 static void atomic_past_ops(struct damaged *s)
 {
     tree_let(s, "added")->as.atomic.op = ATOMIC_CAS + 1;
-}
-
-static void sync_past_ops(struct damaged *s)
-{
-    tree_stmt(s, STMT_EXPR, 0)->as.expr->as.sync_op.op = SYNC_CHAN_DELETE + 1;
 }
 
 static void handler_past_kinds(struct damaged *s)
@@ -5712,7 +5714,8 @@ static void damaged_ops_bytes(void)
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
-        atomic_past_ops, sync_past_ops, handler_past_kinds};
+        expr_past_kinds, stmt_past_kinds, atomic_past_ops,
+        handler_past_kinds};
     size_t i;
 
     tree_file(token_past_kinds, false);

@@ -574,7 +574,6 @@ static bool angle_type_at(struct angles *a, size_t *at)
     case TOKEN_QUESTION_QUESTION:
     case TOKEN_STAR:
     case TOKEN_QUESTION_STAR:
-    case TOKEN_CHAN:
         (*at)++;
         return angle_type(a, at);
     case TOKEN_IDENT:
@@ -610,9 +609,9 @@ static bool angle_type_at(struct angles *a, size_t *at)
     }
 }
 
-/* A type from *at. Every nested list and every `?`, `*` and `chan` before
-   a type passes here, so the scan is one level deeper per type, as the
-   parser's scan is. A type past PARSE_DEPTH_MAX is none, since the
+/* A type from *at. Every nested list and every `?` and `*` before a type
+   passes here, so the scan is one level deeper per type, as the parser's
+   scan is. A type past PARSE_DEPTH_MAX is none, since the
    parser refuses it, and the recursion stays within the stack. */
 static bool angle_type(struct angles *a, size_t *at)
 {
@@ -628,8 +627,8 @@ static bool angle_type(struct angles *a, size_t *at)
 }
 
 /* Whether the name at the token index at stands where a type does:
-   after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `chan`,
-   `inherits`, the `=` of a `type` item, `size_of(` or `alloc(`. */
+   after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `inherits`,
+   the `=` of a `type` item, `size_of(` or `alloc(`. */
 static bool type_position(const struct angles *a, size_t at)
 {
     enum token_kind before;
@@ -652,7 +651,6 @@ static bool type_position(const struct angles *a, size_t at)
     case TOKEN_ALLOC:
     case TOKEN_AS:
     case TOKEN_IS:
-    case TOKEN_CHAN:
     case TOKEN_INHERITS:
         return true;
     case TOKEN_ASSIGN:
@@ -939,7 +937,7 @@ static bool last_is_lent(const struct emitter *e)
 
 /* Whether the piece written last ends a value. A name behind a dot is
    one whatever the lexer calls the word, so `m.destroy()` calls a
-   function and `chan.recv` reads a field. */
+   function and `m.free` reads a field. */
 static bool last_ends_value(const struct emitter *e)
 {
     if (last_is_lent(e)) {
@@ -987,8 +985,6 @@ static bool call_word(enum token_kind kind)
     case TOKEN_FREE:
     case TOKEN_JOIN:
     case TOKEN_JOIN_ALL:
-    case TOKEN_RECV:
-    case TOKEN_SEND:
     case TOKEN_SIZE_OF:
         return true;
     default:
@@ -1182,7 +1178,6 @@ static bool governing_word(enum token_kind kind)
     case TOKEN_FOR:
     case TOKEN_IF:
     case TOKEN_PARALLEL:
-    case TOKEN_SELECT:
     case TOKEN_SWITCH:
     case TOKEN_WHILE:
         return true;

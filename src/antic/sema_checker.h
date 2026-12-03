@@ -11,7 +11,7 @@
    sema_const.c evaluates constants. sema_expr.c checks expressions, and
    sema_call.c calls and members. sema_operator.c checks the binary
    operators and finds the `operator fn` functions of a type, and
-   sema_thread.c the atomics, the channels and the workers. sema_stmt.c
+   sema_thread.c the atomics and the workers. sema_stmt.c
    checks statements and function bodies, and walks what a worker
    reaches. sema_closure.c checks the anonymous functions and what they
    capture. sema_value.c holds the value rules: what a value owns, and
@@ -356,11 +356,6 @@ struct type *sema_array_of(struct checker *c, struct expr *e,
 struct type *sema_imported_struct(struct checker *c,
                                   const struct name *module,
                                   const struct name *name, struct pos pos);
-/* Refuse a channel at pos whose element holds a pointer, and give
-   whether it did. */
-bool sema_refuse_chan_element(struct checker *c, struct pos pos,
-                              const struct type *element);
-struct type *sema_chan_element(struct checker *c, struct type_expr *t);
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              bool owned, struct pos pos);
@@ -537,8 +532,6 @@ const struct symbol *sema_qualifier(const struct checker *c,
 /* sema_thread.c */
 
 bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out);
-struct type *sema_check_close(struct checker *c, struct expr *e);
-struct type *sema_check_sync_op(struct checker *c, struct expr *e);
 struct type *sema_check_parallel(struct checker *c, struct expr *e);
 struct type *sema_check_dispatch(struct checker *c, struct expr *e);
 /* Refuse an atomic field at pos whose type t no atomic operation

@@ -1277,19 +1277,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_FORMAT:
         xformat(cl, n, e);
         break;
-    case EXPR_SYNC_OP:
-        n->as.sync_op.target = xe(cl, e->as.sync_op.target);
-        n->as.sync_op.value = xe(cl, e->as.sync_op.value);
-        n->as.sync_op.element = xt(cl, e->as.sync_op.element);
-        /* `chan T(n)` of the generic makes a channel of the argument in
-           the copy, which carries values alone as one written out
-           does. */
-        if (cl->fresh && e->as.sync_op.op == SYNC_CHAN_NEW &&
-            n->type != NULL && types_is_chan(n->type)) {
-            sema_refuse_chan_element(cl->k->c, e->as.sync_op.element->pos,
-                                     n->type->element);
-        }
-        break;
     case EXPR_COLLECT:
         xiter(cl, &n->as.collect, &e->as.collect);
         break;
@@ -1388,7 +1375,7 @@ static void xfor(struct clone *cl, struct stmt *n, const struct stmt *s)
     n->as.for_loop.body = xb(cl, s->as.for_loop.body);
 }
 
-/* The arms of a `switch` or a `select`. */
+/* The arms of a `switch`. */
 static struct switch_arm *xarms(struct clone *cl, struct switch_arm *list,
                                 size_t count)
 {
@@ -1483,9 +1470,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         break;
     case STMT_BLOCK:
         n->as.block = xb(cl, s->as.block);
-        break;
-    case STMT_SELECT:
-        n->as.select.arms = xarms(cl, s->as.select.arms, s->as.select.count);
         break;
     case STMT_BREAK:
     case STMT_CONTINUE:

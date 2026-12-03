@@ -1183,8 +1183,8 @@ static void require_filled_interfaces(struct checker *c,
 }
 
 /* The type nested directly in cls that t names, or NULL. t may reach
-   it through a pointer, an array, a slice, a channel, a Job, a tuple or
-   a function type. A type nested deeper has no name in the body of
+   it through a pointer, an array, a slice, a Job, a tuple or a function
+   type. A type nested deeper has no name in the body of
    cls. */
 static const struct type *names_nested(const struct type *t,
                                        const struct item *cls)
@@ -1215,10 +1215,7 @@ static const struct type *names_nested(const struct type *t,
         }
         return names_nested(t->result, cls);
     case TYPE_STRUCT:
-        /* A channel keeps its element and a Job its result. */
-        if ((found = names_nested(t->element, cls)) != NULL) {
-            return found;
-        }
+        /* A Job keeps its result. */
         return names_nested(t->result, cls);
     default:
         return NULL;
@@ -1330,7 +1327,6 @@ static void refuse_abstract_part(struct checker *c, const struct type_expr *x,
         return;
     case TYPEX_ARRAY:
     case TYPEX_OPTIONAL:
-    case TYPEX_CHAN:
         if (abstract_value(element)) {
             sema_error_at(c, x->pos, "`%s` is abstract and has no complete "
                           "value", sema_tn(element));
@@ -1760,15 +1756,6 @@ static bool sets_stmt(struct checker *c, const struct required *r,
         return true;
     case STMT_BLOCK:
         return sets_block(c, r, s->as.block, set);
-    /* One arm of a `select` runs, and any of them may. */
-    case STMT_SELECT:
-        for (i = 0; i < s->as.select.count; i++) {
-            memcpy(copy, set, r->count);
-            if (sets_stmt(c, r, s->as.select.arms[i].body, copy)) {
-                meet(r, out, copy, &any);
-            }
-        }
-        break;
     case STMT_RETURN:
         if (s->as.return_value == NULL) {
             require_set(c, r, set, s->pos);

@@ -391,16 +391,15 @@ static uint64_t type_id_of(const struct type *t)
     };
 
     /* DESIGN: a Match holds slices of a searched text and has no `==`, so
-       its type id is none. A channel is the handle of an object that threads
-       share, and an `own fn` is two words that own a snapshot. Both have
-       the type id of a handle, which `equals` and `hash` compare by
+       its type id is none. An `own fn` is two words that own a snapshot, and
+       has the type id of a handle, which `equals` and `hash` compare by
        identity. A Regex has one of its own, compared by its text and its
        mode. `serialize` and `deserialize` pass over all of them, since no
        text carries one. */
     if (types_is_match(t)) {
         return TYPE_ID_NONE;
     }
-    if (types_is_chan(t) || (t->kind == TYPE_FN && t->context)) {
+    if (t->kind == TYPE_FN && t->context) {
         return TYPE_ID_HANDLE;
     }
     if (types_is_regex(t)) {
@@ -456,10 +455,6 @@ static uint64_t type_id(const struct type *t)
         on = on->base;
     }
     id = type_id_of(t) | (on != NULL ? type_id_of(on) << 8 : 0);
-    /* A handle holds the count of its words in the byte above. */
-    if (id == TYPE_ID_HANDLE) {
-        id |= (uint64_t)(types_is_chan(t) ? 1 : 2) << 8;
-    }
     if (t->kind == TYPE_ARRAY) {
         uint64_t count = 1;
         const struct type *inner = t;
@@ -1189,7 +1184,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
    declares the struct writes it, whether a class there names it or not.
    It cannot know which classes of other modules hold it. A union
    has none, since no walk knows which of its fields holds the value. A
-   Job and a channel have none either, since no module declares them. */
+   Job has none either, since no module declares it. */
 struct ir_global *lower_struct_descriptor(struct lowerer *l,
                                           const struct type *t)
 {
@@ -1201,8 +1196,8 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     size_t count = lower_own_fields(t);
     size_t k;
 
-    if (t->is_union || types_is_job(t) ||
-        types_is_chan(t) || types_is_regex(t) || types_is_match(t)) {
+    if (t->is_union || types_is_job(t) || types_is_regex(t) ||
+        types_is_match(t)) {
         return NULL;
     }
     g = struct_global(l, t, "descriptor", &module, &name);

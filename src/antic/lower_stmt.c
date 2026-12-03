@@ -59,79 +59,6 @@ static void push_exit_action(struct lowerer *l, const struct stmt *stmt,
     action->local = local;
 }
 
-/* DESIGN: R074 of "Answers of 2026-10-18". A value that `recv` gives
-   is owned by the block that holds the `recv`, which is the block of the
-   local a `let` binds it to, and is torn down at its end on every exit.
-   A `recv` that runs again before its block ends, in the condition of a
-   loop, tears down the value it gave before. `destroy(p)` of the value
-   ends it there, and the block then passes over it. The slot holder
-   holds the address of the value while the block owns it and zero
-   otherwise. */
-void lower_push_received(struct lowerer *l, uint32_t holder,
-                         const struct type *t)
-{
-    struct exit_action *action = new_exit_action(l);
-    struct received_value *r;
-
-    action->received = true;
-    action->holder = holder;
-    action->received_type = t;
-    l->received = alloc_grow(l->received, &l->received_capacity,
-                             l->received_count, sizeof *l->received);
-    r = &l->received[l->received_count++];
-    r->f = l->f;
-    r->holder = holder;
-    r->type = t;
-}
-
-void lower_end_received(struct lowerer *l, uint32_t holder,
-                        const struct type *t)
-{
-    struct ir_operand at = lower_temp(l, holder);
-    struct ir_operand p = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-    struct ir_block *held = lower_new_block(l);
-    struct ir_block *after = lower_new_block(l);
-
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, p,
-                                      ir_int_op(IR_PTR, 0))),
-              held, after);
-    l->b = held;
-    lower_destroy_owned(l, t, p, ir_int_op(IR_PTR, 0), false);
-    ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
-    ir_jump(l->f, l->b, after);
-    l->b = after;
-}
-
-void lower_forget_received(struct lowerer *l, const struct type *t,
-                           struct ir_operand p)
-{
-    size_t i;
-
-    for (i = 0; i < l->received_count && l->b != NULL; i++) {
-        const struct received_value *r = &l->received[i];
-        struct ir_operand at;
-        struct ir_operand held;
-        struct ir_block *same;
-        struct ir_block *after;
-        if (r->f != l->f || r->type != t) {
-            continue;
-        }
-        at = lower_temp(l, r->holder);
-        held = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-        same = lower_new_block(l);
-        after = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, held,
-                                          p)),
-                  same, after);
-        l->b = same;
-        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
-        ir_jump(l->f, l->b, after);
-        l->b = after;
-    }
-}
-
 /* Record the teardown of what a `construct` that may fail built, which
    the exits that give an error run. */
 void lower_push_unbuild_action(struct lowerer *l)
@@ -152,7 +79,7 @@ void lower_push_error_action(struct lowerer *l, const struct symbol *sym,
     action->error_type = error_type;
 }
 
-void lower_jump_to_join(struct lowerer *l, struct ir_block **join)
+static void jump_to_join(struct lowerer *l, struct ir_block **join)
 {
     if (l->b == NULL) {
         return;
@@ -188,12 +115,12 @@ static void lower_if(struct lowerer *l, const struct stmt *s)
         lower_branch(l, branch->cond, then_block, next);
         l->b = then_block;
         lower_block(l, branch->body);
-        lower_jump_to_join(l, &join);
+        jump_to_join(l, &join);
         l->b = next;
     }
     if (s->as.if_chain.else_body != NULL) {
         lower_block(l, s->as.if_chain.else_body);
-        lower_jump_to_join(l, &join);
+        jump_to_join(l, &join);
     }
     l->b = join;
 }
@@ -1320,7 +1247,7 @@ void lower_end_temps(struct lowerer *l, size_t mark, bool pop)
     }
 }
 
-void lower_stmt(struct lowerer *l, const struct stmt *s)
+static void lower_stmt(struct lowerer *l, const struct stmt *s)
 {
     size_t mark = l->temp_count;
 
@@ -1431,21 +1358,20 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
         }
         l->defers = arm_scope.outer;
         free(arm_scope.items);
-        lower_jump_to_join(l, &join);
+        jump_to_join(l, &join);
         l->b = next_test;
     }
     if (l->b != NULL && s->as.switch_stmt.otherwise != NULL) {
         lower_stmt(l, s->as.switch_stmt.otherwise);
     }
-    lower_jump_to_join(l, &join);
+    jump_to_join(l, &join);
     l->b = join;
 }
 
 /* DESIGN: R003 of "Rules of 2026-10-13". The checker takes a `switch`
    whose every arm and `else` end the path, and a `while true` without a
-   `break` of its own, as the end of the path. The correction of C3 of
-   2026-10-25 adds a `select` whose every arm ends it. The block after such
-   a statement is one that no path of the program reaches: the exit of the
+   `break` of its own, as the end of the path. The block after such a
+   statement is one that no path of the program reaches: the exit of the
    loop, the join after the arms, or the test after the last arm of a
    `switch` that names every value. It ends in IR_UNREACHABLE, so the
    function needs no `return` there and no exit action runs. */
@@ -1657,10 +1583,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
     case STMT_BLOCK:
         lower_block(l, s->as.block);
         return;
-    case STMT_SELECT:
-        lower_select(l, s);
-        end_path(l, s);
-        return;
     }
 }
 
@@ -1699,8 +1621,6 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
                 ir_lifetime(l->f, l->b, IR_LIFE_END,
                             lower_temp(l, action->slot));
             }
-        } else if (action->received) {
-            lower_end_received(l, action->holder, action->received_type);
         } else if (action->unbuild) {
             if (failing) {
                 lower_unbuild(l);
@@ -1876,11 +1796,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         break;
     case STMT_BLOCK:
         lower_reserve_slots(l, entry, s->as.block);
-        break;
-    case STMT_SELECT:
-        for (j = 0; j < s->as.select.count; j++) {
-            reserve_stmt(l, entry, s->as.select.arms[j].body);
-        }
         break;
     default:
         break;

@@ -144,7 +144,6 @@ static bool scan_type_level(const struct parser *p, struct angle_scan *s)
     case TOKEN_QUESTION_QUESTION:
     case TOKEN_STAR:
     case TOKEN_QUESTION_STAR:
-    case TOKEN_CHAN:
         s->at++;
         return scan_type(p, s);
     case TOKEN_IDENT:
@@ -316,12 +315,6 @@ static struct type_expr *type_level(struct parser *p)
         /* In a type, `<` after a name always opens type arguments. */
         if (parser_check(p, TOKEN_LT) &&
             (ty->args = parser_type_args(p, &ty->arg_count)) == NULL) {
-            return NULL;
-        }
-    } else if (parser_accept(p, TOKEN_CHAN)) {
-        /* `chan T`, the channel of values of T. */
-        ty->kind = TYPEX_CHAN;
-        if ((ty->element = parser_type(p)) == NULL) {
             return NULL;
         }
     } else if (parser_check(p, TOKEN_STAR) ||

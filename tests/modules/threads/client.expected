@@ -1,7 +1,5 @@
 dispatch 103
 parallel 48 2052
-channel 11 2022
-select 101 2102
 atomic_places 5 2007
 atomic_arithmetic 27 2035
 worker 42

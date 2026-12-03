@@ -97,16 +97,6 @@ fn result_of(f: fn(int) -> int may fail) -> int
 	return got;
 }
 
-fn mark_of(c: chan int) -> int
-{
-	let p = recv(c) else {
-		return -1;
-	};
-	let mark = *p;
-	send(c, mark);
-	return mark;
-}
-
 fn pointee(p: ?*int) -> int
 {
 	if let q = p {
@@ -1006,39 +996,6 @@ fn seen_failing(k: int, keep a: Risky, keep b: Risky)
 		second as c_int);
 }
 
-fn opt_channel(k: int, v: chan int) -> ?chan int may fail
-{
-	if k == 0 {
-		fail "no channel";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_channel(k: int, a: chan int, b: chan int)
-{
-	let o = opt_channel(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = (mark_of(v) as c_int) as int;
-	}
-	let second = -99;
-	let p = opt_channel(k, a) catch {
-		yield none;
-	};
-	let w = p else {
-		printf("channel %d: %d none\n".ptr, k as c_int, first as c_int);
-		return;
-	};
-	second = (mark_of(w) as c_int) as int;
-	printf("channel %d: %d %d\n".ptr, k as c_int, first as c_int,
-		second as c_int);
-}
-
 fn opt_class(k: int, v: Plain) -> ?Plain may fail
 {
 	if k == 0 {
@@ -1143,10 +1100,6 @@ fn main() -> int
 	let one = 1;
 	let two = 2;
 	let numbers = [1, 2, 3, 4];
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	send(c1, 31);
-	send(c2, 32);
 	let gauge_a = alloc Gauge { };
 	let gauge_b = alloc Gauge { };
 	gauge_a.n.store(5);
@@ -1234,9 +1187,6 @@ fn main() -> int
 	seen_failing(0, failing, passing);
 	seen_failing(1, failing, passing);
 	seen_failing(2, failing, passing);
-	seen_channel(0, c1, c2);
-	seen_channel(1, c1, c2);
-	seen_channel(2, c1, c2);
 	seen_class(0, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(1, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(2, Plain { n: 11 }, Plain { n: 12 });
@@ -1250,8 +1200,6 @@ fn main() -> int
 	delete(tag_a);
 	delete(gauge_b);
 	delete(gauge_a);
-	delete(c2);
-	delete(c1);
 	return 0;
 }
 

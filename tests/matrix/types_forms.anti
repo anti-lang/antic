@@ -40,7 +40,6 @@ type MaybeInt = ?int;
 type Ints = []int;
 type Three = [3]int;
 type Pair = (int, str);
-type Pipe = chan int;
 type IntBox = Box<int>;
 type Buf4 = Buf<4>;
 
@@ -101,17 +100,6 @@ fn alias_of_tuple()
 	printf("tuple alias %lld %lld\n".ptr, t.0, t.1.len);
 }
 
-fn alias_of_channel()
-{
-	let c: Pipe = chan int(1);
-	send(c, 7);
-	let v = recv(c) else {
-		return;
-	};
-	printf("channel alias %lld\n".ptr, *v);
-	delete(c);
-}
-
 fn alias_of_type_arguments()
 {
 	let b: IntBox = IntBox { v: 9 };
@@ -137,7 +125,6 @@ variant Held
 	Array { a: [3]int },
 	Function { f: fn(int) -> int },
 	Tuple { t: (int, str) },
-	Channel { c: chan int },
 	Arguments { b: Box<int> },
 	Constant { b: Buf<2> },
 }
@@ -172,13 +159,6 @@ fn read(h: Held) -> int
 		Tuple t => {
 			return t.t.0 + t.t.1.len;
 		},
-		Channel c => {
-			send(c.c, 5);
-			let r = recv(c.c) else {
-				return -3;
-			};
-			return *r;
-		},
 		Arguments g => {
 			return g.b.v;
 		},
@@ -193,7 +173,6 @@ fn cases_of_a_variant()
 {
 	let p = Point { x: 1, y: 2 };
 	let xs = [4, 5, 6];
-	let c = chan int(1);
 	printf("case named %lld\n".ptr, read(Held.Named { p: p, k: 10 }));
 	printf("case pointer %lld\n".ptr, read(Held.Pointer { p: &p }));
 	printf("case nullable pointer %lld %lld\n".ptr,
@@ -204,12 +183,10 @@ fn cases_of_a_variant()
 	printf("case array %lld\n".ptr, read(Held.Array { a: xs }));
 	printf("case function %lld\n".ptr, read(Held.Function { f: twice }));
 	printf("case tuple %lld\n".ptr, read(Held.Tuple { t: (3, "abcd") }));
-	printf("case channel %lld\n".ptr, read(Held.Channel { c: c }));
 	printf("case type arguments %lld\n".ptr,
 		read(Held.Arguments { b: Box<int> { v: 8 } }));
 	printf("case constant argument %lld\n".ptr,
 		read(Held.Constant { b: Buf<2> { xs: [1, 9] } }));
-	delete(c);
 }
 
 // `size_of` of a pointer, a slice and a function, which are a word, two
@@ -220,7 +197,6 @@ fn sizes()
 	printf("size_of pointer %lld\n".ptr, size_of(*Point));
 	printf("size_of slice %lld\n".ptr, size_of([]int));
 	printf("size_of function %lld\n".ptr, size_of(fn(int) -> int));
-	printf("size_of channel %lld\n".ptr, size_of(chan int));
 }
 
 // A slice literal whose element is each form.
@@ -236,8 +212,6 @@ fn slice_literals()
 	let s3 = [] fn(int) -> int { ptr: &c[0], len: 2 };
 	let d: [2](int, str) = [(1, "a"), (2, "bc")];
 	let s4 = [](int, str) { ptr: &d[0], len: 2 };
-	let e: [1] chan int = [chan int(1)];
-	let s5 = [] chan int { ptr: &e[0], len: 1 };
 	let f: [2]Buf<2> = [Buf<2> { xs: [1, 2] }, Buf<2> { xs: [3, 4] }];
 	let s6 = []Buf<2> { ptr: &f[0], len: 2 };
 	let g: [2]Box<int> = [Box<int> { v: 5 }, Box<int> { v: 6 }];
@@ -250,10 +224,8 @@ fn slice_literals()
 	printf("slice literal of arrays %lld\n".ptr, s2[1][2]);
 	printf("slice literal of functions %lld\n".ptr, s3[1](4));
 	printf("slice literal of tuples %lld\n".ptr, s4[1].1.len);
-	printf("slice literal of channels %lld\n".ptr, s5.len);
 	printf("slice literal of constant arguments %lld\n".ptr, s6[1].xs[0]);
 	printf("slice literal of type arguments %lld\n".ptr, s7[1].v);
-	delete(e[0]);
 }
 
 // A call that names each form as its type argument.
@@ -271,18 +243,10 @@ fn calls()
 	let rows: [2][3]int = [[1, 2, 3], [4, 5, 6]];
 	let a = nth<[3]int>(rows[0..2], 0);
 	printf("call array %lld\n".ptr, a[2]);
-	let pipes: [1] chan int = [chan int(1)];
-	let c = nth<chan int>(pipes[0..1], 0);
-	send(c, 3);
-	let got = recv(pipes[0]) else {
-		return;
-	};
-	printf("call channel %lld\n".ptr, *got);
-	delete(c);
 }
 
-// `alloc` of a function, a channel, a type with type arguments and one with a
-// constant argument.
+// `alloc` of a function, a type with type arguments and one with a constant
+// argument.
 
 fn allocs()
 {
@@ -292,17 +256,6 @@ fn allocs()
 	*a = twice;
 	printf("alloc function %lld\n".ptr, (*a)(4));
 	free(a);
-	let b = alloc(chan int, 1) else {
-		return;
-	};
-	*b = chan int(1);
-	send(*b, 6);
-	let v = recv(*b) else {
-		return;
-	};
-	printf("alloc channel %lld\n".ptr, *v);
-	delete(*b);
-	free(b);
 	let c = alloc(Box<int>, 1) else {
 		return;
 	};
@@ -337,7 +290,7 @@ fn constants()
 	printf("const constant argument %lld\n".ptr, BUFFER.xs[1]);
 }
 
-// A result whose type holds a constant argument, and a `let` of a channel.
+// A result whose type holds a constant argument.
 
 fn made() -> Buf<2>
 {
@@ -347,13 +300,6 @@ fn made() -> Buf<2>
 fn results()
 {
 	printf("result constant argument %lld\n".ptr, made().xs[1]);
-	let c: chan int = chan int(2);
-	send(c, 4);
-	let v = recv(c) else {
-		return;
-	};
-	printf("let channel %lld\n".ptr, *v);
-	delete(c);
 }
 
 // `keep` and no mark before a parameter, and before the `fn` of a parameter of
@@ -396,7 +342,6 @@ fn main() -> int
 	alias_of_array();
 	alias_of_function();
 	alias_of_tuple();
-	alias_of_channel();
 	alias_of_type_arguments();
 	alias_of_constant_argument();
 	cases_of_a_variant();

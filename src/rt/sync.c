@@ -1,16 +1,14 @@
-/* The channels of `chan T`. antic lowers each operation to one call here
-   with the handle that the channel holds, the object that
-   anti_rt_chan_new made.
+/* The channels of the runtime. Each operation takes the handle of a
+   channel, the object that anti_rt_chan_new made.
 
-   DESIGN: a channel and a select stand on the monitors of the platform
-   layer, a lock and condition variables of the system, as the pool of
-   src/rt/threads.c does. */
+   DESIGN: a channel stands on a monitor of the platform layer, a lock
+   and condition variables of the system, as the pool of src/rt/threads.c
+   does. */
 
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "atomic.h"
 #include "fail.h"
 #include "fault.h"
 #include "platform.h"
@@ -23,12 +21,10 @@ static _Noreturn void fatal(const char *message)
     anti_rt_fail_abort("anti: %s", message);
 }
 
-/* Channels */
-
 /* DESIGN: a channel is a ring of capacity values of size bytes each,
    behind the lock of its monitor. A receiver waits on NOT_EMPTY and a
-   sender on NOT_FULL. `close` wakes both, so a receiver takes what is
-   left and then gets `none`. The values follow the struct in the same
+   sender on NOT_FULL. A close wakes both, so a receiver takes what is
+   left and then gets NULL. The values follow the struct in the same
    block. */
 enum { NOT_EMPTY, NOT_FULL };
 
@@ -42,32 +38,6 @@ struct channel {
     unsigned char *values;
 };
 
-/* DESIGN: a `select` that finds no channel ready waits on one condition
-   of the whole program, which `send` and `close` wake. waiting counts
-   the selects that wait, so a `send` with no select to wake takes no
-   lock beside its channel's. A select counts itself before it looks at
-   its channels, and a send looks at the count after it put its value, so
-   one of the two sees the other. */
-static int64_t waiting;
-
-/* The one condition of ANTI_RT_LOCK_SELECT. */
-enum { SELECT_READY };
-
-/* The arm where the next select of this thread starts to look. It moves
-   on each time, so a channel that is always ready, a closed one among
-   them, does not hide the others. */
-static _Thread_local uint32_t turn;
-
-static void wake_selects(void)
-{
-    if (anti_rt_atomic_load(&waiting, 8) > 0) {
-        anti_rt_lock_hold(ANTI_RT_LOCK_SELECT);
-        anti_rt_monitor_wake_all(anti_rt_monitor_of(ANTI_RT_LOCK_SELECT),
-                                 SELECT_READY);
-        anti_rt_lock_release(ANTI_RT_LOCK_SELECT);
-    }
-}
-
 static struct channel *channel_of(void *handle, const char *what)
 {
     if (handle == NULL) {
@@ -77,7 +47,7 @@ static struct channel *channel_of(void *handle, const char *what)
 }
 
 /* A new channel of capacity values of size bytes each, on the heap.
-   anti_rt_chan_delete frees it, which `delete(c)` calls. */
+   anti_rt_chan_delete frees it. */
 void *anti_rt_chan_new(int64_t size, int64_t capacity)
 {
     struct channel *ch = NULL;
@@ -118,7 +88,7 @@ static void take(struct channel *ch, void *out)
     anti_rt_monitor_wake_one(ch->monitor, NOT_FULL);
 }
 
-/* DESIGN: a value sent after `close` would never be received. The send
+/* DESIGN: a value sent after a close would never be received. The send
    stops the program there, where a send on a full channel would
    otherwise wait for ever. */
 void anti_rt_chan_send(void *handle, const void *value)
@@ -140,7 +110,6 @@ void anti_rt_chan_send(void *handle, const void *value)
     ch->count++;
     anti_rt_monitor_wake_one(ch->monitor, NOT_EMPTY);
     anti_rt_monitor_release(ch->monitor);
-    wake_selects();
 }
 
 /* Wait for a value and write it to out, which the result then names.
@@ -163,7 +132,7 @@ void *anti_rt_chan_recv(void *handle, void *out)
     return got;
 }
 
-/* A second `close` changes nothing. */
+/* A second close changes nothing. */
 void anti_rt_chan_close(void *handle)
 {
     struct channel *ch = channel_of(handle, "`close` on a channel that "
@@ -174,29 +143,6 @@ void anti_rt_chan_close(void *handle)
     anti_rt_monitor_wake_all(ch->monitor, NOT_EMPTY);
     anti_rt_monitor_wake_all(ch->monitor, NOT_FULL);
     anti_rt_monitor_release(ch->monitor);
-    wake_selects();
-}
-
-/* DESIGN: `delete(c)` tears down the values a channel still holds, by
-   R075 of "Rules of 2026-10-13". The program takes each one with this
-   function, which never waits, and tears it down in its own frame, since
-   the teardown of a value is code of the program. The channel has no
-   other user by then: `delete` frees it next. */
-void *anti_rt_chan_held(void *handle, void *out)
-{
-    struct channel *ch = handle;
-    void *got = NULL;
-
-    if (ch == NULL) {
-        return NULL;
-    }
-    anti_rt_monitor_hold(ch->monitor);
-    if (ch->count > 0) {
-        take(ch, out);
-        got = out;
-    }
-    anti_rt_monitor_release(ch->monitor);
-    return got;
 }
 
 void anti_rt_chan_delete(void *handle)
@@ -208,69 +154,4 @@ void anti_rt_chan_delete(void *handle)
     }
     anti_rt_monitor_free(ch->monitor);
     free(ch);
-}
-
-/* Look at channel index of chans once. A value goes into its slot and
-   got names the slot, a closed and empty channel gives NULL in got, and
-   either one returns 1. An empty open channel returns 0. */
-static int try_arm(void *const *chans, void *const *slots, int64_t index,
-                   void **got)
-{
-    struct channel *ch = channel_of(chans[index], "`select` on a channel "
-                                                  "that holds no queue");
-    int ready = 1;
-
-    anti_rt_monitor_hold(ch->monitor);
-    if (ch->count > 0) {
-        take(ch, slots[index]);
-        *got = slots[index];
-    } else if (ch->closed) {
-        *got = NULL;
-    } else {
-        ready = 0;
-    }
-    anti_rt_monitor_release(ch->monitor);
-    return ready;
-}
-
-/* Whether any channel of chans holds a value or is closed. */
-static int any_ready(void *const *chans, int64_t count)
-{
-    int64_t i;
-    int ready = 0;
-
-    for (i = 0; i < count && !ready; i++) {
-        struct channel *ch = chans[i];
-        anti_rt_monitor_hold(ch->monitor);
-        ready = ch->count > 0 || ch->closed;
-        anti_rt_monitor_release(ch->monitor);
-    }
-    return ready;
-}
-
-/* Wait until one of count channels holds a value or is closed, and give
-   the index of its arm. got receives what `recv` of that channel would
-   give: the slot of the arm, filled, or NULL. */
-int64_t anti_rt_select(void *const *chans, void *const *slots,
-                       int64_t count, void **got)
-{
-    for (;;) {
-        int64_t start = count > 0 ? (int64_t)(turn++ % (uint64_t)count) : 0;
-        int64_t k;
-
-        for (k = 0; k < count; k++) {
-            int64_t index = (start + k) % count;
-            if (try_arm(chans, slots, index, got)) {
-                return index;
-            }
-        }
-        anti_rt_atomic_add(&waiting, 8, 1);
-        anti_rt_lock_hold(ANTI_RT_LOCK_SELECT);
-        if (!any_ready(chans, count)) {
-            anti_rt_monitor_wait(anti_rt_monitor_of(ANTI_RT_LOCK_SELECT),
-                                 SELECT_READY);
-        }
-        anti_rt_lock_release(ANTI_RT_LOCK_SELECT);
-        anti_rt_atomic_sub(&waiting, 8, 1);
-    }
 }

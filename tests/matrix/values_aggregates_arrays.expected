@@ -30,10 +30,6 @@ array dispatch 324
 array dispatch 325
 array dispatch 326
 array dispatch 327
-array select 324
-array select 325
-array select 326
-array select 327
 array nested 1324
 array nested 1325
 array nested 1326
@@ -73,10 +69,6 @@ array_repeat dispatch 8
 array_repeat dispatch 12
 array_repeat dispatch 16
 array_repeat dispatch 20
-array_repeat select 8
-array_repeat select 12
-array_repeat select 16
-array_repeat select 20
 array_repeat nested 1008
 array_repeat nested 1012
 array_repeat nested 1016
@@ -111,10 +103,6 @@ slice_literal dispatch 23
 slice_literal dispatch 24
 slice_literal dispatch 25
 slice_literal dispatch 26
-slice_literal select 23
-slice_literal select 24
-slice_literal select 25
-slice_literal select 26
 slice_literal nested 1023
 slice_literal nested 1024
 slice_literal nested 1025

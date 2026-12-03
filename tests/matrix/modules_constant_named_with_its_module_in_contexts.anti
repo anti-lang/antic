@@ -2,9 +2,9 @@
 //! function of the module that declares its type, `graphics.PINK.fade(0.5)`, by
 //! a field, `graphics.PINK.r`, and by the hook `hash`, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, dispatch or parallel, select arm, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
-//! per place and input.
+//! closure, worker, dispatch or parallel, generic body, nested type. Each place
+//! is a function of its own, and the program prints one line per place and
+//! input.
 
 import anti.args;
 import anti.graphics;
@@ -21,7 +21,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 }
 
@@ -260,32 +259,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let one = 1;
-	let pi: f32 = 3.14159265358979323846;
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			acc += *v;
-			let c = graphics.PINK.fade(0.5);
-			acc += c.a as int + graphics.PINK.r as int;
-			acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-			if args.UNKNOWN_OPTION.hash() == one.hash() {
-				acc += 1000;
-			}
-			if math.PI.hash() == pi.hash() {
-				acc += 10000;
-			}
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let one = 1;
@@ -337,7 +310,7 @@ class Outer
 fn main() -> int
 {
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task };
+	let e = alloc Env { task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -354,11 +327,9 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

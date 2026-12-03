@@ -18,7 +18,6 @@
    - lower_expr.c expressions and calls.
    - lower_error.c the error channel of calls and `fail`.
    - lower_worker.c `parallel` and `dispatch`.
-   - lower_sync.c channels.
    - lower_stmt.c statements, loops and the exits of a block.
    - lower_eq.c the default `==` and lower_hash.c the default hash.
    - lower_owning.c the one teardown, copy and clear of an owning value,
@@ -69,11 +68,6 @@ struct exit_action {
        IR_SLOT gave in slot. */
     bool life_end;
     uint32_t slot;
-    /* The end of the value of received_type that a `recv` gave, whose
-       address the slot holder holds, or zero once it ended. */
-    bool received;
-    uint32_t holder;
-    const struct type *received_type;
     /* A `construct` that may fail: an exit that gives an error tears
        down what was built before it. See lower_unbuild. */
     bool unbuild;
@@ -123,14 +117,6 @@ struct statement_temp {
     const struct type *type;
 };
 
-/* A value of type that a `recv` of the function f gave, whose address
-   the slot holder holds until it ends. */
-struct received_value {
-    const struct ir_function *f;
-    uint32_t holder;
-    const struct type *type;
-};
-
 struct lowerer {
     struct ir_module *m;
     const char *file;           /* the source path, for an assertion */
@@ -160,11 +146,6 @@ struct lowerer {
     struct statement_temp *temps;
     size_t temp_count;
     size_t temp_capacity;
-    /* The values the `recv` expressions of the function being lowered
-       give, which `destroy` ends before their block does. */
-    struct received_value *received;
-    size_t received_count;
-    size_t received_capacity;
     bool may_fail;              /* the function was written `may fail` */
     bool dev;                   /* --dev: every dispatch checks its table */
     /* DESIGN: R025 of "Rules of 2026-10-13". The `construct` that may
@@ -611,12 +592,6 @@ struct ir_operand lower_join(struct lowerer *l, const struct expr *e);
 struct ir_operand lower_parallel(struct lowerer *l,
                                  const struct expr *e);
 
-/* lower_sync.c */
-
-struct ir_operand lower_sync_op(struct lowerer *l,
-                                const struct expr *e);
-void lower_select(struct lowerer *l, const struct stmt *s);
-
 /* lower_stmt.c */
 
 void lower_push_unbuild_action(struct lowerer *l);
@@ -637,18 +612,6 @@ void lower_keep_temp(struct lowerer *l, const struct expr *e,
    which tears it down, on the path that reaches this point alone. */
 void lower_keep_value(struct lowerer *l, const struct type *type,
                       struct ir_operand address);
-/* The value of type t that a `recv` gave into its slot, whose address
-   the slot holder holds, belongs to the block that holds the `recv`. */
-void lower_push_received(struct lowerer *l, uint32_t holder,
-                         const struct type *t);
-/* Tear down the value of type t whose address holder holds, unless it is
-   zero, and write zero there. */
-void lower_end_received(struct lowerer *l, uint32_t holder,
-                        const struct type *t);
-/* `destroy(p)` of a value of type t ended it. A value that a `recv` gave
-   at p is no longer for its block to tear down. */
-void lower_forget_received(struct lowerer *l, const struct type *t,
-                           struct ir_operand p);
 /* Tear down the values kept since mark, last first. pop forgets them,
    which the end of a statement does and an exit of the function does
    not, since other paths still reach them. */
@@ -661,8 +624,6 @@ void lower_reserve_slots(struct lowerer *l, struct ir_block *entry,
 bool lower_has_defers(const struct lowerer *l);
 void lower_push_error_action(struct lowerer *l, const struct symbol *sym,
                              uint32_t error, const struct type *error_type);
-void lower_jump_to_join(struct lowerer *l, struct ir_block **join);
-void lower_stmt(struct lowerer *l, const struct stmt *s);
 void lower_run_defers_to(struct lowerer *l, const struct defers *stop,
                          bool failing);
 

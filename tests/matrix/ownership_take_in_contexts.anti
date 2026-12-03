@@ -1,9 +1,8 @@
 //! `take(x.f)` in these places: loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, dispatch or parallel, select arm, nested type.
-//! Each place takes the node out of the `own` field of a `Holder` and gives the
-//! value of the node plus 100 when the field holds `none` afterwards. Each
-//! `Node` counts the live nodes, so the last line shows that every node taken
-//! was freed once.
+//! handler, closure, worker, dispatch or parallel, nested type. Each place
+//! takes the node out of the `own` field of a `Holder` and gives the value of
+//! the node plus 100 when the field holds `none` afterwards. Each `Node` counts
+//! the live nodes, so the last line shows that every node taken was freed once.
 
 import anti.lang;
 
@@ -206,23 +205,6 @@ fn in_dispatch(k: int) -> int
 	return n;
 }
 
-fn in_select(c: chan int, k: int) -> int
-{
-	let got = 0;
-	send(c, k);
-	select {
-		c v => {
-			let p = v else {
-				return -1;
-			};
-			let h = filled(*p);
-			let n = take(h.head);
-			got = gone(n, &h);
-		},
-	}
-	return got;
-}
-
 fn main() -> int
 {
 	printf("take in loop body: %d\n".ptr, in_loop(1) as c_int);
@@ -235,9 +217,6 @@ fn main() -> int
 	printf("take in closure: %d\n".ptr, in_closure(8) as c_int);
 	printf("take in worker: %d\n".ptr, in_worker(9) as c_int);
 	printf("take in dispatch: %d\n".ptr, in_dispatch(10) as c_int);
-	let c = chan int(1);
-	printf("take in select arm: %d\n".ptr, in_select(c, 12) as c_int);
-	delete(c);
 	let places = Places { };
 	printf("take in nested type: %d\n".ptr, places.in_nested(13) as c_int);
 	printf("live %d\n".ptr, Node.live.load() as c_int);

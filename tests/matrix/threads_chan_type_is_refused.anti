@@ -1,0 +1,12 @@
+//! `chan int` is no type. Its word is a name, which the type after it cannot
+//! follow.
+
+fn drain(c: chan int) -> int
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

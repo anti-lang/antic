@@ -59,12 +59,6 @@ alloc with arguments in dispatch: 20
 free in dispatch: 1
 delete in dispatch: 10
 destroy in dispatch: 10
-alloc of a literal in select arm: 12
-alloc(T, n) in select arm: 39
-alloc with arguments in select arm: 24
-free in select arm: 1
-delete in select arm: 10
-destroy in select arm: 10
 alloc of a literal in generic body: 13
 alloc(T, n) in generic body: 14
 alloc with arguments in generic body: 26

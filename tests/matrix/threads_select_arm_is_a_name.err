@@ -1,1 +1,0 @@
-threads_select_arm_is_a_name.anti:8:14: error: an arm of a `select` is a call, an assignment or a block

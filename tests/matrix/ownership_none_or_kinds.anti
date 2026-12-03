@@ -1,8 +1,8 @@
 //! `p ?? q` on a `?T` of each kind of value: the left side when it holds a
 //! value, and the right side when it is `none`. Each line prints both. The last
 //! lines hold `??` on a pointer to a class with an atomic field and to an
-//! interface, on a function type that may fail and on a channel, and the right
-//! side that runs only when the left is `none`.
+//! interface and on a function type that may fail, and the right side that runs
+//! only when the left is `none`.
 
 import anti.lang;
 
@@ -252,14 +252,6 @@ fn handles()
 		yield -1;
 	};
 	printf("function that may fail: %d %d\n".ptr, first as c_int, second as c_int);
-	let ch = chan int(1);
-	let other = chan int(1);
-	let full_ch: ?chan int = ch;
-	let empty_ch: ?chan int = none;
-	printf("channel: %d %d\n".ptr, ((full_ch ?? other) == ch) as c_int,
-		((empty_ch ?? other) == other) as c_int);
-	delete(ch);
-	delete(other);
 }
 
 fn right_side_runs_once()

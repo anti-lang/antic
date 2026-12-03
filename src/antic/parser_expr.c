@@ -615,37 +615,6 @@ static struct expr *primary(struct parser *p)
         }
         parser_accept(p, TOKEN_COMMA);
         return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    /* DESIGN: `chan T(n)` makes a channel of capacity n, and `send(c, v)`
-       and `recv(c)` read as calls of their keyword. `close(c)` is a call
-       of a name, which the checker takes as the built-in unless a
-       function of that name is in scope. */
-    case TOKEN_CHAN:
-        parser_next(p);
-        e = parser_new_expr(p, EXPR_SYNC_OP, t);
-        e->as.sync_op.op = SYNC_CHAN_NEW;
-        if ((e->as.sync_op.element = parser_type(p)) == NULL ||
-            !parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.sync_op.value = parser_expression(p)) == NULL) {
-            return NULL;
-        }
-        parser_accept(p, TOKEN_COMMA);
-        return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    case TOKEN_SEND:
-    case TOKEN_RECV:
-        parser_next(p);
-        e = parser_new_expr(p, EXPR_SYNC_OP, t);
-        e->as.sync_op.op = t->kind == TOKEN_SEND ? SYNC_SEND : SYNC_RECV;
-        if (!parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.sync_op.target = parser_expression(p)) == NULL) {
-            return NULL;
-        }
-        if (t->kind == TOKEN_SEND &&
-            (!parser_expect(p, TOKEN_COMMA) ||
-             (e->as.sync_op.value = parser_expression(p)) == NULL)) {
-            return NULL;
-        }
-        parser_accept(p, TOKEN_COMMA);
-        return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
     case TOKEN_PARALLEL:
         /* DESIGN: `parallel a by n -> f(x)` reads as one expression. The
            array and the chunk count are expressions, and `by` is a

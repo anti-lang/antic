@@ -1,9 +1,9 @@
 //! A handle of `anti.mem.Shared<T>` in every place a value goes: `let` of a
 //! fresh handle, of `share()` and of `dup`, `=`, `return`, an argument to a
 //! parameter that takes the value and to an `own` parameter, a field, an
-//! element, a capture of a closure, a channel and a temporary. Each line prints
-//! the handles of the first object and the keys alive: the handle that takes
-//! the count to zero tears its object down, and no other one does.
+//! element, a capture of a closure and a temporary. Each line prints the
+//! handles of the first object and the keys alive: the handle that takes the
+//! count to zero tears its object down, and no other one does.
 
 import anti.lang;
 import anti.mem.{Shared};
@@ -101,17 +101,6 @@ fn run()
 		seen = a.count();
 	});
 	printf("capture: handles %d\n".ptr, seen as c_int);
-	let ch = chan Shared<Key>(1);
-	send(ch, a.share());
-	let in_the_channel = 0;
-	{
-		let got = recv(ch) else {
-			return;
-		};
-		in_the_channel = got.count();
-	}
-	delete(ch);
-	printf("channel: handles %d then %d\n".ptr, in_the_channel as c_int, a.count() as c_int);
 	shared(5);
 	a.share();
 	printf("temporary: handles %d, alive %d\n".ptr, a.count() as c_int, alive());

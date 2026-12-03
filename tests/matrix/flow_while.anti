@@ -1,7 +1,6 @@
 //! A `while` loop, in each of these places: switch arm, if let, defer, catch
-//! handler, closure, dispatch or parallel, select arm, nested type. Each place
-//! is a function of its own, and the program prints one line per place and
-//! input.
+//! handler, closure, dispatch or parallel, nested type. Each place is a
+//! function of its own, and the program prints one line per place and input.
 
 import anti.lang;
 
@@ -127,26 +126,6 @@ fn in_dispatch(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let i = 0;
-			while i < n do {
-				acc += i;
-				i += 1;
-			}
-		},
-	}
-	return acc;
-}
-
 class Outer
 {
 	class Inner
@@ -204,12 +183,6 @@ fn main() -> int
 	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 5) as c_int);
-	let c = chan int(1);
-	printf("select %d\n".ptr, in_select(c, 0) as c_int);
-	printf("select %d\n".ptr, in_select(c, 1) as c_int);
-	printf("select %d\n".ptr, in_select(c, 3) as c_int);
-	printf("select %d\n".ptr, in_select(c, 5) as c_int);
-	delete(c);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(0) as c_int);
 	printf("nested %d\n".ptr, outer.go(1) as c_int);

@@ -254,12 +254,6 @@ struct Hold_tuple
 	tag: int,
 }
 
-struct Hold_channel
-{
-	f: chan int,
-	tag: int,
-}
-
 struct Hold_struct
 {
 	f: Pt,
@@ -430,11 +424,6 @@ fn pass_fn(keep v: fn(int) -> int) -> fn(int) -> int
 }
 
 fn pass_tuple(v: (int, bool)) -> (int, bool)
-{
-	return v;
-}
-
-fn pass_channel(v: chan int) -> chan int
 {
 	return v;
 }
@@ -674,18 +663,6 @@ fn let_on_tuple()
 	let second = first;
 	let third: (int, bool) = (2, false);
 	printf("let tuple %lld %lld\n".ptr, second.0, third.0);
-}
-
-fn let_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let first: chan int = c1;
-	let second = first;
-	let third: chan int = c2;
-	printf("let channel %d %d\n".ptr, (second == c1) as c_int, (third == c1) as c_int);
-	delete(c1);
-	delete(c2);
 }
 
 fn let_on_struct()
@@ -1186,21 +1163,6 @@ fn assign_on_tuple()
 	printf("assign tuple %lld %lld\n".ptr, second.0, first.0);
 }
 
-fn assign_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let first: chan int = c1;
-	let second: chan int = c2;
-	let kept = first;
-	first = second;
-	let p = &second;
-	*p = kept;
-	printf("assign channel %d %d\n".ptr, (second == c1) as c_int, (first == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn assign_on_struct()
 {
 	let first: Pt = Pt { x: 1, y: 2 };
@@ -1487,18 +1449,6 @@ fn field_on_tuple()
 	printf("field tuple %lld %lld\n".ptr, h.f.0, i.f.0);
 }
 
-fn field_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let h = Hold_channel { f: c1, tag: 1 };
-	let i = Hold_channel { tag: 2, f: c1 };
-	i.f = c2;
-	printf("field channel %d %d\n".ptr, (h.f == c1) as c_int, (i.f == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn field_on_struct()
 {
 	let h = Hold_struct { f: Pt { x: 1, y: 2 }, tag: 1 };
@@ -1722,16 +1672,6 @@ fn call_on_tuple()
 	printf("call tuple %lld %lld\n".ptr, first.0, pass_tuple((2, false)).0);
 }
 
-fn call_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let first = pass_channel(c1);
-	printf("call channel %d %d\n".ptr, (first == c1) as c_int, (pass_channel(c2) == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn call_on_struct()
 {
 	let first = pass_struct(Pt { x: 1, y: 2 });
@@ -1808,7 +1748,6 @@ fn main() -> int
 	let_on_may_fail_fn();
 	let_on_fn();
 	let_on_tuple();
-	let_on_channel();
 	let_on_struct();
 	let_on_packed_struct();
 	let_on_union();
@@ -1864,7 +1803,6 @@ fn main() -> int
 	assign_on_may_fail_fn();
 	assign_on_fn();
 	assign_on_tuple();
-	assign_on_channel();
 	assign_on_struct();
 	assign_on_packed_struct();
 	assign_on_union();
@@ -1897,7 +1835,6 @@ fn main() -> int
 	field_on_may_fail_fn();
 	field_on_fn();
 	field_on_tuple();
-	field_on_channel();
 	field_on_struct();
 	field_on_packed_struct();
 	field_on_union();
@@ -1931,7 +1868,6 @@ fn main() -> int
 	call_on_may_fail_fn();
 	call_on_fn();
 	call_on_tuple();
-	call_on_channel();
 	call_on_struct();
 	call_on_packed_struct();
 	call_on_union();

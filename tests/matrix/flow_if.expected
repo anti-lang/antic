@@ -12,10 +12,6 @@ dispatch 0
 dispatch 0
 dispatch 3
 dispatch 4
-select 0
-select 0
-select 3
-select 4
 nested 1000
 nested 1000
 nested 1003

@@ -2,7 +2,7 @@
 //! stands, since a release build drops the condition and the call with it. A
 //! release build refuses each. Every form that runs code counts as a call:
 //! `alloc`, `dup`, an atomic operation, `parallel`, `dispatch`, `join`,
-//! `f"..."`, `to_slice` of an iterator and an operation of a channel.
+//! `f"..."` and `to_slice` of an iterator.
 
 import anti.lang;
 import anti.text;
@@ -58,7 +58,6 @@ fn main() -> int
 {
 	let t = alloc Task { };
 	let shared = Shared { };
-	let c = chan int(1);
 	let k = 2;
 	let node = Node { };
 	let xs = [1, 2];
@@ -73,8 +72,6 @@ fn main() -> int
 	assert(join(dispatch t -> work()) == 0);
 	assert(f"a{k}".len == 2);
 	assert(Count { at: 0, end: 2 }.to_slice().len == 2);
-	assert(recv(c) == none);
-	delete(c);
 	delete(t);
 	return 0;
 }

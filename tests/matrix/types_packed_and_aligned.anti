@@ -215,7 +215,6 @@ fn twice(n: int) -> int
 packed struct Kinds
 {
 	tag: u8,
-	c: chan int,
 	xs: []int,
 	f: fn(int) -> int,
 	o: ?int,
@@ -234,16 +233,10 @@ fn kinds_at_odd_offsets()
 {
 	let data = [1, 2, 3];
 	let k = Kinds {
-		tag: 1, c: chan int(1), xs: data[0..3], f: twice, o: 5,
+		tag: 1, xs: data[0..3], f: twice, o: 5,
 		t: (1, 2), e: Level.High, v: Shape.Round { r: 9 }, w: Word { whole: 0x1FF },
 		b: true, ch: 'z', i: -300, h: 1500, pt: Point { x: 3, y: 4 }
 	};
-	send(k.c, 4);
-	let v = recv(k.c) else {
-		return;
-	};
-	printf("channel %lld\n".ptr, *v);
-	delete(k.c);
 	printf("slice and function %lld %lld\n".ptr, k.xs[2], k.f(8));
 	let before = k.o ?? 0;
 	k.o = none;

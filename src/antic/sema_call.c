@@ -1778,8 +1778,7 @@ struct callee_form {
 };
 
 /* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field, `close`, `take` and
-   `Regex.compile`. */
+   an operation on an atomic field, `take` and `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
 {
@@ -1787,12 +1786,6 @@ static bool builtin_call(struct checker *c, struct expr *e,
 
     /* An operation on an atomic field becomes one node of its own. */
     if (sema_atomic_call(c, e, &form->result)) {
-        return true;
-    }
-    if (callee->kind == EXPR_NAME &&
-        sema_name_is(&callee->as.name, CHAN_CLOSE) &&
-        sema_lookup(c, &callee->as.name) == NULL) {
-        form->result = sema_check_close(c, e);
         return true;
     }
     if (callee->kind == EXPR_NAME && sema_name_is(&callee->as.name, TAKE_NAME) &&

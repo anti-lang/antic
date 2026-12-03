@@ -1037,9 +1037,6 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        if (types_is_chan(t)) {
-            return has_params(t->element, answered);
-        }
         if (t->case_of != NULL) {
             return has_params(t->case_of, answered);
         }
@@ -1267,10 +1264,6 @@ static struct type *subst(struct checker *c, struct type *t,
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        if (types_is_chan(t)) {
-            element = subst(c, t->element, map);
-            return element == t->element ? t : types_chan(c->types, element);
-        }
         if (t->case_of != NULL) {
             return subst_case(c, t, map);
         }
@@ -1496,24 +1489,6 @@ static void fill_copy(struct checker *c, struct type *copy)
     types_set_fields(c->types, copy, fields, g->field_count);
 }
 
-/* The position of the element of the channel that field i of copy
-   holds, as its generic writes it, or of the field. */
-static struct pos chan_field_pos(const struct type *copy, size_t i)
-{
-    const struct struct_field *f = &copy->fields[i];
-    const struct item *it = copy->generic->type_params[0]->declared_by;
-    size_t j;
-
-    for (j = 0; it != NULL && j < it->param_count; j++) {
-        const struct type_expr *t = it->params[j].type;
-        if (types_same_name(&it->params[j].name, &f->name) && t != NULL &&
-            t->kind == TYPEX_CHAN && t->element != NULL) {
-            return t->element->pos;
-        }
-    }
-    return f->name_pos.line != 0 ? f->name_pos : f->pos;
-}
-
 /* DESIGN: the passes that refuse a class that inherits itself and a
    type that contains itself run over the items of the module. A copy
    of a generic filled after them has a base and fields of its own, and
@@ -1547,10 +1522,6 @@ static void check_copy(struct checker *c, struct type *copy)
         for (i = 0; i < copy->field_count; i++) {
             sema_refuse_copy_without_value(c, copy->fields[i].pos,
                                            copy->fields[i].type);
-            if (types_is_chan(copy->fields[i].type)) {
-                sema_refuse_chan_element(c, chan_field_pos(copy, i),
-                                         copy->fields[i].type->element);
-            }
             if (copy->fields[i].atomic) {
                 sema_refuse_atomic_field(c, copy->fields[i].name_pos.line != 0
                                                 ? copy->fields[i].name_pos
@@ -2107,13 +2078,6 @@ static void unify(struct type *param, struct type *arg,
         }
         return;
     default:
-        /* A channel is a struct of anti.lang with its element, so `chan
-           T` gives T the element of the channel, T162 of
-           docs/audit/tests-findings.md. */
-        if (types_is_chan(param) && types_is_chan(arg)) {
-            unify(param->element, arg->element, map);
-            return;
-        }
         /* DESIGN: in the body of a generic class, `self` has the generic
            itself as its type, which stands for the copy of its own
            parameters. A parameter of the generic itself takes the
@@ -2221,9 +2185,6 @@ static bool names_param(const struct type *t, const struct type *param,
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        if (types_is_chan(t)) {
-            return names_param(t->element, param, answered);
-        }
         if (t->case_of != NULL) {
             return names_param(t->case_of, param, answered);
         }

@@ -15,10 +15,6 @@ literal_float dispatch 102
 literal_float dispatch 105
 literal_float dispatch 107
 literal_float dispatch 110
-literal_float select 102
-literal_float select 105
-literal_float select 107
-literal_float select 110
 literal_float generic 110 218
 literal_float generic 113 221
 literal_float generic 115 223
@@ -62,10 +58,6 @@ literal_char dispatch 107
 literal_char dispatch 108
 literal_char dispatch 109
 literal_char dispatch 110
-literal_char select 107
-literal_char select 108
-literal_char select 109
-literal_char select 110
 literal_char generic 115 223
 literal_char generic 116 224
 literal_char generic 117 225
@@ -82,10 +74,6 @@ literal_str dispatch 15
 literal_str dispatch 20
 literal_str dispatch 25
 literal_str dispatch 30
-literal_str select 15
-literal_str select 20
-literal_str select 25
-literal_str select 30
 literal_str nested 1015
 literal_str nested 1020
 literal_str nested 1025
@@ -103,10 +91,6 @@ bool dispatch 1
 bool dispatch 2
 bool dispatch 3
 bool dispatch 4
-bool select 1
-bool select 2
-bool select 3
-bool select 4
 bool nested 1001
 bool nested 1002
 bool nested 1003
@@ -146,10 +130,6 @@ here dispatch 1
 here dispatch 2
 here dispatch 3
 here dispatch 4
-here select 1
-here select 2
-here select 3
-here select 4
 here nested 1001
 here nested 1002
 here nested 1003

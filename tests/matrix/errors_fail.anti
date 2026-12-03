@@ -1,7 +1,7 @@
 //! `fail` in each of these places: switch arm, if let, worker, dispatch or
-//! parallel, select arm, nested type. Each place is a function of its own that
-//! fails for some inputs and returns for the others, with an error in hand and
-//! with a text. The program prints one line per place and input.
+//! parallel, nested type. Each place is a function of its own that fails for
+//! some inputs and returns for the others, with an error in hand and with a
+//! text. The program prints one line per place and input.
 
 import anti.lang;
 
@@ -89,27 +89,6 @@ fn in_dispatch(t: *Task, n: int) -> int
 	return join(job);
 }
 
-fn in_select(c: chan int, n: int) -> int may fail
-{
-	let got = 0;
-	send(c, n);
-	select {
-		c x => {
-			let v = x else {
-				fail "closed";
-			};
-			if *v > 2 {
-				fail lang.Error.new(*v, "selected");
-			}
-			if *v == 0 {
-				fail "selected nothing";
-			}
-			got = *v * 10;
-		},
-	}
-	return got;
-}
-
 class Outer
 {
 	class Inner
@@ -138,7 +117,6 @@ class Outer
 fn main() -> int
 {
 	let task = alloc Task { };
-	let c = chan int(1);
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n) catch e {
@@ -155,16 +133,11 @@ fn main() -> int
 		};
 		printf("worker %d\n".ptr, w as c_int);
 		printf("dispatch %d\n".ptr, in_dispatch(task, n) as c_int);
-		let s = in_select(c, n) catch e {
-			yield failed("select", e);
-		};
-		printf("select %d\n".ptr, s as c_int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
 		printf("nested %d\n".ptr, o as c_int);
 	}
-	delete(c);
 	delete(task);
 	return 0;
 }

@@ -33,10 +33,6 @@ dispatch 100
 dispatch 1
 dispatch 100
 dispatch 2
-select 100
-select 1
-select 100
-select 2
 nested 1100
 nested 1001
 nested 1100

@@ -403,10 +403,10 @@ static void walk_if(struct free_walk *w, const struct stmt *s)
     state_take(&w->now, &after);
 }
 
-/* The arms of a `switch` and of a `select`, each from the state before
-   it. none_matched says a value may match no arm, as one of a `switch`
-   on an integer or a `str` without `else` may, so the state before it
-   joins the arms there. */
+/* The arms of a `switch`, each from the state before it. none_matched
+   says a value may match no arm, as one of a `switch` on an integer or a
+   `str` without `else` may, so the state before it joins the arms
+   there. */
 static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
                       size_t count, const struct stmt *otherwise,
                       bool none_matched)
@@ -591,9 +591,6 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         walk_expr(w, s->as.switch_stmt.value);
         walk_arms(w, s->as.switch_stmt.arms, s->as.switch_stmt.count,
                   s->as.switch_stmt.otherwise, !sema_switch_runs_an_arm(s));
-        return;
-    case STMT_SELECT:
-        walk_arms(w, s->as.select.arms, s->as.select.count, NULL, false);
         return;
     case STMT_ASSERT:
         walk_expr(w, s->as.assertion.cond);

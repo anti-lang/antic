@@ -1228,11 +1228,9 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
     }
 }
 
-/* The arms of a `switch` and of a `select`, each with the name it binds
-   declared for its body. The name an arm of a `switch` binds is a part of
-   value, the value switched on, and holds what value holds, as the name
-   of `let ... else` does. A `select` binds a value of a channel, which
-   holds no reference, and passes NULL. */
+/* The arms of a `switch`, each with the name it binds declared for its
+   body. The name is a part of value, the value switched on, and holds
+   what value holds, as the name of `let ... else` does. */
 static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
                       size_t count, const struct expr *value)
 {
@@ -1368,9 +1366,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         return;
     case STMT_BLOCK:
         walk_block(w, s->as.block, true);
-        return;
-    case STMT_SELECT:
-        walk_arms(w, s->as.select.arms, s->as.select.count, NULL);
         return;
     case STMT_BREAK:
     case STMT_CONTINUE:

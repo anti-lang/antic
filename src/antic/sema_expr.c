@@ -2350,27 +2350,13 @@ static struct type *check_object(struct checker *c, struct expr *e)
     if (sema_is_error(t)) {
         return t;
     }
-    if (e->as.object.from != NULL &&
-        (e->as.object.op == TOKEN_DUP || types_is_chan(t))) {
+    if (e->as.object.from != NULL && e->as.object.op == TOKEN_DUP) {
         sema_error_at(c, e->as.object.from->pos, "`%s` takes 1 argument, "
                       "found 2", what);
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.object.from != NULL && !sema_check_object_from(c, e, what)) {
         return sema_builtin(c, TYPE_ERROR);
-    }
-    /* DESIGN: `delete(c)` ends a channel and frees what the runtime
-       holds for it, as `delete` frees an object on the heap. */
-    if (e->as.object.op == TOKEN_DELETE && types_is_chan(t)) {
-        struct expr *operand = e->as.object.operand;
-        if (refuse_ending(c, e, what)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        e->kind = EXPR_SYNC_OP;
-        memset(&e->as, 0, sizeof e->as);
-        e->as.sync_op.op = SYNC_CHAN_DELETE;
-        e->as.sync_op.target = operand;
-        return sema_builtin(c, TYPE_VOID);
     }
     /* DESIGN: `dup` of an `own fn` copies its snapshot, and the
        copy goes to an owner, which the conversion checks. */
@@ -2411,7 +2397,7 @@ static struct type *check_object(struct checker *c, struct expr *e)
         (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
          t->kind == TYPE_VARIANT ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
-        !t->is_union && !types_is_chan(t) && !types_is_job(t)) {
+        !t->is_union && !types_is_job(t)) {
         return t;
     }
     if (e->as.object.op == TOKEN_DESTROY &&
@@ -2813,8 +2799,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
     /* A node the checker makes, already typed. */
     case EXPR_ATOMIC:
         return e->type;
-    case EXPR_SYNC_OP:
-        return sema_check_sync_op(c, e);
     case EXPR_TAKE:
         return e->type;
     case EXPR_OBJECT:

@@ -1,4 +1,4 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, `dispatch`, `parallel`, `select`, a walk\nby pointer, `here`, an anonymous function with a result, a pattern and\n`delete` and `destroy` with an allocator. Then the marks the parser reads\nthat a later stage decides on: an `own` parameter, `lent` before a tuple\nelement, `?fn`, `may fail` and `keep own` of a function type, the note of a\nvariant case, the case after `is`, `as?` against `as` and the pattern of a\n`for`. The parser takes the file and the checker would refuse it, so\n`--dump-ast` is its one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, `dispatch`, `parallel`, a walk by pointer,\n`here`, an anonymous function with a result, a pattern and `delete` and\n`destroy` with an allocator. Then the marks the parser reads that a later\nstage decides on: an `own` parameter, `lent` before a tuple element, `?fn`,\n`may fail` and `keep own` of a function type, the note of a variant case,\nthe case after `is`, `as?` against `as` and the pattern of a `for`. The\nparser takes the file and the checker would refuse it, so `--dump-ast` is\nits one use."
 import anti.lang
 type_decl Keeper
   type fn
@@ -163,9 +163,6 @@ function threads
   param xs
     type []
       type int
-  param c
-    type chan
-      type int
   result
     type int
   block
@@ -212,14 +209,6 @@ function threads
           field hits
             ident t
         int_lit 1
-    select_stmt
-      arm
-        ident c
-        binds x
-        block
-          simple_stmt +=
-            ident seen
-            int_lit 1
     for_stmt x
       over_pointer
         ident xs

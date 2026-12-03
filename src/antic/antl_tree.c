@@ -32,12 +32,11 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 34, "raise ANTL_VERSION, then update this");
-_Static_assert(STMT_SELECT == 16, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_TAKE == 33, "raise ANTL_VERSION, then update this");
+_Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
-_Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
+_Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
-_Static_assert(SYNC_CHAN_DELETE == 4, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(FN_CONCRETE == 2, "raise ANTL_VERSION, then update this");
@@ -1072,12 +1071,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     case EXPR_FORMAT:
         io_format(io, e);
         break;
-    case EXPR_SYNC_OP:
-        IO_ENUM(io, e->as.sync_op.op, SYNC_CHAN_DELETE);
-        io_expr(io, &e->as.sync_op.target);
-        io_expr(io, &e->as.sync_op.value);
-        io_typex(io, &e->as.sync_op.element);
-        break;
     case EXPR_COLLECT:
         io_iteration(io, &e->as.collect);
         break;
@@ -1098,7 +1091,7 @@ static void io_stmt_body(struct io *io, struct stmt *s)
     void *array;
     size_t i;
 
-    IO_ENUM(io, s->kind, STMT_SELECT);
+    IO_ENUM(io, s->kind, STMT_BLOCK);
     io_pos(io, &s->pos);
     switch (s->kind) {
     case STMT_LET:
@@ -1179,9 +1172,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         break;
     case STMT_BLOCK:
         io_block(io, &s->as.block);
-        break;
-    case STMT_SELECT:
-        io_arms(io, &s->as.select.arms, &s->as.select.count);
         break;
     case STMT_BREAK:
     case STMT_CONTINUE:

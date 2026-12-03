@@ -39,7 +39,6 @@ enum type_expr_kind {
     TYPEX_SLICE,    /* []T */
     TYPEX_FN,       /* fn(T, U) -> R */
     TYPEX_TUPLE,    /* (int, str) */
-    TYPEX_CHAN,     /* chan T */
     TYPEX_CONST,    /* 1024 */
     TYPEX_OPTIONAL  /* ?T */
 };
@@ -54,7 +53,7 @@ struct type_expr {
        module and variant stand in module and name. Empty otherwise. */
     struct name member;
     struct type_expr *element;      /* TYPEX_POINTER, TYPEX_ARRAY, TYPEX_SLICE,
-                                       TYPEX_CHAN, TYPEX_OPTIONAL */
+                                       TYPEX_OPTIONAL */
     /* TYPEX_POINTER: `?*T`, and TYPEX_FN: `?fn(...)` */
     bool nullable;
     struct expr *length;            /* TYPEX_ARRAY, TYPEX_CONST */
@@ -88,17 +87,6 @@ enum atomic_op {
     ATOMIC_CAS
 };
 
-/* The operations of a channel. The parser writes the three that have a
-   keyword of their own. The checker writes the others from the call
-   `close(c)` and from `delete(c)`. */
-enum sync_op {
-    SYNC_CHAN_NEW,                  /* chan T(n) */
-    SYNC_SEND,                      /* send(c, v) */
-    SYNC_RECV,                      /* recv(c) */
-    SYNC_CLOSE,                     /* close(c) */
-    SYNC_CHAN_DELETE                /* delete(c) */
-};
-
 enum expr_kind {
     EXPR_INT,
     EXPR_FLOAT,
@@ -130,7 +118,6 @@ enum expr_kind {
     EXPR_JOIN,                      /* join(job) and join_all(jobs) */
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
-    EXPR_SYNC_OP,                   /* an operation of a channel */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
     EXPR_PATTERN,                   /* `re"..."`, its bytes in text */
@@ -457,15 +444,6 @@ struct expr {
         /* `it.to_slice()`: the iterator and the loop over it, which
            collects every value into new memory. */
         struct iteration collect;   /* EXPR_COLLECT */
-        /* The channel an operation reads, the value that `send` puts
-           and the capacity of `chan T(n)`, and the element type that
-           `chan T(n)` names. */
-        struct {
-            enum sync_op op;
-            struct expr *target;
-            struct expr *value;
-            struct type_expr *element;
-        } sync_op;                  /* EXPR_SYNC_OP */
         /* EXPR_FN: the anonymous function, an ITEM_FN whose enclosing
            names the function it is written in. */
         struct item *fn;
@@ -530,8 +508,7 @@ enum stmt_kind {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_YIELD,
-    STMT_BLOCK,
-    STMT_SELECT
+    STMT_BLOCK
 };
 
 struct stmt {
@@ -652,12 +629,6 @@ struct stmt {
         } switch_stmt;
         struct expr *return_value;  /* STMT_RETURN, NULL for return; */
         struct block *block;        /* STMT_BLOCK */
-        /* `select { a x => stmt, b => stmt }`. The value of an arm is its
-           channel, and binds names what the channel gives, a `?*T`. */
-        struct {
-            struct switch_arm *arms;
-            size_t count;
-        } select;                   /* STMT_SELECT */
     } as;
 };
 

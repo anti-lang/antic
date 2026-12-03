@@ -1,11 +1,11 @@
 //! `fail` with a `str` that is no literal, by R017 of "Answers of 2026-10-18",
 //! in each of these places: switch arm, if let, worker, dispatch or parallel,
-//! select arm, nested type, generic function, catch handler. The text is a
-//! parameter, an `f"..."`, a local whose bytes are freed before the error is
-//! read, a field and the result of a call. The error owns a copy of the text,
-//! and `dup` of the error copies it again. Each place is a function of its own
-//! that fails for some inputs and returns for the others. The program prints
-//! one line per place and input.
+//! nested type, generic function, catch handler. The text is a parameter, an
+//! `f"..."`, a local whose bytes are freed before the error is read, a field
+//! and the result of a call. The error owns a copy of the text, and `dup` of
+//! the error copies it again. Each place is a function of its own that fails
+//! for some inputs and returns for the others. The program prints one line per
+//! place and input.
 
 import anti.lang;
 import anti.text;
@@ -104,27 +104,6 @@ fn in_dispatch(t: *Task, n: int) -> int
 	return join(job);
 }
 
-fn in_select(c: chan int, n: int, why: str) -> int may fail
-{
-	let got = 0;
-	send(c, n);
-	select {
-		c x => {
-			let v = x else {
-				fail why;
-			};
-			if *v > 2 {
-				fail f"selected {*v}";
-			}
-			if *v == 0 {
-				fail why;
-			}
-			got = *v * 10;
-		},
-	}
-	return got;
-}
-
 class Outer
 {
 	class Inner
@@ -195,7 +174,6 @@ fn copied()
 fn main() -> int
 {
 	let task = alloc Task { };
-	let c = chan int(1);
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n, "arm by a parameter") catch e {
@@ -212,10 +190,6 @@ fn main() -> int
 		};
 		printf("worker %d\n".ptr, w as c_int);
 		printf("dispatch %d\n".ptr, in_dispatch(task, n) as c_int);
-		let s = in_select(c, n, "selected nothing") catch e {
-			yield failed("select", e);
-		};
-		printf("select %d\n".ptr, s as c_int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
@@ -230,7 +204,6 @@ fn main() -> int
 		printf("handler %d\n".ptr, h as c_int);
 	}
 	copied();
-	delete(c);
 	delete(task);
 	return 0;
 }

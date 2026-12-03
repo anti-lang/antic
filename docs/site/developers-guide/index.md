@@ -38,7 +38,7 @@ Every feature section has five parts, in this order.
 10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints and `Ordered`, inference through the base classes, one copy per use and constant parameters. Generics of library files, what can be generic, and the size of the code.
 11. [Ownership]({{% relref "11-ownership" %}}): `own`, `lent`, `for x in &e`, `dup`, moves, `take(x.f)`, teardown, temporaries and the rules at a call. `Shared<T>` and its counts, the safety check `escaping-local`, and what the checker refuses.
 12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `anti.mem`, `Allocator` and `ArenaAllocator`, `alloc` and `free`, and `--memory-checks`.
-13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `dispatch` and `join`, `parallel`, channels and `select`, atomics, and what the checker refuses.
+13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `dispatch` and `join`, `parallel`, atomics, and what the checker refuses.
 
 <!-- docs-style:ignore Step D7 of v2 deleted chapter 14. The comment ends the list, so the next one starts at 15. -->
 

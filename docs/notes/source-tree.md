@@ -81,7 +81,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_operator.c` | Checks the binary operators and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
-| `src/antic/sema_thread.c` | The atomic operations, the channel operations, and the workers of `parallel` and `dispatch` with `join`. |
+| `src/antic/sema_thread.c` | The atomic operations, and the workers of `parallel` and `dispatch` with `join`. |
 | `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
 | `src/antic/types.c` | Builds and interns the checked types of a compilation, answers the predicates on them, declares the types of `anti.lang` the compiler knows, names types and measures how deep values nest. |
 | `src/antic/types.h` | The interface of `types.c`, with the names of the library modules the compiler knows. |
@@ -120,7 +120,6 @@ and the pass over the whole program.
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
 | `src/antic/lower_stmt.c` | Statements, loops, `switch`, the exit actions of a block and the slots of a function. |
-| `src/antic/lower_sync.c` | `select` and the operations of a channel. |
 | `src/antic/lower_worker.c` | `parallel` and `dispatch` with their thunks and contexts, and `join`. |
 | `src/antic/memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before every load and store, their declarations and their insertion. |
 | `src/antic/memcheck.h` | The interface of `memcheck.c`. |
@@ -342,8 +341,8 @@ reads as well says so in its row.
 | `src/rt/str.h` | The layout of a `str` as a function of the runtime takes and gives it: the bytes and their count. |
 | `src/rt/symbols.c` | Bounds-checked readers of ELF and Mach-O symbol tables, the debug map and DWARF line tables. |
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
-| `src/rt/sync.c` | The channels of `chan T` and `select`. |
-| `src/rt/sync.h` | The calls of channels that generated code makes. |
+| `src/rt/sync.c` | The channels of the runtime, for `thread.Channel<T>`. |
+| `src/rt/sync.h` | The functions of a channel. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool behind `parallel`, `dispatch` and `join`. |
 | `src/rt/threads.h` | The calls of `parallel`, `dispatch` and `join`. |
@@ -500,6 +499,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_alloc_oom.c` | A program that asks one allocation helper of antic for more memory than a host gives, for `run_alloc_oom.cmake`. |
 | `tests/unit/test_arith.c` | The decimal reader, the quotient, the overflow, the shifts and the conversion to f32 of `arith.c`. |
 | `tests/unit/test_bind.c` | The parser of C type spellings and the evaluator of constant expressions of `anti bind`, and a binding written from a description of rlparser. |
+| `tests/unit/test_channels.c` | A program that runs the channels of the runtime, one case per run, for `run_rt_channels.cmake`. |
 | `tests/unit/test_coff.c` | The join of COFF objects. |
 | `tests/unit/test_commands.c` | `anti check`, `anti doc`, `anti build`, `anti run` and `anti test` in the process on the project of `anti new`. |
 | `tests/unit/test_contract.c` | The layouts and the numbers that a module of the standard library and the runtime both write, read from both sides. |
@@ -543,7 +543,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_signal.c` | The signal table of the runtime under threads that register at once. |
 | `tests/unit/test_symbols.c` | The readers of `src/rt/symbols.c`: the names of COFF, the sections and line tables of ELF and the symbols of Mach-O. |
 | `tests/unit/test_syms.c` | `anti symbols` over archives and programs that name nothing. |
-| `tests/unit/test_sync.c` | The rules of channels in the checker. |
 | `tests/unit/test_target.c` | The mangled names, the C names and the block labels of `target.c`, and the target of the host. |
 | `tests/unit/test_text.c` | The text buffer of antic and the cut of a long line of a message. |
 | `tests/unit/test_toml.c` | The TOML subset of `src/anti/toml.c`. |
@@ -770,6 +769,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_release_vm_failures.cmake` | Checks that step 5 of `./r --dry-run` stops when the offline check of a VM fails or its network does not come back. |
 | `tests/runners/run_repo_layout.cmake` | Checks every tracked path against the allowed entries. |
 | `tests/runners/run_repo_layout_self.cmake` | Tests `run_repo_layout.cmake` on made-up trees. |
+| `tests/runners/run_rt_channels.cmake` | Runs each case of `test_channels.c`, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_extensions.cmake` | Refuses a compiler extension in the runtime outside the files that exist to hold one. |
 | `tests/runners/run_rt_format.cmake` | Compiles every file of the runtime with the warning of a missing format attribute and refuses a warning. |
 | `tests/runners/run_rt_headers.cmake` | Checks that each header of the runtime with one interface opens with its purpose and alone declares what its file defines. |

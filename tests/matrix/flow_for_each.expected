@@ -26,10 +26,6 @@ dispatch 321
 dispatch 322
 dispatch 323
 dispatch 324
-select 321
-select 322
-select 323
-select 324
 nested 1321
 nested 1322
 nested 1323

@@ -23,7 +23,6 @@ array optional 5 -1
 array may_fail_fn 11 -1
 array fn 11 9
 array tuple 1 2
-array channel 1 0
 array struct 2 4
 array packed_struct 2 4
 array union 7 9
@@ -57,7 +56,6 @@ array_repeat optional 5 -1
 array_repeat may_fail_fn 11 -1
 array_repeat fn 11 9
 array_repeat tuple 1 2
-array_repeat channel 1 0
 array_repeat struct 2 4
 array_repeat packed_struct 2 4
 array_repeat union 7 9
@@ -91,7 +89,6 @@ slice_literal optional 5 -1
 slice_literal may_fail_fn 11 -1
 slice_literal fn 11 9
 slice_literal tuple 1 2
-slice_literal channel 1 0
 slice_literal struct 2 4
 slice_literal packed_struct 2 4
 slice_literal union 7 9
@@ -125,7 +122,6 @@ tuple_element optional 5 -1
 tuple_element may_fail_fn 11 -1
 tuple_element fn 11 9
 tuple_element tuple 1 2
-tuple_element channel 1 0
 tuple_element struct 2 4
 tuple_element packed_struct 2 4
 tuple_element union 7 9

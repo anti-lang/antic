@@ -2,10 +2,9 @@
 //! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
 //! class value, and `hash`, in each of these places: function, method, loop
 //! body, switch arm, if let, defer, catch handler, closure, worker, dispatch or
-//! parallel, select arm, generic body, nested type. Each place is a function of
-//! its own, and the program prints one line per place and input. `!=` is the
-//! opposite of `eq`, `>` swaps the operands of `lt`, and `<=` and `>=` derive
-//! from it.
+//! parallel, generic body, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input. `!=` is the opposite of
+//! `eq`, `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
 
 import anti.lang;
 
@@ -19,7 +18,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 }
 
@@ -389,40 +387,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			let k = *v;
-			let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
-			let back = -vec;
-			let twice = 2;
-			let m = Money { cents: k } + Money { cents: 5 } * twice;
-			acc += vec.x + m.cents - back.y;
-			let above = vec > back;
-			let below = back <= vec;
-			let near = Money { cents: 31 } == Money { cents: 30 + k };
-			let far = Money { cents: 31 } != Money { cents: 41 };
-			let more = m >= Money { cents: k };
-			let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-			let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
-			let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
-			let called = m.add(m).cents == 2 * m.cents;
-			for i, flag in[above, below, near, far, more, same, other, hashed, called] {
-				if flag {
-					acc += 1000 << i;
-				}
-			}
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -491,7 +455,7 @@ fn main() -> int
 {
 
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task };
+	let e = alloc Env { task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -508,11 +472,9 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

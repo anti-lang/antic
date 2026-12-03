@@ -43,7 +43,7 @@ signed 1 2 4 8 8
 unsigned 1 2 4 8 8 1
 floats 4 8 8
 bool char str 1 4 16
-pointers 8 8 8 8
+pointers 8 8 8
 slice array 16 10 24
 optional 2 16 24
 tuple 2 16

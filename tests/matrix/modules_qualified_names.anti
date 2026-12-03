@@ -2,9 +2,9 @@
 //! of the module and by the bare name of a direct import, a class of a direct
 //! import and a type by the name of its module, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, dispatch or parallel, select arm, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
-//! per place and input.
+//! closure, worker, dispatch or parallel, generic body, nested type. Each place
+//! is a function of its own, and the program prints one line per place and
+//! input.
 
 import anti.lang;
 import anti.text as tx;
@@ -20,7 +20,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 }
 
@@ -235,31 +234,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			let k = *v;
-			if text.equal("ab", "ab") {
-				acc += k;
-			}
-			acc += tx.byte_count("abc") * 10;
-			acc += char_count("abcd") * 100;
-			let b = Builder.new();
-			b.append_int(k);
-			b.append("xy");
-			let whole: *text.Builder = &b;
-			acc += whole.len() * 1000;
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -309,7 +283,7 @@ class Outer
 fn main() -> int
 {
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task };
+	let e = alloc Env { task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -326,11 +300,9 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

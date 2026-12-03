@@ -1,6 +1,5 @@
 /* Statements and blocks: `let` and `const`, `if` and `if let`, the arms
-   of `switch` and `select`, the handlers of `catch` and every other
-   statement. */
+   of `switch`, the handlers of `catch` and every other statement. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -106,14 +105,13 @@ static struct stmt *let_or_const(struct parser *p)
 }
 
 /* Whether e is one of the calls that stand as a statement: a call, with
-   the handler it may carry, `free`, `dup`, `delete` and `destroy`, `join`
-   and an operation of a channel. A statement and an arm both take these,
-   so the two readings cannot drift apart. */
+   the handler it may carry, `free`, `dup`, `delete` and `destroy` and
+   `join`. A statement and an arm both take these, so the two readings
+   cannot drift apart. */
 static bool is_call_statement(const struct expr *e)
 {
     return e->kind == EXPR_CALL || e->kind == EXPR_FREE ||
-           e->kind == EXPR_OBJECT || e->kind == EXPR_JOIN ||
-           e->kind == EXPR_SYNC_OP;
+           e->kind == EXPR_OBJECT || e->kind == EXPR_JOIN;
 }
 
 /* DESIGN: the arms of a switch are separated by commas, so the body of an
@@ -121,11 +119,7 @@ static bool is_call_statement(const struct expr *e)
    that the comma or the closing brace ends. Anything longer takes a
    block. A call is every call a statement takes, the handler of a call
    that can fail included, by a [provisional] entry of docs/decisions.md. */
-/* The refusal of an arm body that is none of the three forms. */
-#define SWITCH_ARM "an arm of a `switch` is a call, an assignment or a block"
-#define SELECT_ARM "an arm of a `select` is a call, an assignment or a block"
-
-static struct stmt *arm_body(struct parser *p, const char *refusal)
+static struct stmt *arm_body(struct parser *p)
 {
     const struct token *t = parser_peek(p);
     struct stmt *s;
@@ -145,7 +139,8 @@ static struct stmt *arm_body(struct parser *p, const char *refusal)
         return (s->as.assign.value = parser_expression(p)) == NULL ? NULL : s;
     }
     if (!is_call_statement(e)) {
-        parser_error_here(p, "%s", refusal);
+        parser_error_here(p, "an arm of a `switch` is a call, an assignment "
+                             "or a block");
         return NULL;
     }
     s = new_stmt(p, STMT_EXPR, t);
@@ -445,8 +440,7 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
             }
             s->as.switch_stmt.otherwise_at = arms.count;
             if (!parser_expect(p, TOKEN_FAT_ARROW) ||
-                (s->as.switch_stmt.otherwise =
-                     arm_body(p, SWITCH_ARM)) == NULL) {
+                (s->as.switch_stmt.otherwise = arm_body(p)) == NULL) {
                 free(arms.data);
                 return NULL;
             }
@@ -464,7 +458,7 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
             if ((arm.value == NULL &&
                  (arm.value = parser_expression(p)) == NULL) ||
                 !parser_expect(p, TOKEN_FAT_ARROW) ||
-                (arm.body = arm_body(p, SWITCH_ARM)) == NULL) {
+                (arm.body = arm_body(p)) == NULL) {
                 free(arms.data);
                 return NULL;
             }
@@ -476,57 +470,6 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
     }
     s->as.switch_stmt.arms = parser_list_finish(p, &arms,
                                                 &s->as.switch_stmt.count);
-    return parser_expect(p, TOKEN_RBRACE) ? s : NULL;
-}
-
-/* DESIGN: `select { a x => stmt, b => stmt }` is written like a
-   `switch` over the channels. Each arm names a channel and, before
-   the arrow, the name that takes what the channel gives. It has no
-   `else`, since it waits until one of its channels has a value or is
-   closed. */
-static struct stmt *select_statement(struct parser *p, const struct token *t)
-{
-    struct stmt *s;
-    struct list arms = {NULL, 0, 0, sizeof(struct switch_arm)};
-
-    parser_next(p);
-    s = new_stmt(p, STMT_SELECT, t);
-    if (!parser_expect(p, TOKEN_LBRACE)) {
-        return NULL;
-    }
-    if (parser_check(p, TOKEN_RBRACE)) {
-        parser_error_here(p, "a `select` waits on one channel or more");
-        return NULL;
-    }
-    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
-        struct switch_arm arm;
-        memset(&arm, 0, sizeof arm);
-        arm.pos = parser_pos_of(parser_peek(p));
-        if (parser_check(p, TOKEN_ELSE)) {
-            parser_error_here(p, "a `select` has no `else`");
-            free(arms.data);
-            return NULL;
-        }
-        if ((arm.value = parser_expression(p)) == NULL) {
-            free(arms.data);
-            return NULL;
-        }
-        if (parser_check(p, TOKEN_IDENT) &&
-            parser_peek_at(p, 1)->kind == TOKEN_FAT_ARROW) {
-            arm.binds_pos = parser_pos_of(parser_peek(p));
-            parser_expect_name(p, &arm.binds);
-        }
-        if (!parser_expect(p, TOKEN_FAT_ARROW) ||
-            (arm.body = arm_body(p, SELECT_ARM)) == NULL) {
-            free(arms.data);
-            return NULL;
-        }
-        parser_list_push(&arms, &arm);
-        if (!parser_accept(p, TOKEN_COMMA)) {
-            break;
-        }
-    }
-    s->as.select.arms = parser_list_finish(p, &arms, &s->as.select.count);
     return parser_expect(p, TOKEN_RBRACE) ? s : NULL;
 }
 
@@ -624,8 +567,6 @@ static struct stmt *statement_level(struct parser *p)
     }
     case TOKEN_SWITCH:
         return switch_statement(p, t);
-    case TOKEN_SELECT:
-        return select_statement(p, t);
     /* DESIGN: `defer stmt;` records a statement that runs at every exit
        of the enclosing block, in reverse order of declaration, so a
        release stands beside what it releases and runs on every path. */

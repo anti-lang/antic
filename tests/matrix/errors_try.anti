@@ -1,8 +1,8 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
-//! closure, worker, dispatch or parallel, select arm, nested type. Each place
-//! is a function of its own that forwards the error of `risky`, and the program
-//! prints one line per place and input. `try` stands after a `let`, after
-//! `return`, as a statement and inside an expression.
+//! closure, worker, dispatch or parallel, nested type. Each place is a function
+//! of its own that forwards the error of `risky`, and the program prints one
+//! line per place and input. `try` stands after a `let`, after `return`, as a
+//! statement and inside an expression.
 
 // [E-4]
 
@@ -116,22 +116,6 @@ fn in_dispatch(t: *Task, n: int) -> int
 	return join(job);
 }
 
-fn in_select(c: chan int, n: int) -> int may fail
-{
-	let got = 0;
-	send(c, n);
-	select {
-		c x => {
-			let v = x else {
-				return -2;
-			};
-			try step(*v);
-			got = try risky(*v);
-		},
-	}
-	return got;
-}
-
 class Outer
 {
 	class Inner
@@ -155,7 +139,6 @@ class Outer
 fn main() -> int
 {
 	let task = alloc Task { };
-	let c = chan int(1);
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n) catch e {
@@ -180,16 +163,11 @@ fn main() -> int
 		};
 		printf("worker %d\n".ptr, w as c_int);
 		printf("dispatch %d\n".ptr, in_dispatch(task, n) as c_int);
-		let s = in_select(c, n) catch e {
-			yield failed("select", e);
-		};
-		printf("select %d\n".ptr, s as c_int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
 		printf("nested %d\n".ptr, o as c_int);
 	}
-	delete(c);
 	delete(task);
 	return 0;
 }

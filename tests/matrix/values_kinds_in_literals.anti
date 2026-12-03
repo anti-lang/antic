@@ -258,16 +258,6 @@ fn array_on_tuple()
 	printf("array tuple %lld %lld\n".ptr, xs[0].0, xs[1].0);
 }
 
-fn array_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let xs: [2] chan int = [c1, c2];
-	printf("array channel %d %d\n".ptr, (xs[0] == c1) as c_int, (xs[1] == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn array_on_struct()
 {
 	let xs: [2]Pt = [Pt { x: 1, y: 2 }, Pt { x: 3, y: 4 }];
@@ -499,17 +489,6 @@ fn array_repeat_on_tuple()
 	let xs: [3](int, bool) = [(1, true); 3];
 	let ys: [2](int, bool) = [(2, false); 2];
 	printf("array_repeat tuple %lld %lld\n".ptr, xs[2].0, ys[0].0);
-}
-
-fn array_repeat_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let xs: [3] chan int = [c1; 3];
-	let ys: [2] chan int = [c2; 2];
-	printf("array_repeat channel %d %d\n".ptr, (xs[2] == c1) as c_int, (ys[0] == c1) as c_int);
-	delete(c1);
-	delete(c2);
 }
 
 fn array_repeat_on_struct()
@@ -752,17 +731,6 @@ fn slice_literal_on_tuple()
 	printf("slice_literal tuple %lld %lld\n".ptr, s[0].0, s[1].0);
 }
 
-fn slice_literal_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let xs: [2] chan int = [c1, c2];
-	let s = [] chan int { ptr: &xs[0], len: 2 };
-	printf("slice_literal channel %d %d\n".ptr, (s[0] == c1) as c_int, (s[1] == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn slice_literal_on_struct()
 {
 	let xs: [2]Pt = [Pt { x: 1, y: 2 }, Pt { x: 3, y: 4 }];
@@ -1001,17 +969,6 @@ fn tuple_element_on_tuple()
 	printf("tuple_element tuple %lld %lld\n".ptr, t.0.0, u.1.0);
 }
 
-fn tuple_element_on_channel()
-{
-	let c1 = chan int(1);
-	let c2 = chan int(1);
-	let t: (chan int, int) = (c1, 7);
-	let u: (int, chan int) = (7, c2);
-	printf("tuple_element channel %d %d\n".ptr, (t.0 == c1) as c_int, (u.1 == c1) as c_int);
-	delete(c1);
-	delete(c2);
-}
-
 fn tuple_element_on_struct()
 {
 	let t: (Pt, int) = (Pt { x: 1, y: 2 }, 7);
@@ -1103,7 +1060,6 @@ fn main() -> int
 	array_on_may_fail_fn();
 	array_on_fn();
 	array_on_tuple();
-	array_on_channel();
 	array_on_struct();
 	array_on_packed_struct();
 	array_on_union();
@@ -1137,7 +1093,6 @@ fn main() -> int
 	array_repeat_on_may_fail_fn();
 	array_repeat_on_fn();
 	array_repeat_on_tuple();
-	array_repeat_on_channel();
 	array_repeat_on_struct();
 	array_repeat_on_packed_struct();
 	array_repeat_on_union();
@@ -1171,7 +1126,6 @@ fn main() -> int
 	slice_literal_on_may_fail_fn();
 	slice_literal_on_fn();
 	slice_literal_on_tuple();
-	slice_literal_on_channel();
 	slice_literal_on_struct();
 	slice_literal_on_packed_struct();
 	slice_literal_on_union();
@@ -1205,7 +1159,6 @@ fn main() -> int
 	tuple_element_on_may_fail_fn();
 	tuple_element_on_fn();
 	tuple_element_on_tuple();
-	tuple_element_on_channel();
 	tuple_element_on_struct();
 	tuple_element_on_packed_struct();
 	tuple_element_on_union();

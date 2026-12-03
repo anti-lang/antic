@@ -80,9 +80,6 @@ function value 2: 10 10
 may-fail function value 0: 200 none
 may-fail function value 1: -99 none
 may-fail function value 2: 100 100
-channel 0: 32 none
-channel 1: -99 none
-channel 2: 31 31
 class 0: 12 none
 class 1: -99 none
 class 2: 11 11

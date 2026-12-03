@@ -211,7 +211,6 @@ The checker of generics, sorted by batch 3a of the third phase.
 | `has_params` and `names_param` | A type that is NULL. | Every caller passes a type, and every part they walk has one. |
 | `subst_case` | A case that the copy of its variant lacks. | The copy of a variant holds every case of its generic, in order. |
 | `sema_subst_const` | A constant that is NULL. | Every caller passes the value of a constant that has one. |
-| `chan_field_pos` | A channel field of a copy that the declaration of its generic does not list. | Every field of a copy is a field of its generic, which the item lists. |
 | `names_param` | A case of a variant as the type of a parameter, and the generic itself, whose own parameters it names. | No type expression names a case. The generic itself stands as a type in its own body alone, where its parameters are bound to themselves. |
 | `sema_generic_call` | A parameter of the class left open where the receiver is the generic itself. | `class_args` binds each parameter of the class to itself there, and a constant one to its value. |
 
@@ -1277,19 +1276,6 @@ length, `check_for` of `src/antic/sema_stmt.c` for a `for` of more than
 two names over a collection, and `enum_value` of `src/antic/lower_check.c`
 for a signed base of no width.
 
-## The sides of batch 3ai
-
-Batch 3ai of the third phase read the classification of the C convention
-in `src/antic/abi.c` against clang, the members of a layout in
-`src/antic/layout.c` and the lowering of locks, channels and `select` in
-`src/antic/lower_sync.c`. It fixed T373 in `src/antic/abi.c` and
-`src/antic/layout.c`, and T374 in `src/antic/abi.c`.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `load_handle` and `received_element` of `src/antic/lower_sync.c` | A channel that an operation or an arm of `select` reaches through a pointer. | `channel_of` of `src/antic/sema_thread.c` and `check_select` of `src/antic/sema_stmt.c` take a channel alone, and `types_is_chan` refuses a pointer to one. |
-| `lower_select` of `src/antic/lower_sync.c` | An arm that the comparisons reach after the block ended. | Each arm before the last branches to the next block, so the block of every arm exists when the loop reaches it. |
-
 ## The sides of batch 3ak
 
 Batch 3ak of the third phase read the clause `allow` in
@@ -1408,9 +1394,8 @@ headings above stand as they were.
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
 | `sema_refuse_atomic_field` of `src/antic/sema_thread.c` | An atomic field of an `own fn` or of a function bound to an object. | `atomic` and `own` do not stand together before a field, and no type a program writes is a bound function. |
 | `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
-| `sema_atomic_call`, `channel_of` and `worker_type` of `src/antic/sema_thread.c` | A place of no type, a channel of no type and a parameter of a worker whose type is an error. | `sema_check_storage` gives every place a type, the checker gives an operand of `send` and `recv` a type, the type of an error among them, and it checks no call of a worker whose type is an error. |
+| `sema_atomic_call` and `worker_type` of `src/antic/sema_thread.c` | A place of no type and a parameter of a worker whose type is an error. | `sema_check_storage` gives every place a type, and the checker checks no call of a worker whose type is an error. |
 | `join_keys_of` of `src/antic/sema_thread.c` | An element of a tuple of indices, of a base that is no name or a name without a symbol, at an index past `INT64_MAX`, a slice without a bound, and bounds below zero or above 64 at the low end alone. | An index of more than one value is a tuple and no integer, the parser gives every slice both bounds, and the checker refuses an index past the range of `int`. A low bound above 64 has a high bound above it, which the test before turns away. |
-| `sema_check_sync_op` of `src/antic/sema_thread.c` | An operation other than `chan`, `send` and `recv`. | The parser writes those three alone. The checker writes `close` and the `delete` of a channel from a call it typed, and checks the node once. |
 | `worker_callee` and `worker_args` of `src/antic/sema_thread.c` | A worker without a symbol, and a parameter of a function bound to an object. | The checker gives the name of every worker its symbol, and no parameter type a program writes is a bound function. |
 
 ## The sides of batch 3ap
@@ -1431,7 +1416,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `types_symbolic_print` and `types_primary_member` and `types_interface_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
 | `types_job` of `src/antic/types.c` | A struct of the same result whose name is not that of `Job`. | A struct carries a result when it is a `Job` alone. |
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
-| `types_is_chan` and `types_is_job` of `src/antic/types.c` | A type of `anti.lang` of that name without its element, with a result or without one. | The compiler makes each of those types itself, with its part. |
+| `types_is_job` of `src/antic/types.c` | A type of `anti.lang` of that name without its element, with a result or without one. | The compiler makes each of those types itself, with its part. |
 | `types_cases_from_fields` and `types_case_index` of `src/antic/types.c` | A variant of a library file with no field or more than two, and a variant without its tag. | The writer of a library file writes every variant as its tag and, when a case holds fields, its union, so only a damaged file holds another. Every variant the checker declares has its tag. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `types_copy_name` of `src/antic/types.c` | A copy nested in a generic whose name holds no dot after the name of the class around it. | The checker names a nested type `Outer.Inner`. |
@@ -1633,7 +1618,6 @@ batch.
 | `member_of_copy` of `src/antic/sema_copies.c`, lines 823 and 830 | A member that is no constant and no function, a function with a symbol of another kind, and a copy without its item. | The members of a type are its functions and its constants, each function has a function symbol, and `type_item` gives an item to every copy of a generic of the program. |
 | `walked_param` and `is_param` of `src/antic/sema_copies.c`, lines 1009 and 1016 | No type, and a walk of a pointer that may be `none`. | Every node of a checked tree has a type, and the checker refuses `for x in p` of a `?*T` with `` `for` walks a range, a slice, an array, a collection or an iterator, found `?*T` ``. |
 | `xcall` of `src/antic/sema_copies.c`, line 1086 | The receiver of an interface of the constraints outside a copy. | The checker sets the type of the receiver in a generic body alone, which `walk_plain` never walks. |
-| `xe` of `src/antic/sema_copies.c`, line 1301 | `chan T(n)` without its type or of another type. | The checker gives every `chan T(n)` the type of a channel of `T`. |
 | `xassign` of `src/antic/sema_copies.c`, line 1353 | A `set_index` that leaves the statement an assignment. | `sema_set_index` writes the statement as the call of `set_index` whenever it takes it. |
 | `xfor` of `src/antic/sema_copies.c`, line 1387 | A walk of a type parameter outside a copy. | `walk_plain` walks code that is not generic, where no value has the type of a parameter. |
 | `xi` of `src/antic/sema_copies.c`, lines 1595 and 1603 | An anonymous function without its symbol or without the function around it, and one whose enclosing function the clone has not mapped. | The checker gives every anonymous function both, and the clone maps the enclosing function before it walks the body that holds the anonymous one. |

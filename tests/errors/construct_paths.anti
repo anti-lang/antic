@@ -5,8 +5,8 @@
 //! `construct` returns no value. The other forms set every field on each path
 //! that succeeds: arms of a `switch` on an enum without `else` and of one with
 //! an `else` that fails, a `try` whose block always fails and one whose handler
-//! fails, a loop left with `break` and `continue`, a `select` whose first arm
-//! fails and a handler that yields its value.
+//! fails, a loop left with `break` and `continue`, and a handler that yields
+//! its value.
 
 import anti.lang;
 
@@ -136,26 +136,6 @@ class Loops
 			break;
 		}
 		self.a = x;
-	}
-}
-
-class Selects
-{
-	pub a: int,
-
-	fn construct(self, x: int, c: chan int, d: chan int) may fail
-	{
-		if x < 0 {
-			fail "negative";
-		}
-		select {
-			c v => {
-				fail "first";
-			},
-			d w => {
-				self.a = 1;
-			},
-		}
 	}
 }
 

@@ -13,8 +13,6 @@ fn main() -> int
 {
 	printf("dispatch %d\n".ptr, threads.lib_dispatch(1) as c_int);
 	printf("parallel %d %d\n".ptr, threads.lib_parallel(1) as c_int, threads.generic_parallel<i16>(2, 7) as c_int);
-	printf("channel %d %d\n".ptr, threads.lib_channel(1) as c_int, threads.generic_channel<i16>(2, 7) as c_int);
-	printf("select %d %d\n".ptr, threads.lib_select(1) as c_int, threads.generic_select<i16>(2, 7) as c_int);
 	printf("atomic_places %d %d\n".ptr, threads.lib_atomic_places(1) as c_int, threads.generic_atomic_places<i16>(2, 7) as c_int);
 	printf("atomic_arithmetic %d %d\n".ptr, threads.lib_atomic_arithmetic(1) as c_int, threads.generic_atomic_arithmetic<i16>(2, 7) as c_int);
 	let t = alloc threads.Task { n: 40 };

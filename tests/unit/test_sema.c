@@ -721,7 +721,7 @@ void test_sema_cycles(void)
     rejects("class A { a: A, }", 1, 7, "class `A` contains itself");
     rejects("class A { x: int, a: A, }", 1, 7, "class `A` contains itself");
     rejects("class A { b: B, }\nclass B { a: A, }\n"
-            "fn f() { let c = chan A(1); }", 1, 7,
+            "fn f() { let c = alloc A { }; }", 1, 7,
             "class `A` contains itself");
     rejects("class A { a: A }\nfn f() { let x = A { }; }", 1, 7,
             "class `A` contains itself");
@@ -839,7 +839,7 @@ void test_sema_generic_copies(void)
     /* A copy made after the pass over the items holds a copy that holds
        it. The walk of its fields overflowed the stack. */
     rejects_also("struct A<T> { b: B<T>, }\nstruct B<T> { a: A<T>, }\n"
-                 "fn f(c: chan A<int>) { }\n",
+                 "fn f(c: *A<int>) { }\n",
                  1, 10, "struct `A<int>` contains itself");
     /* The cycle closes when its last copy is filled, after a check of
        the first measured the second as empty. */

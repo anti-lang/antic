@@ -1,7 +1,7 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
 //! tree cannot hold: the read and the write of an atomic field, `to_slice` of
-//! an iterator, the bound names of a `switch` on a variant and of a `select`,
-//! and `take` of an `own` field.
+//! an iterator, the bound names of a `switch` on a variant and `take` of an
+//! `own` field.
 
 import anti.lang;
 
@@ -66,19 +66,12 @@ fn collected(it: *CountIter) -> int
 	return items.len;
 }
 
-fn bound(s: Shape, c: chan int) -> int
+fn bound(s: Shape) -> int
 {
 	let acc = 0;
 	switch s {
 		Circle circle => acc = circle.r,
 		Empty => acc = 0,
-	}
-	select {
-		c x => {
-			if let v = x {
-				acc += *v;
-			}
-		},
 	}
 	return acc;
 }

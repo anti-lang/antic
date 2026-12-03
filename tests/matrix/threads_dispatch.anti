@@ -1,9 +1,9 @@
 //! `dispatch`, `join` and `join_all`, in each of these places: function,
 //! method, loop body, switch arm, if let, defer, catch handler, closure,
-//! worker, dispatch or parallel, select arm, generic body, nested type. Each
-//! place is a function of its own, and the program prints one line per place
-//! and input. A job adds its argument to the number of its object, and a job
-//! that `join_all` waits for writes its argument into its object.
+//! worker, dispatch or parallel, generic body, nested type. Each place is a
+//! function of its own, and the program prints one line per place and input. A
+//! job adds its argument to the number of its object, and a job that `join_all`
+//! waits for writes its argument into its object.
 
 import anti.lang;
 
@@ -17,7 +17,6 @@ class Task
 
 struct Env
 {
-	gate: chan int,
 	task: *Task,
 	a: *Task,
 	b: *Task,
@@ -202,25 +201,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_select(e: *Env, start: int) -> int
-{
-	let acc = 0;
-	send(e.gate, start);
-	select {
-		e.gate x => {
-			let v = x else {
-				return -9;
-			};
-			let k = *v;
-			let one = dispatch e.a -> add(k);
-			let jobs = [dispatch e.b -> keep(k + 1)];
-			join_all(jobs[0..1]);
-			acc += join(one) + e.b.n;
-		},
-	}
-	return acc;
-}
-
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -260,7 +240,7 @@ fn main() -> int
 	let a = alloc Task { n: 100 };
 	let b = alloc Task { };
 	let task = alloc Task { };
-	let e = alloc Env { gate: chan int(1), task: task, a: a, b: b };
+	let e = alloc Env { task: task, a: a, b: b };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -277,13 +257,11 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}
 	delete(a);
 	delete(b);
-	delete(e.gate);
 	free(e);
 	delete(task);
 	return 0;

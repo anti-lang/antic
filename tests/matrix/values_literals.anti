@@ -74,24 +74,6 @@ fn in_dispatch_literal_float(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_literal_float(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let x = 2.5;
-			let y = 1.0e2;
-			acc += (x * (n as float)) as int + (y as int);
-		},
-	}
-	return acc;
-}
-
 fn in_generic_literal_float<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -254,24 +236,6 @@ fn in_dispatch_literal_char(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_literal_char(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let c = 'a';
-			let tab = '\t';
-			acc += (c as u32) as int + (tab as u32) as int + n;
-		},
-	}
-	return acc;
-}
-
 fn in_generic_literal_char<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -331,23 +295,6 @@ fn in_dispatch_literal_str(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_literal_str(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let s = "four\n";
-			acc += s.len * n + (s[4] as int);
-		},
-	}
-	return acc;
 }
 
 class Outer_literal_str
@@ -429,29 +376,6 @@ fn in_dispatch_bool(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-fn in_select_bool(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let on = true;
-			let off = false;
-			if on {
-				acc += n;
-			}
-			if off {
-				acc += 100;
-			}
-		},
-	}
-	return acc;
 }
 
 class Outer_bool
@@ -615,25 +539,6 @@ fn in_dispatch_here(t: *Task, start: int) -> int
 	return join(job);
 }
 
-fn in_select_here(c: chan int, n: int) -> int
-{
-	let acc = 0;
-	send(c, n * 3);
-	select {
-		c x => {
-			let v = x else {
-				return -1;
-			};
-			acc += *v - n * 3;
-			let at = here;
-			if at.line > 0 && at.file.len > 0 {
-				acc += n;
-			}
-		},
-	}
-	return acc;
-}
-
 class Outer_here
 {
 	class Inner_here
@@ -694,12 +599,6 @@ fn main() -> int
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 2) as c_int);
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 3) as c_int);
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 1) as c_int);
-		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 2) as c_int);
-		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 3) as c_int);
-		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 4) as c_int);
-		delete(c);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(1) as c_int,
 			in_generic_literal_float<str>(1) as c_int);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(2) as c_int,
@@ -764,12 +663,6 @@ fn main() -> int
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 2) as c_int);
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 3) as c_int);
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 1) as c_int);
-		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 2) as c_int);
-		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 3) as c_int);
-		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 4) as c_int);
-		delete(c);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(1) as c_int,
 			in_generic_literal_char<str>(1) as c_int);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(2) as c_int,
@@ -801,12 +694,6 @@ fn main() -> int
 		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 2) as c_int);
 		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 3) as c_int);
 		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 4) as c_int);
-		let c = chan int(1);
-		printf("literal_str select %d\n".ptr, in_select_literal_str(c, 1) as c_int);
-		printf("literal_str select %d\n".ptr, in_select_literal_str(c, 2) as c_int);
-		printf("literal_str select %d\n".ptr, in_select_literal_str(c, 3) as c_int);
-		printf("literal_str select %d\n".ptr, in_select_literal_str(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_literal_str { };
 		printf("literal_str nested %d\n".ptr, outer.go(1) as c_int);
 		printf("literal_str nested %d\n".ptr, outer.go(2) as c_int);
@@ -832,12 +719,6 @@ fn main() -> int
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 2) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 3) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 4) as c_int);
-		let c = chan int(1);
-		printf("bool select %d\n".ptr, in_select_bool(c, 1) as c_int);
-		printf("bool select %d\n".ptr, in_select_bool(c, 2) as c_int);
-		printf("bool select %d\n".ptr, in_select_bool(c, 3) as c_int);
-		printf("bool select %d\n".ptr, in_select_bool(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_bool { };
 		printf("bool nested %d\n".ptr, outer.go(1) as c_int);
 		printf("bool nested %d\n".ptr, outer.go(2) as c_int);
@@ -893,12 +774,6 @@ fn main() -> int
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 2) as c_int);
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 3) as c_int);
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 4) as c_int);
-		let c = chan int(1);
-		printf("here select %d\n".ptr, in_select_here(c, 1) as c_int);
-		printf("here select %d\n".ptr, in_select_here(c, 2) as c_int);
-		printf("here select %d\n".ptr, in_select_here(c, 3) as c_int);
-		printf("here select %d\n".ptr, in_select_here(c, 4) as c_int);
-		delete(c);
 		let outer = Outer_here { };
 		printf("here nested %d\n".ptr, outer.go(1) as c_int);
 		printf("here nested %d\n".ptr, outer.go(2) as c_int);

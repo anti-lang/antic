@@ -284,11 +284,11 @@ struct type {
     struct type *hook_owner;
 
     /* DESIGN: how many levels of pointers, arrays, slices, function
-       types, tuples, `?T`, channels, Jobs and type arguments the type
-       stands above the names in it, 0 for a name. Each constructor sets
-       it from the parts, so the checker refuses a type deeper than
-       TYPES_NEST_MAX where it is made from what the program writes,
-       and no walk over the parts of a type recurses past the limit. */
+       types, tuples, `?T`, Jobs and type arguments the type stands above
+       the names in it, 0 for a name. Each constructor sets it from the
+       parts, so the checker refuses a type deeper than TYPES_NEST_MAX
+       where it is made from what the program writes, and no walk over
+       the parts of a type recurses past the limit. */
     uint32_t depth;
     /* The walk of types_nest: its state, and the number of levels the
        values of the type nest once it is done. */
@@ -422,9 +422,9 @@ struct type *types_object(struct types *types);
    returns, `SourceLocation`, the value of `here`, and `StackTrace`, whose
    `capture` a `fail` calls. It declares the others of the module itself, as
    the list lang_declared of types.c names them: `Object`, the root of every
-   class chain, `Job`, which `dispatch` gives, the channel, `Regex` and
-   `ByteRegex`, and `Match` and `ByteMatch`. The names are defined here and
-   nowhere else, and so are the fields of them that the compiler writes. */
+   class chain, `Job`, which `dispatch` gives, `Regex` and `ByteRegex`, and
+   `Match` and `ByteMatch`. The names are defined here and nowhere else, and
+   so are the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
@@ -441,23 +441,15 @@ struct type *types_object(struct types *types);
 #define LANG_LOCATION_FUNCTION "function"
 #define LANG_LOCATION_MODULE "module"
 
-/* DESIGN: a channel is `chan T`, a struct of `anti.lang` per element type
-   that the compiler declares as it does `Object`. Its name is the keyword,
-   so no module declares one, and it carries no descriptor. It holds the
-   handle of the object the runtime makes, so a copy names the same
-   channel. A function named `close` in the module wins over the built-in
-   `close(c)`. */
-#define LANG_CHAN "chan"
-#define SYNC_HANDLE "handle"
 /* DESIGN: `Regex` is the built-in struct of a pattern of text, which the
    compiler declares in `anti.lang` as it does `Object`. It holds one field,
    the handle of the pattern that the runtime compiled, so a copy names the
-   same pattern, as a copy of a channel names the same channel. A compiled
-   pattern never changes, so any number of threads read one at once. A
-   type named `Regex` in the module wins over the built-in one. It carries
-   no descriptor, since no module declares it. `Regex.compile(text)` is a
-   call of `compile` of `anti.regex`, which the module then imports, and
-   so is a pattern literal, whose errors are classes of that module. */
+   same pattern. A compiled pattern never changes, so any number of threads
+   read one at once. A type named `Regex` in the module wins over the
+   built-in one. It carries no descriptor, since no module declares it.
+   `Regex.compile(text)` is a call of `compile` of `anti.regex`, which the
+   module then imports, and so is a pattern literal, whose errors are
+   classes of that module. */
 #define LANG_REGEX "Regex"
 /* DESIGN: `Number` is the constraint of numeric code that `anti.lang`
    ships, `add + sub + mul + div + neg + lt`, which the compiler declares
@@ -547,7 +539,6 @@ struct type *types_object(struct types *types);
 #define MATCH_OPTIONS "(options)"
 #define MATCH_GROUP "group"
 #define MATCH_TOOK_PART "took_part"
-#define CHAN_CLOSE "close"
 /* `take(x.f)` of Q17 of "Answers of 2026-10-24", a built-in name. */
 #define TAKE_NAME "take"
 
@@ -645,7 +636,7 @@ struct type *types_declared(struct types *types, const struct name *name,
    library file names and never declares. */
 bool types_is_declared(const struct type *t);
 /* What a library file writes after the name of the declared type t: the
-   element of a channel, the result of a Job, or NULL. */
+   result of a Job, or NULL. */
 struct type *types_declared_part(const struct type *t);
 /* Whether module and name name a type the compiler declares. kind gets
    its kind, and with_part whether a part follows its name. */
@@ -687,10 +678,6 @@ bool types_is_byte_match(const struct type *t);
 bool types_holds_union(const struct type *t);
 /* The match t without its literal, a `?Match` for a `?Match`. */
 struct type *types_match_plain(struct types *types, struct type *t);
-/* `chan T`, one per element type. */
-struct type *types_chan(struct types *types, struct type *element);
-/* Whether t is a channel that types_chan made. */
-bool types_is_chan(const struct type *t);
 /* A new type parameter named name. Each call returns a distinct type. */
 struct type *types_param(struct types *types, struct name name);
 /* The name of t in C: the name an `export type` gives a copy, and the
@@ -878,8 +865,7 @@ bool types_is_numeric(const struct type *t);
 int types_bits(const struct type *t);
 
 /* A type with no pointer inside it, the property a value passed to a
-   worker needs. str counts as pointer-free, because its bytes never change. A
-   channel counts as well, because it is made to be shared between threads. */
+   worker needs. str counts as pointer-free, because its bytes never change. */
 bool types_pointer_free(const struct type *t);
 
 /* The level of the chain of t, t itself first, whose name is q, or NULL.

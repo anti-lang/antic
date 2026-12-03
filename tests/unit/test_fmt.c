@@ -32,17 +32,17 @@ static void deep_source(struct text *src, const char *level, const char *close)
     text_append(src, ">(x);\n}\n");
 }
 
-/* M39 of the second audit: the scan of an angle list recursed once per `chan`,
+/* M39 of the second audit: the scan of an angle list recursed once per `?`,
    `*` or `<` and ended the formatter on the stack. A list past the depth of
    the parser is no list, so its `<` keeps the spaces of a comparison. */
 static void deep_angles(void)
 {
     static const char *const levels[][2] = {
-        {"chan ", ""},
+        {"? ", ""},
         {"*", ""},
         {"List<", ">"},
     };
-    static const char shallow[] = "fn main()\n{\n\tf<chan *List<int>>(x);\n}\n";
+    static const char shallow[] = "fn main()\n{\n\tf<?*List<int>>(x);\n}\n";
     struct text src = {0};
     struct text out = {0};
     size_t i;

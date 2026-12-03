@@ -1,8 +1,4 @@
 exit 0
-arith select 9
-arith select 11
-arith select 11
-arith select 13
 wrapping arm -1
 wrapping arm 3
 wrapping arm 8
@@ -34,10 +30,6 @@ wrapping dispatch 3
 wrapping dispatch 8
 wrapping dispatch 13
 wrapping dispatch 18
-wrapping select 3
-wrapping select 8
-wrapping select 13
-wrapping select 18
 wrapping generic 11 119
 wrapping generic 16 124
 wrapping generic 21 129
@@ -60,10 +52,6 @@ unary defer 109
 unary defer 112
 unary defer 17
 unary defer 24
-unary select 104
-unary select 107
-unary select 12
-unary select 19
 unary nested 1104
 unary nested 1107
 unary nested 1012
@@ -76,7 +64,3 @@ as dispatch 503
 as dispatch 507
 as dispatch 510
 as dispatch 514
-as select 503
-as select 507
-as select 510
-as select 514

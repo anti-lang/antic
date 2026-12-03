@@ -1,0 +1,8 @@
+//! `chan int(4)` makes no channel. Its word is a name, which the type after it
+//! cannot follow.
+
+fn main() -> int
+{
+	let c = chan int(4);
+	return 0;
+}

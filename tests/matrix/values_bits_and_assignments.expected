@@ -34,10 +34,6 @@ shift dispatch 8
 shift dispatch 16
 shift dispatch 24
 shift dispatch 32
-shift select 8
-shift select 16
-shift select 24
-shift select 32
 shift nested 1008
 shift nested 1016
 shift nested 1024
@@ -73,10 +69,6 @@ bitwise dispatch 27
 bitwise dispatch 32
 bitwise dispatch 31
 bitwise dispatch 28
-bitwise select 27
-bitwise select 32
-bitwise select 31
-bitwise select 28
 bitwise generic 35 143
 bitwise generic 40 148
 bitwise generic 39 147
@@ -98,10 +90,6 @@ compare dispatch 14
 compare dispatch 29
 compare dispatch 26
 compare dispatch 50
-compare select 14
-compare select 29
-compare select 26
-compare select 50
 assign if_let -1
 assign if_let 4
 assign if_let 7
@@ -115,10 +103,6 @@ assign dispatch 4
 assign dispatch 7
 assign dispatch 10
 assign dispatch 13
-assign select 4
-assign select 7
-assign select 10
-assign select 13
 compound if_let -1
 compound if_let 9
 compound if_let 13
@@ -167,10 +151,6 @@ compound_wrapping dispatch 178
 compound_wrapping dispatch 196
 compound_wrapping dispatch 214
 compound_wrapping dispatch 232
-compound_wrapping select 178
-compound_wrapping select 196
-compound_wrapping select 214
-compound_wrapping select 232
 compound_wrapping generic 186 294
 compound_wrapping generic 204 312
 compound_wrapping generic 222 330

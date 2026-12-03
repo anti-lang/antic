@@ -61,7 +61,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/lower_pattern.c
     src/antic/lower_place.c
     src/antic/lower_stmt.c
-    src/antic/lower_sync.c
     src/antic/lower_worker.c
     src/antic/memcheck.c
     src/antic/modpath.c

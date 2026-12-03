@@ -71,8 +71,8 @@ A function body draws its statements from the constructs of
   exit of its block
 - closures that read and change the locals they capture, and `snapshot fn`
 - `defer` at the end of a block
-- `parallel` over an array, `dispatch` with `join`, an atomic field that two
-  dispatched workers add to, and a channel with `select`
+- `parallel` over an array, `dispatch` with `join`, and an atomic field that two
+  dispatched workers add to
 
 ## The rules that keep a program defined
 

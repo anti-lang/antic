@@ -1,0 +1,28 @@
+//! A `construct` that may fail sets every field without a default on each path
+//! that succeeds, through a block.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class ByBlock
+{
+	pub a: int,
+
+	fn construct(self, x: int) may fail
+	{
+		if x > 100 {
+			fail "too large";
+		}
+		{
+			self.a = x + 1;
+		}
+	}
+}
+
+fn main() -> int
+{
+	let s = ByBlock(4) catch fatal;
+	printf("%d\n".ptr, s.a as c_int);
+	return 0;
+}
