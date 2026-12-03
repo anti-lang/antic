@@ -1960,7 +1960,7 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         pattern_group_name_long
         send_closed send_closed_waiting take_in_refused error_text_refused
         trace_names_refused room_list room_list_reserve room_map
-        room_map_reserve room_error_kept)
+        room_map_buckets room_map_reserve room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -1970,8 +1970,10 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
 endforeach()
 # The place_ programs: a place function of a collection given a place
 # that holds no element stops the program with `Error.fatal`, finding
-# S315, one program for each class that fills the functions.
-foreach(name IN ITEMS place_list place_list_next place_map place_map_next)
+# S315. `copy_place`, `next_place` and `take_place` have one program each
+# for a list and for a map.
+foreach(name IN ITEMS place_list place_list_next place_list_take place_map
+        place_map_next place_map_take)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}

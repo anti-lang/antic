@@ -41,6 +41,8 @@ fn main() -> int
 	mb.set("a", 1);
 	let gone = mb.remove("c");
 	both("map", ma == mb, &ma, &mb);
+	mb.set("d", 4);
+	both("map with one more", ma == mb, &ma, &mb);
 
 	let sa = Set<int>.new();
 	let sb = Set<int>.new();

@@ -545,7 +545,7 @@ static bool entry_at(const struct anti_toml *doc, const char *head,
 
     text_appendf(&key, "%s.%zu", head, index);
     shape = toml_shape(doc, (const unsigned char *)text_cstr(&key),
-                               (int64_t)key.length);
+                       (int64_t)key.length);
     text_free(&key);
     return shape != ANTI_TOML_NONE;
 }
@@ -721,7 +721,7 @@ static bool resolve_from_index(struct resolver *r, const struct requirement *req
         goto done;
     }
     doc = toml_read((const unsigned char *)bytes.data,
-                            (int64_t)bytes.length);
+                    (int64_t)bytes.length);
     if (doc == NULL) {
         say_anti("%s is no index that anti reads\n",
                  text_cstr(&file));
@@ -1010,7 +1010,7 @@ static bool lock_read(const char *path, struct dep_graph *out)
         return true;
     }
     doc = toml_read((const unsigned char *)bytes.data,
-                            (int64_t)bytes.length);
+                    (int64_t)bytes.length);
     text_free(&bytes);
     if (doc == NULL) {
         say_anti("%s is no TOML that anti reads\n", path);

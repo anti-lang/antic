@@ -445,7 +445,7 @@ static void index_value(const char *archive, const char *field,
     }
     zip_archive_free(&z);
     doc = toml_read((const unsigned char *)index.data,
-                            (int64_t)index.length);
+                    (int64_t)index.length);
     CHECK(doc != NULL);
     for (n = 0; doc != NULL && n < toml_count(doc); n++) {
         const char *key = (const char *)toml_key(doc, n).ptr;

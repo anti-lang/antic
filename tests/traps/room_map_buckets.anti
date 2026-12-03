@@ -1,0 +1,13 @@
+//! `Map<K, V>.new` with a capacity whose buckets no `int` counts stops the
+//! program as memory that runs out. Twice the capacity fits an `int`, and the
+//! next power of two above it does not. Without the check of the doubling a
+//! release build wraps the number of buckets to 0 and doubles it for ever.
+
+import anti.collection.map.{Map};
+
+fn main() -> int
+{
+	let m = Map<int, int>.new((1 << 61) + 1);
+	m.set(1, 2);
+	return m.count;
+}

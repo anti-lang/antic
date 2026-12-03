@@ -34,11 +34,11 @@ struct anti_text toml_key(const struct anti_toml *doc, int64_t index);
 /* The value of the key at index, which is below the count, as the document
    writes it, with the quotes of a string removed. */
 struct anti_text toml_value(const struct anti_toml *doc,
-                                    int64_t index);
+                            int64_t index);
 
 /* The index of the key `path`, or -1 when the document has none. */
 int64_t toml_find(const struct anti_toml *doc,
-                          const unsigned char *path, int64_t len);
+                  const unsigned char *path, int64_t len);
 
 /* The shape of the value at a path, which toml_shape gives. */
 enum anti_toml_shape {
@@ -53,7 +53,7 @@ enum anti_toml_shape {
 /* The shape of the value at `path`, an enum anti_toml_shape. An empty
    array or table holds no key, and its shape is still found. */
 int64_t toml_shape(const struct anti_toml *doc,
-                           const unsigned char *path, int64_t len);
+                   const unsigned char *path, int64_t len);
 
 /* Free the document and every key and value it holds. A NULL doc does
    nothing. */

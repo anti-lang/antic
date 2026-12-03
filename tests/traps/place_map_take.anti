@@ -1,0 +1,15 @@
+//! `take_place` of a `Map<K, V>` given the place of a removed entry stops the
+//! program, finding S315. Without the check it gives the zero bytes that the
+//! entry left, and a remove form takes the entry off the count a second time.
+
+import anti.collection.map.{Map};
+
+fn main() -> int
+{
+	let m = Map<int, int>.new();
+	m.set(1, 10);
+	m.set(2, 20);
+	m.remove(1);
+	let (gone, after) = m.take_place(0);
+	return gone.0 + gone.1;
+}

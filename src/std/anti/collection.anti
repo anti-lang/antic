@@ -978,7 +978,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 
 	/// Stop the program unless the position `at`, which the place function
 	/// `form` was given, holds an element.
-	protected fn check_place(self, form: str, at: int)
+	fn check_place(self, form: str, at: int)
 	{
 		if at < 0 || at >= self.count {
 			self.no_element(form);

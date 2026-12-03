@@ -1465,7 +1465,7 @@ The table below holds four programs of `tests/bench`, each run by `tests/runners
 |---|---|
 | Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6 |
 | Target | macos-arm64 |
-| Commit | `82157882` |
+| Commit | `82157882`, where `map_work` filled the `HashMap` that v2 does not have |
 | Mode | release. The plain build links with full LTO, and the checked build without LTO |
 | Command, columns two and three | `cmake --build build/host --target bench` |
 | Command, column four | `cmake -DOPTIONS=--memory-checks -P tests/runners/run_bench.cmake`, with the other values of the `bench` target |

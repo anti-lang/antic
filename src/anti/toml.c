@@ -677,7 +677,7 @@ struct anti_text toml_value(const struct anti_toml *doc, int64_t index)
 }
 
 int64_t toml_find(const struct anti_toml *doc,
-                          const unsigned char *path, int64_t len)
+                  const unsigned char *path, int64_t len)
 {
     size_t i;
 
@@ -722,7 +722,7 @@ static int64_t shape_in(const struct pair *pairs, size_t count,
 }
 
 int64_t toml_shape(const struct anti_toml *doc,
-                           const unsigned char *path, int64_t len)
+                   const unsigned char *path, int64_t len)
 {
     int64_t shape;
 

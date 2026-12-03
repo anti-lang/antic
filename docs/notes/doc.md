@@ -60,13 +60,14 @@ format version was 85 then.
 A type of another module stands as the declaration spells it, by 1 of
 "Answers of 2026-11-23": `*random.Random` where the item writes
 `random.Random`, `m.Allocator` under `import anti.mem as m` and
-`SystemError` under a direct import. `types_item_qualifiers` of `src/antic/types.c` records the module
-the item writes before the name of each such type, the first spelling of
-each type, and the library file carries the records after the word of the
-names. A copy writes its arguments by the records as well. The format
-version was 100 then. The base after `inherits` follows the records too,
-by "Answers of 2026-11-23, second set": `random.Random`,
-`m.Allocator` or `SystemError` as the header writes it, and a base of the module bare.
+`SystemError` under a direct import. `types_item_qualifiers` of
+`src/antic/types.c` records the module the item writes before the name of
+each such type, the first spelling of each type, and the library file
+carries the records after the word of the names. A copy writes its arguments
+by the records as well. The format version was 100 then. The base after
+`inherits` follows the records too, by "Answers of 2026-11-23, second set":
+`random.Random`, `m.Allocator` or `SystemError` as the header writes it, and
+a base of the module bare.
 
 A field stands with its marks, by 2 of "Answers of 2026-11-23": `own`,
 `mutable` and `atomic`, in the order the parser reads them. The library file

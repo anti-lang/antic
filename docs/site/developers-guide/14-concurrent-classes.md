@@ -1594,7 +1594,7 @@ Java has `ConcurrentHashMap`, `CopyOnWriteArrayList` and the wrappers of `Collec
 
 ### The feature
 
-Two modules of the standard library hold six collections for more than one thread.
+Two modules of the standard library hold five collections for more than one thread.
 
 | Collection | Module | Kind | Locking |
 |---|---|---|---|
@@ -1608,7 +1608,7 @@ Each is made with `new`, takes an optional `Allocator` there, and is torn down a
 
 They have the operations of the plain collections less two groups. No operation takes a position, since a position can go stale between two calls. No operation lends the whole buffer, since a slice of it would be reached without the lock.
 
-The operations that all six share:
+The operations that all five share:
 
 - `count()` and `is_empty()`.
 - `find_all(test)`, `find_first(test)` and `find_one(test)`, which give copies. `find_one` fails unless exactly one element passes.

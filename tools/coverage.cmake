@@ -62,10 +62,10 @@ endfunction()
 # function, and two programs that link the same runtime functions in
 # another order have the same signature and records that do not merge.
 # The program that came second then wrote three errors of the profile
-# runtime to its standard error and no profile, and trap_place_sorted,
-# which compares that stream, failed. A file per process costs a few
-# kilobytes per run of a program, since the profile holds the runtime
-# functions the program links and no more.
+# runtime to its standard error and no profile, and a test of
+# tests/traps/, which compares that stream, failed. A file per process
+# costs a few kilobytes per run of a program, since the profile holds the
+# runtime functions the program links and no more.
 #
 # DESIGN: a compile names the pattern, and the tests set no
 # LLVM_PROFILE_FILE. The pattern per compile replaced the variable, which

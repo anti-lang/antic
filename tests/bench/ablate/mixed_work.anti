@@ -80,7 +80,7 @@ fn lists(r: *random.Random) -> int
 	return total;
 }
 
-/// Counts in a hash map, a map of insertion order and the three sets.
+/// Counts in maps, and combines sets.
 fn hashing(r: *random.Random) -> int
 {
 	let total = 0;

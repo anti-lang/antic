@@ -15,7 +15,7 @@
 static int has_key(const struct anti_toml *doc, const char *key)
 {
     return toml_find(doc, (const unsigned char *)key,
-                             (int64_t)strlen(key)) >= 0;
+                     (int64_t)strlen(key)) >= 0;
 }
 
 /* The value of key in the document. A key the document does not hold
@@ -24,7 +24,7 @@ static int has_key(const struct anti_toml *doc, const char *key)
 static const char *value_of(const struct anti_toml *doc, const char *key)
 {
     int64_t at = toml_find(doc, (const unsigned char *)key,
-                                   (int64_t)strlen(key));
+                           (int64_t)strlen(key));
     struct anti_text value;
 
     if (at < 0) {
@@ -37,7 +37,7 @@ static const char *value_of(const struct anti_toml *doc, const char *key)
 static struct anti_toml *read_toml(const char *text)
 {
     return toml_read((const unsigned char *)text,
-                             (int64_t)strlen(text));
+                     (int64_t)strlen(text));
 }
 
 /* An inline table writes one key per pair under the path of the table. */
@@ -270,7 +270,7 @@ static void string_forms(void)
 static int64_t shape_of(const struct anti_toml *doc, const char *path)
 {
     return toml_shape(doc, (const unsigned char *)path,
-                              (int64_t)strlen(path));
+                      (int64_t)strlen(path));
 }
 
 static void value_shapes(void)

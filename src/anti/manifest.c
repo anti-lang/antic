@@ -148,7 +148,7 @@ static enum opened open_manifest(const char *path, struct anti_toml **doc)
         return OPENED_MISSING;
     }
     *doc = toml_read((const unsigned char *)bytes.data,
-                             (int64_t)bytes.length);
+                     (int64_t)bytes.length);
     text_free(&bytes);
     if (*doc == NULL) {
         say_anti("%s is no TOML that anti reads\n", path);
@@ -160,7 +160,7 @@ static enum opened open_manifest(const char *path, struct anti_toml **doc)
 const char *manifest_value(const struct anti_toml *doc, const char *key)
 {
     int64_t at = toml_find(doc, (const unsigned char *)key,
-                                   (int64_t)strlen(key));
+                           (int64_t)strlen(key));
 
     return at < 0 ? NULL : (const char *)toml_value(doc, at).ptr;
 }
@@ -210,7 +210,7 @@ static bool shapes_valid(const char *path, const struct anti_toml *doc)
         const char *key = keys[i].key;
         const char *dot = strchr(key, '.');
         int64_t shape = toml_shape(doc, (const unsigned char *)key,
-                                           (int64_t)strlen(key));
+                                   (int64_t)strlen(key));
         if (shape != ANTI_TOML_NONE && shape != keys[i].shape) {
             say_anti("%s: [%.*s] %s needs %s\n", path, (int)(dot - key), key,
                      dot + 1,
@@ -279,7 +279,7 @@ static void array_of_key(const struct anti_toml *doc, const char *key,
         int64_t shape;
         text_appendf(&path, "%s.%zu", key, *count);
         shape = toml_shape(doc, (const unsigned char *)text_cstr(&path),
-                                   (int64_t)path.length);
+                           (int64_t)path.length);
         value = manifest_value(doc, text_cstr(&path));
         text_free(&path);
         /* T302 of docs/audit/tests-findings.md: an empty string or an
@@ -443,7 +443,7 @@ bool manifest_read(const char *path, struct manifest *out)
        publication target, so a value that is no string is refused with
        a name as well. */
     publish = toml_shape(doc, (const unsigned char *)PUBLISH_KEY,
-                                 (int64_t)strlen(PUBLISH_KEY));
+                         (int64_t)strlen(PUBLISH_KEY));
     if (out->name.length == 0 && publish != ANTI_TOML_NONE) {
         say_anti("%s: [package] publish needs a `name`, the package it "
                  "publishes\n", path);
