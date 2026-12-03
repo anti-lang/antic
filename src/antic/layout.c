@@ -35,8 +35,7 @@ static void fail(struct layouts *l, const char *format, ...)
     l->failed = true;
 }
 
-/* The fixed-width IR type of c_long, c_wchar or the word of a Mutex on
-   the target, or type. */
+/* The fixed-width IR type of c_long or c_wchar on the target, or type. */
 static enum ir_type target_type(const struct layouts *l, enum ir_type type)
 {
     bool windows = target_info(l->target)->os == OS_WINDOWS;
@@ -46,12 +45,6 @@ static enum ir_type target_type(const struct layouts *l, enum ir_type type)
     }
     if (type == IR_CWCHAR) {
         return windows ? IR_I16 : IR_I32;
-    }
-    /* DESIGN: a Mutex is the lock word of the system: an SRWLOCK of one
-       pointer on Windows, a futex word or an os_unfair_lock of 32 bits
-       elsewhere. src/rt/lock.c declares the same. */
-    if (type == IR_LOCK) {
-        return windows ? IR_I64 : IR_I32;
     }
     return type;
 }
@@ -265,9 +258,8 @@ static void compute(struct layouts *l, uint32_t agg)
         align = layout_align(l, element);
         out->unaligned = element.type == IR_AGG &&
                          layout_agg(l, element.agg)->unaligned;
-        out->shared = element.type == IR_LOCK ||
-                      (element.type == IR_AGG &&
-                       layout_agg(l, element.agg)->shared);
+        out->shared = element.type == IR_AGG &&
+                      layout_agg(l, element.agg)->shared;
     }
     for (i = 0; t->kind != IR_AGG_ARRAY && i < t->field_count; i++) {
         struct ir_vtype type = t->fields[i].type;
@@ -276,12 +268,11 @@ static void compute(struct layouts *l, uint32_t agg)
         uint64_t size_bits = mul_size(size, 8, &overflow);
         uint64_t natural = layout_align(l, type);
         uint64_t natural_bits = mul_size(natural, 8, &overflow);
-        /* DESIGN: an atomic field and a field that holds a Mutex keep
-           their alignment in a packed aggregate, which takes it as its
-           own. ARM64 refuses an atomic access that crosses 16 bytes, and
-           the lock word of every system is read by atomic instructions,
-           by T022 of docs/audit/tests-findings.md. */
-        bool shared = t->fields[i].atomic || type.type == IR_LOCK ||
+        /* DESIGN: an atomic field keeps its alignment in a packed
+           aggregate, which takes it as its own. ARM64 refuses an atomic
+           access that crosses 16 bytes, by T022 of
+           docs/audit/tests-findings.md. */
+        bool shared = t->fields[i].atomic ||
                       (type.type == IR_AGG && layout_agg(l, type.agg)->shared);
         uint64_t field_align = t->packed && !shared ? 1 : natural;
         uint64_t end = 0;

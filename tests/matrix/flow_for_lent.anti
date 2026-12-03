@@ -1,8 +1,7 @@
 //! A `for` that takes each element of an array in place, in each of these
 //! places: method, loop body, switch arm, if let, defer, undo, catch handler,
-//! closure, dispatch or parallel, sync block, select arm, nested type. Each
-//! place is a function of its own, and the program prints one line per place
-//! and input.
+//! closure, dispatch or parallel, select arm, nested type. Each place is a
+//! function of its own, and the program prints one line per place and input.
 
 import anti.lang;
 
@@ -176,26 +175,6 @@ fn in_dispatch(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync(g: *Guarded, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let items = [n, 20, 300];
-		for p in &items {
-			*p += 1;
-		}
-		acc += items[0] + items[1] + items[2];
-	}
-	return acc;
-}
-
 fn in_select(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -306,13 +285,6 @@ fn main() -> int
 	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
-	let g = Guarded { lock: Mutex.new(), entered: 0 };
-	printf("sync %d\n".ptr, in_sync(&g, 1) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 2) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 3) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 4) as c_int);
-	printf("sync entered %d\n".ptr, g.entered as c_int);
-	g.lock.destroy();
 	let c = chan int(1);
 	printf("select %d\n".ptr, in_select(c, 1) as c_int);
 	printf("select %d\n".ptr, in_select(c, 2) as c_int);

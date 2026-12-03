@@ -23,5 +23,4 @@ union 5 6
 enum 1 0
 variant 6 -1
 class 3 4
-mutex 12
-jobs 25
+jobs 24

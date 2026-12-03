@@ -1,13 +1,13 @@
 //! The nodes of the parsed tree that no other dump of it holds: the marks of a
 //! parameter and of a function type, the handlers of a failing call, `yield`,
-//! `try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`, `sync`,
-//! `select`, a walk by pointer, `here`, an anonymous function with a result, a
-//! pattern and `delete` and `destroy` with an allocator. Then the marks the
-//! parser reads that a later stage decides on: an `own` parameter, `lent`
-//! before a tuple element, `?fn`, `may fail` and `keep own` of a function type,
-//! the note of a variant case, the case after `is`, `as?` against `as` and the
-//! pattern of a `for`. The parser takes the file and the checker would refuse
-//! it, so `--dump-ast` is its one use.
+//! `try`, `assert`, `defer`, `undo`, `fail`, `dispatch`, `parallel`, `select`,
+//! a walk by pointer, `here`, an anonymous function with a result, a pattern
+//! and `delete` and `destroy` with an allocator. Then the marks the parser
+//! reads that a later stage decides on: an `own` parameter, `lent` before a
+//! tuple element, `?fn`, `may fail` and `keep own` of a function type, the note
+//! of a variant case, the case after `is`, `as?` against `as` and the pattern
+//! of a `for`. The parser takes the file and the checker would refuse it, so
+//! `--dump-ast` is its one use.
 
 import anti.lang;
 
@@ -84,7 +84,7 @@ fn handlers(v: int) -> int may fail
 	return a;
 }
 
-fn threads(t: *Tagged, xs: []int, m: Mutex, n: Mutex, c: chan int) -> int
+fn threads(t: *Tagged, xs: []int, c: chan int) -> int
 {
 	let job = dispatch t -> work(1);
 	let got = join(job);
@@ -94,9 +94,6 @@ fn threads(t: *Tagged, xs: []int, m: Mutex, n: Mutex, c: chan int) -> int
 	let seen = t.hits.load();
 	let swapped = t.hits.compare_exchange(1, 2);
 	t.hits.add(1);
-	sync m {
-		seen += 1;
-	}
 	select {
 		c x => {
 			seen += 1;

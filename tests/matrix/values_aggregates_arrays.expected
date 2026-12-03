@@ -35,11 +35,6 @@ array dispatch 324
 array dispatch 325
 array dispatch 326
 array dispatch 327
-array sync 324
-array sync 325
-array sync 326
-array sync 327
-array sync entered 4
 array select 324
 array select 325
 array select 326
@@ -88,11 +83,6 @@ array_repeat dispatch 8
 array_repeat dispatch 12
 array_repeat dispatch 16
 array_repeat dispatch 20
-array_repeat sync 8
-array_repeat sync 12
-array_repeat sync 16
-array_repeat sync 20
-array_repeat sync entered 4
 array_repeat select 8
 array_repeat select 12
 array_repeat select 16
@@ -136,11 +126,6 @@ slice_literal dispatch 23
 slice_literal dispatch 24
 slice_literal dispatch 25
 slice_literal dispatch 26
-slice_literal sync 23
-slice_literal sync 24
-slice_literal sync 25
-slice_literal sync 26
-slice_literal sync entered 4
 slice_literal select 23
 slice_literal select 24
 slice_literal select 25

@@ -1,8 +1,6 @@
-/* The calls of locking and channels that generated code makes: the Mutex
-   of anti.lang, channels and `select`. src/rt/lock.c holds the Mutex and
-   src/rt/sync.c the channels. RT_FUNCTIONS of src/antic/rt_abi.h lists
-   the same functions, and the unit test runtime_functions compares the
-   two. */
+/* The calls of channels and of `select` that generated code makes, which
+   src/rt/sync.c holds. RT_FUNCTIONS of src/antic/rt_abi.h lists the same
+   functions, and the unit test runtime_functions compares the two. */
 
 #ifndef ANTI_RT_SYNC_H
 #define ANTI_RT_SYNC_H
@@ -40,29 +38,5 @@ void anti_rt_chan_delete(void *handle);
    give: the slot of the arm, filled, or NULL. */
 int64_t anti_rt_select(void *const *chans, void *const *slots,
                        int64_t count, void **got);
-
-/* The forms with `_at` below are the ones of a dev build. Each records
-   the order in which the locks of a thread are taken at the site, a
-   text that names the place, and writes one note to standard error when
-   two locks are taken in opposite orders. */
-
-/* Take the Mutex whose word is at word, and wait while another thread
-   holds it. A thread that holds it already waits for itself. */
-void anti_rt_mutex_lock(void *word);
-
-/* Give back the Mutex whose word is at word, which the thread holds. */
-void anti_rt_mutex_unlock(void *word);
-
-/* anti_rt_mutex_lock of a dev build, which ends the program with the
-   two sites when the thread holds the Mutex already. */
-void anti_rt_mutex_lock_at(void *word, const char *site);
-
-/* anti_rt_mutex_unlock of a dev build, which takes the Mutex off the
-   record of the thread. */
-void anti_rt_mutex_unlock_at(void *word);
-
-/* `m.destroy()`. The word holds nothing of the system, so only the
-   orders of a dev build are forgotten. */
-void anti_rt_mutex_destroy(void *word);
 
 #endif

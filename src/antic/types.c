@@ -798,8 +798,6 @@ static const struct lang_declared {
     {LANG_OBJECT, TYPE_CLASS, is_object, types_object, NULL, true, false},
     {LANG_JOB, TYPE_STRUCT, types_is_job, NULL, types_job, false, false},
     {LANG_CHAN, TYPE_STRUCT, types_is_chan, NULL, types_chan, false, false},
-    {LANG_MUTEX, TYPE_STRUCT, types_is_mutex, types_mutex, NULL, true,
-     false},
     {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, NULL, true, true},
     {LANG_BYTE_REGEX, TYPE_STRUCT, types_is_byte_regex, types_byte_regex,
      NULL, true, true},
@@ -924,14 +922,12 @@ struct type *types_job(struct types *types, struct type *result)
     return t;
 }
 
-/* The struct of one field that a Mutex and a channel are: the lock word
-   of a Mutex, or the handle of a channel. */
+/* The struct of one field that a channel of element is, its handle. */
 static struct type *handle_struct(struct types *types, const char *name,
                                   struct type *element)
 {
     static const char module_text[] = LANG_MODULE;
     static const char field_text[] = SYNC_HANDLE;
-    static const char word_text[] = MUTEX_WORD;
     struct struct_field field;
     struct type *t;
 
@@ -942,39 +938,17 @@ static struct type *handle_struct(struct types *types, const char *name,
     t->name.text = name;
     t->name.length = strlen(name);
     t->element = element;
-    t->depth = element != NULL ? depth_above(depth_of(element)) : 0;
+    t->depth = depth_above(depth_of(element));
     t->next = types->derived;
     types->derived = t;
     memset(&field, 0, sizeof field);
-    /* DESIGN: the word of a Mutex is `u32` to the checker, which never
-       reads it. Lowering gives the field the IR type of the lock word,
-       whose width the layout of each target decides. */
-    if (element == NULL) {
-        struct type *word = arena_alloc(types->arena, sizeof *word);
-        *word = *types_builtin(types, TYPE_U32);
-        word->lock_word = true;
-        field.name.text = word_text;
-        field.name.length = sizeof word_text - 1;
-        field.type = word;
-    } else {
-        field.name.text = field_text;
-        field.name.length = sizeof field_text - 1;
-        field.type = types_pointer(types, types_builtin(types, TYPE_U8));
-    }
+    field.name.text = field_text;
+    field.name.length = sizeof field_text - 1;
+    field.type = types_pointer(types, types_builtin(types, TYPE_U8));
     types_set_fields(types, t, &field, 1);
     t->layout = LAYOUT_DONE;
     t->nest = 1;
     return t;
-}
-
-struct type *types_mutex(struct types *types)
-{
-    static const char name_text[] = LANG_MUTEX;
-
-    if (types->mutex == NULL) {
-        types->mutex = handle_struct(types, name_text, NULL);
-    }
-    return types->mutex;
 }
 
 struct type *types_chan(struct types *types, struct type *element)
@@ -1221,11 +1195,6 @@ struct type *types_match_plain(struct types *types, struct type *t)
         return t;
     }
     return types_match_of(types, types_is_byte_match(t));
-}
-
-bool types_is_mutex(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_MUTEX);
 }
 
 bool types_is_chan(const struct type *t)
@@ -2255,13 +2224,11 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_CLASS:
     case TYPE_TUPLE:
     case TYPE_VARIANT:
-        /* DESIGN: a Mutex and a channel exist to be shared between
-           threads. A worker takes a channel beside its values, and a
-           copy names the same one. A Mutex cannot be copied, so a worker
-           takes a pointer to one, and a class that holds one stays
-           pointer-free. A Regex never changes after it is compiled, so a
+        /* DESIGN: a channel exists to be shared between threads. A worker
+           takes one beside its values, and a copy names the same one. A
+           Regex never changes after it is compiled, so a
            worker takes one as it takes a `str`. */
-        if (types_is_mutex(t) || types_is_chan(t) || types_is_regex(t) ||
+        if (types_is_chan(t) || types_is_regex(t) ||
             !ptr_set_add(answered, t)) {
             return true;
         }

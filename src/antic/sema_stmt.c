@@ -1,5 +1,5 @@
 /* The checks of statements and function bodies: narrowing, assignment,
-   `switch`, `sync`, `main` and the `tests` blocks, the views an `as`
+   `switch`, `main` and the `tests` blocks, the views an `as`
    gives, whether a class of the program fills an abstract type, and the
    walk over every function a worker reaches. */
 
@@ -396,11 +396,7 @@ static bool stmt_returns(const struct stmt *s)
     if (s->kind == STMT_TRY) {
         return try_ends(s, sema_block_returns);
     }
-    /* A `sync` block returns when its last statement does. */
-    if (s->kind == STMT_SYNC) {
-        return sema_block_returns(s->as.sync.body);
-    }
-    /* So does a block, which is also the form the checker writes for an
+    /* A block returns when its last statement does, which is also the form the checker writes for an
        `if let` on a `?T`: a `let` and an `if` with an `else`. */
     if (s->kind == STMT_BLOCK) {
         return sema_block_returns(s->as.block);
@@ -449,8 +445,6 @@ static bool stmt_leaves(const struct stmt *s)
         return sema_calls_never(s);
     case STMT_BLOCK:
         return block_leaves(s->as.block);
-    case STMT_SYNC:
-        return block_leaves(s->as.sync.body);
     case STMT_SWITCH:
         if (!s->as.switch_stmt.if_let) {
             return switch_ends(s, stmt_leaves);
@@ -874,19 +868,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         (op == TOKEN_ASSIGN || target->symbol->type->kind != TYPE_OPTIONAL)) {
         t = target->symbol->type;
         target->type = t;
-    }
-    /* A Mutex cannot be assigned, as it cannot be copied: the lock a
-       thread holds would change under it. */
-    if (sema_holds_mutex(t)) {
-        if (types_is_mutex(t)) {
-            sema_error_at(c, target->pos, "a `" LANG_MUTEX "` cannot be "
-                          "assigned");
-        } else {
-            sema_error_at(c, target->pos, "`%s` holds a `" LANG_MUTEX "` and "
-                          "cannot be assigned", sema_tn(t));
-        }
-        sema_check_expr(c, s->as.assign.value, NULL);
-        return;
     }
     /* The variable of a `for` is read-only, so the loop keeps its step
        and the sequence it walks. A change that reaches the copy of an
@@ -1446,64 +1427,6 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
 }
 
 static void check_stmt(struct checker *c, struct stmt *s);
-
-/* The operand of a `sync` as the program wrote it. */
-static void spell_mutex(struct text *out, const struct expr *e)
-{
-    while (e->kind == EXPR_UNARY && (e->as.unary.op == TOKEN_AMP ||
-                                     e->as.unary.op == TOKEN_STAR)) {
-        text_append(out, e->as.unary.op == TOKEN_AMP ? "&" : "*");
-        e = e->as.unary.operand;
-    }
-    sema_spell(out, e);
-}
-
-/* `sync m { }` holds m, a Mutex or a pointer to one, for the block. A
-   `sync` on the mutex that an enclosing one of the function holds would
-   wait for itself. */
-static void check_sync(struct checker *c, struct stmt *s)
-{
-    struct type *t;
-    const struct held_mutex *h;
-    struct held_mutex here;
-    bool pointer;
-
-    t = sema_check_expr(c, s->as.sync.mutex, NULL);
-    pointer = !sema_is_error(t) && t->kind == TYPE_POINTER;
-    if (pointer) {
-        t = sema_usable_pointer(c, s->as.sync.mutex, t)->element;
-    }
-    if (!sema_is_error(t) && !types_is_mutex(t)) {
-        sema_error_at(c, s->as.sync.mutex->pos, "`sync` takes a `" LANG_MUTEX
-                      "` or a pointer to one, found `%s`", sema_tn(t));
-    } else if (!sema_is_error(t) && !pointer &&
-               !sema_reads_existing(s->as.sync.mutex)) {
-        sema_error_at(c, s->as.sync.mutex->pos, "`sync` takes a `" LANG_MUTEX
-                      "` that lives in a place, or a pointer to one");
-    }
-    for (h = c->held; h != NULL; h = h->outer) {
-        /* DESIGN: two `sync` blocks hold one mutex when their operands
-           name one place: the same variable, or the same path of fields
-           from it. That is what one function can prove. Two places that
-           hold copies of one handle deadlock at run time instead. */
-        if (sema_same_place(h->mutex, s->as.sync.mutex)) {
-            struct text inner = {0};
-            struct text outer = {0};
-            spell_mutex(&inner, s->as.sync.mutex);
-            spell_mutex(&outer, h->mutex);
-            sema_error_at(c, s->pos, "`sync %s` inside `sync %s` deadlocks",
-                          text_cstr(&inner), text_cstr(&outer));
-            text_free(&inner);
-            text_free(&outer);
-            break;
-        }
-    }
-    here.mutex = s->as.sync.mutex;
-    here.outer = c->held;
-    c->held = &here;
-    sema_check_block(c, s->as.sync.body);
-    c->held = here.outer;
-}
 
 /* DESIGN: an arm of `select` names a channel, and the name it binds
    holds what `recv` of that channel would give: a `?*T`, `none` once
@@ -2569,7 +2492,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
                2026-10-11" refuses to copy it by the rule of `=`. */
             if (held && s->as.return_value->kind == EXPR_NAME) {
                 sema_refuse_caller_value(c, s->as.return_value);
-                sema_refuse_lock_copy(c, s->as.return_value, result);
             } else if (held) {
                 sema_refuse_owned_copy(c, s->as.return_value, result);
             }
@@ -2577,9 +2499,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
         return;
     case STMT_BLOCK:
         sema_check_block(c, s->as.block);
-        return;
-    case STMT_SYNC:
-        check_sync(c, s);
         return;
     case STMT_SELECT:
         check_select(c, s);

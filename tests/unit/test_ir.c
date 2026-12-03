@@ -900,7 +900,7 @@ static void refused_forms(void)
 
 /* The forms the verifier refuses that the tests above leave: an operand
    past the temporaries after the operands of a call, a range on a void
-   result, the facts of a pointer on an integer, typed accesses of a lock,
+   result, the facts of a pointer on an integer, typed accesses of a C long,
    an aggregate and a union, a bitfield that names no type of the module,
    the operand of a table slot, the ranges of a load, a slot past the
    temporaries, a branch on overflow at the start of a block, and
@@ -955,13 +955,13 @@ static void verifier_sides(void)
     f->params[1].deref_size = ir_sym_size_of(&m, ir_scalar(IR_I64));
     ir_ret(f, ir_block_add(f), IR_VOID, ir_int_op(IR_I64, 0));
 
-    /* A slot of void, typed accesses of a lock word, of an aggregate and
+    /* A slot of void, typed accesses of a C long, of an aggregate and
        of a field of a union, and a slot past the temporaries. */
     f = ir_function_add(&m, "main", "accesses", IR_VOID, IR_NO_AGG);
     p = ir_param_add(f, IR_PTR, IR_NO_AGG);
     b0 = ir_block_add(f);
     ir_slot(f, b0, ir_scalar(IR_VOID));
-    ir_load(f, b0, IR_LOCK, ir_temp_op(f, p));
+    ir_load(f, b0, IR_CLONG, ir_temp_op(f, p));
     ir_type_access(b0, ir_scalar(IR_I32), 0);
     ir_load(f, b0, IR_AGG, ir_temp_op(f, p));
     ir_type_access(b0, ir_scalar(IR_I32), 0);
@@ -1031,7 +1031,7 @@ static void verifier_sides(void)
              "main.facts: parameter 1 is dereferenceable and may be none\n"
              "main.facts: parameter 1 is i64 and has a fact of a pointer\n"
              "main.accesses b0: slot names a type that does not exist\n"
-             "main.accesses b0: load of lock has a type\n"
+             "main.accesses b0: load of clong has the type i32\n"
              "main.accesses b0: load of agg has a type\n"
              "main.accesses b0: load has the type of a field of main.Word, "
              "which is no struct\n"

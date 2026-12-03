@@ -187,26 +187,6 @@ fn in_dispatch_wrapping(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_wrapping
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_wrapping(g: *Guarded_wrapping, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let big: int = 9223372036854775807;
-		let w = big +% n;
-		let back = w -% big;
-		let m = big *% 2;
-		acc += back + m + (n << 2);
-	}
-	return acc;
-}
-
 fn in_select_wrapping(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -438,25 +418,6 @@ fn in_dispatch_as(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_as
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_as(g: *Guarded_as, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let small = (n + 250) as u8;
-		let f = n as f64;
-		let wide = small as u32;
-		acc += small as int + (f * 1.5) as int + wide as int;
-	}
-	return acc;
-}
-
 fn in_select_as(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -574,13 +535,6 @@ fn main() -> int
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 2) as c_int);
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 3) as c_int);
 		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 4) as c_int);
-		let g = Guarded_wrapping { lock: Mutex.new(), entered: 0 };
-		printf("wrapping sync %d\n".ptr, in_sync_wrapping(&g, 1) as c_int);
-		printf("wrapping sync %d\n".ptr, in_sync_wrapping(&g, 2) as c_int);
-		printf("wrapping sync %d\n".ptr, in_sync_wrapping(&g, 3) as c_int);
-		printf("wrapping sync %d\n".ptr, in_sync_wrapping(&g, 4) as c_int);
-		printf("wrapping sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 1) as c_int);
 		printf("wrapping select %d\n".ptr, in_select_wrapping(c, 2) as c_int);
@@ -690,13 +644,6 @@ fn main() -> int
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 2) as c_int);
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 3) as c_int);
 		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 4) as c_int);
-		let g = Guarded_as { lock: Mutex.new(), entered: 0 };
-		printf("as sync %d\n".ptr, in_sync_as(&g, 1) as c_int);
-		printf("as sync %d\n".ptr, in_sync_as(&g, 2) as c_int);
-		printf("as sync %d\n".ptr, in_sync_as(&g, 3) as c_int);
-		printf("as sync %d\n".ptr, in_sync_as(&g, 4) as c_int);
-		printf("as sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("as select %d\n".ptr, in_select_as(c, 1) as c_int);
 		printf("as select %d\n".ptr, in_select_as(c, 2) as c_int);

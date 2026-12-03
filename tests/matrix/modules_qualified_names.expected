@@ -10,7 +10,6 @@ catch 1 3431
 closure 1 3431
 worker 1 431
 dispatch 1 431
-sync 1 3431
 select 1 3431
 generic 1 43431
 nested 1 3431
@@ -25,7 +24,6 @@ catch 2 3432
 closure 2 3432
 worker 2 432
 dispatch 2 432
-sync 2 3432
 select 2 3432
 generic 2 43432
 nested 2 3432

@@ -189,16 +189,6 @@
       (PTR, void *), (I64, int64_t), (PTR, void *))                        \
     X(RT_FN_JOIN_ALL, anti_rt_join_all, RETURNS, RT_ANY, (VOID, void),     \
       (PTR, void *const *), (I64, int64_t))                                \
-    X(RT_FN_MUTEX_DESTROY, anti_rt_mutex_destroy, RETURNS, RT_ANY,         \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_MUTEX_LOCK, anti_rt_mutex_lock, RETURNS, RT_ANY, (VOID, void), \
-      (PTR, void *))                                                       \
-    X(RT_FN_MUTEX_LOCK_AT, anti_rt_mutex_lock_at, RETURNS, RT_ANY,         \
-      (VOID, void), (PTR, void *), (PTR, const char *))                    \
-    X(RT_FN_MUTEX_UNLOCK, anti_rt_mutex_unlock, RETURNS, RT_ANY,           \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_MUTEX_UNLOCK_AT, anti_rt_mutex_unlock_at, RETURNS, RT_ANY,     \
-      (VOID, void), (PTR, void *))                                         \
     X(RT_FN_OBJECT_OF, anti_rt_object_of, RETURNS, RT_ANY, (PTR, void *),  \
       (PTR, void *))                                                       \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \

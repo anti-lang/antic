@@ -110,13 +110,6 @@ struct scope {
     struct context outer;       /* the context sema_leave_scope puts back */
 };
 
-/* One `sync` that the statement being checked stands in, innermost
-   first. */
-struct held_mutex {
-    const struct expr *mutex;
-    const struct held_mutex *outer;
-};
-
 /* Where a `lent` pointer is refused, for the message. LENT_TO_C is an
    argument of an `extern fn`, where it is not refused. */
 enum lent_use { LENT_STORED, LENT_RETURNED, LENT_PASSED, LENT_TO_C };
@@ -184,7 +177,6 @@ struct checker {
     int deferring;              /* above 0, a `defer` or `undo` is checked */
     const struct stmt *deferred;    /* the innermost of them, or NULL */
     int deferred_loops;         /* loop_depth where deferred began */
-    const struct held_mutex *held; /* the `sync` blocks around it */
     int const_depth;            /* constants evaluated inside each other */
     int alias_depth;            /* `type` lines resolved inside each other */
     int set_depth;              /* `constraint` sets resolved likewise */
@@ -326,12 +318,6 @@ const char *sema_tn(const struct type *t);
 struct type *sema_builtin(struct checker *c, enum type_kind kind);
 bool sema_is_error(const struct type *t);
 bool sema_name_is(const struct name *a, const char *text);
-/* The place e names with its `&` and `*` taken off, so `m`, `&m` and
-   `*&m` name one place. */
-const struct expr *sema_bare_place(const struct expr *e);
-/* Whether a and b name one place: the same variable, or the same path of
-   fields from it, each after sema_bare_place. */
-bool sema_same_place(const struct expr *a, const struct expr *b);
 /* A node of kind at pos, in the arena of the checker, which owns it. */
 struct expr *sema_new_node(struct checker *c, enum expr_kind kind,
                            struct pos pos);
@@ -578,9 +564,6 @@ const struct symbol *sema_qualifier(const struct checker *c,
 
 bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out);
 struct type *sema_check_close(struct checker *c, struct expr *e);
-struct type *sema_check_mutex_new(struct checker *c, struct expr *e);
-struct type *sema_check_mutex_destroy(struct checker *c, struct expr *e,
-                                      struct type *base);
 struct type *sema_check_sync_op(struct checker *c, struct expr *e);
 struct type *sema_check_parallel(struct checker *c, struct expr *e);
 struct type *sema_check_dispatch(struct checker *c, struct expr *e);
@@ -786,18 +769,9 @@ void sema_move_into_literal(struct checker *c, struct expr *value,
    value owns something or whose type holds a type parameter, and give
    whether it did. */
 bool sema_refuse_caller_value(struct checker *c, const struct expr *value);
-bool sema_holds_mutex(const struct type *t);
-void sema_refuse_lock_copy(struct checker *c, const struct expr *value,
-                           const struct type *t);
 struct type *sema_check_kept(struct checker *c, struct expr *e,
                              struct type *expected, bool kept);
 bool sema_owned_param(const struct symbol *callee, size_t index);
-/* Whether the local or the parameter arg moves into the `own` parameter
-   index of callee, by the rule of moves_at_call. A Mutex that moves is
-   no copy, so sema_refuse_lock_copy passes over it, by 9 of "Answers of
-   2026-11-23" in docs/decisions.md. */
-bool sema_moves_local(const struct symbol *callee, size_t index,
-                      const struct expr *arg);
 bool sema_move_caught(struct checker *c, const struct symbol *callee,
                        struct expr *arg);
 /* The move of arg, argument index of a call of callee, into an `own`

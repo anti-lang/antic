@@ -1,0 +1,14 @@
+//! A `sync` of two names is no statement either.
+
+fn hold(a: int, b: int)
+{
+	sync a, b {
+		a = b;
+	}
+}
+
+fn main() -> int
+{
+	hold(1, 2);
+	return 0;
+}

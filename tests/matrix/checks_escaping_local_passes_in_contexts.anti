@@ -111,18 +111,7 @@ fn in_worker() -> int
 
 struct Box
 {
-	lock: Mutex,
 	total: int,
-}
-
-fn in_sync(b: *Box) -> int
-{
-	sync b.lock {
-		let x = 9;
-		let p = &x;
-		b.total += bump(p);
-	}
-	return b.total;
 }
 
 fn twice<T>(v: T, f: fn(*T) -> int) -> int
@@ -161,7 +150,6 @@ fn main() -> int
 	printf("closure: %d\n".ptr, in_closure(3));
 	printf("worker: %d\n".ptr, in_worker());
 	let b = Box { total: 0 };
-	printf("sync block: %d\n".ptr, in_sync(&b));
 	printf("generic body: %d\n".ptr, twice<int>(6, as_int));
 	let k = Keeper { };
 	printf("method: %d\n".ptr, k.keep(11));

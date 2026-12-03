@@ -1,11 +1,11 @@
 //! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
 //! `free`, `delete` and `destroy`, each in these places: method, loop body,
 //! switch arm, if let, defer, undo, catch handler, closure, worker, dispatch or
-//! parallel, sync block, select arm, generic body, nested type. Each place is a
-//! function of its own that fills a `Marks`, and the program prints one line
-//! per construct and place. A `Node` and a `Built` count themselves alive, so
-//! the line of `delete` and of `destroy` holds the count after it. A worker
-//! deletes no object, so it tears each down in place and frees it.
+//! parallel, select arm, generic body, nested type. Each place is a function of
+//! its own that fills a `Marks`, and the program prints one line per construct
+//! and place. A `Node` and a `Built` count themselves alive, so the line of
+//! `delete` and of `destroy` holds the count after it. A worker deletes no
+//! object, so it tears each down in place and frees it.
 
 import anti.lang;
 
@@ -463,33 +463,6 @@ fn in_dispatch(k: int, m: *Marks)
 	delete(t);
 }
 
-struct Guard
-{
-	lock: Mutex,
-}
-
-fn in_sync(g: *Guard, k: int, m: *Marks)
-{
-	sync g.lock {
-		let p = alloc Node { n: k };
-		m.literal = p.n;
-		let q = alloc(int, 3) else {
-			return;
-		};
-		fill(q, k);
-		m.many = q[0] + q[1] + q[2];
-		let b = alloc Built(k);
-		m.built = b.n;
-		free(q);
-		m.freed = 1;
-		delete(b);
-		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
-	}
-}
-
 fn in_select(c: chan int, k: int, m: *Marks)
 {
 	send(c, k);
@@ -583,9 +556,6 @@ fn main() -> int
 	show("worker", &m);
 	in_dispatch(10, &m);
 	show("dispatch", &m);
-	let g = Guard { lock: Mutex.new() };
-	in_sync(&g, 11, &m);
-	show("sync block", &m);
 	let c = chan int(1);
 	in_select(c, 12, &m);
 	show("select arm", &m);

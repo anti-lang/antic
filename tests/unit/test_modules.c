@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 114, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 115, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 115;
+    copy[4] = 116;
     refuses_file(copy, sizeof copy,
-                 "has format version 115, and antic reads version 114");
+                 "has format version 116, and antic reads version 115");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2510,7 +2510,7 @@ static const char declared_source[] =
     "pub worker fn add(t: *Task, k: int) -> int {\n"
     "    return t.n + k;\n"
     "}\n"
-    "pub fn every(o: *Object, m: *Mutex, r: *Regex,"
+    "pub fn every(o: *Object, r: *Regex,"
     " br: *ByteRegex, mt: *Match, bm: *ByteMatch, c: *chan int) -> int {\n"
     "    return 0;\n"
     "}\n"
@@ -2562,16 +2562,15 @@ static void declared_types(void)
                             &program, error, sizeof error);
     CHECK_STR(error, "");
     every = item_of(read, "every");
-    CHECK(every != NULL && every->type->param_count == 7);
-    if (every != NULL && every->type->param_count == 7) {
+    CHECK(every != NULL && every->type->param_count == 6);
+    if (every != NULL && every->type->param_count == 6) {
         struct type *const *p = every->type->params;
         CHECK(p[0]->element == types_object(&b.types));
-        CHECK(p[1]->element == types_mutex(&b.types));
-        CHECK(p[2]->element == types_regex(&b.types));
-        CHECK(p[3]->element == types_byte_regex(&b.types));
-        CHECK(p[4]->element == types_match(&b.types, NULL));
-        CHECK(p[5]->element == types_match_of(&b.types, true));
-        CHECK(p[6]->element ==
+        CHECK(p[1]->element == types_regex(&b.types));
+        CHECK(p[2]->element == types_byte_regex(&b.types));
+        CHECK(p[3]->element == types_match(&b.types, NULL));
+        CHECK(p[4]->element == types_match_of(&b.types, true));
+        CHECK(p[5]->element ==
               types_chan(&b.types, types_builtin(&b.types, TYPE_I64)));
     }
     if (read != NULL) {
@@ -4372,8 +4371,8 @@ static void local_without_type(struct damaged *s)
 /* A generic of the forms that tree_source lacks: the repeat form of an
    array, `in`, `take`, an index as a target, a destructuring, `==` that
    calls an `operator fn eq` of a part, a hash that calls an `operator fn
-   hash` of a part, `sync` and the two walks of an iterator, which lend
-   each element and copy it. */
+   hash` of a part and the two walks of an iterator, which lend each
+   element and copy it. */
 static const char forms_source[] =
     "pub class FB { pub own p: ?*int = none }\n"
     "pub struct FE { a: int }\n"
@@ -4403,7 +4402,7 @@ static const char forms_source[] =
     "    }\n"
     "}\n"
     "pub fn forms<T>(x: T, n: int, b: *FB, xs: []int, pair: (int, int),"
-    " w: FW, v: FW, h: (FH, int), m: *Mutex, bag: *FBag) -> int {\n"
+    " w: FW, v: FW, h: (FH, int), bag: *FBag) -> int {\n"
     "    let arr = [n; 4];\n"
     "    let inside = n in 0..10;\n"
     "    let held = take(b.p);\n"
@@ -4411,9 +4410,6 @@ static const char forms_source[] =
     "    let (l, r) = pair;\n"
     "    let same = w == v;\n"
     "    let hashed = h.hash();\n"
-    "    sync m {\n"
-    "        xs[1] = 2;\n"
-    "    }\n"
     "    for e in &bag {\n"
     "        *e += 1;\n"
     "    }\n"
@@ -4557,16 +4553,6 @@ static void copy_walk_without_value(struct damaged *s)
     stmt_of(s, "forms", STMT_FOR, 1)->as.for_loop.hooks.current = NULL;
 }
 
-static void sync_without_mutex(struct damaged *s)
-{
-    stmt_of(s, "forms", STMT_SYNC, 0)->as.sync.mutex = NULL;
-}
-
-static void sync_without_body(struct damaged *s)
-{
-    stmt_of(s, "forms", STMT_SYNC, 0)->as.sync.body = NULL;
-}
-
 /* Read the library of source written with damage, or refuse it. */
 static void source_file(const char *source, void (*damage)(struct damaged *),
                         bool reads)
@@ -4683,9 +4669,7 @@ static void damaged_forms(void)
         eq_call_missing,
         hash_call_missing,
         lent_walk_without_place,
-        copy_walk_without_value,
-        sync_without_mutex,
-        sync_without_body};
+        copy_walk_without_value};
     size_t i;
 
     for (i = 0; i < sizeof trees / sizeof trees[0]; i++) {

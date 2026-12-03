@@ -34,11 +34,6 @@ dispatch 30
 dispatch 20
 dispatch 1
 dispatch 1
-sync 30
-sync 20
-sync 1
-sync 1
-sync entered 4
 select 30
 select 20
 select 1

@@ -110,8 +110,8 @@ enum {
    one. A struct node lists the scalar fields of a struct at their offsets
    on the target, and an access of a field names the struct, the field's
    type and the offset. Two fields of two structs then never alias, a
-   field and an access of its scalar type alone may, and bytes, a bool, a
-   lock word and an aggregate field stay out of the struct node. */
+   field and an access of its scalar type alone may, and bytes, a bool
+   and an aggregate field stay out of the struct node. */
 static unsigned tbaa_scalar(const struct emitter *e, enum ir_type type)
 {
     switch (type) {

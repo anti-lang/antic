@@ -1,8 +1,7 @@
 /* The checks of the calls that threads share data through: the atomic
-   operations, `Mutex.new()` and `destroy`, the operations of a channel,
-   and the workers that `parallel` and `dispatch` run and `join` waits
-   for, with the second `join` of one job. `check_sync` of `sema_stmt.c`
-   checks the `sync` block. */
+   operations, the operations of a channel, and the workers that
+   `parallel` and `dispatch` run and `join` waits for, with the second
+   `join` of one job. */
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -467,7 +466,7 @@ void sema_join_flow_free(struct join_flow *flow)
     free(flow->named);
 }
 
-/* Locking and channels */
+/* Channels */
 
 /* The channel that the operation what reads. A pointer to one is
    written `*p`, as it is for the value a `switch` takes. */
@@ -514,52 +513,6 @@ struct type *sema_check_close(struct checker *c, struct expr *e)
     }
     t = channel_of(c, e->as.call.args[0], CHAN_CLOSE);
     if (sema_is_error(t) || !sync_call(c, e, SYNC_CLOSE, e->as.call.args[0])) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return sema_builtin(c, TYPE_VOID);
-}
-
-/* `Mutex.new()` makes a mutex, which the runtime holds. */
-struct type *sema_check_mutex_new(struct checker *c, struct expr *e)
-{
-    const struct name *name = &e->as.call.callee->as.field.name;
-
-    if (!sema_name_is(name, MUTEX_NEW)) {
-        sema_error_at(c, e->as.call.callee->pos, "`" LANG_MUTEX "` has no "
-                      "function `%.*s`", (int)name->length, name->text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.call.arg_count != 0) {
-        sema_error_at(c, e->pos, "`" LANG_MUTEX "." MUTEX_NEW "` takes no "
-                      "arguments");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (!sync_call(c, e, SYNC_MUTEX_NEW, NULL)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return types_mutex(c->types);
-}
-
-/* `m.destroy()` releases the mutex that m names, a Mutex in a place or
-   a pointer to one. */
-struct type *sema_check_mutex_destroy(struct checker *c, struct expr *e,
-                                      struct type *base)
-{
-    struct expr *m = e->as.call.callee->as.field.base;
-
-    if (e->as.call.arg_count != 0) {
-        sema_error_at(c, e->pos, "`" MUTEX_DESTROY "` takes no arguments");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (base->kind == TYPE_POINTER) {
-        sema_usable_pointer(c, m, base);
-    } else if (!sema_is_place(m)) {
-        sema_error_at(c, m->pos, "calling `" MUTEX_DESTROY "` needs a place");
-        return sema_builtin(c, TYPE_ERROR);
-    } else {
-        sema_mark_address_taken(c, m);
-    }
-    if (!sync_call(c, e, SYNC_MUTEX_DESTROY, m)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     return sema_builtin(c, TYPE_VOID);
@@ -758,18 +711,9 @@ static bool worker_args(struct checker *c, struct expr *call,
                                           sema_owned_param(callee->symbol,
                                                            i + 1)),
                           fn->params[i + 1]) && ok;
-        if (!sema_moves_local(callee->symbol, i + 1, args[i])) {
-            sema_refuse_lock_copy(c, args[i], param);
-        }
         sema_refuse_worker_closure(c, args[i], param);
         if (job && ok) {
             sema_note_move(c, callee->symbol, i + 1, args[i]);
-        }
-        /* DESIGN: a worker may take a pointer to a Mutex, the one
-           exception to the rule that its parameters hold no pointer,
-           since a worker cannot take a copy of one. */
-        if (param->kind == TYPE_POINTER && types_is_mutex(param->element)) {
-            continue;
         }
         if (param->kind != TYPE_FN || param->bound) {
             ok = worker_type(c, args[i]->pos, "an argument of a worker",

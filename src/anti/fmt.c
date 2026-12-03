@@ -1199,7 +1199,6 @@ static bool governing_word(enum token_kind kind)
     case TOKEN_PARALLEL:
     case TOKEN_SELECT:
     case TOKEN_SWITCH:
-    case TOKEN_SYNC:
     case TOKEN_UNDO:
     case TOKEN_WHILE:
         return true;

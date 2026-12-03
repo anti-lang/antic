@@ -13,12 +13,6 @@ pub class Counter
 	pub atomic hits: int = 0,
 }
 
-pub struct Guard
-{
-	lock: Mutex,
-	n: int,
-}
-
 pub worker fn add(t: *Task, k: int) -> int
 {
 	return t.n + k;
@@ -92,42 +86,6 @@ pub fn generic_parallel<T>(k: int, extra: T) -> int
 		acc += length;
 	}
 	free(lengths.ptr);
-	return acc;
-}
-
-/// Holds `Mutex.new()`, `sync m { }` and `m.destroy()`.
-pub fn lib_mutex(k: int) -> int
-{
-	let acc = 0;
-	let m = Mutex.new();
-	sync m {
-		acc += k;
-	}
-	m.destroy();
-	let g = Guard { lock: Mutex.new(), n: k * 10 };
-	sync g.lock {
-		g.n += 1;
-		acc += g.n;
-	}
-	g.lock.destroy();
-	return acc;
-}
-
-/// Holds `Mutex.new()`, `sync m { }` and `m.destroy()` in a generic function.
-pub fn generic_mutex<T>(k: int, extra: T) -> int
-{
-	let acc = size_of(T) as int * 1000;
-	let m = Mutex.new();
-	sync m {
-		acc += k;
-	}
-	m.destroy();
-	let g = Guard { lock: Mutex.new(), n: k * 10 };
-	sync g.lock {
-		g.n += 1;
-		acc += g.n;
-	}
-	g.lock.destroy();
 	return acc;
 }
 

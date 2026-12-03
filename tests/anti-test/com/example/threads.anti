@@ -13,23 +13,6 @@ class Counter
 	pub atomic hits: int = 0,
 }
 
-struct Guard
-{
-	lock: Mutex,
-	n: int,
-}
-
-/// Hold `m` once, release it and give `k`. A local `Mutex` moves into the
-/// parameter, by 9 of "Answers of 2026-11-23".
-fn hold(own m: Mutex, k: int) -> int
-{
-	sync m {
-		k += 0;
-	}
-	m.destroy();
-	return k;
-}
-
 worker fn add(t: *Task, k: int) -> int
 {
 	return t.n + k;
@@ -83,25 +66,6 @@ fn helper_parallel(k: int) -> int
 		acc += length;
 	}
 	free(lengths.ptr);
-	return acc;
-}
-
-fn helper_mutex(k: int) -> int
-{
-	let acc = 0;
-	let m = Mutex.new();
-	sync m {
-		acc += k;
-	}
-	m.destroy();
-	let g = Guard { lock: Mutex.new(), n: k * 10 };
-	sync g.lock {
-		g.n += 1;
-		acc += g.n;
-	}
-	g.lock.destroy();
-	let moved = Mutex.new();
-	acc += hold(moved, 0);
 	return acc;
 }
 
@@ -234,34 +198,6 @@ tests
 		}
 		free(lengths.ptr);
 		assert(acc == 56);
-	}
-
-	fn mutex_in_a_helper()
-	{
-		let first = helper_mutex(1);
-		assert(first == 12);
-		let second = helper_mutex(2);
-		assert(second == 23);
-	}
-
-	fn mutex_in_tests()
-	{
-		let k = 3;
-		let acc = 0;
-		let m = Mutex.new();
-		sync m {
-			acc += k;
-		}
-		m.destroy();
-		let g = Guard { lock: Mutex.new(), n: k * 10 };
-		sync g.lock {
-			g.n += 1;
-			acc += g.n;
-		}
-		g.lock.destroy();
-		let moved = Mutex.new();
-		acc += hold(moved, 0);
-		assert(acc == 34);
 	}
 
 	fn channel_in_a_helper()

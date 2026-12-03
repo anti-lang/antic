@@ -123,7 +123,7 @@ static struct stmt *let_or_const(struct parser *p)
 
 /* Whether e is one of the calls that stand as a statement: a call, with
    the handler it may carry, `free`, `dup`, `delete` and `destroy`, `join`
-   and an operation of a mutex or a channel. A statement and an arm both
+   and an operation of a channel. A statement and an arm both
    take these, so the two readings cannot drift apart. */
 static bool is_call_statement(const struct expr *e)
 {
@@ -682,18 +682,6 @@ static struct stmt *statement_level(struct parser *p)
     }
     case TOKEN_SWITCH:
         return switch_statement(p, t);
-    /* DESIGN: `sync m { }` holds the mutex m for the block. The operand
-       is read as a condition is, so its `{` opens the block. */
-    case TOKEN_SYNC:
-        parser_next(p);
-        s = new_stmt(p, STMT_SYNC, t);
-        if ((s->as.sync.mutex = parser_condition(p)) == NULL) {
-            return NULL;
-        }
-        if ((s->as.sync.body = parser_block(p)) == NULL) {
-            return NULL;
-        }
-        return s;
     case TOKEN_SELECT:
         return select_statement(p, t);
     /* DESIGN: `defer stmt;` records a statement that runs at every exit

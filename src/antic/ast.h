@@ -88,13 +88,10 @@ enum atomic_op {
     ATOMIC_CAS
 };
 
-/* The operations of a mutex and a channel. The parser writes the three
-   that have a keyword of their own. The checker writes the others from
-   the calls `Mutex.new()`, `m.destroy()` and `close(c)` and from
-   `delete(c)` of a channel. */
+/* The operations of a channel. The parser writes the three that have a
+   keyword of their own. The checker writes the others from the call
+   `close(c)` and from `delete(c)`. */
 enum sync_op {
-    SYNC_MUTEX_NEW,                 /* Mutex.new() */
-    SYNC_MUTEX_DESTROY,             /* m.destroy() */
     SYNC_CHAN_NEW,                  /* chan T(n) */
     SYNC_SEND,                      /* send(c, v) */
     SYNC_RECV,                      /* recv(c) */
@@ -135,7 +132,7 @@ enum expr_kind {
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
     EXPR_IN,                        /* `x in lo..hi` */
     EXPR_OPTIONAL,                  /* `p?.x` and `p?.f(args)`, checked */
-    EXPR_SYNC_OP,                   /* an operation of a mutex or a channel */
+    EXPR_SYNC_OP,                   /* an operation of a channel */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
     EXPR_PATTERN,                   /* `re"..."`, its bytes in text */
@@ -492,7 +489,7 @@ struct expr {
             struct symbol *bound;
             struct expr *access;
         } optional;                 /* EXPR_OPTIONAL */
-        /* The mutex or the channel an operation reads, the value that
+        /* The channel an operation reads, the value that
            `send` puts and the capacity of `chan T(n)`, and the element
            type that `chan T(n)` names. */
         struct {
@@ -570,7 +567,6 @@ enum stmt_kind {
     STMT_TRY,
     STMT_FALLTHROUGH,
     STMT_BLOCK,
-    STMT_SYNC,
     STMT_SELECT
 };
 
@@ -712,12 +708,6 @@ struct stmt {
         } switch_stmt;
         struct expr *return_value;  /* STMT_RETURN, NULL for return; */
         struct block *block;        /* STMT_BLOCK */
-        /* `sync m { }`: the mutex, a `Mutex` or a pointer to one, and the
-           block that holds it. */
-        struct {
-            struct expr *mutex;
-            struct block *body;
-        } sync;                     /* STMT_SYNC */
         /* `select { a x => stmt, b => stmt }`. The value of an arm is its
            channel, and binds names what the channel gives, a `?*T`. */
         struct {

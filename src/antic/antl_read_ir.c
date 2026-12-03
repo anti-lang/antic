@@ -20,7 +20,7 @@ static uint32_t nest_max(uint32_t height, uint32_t h)
 
 static bool valid_type(uint8_t type)
 {
-    return type <= IR_LOCK;
+    return type <= IR_CWCHAR;
 }
 
 /* Where each function, global, aggregate and symbolic value of the file
@@ -367,8 +367,7 @@ static void read_tables(struct reader *r, struct ir_module *program,
         s->a = antl_get_u32(r);
         s->b = antl_get_u32(r);
         if (kind > IR_SYM_OP || type < IR_I8 ||
-            (type > IR_I64 && type != IR_CLONG && type != IR_CWCHAR &&
-             type != IR_LOCK) ||
+            (type > IR_I64 && type != IR_CLONG && type != IR_CWCHAR) ||
             s->op > IR_RET ||
             ((kind == IR_SYM_SIZE_OF || kind == IR_SYM_OFFSET_OF) &&
              s->of.type == IR_VOID)) {

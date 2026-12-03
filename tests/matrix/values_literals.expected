@@ -20,11 +20,6 @@ literal_float dispatch 102
 literal_float dispatch 105
 literal_float dispatch 107
 literal_float dispatch 110
-literal_float sync 102
-literal_float sync 105
-literal_float sync 107
-literal_float sync 110
-literal_float sync entered 4
 literal_float select 102
 literal_float select 105
 literal_float select 107
@@ -77,11 +72,6 @@ literal_char dispatch 107
 literal_char dispatch 108
 literal_char dispatch 109
 literal_char dispatch 110
-literal_char sync 107
-literal_char sync 108
-literal_char sync 109
-literal_char sync 110
-literal_char sync entered 4
 literal_char select 107
 literal_char select 108
 literal_char select 109
@@ -128,11 +118,6 @@ bool dispatch 1
 bool dispatch 2
 bool dispatch 3
 bool dispatch 4
-bool sync 1
-bool sync 2
-bool sync 3
-bool sync 4
-bool sync entered 4
 bool select 1
 bool select 2
 bool select 3
@@ -181,11 +166,6 @@ here dispatch 1
 here dispatch 2
 here dispatch 3
 here dispatch 4
-here sync 1
-here sync 2
-here sync 3
-here sync 4
-here sync entered 4
 here select 1
 here select 2
 here select 3

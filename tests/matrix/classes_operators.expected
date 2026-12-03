@@ -10,7 +10,6 @@ catch 1 511015
 closure 1 511015
 worker 1 511015
 dispatch 1 511015
-sync 1 511015
 select 1 511015
 generic 1 551015
 nested 1 511015
@@ -25,7 +24,6 @@ catch 2 511018
 closure 2 511018
 worker 2 511018
 dispatch 2 511018
-sync 2 511018
 select 2 511018
 generic 2 551018
 nested 2 511018

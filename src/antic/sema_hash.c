@@ -430,7 +430,7 @@ const struct struct_field *sema_eq_gap(struct checker *c, struct type *t)
 
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if (types_field_is_unit_break(f) || types_is_mutex(f->type)) {
+        if (types_field_is_unit_break(f)) {
             continue;
         }
         if (!part_has_eq(c, f->type)) {
@@ -492,8 +492,8 @@ const struct struct_field *sema_class_gap(struct type *t)
    with `concrete fn equals`. That of a struct compares its fields in
    order, each with its own `==`, so it keeps the rule that values equal
    by `eq` hash alike wherever each field keeps it. A union holds one
-   field and says not which, a Mutex is no value and a Match holds slices
-   of a searched text, so none of the three has the default. A class
+   field and says not which, and a Match holds slices of a searched text,
+   so neither has the default. A class
    that holds a union or a Match in place has none either, since the
    `equals` of `Object` walks every other field as this default does. A
    tuple, a variant and a `?T` have it when every part has `==`: a tuple
@@ -509,7 +509,7 @@ static bool default_eq(struct checker *c, struct type *t)
     case TYPE_CLASS:
         return sema_class_gap(t) == NULL;
     case TYPE_STRUCT:
-        return !t->is_union && !types_is_mutex(t) && !types_is_match(t) &&
+        return !t->is_union && !types_is_match(t) &&
                sema_eq_gap(c, t) == NULL;
     case TYPE_TUPLE:
         return sema_eq_gap(c, t) == NULL;

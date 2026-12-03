@@ -38,11 +38,6 @@ dispatch 100
 dispatch 1
 dispatch 100
 dispatch 2
-sync 100
-sync 1
-sync 100
-sync 2
-sync entered 4
 select 100
 select 1
 select 100

@@ -136,23 +136,6 @@ fn in_dispatch_array(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_array
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_array(g: *Guarded_array, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let xs = [n, 20, 300];
-		acc += xs[0] + xs[1] + xs[2] + xs.len;
-	}
-	return acc;
-}
-
 fn in_select_array(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -324,23 +307,6 @@ fn in_dispatch_array_repeat(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_array_repeat
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_array_repeat(g: *Guarded_array_repeat, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let xs = [n * 2; 4];
-		acc += xs[0] + xs[3] + xs.len;
-	}
-	return acc;
-}
-
 fn in_select_array_repeat(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -501,24 +467,6 @@ fn in_dispatch_slice_literal(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_slice_literal
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_slice_literal(g: *Guarded_slice_literal, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let xs = [n, 20, 300];
-		let s = []int { ptr: &xs[0], len: 2 };
-		acc += s[0] + s[1] + s.len;
-	}
-	return acc;
-}
-
 fn in_select_slice_literal(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -629,13 +577,6 @@ fn main() -> int
 		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 2) as c_int);
 		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 3) as c_int);
 		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 4) as c_int);
-		let g = Guarded_array { lock: Mutex.new(), entered: 0 };
-		printf("array sync %d\n".ptr, in_sync_array(&g, 1) as c_int);
-		printf("array sync %d\n".ptr, in_sync_array(&g, 2) as c_int);
-		printf("array sync %d\n".ptr, in_sync_array(&g, 3) as c_int);
-		printf("array sync %d\n".ptr, in_sync_array(&g, 4) as c_int);
-		printf("array sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("array select %d\n".ptr, in_select_array(c, 1) as c_int);
 		printf("array select %d\n".ptr, in_select_array(c, 2) as c_int);
@@ -718,13 +659,6 @@ fn main() -> int
 		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 2) as c_int);
 		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 3) as c_int);
 		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 4) as c_int);
-		let g = Guarded_array_repeat { lock: Mutex.new(), entered: 0 };
-		printf("array_repeat sync %d\n".ptr, in_sync_array_repeat(&g, 1) as c_int);
-		printf("array_repeat sync %d\n".ptr, in_sync_array_repeat(&g, 2) as c_int);
-		printf("array_repeat sync %d\n".ptr, in_sync_array_repeat(&g, 3) as c_int);
-		printf("array_repeat sync %d\n".ptr, in_sync_array_repeat(&g, 4) as c_int);
-		printf("array_repeat sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("array_repeat select %d\n".ptr, in_select_array_repeat(c, 1) as c_int);
 		printf("array_repeat select %d\n".ptr, in_select_array_repeat(c, 2) as c_int);
@@ -802,13 +736,6 @@ fn main() -> int
 		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 2) as c_int);
 		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 3) as c_int);
 		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 4) as c_int);
-		let g = Guarded_slice_literal { lock: Mutex.new(), entered: 0 };
-		printf("slice_literal sync %d\n".ptr, in_sync_slice_literal(&g, 1) as c_int);
-		printf("slice_literal sync %d\n".ptr, in_sync_slice_literal(&g, 2) as c_int);
-		printf("slice_literal sync %d\n".ptr, in_sync_slice_literal(&g, 3) as c_int);
-		printf("slice_literal sync %d\n".ptr, in_sync_slice_literal(&g, 4) as c_int);
-		printf("slice_literal sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("slice_literal select %d\n".ptr, in_select_slice_literal(c, 1) as c_int);
 		printf("slice_literal select %d\n".ptr, in_select_slice_literal(c, 2) as c_int);

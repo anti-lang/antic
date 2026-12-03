@@ -1822,9 +1822,9 @@ static void forms_untranslated(void)
 }
 
 /* The types of a temporary that the layouts leave alone. A temporary of
-   void is the type void. c_long, c_wchar and the word of a Mutex take the
-   integer of their width where layout_resolve has not replaced them: 8, 4
-   and 4 bytes on macos-arm64 and 2 for c_wchar on Windows. */
+   void is the type void. c_long and c_wchar take the integer of their width
+   where layout_resolve has not replaced them: 8 and 4 bytes on macos-arm64
+   and 2 for c_wchar on Windows. */
 static void temporaries_unresolved(void)
 {
     struct fixture x;
@@ -1836,15 +1836,13 @@ static void temporaries_unresolved(void)
     ir_temp(f, IR_VOID);
     ir_temp(f, IR_CLONG);
     ir_temp(f, IR_CWCHAR);
-    ir_temp(f, IR_LOCK);
     b = ir_block_add(f);
     ir_ret(f, b, IR_VOID, ir_int_op(IR_VOID, 0));
     x.unresolved = true;
     CHECK(run(&x, TARGET_MACOS_ARM64));
     CHECK(holds(&x, "  %t0 = alloca void, align 8\n"
                     "  %t1 = alloca i64, align 8\n"
-                    "  %t2 = alloca i32, align 4\n"
-                    "  %t3 = alloca i32, align 4\n"));
+                    "  %t2 = alloca i32, align 4\n"));
     CHECK(run(&x, TARGET_WINDOWS_X86_64));
     CHECK(holds(&x, "  %t2 = alloca i16, align 2\n"));
     end(&x);

@@ -630,15 +630,12 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
     return true;
 }
 
-/* DESIGN: a Mutex field without a default starts free, as `Mutex.new()`
-   gives it, so a literal and `construct` may leave it out. */
 static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered)
 {
     return f->value == NULL && f->constant == NULL &&
            (f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
-           (literal_complete(f->type, answered) ||
-            types_is_mutex(f->type));
+           literal_complete(f->type, answered);
 }
 
 bool sema_field_takes_literal(const struct struct_field *f)
@@ -1696,9 +1693,6 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         c->lent_use = LENT_PASSED;
         ok = sema_require(c, arg, got, fn->params[i + 1]) && ok;
         c->lent_use = LENT_STORED;
-        if (!sema_moves_local(m->symbol, i + 1, arg)) {
-            sema_refuse_lock_copy(c, arg, fn->params[i + 1]);
-        }
         sema_note_move(c, m->symbol, i + 1, arg);
     }
     if (!ok) {
@@ -1844,7 +1838,7 @@ struct callee_form {
 };
 
 /* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field, `close`, `take`, `Mutex.new()` and
+   an operation on an atomic field, `close`, `take` and
    `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
@@ -1864,13 +1858,6 @@ static bool builtin_call(struct checker *c, struct expr *e,
     if (callee->kind == EXPR_NAME && sema_name_is(&callee->as.name, TAKE_NAME) &&
         sema_lookup(c, &callee->as.name) == NULL) {
         form->result = sema_check_take(c, e);
-        return true;
-    }
-    if (callee->kind == EXPR_FIELD &&
-        callee->as.field.base->kind == EXPR_NAME &&
-        sema_name_is(&callee->as.field.base->as.name, LANG_MUTEX) &&
-        sema_lookup(c, &callee->as.field.base->as.name) == NULL) {
-        form->result = sema_check_mutex_new(c, e);
         return true;
     }
     if (callee->kind == EXPR_FIELD &&
@@ -1927,8 +1914,8 @@ static bool type_callee(struct checker *c, struct type *owner,
     return false;
 }
 
-/* `v.f(args)` on a value: a function of its type, a built-in of a Mutex,
-   a hook, or a function pointer in field f. */
+/* `v.f(args)` on a value: a function of its type, a hook, or a function
+   pointer in field f. */
 static bool method_callee(struct checker *c, struct expr *e,
                           struct generic_call *g, struct callee_form *form)
 {
@@ -1979,11 +1966,6 @@ static bool method_callee(struct checker *c, struct expr *e,
     }
     g->owner = base;
     s = sema_struct_of(base);
-    if (types_is_mutex(s) &&
-        sema_name_is(&callee->as.field.name, MUTEX_DESTROY)) {
-        form->result = sema_check_mutex_destroy(c, e, base);
-        return true;
-    }
     /* DESIGN: a union has no methods, so v.f(args) on a union is
        always a call of the function pointer in field f. A field and a
        function of one name are refused where the function is declared,
@@ -2294,9 +2276,6 @@ static struct type *check_call(struct checker *c, struct expr *e,
                               : LENT_PASSED;
             ok = sema_require(c, arg, t, fn->params[i]) && ok;
             c->lent_use = LENT_STORED;
-            if (!sema_moves_local(sym, i, arg)) {
-                sema_refuse_lock_copy(c, arg, fn->params[i]);
-            }
             if (sym != NULL && sym->worker) {
                 sema_refuse_worker_closure(c, arg, fn->params[i]);
             }
@@ -2877,9 +2856,7 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
             ok = false;
         } else if (sema_bitfield_constant(c, inits[i].value, f)) {
             ok = false;
-        } else if (sema_literal_moves(inits[i].value)) {
-            sema_refuse_lock_copy(c, inits[i].value, f->type);
-        } else {
+        } else if (!sema_literal_moves(inits[i].value)) {
             sema_refuse_owned_copy(c, inits[i].value, f->type);
             sema_refuse_own_field_copy(c, f, inits[i].value, NULL);
         }

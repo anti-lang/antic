@@ -223,7 +223,7 @@ static struct ir_operand hash_view(struct lowerer *l, struct ir_operand at,
 }
 
 /* The fields of the struct or tuple t at at, taken into h in order, but
-   those lower_field_skipped passes over. */
+   the unit breaks. */
 static struct ir_operand hash_fields(struct lowerer *l, const struct expr *call,
                                      struct ir_operand at, const struct type *t,
                                      struct ir_operand h)
@@ -234,7 +234,7 @@ static struct ir_operand hash_fields(struct lowerer *l, const struct expr *call,
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
         struct ir_operand part;
-        if (lower_field_skipped(f)) {
+        if (types_field_is_unit_break(f)) {
             continue;
         }
         if (f->bits != 0) {

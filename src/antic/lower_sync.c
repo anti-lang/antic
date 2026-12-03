@@ -1,6 +1,5 @@
-/* Locks and channels in lowering. The lock word of a Mutex, the calls
-   that take and give it, `sync` and `select`, and the operations that make, use and end a
-   channel or a Mutex. */
+/* Channels in lowering: the operations that make, use and end one, and
+   `select`. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -11,12 +10,6 @@
 #include "text.h"
 #include "types.h"
 #include "lower_lowerer.h"
-
-/* Write the zero word of a free Mutex at at. */
-void lower_zero_lock(struct lowerer *l, struct ir_operand at)
-{
-    ir_store(l->f, l->b, IR_LOCK, ir_int_op(IR_LOCK, 0), at);
-}
 
 /* DESIGN: `delete(c)` of a channel whose values own something tears
    down every value the channel still holds, the oldest first, by R075 of
@@ -51,8 +44,7 @@ static void destroy_held(struct lowerer *l, const struct type *element,
 
 /* DESIGN: a channel is a struct of one handle, which names the object
    the runtime made. Each operation passes the handle to a function of
-   the runtime, which holds the queue. A Mutex is the lock word itself,
-   and each operation passes its address. A value that `send` puts and
+   the runtime, which holds the queue. A value that `send` puts and
    `recv` takes goes through a slot of the frame. The IR then names no
    size but the one of the element type. */
 
@@ -76,25 +68,11 @@ struct ir_operand lower_sync_op(struct lowerer *l,
     uint32_t slot;
 
     switch (e->as.sync_op.op) {
-    /* A new Mutex is the zero word, which is unlocked on every
-       system. */
-    case SYNC_MUTEX_NEW:
-        slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-        lower_zero_lock(l, lower_temp(l, slot));
-        return lower_temp(l, slot);
     case SYNC_CHAN_NEW:
         args[0] = lower_size_operand(l, e->type->element);
         args[1] = lower_expr(l, e->as.sync_op.value);
         handle = lower_rt_call(l, RT_FN_CHAN_NEW, args);
         break;
-    /* The word holds nothing of the system, and a dev build forgets the
-       orders it recorded for the lock. */
-    case SYNC_MUTEX_DESTROY:
-        args[0] = target->type->kind == TYPE_POINTER
-                      ? lower_expr(l, target)
-                      : lower_address(l, target);
-        lower_rt_call(l, RT_FN_MUTEX_DESTROY, args);
-        return lower_none();
     case SYNC_SEND:
         element = target->type->element;
         args[0] = load_handle(l, target);
@@ -139,66 +117,6 @@ struct ir_operand lower_sync_op(struct lowerer *l,
     slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
     ir_store(l->f, l->b, IR_PTR, handle, lower_temp(l, slot));
     return lower_temp(l, slot);
-}
-
-/* The site of a lock in a dev build, `file:line`, as a literal. */
-static struct ir_operand lock_site(struct lowerer *l, int line)
-{
-    struct text site = {0};
-    struct token_text text;
-    struct ir_operand at;
-
-    text_appendf(&site, "%s:%d", l->file, line);
-    text.bytes = text_cstr(&site);
-    text.length = site.length;
-    at = lower_literal_address(l, &text);
-    text_free(&site);
-    return at;
-}
-
-/* DESIGN: a Mutex is taken by the address of its word. A dev build
-   passes the site of the `sync` as well, `file:line`. The runtime then
-   records the order in which each thread takes its locks and reports two
-   orders that conflict. The unlock is an exit action of the scope that
-   l->defers holds. */
-static void hold_lock(struct lowerer *l, struct ir_operand at, int line)
-{
-    struct ir_operand args[2];
-    uint32_t lock = ir_unary(l->f, l->b, IR_COPY, IR_PTR, at);
-
-    args[0] = lower_temp(l, lock);
-    if (l->dev) {
-        args[1] = lock_site(l, line);
-        lower_rt_call(l, RT_FN_MUTEX_LOCK_AT, args);
-        lower_push_unlock_action(l, lock, RT_FN_MUTEX_UNLOCK_AT);
-        return;
-    }
-    lower_rt_call(l, RT_FN_MUTEX_LOCK, args);
-    lower_push_unlock_action(l, lock, RT_FN_MUTEX_UNLOCK);
-}
-
-/* DESIGN: `sync m { }` takes the address of m once, locks it, and
-   records its unlock as the first exit action of a scope around the
-   block. Every exit of the block runs the actions of the scopes it
-   leaves, `return`, `break`, `continue` and the error forms among them,
-   so each unlocks after the statements of the block's own `defer` have
-   run. */
-void lower_sync(struct lowerer *l, const struct stmt *s)
-{
-    const struct expr *m = s->as.sync.mutex;
-    struct ir_operand at;
-    struct defers scope;
-
-    at = m->type->kind == TYPE_POINTER ? lower_expr(l, m)
-                                       : lower_address(l, m);
-    memset(&scope, 0, sizeof scope);
-    scope.outer = l->defers;
-    l->defers = &scope;
-    hold_lock(l, at, s->pos.line);
-    lower_block(l, s->as.sync.body);
-    lower_run_defers(l, &scope, false);
-    l->defers = scope.outer;
-    free(scope.items);
 }
 
 /* The element type of the channel t, or of the channel a pointer t

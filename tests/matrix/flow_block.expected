@@ -35,11 +35,6 @@ dispatch 4
 dispatch 7
 dispatch 10
 dispatch 13
-sync 4
-sync 7
-sync 10
-sync 13
-sync entered 4
 select 4
 select 7
 select 10

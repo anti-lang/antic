@@ -36,7 +36,6 @@ static const char *scalar_type(enum ir_type type)
     case IR_AGG:
     case IR_CLONG:
     case IR_CWCHAR:
-    case IR_LOCK:
         break;
     }
     return NULL;
@@ -98,9 +97,9 @@ void llvm_emit_frame_add(struct emitter *e, uint64_t size, uint64_t align)
     text_free(&name);
 }
 
-/* The LLVM type of a value of type, or NULL after a failure. c_long,
-   c_wchar and the word of a Mutex take the integer of their width on the
-   target, where layout_resolve has left one. */
+/* The LLVM type of a value of type, or NULL after a failure. c_long and
+   c_wchar take the integer of their width on the target, where
+   layout_resolve has left one. */
 const char *llvm_emit_value_type(struct emitter *e, enum ir_type type)
 {
     const char *name = scalar_type(type);

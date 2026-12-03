@@ -26,11 +26,6 @@ dispatch 10
 dispatch 3
 dispatch 3
 dispatch 3
-sync 10
-sync 3
-sync 3
-sync 3
-sync entered 4
 select 10
 select 3
 select 3

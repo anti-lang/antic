@@ -16,8 +16,8 @@ user of the tools can observe, under "Regular expressions".
   matches, sequences, alternatives, groups and repeats. A class is one character, and the
   tree holds which bytes neither matches. A backreference and a call of a group count as
   empty. A branch reset, `(?n)`, `\K` and `(*ACCEPT)` give the count 0.
-- The checker takes `Regex` for a type or a literal where no name of the module has it, as
-  it takes `Mutex`. A call `Regex.compile(...)` has its callee rewritten to
+- The checker takes `Regex` for a type or a literal where no name of the module has
+  it. A call `Regex.compile(...)` has its callee rewritten to
   `<regex>.compile`, a module name in a scope of its own bound to `anti.regex`, and then
   goes through `sema_check_call` as written.
 - Lowering keeps one mutable global of 8 bytes per distinct pattern of the module, named

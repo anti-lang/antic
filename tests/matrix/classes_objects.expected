@@ -10,7 +10,6 @@ catch 1 1010
 closure 1 1010
 worker 1 1005
 dispatch 1 1010
-sync 1 1010
 select 1 1010
 generic 1 41010
 nested 1 1010
@@ -25,9 +24,8 @@ catch 2 1014
 closure 2 1014
 worker 2 1007
 dispatch 2 1014
-sync 2 1014
 select 2 1014
 generic 2 41014
 nested 2 1014
-parts 188 188
-wholes 62 94
+parts 176 176
+wholes 58 88

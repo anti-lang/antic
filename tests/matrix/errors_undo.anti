@@ -1,11 +1,11 @@
 //! `undo` in each of these places: method, loop body, switch arm, if let, catch
-//! handler, closure, worker, dispatch or parallel, sync block, select arm,
-//! nested type. Each place is a function of its own that may fail. Its `undo`
-//! adds 100 where its block leaves through a `fail` or through a `try` that
-//! forwards, and the block adds 1 where it ends. R005 of the rules of
-//! 2026-10-13 refuses an `undo` in the block of a `defer` or of another `undo`
-//! and warns about one in a function that cannot fail, and
-//! `flow_undo_in_defer`, `flow_undo_in_the_block_of_an_undo` and
+//! handler, closure, worker, dispatch or parallel, select arm, nested type.
+//! Each place is a function of its own that may fail. Its `undo` adds 100 where
+//! its block leaves through a `fail` or through a `try` that forwards, and the
+//! block adds 1 where it ends. R005 of the rules of 2026-10-13 refuses an
+//! `undo` in the block of a `defer` or of another `undo` and warns about one in
+//! a function that cannot fail, and `flow_undo_in_defer`,
+//! `flow_undo_in_the_block_of_an_undo` and
 //! `flow_undo_in_a_function_that_cannot_fail` hold the three. The program
 //! prints one line per place and input.
 
@@ -156,25 +156,6 @@ fn in_dispatch(t: *Task) -> int
 	return join(job);
 }
 
-struct Guarded
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync(g: *Guarded, n: int, out: *int) may fail
-{
-	sync g.lock {
-		g.entered += 1;
-		undo *out += 100;
-		if n == 0 {
-			fail "sync";
-		}
-		try risky(n);
-		*out += 1;
-	}
-}
-
 fn in_select(c: chan int, k: int, out: *int) may fail
 {
 	send(c, k);
@@ -226,7 +207,6 @@ fn show(place: str, n: int, out: int)
 fn main() -> int
 {
 	let task = alloc Task { };
-	let g = Guarded { lock: Mutex.new(), entered: 0 };
 	let c = chan int(1);
 	let outer = Outer { };
 	for n in 0..4 {
@@ -260,15 +240,10 @@ fn main() -> int
 		show("dispatch", n, task.out);
 		show("dispatch code", n, code);
 		out = 0;
-		in_sync(&g, n, &out) catch { };
-		show("sync", n, out);
-		out = 0;
 		in_select(c, n, &out) catch { };
 		show("select", n, out);
 		show("nested", n, outer.go(n));
 	}
-	printf("sync entered %d\n".ptr, g.entered as c_int);
-	g.lock.destroy();
 	delete(c);
 	delete(task);
 	return 0;

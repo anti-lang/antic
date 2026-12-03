@@ -10,7 +10,6 @@ catch 1 20
 closure 1 20
 worker 1 20
 dispatch 1 20
-sync 1 20
 select 1 20
 generic 1 40020
 nested 1 20
@@ -25,7 +24,6 @@ catch 2 24
 closure 2 24
 worker 2 24
 dispatch 2 24
-sync 2 24
 select 2 24
 generic 2 40024
 nested 2 24

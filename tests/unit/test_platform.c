@@ -2,7 +2,7 @@
    checks the steps of a long sleep and the environment in full length
    and in UTF-8. It also checks the forms of a Windows path, the clocks
    and the entropy. Then the locks, the condition variables, the threads
-   and the word of a Mutex across threads it starts. Last the files and
+   and the word of a lock across threads it starts. Last the files and
    the directories under a name outside ASCII, the walk of the stack, the
    module of an address and the debugger library of the system. Then the
    memory at an alignment, the arguments and the environment of the
@@ -193,7 +193,7 @@ static void answer(void)
 
 /* A thread waits on one condition until main wakes it, and main waits on
    the other until it answers. Two threads count under the word of a
-   Mutex beside main, and none of the counts is lost. A named lock holds
+   lock beside main, and none of the counts is lost. A named lock holds
    and gives back. */
 static void locks_and_threads(void)
 {

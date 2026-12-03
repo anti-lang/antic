@@ -38,11 +38,6 @@ dispatch 0
 dispatch 1
 dispatch 0
 dispatch 2
-sync 0
-sync 1
-sync 0
-sync 2
-sync entered 4
 select 0
 select 1
 select 0

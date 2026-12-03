@@ -222,9 +222,8 @@ static void vtype_ok(struct verifier *v, const struct ir_inst *inst)
 
 /* The type of "Aliasing of views" that a load or a store reads memory as:
    none, its own scalar type, or a field of that type of a plain struct.
-   Bytes reach any memory, and a lock word belongs to the system, so
-   neither takes one. A table pointer and an entry are accesses that
-   lowering makes for itself. */
+   Bytes reach any memory, so they take none. A table pointer and an
+   entry are accesses that lowering makes for itself. */
 static void access_type(struct verifier *v, const struct ir_inst *inst)
 {
     const char *name = ir_op_name(inst->op);
@@ -236,8 +235,7 @@ static void access_type(struct verifier *v, const struct ir_inst *inst)
     }
     if (inst->type == IR_I8) {
         fail(v, "%s of i8 has a type, and bytes reach any memory", name);
-    } else if (inst->type == IR_LOCK || inst->type == IR_AGG ||
-               inst->type == IR_VOID) {
+    } else if (inst->type == IR_AGG || inst->type == IR_VOID) {
         fail(v, "%s of %s has a type", name, ir_type_name(inst->type));
     } else if (inst->field != IR_ACCESS_PLAIN) {
         fail(v, "%s of %s has a type", name,

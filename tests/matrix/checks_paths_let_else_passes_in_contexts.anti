@@ -131,23 +131,6 @@ fn in_worker() -> int
 	return n;
 }
 
-struct Box
-{
-	lock: Mutex,
-	total: int,
-}
-
-fn in_sync(b: *Box, k: int) -> int
-{
-	sync b.lock {
-		let v = held(k) else {
-			return -1;
-		};
-		b.total += v;
-	}
-	return b.total;
-}
-
 fn pick<T>(p: ?*T, fallback: *T) -> *T
 {
 	let v = p else {
@@ -182,10 +165,6 @@ fn main() -> int
 	printf("catch handler: %d %d\n".ptr, in_catch(9), in_catch(8));
 	printf("closure: %d %d\n".ptr, in_closure(1), in_closure(2));
 	printf("worker: %d\n".ptr, in_worker());
-	let b = Box { total: 0 };
-	let s3 = in_sync(&b, 3);
-	let s4 = in_sync(&b, 4);
-	printf("sync block: %d %d\n".ptr, s3, s4);
 	let f = 7;
 	printf("generic body: %d\n".ptr, *pick<int>(none, &f));
 	let r = Reader { base: 10 };

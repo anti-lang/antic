@@ -1504,7 +1504,7 @@ A `may fail` function without a result may reach its end, which returns no error
 The checker reads the form of the last statement of a block, never the values. These forms end the path when the parts named end it:
 
 - `return`, `fail`, and a call of a function that returns `never`, which [chapter 5]({{% relref "05-functions" %}}) describes.
-- A block, a `sync` block and the block of a `let` that ends a handler, through their last statement.
+- A block and the block of a `let` that ends a handler, through their last statement.
 - An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
 - A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value. An arm that ends in `fallthrough` ends where the next arm does.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.

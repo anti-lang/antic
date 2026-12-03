@@ -768,10 +768,8 @@ static struct expr *field_link(struct parser *p, struct expr *e,
         if (!element_name(p, &outer->as.field.name)) {
             return NULL;
         }
-    } else if (parser_check(p, TOKEN_SUPER) ||
-               parser_check(p, TOKEN_DESTROY)) {
-        /* `self.super` names the base and `m.destroy()` the function that
-           releases a Mutex. The built-in `destroy` never follows `.`. */
+    } else if (parser_check(p, TOKEN_SUPER)) {
+        /* `self.super` names the base. */
         outer->as.field.name.text = p->source + parser_peek(p)->offset;
         outer->as.field.name.length = parser_peek(p)->length;
         parser_next(p);

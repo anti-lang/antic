@@ -1,8 +1,8 @@
 //! A `do ... while` loop, whose body runs once before the first test, in each
 //! of these places: function, method, loop body, switch arm, if let, defer,
-//! undo, catch handler, closure, worker, dispatch or parallel, sync block,
-//! select arm, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input.
+//! undo, catch handler, closure, worker, dispatch or parallel, select arm,
+//! generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input.
 
 import anti.lang;
 
@@ -199,26 +199,6 @@ fn in_dispatch(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync(g: *Guarded, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let i = 0;
-		do {
-			acc += i + 1;
-			i += 1;
-		} while i < n
-	}
-	return acc;
-}
-
 fn in_select(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -352,13 +332,6 @@ fn main() -> int
 	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
 	printf("dispatch %d\n".ptr, in_dispatch(task, 5) as c_int);
-	let g = Guarded { lock: Mutex.new(), entered: 0 };
-	printf("sync %d\n".ptr, in_sync(&g, 0) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 1) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 3) as c_int);
-	printf("sync %d\n".ptr, in_sync(&g, 5) as c_int);
-	printf("sync entered %d\n".ptr, g.entered as c_int);
-	g.lock.destroy();
 	let c = chan int(1);
 	printf("select %d\n".ptr, in_select(c, 0) as c_int);
 	printf("select %d\n".ptr, in_select(c, 1) as c_int);

@@ -681,9 +681,9 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_part_of` | A kind of type the switch does not name. | The checker gives the default `==` and the default hash to the kinds the switch names alone, and a lock leaves before. |
+| `lower_part_of` | A kind of type the switch does not name. | The checker gives the default `==` and the default hash to the kinds the switch names alone. |
 | `lower_root_fn` | A root class without the function of the name. | The callers ask for `equals` and `hash`, which `anti.lang.Object` declares with a function of the runtime. |
-| `compare_at` | A lock among the parts it compares. | The fields, the elements and the cases of a value pass over a lock before, by `lower_field_skipped`, and the checker refuses `==` on a Mutex and an array of them. |
+| `compare_at` | A part that `lower_part_of` gives no rule. | It gives one to every kind the checker compares. |
 
 ## `src/antic/lower_class.c`
 
@@ -869,9 +869,9 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `order_take` | A lock that the thread holds already. | A dev build stops at a Mutex its thread holds in `held_already` before the order is taken. |
+| `order_take` | A lock that the thread holds already. | `held_already` stops the program at a lock its thread holds before the order is taken. |
 | `order_take` | Both orders of a pair recorded, the first not reported. | The second order of a pair is recorded where the first is found, and that marks the pair reported. |
-| `order_give` | A release without a take. | Every `sync` releases what it took. |
+| `order_give` | A release without a take. | Every caller releases what it took. |
 | `deliver` | A signal outside the table, and one without a function. | The runtime catches a signal that `on_signal` registered alone, inside the table and with the function it takes, which is no `?fn`. |
 
 ## `src/antic/antl_io.c`, `src/antic/linker.c`, `src/antic/llvm_run.c`, `src/antic/userdirs.c`, `src/rt/regex.c` and `src/rt/cpu.c`
@@ -1408,7 +1408,6 @@ headings above stand as they were.
 | `same_arm_value` of `src/antic/sema_stmt.c` | Two arms of which one alone is a text. | The checker takes the value of every arm as the type of the `switch`, so the arms of a `switch` on a `str` are texts alone. |
 | `name_function` of `src/antic/sema_stmt.c` | A function of a module or a class body without a name. | The parser gives each of them its name. |
 | `check_destructuring_let` of `src/antic/sema_stmt.c` | A name of a `let` without its symbol. | The checker declares every name of a `let` it checks. |
-| `spell_mutex` of `src/antic/sema_stmt.c` | A unary operator other than `&` and `*` before the Mutex of a `sync`. | The checker refuses a `sync` on anything but a Mutex, which no other operator gives. |
 | `check_switch` of `src/antic/sema_stmt.c` | An arm of a `switch` on a value whose type is an error, at the test of its value. | Such an arm takes the branch before, which checks its body alone, by the DESIGN of T024 there. |
 | `mark_let_symbol` and `sema_value_view` of `src/antic/sema_stmt.c` | A value of a `let` or a conversion without a type. | The checker gives every expression it checked its type. |
 | `check_let` of `src/antic/sema_stmt.c` | A value of the form `?.` before the check, and a written type of a function in the form of two words. | The parser writes `?.` as a field or a call, and the check of the value writes the node of `?.`, where `sema_expr.c` hands the guard on. A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
@@ -1423,7 +1422,7 @@ headings above stand as they were.
 | `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
 | `sema_atomic_call`, `channel_of` and `worker_type` of `src/antic/sema_thread.c` | A place of no type, a channel of no type and a parameter of a worker whose type is an error. | `sema_check_storage` gives every place a type, the checker gives an operand of `send` and `recv` a type, the type of an error among them, and it checks no call of a worker whose type is an error. |
 | `join_keys_of` of `src/antic/sema_thread.c` | An element of a tuple of indices, of a base that is no name or a name without a symbol, at an index past `INT64_MAX`, a slice without a bound, and bounds below zero or above 64 at the low end alone. | An index of more than one value is a tuple and no integer, the parser gives every slice both bounds, and the checker refuses an index past the range of `int`. A low bound above 64 has a high bound above it, which the test before turns away. |
-| `sema_check_sync_op` of `src/antic/sema_thread.c` | An operation other than `chan`, `send` and `recv`. | The parser writes those three alone. The checker writes `close`, `Mutex.new()`, `destroy` and the `delete` of a channel from a call it typed, and checks the node once. |
+| `sema_check_sync_op` of `src/antic/sema_thread.c` | An operation other than `chan`, `send` and `recv`. | The parser writes those three alone. The checker writes `close` and the `delete` of a channel from a call it typed, and checks the node once. |
 | `worker_callee` and `worker_args` of `src/antic/sema_thread.c` | A worker without a symbol, and a parameter of a function bound to an object. | The checker gives the name of every worker its symbol, and no parameter type a program writes is a bound function. |
 
 ## The sides of batch 3ap
@@ -1550,7 +1549,6 @@ two files under their own headings above stand as they were.
 | `sema_owned_param` and `sema_note_move` of `src/antic/sema_value.c` | A call without its callee, an index past the `own` marks, an argument without a type, and a callee without its function type. | Every caller passes the function it called, an index of its parameters and an argument the checker typed, and the checker gives every function its type. |
 | `sema_refuse_caller_value` of `src/antic/sema_value.c` | A parameter that a handler binds, and a value without a type. | A handler binds a local, and the checker gives every name its type. |
 | `lower_set_optional` of `src/antic/lower.c` | A type that is `NULL`. | Every caller passes the `?T` it writes. |
-| `min_bits` and `max_bits` of `src/antic/lower.c` | A lock word in a conversion. | The checker refuses `as` between a `Mutex` and another type with `` cannot convert `Mutex` to `int` ``, and `as` to the type of the value converts nothing. |
 | `lower_add_params` of `src/antic/lower.c` | A function type without its result, a result of another type in the IR, and a function without its symbol. | The checker gives every function type its result, each caller made the function from the same type, and each passes its symbol. |
 | `has_context_signature` of `src/antic/lower.c` | A pointer of the context with an aggregate. | A pointer in the IR has no aggregate. |
 | `lower_offset_address` and `lower_field_at` of `src/antic/lower.c` | An offset that is an integer other than 0. | Every caller passes 0 or a symbolic offset that the back end folds. |
@@ -1776,7 +1774,6 @@ numbers are those of the sources after the batch.
 | `operator_receiver` of `src/antic/sema_operator.c`, line 378 | An operand that is a pointer of the type of the parameter already. | An operator is looked up on the type of a struct or a class, never on a pointer, so its operand is a value. |
 | `class_operator` of `src/antic/sema_operator.c`, lines 505 and 506 | A refused signature, a signature without a result and one whose result has another kind. | `takes_first` turns away a refused signature before, and `check_hook` refuses an `operator fn hash` and an `operator fn eq` with another result at their declaration, after which the checker writes no default `==` or hash. |
 | `class_operator` of `src/antic/sema_operator.c`, lines 509 and 510 | An operator of a library file, without its item, and a copy whose arguments are fewer than the parameters of its generic. | The module that declares a class writes its `equals` and its hash, and its operators are of its source. Every copy names an argument per parameter. |
-| `class_operator` of `src/antic/sema_operator.c`, line 530 | An operator that takes a class with a Mutex by value. | R100 refuses it at its declaration. |
 | `same_signature` of `src/antic/sema_operator.c`, line 590 | Two forms of one signature where the form counts. | Both callers pass `false`, by C of "Answers of 2026-11-19". |
 | `unrelated_pointers` of `src/antic/sema_operator.c`, lines 626 and 627 | A pointer beside no pointer, and a class pointer beside a pointer to no class. | It runs after `comparable_pointers` or for two types that are one, which pairs a pointer with a pointer of one element or two class pointers alone. |
 | `check_comparison` of `src/antic/sema_operator.c`, line 811 | A `?T` on the right alone beside `none`. | The `none` side takes the type of the value side, so the two sides are one `?T`. |

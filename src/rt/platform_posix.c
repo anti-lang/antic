@@ -162,7 +162,7 @@ void anti_rt_monitor_wake_all(struct anti_rt_monitor *m, int condition)
 
 _Static_assert(sizeof(struct anti_rt_word) == sizeof(os_unfair_lock) &&
                    _Alignof(struct anti_rt_word) == _Alignof(os_unfair_lock),
-               "the word of a Mutex is an os_unfair_lock");
+               "the word of a lock is an os_unfair_lock");
 
 void anti_rt_word_lock(struct anti_rt_word *w)
 {

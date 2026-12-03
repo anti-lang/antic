@@ -409,8 +409,6 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     if (!sema_require(c, b, right, sig->params[1])) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    sema_refuse_lock_copy(c, a, sig->params[0]);
-    sema_refuse_lock_copy(c, b, sig->params[1]);
     callee->symbol = fn;
     callee->type = sig;
     callee->as.name = fn->name;
@@ -449,9 +447,8 @@ struct expr *sema_stand_in(struct checker *c, struct pos pos,
 /* The checked call of the `operator fn text` that the module of the class
    t gives it, on count stand-ins, when its result has the kind result and
    the arguments of t meet the constraints of the operator. NULL
-   otherwise, and NULL for an operator that would copy a lock. The call is
-   checked with the errors held back, and the constraints are read after
-   it. */
+   otherwise. The call is checked with the errors held back, and the
+   constraints are read after it. */
 static struct expr *class_operator(struct checker *c, struct type *t,
                                    struct pos pos, const char *text,
                                    size_t count, enum type_kind result)
@@ -504,9 +501,6 @@ static struct expr *class_operator(struct checker *c, struct type *t,
                  sema_meets_param(c, call->as.call.copy_args[i],
                                   it->type_params[i].type, &map);
         }
-    }
-    for (i = 0; ok && i < count; i++) {
-        ok = sig->params[i]->kind == TYPE_POINTER || !sema_holds_mutex(t);
     }
     if (!ok) {
         return NULL;

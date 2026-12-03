@@ -1000,7 +1000,6 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
 | Count of chunks | the count of chunks of a `parallel` is below zero | 13 |
 | Second `join` | a job is joined a second time, where the checker cannot see it | 13 |
-| A held `Mutex` | a thread takes a `Mutex` it holds, where the checker cannot see it | 14 |
 
 A message names the file and the line, the check and the values. Four of them, after the file and the line, read:
 

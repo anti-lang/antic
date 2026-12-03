@@ -39,11 +39,6 @@ shift dispatch 8
 shift dispatch 16
 shift dispatch 24
 shift dispatch 32
-shift sync 8
-shift sync 16
-shift sync 24
-shift sync 32
-shift sync entered 4
 shift select 8
 shift select 16
 shift select 24
@@ -88,11 +83,6 @@ bitwise dispatch 27
 bitwise dispatch 32
 bitwise dispatch 31
 bitwise dispatch 28
-bitwise sync 27
-bitwise sync 32
-bitwise sync 31
-bitwise sync 28
-bitwise sync entered 4
 bitwise select 27
 bitwise select 32
 bitwise select 31
@@ -207,11 +197,6 @@ compound_wrapping dispatch 178
 compound_wrapping dispatch 196
 compound_wrapping dispatch 214
 compound_wrapping dispatch 232
-compound_wrapping sync 178
-compound_wrapping sync 196
-compound_wrapping sync 214
-compound_wrapping sync 232
-compound_wrapping sync entered 4
 compound_wrapping select 178
 compound_wrapping select 196
 compound_wrapping select 214

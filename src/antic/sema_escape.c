@@ -1412,10 +1412,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
     case STMT_BLOCK:
         walk_block(w, s->as.block, true);
         return;
-    case STMT_SYNC:
-        walk_expr(w, s->as.sync.mutex);
-        walk_block(w, s->as.sync.body, true);
-        return;
     case STMT_SELECT:
         walk_arms(w, s->as.select.arms, s->as.select.count, NULL);
         return;

@@ -1,10 +1,10 @@
 //! C3 of the compile-time checks: the paths that end, nested and combined, for
 //! each kind of function and handler. A handler of a value ends in a `while
-//! true` whose `yield` stands in an `if`, and in a `sync` block. The `else` of
-//! a `let` ends in a `switch` whose arms `fail` or call a function that never
-//! returns. A function with a result ends in an `if let` whose arm ends in a
-//! `switch` and whose `else` ends in a `while true`. A function that returns
-//! `never` ends in a `switch` on an enum. Each prints one line.
+//! true` whose `yield` stands in an `if`, and in a block. The `else` of a `let`
+//! ends in a `switch` whose arms `fail` or call a function that never returns.
+//! A function with a result ends in an `if let` whose arm ends in a `switch`
+//! and whose `else` ends in a `while true`. A function that returns `never`
+//! ends in a `switch` on an enum. Each prints one line.
 
 import anti.lang;
 
@@ -16,12 +16,6 @@ enum Way
 {
 	Out,
 	Back,
-}
-
-class Guarded
-{
-	pub lock: Mutex,
-	pub hits: int,
 }
 
 fn value(n: int) -> int may fail
@@ -52,11 +46,11 @@ fn handler_forever(n: int) -> int
 	return x;
 }
 
-fn handler_in_sync(g: *Guarded, n: int) -> int
+fn handler_in_block(hits: *int, n: int) -> int
 {
 	let x = value(n) catch e {
-		sync g.lock {
-			g.hits += 1;
+		{
+			*hits += 1;
 			yield 7;
 		}
 	};
@@ -128,11 +122,11 @@ fn main() -> int
 {
 	printf("handler forever %d %d\n".ptr, handler_forever(1) as c_int,
 		handler_forever(5) as c_int);
-	let g = Guarded { lock: Mutex.new(), hits: 0 };
-	let a = handler_in_sync(&g, 2);
-	let b = handler_in_sync(&g, 4);
-	printf("handler in sync %d %d %d\n".ptr, a as c_int, b as c_int,
-		g.hits as c_int);
+	let hits = 0;
+	let a = handler_in_block(&hits, 2);
+	let b = handler_in_block(&hits, 4);
+	printf("handler in block %d %d %d\n".ptr, a as c_int, b as c_int,
+		hits as c_int);
 	let one = 1;
 	let given = let_else_in_switch(&one, 1) catch {
 		yield -1;

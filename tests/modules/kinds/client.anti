@@ -133,13 +133,6 @@ fn main() -> int
 	}
 	printf("channel %lld\n".ptr, sent);
 	delete(gate);
-	let lock = Mutex.new();
-	let held = 1;
-	let again = kinds.pass_mutex(&lock, &held);
-	sync again {
-		held += 1;
-	}
-	printf("Mutex %lld\n".ptr, held);
 	let owned = kinds.make_owned(12);
 	printf("owning value %lld\n".ptr, kinds.pass_own(owned));
 	printf("lent value %lld\n".ptr, kinds.pass_lent(&counter, fn(c) { c.n += 30; }));

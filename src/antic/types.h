@@ -211,9 +211,6 @@ struct type {
     bool is_final;                  /* TYPE_CLASS: no class inherits it */
     bool is_singleton;              /* TYPE_CLASS: one instance, which
                                        the generated `get` makes */
-    /* The TYPE_U32 that is the word of a Mutex, which lowering gives the
-       IR type of the lock word of each target. */
-    bool lock_word;
     /* DESIGN: a match of a pattern is the struct `Match` of `anti.lang`,
        and a result that may be `none` is its `?Match`, a `?T` as any
        other. A match found with a pattern literal carries the literal, so
@@ -306,7 +303,6 @@ struct types {
     struct type *derived;
     struct symbolic *symbolics;
     struct type *object;            /* anti.lang.Object, the class root */
-    struct type *mutex;             /* anti.lang.Mutex */
     struct type *regex;             /* anti.lang.Regex */
     struct type *match;             /* anti.lang.Match without a literal */
     struct type *byte_regex;        /* anti.lang.ByteRegex */
@@ -427,8 +423,8 @@ struct type *types_object(struct types *types);
    `SourceLocation`, the value of `here`, and `StackTrace`, whose
    `capture` a `fail` calls. It declares the others of the module itself,
    as the list lang_declared of types.c names them: `Object`, the root of
-   every class chain, `Job`, which `dispatch` gives, the channel, `Mutex`,
-   `Regex` and `ByteRegex`, and `Match` and `ByteMatch`. The names are
+   every class chain, `Job`, which `dispatch` gives, the channel, `Regex` and
+   `ByteRegex`, and `Match` and `ByteMatch`. The names are
    defined here and nowhere else, and so are the fields of them that the
    compiler writes. */
 #define LANG_MODULE "anti.lang"
@@ -448,21 +444,16 @@ struct type *types_object(struct types *types);
 #define LANG_LOCATION_FUNCTION "function"
 #define LANG_LOCATION_MODULE "module"
 
-/* DESIGN: `Mutex` is the built-in struct of `sync`, which the compiler
-   declares in `anti.lang` as it does `Object`. A channel is `chan T`, a
-   struct of `anti.lang` per element type, whose name is the keyword, so
-   no module declares one. A Mutex holds one field, the lock word of the
-   system, and cannot be copied. A channel holds the handle of the object
-   the runtime makes, so a copy names the same channel. A type
-   named `Mutex` in the module wins over the built-in one, and so does a
-   function named `close` over the built-in `close(c)`. Neither carries a
-   descriptor, since no module declares them. */
-#define LANG_MUTEX "Mutex"
+/* DESIGN: a channel is `chan T`, a struct of `anti.lang` per element type
+   that the compiler declares as it does `Object`. Its name is the keyword,
+   so no module declares one, and it carries no descriptor. It holds the
+   handle of the object the runtime makes, so a copy names the same
+   channel. A function named `close` in the module wins over the built-in
+   `close(c)`. */
 #define LANG_CHAN "chan"
 #define SYNC_HANDLE "handle"
-#define MUTEX_WORD "word"
 /* DESIGN: `Regex` is the built-in struct of a pattern of text, which the
-   compiler declares in `anti.lang` as it does `Mutex`. It holds one field,
+   compiler declares in `anti.lang` as it does `Object`. It holds one field,
    the handle of the pattern that the runtime compiled, so a copy names the
    same pattern, as a copy of a channel names the same channel. A compiled
    pattern never changes, so any number of threads read one at once. A
@@ -559,8 +550,6 @@ struct type *types_object(struct types *types);
 #define MATCH_OPTIONS "(options)"
 #define MATCH_GROUP "group"
 #define MATCH_TOOK_PART "took_part"
-#define MUTEX_NEW "new"
-#define MUTEX_DESTROY "destroy"
 #define CHAN_CLOSE "close"
 /* `take(x.f)` of Q17 of "Answers of 2026-10-24", a built-in name. */
 #define TAKE_NAME "take"
@@ -674,10 +663,6 @@ bool types_is_job(const struct type *t);
 /* Whether t is the struct `Watch` of `anti.lang`, through which an
    iterator watches the changes of its collection. A NULL t is not. */
 bool types_is_watch(const struct type *t);
-/* The struct `anti.lang.Mutex`, one for the compilation. */
-struct type *types_mutex(struct types *types);
-/* Whether t is the struct that types_mutex made. */
-bool types_is_mutex(const struct type *t);
 /* The struct `anti.lang.Regex`, one for the compilation. */
 struct type *types_regex(struct types *types);
 /* The struct `anti.lang.ByteRegex`, one for the compilation. */
@@ -897,8 +882,7 @@ int types_bits(const struct type *t);
 
 /* A type with no pointer inside it, the property a value passed to a
    worker needs. str counts as pointer-free, because its bytes never change. A
-   Mutex and a channel count as well, because each is made to be shared
-   between threads. */
+   channel counts as well, because it is made to be shared between threads. */
 bool types_pointer_free(const struct type *t);
 
 /* The level of the chain of t, t itself first, whose name is q, or NULL.

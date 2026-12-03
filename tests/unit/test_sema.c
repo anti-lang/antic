@@ -923,7 +923,7 @@ void test_sema_shared_parts(void)
     int i;
 
     /* A literal leaves out every field that takes `T { }`, and a copy
-       of the class tears down and holds no Mutex. */
+       of the class tears nothing down. */
     text_append(&source, "class C0 { pub x: int = 0, }\n");
     for (i = 1; i <= 40; i++) {
         text_appendf(&source, "class C%d { pub a: C%d, pub b: C%d, }\n", i,

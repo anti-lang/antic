@@ -1,9 +1,9 @@
 //! `select`, in each of these places: function, method, loop body, switch arm,
 //! if let, defer, undo, catch handler, closure, worker, dispatch or parallel,
-//! sync block, select arm, generic body, nested type. Each place is a function
-//! of its own, and the program prints one line per place and input. A place
-//! selects over an empty channel and one that holds a number, and then over a
-//! closed one, whose arm gets `none`.
+//! select arm, generic body, nested type. Each place is a function of its own,
+//! and the program prints one line per place and input. A place selects over an
+//! empty channel and one that holds a number, and then over a closed one, whose
+//! arm gets `none`.
 
 import anti.lang;
 
@@ -19,7 +19,6 @@ class Task
 
 struct Env
 {
-	lock: Mutex,
 	gate: chan int,
 	task: *Task,
 }
@@ -394,35 +393,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_sync(e: *Env, k: int) -> int
-{
-	let acc = 0;
-	sync e.lock {
-		let c = chan int(1);
-		let d = chan int(1);
-		send(d, k);
-		select {
-			c x => acc -= 1000,
-			d y => {
-				if let v = y {
-					acc += *v;
-				}
-			},
-		}
-		close(c);
-		select {
-			c x => {
-				if x == none {
-					acc += 100;
-				}
-			},
-		}
-		delete(c);
-		delete(d);
-	}
-	return acc;
-}
-
 fn in_select(e: *Env, start: int) -> int
 {
 	let acc = 0;
@@ -531,7 +501,7 @@ fn main() -> int
 {
 
 	let task = alloc Task { };
-	let e = alloc Env { lock: Mutex.new(), gate: chan int(1), task: task };
+	let e = alloc Env { gate: chan int(1), task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -553,7 +523,6 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("sync %d %d\n".ptr, k as c_int, in_sync(e, k) as c_int);
 		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);

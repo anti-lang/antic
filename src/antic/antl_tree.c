@@ -33,11 +33,11 @@
 
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_TAKE == 36, "raise ANTL_VERSION, then update this");
-_Static_assert(STMT_SELECT == 21, "raise ANTL_VERSION, then update this");
+_Static_assert(STMT_SELECT == 20, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_ENCLOSING == 4, "raise ANTL_VERSION, then update this");
-_Static_assert(SYNC_CHAN_DELETE == 6, "raise ANTL_VERSION, then update this");
+_Static_assert(SYNC_CHAN_DELETE == 4, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(FN_CONCRETE == 2, "raise ANTL_VERSION, then update this");
@@ -1207,10 +1207,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         break;
     case STMT_BLOCK:
         io_block(io, &s->as.block);
-        break;
-    case STMT_SYNC:
-        io_expr(io, &s->as.sync.mutex);
-        io_block(io, &s->as.sync.body);
         break;
     case STMT_SELECT:
         io_arms(io, &s->as.select.arms, &s->as.select.count);

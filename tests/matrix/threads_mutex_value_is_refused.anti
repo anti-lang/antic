@@ -1,0 +1,7 @@
+//! No type `Mutex` is declared, so a value of one is an unknown name.
+
+fn main() -> int
+{
+	let m = Mutex.new();
+	return 0;
+}

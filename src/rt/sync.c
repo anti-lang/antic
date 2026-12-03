@@ -1,6 +1,6 @@
 /* The channels of `chan T`. antic lowers each operation to one call here
    with the handle that the channel holds, the object that
-   anti_rt_chan_new made. src/rt/lock.c holds the Mutex.
+   anti_rt_chan_new made.
 
    DESIGN: a channel and a select stand on the monitors of the platform
    layer, a lock and condition variables of the system, as the pool of

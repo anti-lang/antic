@@ -8,6 +8,5 @@ after undo
 catch handler: 3
 closure: 14
 worker: 17
-sync block: 10
 generic body: 12
 method: 12

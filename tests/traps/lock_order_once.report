@@ -1,1 +1,0 @@
-anti: two locks are taken in opposite orders and can deadlock: lock_order_once.anti:24 takes one while holding the one of lock_order_once.anti:33, and lock_order_once.anti:16 takes that one while holding the one of lock_order_once.anti:15

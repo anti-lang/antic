@@ -144,7 +144,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `ui
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Job`, `Mutex`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Job`, `chan T`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -744,7 +744,7 @@ let p = Point { x: 1 };
 
 `r.f()` on a struct with a field `f` of function type calls the field, and a free function `f` of the module stands back. Method-call sugar does not reach a union, whose functions are called as `f(&u)`.
 
-`packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field or a field that holds a Mutex, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
+`packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
 ## Enums
 
@@ -1415,23 +1415,16 @@ fn main() -> int
 
 Worker parameters are pointer-free. The table pointer and `own` fields do not count. A `dispatch` that passes a value that owns something and lives on in the caller to a parameter that is not `own` gives the job a `dup` of it, which the job tears down once the worker has returned. A worker cannot `delete` an object, which another worker may hold. A `worker fn` that may fail is called directly with a handler, and `parallel` and `dispatch` refuse it. `[]Circle` chunks like any array, `[]*Shape` is refused and points at `dispatch`. `--anti.threads` sets the pool size.
 
-`sync m { }` holds a `Mutex` for its block and unlocks it on every exit. A `sync` on a `Mutex` that its thread holds already is refused where the checker sees it, and stops a dev build otherwise. `chan T` is a bounded queue of pointer-free values, and `select` waits on more than one channel, written like `switch` over them.
+`chan T` is a bounded queue of pointer-free values, and `select` waits on more than one channel, written like `switch` over them.
 
 <!-- overview: context, docs-style:ignore
 ```anti
 fn take(x: ?*int) { }
-let total = 0;
 let a = chan int(4);
 let b = chan int(4);
 ```
 -->
 ```anti
-let m = Mutex.new();
-sync m {
-	total += 1;
-}
-m.destroy();
-
 let c = chan int(16);
 send(c, 42);
 close(c);
@@ -1444,11 +1437,11 @@ select {
 delete(c);
 ```
 
-A `sync` on the mutex of an enclosing `sync` in the same function is refused. `close` stops what a channel takes, and what it holds is still received. A `send` on a closed channel stops the program, and so does a channel made with a capacity below 1. The value `recv` gives, and the value an arm of `select` takes, belongs to the block that holds the `recv` or the `select`, the block of the local a `let` binds it to, and is torn down at its end. `delete(c)` ends a channel and tears down every value it still holds, the oldest first. An arm of a `select` is a call, an assignment or a block, as an arm of a `switch` is, and may leave the binding out. A worker takes a `chan T` beside its values, and a pointer to a `Mutex`, which cannot be copied. Not built yet: the warning on a field written inside `sync` and read outside it.
+`close` stops what a channel takes, and what it holds is still received. A `send` on a closed channel stops the program, and so does a channel made with a capacity below 1. The value `recv` gives, and the value an arm of `select` takes, belongs to the block that holds the `recv` or the `select`, the block of the local a `let` binds it to, and is torn down at its end. `delete(c)` ends a channel and tears down every value it still holds, the oldest first. An arm of a `select` is a call, an assignment or a block, as an arm of a `switch` is, and may leave the binding out. A worker takes a `chan T` beside its values.
 
 ## Shared state
 
-Any value may be read from more than one thread at once. Changing one from more than one thread needs a `Mutex`, a `chan T` or an atomic. A worker takes no pointer but a `*Mutex`.
+Any value may be read from more than one thread at once. Changing one from more than one thread needs a `chan T` or an atomic. A worker takes no pointer as an argument. It reaches shared state through the object of its `dispatch`.
 
 ```anti
 class Counter
@@ -1461,7 +1454,7 @@ class Counter
 let hits: atomic int = 0;
 ```
 
-`atomic` marks a field of a class and a local, which holds an integer, a `bool`, a `char` or a pointer. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
+`atomic` marks a field of a class and a local, which holds an integer, a `bool`, a `char` or a pointer.
 
 ## Runtime options
 
@@ -1954,9 +1947,9 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
+Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

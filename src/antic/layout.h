@@ -36,7 +36,7 @@ struct layout {
     struct layout_member *members;  /* recorded up to LAYOUT_MEMBER_LIMIT */
     size_t member_count;
     bool unaligned;                 /* a field lies off its alignment */
-    bool shared;                    /* holds an atomic field or a Mutex */
+    bool shared;                    /* holds an atomic field */
 };
 
 /* DESIGN: the members of an aggregate are recorded up to 32 bytes. Every

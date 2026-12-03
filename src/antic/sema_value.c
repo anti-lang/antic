@@ -235,7 +235,7 @@ bool sema_type_owns(const struct type *t)
 
 /* Whether e reads a value that already lives somewhere. A literal, a
    call and `dup(x)` make a fresh one instead. */
-bool sema_reads_existing(const struct expr *e)
+static bool reads_existing(const struct expr *e)
 {
     switch (e->kind) {
     case EXPR_NAME:
@@ -249,17 +249,16 @@ bool sema_reads_existing(const struct expr *e)
            of "Rules of 2026-10-13", and no fresh one. */
         return !e->as.cast.test && e->type != NULL &&
                e->type == e->as.cast.operand->type &&
-               sema_reads_existing(e->as.cast.operand);
+               reads_existing(e->as.cast.operand);
     default:
         return false;
     }
 }
 
 /* Whether the value of e is one that already lives somewhere, which a
-   copy gives a second owner: what sema_reads_existing names, `a ?? b`
-   where either side is such a value and `p?.x`. The result of `??` and
-   of `?.` stands in no place of its own, so `sync` reads the place with
-   sema_reads_existing alone. T397 of docs/audit/tests-findings.md. */
+   copy gives a second owner: what reads_existing names, `a ?? b`
+   where either side is such a value and `p?.x`. T397 of
+   docs/audit/tests-findings.md. */
 bool sema_copies_existing(const struct expr *e)
 {
     if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_QUESTION_QUESTION) {
@@ -273,7 +272,7 @@ bool sema_copies_existing(const struct expr *e)
         e->type == e->as.cast.operand->type) {
         return sema_copies_existing(e->as.cast.operand);
     }
-    return sema_reads_existing(e);
+    return reads_existing(e);
 }
 
 /* DESIGN: an `own` parameter owns its value, so `=`, `let`, `if let` and
@@ -330,7 +329,6 @@ void sema_refuse_owned_copy(struct checker *c, const struct expr *value,
         sema_error_at(c, value->pos, "`%s` %s, use `dup` instead of `=`",
                       sema_tn(t), sema_owns_phrase(t));
     }
-    sema_refuse_lock_copy(c, value, t);
 }
 
 /* DESIGN: an `own` field owns the memory its pointer or slice names, and
@@ -576,33 +574,6 @@ uint64_t sema_declared_align(const struct type *t)
     return align;
 }
 
-/* A value holds a Mutex when it is one, or a struct, a class, a tuple, a
-   variant, a `?T` or an array with one inside it. A pointer holds none. */
-bool sema_holds_mutex(const struct type *t)
-{
-    return types_holds(t, types_is_mutex);
-}
-
-/* DESIGN: a Mutex is the lock word itself, so a copy would be a second
-   lock that guards nothing. A value that holds one is never copied out
-   of the place it lives in: not by `=`, not into a parameter and not by
-   `return`. A fresh value, a literal, a call or `Mutex.new()`, moves. */
-void sema_refuse_lock_copy(struct checker *c, const struct expr *value,
-                           const struct type *t)
-{
-    if (!sema_is_error(t) && sema_holds_mutex(t) &&
-        sema_copies_existing(value)) {
-        if (types_is_mutex(t)) {
-            sema_error_at(c, value->pos, "a `" LANG_MUTEX "` cannot be "
-                          "copied, pass a pointer to it");
-        } else {
-            sema_error_at(c, value->pos, "`%s` holds a `" LANG_MUTEX "` and "
-                          "cannot be copied, pass a pointer to it",
-                          sema_tn(t));
-        }
-    }
-}
-
 /* Whether a value of t may own something in a copy of a generic: a type
    parameter, or a value that holds one in place. A pointer or a slice
    to one owns nothing. */
@@ -798,12 +769,11 @@ bool sema_move_local(struct checker *c, struct expr *e,
    locals to `max<T>(own a: T, own b: T)` keeps them. The type is concrete
    at the call site. A value that owns something, one of a type parameter
    and one that holds a pointer move, since the callee takes over what a
-   pointer reaches. A channel and a Mutex are handles, and they move. */
+   pointer reaches. A channel is a handle, and it moves. */
 static bool moves_at_call(const struct type *t)
 {
     return sema_type_owns(t) || sema_needs_teardown(t) ||
-           holds_param(t) || !types_pointer_free(t) || types_is_chan(t) ||
-           types_is_mutex(t);
+           holds_param(t) || !types_pointer_free(t) || types_is_chan(t);
 }
 
 /* DESIGN: the error a handler binds moves into an `own` parameter, and
@@ -844,17 +814,6 @@ bool sema_move_caught(struct checker *c, const struct symbol *callee,
     arg->moves = true;
     moved->moved_into = callee;
     return true;
-}
-
-bool sema_moves_local(const struct symbol *callee, size_t index,
-                      const struct expr *arg)
-{
-    const struct symbol *moved = arg->kind == EXPR_NAME ? arg->symbol : NULL;
-
-    return sema_owned_param(callee, index) && moved != NULL &&
-           (moved->kind == SYMBOL_LOCAL || moved->kind == SYMBOL_PARAM) &&
-           arg->type != NULL && !sema_is_error(arg->type) &&
-           moves_at_call(arg->type);
 }
 
 void sema_note_move(struct checker *c, const struct symbol *callee,

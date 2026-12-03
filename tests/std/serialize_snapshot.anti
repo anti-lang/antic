@@ -1,7 +1,7 @@
 //! An `own fn` field is two words and owns its snapshot, so the default
-//! `serialize` writes it as `null`, as it writes a `Mutex`, and
-//! `Object.deserialize` leaves it at its default. The snapshot stays with the
-//! object that made it, and its delete frees it.
+//! `serialize` writes it as `null`, and `Object.deserialize` leaves it at its
+//! default. The snapshot stays with the object that made it, and its delete
+//! frees it.
 import anti.io;
 import anti.mem;
 import anti.text;

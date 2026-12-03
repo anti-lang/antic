@@ -1,0 +1,44 @@
+//! Four dispatched workers add to one atomic field of an object that each of
+//! their own objects names, so the total counts every addition. `join_all`
+//! waits for the four jobs of an array.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Counter
+{
+	pub atomic n: int = 0,
+}
+
+class Task
+{
+	pub counter: *Counter,
+}
+
+worker fn add(t: *Task, times: int, by: int) -> int
+{
+	for 0..times {
+		t.counter.n.add(by);
+	}
+	return times;
+}
+
+fn main() -> int
+{
+	let c = alloc Counter { };
+	let t0 = alloc Task { counter: c };
+	let t1 = alloc Task { counter: c };
+	let t2 = alloc Task { counter: c };
+	let t3 = alloc Task { counter: c };
+	let jobs = [dispatch t0 -> add(20000, 1), dispatch t1 -> add(20000, 1),
+		dispatch t2 -> add(10000, 2),
+		dispatch t3 -> add(10000, 2)];
+
+	join_all(jobs[0..4]);
+	printf("%d\n".ptr, c.n.load() as c_int);
+	free(t0);
+	free(t1);
+	free(t2);
+	free(t3);
+	free(c);
+	return 0;
+}

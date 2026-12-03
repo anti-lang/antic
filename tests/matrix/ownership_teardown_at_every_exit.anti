@@ -1,9 +1,9 @@
 //! An owning local is torn down once on every exit of its block: the closing
 //! brace, `return`, `break`, `continue`, `fail`, `try`, the handler of a
-//! `catch` that leaves, the end of a `sync` block, an arm of a `switch` and the
-//! body of a closure. A `defer` and an `undo` still read the local, a move on
-//! one path of an `if` leaves the other path to tear it down, and an `if let`
-//! and a `let ... else` take a fresh value over. Each line prints the keys
+//! `catch` that leaves, the end of a block inside it, an arm of a `switch` and
+//! the body of a closure. A `defer` and an `undo` still read the local, a move
+//! on one path of an `if` leaves the other path to tear it down, and an `if
+//! let` and a `let ... else` take a fresh value over. Each line prints the keys
 //! alive after the exit, which is 0 where every teardown ran once.
 
 import anti.lang;
@@ -31,11 +31,6 @@ class Key
 	{
 		Key.live.sub(1);
 	}
-}
-
-struct Guard
-{
-	lock: Mutex,
 }
 
 fn key(n: int) -> Key
@@ -129,9 +124,9 @@ fn by_handler(n: int) -> int
 	return a.n + m;
 }
 
-fn by_sync(g: *Guard, n: int) -> int
+fn by_block(n: int) -> int
 {
-	sync g.lock {
+	{
 		let a = key(1);
 		if n > 0 {
 			return a.n;
@@ -218,10 +213,9 @@ fn main() -> int
 	let h1 = by_handler(1);
 	let h2 = by_handler(0);
 	printf("handler: %d %d, alive %d\n".ptr, h1 as c_int, h2 as c_int, alive());
-	let g = Guard { lock: Mutex.new() };
-	let s1 = by_sync(&g, 1);
-	let s2 = by_sync(&g, 0);
-	printf("sync: %d %d, alive %d\n".ptr, s1 as c_int, s2 as c_int, alive());
+	let s1 = by_block(1);
+	let s2 = by_block(0);
+	printf("block: %d %d, alive %d\n".ptr, s1 as c_int, s2 as c_int, alive());
 	let a1 = by_arm(0);
 	let a2 = by_arm(1);
 	let a3 = by_arm(2);

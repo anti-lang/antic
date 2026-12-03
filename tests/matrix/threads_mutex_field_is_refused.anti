@@ -1,0 +1,11 @@
+//! No type `Mutex` is declared, so a field names an unknown type.
+
+struct Guard
+{
+	lock: Mutex,
+}
+
+fn main() -> int
+{
+	return 0;
+}

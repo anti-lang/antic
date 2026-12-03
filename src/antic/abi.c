@@ -37,8 +37,8 @@ static bool is_float(enum ir_type type)
     return type == IR_F32 || type == IR_F64;
 }
 
-/* A scalar in its own type. c_long, c_wchar and the word of a Mutex take
-   the width the layouts give them on the target. */
+/* A scalar in its own type. c_long and c_wchar take the width the layouts
+   give them on the target. */
 static void scalar(struct layouts *l, enum ir_type type, enum ir_ext ext,
                    struct abi_param *out)
 {

@@ -1,11 +1,11 @@
 //! `type_name`, `equals` and `hash` of `Object` through a `*Object`, `dup` of a
 //! class value, and the field list that the default `serialize` reads, in each
 //! of these places: function, method, loop body, switch arm, if let, defer,
-//! undo, catch handler, closure, worker, dispatch or parallel, sync block,
-//! select arm, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input. `construct` and
-//! `destruct` count the objects, and the last line holds the counts. `dup` runs
-//! no `construct`, so the end of the blocks tears down twice as many.
+//! undo, catch handler, closure, worker, dispatch or parallel, select arm,
+//! generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input. `construct` and `destruct`
+//! count the objects, and the last line holds the counts. `dup` runs no
+//! `construct`, so the end of the blocks tears down twice as many.
 
 import anti.lang;
 import anti.text;
@@ -20,7 +20,6 @@ class Task
 
 struct Env
 {
-	lock: Mutex,
 	gate: chan int,
 	task: *Task,
 }
@@ -365,30 +364,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_sync(e: *Env, k: int) -> int
-{
-	let acc = 0;
-	sync e.lock {
-		let first = Watched { n: k };
-		let second = dup(first);
-		let one: *Object = &first;
-		let two: *Object = &second;
-		let same = one.equals(two) && one.hash() == two.hash();
-		second.n += 1;
-		let differs = !one.equals(two);
-		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
-		one.serialize(&out);
-		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
-			if flag {
-				acc += 100 << i;
-			}
-		}
-	}
-	return acc;
-}
-
 fn in_select(e: *Env, start: int) -> int
 {
 	let acc = 0;
@@ -482,7 +457,7 @@ fn main() -> int
 {
 
 	let task = alloc Task { };
-	let e = alloc Env { lock: Mutex.new(), gate: chan int(1), task: task };
+	let e = alloc Env { gate: chan int(1), task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -504,7 +479,6 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("sync %d %d\n".ptr, k as c_int, in_sync(e, k) as c_int);
 		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);

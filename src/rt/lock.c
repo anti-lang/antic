@@ -1,9 +1,9 @@
-/* The lock of a Mutex and the record of the orders in which a dev build
-   takes them.
+/* The locks of a dev build and the record of the orders in which a
+   program takes them.
 
-   DESIGN: a Mutex is one word of the program's own memory, the word of
-   the platform layer, and `Mutex.new()` gives zero, its unlocked state.
-   See struct anti_rt_word in platform.h. */
+   DESIGN: a lock is one word of the program's own memory, the word of the
+   platform layer, whose unlocked state is zero. See struct anti_rt_word
+   in platform.h. */
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -12,8 +12,8 @@
 #include "atomic.h"
 #include "fail.h"
 #include "fault.h"
+#include "lock.h"
 #include "platform.h"
-#include "sync.h"
 
 /* The order of the locks, taken by a dev build */
 
@@ -43,7 +43,7 @@ struct order {
     int reported;
 };
 
-/* A record that `destroy` cleared. A search goes on past it. */
+/* A record that order_forget cleared. A search goes on past it. */
 #define GONE ((const void *)1)
 
 static struct order *orders;
@@ -203,17 +203,12 @@ static void order_forget(const void *lock)
     anti_rt_lock_release(ANTI_RT_LOCK_ORDERS);
 }
 
-/* Mutex */
+/* The locks */
 
-void anti_rt_mutex_lock(void *word) { anti_rt_word_lock(word); }
-
-void anti_rt_mutex_unlock(void *word) { anti_rt_word_unlock(word); }
-
-/* DESIGN: a Mutex does not count how deep its thread holds it, so a
-   thread that takes one it holds waits for itself. The checker refuses
-   the `sync` it can see, and a dev build stops the others here, by R093
-   of "Rules of 2026-10-13". The stack of the thread holds every lock a
-   dev module took. */
+/* DESIGN: a lock does not count how deep its thread holds it, so a
+   thread that takes one it holds would wait for itself. A dev build
+   stops it here, by R093 of "Rules of 2026-10-13". The stack of the
+   thread holds every lock a dev module took. */
 static void held_already(const void *lock, const char *site)
 {
     int64_t count = held_count < HELD_MAX ? held_count : HELD_MAX;
@@ -221,7 +216,7 @@ static void held_already(const void *lock, const char *site)
 
     for (i = 0; i < count; i++) {
         if (held[i].lock == lock) {
-            anti_rt_fail_abort("anti: %s takes a Mutex that its thread "
+            anti_rt_fail_abort("anti: %s takes a lock that its thread "
                                "holds since %s", site, held[i].site);
         }
     }
@@ -240,8 +235,6 @@ void anti_rt_mutex_unlock_at(void *word)
     anti_rt_word_unlock(word);
 }
 
-/* `m.destroy()`. The word holds nothing of the system, so only the
-   orders of a dev build are forgotten. */
 void anti_rt_mutex_destroy(void *word)
 {
     if (anti_rt_atomic_load(&order_capacity,

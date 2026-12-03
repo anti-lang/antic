@@ -48,6 +48,6 @@ foreach(case excludes ring destroyed given_out_of_order deep)
     program_expect("rt_lock_${case}" COMMAND "${PROGRAM}" ${case})
 endforeach()
 program_expect("rt_lock_same_twice" COMMAND "${PROGRAM}" same_twice ${ends}
-    ERR "anti: twice:3 takes a Mutex that its thread holds since twice:1\n")
+    ERR "anti: twice:3 takes a lock that its thread holds since twice:1\n")
 program_expect("rt_lock_no_memory" COMMAND "${PROGRAM}" no_memory ${ends}
                ERR "anti: out of memory for the order of the locks\n")

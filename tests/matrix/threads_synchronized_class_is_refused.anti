@@ -1,0 +1,11 @@
+//! `synchronized` is a name, so nothing starts with it at module level.
+
+synchronized class Tally
+{
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}

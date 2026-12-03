@@ -39,11 +39,6 @@ literal_raw dispatch 96
 literal_raw dispatch 100
 literal_raw dispatch 104
 literal_raw dispatch 108
-literal_raw sync 96
-literal_raw sync 100
-literal_raw sync 104
-literal_raw sync 108
-literal_raw sync entered 4
 literal_raw select 96
 literal_raw select 100
 literal_raw select 104
@@ -96,11 +91,6 @@ literal_bytes dispatch 261
 literal_bytes dispatch 263
 literal_bytes dispatch 265
 literal_bytes dispatch 267
-literal_bytes sync 261
-literal_bytes sync 263
-literal_bytes sync 265
-literal_bytes sync 267
-literal_bytes sync entered 4
 literal_bytes select 261
 literal_bytes select 263
 literal_bytes select 265
@@ -157,11 +147,6 @@ literal_hex dispatch 174
 literal_hex dispatch 177
 literal_hex dispatch 180
 literal_hex dispatch 183
-literal_hex sync 174
-literal_hex sync 177
-literal_hex sync 180
-literal_hex sync 183
-literal_hex sync entered 4
 literal_hex select 174
 literal_hex select 177
 literal_hex select 180
@@ -205,11 +190,6 @@ format dispatch 64
 format dispatch 65
 format dispatch 66
 format dispatch 67
-format sync 64
-format sync 65
-format sync 66
-format sync 67
-format sync entered 4
 format select 64
 format select 65
 format select 66
@@ -258,11 +238,6 @@ pattern dispatch 1
 pattern dispatch 2
 pattern dispatch 3
 pattern dispatch 4
-pattern sync 1
-pattern sync 2
-pattern sync 3
-pattern sync 4
-pattern sync entered 4
 pattern select 1
 pattern select 2
 pattern select 3

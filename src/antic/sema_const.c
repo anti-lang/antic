@@ -84,9 +84,9 @@ static int compare_text(const struct token_text *a, const struct token_text *b)
    same literal, since the literal names an inherited field as its own.
    A field the literal names holds its value, and every other field is
    CONST_DEFAULT. Lowering writes the tables, then each CONST_DEFAULT as
-   a literal writes a field it leaves out, then runs `construct`. A table,
-   a lock and a default that is no constant all keep their meaning, and the
-   value names no other class's defaults, which may not be evaluated yet. */
+   a literal writes a field it leaves out, then runs `construct`. A table
+   and a default that is no constant keep their meaning, and the value
+   names no other class's defaults, which may not be evaluated yet. */
 static bool class_value(struct checker *c, const struct expr *lit,
                         struct type *s, struct const_value *out)
 {
@@ -1823,20 +1823,6 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
        expression. */
     if (ok && sema_holds_class(t)) {
         sema_error_at(c, value->pos, "a class is not a constant expression");
-        ok = false;
-    }
-    /* DESIGN: a constant is a value of the program text, which each use
-       reads as a literal, and a Mutex is a place that threads share. By
-       R047 of "Rules of 2026-10-13" a constant is no Mutex and holds
-       none. */
-    if (ok && sema_holds_mutex(t)) {
-        if (types_is_mutex(t)) {
-            sema_error_at(c, value->pos, "a `" LANG_MUTEX "` cannot be a "
-                          "constant");
-        } else {
-            sema_error_at(c, value->pos, "`%s` holds a `" LANG_MUTEX "` and "
-                          "cannot be a constant", sema_tn(t));
-        }
         ok = false;
     }
     ok = ok && (c->fns_typed || !sema_refuse_value_parts(c, value)) &&

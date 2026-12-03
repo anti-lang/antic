@@ -11,8 +11,8 @@
 
 #include "../binary_stdio.h"
 #include "check.h"
+#include "lock.h"
 #include "platform.h"
-#include "sync.h"
 
 int check_failures;
 

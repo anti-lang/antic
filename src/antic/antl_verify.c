@@ -602,9 +602,6 @@ static void check_stmt(struct verify *v, const struct stmt *s)
     case STMT_BLOCK:
         need(v, s->as.block != NULL);
         break;
-    case STMT_SYNC:
-        need(v, s->as.sync.mutex != NULL && s->as.sync.body != NULL);
-        break;
     case STMT_SELECT:
         for (i = 0; i < s->as.select.count; i++) {
             need(v, s->as.select.arms[i].body != NULL);
@@ -992,10 +989,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_BLOCK:
         join(&r, walk_block(v, s->as.block, d));
-        break;
-    case STMT_SYNC:
-        join(&r, walk_expr(v, s->as.sync.mutex, d));
-        join(&r, walk_block(v, s->as.sync.body, d));
         break;
     case STMT_SELECT:
         join(&r, walk_arms(v, s->as.select.arms, s->as.select.count, d));

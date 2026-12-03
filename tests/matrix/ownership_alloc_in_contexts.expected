@@ -65,12 +65,6 @@ alloc with arguments in dispatch: 20
 free in dispatch: 1
 delete in dispatch: 10
 destroy in dispatch: 10
-alloc of a literal in sync block: 11
-alloc(T, n) in sync block: 36
-alloc with arguments in sync block: 22
-free in sync block: 1
-delete in sync block: 10
-destroy in sync block: 10
 alloc of a literal in select arm: 12
 alloc(T, n) in select arm: 39
 alloc with arguments in select arm: 24

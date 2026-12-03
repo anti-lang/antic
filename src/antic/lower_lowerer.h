@@ -18,7 +18,7 @@
    - lower_expr.c expressions and calls.
    - lower_error.c the error channel of calls, `fail` and the guards.
    - lower_worker.c `parallel` and `dispatch`.
-   - lower_sync.c locks and channels.
+   - lower_sync.c channels.
    - lower_stmt.c statements, loops and the exits of a block.
    - lower_eq.c the default `==` and lower_hash.c the default hash.
    - lower_owning.c the one teardown, copy and clear of an owning value,
@@ -66,11 +66,6 @@ struct exit_action {
     bool error;                 /* delete the error in error_temp */
     uint32_t error_temp;
     const struct type *error_type;
-    bool unlock;                /* `sync`: unlock the mutex in mutex. */
-    uint32_t mutex;             /* the address of the lock. */
-    /* The function of the runtime that unlocks, and RT_FUNCTION_COUNT
-       where the action unlocks nothing. */
-    enum rt_function unlock_fn;
     /* The end of the lifetime of the slot of a `let`, the temporary that
        IR_SLOT gave in slot. */
     bool life_end;
@@ -636,10 +631,8 @@ struct ir_operand lower_parallel(struct lowerer *l,
 
 /* lower_sync.c */
 
-void lower_zero_lock(struct lowerer *l, struct ir_operand at);
 struct ir_operand lower_sync_op(struct lowerer *l,
                                 const struct expr *e);
-void lower_sync(struct lowerer *l, const struct stmt *s);
 void lower_select(struct lowerer *l, const struct stmt *s);
 
 /* lower_stmt.c */
@@ -686,8 +679,6 @@ void lower_reserve_slots(struct lowerer *l, struct ir_block *entry,
 bool lower_has_defers(const struct lowerer *l);
 void lower_push_error_action(struct lowerer *l, const struct symbol *sym,
                              uint32_t error, const struct type *error_type);
-void lower_push_unlock_action(struct lowerer *l, uint32_t mutex,
-                              enum rt_function unlock_fn);
 void lower_jump_to_join(struct lowerer *l, struct ir_block **join);
 void lower_stmt(struct lowerer *l, const struct stmt *s);
 void lower_run_defers_to(struct lowerer *l, const struct defers *stop,
@@ -699,7 +690,7 @@ void lower_run_defers_to(struct lowerer *l, const struct defers *stop,
    type t. Both switch over every kind without a default case, so a kind
    one of them leaves out is a warning. */
 enum lower_part {
-    LOWER_PART_NONE,     /* a lock, an array of locks: no data */
+    LOWER_PART_NONE,     /* a kind the checker gives no default */
     LOWER_PART_VALUE,    /* a scalar, read as lower_part_scalar gives it */
     LOWER_PART_TEXT,     /* a `str`: its bytes */
     LOWER_PART_VIEW,     /* a slice: its address and its length */
@@ -720,13 +711,9 @@ enum lower_part {
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
                               size_t count, const struct expr **own);
 
-/* Whether the field f of a struct, a tuple or a case holds no part of the
-   value: a unit break or a lock. */
-bool lower_field_skipped(const struct struct_field *f);
-
 /* How the default `equals` and `hash` of a class take the field f. */
 enum lower_member {
-    LOWER_MEMBER_NONE,     /* no part of the value, a lock or a union */
+    LOWER_MEMBER_NONE,     /* no part of the value, or a union */
     LOWER_MEMBER_BITS,     /* a bitfield: its value */
     LOWER_MEMBER_ELEMENTS, /* an `own` slice: its elements */
     LOWER_MEMBER_SNAPSHOT, /* an `own fn`: its code and its snapshot */

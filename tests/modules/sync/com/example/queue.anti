@@ -1,24 +1,5 @@
-//! A library of shared state: a struct that holds a Mutex, a class with an
-//! atomic field, and functions that make, drain and merge channels.
-
-/// A count that threads share under its mutex.
-pub struct Tally
-{
-	lock: Mutex,
-	n: int,
-}
-
-pub fn tally() -> Tally
-{
-	return Tally { lock: Mutex.new(), n: 0 };
-}
-
-pub fn add(t: *Tally, n: int)
-{
-	sync t.lock {
-		t.n += n;
-	}
-}
+//! A library of shared state: a class with an atomic field, and functions that
+//! make, drain and merge channels.
 
 /// A sum in an atomic field.
 pub class Ledger

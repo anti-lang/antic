@@ -16,11 +16,6 @@ struct_literal dispatch 12
 struct_literal dispatch 22
 struct_literal dispatch 32
 struct_literal dispatch 42
-struct_literal sync 12
-struct_literal sync 22
-struct_literal sync 32
-struct_literal sync 42
-struct_literal sync entered 4
 struct_literal select 12
 struct_literal select 22
 struct_literal select 32
@@ -52,11 +47,6 @@ tuple dispatch 10
 tuple dispatch 13
 tuple dispatch 16
 tuple dispatch 19
-tuple sync 10
-tuple sync 13
-tuple sync 16
-tuple sync 19
-tuple sync entered 4
 tuple select 10
 tuple select 13
 tuple select 16
@@ -93,11 +83,6 @@ tuple_element dispatch 11
 tuple_element dispatch 22
 tuple_element dispatch 33
 tuple_element dispatch 44
-tuple_element sync 11
-tuple_element sync 22
-tuple_element sync 33
-tuple_element sync 44
-tuple_element sync entered 4
 tuple_element select 11
 tuple_element select 22
 tuple_element select 33
@@ -170,11 +155,6 @@ slice worker 140
 slice worker 250
 slice worker 360
 slice worker 470
-slice sync 140
-slice sync 250
-slice sync 360
-slice sync 470
-slice sync entered 4
 slice select 140
 slice select 250
 slice select 360

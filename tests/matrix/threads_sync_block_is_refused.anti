@@ -1,0 +1,14 @@
+//! `sync` is a name, so a block after a second name is no statement.
+
+fn hold(m: int)
+{
+	sync m {
+		m = 2;
+	}
+}
+
+fn main() -> int
+{
+	hold(1);
+	return 0;
+}

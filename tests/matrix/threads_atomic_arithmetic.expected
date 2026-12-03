@@ -10,7 +10,6 @@ catch 1 81
 closure 1 81
 worker 1 81
 dispatch 1 81
-sync 1 81
 select 1 81
 generic 1 40081
 nested 1 81
@@ -25,7 +24,6 @@ catch 2 105
 closure 2 105
 worker 2 105
 dispatch 2 105
-sync 2 105
 select 2 105
 generic 2 40105
 nested 2 105

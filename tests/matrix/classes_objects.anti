@@ -2,15 +2,14 @@
 //! `construct` that may fail, `delete`, `destroy` and the teardown at the end
 //! of a block, in each of these places: function, method, loop body, switch
 //! arm, if let, defer, undo, catch handler, closure, worker, dispatch or
-//! parallel, sync block, select arm, generic body, nested type. Each place is a
-//! function of its own, and the program prints one line per place and input.
-//! Every `construct` and every `destruct` counts itself, and the last two lines
-//! hold the counts. A `construct` that fails leaves no object. The `destruct`
-//! of its own class does not run, and the one of its base does, since the
-//! `construct` of the base finished, by R025 of the rules of 2026-10-13. A
-//! worker deletes no object, so the place worker holds the values alone, and a
-//! `defer` and an `undo` leave the teardown of their local to the end of the
-//! block.
+//! parallel, select arm, generic body, nested type. Each place is a function of
+//! its own, and the program prints one line per place and input. Every
+//! `construct` and every `destruct` counts itself, and the last two lines hold
+//! the counts. A `construct` that fails leaves no object. The `destruct` of its
+//! own class does not run, and the one of its base does, since the `construct`
+//! of the base finished, by R025 of the rules of 2026-10-13. A worker deletes
+//! no object, so the place worker holds the values alone, and a `defer` and an
+//! `undo` leave the teardown of their local to the end of the block.
 
 import anti.lang;
 
@@ -24,7 +23,6 @@ class Task
 
 struct Env
 {
-	lock: Mutex,
 	gate: chan int,
 	task: *Task,
 }
@@ -340,27 +338,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 	return join(job);
 }
 
-fn in_sync(e: *Env, k: int) -> int
-{
-	let acc = 0;
-	sync e.lock {
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
-		let whole = alloc Whole(k + 2) catch fatal;
-		let local = Whole(k + 3) catch fatal;
-		let bad = alloc Whole(0 - k) catch {
-			acc += 1000;
-			yield alloc Whole { m: 0 };
-		};
-		acc += part.n + heap.n + whole.m + local.m + bad.m;
-		delete(heap);
-		delete(whole);
-		delete(bad);
-		destroy(&local);
-	}
-	return acc;
-}
-
 fn in_select(e: *Env, start: int) -> int
 {
 	let acc = 0;
@@ -445,7 +422,7 @@ fn main() -> int
 {
 
 	let task = alloc Task { };
-	let e = alloc Env { lock: Mutex.new(), gate: chan int(1), task: task };
+	let e = alloc Env { gate: chan int(1), task: task };
 	task.env = e;
 	let host = Host { base: 0 };
 	let outer = Outer { };
@@ -467,7 +444,6 @@ fn main() -> int
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
 		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
-		printf("sync %d %d\n".ptr, k as c_int, in_sync(e, k) as c_int);
 		printf("select %d %d\n".ptr, k as c_int, in_select(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);

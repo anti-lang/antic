@@ -44,11 +44,6 @@ wrapping dispatch 3
 wrapping dispatch 8
 wrapping dispatch 13
 wrapping dispatch 18
-wrapping sync 3
-wrapping sync 8
-wrapping sync 13
-wrapping sync 18
-wrapping sync entered 4
 wrapping select 3
 wrapping select 8
 wrapping select 13
@@ -101,11 +96,6 @@ as dispatch 503
 as dispatch 507
 as dispatch 510
 as dispatch 514
-as sync 503
-as sync 507
-as sync 510
-as sync 514
-as sync entered 4
 as select 503
 as select 507
 as select 510

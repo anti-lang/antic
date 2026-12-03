@@ -10,7 +10,6 @@ catch 1 101
 closure 1 101
 worker 1 101
 dispatch 1 101
-sync 1 101
 select 1 101
 generic 1 40101
 nested 1 101
@@ -25,7 +24,6 @@ catch 2 102
 closure 2 102
 worker 2 102
 dispatch 2 102
-sync 2 102
 select 2 102
 generic 2 40102
 nested 2 102

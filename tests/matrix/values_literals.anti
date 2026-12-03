@@ -90,24 +90,6 @@ fn in_dispatch_literal_float(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_literal_float
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_literal_float(g: *Guarded_literal_float, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let x = 2.5;
-		let y = 1.0e2;
-		acc += (x * (n as float)) as int + (y as int);
-	}
-	return acc;
-}
-
 fn in_select_literal_float(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -302,24 +284,6 @@ fn in_dispatch_literal_char(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-struct Guarded_literal_char
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_literal_char(g: *Guarded_literal_char, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let c = 'a';
-		let tab = '\t';
-		acc += (c as u32) as int + (tab as u32) as int + n;
-	}
-	return acc;
 }
 
 fn in_select_literal_char(c: chan int, n: int) -> int
@@ -518,29 +482,6 @@ fn in_dispatch_bool(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-struct Guarded_bool
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_bool(g: *Guarded_bool, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let on = true;
-		let off = false;
-		if on {
-			acc += n;
-		}
-		if off {
-			acc += 100;
-		}
-	}
-	return acc;
 }
 
 fn in_select_bool(c: chan int, n: int) -> int
@@ -744,25 +685,6 @@ fn in_dispatch_here(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_here
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_here(g: *Guarded_here, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-	}
-	return acc;
-}
-
 fn in_select_here(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -863,13 +785,6 @@ fn main() -> int
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 2) as c_int);
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 3) as c_int);
 		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 4) as c_int);
-		let g = Guarded_literal_float { lock: Mutex.new(), entered: 0 };
-		printf("literal_float sync %d\n".ptr, in_sync_literal_float(&g, 1) as c_int);
-		printf("literal_float sync %d\n".ptr, in_sync_literal_float(&g, 2) as c_int);
-		printf("literal_float sync %d\n".ptr, in_sync_literal_float(&g, 3) as c_int);
-		printf("literal_float sync %d\n".ptr, in_sync_literal_float(&g, 4) as c_int);
-		printf("literal_float sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 1) as c_int);
 		printf("literal_float select %d\n".ptr, in_select_literal_float(c, 2) as c_int);
@@ -961,13 +876,6 @@ fn main() -> int
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 2) as c_int);
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 3) as c_int);
 		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 4) as c_int);
-		let g = Guarded_literal_char { lock: Mutex.new(), entered: 0 };
-		printf("literal_char sync %d\n".ptr, in_sync_literal_char(&g, 1) as c_int);
-		printf("literal_char sync %d\n".ptr, in_sync_literal_char(&g, 2) as c_int);
-		printf("literal_char sync %d\n".ptr, in_sync_literal_char(&g, 3) as c_int);
-		printf("literal_char sync %d\n".ptr, in_sync_literal_char(&g, 4) as c_int);
-		printf("literal_char sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 1) as c_int);
 		printf("literal_char select %d\n".ptr, in_select_literal_char(c, 2) as c_int);
@@ -1057,13 +965,6 @@ fn main() -> int
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 2) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 3) as c_int);
 		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 4) as c_int);
-		let g = Guarded_bool { lock: Mutex.new(), entered: 0 };
-		printf("bool sync %d\n".ptr, in_sync_bool(&g, 1) as c_int);
-		printf("bool sync %d\n".ptr, in_sync_bool(&g, 2) as c_int);
-		printf("bool sync %d\n".ptr, in_sync_bool(&g, 3) as c_int);
-		printf("bool sync %d\n".ptr, in_sync_bool(&g, 4) as c_int);
-		printf("bool sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("bool select %d\n".ptr, in_select_bool(c, 1) as c_int);
 		printf("bool select %d\n".ptr, in_select_bool(c, 2) as c_int);
@@ -1146,13 +1047,6 @@ fn main() -> int
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 2) as c_int);
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 3) as c_int);
 		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 4) as c_int);
-		let g = Guarded_here { lock: Mutex.new(), entered: 0 };
-		printf("here sync %d\n".ptr, in_sync_here(&g, 1) as c_int);
-		printf("here sync %d\n".ptr, in_sync_here(&g, 2) as c_int);
-		printf("here sync %d\n".ptr, in_sync_here(&g, 3) as c_int);
-		printf("here sync %d\n".ptr, in_sync_here(&g, 4) as c_int);
-		printf("here sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("here select %d\n".ptr, in_select_here(c, 1) as c_int);
 		printf("here select %d\n".ptr, in_select_here(c, 2) as c_int);

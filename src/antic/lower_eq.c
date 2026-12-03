@@ -14,7 +14,7 @@
    address and its length, as the default hash takes it. A part with `operator fn eq`
    goes through that function, a class value through the `equals` of its
    chain, a Regex through its text and its mode, and any other struct
-   part through its fields. A lock is no data and is passed over.
+   part through its fields.
 
    DESIGN: the default `==` here and the default hash of lower_hash.c take
    each part by one rule, lower_part_of, and each switches over every kind
@@ -84,24 +84,12 @@ static struct ir_operand same_pattern(struct lowerer *l, struct ir_operand a,
     return lower_rt_call(l, RT_FN_PATTERN_SAME, args);
 }
 
-/* Whether t is a lock or an array of locks, which no default reads. */
-static bool is_lock(const struct type *t)
-{
-    while (t->kind == TYPE_ARRAY) {
-        t = t->element;
-    }
-    return types_is_mutex(t);
-}
-
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
                               size_t count, const struct expr **own)
 {
     size_t i;
 
     *own = NULL;
-    if (is_lock(t)) {
-        return LOWER_PART_NONE;
-    }
     if (!lower_is_aggregate(t)) {
         return LOWER_PART_VALUE;
     }
@@ -144,15 +132,10 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
     }
 }
 
-bool lower_field_skipped(const struct struct_field *f)
-{
-    return types_field_is_unit_break(f) || is_lock(f->type);
-}
-
 enum lower_member lower_member_of(const struct struct_field *f)
 {
     if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) || f->transient ||
-        lower_field_skipped(f) || types_holds_union(f->type)) {
+        types_field_is_unit_break(f) || types_holds_union(f->type)) {
         return LOWER_MEMBER_NONE;
     }
     if (f->bits != 0) {
@@ -217,8 +200,7 @@ static void compare_at(struct lowerer *l, const struct expr *e,
                        struct comparison *cmp, struct ir_operand a,
                        struct ir_operand b, const struct type *t);
 
-/* The fields of the struct t at a and b, in order, but those
-   lower_field_skipped passes over. */
+/* The fields of the struct t at a and b, in order, but the unit breaks. */
 static void compare_fields(struct lowerer *l, const struct expr *e,
                            struct comparison *cmp, struct ir_operand a,
                            struct ir_operand b, const struct type *t)
@@ -228,7 +210,7 @@ static void compare_fields(struct lowerer *l, const struct expr *e,
 
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if (lower_field_skipped(f)) {
+        if (types_field_is_unit_break(f)) {
             continue;
         }
         if (f->bits != 0) {
@@ -613,9 +595,9 @@ static void compare_members(struct lowerer *l, const struct expr *e,
    descriptors tell. Every field of the chain is then compared as the
    default `==` of a struct compares a part. An `own` slice compares
    element by element, an `own` pointer by what it points at and an `own
-   fn` by its code and its snapshot. A lock, a `transient` field, the
-   sub-object of an interface and a field that holds a union or a Match
-   are passed over.
+   fn` by its code and its snapshot. A `transient` field, the sub-object
+   of an interface and a field that holds a union or a Match are passed
+   over.
    A class whose module gives it `operator fn eq` compares through it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)
 {

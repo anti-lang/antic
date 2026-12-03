@@ -2521,8 +2521,7 @@ static struct type *check_object(struct checker *c, struct expr *e)
         (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
          t->kind == TYPE_VARIANT ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
-        !t->is_union && !types_is_chan(t) && !types_is_mutex(t) &&
-        !types_is_job(t)) {
+        !t->is_union && !types_is_chan(t) && !types_is_job(t)) {
         return t;
     }
     if (e->as.object.op == TOKEN_DESTROY &&
@@ -2779,9 +2778,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             }
             /* DESIGN: an owning local moves into an array literal, as
                into a tuple, by R079 of "Rules of 2026-10-13". */
-            if (sema_literal_moves(item)) {
-                sema_refuse_lock_copy(c, item, it);
-            } else {
+            if (!sema_literal_moves(item)) {
                 sema_refuse_owned_copy(c, item, it);
             }
         }
@@ -2839,9 +2836,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                 ok = take_owned_part(c, item, elements[i], part) && ok;
                 elements[i] = part;
             }
-            if (sema_literal_moves(item)) {
-                sema_refuse_lock_copy(c, item, elements[i]);
-            } else {
+            if (!sema_literal_moves(item)) {
                 sema_refuse_owned_copy(c, item, elements[i]);
             }
             ok = ok && !sema_is_error(elements[i]);

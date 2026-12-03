@@ -10,7 +10,6 @@ catch 1 4414
 closure 1 4414
 worker 1 4414
 dispatch 1 4414
-sync 1 4414
 select 1 4414
 generic 1 44414
 nested 1 4414
@@ -25,7 +24,6 @@ catch 2 4525
 closure 2 4525
 worker 2 4525
 dispatch 2 4525
-sync 2 4525
 select 2 4525
 generic 2 44525
 nested 2 4525

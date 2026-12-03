@@ -1,0 +1,12 @@
+//! `guarded by` after the type of a field is no part of the field.
+
+class Tally
+{
+	m: int = 0,
+	n: int guarded by m = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}

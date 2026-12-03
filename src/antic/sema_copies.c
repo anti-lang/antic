@@ -1503,10 +1503,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
     case STMT_BLOCK:
         n->as.block = xb(cl, s->as.block);
         break;
-    case STMT_SYNC:
-        n->as.sync.mutex = xe(cl, s->as.sync.mutex);
-        n->as.sync.body = xb(cl, s->as.sync.body);
-        break;
     case STMT_SELECT:
         n->as.select.arms = xarms(cl, s->as.select.arms, s->as.select.count);
         break;

@@ -255,9 +255,6 @@ static void set_aside(struct checker *c, struct body_state *s)
     c->deferring = 0;
     c->deferred = NULL;
     c->deferred_loops = 0;
-    /* DESIGN: the `sync` blocks around an anonymous function stay on the
-       chain, by R093 of "Rules of 2026-10-13": a thread that runs the
-       function inside the block takes the Mutex it holds. */
 }
 
 static void take_back(struct checker *c, const struct body_state *s)

@@ -1913,7 +1913,7 @@ A class or a struct without `operator fn eq` has a default `==` that compares th
 
 Equal values hash alike, and the checker keeps the pair together. A class that replaces `equals` without `hash` is refused. So is one that replaces `hash` without `equals` or an `operator fn eq`, of the class or of its module.
 
-`operator fn eq` gives a `bool`, and it takes no class that holds a `Mutex` by value, since a Mutex is never copied. A slice has no `==`, and `operator fn eq` on a slice is refused. A union takes one, as [chapter 8]({{% relref "08-structs-enums" %}}) shows.
+`operator fn eq` gives a `bool`. A slice has no `==`, and `operator fn eq` on a slice is refused. A union takes one, as [chapter 8]({{% relref "08-structs-enums" %}}) shows.
 
 ```anti
 //! name: ops
@@ -2101,19 +2101,6 @@ class Vec2
 	pub x: int = 0,
 
 	operator fn eq(self, o: Vec2) -> int { return 1; }
-
-	concrete fn hash(self) -> u64 { return 1; }
-}
-```
-
-```anti refused
-//! error: `operator fn eq` takes `Guarded` by value, and its Mutex is never copied
-class Guarded
-{
-	pub lock: Mutex,
-	pub n: int = 0,
-
-	operator fn eq(self, o: Guarded) -> bool { return true; }
 
 	concrete fn hash(self) -> u64 { return 1; }
 }

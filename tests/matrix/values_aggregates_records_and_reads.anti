@@ -80,23 +80,6 @@ fn in_dispatch_struct_literal(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_struct_literal
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_struct_literal(g: *Guarded_struct_literal, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let p = Pt { y: 2, x: n };
-		acc += p.x * 10 + p.y;
-	}
-	return acc;
-}
-
 fn in_select_struct_literal(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -205,23 +188,6 @@ fn in_dispatch_tuple(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-struct Guarded_tuple
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_tuple(g: *Guarded_tuple, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let t = (n, 7, n * 2);
-		acc += t.0 + t.1 + t.2;
-	}
-	return acc;
 }
 
 fn in_select_tuple(c: chan int, n: int) -> int
@@ -363,24 +329,6 @@ fn in_dispatch_tuple_element(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-struct Guarded_tuple_element
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_tuple_element(g: *Guarded_tuple_element, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let t = (n, 7);
-		t.1 = t.0 * 10;
-		acc += t.1 + t.0;
-	}
-	return acc;
 }
 
 fn in_select_tuple_element(c: chan int, n: int) -> int
@@ -655,24 +603,6 @@ worker fn in_worker_slice(t: *Task) -> int
 	return acc;
 }
 
-struct Guarded_slice
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_slice(g: *Guarded_slice, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let xs = [10, 20, 30, 40, 50];
-		let s = xs[1..n + 1];
-		acc += s.len * 100 + s[0] + s[n - 1];
-	}
-	return acc;
-}
-
 fn in_select_slice(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -786,13 +716,6 @@ fn main() -> int
 		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 2) as c_int);
 		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 3) as c_int);
 		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 4) as c_int);
-		let g = Guarded_struct_literal { lock: Mutex.new(), entered: 0 };
-		printf("struct_literal sync %d\n".ptr, in_sync_struct_literal(&g, 1) as c_int);
-		printf("struct_literal sync %d\n".ptr, in_sync_struct_literal(&g, 2) as c_int);
-		printf("struct_literal sync %d\n".ptr, in_sync_struct_literal(&g, 3) as c_int);
-		printf("struct_literal sync %d\n".ptr, in_sync_struct_literal(&g, 4) as c_int);
-		printf("struct_literal sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("struct_literal select %d\n".ptr, in_select_struct_literal(c, 1) as c_int);
 		printf("struct_literal select %d\n".ptr, in_select_struct_literal(c, 2) as c_int);
@@ -849,13 +772,6 @@ fn main() -> int
 		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 2) as c_int);
 		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 3) as c_int);
 		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 4) as c_int);
-		let g = Guarded_tuple { lock: Mutex.new(), entered: 0 };
-		printf("tuple sync %d\n".ptr, in_sync_tuple(&g, 1) as c_int);
-		printf("tuple sync %d\n".ptr, in_sync_tuple(&g, 2) as c_int);
-		printf("tuple sync %d\n".ptr, in_sync_tuple(&g, 3) as c_int);
-		printf("tuple sync %d\n".ptr, in_sync_tuple(&g, 4) as c_int);
-		printf("tuple sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("tuple select %d\n".ptr, in_select_tuple(c, 1) as c_int);
 		printf("tuple select %d\n".ptr, in_select_tuple(c, 2) as c_int);
@@ -918,13 +834,6 @@ fn main() -> int
 		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 2) as c_int);
 		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 3) as c_int);
 		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 4) as c_int);
-		let g = Guarded_tuple_element { lock: Mutex.new(), entered: 0 };
-		printf("tuple_element sync %d\n".ptr, in_sync_tuple_element(&g, 1) as c_int);
-		printf("tuple_element sync %d\n".ptr, in_sync_tuple_element(&g, 2) as c_int);
-		printf("tuple_element sync %d\n".ptr, in_sync_tuple_element(&g, 3) as c_int);
-		printf("tuple_element sync %d\n".ptr, in_sync_tuple_element(&g, 4) as c_int);
-		printf("tuple_element sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("tuple_element select %d\n".ptr, in_select_tuple_element(c, 1) as c_int);
 		printf("tuple_element select %d\n".ptr, in_select_tuple_element(c, 2) as c_int);
@@ -1061,13 +970,6 @@ fn main() -> int
 		task.n = 4;
 		let job3 = dispatch task -> in_worker_slice();
 		printf("slice worker %d\n".ptr, join(job3) as c_int);
-		let g = Guarded_slice { lock: Mutex.new(), entered: 0 };
-		printf("slice sync %d\n".ptr, in_sync_slice(&g, 1) as c_int);
-		printf("slice sync %d\n".ptr, in_sync_slice(&g, 2) as c_int);
-		printf("slice sync %d\n".ptr, in_sync_slice(&g, 3) as c_int);
-		printf("slice sync %d\n".ptr, in_sync_slice(&g, 4) as c_int);
-		printf("slice sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("slice select %d\n".ptr, in_select_slice(c, 1) as c_int);
 		printf("slice select %d\n".ptr, in_select_slice(c, 2) as c_int);

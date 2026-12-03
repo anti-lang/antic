@@ -10,7 +10,6 @@ catch 0 7
 closure 0 7
 worker 0 7
 dispatch 0 7
-sync 0 7
 select 0 7
 generic 0 80007 10007
 nested 0 7
@@ -25,7 +24,6 @@ catch 1 17
 closure 1 17
 worker 1 17
 dispatch 1 17
-sync 1 17
 select 1 17
 generic 1 80017 10017
 nested 1 17
@@ -40,8 +38,6 @@ catch 2 27
 closure 2 27
 worker 2 27
 dispatch 2 27
-sync 2 27
 select 2 27
 generic 2 80027 10027
 nested 2 27
-sync entered 3

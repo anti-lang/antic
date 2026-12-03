@@ -533,8 +533,7 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         break;
     case EXPR_SYNC_OP: {
         static const char *const names[] = {
-            [SYNC_MUTEX_NEW] = "mutex_new",
-            [SYNC_MUTEX_DESTROY] = "mutex_destroy", [SYNC_CHAN_NEW] = "chan",
+            [SYNC_CHAN_NEW] = "chan",
             [SYNC_SEND] = "send", [SYNC_RECV] = "recv",
             [SYNC_CLOSE] = "close", [SYNC_CHAN_DELETE] = "delete"
         };
@@ -704,11 +703,6 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
             simple(d, depth + 1, "else", NULL);
             dump_stmt(d, depth + 2, s->as.switch_stmt.otherwise);
         }
-        break;
-    case STMT_SYNC:
-        simple(d, depth, "sync_stmt", NULL);
-        dump_expr(d, depth + 1, s->as.sync.mutex);
-        dump_block(d, depth + 1, s->as.sync.body);
         break;
     case STMT_SELECT:
         simple(d, depth, "select_stmt", NULL);

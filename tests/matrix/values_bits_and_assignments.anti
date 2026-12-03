@@ -147,23 +147,6 @@ fn in_dispatch_shift(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_shift
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_shift(g: *Guarded_shift, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let neg = 0 - 256;
-		acc += (n << 3) + (256 >> n) + (neg >> n);
-	}
-	return acc;
-}
-
 fn in_select_shift(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -314,22 +297,6 @@ fn in_dispatch_bitwise(t: *Task, start: int) -> int
 		return acc;
 	});
 	return join(job);
-}
-
-struct Guarded_bitwise
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_bitwise(g: *Guarded_bitwise, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
-	}
-	return acc;
 }
 
 fn in_select_bitwise(c: chan int, n: int) -> int
@@ -836,27 +803,6 @@ fn in_dispatch_compound_wrapping(t: *Task, start: int) -> int
 	return join(job);
 }
 
-struct Guarded_compound_wrapping
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync_compound_wrapping(g: *Guarded_compound_wrapping, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let w: u8 = 250;
-		w +%= n as u8 * 3;
-		w -%= 10;
-		w *%= 3;
-		w +%= w;
-		acc += w as int;
-	}
-	return acc;
-}
-
 fn in_select_compound_wrapping(c: chan int, n: int) -> int
 {
 	let acc = 0;
@@ -993,13 +939,6 @@ fn main() -> int
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 2) as c_int);
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 3) as c_int);
 		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 4) as c_int);
-		let g = Guarded_shift { lock: Mutex.new(), entered: 0 };
-		printf("shift sync %d\n".ptr, in_sync_shift(&g, 1) as c_int);
-		printf("shift sync %d\n".ptr, in_sync_shift(&g, 2) as c_int);
-		printf("shift sync %d\n".ptr, in_sync_shift(&g, 3) as c_int);
-		printf("shift sync %d\n".ptr, in_sync_shift(&g, 4) as c_int);
-		printf("shift sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("shift select %d\n".ptr, in_select_shift(c, 1) as c_int);
 		printf("shift select %d\n".ptr, in_select_shift(c, 2) as c_int);
@@ -1078,13 +1017,6 @@ fn main() -> int
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 2) as c_int);
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 3) as c_int);
 		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 4) as c_int);
-		let g = Guarded_bitwise { lock: Mutex.new(), entered: 0 };
-		printf("bitwise sync %d\n".ptr, in_sync_bitwise(&g, 1) as c_int);
-		printf("bitwise sync %d\n".ptr, in_sync_bitwise(&g, 2) as c_int);
-		printf("bitwise sync %d\n".ptr, in_sync_bitwise(&g, 3) as c_int);
-		printf("bitwise sync %d\n".ptr, in_sync_bitwise(&g, 4) as c_int);
-		printf("bitwise sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 1) as c_int);
 		printf("bitwise select %d\n".ptr, in_select_bitwise(c, 2) as c_int);
@@ -1307,13 +1239,6 @@ fn main() -> int
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 2) as c_int);
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 3) as c_int);
 		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 4) as c_int);
-		let g = Guarded_compound_wrapping { lock: Mutex.new(), entered: 0 };
-		printf("compound_wrapping sync %d\n".ptr, in_sync_compound_wrapping(&g, 1) as c_int);
-		printf("compound_wrapping sync %d\n".ptr, in_sync_compound_wrapping(&g, 2) as c_int);
-		printf("compound_wrapping sync %d\n".ptr, in_sync_compound_wrapping(&g, 3) as c_int);
-		printf("compound_wrapping sync %d\n".ptr, in_sync_compound_wrapping(&g, 4) as c_int);
-		printf("compound_wrapping sync entered %d\n".ptr, g.entered as c_int);
-		g.lock.destroy();
 		let c = chan int(1);
 		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 1) as c_int);
 		printf("compound_wrapping select %d\n".ptr, in_select_compound_wrapping(c, 2) as c_int);

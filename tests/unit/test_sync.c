@@ -1,7 +1,6 @@
-/* The rules of "Locking and channels" in
-   docs/anti-language-additions.md. `anti.lang.Mutex` and `sync m { }`,
-   `chan T` with `send`, `recv` and `close`, and `select` over the
-   channels. */
+/* The rules of channels under "Locking and channels" in
+   docs/anti-language-additions.md. `chan T` with `send`, `recv` and
+   `close`, and `select` over the channels. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -46,21 +45,21 @@ static void let_type(const char *source, const char *expected)
     checked_release(&c);
 }
 
-/* A struct with a mutex in it, on line 1 of the cases below. */
-#define ACCOUNT "struct Account { lock: Mutex, total: int }\n"
-
 void test_sync(void)
 {
-    /* `sync`, `chan`, `send`, `recv` and `select` are keywords. `thread`
-       stays reserved, and `close` and `Mutex` are names. */
+    /* `chan`, `send`, `recv` and `select` are keywords. `thread` stays
+       reserved, and `close` is a name. So are the words of the locks of
+       v1, which `anti.thread` replaces. */
     {
         static const enum token_kind k[] = {
-            TOKEN_SYNC, TOKEN_CHAN, TOKEN_SEND, TOKEN_RECV, TOKEN_SELECT,
-            TOKEN_RESERVED, TOKEN_IDENT, TOKEN_IDENT, TOKEN_EOF};
+            TOKEN_CHAN,  TOKEN_SEND,  TOKEN_RECV,  TOKEN_SELECT,
+            TOKEN_RESERVED, TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT,
+            TOKEN_IDENT, TOKEN_IDENT, TOKEN_IDENT, TOKEN_EOF};
         struct arena arena = {0};
         struct diagnostics diags = {0};
         struct token_list tokens = {0};
-        const char *source = "sync chan send recv select thread close Mutex";
+        const char *source = "chan send recv select thread close Mutex sync "
+                             "synchronized concurrent guarded";
         size_t i;
 
         CHECK(lexer_lex(source, strlen(source), &arena, &diags, &tokens));
@@ -73,19 +72,6 @@ void test_sync(void)
         arena_free(&arena);
     }
 
-    /* `sync m { }` holds an operand and a block. */
-    parses_to("fn f(m: *Mutex) { sync m { g(); } }\n",
-              "function f\n"
-              "  param m\n"
-              "    type *\n"
-              "      type Mutex\n"
-              "  block\n"
-              "    sync_stmt\n"
-              "      ident m\n"
-              "      block\n"
-              "        simple_stmt\n"
-              "          call\n"
-              "            ident g\n");
     /* `chan T` is a type, `chan T(n)` makes one, and `send` and `recv`
        name their channel. */
     parses_to("fn f(c: chan int) { let d = chan int(16); send(d, 1); "
@@ -129,69 +115,24 @@ void test_sync(void)
               "      arm\n"
               "        ident b\n"
               "        block\n");
-    /* `destroy` names the function of a Mutex after `.`. */
-    parses_to("fn f(m: *Mutex) { m.destroy(); }\n",
-              "function f\n"
-              "  param m\n"
-              "    type *\n"
-              "      type Mutex\n"
-              "  block\n"
-              "    simple_stmt\n"
-              "      call\n"
-              "        field destroy\n"
-              "          ident m\n");
     syntax_error("fn f(a: chan int) { select { a x => g(x), else => h() } }\n",
                  1, 43, "a `select` has no `else`");
     syntax_error("fn f() { select { } }\n", 1, 19,
                  "a `select` waits on one channel or more");
 
-    /* A mutex is made, held by `sync` for a block, and destroyed. The
-       block may leave by any exit, and `sync` takes the Mutex or a
-       pointer to it. */
-    accepts(ACCOUNT
-            "fn add(a: *Account, n: int) {\n"
-            "    sync a.lock { a.total += n; }\n"
-            "}\n"
-            "fn first(a: *Account, xs: []int) -> int {\n"
-            "    for x in xs {\n"
-            "        sync a.lock {\n"
-            "            if x < 0 { continue; }\n"
-            "            if x > 9 { break; }\n"
-            "            if x == 5 { return x; }\n"
-            "        }\n"
-            "    }\n"
-            "    return 0;\n"
-            "}\n"
-            "fn main() -> int {\n"
-            "    let m = Mutex.new();\n"
-            "    let a = Account { lock: Mutex.new(), total: 0 };\n"
-            "    add(&a, 2);\n"
-            "    sync m { if a.total > 1 { return 1; } }\n"
-            "    sync &m { a.total = 0; }\n"
-            "    sync a.lock { sync m { a.total = 3; } }\n"
-            "    a.lock.destroy();\n"
-            "    m.destroy();\n"
-            "    let xs = [1, 2];\n"
-            "    return first(&a, xs[0..2]);\n"
-            "}\n");
-    /* `sync` as the last statement returns when its block does. */
-    accepts("fn read(m: *Mutex, n: *int) -> int {\n"
-            "    sync m { return *n; }\n"
-            "}\n");
     /* A channel of values: made with its capacity, sent to, closed,
        received from until `recv` gives `none`, and deleted. A worker
-       takes a channel and a mutex as it takes a value. */
+       takes a channel as it takes a value. */
     accepts("struct Point { x: int, y: int }\n"
-            "worker fn produce(chunk: []int, c: chan int, m: *Mutex) -> int {\n"
-            "    for x in chunk { sync m { send(c, x); } }\n"
+            "worker fn produce(chunk: []int, c: chan int) -> int {\n"
+            "    for x in chunk { send(c, x); }\n"
             "    return 0;\n"
             "}\n"
             "fn main() -> int {\n"
             "    let c = chan int(16);\n"
-            "    let m = Mutex.new();\n"
             "    let data = [1, 2, 3];\n"
             "    let all = data[0..3];\n"
-            "    let r = parallel all -> produce(c, &m);\n"
+            "    let r = parallel all -> produce(c);\n"
             "    free(r.ptr);\n"
             "    close(c);\n"
             "    let total = 0;\n"
@@ -205,7 +146,6 @@ void test_sync(void)
             "    total += p.x;\n"
             "    delete(points);\n"
             "    delete(c);\n"
-            "    m.destroy();\n"
             "    return total;\n"
             "}\n");
     /* `select` binds what its arm's channel gives, `none` once that
@@ -225,41 +165,14 @@ void test_sync(void)
             "    }\n"
             "    return n;\n"
             "}\n");
-    /* A function named `close` and a type named `Mutex` win over the
-       built-in ones. */
+    /* A function named `close` wins over the built-in one. */
     accepts("fn close(n: int) -> int { return n; }\n"
             "fn main() -> int { return close(3); }\n");
-    accepts("struct Mutex { n: int }\n"
-            "fn main() -> int { let m = Mutex { n: 1 }; return m.n; }\n");
 
     /* `recv` gives `?*T` of the element, and `chan T(n)` a `chan T`. */
     let_type("fn f(c: chan int) { let v = recv(c); }\n", "?*int");
     let_type("fn f() { let c = chan f32(4); }\n", "chan f32");
-    let_type("fn f() { let m = Mutex.new(); }\n", "Mutex");
 
-    rejects("fn main() -> int { let n = 1; sync n { } return 0; }\n", 1, 36,
-            "`sync` takes a `Mutex` or a pointer to one, found `int`");
-    rejects("fn main() -> int {\n"
-            "    let m = Mutex.new();\n"
-            "    sync m {\n"
-            "        sync m { }\n"
-            "    }\n"
-            "    return 0;\n"
-            "}\n",
-            4, 9, "`sync m` inside `sync m` deadlocks");
-    rejects(ACCOUNT
-            "fn f(a: *Account) {\n"
-            "    sync a.lock { if a.total > 0 { sync a.lock { } } }\n"
-            "}\n",
-            3, 36, "`sync a.lock` inside `sync a.lock` deadlocks");
-    rejects("fn main() -> int {\n"
-            "    let m = Mutex.new();\n"
-            "    sync m { defer sync &m { } }\n"
-            "    return 0;\n"
-            "}\n",
-            3, 20, "`sync &m` inside `sync m` deadlocks");
-    rejects("fn f(p: ?*Mutex) { sync p { } }\n", 1, 25,
-            "`p` may be `none`, check it or use `?*T`");
     rejects("fn main() -> int { let c = chan *int(4); return 0; }\n", 1, 33,
             "a channel carries values alone, and `*int` holds a pointer");
     rejects("fn main() -> int { let c = chan int(true); return 0; }\n", 1, 37,
@@ -278,14 +191,9 @@ void test_sync(void)
             "the value may be `none`, check it or use `?*T`");
     rejects("fn f(n: int) { select { n x => { } } }\n", 1, 25,
             "an arm of a `select` names a channel, found `int`");
-    rejects("fn f() { let m = Mutex.new(1); }\n", 1, 18,
-            "`Mutex.new` takes no arguments");
     rejects("fn f(c: chan int) { let d = dup(c); }\n", 1, 33,
             "`dup` needs a class pointer, found `chan int`");
-    /* C has no form of either, so an export refuses both. */
-    rejects("export fn f(m: *Mutex) { }\n", 1, 13,
-            "the parameter `m` of export fn `f` has type `*Mutex`, which C "
-            "cannot represent");
+    /* C has no form of a channel, so an export refuses one. */
     rejects("export fn f(c: chan int) { }\n", 1, 13,
             "the parameter `c` of export fn `f` has type `chan int`, which "
             "C cannot represent");

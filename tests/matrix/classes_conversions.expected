@@ -10,7 +10,6 @@ catch 1 1112101
 closure 1 1112101
 worker 1 1112101
 dispatch 1 1112101
-sync 1 1112101
 select 1 1112101
 generic 1 1152101
 nested 1 1112101
@@ -25,7 +24,6 @@ catch 2 1112201
 closure 2 1112201
 worker 2 1112201
 dispatch 2 1112201
-sync 2 1112201
 select 2 1112201
 generic 2 1152201
 nested 2 1112201

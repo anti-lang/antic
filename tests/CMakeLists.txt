@@ -815,20 +815,13 @@ foreach(name IN ITEMS generic_copies generic_constants generic_methods
         DEV ${dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
-# Locking and channels in dev mode, whose checks run inside every `sync`
-# block and every arm of a `select`. sync_exits fails with the errors of
-# anti.lang, so its dev link names the object of anti.lang. sync_deep
-# holds more locks than the order of a dev build records.
-foreach(name IN ITEMS sync_exits sync_workers channels select_two
-        channel_workers pointer_operators lock_free_queue sync_deep)
-    set(dev "")
-    if(name STREQUAL "sync_exits")
-        set(dev lang)
-    endif()
+# Workers that share atomic fields, and channels, in dev mode, whose checks
+# run inside every arm of a `select`.
+foreach(name IN ITEMS workers_share_an_atomic channels select_two
+        channel_workers pointer_operators lock_free_queue)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
-        DEV ${dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
     set_tests_properties(program_${name}_dev PROPERTIES TIMEOUT 120)
 endforeach()
@@ -1013,7 +1006,7 @@ if(ANTIC_EMULATED_TARGET)
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
-    foreach(name IN ITEMS sync_exits sync_workers channels select_two
+    foreach(name IN ITEMS workers_share_an_atomic channels select_two
             channel_workers parallel_join generic_workers lock_free_queue)
         set_tests_properties(program_${name}_${emulated} PROPERTIES
             TIMEOUT 120)
@@ -1066,11 +1059,10 @@ endif()
 
 # The workers of tests/programs/channel_workers.anti wait on each other, so
 # each needs a thread of the pool. Its .args file passes --anti.threads=4,
-# which every run of the program takes. A program that leaves a mutex
-# locked, a channel waiting or a waiter of the pool asleep stops, and the
-# timeout reports it. tests/programs/parallel_join.anti passes
+# which every run of the program takes. A program that leaves a channel
+# waiting or a waiter of the pool asleep stops, and the timeout reports it. tests/programs/parallel_join.anti passes
 # --anti.threads=6 for the joiner, the job it waits for and a chunk.
-foreach(name IN ITEMS sync_exits sync_workers channels select_two
+foreach(name IN ITEMS workers_share_an_atomic channels select_two
         channel_workers parallel_join generic_workers lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
 endforeach()
@@ -1960,35 +1952,12 @@ add_test(NAME trap_fatal_none
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap.cmake")
 
-# The size of a Mutex per target: four bytes on Linux and macOS, eight on
-# Windows.
-add_test(NAME mutex_size
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DOPT=${ANTIC_OPT}"
-        "-DLLC=${ANTIC_LLC}"
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/asm/mutex_size.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/mutex_size"
-        -P "${ANTIC_RUNNERS}/run_mutex_size.cmake")
-
-# lock_order_once holds the two orders of a pair of locks more than once,
-# which a dev build reports once.
 # check_join_twice: a second `join` of one job that the checker cannot see
 # traps in a dev build, by decision 23 of "Decisions of 2026-10-11".
 # DESIGN: run_dev_report.cmake stops a program after ANTIC_REPORT_SECONDS,
 # so a program that hangs fails its test as an ordinary failure, which
 # WILL_FAIL of tests/known-failures.txt expects.
 set(ANTIC_REPORT_SECONDS 20)
-foreach(name IN ITEMS lock_order_once)
-    add_test(NAME ${name}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-            "-DTIMEOUT=${ANTIC_REPORT_SECONDS}"
-            -P "${ANTIC_RUNNERS}/run_dev_report.cmake")
-    set_tests_properties(${name} PROPERTIES TIMEOUT 120)
-endforeach()
 add_test(NAME check_join_twice
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -1998,18 +1967,6 @@ add_test(NAME check_join_twice
         "-DPATTERN=join_twice\\.anti:[0-9]+: .*join"
         -P "${ANTIC_RUNNERS}/run_dev_report.cmake")
 set_tests_properties(check_join_twice PROPERTIES TIMEOUT 120)
-# check_sync_held: a `sync` on a Mutex that its thread holds already, which
-# the checker cannot see, traps in a dev build, by R093 of "Rules of
-# 2026-10-13". The release build waits for itself and is not run.
-add_test(NAME check_sync_held
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/sync_held.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-        "-DTIMEOUT=${ANTIC_REPORT_SECONDS}"
-        "-DPATTERN=anti: sync_held\\.anti:7 takes a Mutex that its thread holds since sync_held\\.anti:16"
-        -P "${ANTIC_RUNNERS}/run_dev_report.cmake")
-set_tests_properties(check_sync_held PROPERTIES TIMEOUT 120)
 
 # --memory-checks reports a read after free, a double free, a write past a
 # heap block and a leak on every host but windows-arm64, which has no
@@ -3389,8 +3346,8 @@ antic_modules_test(qualified_arguments
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified_arguments")
 
-# A Mutex in a struct of a library and channels that pass between the
-# program and a library, which drains one and selects over two.
+# A class of a library with an atomic field that a worker adds to, and
+# channels that pass between the program and a library, which drains one and selects over two.
 antic_modules_test(sync
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/sync"
     LIBRARIES queue
@@ -4912,7 +4869,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
         "snapshots|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/snapshots.s,snapshots.anti"
         "operator_access|-S,-o,${LISTINGS}/operator_access.s,operator_access.anti"
-        "mutex_copy|-S,-o,${LISTINGS}/mutex_copy.s,mutex_copy.anti"
         "compare_swap|-S,-o,${LISTINGS}/compare_swap.s,compare_swap.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"
         "pattern_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_import.s,pattern_import.anti"

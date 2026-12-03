@@ -114,17 +114,7 @@ fn in_worker() -> int
 
 struct Box
 {
-	lock: Mutex,
 	total: int,
-}
-
-fn in_sync(b: *Box, k: int) -> int
-{
-	sync b.lock {
-		bump(&b.total);
-		b.total += same(k) as int;
-	}
-	return b.total;
 }
 
 fn hashes<T: hash>(v: T) -> bool
@@ -155,7 +145,6 @@ fn main() -> int
 	printf("closure: %d\n".ptr, in_closure(6));
 	printf("worker: %d\n".ptr, in_worker());
 	let b = Box { total: 0 };
-	printf("sync block: %d\n".ptr, in_sync(&b, 9));
 	printf("generic body: %d\n".ptr, hashes<int>(10) as int);
 	let c = Counter { n: 10 };
 	printf("method: %d\n".ptr, c.count(11));

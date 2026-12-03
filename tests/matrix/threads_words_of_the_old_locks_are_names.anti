@@ -1,0 +1,46 @@
+//! The words of the thread-safety of v1 are names: a struct, a class, a field,
+//! a function, a parameter, a local and a constant carry them. A statement that
+//! starts with one is an assignment or a call, and a struct literal follows a
+//! type of the name.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+const concurrent: int = 3;
+
+struct Mutex
+{
+	guarded: int,
+	by: int,
+}
+
+class Held
+{
+	pub synchronized: int = 4,
+	pub sync: int = 5,
+}
+
+fn sync(m: Mutex) -> int
+{
+	return m.guarded + m.by;
+}
+
+fn guarded(synchronized: int, by: int) -> int
+{
+	synchronized += 1;
+	return synchronized * by;
+}
+
+fn main() -> int
+{
+	let m = Mutex { guarded: 1, by: 2 };
+	let held = Held { };
+	printf("%d %d %d\n".ptr, sync(m) as c_int, guarded(4, 2) as c_int,
+		concurrent as c_int);
+	let total = held.synchronized + held.sync;
+	let sync = total;
+	sync += 1;
+	printf("%d\n".ptr, sync as c_int);
+	return 0;
+}

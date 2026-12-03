@@ -153,8 +153,7 @@ struct ir_global *lower_static_global(struct lowerer *l,
 }
 
 /* Whether an access of an IR scalar type may carry a type of "Aliasing
-   of views". Bytes reach any memory, and a lock word belongs to the
-   system. */
+   of views". Bytes reach any memory. */
 static bool typed_scalar(enum ir_type type)
 {
     return type == IR_I16 || type == IR_I32 || type == IR_I64 ||

@@ -1,9 +1,9 @@
 //! `yield` in each of these places: function, method, loop body, switch arm, if
-//! let, defer, undo, catch handler, closure, worker, dispatch or parallel, sync
-//! block, select arm, generic body, nested type. Each place is a function of
-//! its own. A handler yields from inside an `if` and at its end, and the
-//! handler of a call without a result ends with a `yield` that takes no value.
-//! The program prints one line per place and input.
+//! let, defer, undo, catch handler, closure, worker, dispatch or parallel,
+//! select arm, generic body, nested type. Each place is a function of its own.
+//! A handler yields from inside an `if` and at its end, and the handler of a
+//! call without a result ends with a `yield` that takes no value. The program
+//! prints one line per place and input.
 
 import anti.lang;
 
@@ -283,33 +283,6 @@ fn in_dispatch(t: *Task, k: int) -> int
 	return join(job);
 }
 
-struct Guarded
-{
-	lock: Mutex,
-	entered: int,
-}
-
-fn in_sync(g: *Guarded, n: int) -> int
-{
-	let acc = 0;
-	sync g.lock {
-		g.entered += 1;
-		let got = risky(n) catch e {
-			if e.code > 3 {
-				yield e.code * 100;
-			}
-			let twice = e.code * 2;
-			yield twice;
-		};
-		acc += got;
-		step(n) catch {
-			acc += 1000;
-			yield;
-		};
-	}
-	return acc;
-}
-
 fn in_select(c: chan int, k: int) -> int
 {
 	let acc = 0;
@@ -391,7 +364,6 @@ fn main() -> int
 {
 	let task = alloc Task { };
 	let host = Host { base: 0 };
-	let g = Guarded { lock: Mutex.new(), entered: 0 };
 	let c = chan int(1);
 	let outer = Outer { };
 	for n in 0..5 {
@@ -414,14 +386,11 @@ fn main() -> int
 		let job = dispatch task -> in_worker();
 		printf("worker %d %d\n".ptr, n as c_int, join(job) as c_int);
 		printf("dispatch %d %d\n".ptr, n as c_int, in_dispatch(task, n) as c_int);
-		printf("sync %d %d\n".ptr, n as c_int, in_sync(&g, n) as c_int);
 		printf("select %d %d\n".ptr, n as c_int, in_select(c, n) as c_int);
 		printf("generic %d %d %d\n".ptr, n as c_int, in_generic<int>(n) as c_int,
 			in_generic<bool>(n) as c_int);
 		printf("nested %d %d\n".ptr, n as c_int, outer.go(n) as c_int);
 	}
-	printf("sync entered %d\n".ptr, g.entered as c_int);
-	g.lock.destroy();
 	delete(c);
 	delete(task);
 	return 0;

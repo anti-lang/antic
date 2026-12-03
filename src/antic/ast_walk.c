@@ -265,10 +265,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
     case STMT_BLOCK:
         ast_walk_block(v, s->as.block);
         return;
-    case STMT_SYNC:
-        ast_walk_expr(v, s->as.sync.mutex);
-        ast_walk_block(v, s->as.sync.body);
-        return;
     case STMT_SELECT:
         walk_arms(v, s->as.select.arms, s->as.select.count);
         return;

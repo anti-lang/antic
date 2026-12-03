@@ -34,18 +34,14 @@ worker 1 11
 dispatch 168:27 errors_here.in_dispatch.1 errors_here errors_here.anti
 dispatch default 169:10 errors_here.in_dispatch.1
 dispatch 1 11
-sync 186:23 errors_here.in_sync errors_here errors_here.anti
-sync default 187:10 errors_here.in_sync
-sync 1 11
-select 202:26 errors_here.in_select errors_here errors_here.anti
-select default 203:11 errors_here.in_select
+select 185:26 errors_here.in_select errors_here errors_here.anti
+select default 186:11 errors_here.in_select
 select 1 11
-generic 212:25 errors_here.in_generic<int> errors_here errors_here.anti
-generic default 213:9 errors_here.in_generic<int>
-generic 212:25 errors_here.in_generic<bool> errors_here errors_here.anti
-generic default 213:9 errors_here.in_generic<bool>
+generic 195:25 errors_here.in_generic<int> errors_here errors_here.anti
+generic default 196:9 errors_here.in_generic<int>
+generic 195:25 errors_here.in_generic<bool> errors_here errors_here.anti
+generic default 196:9 errors_here.in_generic<bool>
 generic 1 80011 10011
-nested 226:26 errors_here.Outer.Inner.run errors_here errors_here.anti
-nested default 227:11 errors_here.Outer.Inner.run
+nested 209:26 errors_here.Outer.Inner.run errors_here errors_here.anti
+nested default 210:11 errors_here.Outer.Inner.run
 nested 1 11
-sync entered 1

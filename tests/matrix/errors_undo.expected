@@ -9,7 +9,6 @@ closure 0 100
 worker 0 100
 dispatch 0 100
 dispatch code 0 -1
-sync 0 100
 select 0 100
 nested 0 100
 method 1 1
@@ -22,7 +21,6 @@ closure 1 1
 worker 1 1
 dispatch 1 1
 dispatch code 1 0
-sync 1 1
 select 1 1
 nested 1 1
 method 2 1
@@ -35,7 +33,6 @@ closure 2 1
 worker 2 1
 dispatch 2 1
 dispatch code 2 0
-sync 2 1
 select 2 1
 nested 2 1
 method 3 100
@@ -48,7 +45,5 @@ closure 3 100
 worker 3 100
 dispatch 3 100
 dispatch code 3 -4
-sync 3 100
 select 3 100
 nested 3 100
-sync entered 4

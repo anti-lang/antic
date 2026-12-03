@@ -46,7 +46,6 @@ static struct exit_action *new_exit_action(struct lowerer *l)
     l->defers->items = grow_defers(l->defers);
     action = &l->defers->items[l->defers->count++];
     memset(action, 0, sizeof *action);
-    action->unlock_fn = RT_FUNCTION_COUNT;
     return action;
 }
 
@@ -152,18 +151,6 @@ void lower_push_error_action(struct lowerer *l, const struct symbol *sym,
     action->error = true;
     action->error_temp = error;
     action->error_type = error_type;
-}
-
-/* Record the unlock of the lock whose address is in mutex, which a
-   `sync` holds until its block ends. unlock_fn names the function of the runtime. */
-void lower_push_unlock_action(struct lowerer *l, uint32_t mutex,
-                              enum rt_function unlock_fn)
-{
-    struct exit_action *action = new_exit_action(l);
-
-    action->unlock = true;
-    action->mutex = mutex;
-    action->unlock_fn = unlock_fn;
 }
 
 void lower_jump_to_join(struct lowerer *l, struct ir_block **join)
@@ -1761,9 +1748,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
     case STMT_BLOCK:
         lower_block(l, s->as.block);
         return;
-    case STMT_SYNC:
-        lower_sync(l, s);
-        return;
     case STMT_SELECT:
         lower_select(l, s);
         end_path(l, s);
@@ -1836,9 +1820,6 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
             if (failing) {
                 lower_unbuild(l);
             }
-        } else if (action->unlock) {
-            struct ir_operand lock = lower_temp(l, action->mutex);
-            lower_rt_call(l, action->unlock_fn, &lock);
         } else if (action->error) {
             if (action->local == NULL || action->local != l->moved) {
                 lower_object_call(l, RT_FN_DELETE,
@@ -2020,9 +2001,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         break;
     case STMT_BLOCK:
         lower_reserve_slots(l, entry, s->as.block);
-        break;
-    case STMT_SYNC:
-        lower_reserve_slots(l, entry, s->as.sync.body);
         break;
     case STMT_SELECT:
         for (j = 0; j < s->as.select.count; j++) {

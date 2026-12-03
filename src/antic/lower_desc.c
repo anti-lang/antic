@@ -390,14 +390,14 @@ static uint64_t type_id_of(const struct type *t)
         [TYPE_F64] = TYPE_ID_F64,       [TYPE_STR] = TYPE_ID_STR,
     };
 
-    /* DESIGN: a Mutex is a lock, which is no data. A Match holds slices
-       of a searched text and has no `==`. Their type id is none. A channel is the handle of an object that threads
+    /* DESIGN: a Match holds slices of a searched text and has no `==`, so
+       its type id is none. A channel is the handle of an object that threads
        share, and an `own fn` is two words that own a snapshot. Both have
        the type id of a handle, which `equals` and `hash` compare by
        identity. A Regex has one of its own, compared by its text and its
        mode. `serialize` and `deserialize` pass over all of them, since no
        text carries one. */
-    if (types_is_mutex(t) || types_is_match(t)) {
+    if (types_is_match(t)) {
         return TYPE_ID_NONE;
     }
     if (types_is_chan(t) || (t->kind == TYPE_FN && t->context)) {
@@ -1189,8 +1189,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
    declares the struct writes it, whether a class there names it or not.
    It cannot know which classes of other modules hold it. A union
    has none, since no walk knows which of its fields holds the value. A
-   Job, a Mutex and a channel have none either, since no module declares
-   them. */
+   Job and a channel have none either, since no module declares them. */
 struct ir_global *lower_struct_descriptor(struct lowerer *l,
                                           const struct type *t)
 {
@@ -1203,8 +1202,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     size_t k;
 
     if (t->is_union || types_is_job(t) ||
-        types_is_mutex(t) || types_is_chan(t) || types_is_regex(t) ||
-        types_is_match(t)) {
+        types_is_chan(t) || types_is_regex(t) || types_is_match(t)) {
         return NULL;
     }
     g = struct_global(l, t, "descriptor", &module, &name);

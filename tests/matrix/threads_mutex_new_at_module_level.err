@@ -1,1 +1,0 @@
-threads_mutex_new_at_module_level.anti:4:21: error: a `Mutex` cannot be a constant

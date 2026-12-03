@@ -1,5 +1,5 @@
 expression_operands.anti:30:14: error: `dup` needs a class pointer, found `Bits`
-expression_operands.anti:32:14: error: `dup` needs a class pointer, found `Mutex`
+expression_operands.anti:32:14: error: `dup` needs a class pointer, found `chan int`
 expression_operands.anti:34:10: error: `?.` follows a value of type `?*T` or `?T`, found `int`
 expression_operands.anti:35:10: error: `?.` on `n`, which is not a pointer
 expression_operands.anti:37:15: error: unknown name `missing_high`

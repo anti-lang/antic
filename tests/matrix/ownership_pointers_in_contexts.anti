@@ -1,11 +1,11 @@
 //! `dup`, the address `&x`, a read through `*p`, `none`, `??`, `p?.x` and
 //! `to_slice`, each in these places: method, loop body, switch arm, if let,
-//! defer, undo, catch handler, closure, worker, dispatch or parallel, sync
-//! block, select arm, generic body, nested type. Each place is a function of
-//! its own that fills a `Marks`, and the program prints one line per construct
-//! and place. A worker and a dispatched closure give one number, the sum of the
-//! seven marks. A `Node` owns a `Leaf`, so `dup` copies both, and the line of
-//! `dup` adds 1000 when the copy holds a leaf of its own.
+//! defer, undo, catch handler, closure, worker, dispatch or parallel, select
+//! arm, generic body, nested type. Each place is a function of its own that
+//! fills a `Marks`, and the program prints one line per construct and place. A
+//! worker and a dispatched closure give one number, the sum of the seven marks.
+//! A `Node` owns a `Leaf`, so `dup` copies both, and the line of `dup` adds
+//! 1000 when the copy holds a leaf of its own.
 
 import anti.lang;
 
@@ -443,36 +443,6 @@ fn in_dispatch(k: int) -> int
 	return n;
 }
 
-struct Guard
-{
-	lock: Mutex,
-}
-
-fn in_sync(g: *Guard, k: int, m: *Marks)
-{
-	sync g.lock {
-		let x = k;
-		let px = &x;
-		*px += 1;
-		m.address = x;
-		m.read = *px * 2;
-		let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
-		let empty: ?*Node = none;
-		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
-		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
-		let all = Count { at: k, end: k + 3 }.to_slice();
-		m.walked = all[0] + all[1] + all[2] + all.len * 100;
-		free(all.ptr);
-	}
-}
-
 fn in_select(c: chan int, k: int, m: *Marks)
 {
 	send(c, k);
@@ -572,9 +542,6 @@ fn main() -> int
 	show("closure", &m);
 	printf("the seven in a worker: %d\n".ptr, in_worker(9) as c_int);
 	printf("the seven in a dispatch: %d\n".ptr, in_dispatch(10) as c_int);
-	let g = Guard { lock: Mutex.new() };
-	in_sync(&g, 11, &m);
-	show("sync block", &m);
 	let c = chan int(1);
 	in_select(c, 12, &m);
 	show("select arm", &m);
