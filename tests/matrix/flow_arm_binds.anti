@@ -1,6 +1,6 @@
 //! A `switch` whose arms bind the fields of a case, in each of these places:
-//! method, loop body, if let, defer, catch handler, closure, worker, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! method, loop body, if let, defer, catch handler, closure, worker, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input.
 
 import anti.lang;
@@ -172,27 +172,27 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let shape = shape_of(n);
+		switch shape {
+			Circle c => acc += c.r,
+			Square s => {
+				acc += s.side * 2;
+			},
+			Empty => acc += 1,
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let shape = shape_of(n);
-			switch shape {
-				Circle c => acc += c.r,
-				Square s => {
-					acc += s.side * 2;
-				},
-				Empty => acc += 1,
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

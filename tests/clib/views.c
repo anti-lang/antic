@@ -50,7 +50,7 @@ int main(void)
     printf("%d\n", (int)whole_of(either));
     printf("%d\n", (int)attempt(twice, NULL, 21));
     anti_Box_init(&box);
-    printf("%d %d %d %d\n", (int)sizeof(Box_Header), (int)Box_size(&box),
+    printf("%d %d %d %d\n", (int)sizeof(Header), (int)Box_size(&box),
            (int)box.depth, (int)box.width);
     anti_Box_destroy(&box);
     anti_LongTag_init(&tag);

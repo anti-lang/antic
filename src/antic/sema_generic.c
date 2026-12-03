@@ -96,12 +96,11 @@ struct symbol *sema_type_param_find(const struct checker *c,
             }
         }
     }
-    for (w = c->ctx.within; w != NULL; w = w->outer) {
-        for (i = 0; i < w->type_param_count; i++) {
-            if (w->type_params[i].symbol != NULL &&
-                types_same_name(&w->type_params[i].name, name)) {
-                return w->type_params[i].symbol;
-            }
+    w = c->ctx.within;
+    for (i = 0; w != NULL && i < w->type_param_count; i++) {
+        if (w->type_params[i].symbol != NULL &&
+            types_same_name(&w->type_params[i].name, name)) {
+            return w->type_params[i].symbol;
         }
     }
     return NULL;
@@ -120,12 +119,8 @@ static bool in_generic(const struct checker *c)
             return true;
         }
     }
-    for (w = c->ctx.within; w != NULL; w = w->outer) {
-        if (w->type_param_count > 0) {
-            return true;
-        }
-    }
-    return false;
+    w = c->ctx.within;
+    return w != NULL && w->type_param_count > 0;
 }
 
 /* Give each type parameter of it its type and its symbol. A constant
@@ -200,42 +195,6 @@ void sema_declare_generics(struct checker *c)
             it->symbol->type = types_param(c->types, it->name);
             it->symbol->type->declared_by = it;
         }
-    }
-    /* A type nested in a generic class takes the parameters of the
-       class, then its own. Each class stands after the types nested in
-       it, so the walk from the end reaches a class first. A class the
-       checker refused, a second one of its name, has no symbol, and
-       the types nested in it take nothing from it. */
-    for (i = module->item_count; i-- > 0;) {
-        struct item *it = module->items[i];
-        const struct item *outer = it->outer;
-        struct type_param *params;
-        struct type *t;
-        size_t count;
-        if (it->symbol == NULL || it->symbol->type == NULL || outer == NULL ||
-            outer->symbol == NULL || outer->type_param_count == 0 ||
-            (it->kind != ITEM_STRUCT && it->kind != ITEM_CLASS &&
-             it->kind != ITEM_VARIANT)) {
-            continue;
-        }
-        t = it->symbol->type;
-        count = outer->type_param_count + it->type_param_count;
-        params = types_alloc_array(c->arena, count + 1, sizeof *params);
-        memcpy(params, outer->type_params,
-               outer->type_param_count * sizeof *params);
-        if (it->type_param_count > 0) {
-            memcpy(params + outer->type_param_count, it->type_params,
-                   it->type_param_count * sizeof *params);
-        }
-        it->type_params = params;
-        it->type_param_count = count;
-        t->type_param_count = count;
-        t->type_params = types_alloc_array(c->arena, count + 1,
-                                           sizeof *t->type_params);
-        for (j = 0; j < count; j++) {
-            t->type_params[j] = params[j].type;
-        }
-        t->nested_in = outer->symbol->type;
     }
 }
 
@@ -1150,33 +1109,6 @@ static struct type *subst_case(struct checker *c, struct type *t,
     return t;
 }
 
-/* The type t nested in a generic class, as the body of the class names
-   it. The arguments of map stand in place of the parameters. */
-static struct type *subst_nested(struct checker *c, struct type *t,
-                                 const struct generic_map *map)
-{
-    size_t count = t->type_param_count;
-    struct type **args = types_alloc_array(c->arena, count + 1, sizeof *args);
-    const struct symbolic **values =
-        types_alloc_array(c->arena, count + 1, sizeof *values);
-    bool changed = false;
-    size_t i;
-
-    for (i = 0; i < count; i++) {
-        struct type *p = t->type_params[i];
-        if (p->param->constant) {
-            args[i] = NULL;
-            values[i] = subst_symbolic(c, param_value(p), map);
-            changed = changed || values[i] != param_value(p);
-        } else {
-            args[i] = subst(c, p, map);
-            values[i] = NULL;
-            changed = changed || args[i] != p;
-        }
-    }
-    return changed ? copy_named(c, t, args, values) : t;
-}
-
 static struct type *subst(struct checker *c, struct type *t,
                           const struct generic_map *map)
 {
@@ -1266,9 +1198,6 @@ static struct type *subst(struct checker *c, struct type *t,
     case TYPE_VARIANT:
         if (t->case_of != NULL) {
             return subst_case(c, t, map);
-        }
-        if (t->generic == NULL && t->nested_in != NULL) {
-            return subst_nested(c, t, map);
         }
         if (t->generic == NULL) {
             return t;
@@ -1849,46 +1778,30 @@ struct type *sema_copy_of(struct checker *c, struct type *generic,
                           struct pos pos)
 {
     size_t want = generic->type_param_count;
-    size_t outer = want - sema_nested_own(generic);
     struct type **args;
     const struct symbolic **values;
     bool ok = true;
     size_t i;
 
-    if (want == outer) {
+    if (want == 0) {
         sema_error_at(c, pos, "`%s` is not generic", sema_tn(generic));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (count != want - outer) {
+    if (count != want) {
         sema_error_at(c, pos, "`%s` takes %zu type argument%s, found %zu",
-                      sema_tn(generic), want - outer,
-                      want - outer == 1 ? "" : "s", count);
+                      sema_tn(generic), want, want == 1 ? "" : "s", count);
         return sema_builtin(c, TYPE_ERROR);
     }
     args = types_alloc_array(c->arena, want + 1, sizeof *args);
     values = types_alloc_array(c->arena, want + 1, sizeof *values);
-    /* A type nested in a generic class is named in its body, where the
-       parameters of the class stand for themselves. */
-    for (i = 0; i < outer; i++) {
-        struct type *p = generic->type_params[i];
-        args[i] = p->param->constant ? NULL : p;
-        values[i] = p->param->constant ? param_value(p) : NULL;
-    }
-    for (i = outer; i < want; i++) {
+    for (i = 0; i < want; i++) {
         ok = resolve_arg(c, &generic->name, generic->type_params[i],
-                         written[i - outer], &args[i], &values[i]) && ok;
+                         written[i], &args[i], &values[i]) && ok;
     }
     if (!ok) {
         return sema_builtin(c, TYPE_ERROR);
     }
     return make_copy(c, generic, args, values, pos);
-}
-
-size_t sema_nested_own(const struct type *t)
-{
-    return t->nested_in != NULL
-               ? t->type_param_count - t->nested_in->type_param_count
-               : t->type_param_count;
 }
 
 /* The type a member of the copy has there: the type fn of the member of
@@ -1955,9 +1868,6 @@ struct type *sema_generic_named(struct checker *c, struct expr *e,
     if (s != NULL && (s == t || s->generic == t)) {
         return s;
     }
-    if (t->nested_in != NULL && sema_nested_own(t) == 0) {
-        return t;
-    }
     if (in_generic(c) && sema_checking_class(c) == t) {
         return t;
     }
@@ -1977,7 +1887,6 @@ bool sema_generic_open(struct checker *c, const struct expr *e,
     return !sema_is_error(t) && t->type_param_count > 0 &&
            e->type_arg_count == 0 &&
            !(s != NULL && (s == t || s->generic == t)) &&
-           !(t->nested_in != NULL && sema_nested_own(t) == 0) &&
            !(in_generic(c) && sema_checking_class(c) == t);
 }
 
@@ -2935,13 +2844,6 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
 /* Whether the passes after the checker leave the item out. */
 static bool stripped(const struct item *it)
 {
-    const struct item *outer;
-
-    for (outer = it->outer; outer != NULL; outer = outer->outer) {
-        if (outer->type_param_count > 0) {
-            return true;
-        }
-    }
     return it->type_param_count > 0 || it->kind == ITEM_TYPE ||
            it->kind == ITEM_CONSTRAINT;
 }

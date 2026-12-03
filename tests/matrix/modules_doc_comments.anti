@@ -65,6 +65,12 @@ abstract class Named
 	abstract fn name(self) -> int;
 }
 
+/// A struct that a class uses.
+struct Pair
+{
+	a: int,
+}
+
 /// A class.
 //# A note on the class.
 class Counter
@@ -80,12 +86,6 @@ class Counter
 
 	/// A static field of a class.
 	pub static atomic made: int = 0;
-
-	/// A nested type.
-	struct Pair
-	{
-		a: int,
-	}
 
 	/// A function that builds the object.
 	fn construct(self)

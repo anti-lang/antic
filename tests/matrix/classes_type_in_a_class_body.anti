@@ -1,0 +1,28 @@
+//! A class declared in a class body. A type stands at module level, and the
+//! body around it parses on, so the mistake gives one message.
+
+class Outer
+{
+	pub n: int = 0,
+
+	class Inner
+	{
+		pub m: int = 0,
+
+		fn get(self) -> int
+		{
+			return self.m;
+		}
+	}
+
+	pub fn get(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn main() -> int
+{
+	let o = Outer { };
+	return o.get();
+}

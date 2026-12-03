@@ -1,0 +1,1 @@
+classes_type_in_a_class_body.anti:8:8: error: `Inner` stands in the body of `Outer`, and a type is declared at module level

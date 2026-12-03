@@ -1,6 +1,6 @@
 //! An `assert` that holds, in each of these places: method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! arm, if let, defer, catch handler, closure, worker, generic body, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input.
 
 import anti.lang;
@@ -136,21 +136,21 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		assert(n > 0, "n is positive");
+		acc += n;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			assert(n > 0, "n is positive");
-			acc += n;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

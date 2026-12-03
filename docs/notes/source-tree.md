@@ -54,7 +54,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/parser.c` | The helpers every parser file shares, and `parser_parse`, which reads the lines at module level. |
 | `src/antic/parser.h` | The one entry point of the parser. |
 | `src/antic/parser_clause.c` | Reads `allow` and records the source it covers. |
-| `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members and nested types. |
+| `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members and the refusal of a type in a body. |
 | `src/antic/parser_expr.c` | Expressions, from the primary forms through postfix, unary, casts and precedence climbing, with `f"..."` and anonymous functions. |
 | `src/antic/parser_item.c` | The items of a module, a class and a variant with their bodies and header clauses. |
 | `src/antic/parser_parser.h` | The state of the parser and the functions its files share, each under the file that defines it. |

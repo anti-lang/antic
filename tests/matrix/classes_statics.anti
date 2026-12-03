@@ -1,7 +1,7 @@
 //! A static atomic field, a constant of a class, a static function and `get()`
 //! of a singleton, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! arm, if let, defer, catch handler, closure, worker, generic body, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input. The last line holds what the static field counted. A
 //! worker reaches no `mutable` field of a singleton, so the place that is a
 //! worker reads the field that is fixed after creation alone.
@@ -196,23 +196,23 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		Counter.total.add(k);
+		let settings = Settings.get();
+		settings.last = k;
+		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			Counter.total.add(k);
-			let settings = Settings.get();
-			settings.last = k;
-			acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

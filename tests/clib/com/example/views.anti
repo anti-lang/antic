@@ -40,15 +40,16 @@ export union Either
 	other: ?*Either,
 }
 
-/// A class with a protected field and types of its own.
+/// The packed header of a box.
+export packed struct Header
+{
+	tag: u8,
+	size: u32,
+}
+
+/// A class with a protected field and a packed field.
 export class Box
 {
-	packed struct Header
-	{
-		tag: u8,
-		size: u32,
-	}
-
 	head: Header = Header { tag: 1, size: 2 },
 	protected depth: i32 = 5,
 	pub width: i32 = 4,

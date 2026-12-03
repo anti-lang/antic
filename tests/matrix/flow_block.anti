@@ -1,6 +1,6 @@
 //! A block as a statement, with a local of its own, in each of these places:
 //! method, switch arm, if let, defer, catch handler, closure, generic body,
-//! nested type. Each place is a function of its own, and the program prints one
+//! inner class. Each place is a function of its own, and the program prints one
 //! line per place and input.
 
 import anti.lang;
@@ -153,27 +153,27 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		{
+			let twice = n * 2;
+			acc += twice;
+		}
+		{
+			let twice = n + 1;
+			acc += twice;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			{
-				let twice = n * 2;
-				acc += twice;
-			}
-			{
-				let twice = n + 1;
-				acc += twice;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

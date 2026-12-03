@@ -821,57 +821,6 @@ static bool tables_written_once(const struct whole *w)
     return once;
 }
 
-/* Whether the classes a and b have one symbol, the module path and the
-   name joined by a dot. */
-static bool same_symbol(const struct ir_class *a, const struct ir_class *b)
-{
-    struct text x = {0};
-    struct text y = {0};
-    bool same;
-
-    text_appendf(&x, "%s.%s", a->module, a->name);
-    text_appendf(&y, "%s.%s", b->module, b->name);
-    same = strcmp(text_cstr(&x), text_cstr(&y)) == 0;
-    text_free(&x);
-    text_free(&y);
-    return same;
-}
-
-/* DESIGN: the symbol of a class is its module path and its name joined
-   by a dot, and a nested class has the name of its class before its own,
-   so a nested `console` of the class `app` of module `com.example` has
-   the symbol of a class `console` of module `com.example.app`. The pass
-   sees every class of the program, so it refuses such a pair and names
-   both, by item 12 of "Answers of 2026-11-29". Before it the clash went
-   on to opt, which refused a function defined twice. */
-static bool check_symbols(const struct ir_module *m, struct text *errors)
-{
-    size_t i;
-    size_t j;
-    bool ok = true;
-
-    for (i = 0; i < m->class_count; i++) {
-        const struct ir_class *nested = m->classes[i];
-        if (strchr(nested->name, '.') == NULL) {
-            continue;
-        }
-        for (j = 0; j < m->class_count; j++) {
-            const struct ir_class *c = m->classes[j];
-            if (j == i || strchr(c->name, '.') != NULL ||
-                strcmp(c->module, nested->module) == 0 ||
-                !same_symbol(nested, c)) {
-                continue;
-            }
-            text_appendf(errors, "the nested type `%s` of module `%s` and "
-                         "the class `%s` of module `%s` have the one symbol "
-                         "`%s.%s`\n", nested->name, nested->module, c->name,
-                         c->module, c->module, c->name);
-            ok = false;
-        }
-    }
-    return ok;
-}
-
 bool whole_program(struct ir_module *program,
                    const struct whole_options *options, struct text *errors)
 {
@@ -888,10 +837,6 @@ bool whole_program(struct ir_module *program,
        whatever the reach says. A release build sees the whole program
        in one IR. It writes what that program reaches. */
     partial = options->dev;
-    if (!check_symbols(program, errors)) {
-        whole_free(w);
-        return false;
-    }
     ok = check_singletons(w, program, errors);
     /* What the program reaches, as the optimizer that follows decides
        it. */

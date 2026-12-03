@@ -791,25 +791,25 @@ module 1 - 0x000000018a9d8000 /usr/lib/dyld
 
 A `module` line gives a number, the build id, the base address and the path. A frame line gives the address, then the number of its module and the offset in it. The four frames are `load`, `main`, the entry of the runtime and the loader of the system.
 
-The `function` of an origin is the full name of the function that holds the `fail`. An anonymous function is named after the function around it and its number. A copy of a generic carries its type arguments, and a function of a nested type names each type around it.
+The `function` of an origin is the full name of the function that holds the `fail`. An anonymous function is named after the function around it and its number. A copy of a generic carries its type arguments, and a function of a class names its class.
 
 ```anti
 //! name: fnames
 import anti.io;
 
+class Inner
+{
+	pub fn check(self, n: int) -> int may fail
+	{
+		if n < 0 {
+			fail "inner";
+		}
+		return n;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub fn check(self, n: int) -> int may fail
-		{
-			if n < 0 {
-				fail "nested";
-			}
-			return n;
-		}
-	}
-
 	pub fn run(self, n: int) -> int may fail
 	{
 		let i = Inner { };
@@ -854,7 +854,7 @@ fn main() -> int
 ```text output
 fnames.first<int>
 fnames.main.0
-fnames.Outer.Inner.check
+fnames.Inner.check
 ```
 
 ### How antic builds it

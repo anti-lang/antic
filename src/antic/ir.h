@@ -78,10 +78,7 @@ struct ir_aggtype {
     const char *name;               /* main.Vec2, str, []i32 or [4]i32 */
     /* DESIGN: the module that declares a struct, a union, a class or a
        variant, and the form of that type, NULL and IR_FORM_NONE for any
-       other aggregate. A nested type has the name of its class before its
-       own, so the name alone does not tell its module, and the reader of
-       a library file compares the modules of two aggregates of one name.
-       See add_agg in ir.c. */
+       other aggregate. See add_agg in ir.c. */
     const char *module;
     enum ir_agg_form form;
     struct ir_field *fields;

@@ -1,7 +1,7 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
-   their constraints, `inherits` in a body, the members and nested types
-   of a body, and the refused clause and the struct-only refusal of a
+   their constraints, `inherits` in a body, the members of a body and
+   the refusal of a type in one, and the refused clause and the struct-only refusal of a
    field. parser_item.c reads the fields. */
 
 #include <stdlib.h>
@@ -497,9 +497,9 @@ bool parser_inherits_in_body(struct parser *p, const struct item *it)
     return parser_accept(p, TOKEN_COMMA) || parser_accept(p, TOKEN_SEMICOLON);
 }
 
-/* Whether the next tokens declare a type in a class body: the words that
-   may stand before a type, then the word of its kind. */
-bool parser_starts_nested(const struct parser *p)
+/* Whether the next tokens declare a type in a body: the words that may
+   stand before a type, then the word of its kind. */
+bool parser_starts_type(const struct parser *p)
 {
     size_t i;
 
@@ -532,61 +532,65 @@ bool parser_starts_nested(const struct parser *p)
     }
 }
 
-/* DESIGN: a class body may declare a struct, an enum or a class, as
-   "Nested types" in docs/anti-language-additions.md gives. The type is
-   private to the class, so no visibility word stands before it. The
-   union and the variant stay at module level, since the additions name
-   the three kinds alone. */
-bool parser_nested_type(struct parser *p, struct list *nested)
+/* DESIGN: a type is declared at module level alone. v2 drops the types
+   that v1 nested in a class body, by R9 of docs/v2-feature-ledger.md, and
+   a private type at module level takes their place. A type in the body
+   of a class, a struct or an enum gets one message at its name. The
+   parser then skips it to its closing brace, or past a `;` that ends it,
+   so nothing inside it gives a second message and the body around it
+   parses on. */
+void parser_refuse_type(struct parser *p, const struct item *body)
 {
-    const struct token *word = parser_peek(p);
-    struct item *inner;
+    const struct token *at;
+    size_t depth = 0;
 
-    /* Both refusals leave the declaration whole, so the rest of the
-       body parses and reports its own errors. */
-    switch (word->kind) {
-    case TOKEN_PUB:
-    case TOKEN_EXPORT:
-    case TOKEN_INTERNAL:
-    case TOKEN_PROTECTED:
-        diagnostics_add(p->diags, word->line, word->column,
-                        "a type declared in a class is private to the "
-                        "class, and takes no `pub`, `export`, `internal` "
-                        "or `protected`");
-        p->ok = false;
+    while (parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_EXPORT) ||
+           parser_check(p, TOKEN_INTERNAL) ||
+           parser_check(p, TOKEN_PROTECTED) ||
+           parser_check(p, TOKEN_ABSTRACT) ||
+           parser_check(p, TOKEN_SINGLETON) ||
+           parser_is_word(p, parser_peek(p), "packed") ||
+           parser_is_word(p, parser_peek(p), "final")) {
         parser_next(p);
-        break;
-    default:
-        break;
     }
-    /* Each type nested in a class body is one level, since the item
-       reaches class_item and this function again. */
-    if (!parser_descend(p)) {
-        return false;
+    at = parser_peek_at(p, 1)->kind == TOKEN_IDENT ? parser_peek_at(p, 1)
+                                                   : parser_peek(p);
+    if (at->kind == TOKEN_IDENT) {
+        diagnostics_add(p->diags, at->line, at->column,
+                        "`%.*s` stands in the body of `%.*s`, and a type "
+                        "is declared at module level",
+                        (int)at->length, p->source + at->offset,
+                        (int)body->name.length, body->name.text);
+    } else {
+        diagnostics_add(p->diags, at->line, at->column,
+                        "a type stands in the body of `%.*s`, and a type "
+                        "is declared at module level",
+                        (int)body->name.length, body->name.text);
     }
-    inner = parser_item(p);
-    parser_ascend(p);
-    if (inner == NULL) {
-        return false;
+    p->ok = false;
+    parser_next(p);
+    while (!parser_check(p, TOKEN_EOF)) {
+        if (parser_check(p, TOKEN_LBRACE)) {
+            depth++;
+        } else if (parser_check(p, TOKEN_RBRACE)) {
+            if (depth == 0) {
+                return;
+            }
+            depth--;
+            if (depth == 0) {
+                parser_next(p);
+                return;
+            }
+        } else if (depth == 0 && parser_check(p, TOKEN_SEMICOLON)) {
+            parser_next(p);
+            return;
+        }
+        parser_next(p);
     }
-    if (inner->kind != ITEM_STRUCT && inner->kind != ITEM_ENUM &&
-        inner->kind != ITEM_CLASS) {
-        diagnostics_add(p->diags, inner->name_pos.line,
-                        inner->name_pos.column,
-                        "a class body declares a struct, an enum or a "
-                        "class, and a %s stands at module level",
-                        inner->kind == ITEM_UNION ? "union" : "variant");
-        p->ok = false;
-        return true;
-    }
-    parser_list_push(nested, &inner);
-    return true;
 }
 
-/* Read the functions and constants of a body into it->members, and the
-   types of a class body into nested, which is NULL for an enum. */
-bool parser_members_of(struct parser *p, struct item *it,
-                       struct list *nested)
+/* Read the functions and constants of a body into it->members. */
+bool parser_members_of(struct parser *p, struct item *it)
 {
     struct list list = {NULL, 0, 0, sizeof(struct item *)};
 
@@ -596,11 +600,8 @@ bool parser_members_of(struct parser *p, struct item *it,
             parser_inherits_in_body(p, it);
             continue;
         }
-        if (nested != NULL && parser_starts_nested(p)) {
-            if (!parser_nested_type(p, nested)) {
-                free(list.data);
-                return false;
-            }
+        if (parser_starts_type(p)) {
+            parser_refuse_type(p, it);
             continue;
         }
         /* The word is dropped after its message, as in a class body, so
@@ -632,6 +633,10 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
 {
     const char *what = NULL;
 
+    if (parser_starts_type(p)) {
+        parser_refuse_type(p, it);
+        return false;
+    }
     switch (parser_peek(p)->kind) {
     case TOKEN_FN:
     case TOKEN_PUB:

@@ -1,5 +1,5 @@
 //! `fail` with a `str` that is no literal, by R017 of "Answers of 2026-10-18",
-//! in each of these places: switch arm, if let, worker, nested type, generic
+//! in each of these places: switch arm, if let, worker, inner class, generic
 //! function, catch handler. The text is a parameter, an `f"..."`, a local whose
 //! bytes are freed before the error is read, a field and the result of a call.
 //! The error owns a copy of the text, and `dup` of the error copies it again.
@@ -80,25 +80,25 @@ worker fn in_worker(t: *Task) -> int may fail
 	return t.n * 10;
 }
 
+class Inner
+{
+	pub limit: int = 0,
+	pub name: str = "nested by a field",
+
+	pub fn check(self, n: int) -> int may fail
+	{
+		if n > self.limit {
+			fail f"nested {n}";
+		}
+		if n == 0 {
+			fail self.name;
+		}
+		return n * 10;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub limit: int = 0,
-		pub name: str = "nested by a field",
-
-		pub fn check(self, n: int) -> int may fail
-		{
-			if n > self.limit {
-				fail f"nested {n}";
-			}
-			if n == 0 {
-				fail self.name;
-			}
-			return n * 10;
-		}
-	}
-
 	pub fn go(self, n: int) -> int may fail
 	{
 		let inner = Inner { limit: 2 };

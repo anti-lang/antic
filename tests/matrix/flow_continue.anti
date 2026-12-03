@@ -1,5 +1,5 @@
 //! A `continue` that skips one turn of a loop, in each of these places: method,
-//! switch arm, if let, defer, closure, generic body, nested type. Each place is
+//! switch arm, if let, defer, closure, generic body, inner class. Each place is
 //! a function of its own, and the program prints one line per place and input.
 
 import anti.lang;
@@ -115,25 +115,25 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		for i in 0..5 {
+			if i == n {
+				continue;
+			}
+			acc += i;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			for i in 0..5 {
-				if i == n {
-					continue;
-				}
-				acc += i;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

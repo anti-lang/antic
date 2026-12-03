@@ -24,28 +24,11 @@ static const char *keep_name(struct arena *arena, const char *text,
    the tag itself and C never reads the layout, so an export signature
    names the class without it being an `export class`. A class below it
    has no C name and stays out. */
-/* Whether t is a type declared in the body of cls, at any depth. */
-static bool nested_in(const struct type *t, const struct item *cls)
-{
-    size_t i;
-
-    for (i = 0; cls != NULL && i < cls->nested_count; i++) {
-        const struct item *inner = cls->nested[i];
-        if ((inner->symbol != NULL && inner->symbol->type == t) ||
-            nested_in(t, inner)) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Whether a value of type t has a C representation. That is a scalar
    other than char, a pointer to such a type, an exported struct or union,
    or a function pointer of such types. A struct field may also be a
-   fixed-size array of such a type. A type nested in the export class cls
-   crosses with it. Sets *hidden to a struct that is not exported. */
+   fixed-size array of such a type. Sets *hidden to a struct that is not exported. */
 static bool c_representable(const struct type *t, bool field,
-                            const struct item *cls,
                             const struct type **hidden)
 {
     size_t i;
@@ -58,22 +41,21 @@ static bool c_representable(const struct type *t, bool field,
         return false;
     case TYPE_ARRAY:
         return field && t->length_of == NULL &&
-               c_representable(t->element, true, cls, hidden);
+               c_representable(t->element, true, hidden);
     case TYPE_POINTER:
-        return c_representable(t->element, false, cls, hidden);
+        return c_representable(t->element, false, hidden);
     case TYPE_FN:
         for (i = 0; i < t->param_count; i++) {
-            if (!c_representable(t->params[i], false, cls, hidden)) {
+            if (!c_representable(t->params[i], false, hidden)) {
                 return false;
             }
         }
         return t->result->kind == TYPE_VOID ||
-               c_representable(t->result, false, cls, hidden);
+               c_representable(t->result, false, hidden);
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        if (t->item_exported || types_is_lang_error(t) ||
-            nested_in(t, cls)) {
+        if (t->item_exported || types_is_lang_error(t)) {
             return true;
         }
         if (types_is_regex(t) || types_is_match(t)) {
@@ -86,7 +68,7 @@ static bool c_representable(const struct type *t, bool field,
        that struct, which is why an array among them is allowed. */
     case TYPE_TUPLE:
         for (i = 0; i < t->param_count; i++) {
-            if (!c_representable(t->params[i], true, cls, hidden)) {
+            if (!c_representable(t->params[i], true, hidden)) {
                 return false;
             }
         }
@@ -94,7 +76,7 @@ static bool c_representable(const struct type *t, bool field,
     /* A `?T` crosses as the struct of the value and a `bool` that the
        header writes for it, so it crosses when its value does. */
     case TYPE_OPTIONAL:
-        return c_representable(t->element, true, cls, hidden);
+        return c_representable(t->element, true, hidden);
     /* An enum is its underlying integer, which the header writes as an
        enum of the same name. */
     case TYPE_ENUM:
@@ -107,12 +89,11 @@ static bool c_representable(const struct type *t, bool field,
 /* Report a type in an export signature or struct that C cannot represent.
    what names the place, as `the parameter `s` of export fn `f``. */
 static void check_c_type(struct checker *c, struct pos pos, const char *what,
-                         const struct type *t, bool field,
-                         const struct item *cls)
+                         const struct type *t, bool field)
 {
     const struct type *hidden = NULL;
 
-    if (sema_is_error(t) || c_representable(t, field, cls, &hidden)) {
+    if (sema_is_error(t) || c_representable(t, field, &hidden)) {
         return;
     }
     if (hidden != NULL) {
@@ -269,54 +250,6 @@ void sema_check_extern_fn(struct checker *c, struct item *it)
         }
         text_format(what, sizeof what, "of %s", place);
         check_c_nullable(c, it->result->pos, what, t->result);
-    }
-}
-
-/* The type nested in cls that a field of type t holds by value or
-   points to, through arrays and pointers, or NULL. */
-static const struct type *held_nested(const struct type *t,
-                                      const struct item *cls)
-{
-    while (t != NULL && (t->kind == TYPE_POINTER || t->kind == TYPE_ARRAY)) {
-        t = t->element;
-    }
-    return t != NULL && nested_in(t, cls) ? t : NULL;
-}
-
-/* DESIGN: a type nested in an export class crosses to C with the class
-   when the layout reaches it. A field of the class reaches it, or a field
-   of another nested type the layout reaches. The header writes the layout of each one, so
-   its fields follow the export rule. A nested type the layout does not
-   reach stays out of C, as a library file carries it only when a field
-   reaches it. */
-static void check_nested_fields(struct checker *c, const struct item *cls,
-                                const struct type *t, struct ptr_set *seen)
-{
-    char what[160];
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        const struct type *inner = held_nested(f->type, cls);
-        size_t j;
-        if (inner == NULL || !ptr_set_add(seen, inner) ||
-            inner->kind == TYPE_ENUM) {
-            continue;
-        }
-        for (j = 0; j < inner->field_count; j++) {
-            const struct struct_field *g = &inner->fields[j];
-            if (g->form == FIELD_BASE || g->form == FIELD_TABLE) {
-                continue;
-            }
-            text_format(what, sizeof what,
-                        "the field `%.*s` of `%.*s`, which export class "
-                        "`%.*s` holds,",
-                        (int)g->name.length, g->name.text,
-                        (int)inner->name.length, inner->name.text,
-                        (int)cls->name.length, cls->name.text);
-            check_c_type(c, g->pos, what, g->type, true, cls);
-        }
-        check_nested_fields(c, cls, inner, seen);
     }
 }
 
@@ -535,14 +468,13 @@ void sema_check_export(struct checker *c, struct item *it)
                         "`%.*s`", (int)it->params[i].name.length,
                         it->params[i].name.text, (int)it->name.length,
                         it->name.text);
-            check_c_type(c, it->params[i].pos, what, t->params[i], false,
-                         NULL);
+            check_c_type(c, it->params[i].pos, what, t->params[i], false);
         }
         gives = t->kind == TYPE_FN ? written_result(t) : NULL;
         if (it->result != NULL && gives != NULL) {
             text_format(what, sizeof what, "the result of export fn `%.*s`",
                         (int)it->name.length, it->name.text);
-            check_c_type(c, it->result->pos, what, gives, false, NULL);
+            check_c_type(c, it->result->pos, what, gives, false);
         }
         for (i = 0; i < c->library_count; i++) {
             const struct interface *lib = c->libraries[i];
@@ -578,13 +510,7 @@ void sema_check_export(struct checker *c, struct item *it)
                         (int)t->fields[i].name.length,
                         t->fields[i].name.text,
                         (int)it->name.length, it->name.text);
-            check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true,
-                         it);
-        }
-        if (it->nested_count > 0) {
-            struct ptr_set seen = {0};
-            check_nested_fields(c, it, t, &seen);
-            ptr_set_free(&seen);
+            check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true);
         }
         for (i = 0; i < it->member_count; i++) {
             const struct item *m = it->members[i];
@@ -604,15 +530,14 @@ void sema_check_export(struct checker *c, struct item *it)
                             "the parameter %zu of `%.*s.%.*s`",
                             j, (int)it->name.length, it->name.text,
                             (int)m->name.length, m->name.text);
-                check_c_type(c, m->name_pos, what, ft->params[j], false,
-                             NULL);
+                check_c_type(c, m->name_pos, what, ft->params[j], false);
             }
             gives = written_result(ft);
             if (gives != NULL) {
                 text_format(what, sizeof what, "the result of `%.*s.%.*s`",
                             (int)it->name.length, it->name.text,
                             (int)m->name.length, m->name.text);
-                check_c_type(c, m->name_pos, what, gives, false, NULL);
+                check_c_type(c, m->name_pos, what, gives, false);
             }
         }
         return;
@@ -626,8 +551,7 @@ void sema_check_export(struct checker *c, struct item *it)
                         t->fields[i].name.text,
                         it->kind == ITEM_UNION ? "union" : "struct",
                         (int)it->name.length, it->name.text);
-            check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true,
-                         NULL);
+            check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true);
         }
         /* DESIGN: the header writes align(N) as _Alignas on the first
            field, which keeps offset 0 on every target. C refuses
@@ -661,7 +585,7 @@ void sema_check_export(struct checker *c, struct item *it)
                             t->base->fields[i].name.text,
                             (int)it->name.length, it->name.text);
                 check_c_type(c, payload->fields[j].pos, what,
-                             payload->fields[j].type, true, NULL);
+                             payload->fields[j].type, true);
             }
         }
         return;
@@ -733,8 +657,7 @@ void sema_interface(const struct module *module, const char *module_name,
                                       sizeof *out->generics);
     for (i = 0; i < module->stripped_count; i++) {
         struct item *it = module->stripped[i];
-        if (it->type_param_count > 0 && it->outer == NULL &&
-            it->symbol != NULL &&
+        if (it->type_param_count > 0 && it->symbol != NULL &&
             (it->kind == ITEM_FN || it->kind == ITEM_STRUCT ||
              it->kind == ITEM_CLASS || it->kind == ITEM_VARIANT)) {
             out->generics[out->generic_count++] = it;
@@ -751,7 +674,7 @@ void sema_interface(const struct module *module, const char *module_name,
              before(module->stripped[k], module->items[i]));
         it = take_stripped ? module->stripped[k++] : module->items[i++];
         if (take_stripped &&
-            (it->outer != NULL || it->symbol == NULL ||
+            (it->symbol == NULL ||
              (it->kind == ITEM_TYPE && sema_is_error(it->symbol->type)))) {
             continue;
         }

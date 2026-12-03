@@ -1,6 +1,6 @@
 //! A `for` that takes each element of an array in place, in each of these
 //! places: method, loop body, switch arm, if let, defer, catch handler,
-//! closure, nested type. Each place is a function of its own, and the program
+//! closure, inner class. Each place is a function of its own, and the program
 //! prints one line per place and input.
 
 import anti.lang;
@@ -132,24 +132,24 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let items = [n, 20, 300];
+		for p in &items {
+			*p += 1;
+		}
+		acc += items[0] + items[1] + items[2];
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let items = [n, 20, 300];
-			for p in &items {
-				*p += 1;
-			}
-			acc += items[0] + items[1] + items[2];
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

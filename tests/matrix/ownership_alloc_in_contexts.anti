@@ -1,7 +1,7 @@
 //! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
 //! `free`, `delete` and `destroy`, each in these places: method, loop body,
 //! switch arm, if let, defer, catch handler, closure, worker, generic body,
-//! nested type. Each place is a function of its own that fills a `Marks`, and
+//! inner class. Each place is a function of its own that fills a `Marks`, and
 //! the program prints one line per construct and place. A `Node` and a `Built`
 //! count themselves alive, so the line of `delete` and of `destroy` holds the
 //! count after it. A worker deletes no object, so it tears each down in place
@@ -90,36 +90,36 @@ fn three(k: int) -> ?*int
 	return q;
 }
 
-class Places
+class Inner
 {
 	pub base: int = 0,
 
-	class Inner
+	pub fn run(self, k: int, m: *Marks)
 	{
-		pub base: int = 0,
-
-		pub fn run(self, k: int, m: *Marks)
-		{
-			let p = alloc Node { n: k + self.base };
-			m.literal = p.n;
-			let q = alloc(int, 3) else {
-				return;
-			};
-			q[0] = k;
-			q[1] = k + 1;
-			q[2] = k + 2;
-			m.many = q[0] + q[1] + q[2];
-			let b = alloc Built(k);
-			m.built = b.n;
-			free(q);
-			m.freed = 1;
-			delete(b);
-			m.deleted = 10 + Built.live.load();
-			destroy(p);
-			m.destroyed = 10 + Node.live.load();
-			free(p);
-		}
+		let p = alloc Node { n: k + self.base };
+		m.literal = p.n;
+		let q = alloc(int, 3) else {
+			return;
+		};
+		q[0] = k;
+		q[1] = k + 1;
+		q[2] = k + 2;
+		m.many = q[0] + q[1] + q[2];
+		let b = alloc Built(k);
+		m.built = b.n;
+		free(q);
+		m.freed = 1;
+		delete(b);
+		m.deleted = 10 + Built.live.load();
+		destroy(p);
+		m.destroyed = 10 + Node.live.load();
+		free(p);
 	}
+}
+
+class Places
+{
+	pub base: int = 0,
 
 	pub fn in_method(self, k: int, m: *Marks)
 	{

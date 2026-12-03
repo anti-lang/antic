@@ -1,5 +1,5 @@
 //! An `||` that skips its right side when the left is true, in each of these
-//! places: switch arm, if let, defer, catch handler, nested type. Each place is
+//! places: switch arm, if let, defer, catch handler, inner class. Each place is
 //! a function of its own, and the program prints one line per place and input.
 
 import anti.lang;
@@ -80,22 +80,22 @@ fn in_catch(n: int) -> int
 	return got;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		if n > 2 || seen(&acc, false) {
+			acc += 10;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			if n > 2 || seen(&acc, false) {
-				acc += 10;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

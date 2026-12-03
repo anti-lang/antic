@@ -1,10 +1,10 @@
 //! A `construct` that fails tears down the base whose `construct` finished, by
 //! R114 and R025 of the rules of 2026-10-13, in each kind of class: a copy of a
-//! generic class, a class below a copy of a generic base, a nested class, a
-//! class that implements an interface, a final class and a class two levels
-//! below the base. Each fails after its base was built and after it set a field
-//! of its own. The line of each prints the teardown: the field of the failing
-//! class, the `destruct` of the base, then the field of the base.
+//! generic class, a class below a copy of a generic base, a class that another
+//! class makes, a class that implements an interface, a final class and a class
+//! two levels below the base. Each fails after its base was built and after it
+//! set a field of its own. The line of each prints the teardown: the field of
+//! the failing class, the `destruct` of the base, then the field of the base.
 
 import anti.lang;
 
@@ -90,21 +90,21 @@ class BelowACopy inherits GenericBase<i16>
 	}
 }
 
+class Inner inherits Base
+{
+	own second: ?*Part = none,
+
+	fn construct(self, n: int) may fail
+	{
+		try self.super.construct(n);
+		self.second = Part.make(2);
+		fail lang.Error.new(n, "the nested class fails");
+	}
+}
+
 class Outer
 {
 	pub n: int = 0,
-
-	class Inner inherits Base
-	{
-		own second: ?*Part = none,
-
-		fn construct(self, n: int) may fail
-		{
-			try self.super.construct(n);
-			self.second = Part.make(2);
-			fail lang.Error.new(n, "the nested class fails");
-		}
-	}
 
 	pub fn build(self) -> int
 	{

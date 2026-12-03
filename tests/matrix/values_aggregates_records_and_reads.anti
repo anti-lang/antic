@@ -109,21 +109,21 @@ fn in_closure_tuple(start: int) -> int
 	return got + acc;
 }
 
+class Inner_tuple
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let t = (n, 7, n * 2);
+		acc += t.0 + t.1 + t.2;
+		return acc;
+	}
+}
+
 class Outer_tuple
 {
-	class Inner_tuple
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let t = (n, 7, n * 2);
-			acc += t.0 + t.1 + t.2;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_tuple { base: 1000 };
@@ -211,22 +211,22 @@ fn in_generic_tuple_element<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_tuple_element
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let t = (n, 7);
+		t.1 = t.0 * 10;
+		acc += t.1 + t.0;
+		return acc;
+	}
+}
+
 class Outer_tuple_element
 {
-	class Inner_tuple_element
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let t = (n, 7);
-			t.1 = t.0 * 10;
-			acc += t.1 + t.0;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_tuple_element { base: 1000 };
@@ -302,22 +302,22 @@ fn in_catch_index(n: int) -> int
 	return got;
 }
 
+class Inner_index
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let xs = [10, 20, 30, 40, 50];
+		xs[n] = xs[n] + 1;
+		acc += xs[n] + xs[0];
+		return acc;
+	}
+}
+
 class Outer_index
 {
-	class Inner_index
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let xs = [10, 20, 30, 40, 50];
-			xs[n] = xs[n] + 1;
-			acc += xs[n] + xs[0];
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_index { base: 1000 };
@@ -415,22 +415,22 @@ fn in_generic_slice<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_slice
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let xs = [10, 20, 30, 40, 50];
+		let s = xs[1..n + 1];
+		acc += s.len * 100 + s[0] + s[n - 1];
+		return acc;
+	}
+}
+
 class Outer_slice
 {
-	class Inner_slice
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let xs = [10, 20, 30, 40, 50];
-			let s = xs[1..n + 1];
-			acc += s.len * 100 + s[0] + s[n - 1];
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_slice { base: 1000 };

@@ -1602,10 +1602,8 @@ static void qualifier_add(struct qualifiers *q, const struct type *type,
     const struct type *named;
     size_t j;
 
-    /* A nested type of the item's own module reads `Outer.Inner`, whose
-       first part is the name of a type and stands in its name already,
-       and a `type` of another module may stand for a type of a third,
-       so a record names the type that the name names alone. */
+    /* A `type` of another module may stand for a type of a third, so a
+       record names the type that the name names alone. */
     if (qualifier.length == 0 || type == NULL ||
         (type->kind != TYPE_STRUCT && type->kind != TYPE_CLASS &&
          type->kind != TYPE_ENUM && type->kind != TYPE_VARIANT)) {
@@ -1909,20 +1907,9 @@ void types_copy_name(struct text *out, const struct type *g,
                      struct type *const *args,
                      const struct symbolic *const *values, bool qualified)
 {
-    const struct type *outer = g->nested_in;
-    size_t start = 0;
-
-    if (outer != NULL && g->name.length > outer->name.length + 1) {
-        start = outer->type_param_count;
-        types_copy_name(out, outer, args, values, qualified);
-        text_appendf(out, "%.*s", (int)(g->name.length - outer->name.length),
-                     g->name.text + outer->name.length);
-    } else {
-        text_appendf(out, "%.*s", (int)g->name.length, g->name.text);
-    }
-    if (start < g->type_param_count) {
-        types_copy_args(out, args + start, values + start,
-                        g->type_param_count - start, qualified);
+    text_appendf(out, "%.*s", (int)g->name.length, g->name.text);
+    if (g->type_param_count > 0) {
+        types_copy_args(out, args, values, g->type_param_count, qualified);
     }
 }
 

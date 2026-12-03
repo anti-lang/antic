@@ -1,6 +1,6 @@
 //! `here` as an argument in each of these places: function, method, loop body,
 //! switch arm, if let, defer, catch handler, closure, worker, generic body,
-//! nested type. Each place is a function of its own that passes `here` to
+//! inner class. Each place is a function of its own that passes `here` to
 //! `note` and leaves the last parameter of `mark` to its default, which is
 //! `here` as well. Each line names the place, the line, the column and the
 //! function of the position.
@@ -151,21 +151,21 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		acc += note("nested", here);
+		acc += mark("nested");
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			acc += note("nested", here);
-			acc += mark("nested");
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 0 };

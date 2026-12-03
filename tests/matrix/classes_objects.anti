@@ -1,8 +1,8 @@
 //! A class literal, `alloc T { }`, `T(args)` and `alloc T(args)` with a
 //! `construct` that may fail, `delete`, `destroy` and the teardown at the end
 //! of a block, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! arm, if let, defer, catch handler, closure, worker, generic body, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input. Every `construct` and every `destruct` counts itself,
 //! and the last two lines hold the counts. A `construct` that fails leaves no
 //! object. The `destruct` of its own class does not run, and the one of its
@@ -305,32 +305,32 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		let part = Part { n: k };
+		let heap = alloc Part { n: k + 1 };
+		let whole = alloc Whole(k + 2) catch fatal;
+		let local = Whole(k + 3) catch fatal;
+		let bad = alloc Whole(0 - k) catch {
+			acc += 1000;
+			yield alloc Whole { m: 0 };
+		};
+		acc += part.n + heap.n + whole.m + local.m + bad.m;
+		delete(heap);
+		delete(whole);
+		delete(bad);
+		destroy(&local);
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			let part = Part { n: k };
-			let heap = alloc Part { n: k + 1 };
-			let whole = alloc Whole(k + 2) catch fatal;
-			let local = Whole(k + 3) catch fatal;
-			let bad = alloc Whole(0 - k) catch {
-				acc += 1000;
-				yield alloc Whole { m: 0 };
-			};
-			acc += part.n + heap.n + whole.m + local.m + bad.m;
-			delete(heap);
-			delete(whole);
-			delete(bad);
-			destroy(&local);
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

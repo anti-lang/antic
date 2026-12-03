@@ -152,23 +152,23 @@ worker fn in_worker_let_typed(t: *Task) -> int
 	return acc;
 }
 
+class Inner_let_typed
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let x: i32 = 5;
+		let y: u8 = 200;
+		let z: f32 = 0.5;
+		acc += x as int + y as int + (z * 4.0) as int + n;
+		return acc;
+	}
+}
+
 class Outer_let_typed
 {
-	class Inner_let_typed
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let x: i32 = 5;
-			let y: u8 = 200;
-			let z: f32 = 0.5;
-			acc += x as int + y as int + (z * 4.0) as int + n;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_let_typed { base: 1000 };
@@ -280,21 +280,21 @@ fn in_generic_let_tuple<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_let_tuple
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let (q, r) = (n / 2, n % 2);
+		acc += q * 10 + r;
+		return acc;
+	}
+}
+
 class Outer_let_tuple
 {
-	class Inner_let_tuple
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let (q, r) = (n / 2, n % 2);
-			acc += q * 10 + r;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_let_tuple { base: 1000 };
@@ -444,22 +444,22 @@ fn in_generic_const<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_const
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		const STEP: int = 3;
+		const TWICE: int = STEP * 2;
+		acc += TWICE * n;
+		return acc;
+	}
+}
+
 class Outer_const
 {
-	class Inner_const
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			const STEP: int = 3;
-			const TWICE: int = STEP * 2;
-			acc += TWICE * n;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_const { base: 1000 };
@@ -467,20 +467,20 @@ class Outer_const
 	}
 }
 
+class Inner_call
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		acc += twice(n) + twice(twice(1));
+		return acc;
+	}
+}
+
 class Outer_call
 {
-	class Inner_call
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			acc += twice(n) + twice(twice(1));
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_call { base: 1000 };
@@ -640,23 +640,23 @@ fn in_catch_fn(n: int) -> int
 	return got;
 }
 
+class Inner_fn
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let k = n + 1;
+		acc += call_with(n, fn(v) {
+			return v * k;
+		});
+		return acc;
+	}
+}
+
 class Outer_fn
 {
-	class Inner_fn
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let k = n + 1;
-			acc += call_with(n, fn(v) {
-				return v * k;
-			});
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_fn { base: 1000 };

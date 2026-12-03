@@ -20,7 +20,7 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 ### The feature
 
-`class Name { }` declares a class. Its body holds fields, constants, static fields and functions, and may hold `implements` lines, `use` lines and nested types.
+`class Name { }` declares a class. Its body holds fields, constants, static fields and functions, and may hold `implements` lines and `use` lines.
 
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
 - `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
@@ -766,7 +766,7 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `concrete fn Animal::speak(self)` names the base whose entry it replaces, for the reader. A name that is no base and no interface of the class is refused. The interfaces of the next section take the same form, where it chooses one table.
 - `pub final fn` cannot be replaced, so every call of it is direct.
 - A function without `self` is static and is called as `Circle.unit()`.
-- `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field, a type nested in the class and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
+- `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
 - `self.super.f(args)` calls the body of the base, directly.
 - `let f = c.scaled;` is a bound function, two words, the object and the entry. `f()` calls it.
 
@@ -774,7 +774,7 @@ A field takes a default, `pub r: f32 = 1.0`, a constant expression that every li
 
 `v.f(args)` looks in the class, then up its chain, then in its `use` fields, then in the module. `use part: T,` is a field whose `pub` members are reachable on the class, so `car.start()` is `car.engine.start()`. The class does not convert to `*T`.
 
-A class body may declare a `struct`, an `enum` or a `class`. Only the class names the nested type, and a public signature that names it is refused, as is a public field of its type. The class and the classes nested in it reach the private and the protected members of each other. Java gives the classes inside one class the same. The nested type is `Car.Wheel` in the symbols and `Car_Wheel` in a C header, and it costs what the same type at module level costs.
+A type is declared at module level. A type that one class alone uses is a private item of its module.
 
 ```anti
 class Engine
@@ -789,10 +789,10 @@ class Base
 	pub fn describe(self) -> int { return 1; }
 }
 
+struct Wheel { size: int }
+
 class Car inherits Base
 {
-	struct Wheel { size: int }
-
 	use engine: Engine,
 	spare: Wheel = Wheel { size: 16 },
 
@@ -808,7 +808,7 @@ fn drive(c: *Car) -> int
 }
 ```
 
-`Car` reaches `start` and `power` of its `use` field by their bare names. `Wheel` is `Car.Wheel` in the symbols, and no other class names it. `self.super.describe()` calls the body of `Base`.
+`Car` reaches `start` and `power` of its `use` field by their bare names. `Wheel` is private to the module. `self.super.describe()` calls the body of `Base`.
 
 ```anti
 //! name: calls
@@ -1031,17 +1031,12 @@ class Counter
 ```
 
 ```anti refused
-//! error: the public function `wheel` of `Car` names `Car.Wheel`, which is private to `Car`
+//! error: `Wheel` stands in the body of `Car`, and a type is declared at module level
 class Car
 {
 	struct Wheel { size: int }
 
-	spare: Wheel = Wheel { size: 16 },
-
-	pub fn wheel(self) -> Wheel
-	{
-		return self.spare;
-	}
+	spare: int = 16,
 }
 ```
 

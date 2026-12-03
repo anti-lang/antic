@@ -1,6 +1,6 @@
 //! A `switch` on a `char` without an `else`, by R009 of "Answers of
 //! 2026-10-18", in each of these places: switch arm, if let, defer, catch
-//! handler, closure, nested type. Each place is a function of its own, and the
+//! handler, closure, inner class. Each place is a function of its own, and the
 //! program prints one line per place and input. `kinds` takes the escapes and
 //! the largest scalar value.
 
@@ -131,25 +131,25 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		switch letter(n) {
+			'a' => acc += 10,
+			'\u{e9}' => {
+				acc += 20;
+			},
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			switch letter(n) {
-				'a' => acc += 10,
-				'\u{e9}' => {
-					acc += 20;
-				},
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

@@ -1,5 +1,5 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
-//! closure, worker, nested type. Each place is a function of its own that
+//! closure, worker, inner class. Each place is a function of its own that
 //! forwards the error of `risky`, and the program prints one line per place and
 //! input. `try` stands after a `let`, after `return`, as a statement and inside
 //! an expression.
@@ -98,19 +98,19 @@ worker fn in_worker(t: *Task) -> int may fail
 	return 1 + try risky(t.n);
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int may fail
+	{
+		try step(n);
+		return self.base + try risky(n);
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int may fail
-		{
-			try step(n);
-			return self.base + try risky(n);
-		}
-	}
-
 	pub fn go(self, n: int) -> int may fail
 	{
 		let inner = Inner { base: 1000 };

@@ -47,81 +47,6 @@ struct ir_maps {
 static uint32_t map_sym_at(struct reader *r, struct ir_module *program,
                            struct ir_maps *maps, uint32_t sym, uint32_t depth);
 
-/* The name of the type of t inside its module, after the module path and
-   its dot. */
-static const char *own_name(const struct ir_aggtype *t)
-{
-    size_t n = strlen(t->module);
-
-    return strncmp(t->name, t->module, n) == 0 && t->name[n] == '.'
-               ? t->name + n + 1
-               : t->name;
-}
-
-/* Whether t is of a nested type, whose own name holds a dot before the
-   arguments of a copy of a generic. */
-static bool nested(const struct ir_aggtype *t)
-{
-    const char *own = own_name(t);
-
-    return memchr(own, '.', strcspn(own, "<")) != NULL;
-}
-
-/* The word a message gives the form of a type that is not nested. */
-static const char *form_word(const struct ir_aggtype *t)
-{
-    if (nested(t)) {
-        return "nested type";
-    }
-    switch (t->form) {
-    case IR_FORM_CLASS: return "class";
-    case IR_FORM_UNION: return "union";
-    case IR_FORM_VARIANT: return "variant";
-    default: return "struct";
-    }
-}
-
-/* DESIGN: two types of one name from two modules have one symbol, a
-   nested `drawer` of the class `till` of module `com.example.shop` and a
-   type `drawer` of module `com.example.shop.till`. The read of the second
-   refuses it and names both, the nested one first, by item 12 of "Answers
-   of 2026-11-29" and the provisional entry under it in docs/decisions.md.
-   A pair of two classes is left to check_symbols of whole.c, which names
-   the file of the program as it did before. Returns whether t is
-   refused. */
-static bool refuse_symbol(struct reader *r, const struct ir_module *program,
-                          const struct ir_aggtype *t)
-{
-    const struct ir_aggtype *first = NULL;
-    const struct ir_aggtype *other;
-    size_t i;
-
-    if (t->module == NULL) {
-        return false;
-    }
-    for (i = 0; i < program->agg_count && first == NULL; i++) {
-        const struct ir_aggtype *a = program->aggs[i];
-        if (a->module != NULL && strcmp(a->name, t->name) == 0 &&
-            strcmp(a->module, t->module) != 0 &&
-            (a->form != IR_FORM_CLASS || t->form != IR_FORM_CLASS)) {
-            first = a;
-        }
-    }
-    if (first == NULL) {
-        return false;
-    }
-    other = t;
-    if (!nested(first) && nested(t)) {
-        other = first;
-        first = t;
-    }
-    antl_fail(r, "the nested type `%s` of module `%s` and the %s `%s` of "
-                 "module `%s` have the one symbol `%s`",
-              own_name(first), first->module, form_word(other),
-              own_name(other), other->module, t->name);
-    return true;
-}
-
 /* The program's index of aggregate agg of the file. The types an
    aggregate is built from are added before it. depth counts the
    aggregates and values this call is mapped for. */
@@ -164,8 +89,6 @@ static uint32_t map_agg_at(struct reader *r, struct ir_module *program,
                                        : ir_array_add(program, t->name,
                                                       t->fields[0].type,
                                                       length, t->length_text);
-    } else if (refuse_symbol(r, program, t)) {
-        return 0;
     } else {
         struct ir_aggtype key;
         memset(&key, 0, sizeof key);

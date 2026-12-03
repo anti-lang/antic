@@ -791,11 +791,6 @@ void test_sema_constants(void)
    a declaration the checker refused makes no copy of a type in it. */
 void test_sema_generic_copies(void)
 {
-    /* The second `Box` is refused and keeps no symbol, and its nested
-       type named the type of that symbol. */
-    rejects("class Box<T> { }\nclass Box<T> { struct Node { x: int } }\n",
-            2, 7, "`Box` is already declared");
-
     /* A copy made after the pass over the items holds a copy that holds
        it. The walk of its fields overflowed the stack. */
     rejects_also("struct A<T> { b: B<T>, }\nstruct B<T> { a: A<T>, }\n"

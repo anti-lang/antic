@@ -1,6 +1,6 @@
 //! An `if let` that binds the value of a `?int`, in each of these places:
-//! method, loop body, switch arm, defer, catch handler, closure, worker, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! method, loop body, switch arm, defer, catch handler, closure, worker, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input.
 
 import anti.lang;
@@ -126,23 +126,23 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let maybe = half(n);
+		if let h = maybe {
+			acc += h;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let maybe = half(n);
-			if let h = maybe {
-				acc += h;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

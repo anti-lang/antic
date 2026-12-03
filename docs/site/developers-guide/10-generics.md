@@ -1182,20 +1182,19 @@ For a C++ programmer:
 
 ### What you know
 
-Java and C++ allow a generic method inside a generic class, and a nested class sees the parameters of its outer class. A C++ member template cannot be virtual. Java erases the parameters of a method as it erases those of a class.
+Java and C++ allow a generic method inside a generic class. A C++ member template cannot be virtual. Java erases the parameters of a method as it erases those of a class.
 
 ### The feature
 
 The generic forms combine with the other features of the language.
 
 - A function of a class takes type parameters of its own, `pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U`. It is called directly and has no entry in the table, so it cannot be `abstract` and cannot be replaced.
-- A type nested in a generic class sees the parameters of the class. Each copy of the class has a copy of the nested type.
 - A generic `worker fn` is held to the rules of workers of [chapter 13]({{% relref "13-threads" %}}) as any other.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
 - A function type is a type argument, as in `List<fn(int) -> int>`.
 
-A library file carries neither a function with type parameters of its own inside a class nor a type nested in a generic class. Both forms compile for the module that declares them, and the section on library files below gives the messages another module gets.
+A library file carries no function with type parameters of its own inside a class. The form compiles for the module that declares it, and the section on library files below gives the message another module gets.
 
 ```anti
 //! name: forms
@@ -1203,16 +1202,16 @@ import anti.io;
 import anti.lang;
 import anti.text;
 
+struct Node<T> { value: T, next: ?*Node<T> }
+
 class Stack<T>
 {
-	struct Node { value: T, next: ?*Node }
-
-	head: ?*Node = none,
+	head: ?*Node<T> = none,
 	pub count: int = 0,
 
 	pub fn push(self, own v: T)
 	{
-		self.head = alloc Node { value: v, next: self.head };
+		self.head = alloc Node<T> { value: v, next: self.head };
 		self.count += 1;
 	}
 
@@ -1350,7 +1349,7 @@ type forms.Stack<int> = struct { super: anti.lang.Object, head: ptr, count: i64 
 ...
 type forms.Tally<int> = struct { super: anti.lang.Object, total: i64 }
 ...
-type forms.Stack<int>.Node = struct { value: i64, next: ptr }
+type forms.Node<int> = struct { value: i64, next: ptr }
 ...
     %85 = call f64 @forms.Stack<int>.top<float>(%0, 0, %82, %84)
 ...
@@ -1365,18 +1364,17 @@ fn forms.Stack<int>.top<float>(%0: ptr nonnull deref(size_of forms.Stack<int>), 
 fn forms.Stack<int>.top<bool>(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> i8 zeroext range 0, 2 {
 ```
 
-- `forms.Stack<int>.Node` is the nested struct of the copy `Stack<int>`, with `value` an `i64`. A `Stack<str>` would have a `Node` of its own with a `str`.
+- `forms.Node<int>` is the copy of `Node` that `Stack<int>` names, with `value` an `i64`. A `Stack<str>` would name a `Node<str>` with a `str`.
 - `top` has two copies under the one copy of its class, `Stack<int>.top<float>` and `Stack<int>.top<bool>`. Both calls are direct, and neither function stands in the table of `Stack<int>`.
 - A `may fail` copy has the signature of any failing function: the result goes through the out pointer `%2`, and the function returns the error or null.
 
-Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a nested type and of a function with parameters of its own. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
+Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a function with parameters of its own. `src/antic/antl_tree.c` writes the tree of a generic into the library file.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
 | A function with type parameters of its own | one copy per set of class arguments and function arguments used, called directly | the same, less merged copies |
-| A nested type of a generic class | one copy per copy of the class | the same |
 | A generic worker | one copy per type argument, called as any function | the same |
 | A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
 | Table entries | none for a function with type parameters of its own | none |
@@ -1385,18 +1383,12 @@ The choice among the forms that add a type to a member:
 
 - A function with type parameters of its own is a direct call, one copy per set of arguments, and no entry of the table. It suits a helper such as `top<U>` whose result type each caller chooses. A derived class cannot replace it.
 - A `pub` function of the class with fixed types has one body and an entry of the table. A derived class replaces it, and a call may dispatch.
-- A type nested in a generic class follows its copies, one `Node` per copy of `Stack`. A type at module level with parameters of its own, `Node<T>`, serves the same and reaches other modules through a library file.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A function with its own type parameters is never dispatched. A derived class cannot replace it.
-- A class that nests a type and takes type parameters cannot be used from a library file. It is used inside the module that declares it, or its nested type moves to module level.
-
-For a C programmer:
-
-- The copies of a nested type have the name of their class copy in the symbols, `forms.Stack<int>.Node`.
 
 For a C++ programmer:
 
@@ -1415,7 +1407,7 @@ A C++ template ships as source in a header, and every translation unit that incl
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.
 - The library file carries every constant of a generic class that another module may name. Its type and its value keep the type parameters open, and a copy computes the constant with its own arguments. `shelf.Slot<u8>.BYTES` is 1 and `shelf.Slot<i32>.BYTES` is 4.
-- The library file carries no function with type parameters of its own inside a class, and no type nested in a generic class. Another module that calls such a function is refused with `` `Plain` has no function `pick` ``. One that makes a copy of a class whose nested type its arguments do not settle is refused with `` antic compiles no copy of `Stack` yet, which names a type its arguments do not settle ``. Both forms compile in the module that declares them.
+- The library file carries no function with type parameters of its own inside a class. Another module that calls such a function is refused with `` `Plain` has no function `pick` ``. The form compiles in the module that declares it.
 
 The library `com/example/shelf.anti`:
 
@@ -1489,7 +1481,7 @@ out/client
 largest 7 2.5, counted 3, get 7 9, constants 3 1 4
 ```
 
-The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same forms in both modes. The tests `error_modules_generic_function_of_a_class` and `error_modules_type_nested_in_a_generic_class` hold the two refusals.
+The tests `modules_generics_release`, `modules_generics_dev`, `modules_generic_constant_release` and `modules_generic_constant_dev` build the same forms in both modes. The tests `error_modules_generic_function_of_a_class` and `error_modules_generic_function_of_a_generic_class` hold the refusal.
 
 ### How antic builds it
 
@@ -1523,7 +1515,7 @@ b0:
 
 A dev build compiles each module to an object of its own. The object of the library defines `com.example.shelf.clamp` and no copy. The object of the program defines each copy as a weak symbol, `.weak com.example.shelf.largest$3cint$3e`, and calls `clamp` by its symbol. The link keeps one definition of each copy that more than one module made.
 
-Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, and `carried_value` of `src/antic/antl_write.c` the constants of a generic class. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module and refuses the copy whose nested type it cannot make. `sema_strip_generics` of `src/antic/sema_generic.c` takes the generics out of a module before lowering, so its IR holds copies alone.
+Where it lives: `src/antic/antl_tree.c` writes and reads the tree of a generic, and `carried_value` of `src/antic/antl_write.c` the constants of a generic class. `sema_compile_copies` of `src/antic/sema_copies.c` makes the copies of a module. `sema_strip_generics` of `src/antic/sema_generic.c` takes the generics out of a module before lowering, so its IR holds copies alone.
 
 ### What it costs
 
@@ -1556,4 +1548,4 @@ For a C programmer:
 For a C++ programmer:
 
 - An error in the body of a library generic was reported when the library was built. A user sees an argument that lacks a constraint at its own use.
-- A function with type parameters of its own inside a class, and a type nested in a generic class, stay inside their module. A C++ member template in a header has no such limit.
+- A function with type parameters of its own inside a class stays inside its module. A C++ member template in a header has no such limit.

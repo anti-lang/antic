@@ -1,6 +1,6 @@
 //! `catch { }` without a name in each of these places: function, method, loop
 //! body, switch arm, if let, defer, catch handler, closure, worker, generic
-//! body, nested type. Each place is a function of its own. One handler gives
+//! body, inner class. Each place is a function of its own. One handler gives
 //! the value of an assignment with `yield`, one changes a local and reaches its
 //! end, and one is empty. The program prints one line per place and input.
 
@@ -233,29 +233,29 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let got = 0;
+		got = risky(n) catch {
+			yield -1;
+		};
+		acc += got;
+		step(n) catch {
+			acc += 1000;
+		};
+		step(n) catch { };
+		acc += 5;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let got = 0;
-			got = risky(n) catch {
-				yield -1;
-			};
-			acc += got;
-			step(n) catch {
-				acc += 1000;
-			};
-			step(n) catch { };
-			acc += 5;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 0 };

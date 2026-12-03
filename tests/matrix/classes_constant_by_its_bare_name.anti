@@ -1,11 +1,10 @@
 //! The bare name of a constant of a class body reaches it inside that class, by
 //! Q20 of "Answers of 2026-10-24": in another constant, the type and the
-//! default of a field, a type nested in the class, a function, a static
-//! function, an anonymous function and the body of a generic class. A local or
-//! a parameter of the same name wins, the constant hides a constant of the
-//! module of the same name, and outside the class `Limits.MAX` names it, as
-//! `Limits.ORIGIN` names a constant of a struct. The program prints one line
-//! per form.
+//! default of a field, a function, a static function, an anonymous function and
+//! the body of a generic class. A local or a parameter of the same name wins,
+//! the constant hides a constant of the module of the same name, and outside
+//! the class `Limits.MAX` names it, as `Limits.ORIGIN` names a constant of a
+//! struct. The program prints one line per form.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -23,37 +22,12 @@ class Limits
 	pub const ORIGIN: Corner = Corner { x: 3, y: 4 };
 	const HALF: int = MAX / 2;
 
-	struct Slot
-	{
-		cells: [HALF]u8,
-	}
-
-	class Inner
-	{
-		pub fn get(self) -> int
-		{
-			return MAX + 1;
-		}
-	}
-
 	pub used: int = HALF,
 	pub row: [MAX]u8 = [1; MAX],
-	slot: Slot = Slot { cells: [2; HALF] },
 
 	pub fn most(self) -> int
 	{
 		return MAX;
-	}
-
-	pub fn slot_size(self) -> int
-	{
-		return self.slot.cells.len;
-	}
-
-	pub fn inner(self) -> int
-	{
-		let i = Inner { };
-		return i.get();
 	}
 
 	pub fn most_of_all() -> int
@@ -99,8 +73,6 @@ fn main() -> int
 	let l = Limits { };
 	printf("field default %lld\n".ptr, l.used);
 	printf("field type %lld\n".ptr, l.row.len);
-	printf("nested struct %lld\n".ptr, l.slot_size());
-	printf("nested class %lld\n".ptr, l.inner());
 	printf("function %lld\n".ptr, l.most());
 	printf("static function %lld\n".ptr, Limits.most_of_all());
 	printf("anonymous function %lld\n".ptr, l.through_a_closure());

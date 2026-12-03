@@ -477,11 +477,6 @@ static struct item *type_item(struct copies *k, struct type *copy)
     if (made->exported) {
         made->home_module = copy->c_name_read ? copy->c_name_home : NULL;
     }
-    made->nested = NULL;
-    made->nested_count = 0;
-    /* A copy of a type nested in a generic class stands as an item of
-       the module, which no pass after the checker leaves out. */
-    made->outer = NULL;
     count = copy->member_count;
     members = types_alloc_array(k->c->arena, count + 1, sizeof *members);
     fns = types_alloc_array(k->c->arena, count + 1, sizeof *fns);
@@ -697,7 +692,7 @@ static struct symbol *own_params_copy(struct clone *cl, const struct expr *e,
         owner = type_item(k, copy);
         if (owner == NULL) {
             copy_failed(cl, e->pos, &it->name,
-                        "since its class is nested in a generic");
+                        "since its class has no copy");
             return NULL;
         }
         map.from = g;
@@ -764,7 +759,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
         made = type_item(k, copy);
         if (made == NULL) {
             copy_failed(cl, e->pos, &sym->name,
-                        "since its class is nested in a generic");
+                        "since its class has no copy");
             return NULL;
         }
         for (i = 0; i < g->member_count; i++) {
@@ -1732,12 +1727,7 @@ void sema_compile_copies(struct checker *c)
     }
     for (i = 0; i < count; i++) {
         struct item *it = module->items[i];
-        bool generic = it->type_param_count > 0;
-        const struct item *w;
-        for (w = it->outer; w != NULL; w = w->outer) {
-            generic = generic || w->type_param_count > 0;
-        }
-        if (generic) {
+        if (it->type_param_count > 0) {
             continue;
         }
         if (it->kind == ITEM_FN) {

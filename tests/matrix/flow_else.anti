@@ -1,5 +1,5 @@
 //! An `if` with an `else if` and an `else`, in each of these places: switch
-//! arm, if let, defer, catch handler, closure, generic body, nested type. Each
+//! arm, if let, defer, catch handler, closure, generic body, inner class. Each
 //! place is a function of its own, and the program prints one line per place
 //! and input.
 
@@ -128,26 +128,26 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		if n > 2 {
+			acc += n;
+		} else if n == 2 {
+			acc += 20;
+		} else {
+			acc += 100;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			if n > 2 {
-				acc += n;
-			} else if n == 2 {
-				acc += 20;
-			} else {
-				acc += 100;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

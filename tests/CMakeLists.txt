@@ -829,7 +829,7 @@ endforeach()
 # The copies of generics in dev mode, which compiles each module apart and
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_constants generic_methods
-        generic_nested generic_workers generic_hooks generic_may_fail
+        generic_workers generic_hooks generic_may_fail
         generic_fn_args generic_variants construct_keep_own walk_generic
         hash_generic generic_static walk_owned_parts dropped_failing
         handler_exit_temps)
@@ -2453,7 +2453,7 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
-        failing tuples variants nested names handlers ledger
+        failing tuples variants names handlers ledger
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
@@ -3091,14 +3091,6 @@ antic_modules_test(variant_without_fields
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/variant_without_fields")
 
-# A public class of a library whose layout holds types nested in it,
-# which another module lays out, builds and calls.
-antic_modules_test(nested
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/nested"
-    LIBRARIES people
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/nested")
-
 # The hash of the types of a library and its generics that hash and order,
 # which another module uses and hashes inside a struct of its own.
 antic_modules_test(hashing
@@ -3618,8 +3610,6 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(generic_limits LIBRARIES gen)
 antic_library_files(externs LIBRARIES first second)
-antic_library_files(symbols LIBRARIES shop shop/app shop/till shop/shelf shop/cart
-    shop/desk)
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors, the tree of its library files and the
@@ -3675,7 +3665,6 @@ foreach(case
         "modules_member_protected_function|levels|"
         "modules_member_protected_static_function|levels|"
         "modules_module_of_a_dependency|diamond|"
-        "modules_nested_type_with_the_symbol_of_a_class|symbols|"
         "modules_private_alias|levels|"
         "modules_private_class|levels|"
         "modules_private_class_as_a_base|levels|"
@@ -3695,8 +3684,6 @@ foreach(case
         "modules_singleton_as_a_base|items|"
         "modules_singleton_copied_by_dup|items|"
         "modules_type_called|items|"
-        "modules_type_nested_in_a_generic_class|generic_limits|"
-        "modules_type_nested_in_a_generic_class_passed_on|generic_limits|"
         "modules_variadic_function_as_a_value|items|")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
@@ -3986,31 +3973,6 @@ add_expect_test(error_modules_missing_dependency STATUS 1
             "${LIBS}/diamond/com/example/left.antl")
 set_tests_properties(error_modules_missing_dependency PROPERTIES
     FIXTURES_REQUIRED diamond_antl)
-
-# Item 12 of "Answers of 2026-11-29": a nested struct of the class <class>
-# of com.example.shop and the <kind> <type> of com.example.shop.<class>
-# have one symbol. The read of the second library file refuses its type
-# and names both.
-#   "<program>|<class>|<type>|<kind>"
-foreach(case
-        "modules_nested_struct_with_the_symbol_of_a_class|till|drawer|class"
-        "modules_nested_struct_with_the_symbol_of_a_struct|shelf|slot|struct"
-        "modules_nested_struct_with_the_symbol_of_a_union|cart|line|union"
-        "modules_nested_struct_with_the_symbol_of_a_variant|desk|lamp|variant")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 name)
-    list(GET parts 1 class)
-    list(GET parts 2 type)
-    list(GET parts 3 kind)
-    add_expect_test(error_${name} STATUS 1
-        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        PATTERN "${class}\\.antl the nested type `${class}\\.${type}` of module `com\\.example\\.shop` and the ${kind} `${type}` of module `com\\.example\\.shop\\.${class}` have the one symbol `com\\.example\\.shop\\.${class}\\.${type}`"
-        COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/symbols"
-                --runtime "${ANTIC_RUNTIME_DIR}"
-                -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
-    set_tests_properties(error_${name} PROPERTIES
-        FIXTURES_REQUIRED symbols_antl)
-endforeach()
 
 # What the driver refuses of a library for C: a module with `main`, a kind
 # of library that is neither `static` nor `shared`, and `--soname` without
@@ -4846,10 +4808,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "allow_places|-S,-o,${LISTINGS}/allow_places.s,allow_places.anti"
         "allow_unused|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/allow_unused.s,allow_unused.anti"
         "escaping_local|--dev,-S,-o,${LISTINGS}/escaping_local.s,escaping_local.anti"
-        "nested_public|-S,-o,${LISTINGS}/nested_public.s,nested_public.anti"
-        "nested_outside|-S,-o,${LISTINGS}/nested_outside.s,nested_outside.anti"
-        "nested_forms|-S,-o,${LISTINGS}/nested_forms.s,nested_forms.anti"
-        "nested_export|-S,-o,${LISTINGS}/nested_export.s,nested_export.anti"
         "hooks|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/hooks.s,hooks.anti"
         "closures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/closures.s,closures.anti"
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"

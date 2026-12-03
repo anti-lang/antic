@@ -1,0 +1,17 @@
+//! A class declared in a class body after three words. The parser walks past
+//! the words to the type, and the mistake gives one message at its name.
+
+class Outer
+{
+	pub n: int = 0,
+
+	pub internal final class Inner
+	{
+		pub m: int = 0,
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

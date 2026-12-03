@@ -2,7 +2,7 @@
 //! of the module and by the bare name of a direct import, a class of a direct
 //! import and a type by the name of its module, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, nested type. Each place is a function of its
+//! closure, worker, generic body, inner class. Each place is a function of its
 //! own, and the program prints one line per place and input.
 
 import anti.lang;
@@ -228,29 +228,29 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		if text.equal("ab", "ab") {
+			acc += k;
+		}
+		acc += tx.byte_count("abc") * 10;
+		acc += char_count("abcd") * 100;
+		let b = Builder.new();
+		b.append_int(k);
+		b.append("xy");
+		let whole: *text.Builder = &b;
+		acc += whole.len() * 1000;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			if text.equal("ab", "ab") {
-				acc += k;
-			}
-			acc += tx.byte_count("abc") * 10;
-			acc += char_count("abcd") * 100;
-			let b = Builder.new();
-			b.append_int(k);
-			b.append("xy");
-			let whole: *text.Builder = &b;
-			acc += whole.len() * 1000;
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

@@ -1,7 +1,0 @@
-exit 0
-nested packed struct 4209
-nested aligned struct 716
-nested enum over a base 271
-nested packed class 4201
-nested generic struct 4528
-nested struct in an array 941

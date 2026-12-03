@@ -115,21 +115,21 @@ worker fn in_worker_shift(t: *Task) -> int
 	return acc;
 }
 
+class Inner_shift
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let neg = 0 - 256;
+		acc += (n << 3) + (256 >> n) + (neg >> n);
+		return acc;
+	}
+}
+
 class Outer_shift
 {
-	class Inner_shift
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let neg = 0 - 256;
-			acc += (n << 3) + (256 >> n) + (neg >> n);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_shift { base: 1000 };
@@ -230,20 +230,20 @@ fn in_generic_bitwise<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_bitwise
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
+		return acc;
+	}
+}
+
 class Outer_bitwise
 {
-	class Inner_bitwise
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_bitwise { base: 1000 };
@@ -350,31 +350,31 @@ fn in_if_let_compound(n: int) -> int
 	return acc;
 }
 
+class Inner_compound
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let x = n;
+		x += 5;
+		x -= 1;
+		x *= 3;
+		x /= 2;
+		x %= 7;
+		x <<= 2;
+		x >>= 1;
+		x |= 8;
+		x &= 0xff;
+		x ^= 1;
+		acc += x;
+		return acc;
+	}
+}
+
 class Outer_compound
 {
-	class Inner_compound
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let x = n;
-			x += 5;
-			x -= 1;
-			x *= 3;
-			x /= 2;
-			x %= 7;
-			x <<= 2;
-			x >>= 1;
-			x |= 8;
-			x &= 0xff;
-			x ^= 1;
-			acc += x;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_compound { base: 1000 };
@@ -527,25 +527,25 @@ fn in_generic_compound_wrapping<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_compound_wrapping
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let w: u8 = 250;
+		w +%= n as u8 * 3;
+		w -%= 10;
+		w *%= 3;
+		w +%= w;
+		acc += w as int;
+		return acc;
+	}
+}
+
 class Outer_compound_wrapping
 {
-	class Inner_compound_wrapping
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let w: u8 = 250;
-			w +%= n as u8 * 3;
-			w -%= 10;
-			w *%= 3;
-			w +%= w;
-			acc += w as int;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_compound_wrapping { base: 1000 };

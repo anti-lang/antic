@@ -1,7 +1,6 @@
 /* The class model: the tables a class fills and the bodies that fill
    them, the interfaces it implements, its contracts, its hooks and
-   operators, its `construct` with the fields it sets, and the nested
-   types its signatures may not name. sema_declare.c declares the
+   operators and its `construct` with the fields it sets. sema_declare.c declares the
    classes, their fields and their members first, and sema_check_classes
    checks each class once the whole module is declared. sema_table_of
    gives lowering and the C header the primary table of a class. */
@@ -1182,101 +1181,6 @@ static void require_filled_interfaces(struct checker *c,
     }
 }
 
-/* The type nested directly in cls that t names, or NULL. t may reach
-   it through a pointer, an array, a slice, a tuple or a function type. A
-   type nested deeper has no name in the body of cls. */
-static const struct type *names_nested(const struct type *t,
-                                       const struct item *cls)
-{
-    const struct type *found;
-    size_t i;
-
-    if (t == NULL) {
-        return NULL;
-    }
-    for (i = 0; i < cls->nested_count; i++) {
-        if (cls->nested[i]->symbol != NULL &&
-            cls->nested[i]->symbol->type == t) {
-            return t;
-        }
-    }
-    switch (t->kind) {
-    case TYPE_POINTER:
-    case TYPE_ARRAY:
-    case TYPE_SLICE:
-        return names_nested(t->element, cls);
-    case TYPE_FN:
-    case TYPE_TUPLE:
-        for (i = 0; i < t->param_count; i++) {
-            if ((found = names_nested(t->params[i], cls)) != NULL) {
-                return found;
-            }
-        }
-        return names_nested(t->result, cls);
-    default:
-        return NULL;
-    }
-}
-
-static const char *level_word(enum visibility vis)
-{
-    return vis == VIS_PROTECTED ? "protected" : "public";
-}
-
-/* DESIGN: a type nested in a class is private to it, so code outside
-   can neither create one nor receive one. A signature that code outside
-   the class reaches therefore names none of them: a `pub` or `protected`
-   function or field, a `pub` constant, and a `construct` that takes
-   arguments, which `T(args)` calls from outside and which C reaches as
-   `anti_<Class>_construct`. */
-static void refuse_nested_in_signatures(struct checker *c,
-                                        const struct item *it,
-                                        const struct type *t)
-{
-    const struct type *found;
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        const struct struct_field *f = &t->fields[i];
-        if (f->form != FIELD_PLAIN || f->vis == VIS_PRIVATE ||
-            (found = names_nested(f->type, it)) == NULL) {
-            continue;
-        }
-        sema_error_at(c, f->pos, "the %s field `%.*s` of `%.*s` names "
-                      "`%s`, which is private to `%.*s`",
-                      level_word(f->vis), (int)f->name.length, f->name.text,
-                      (int)it->name.length, it->name.text, sema_tn(found),
-                      (int)it->name.length, it->name.text);
-    }
-    for (i = 0; i < it->member_count; i++) {
-        const struct item *m = it->members[i];
-        const struct type *mt = NULL;
-        bool made = m->kind == ITEM_FN && m->has_self &&
-                    m->param_count > 0 && sema_name_is(&m->name, "construct");
-        if (m->symbol == NULL || (m->vis == VIS_PRIVATE && !made)) {
-            continue;
-        }
-        if (m->kind == ITEM_FN) {
-            mt = m->symbol->type;
-        } else if (m->type != NULL) {
-            struct context quiet;
-            sema_enter_quiet(c, &quiet);
-            mt = sema_resolve_type(c, m->type);
-            sema_leave(c, &quiet);
-        }
-        if ((found = names_nested(mt, it)) == NULL) {
-            continue;
-        }
-        sema_error_at(c, m->name_pos, "the %s %s `%.*s` of `%.*s` names "
-                      "`%s`, which is private to `%.*s`",
-                      made ? "public" : level_word(m->vis),
-                      m->kind == ITEM_FN ? "function" : "constant",
-                      (int)m->name.length, m->name.text,
-                      (int)it->name.length, it->name.text, sema_tn(found),
-                      (int)it->name.length, it->name.text);
-    }
-}
-
 /* The checks of every type with fields: its interfaces, its abstract
    fields, then its contracts and the functions of its body. */
 /* DESIGN: an abstract class has no complete value. It stands as a base,
@@ -1433,12 +1337,6 @@ void sema_check_classes(struct checker *c)
         check_one_construct(c, it);
         check_qualifiers(c, it, t);
         require_filled_interfaces(c, it, t);
-        if (it->kind == ITEM_CLASS && it->nested_count > 0) {
-            struct context outer;
-            sema_enter_within(c, it, &outer);
-            refuse_nested_in_signatures(c, it, t);
-            sema_leave(c, &outer);
-        }
     }
 }
 

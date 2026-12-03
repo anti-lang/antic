@@ -2,7 +2,7 @@
 //! function of the module that declares its type, `graphics.PINK.fade(0.5)`, by
 //! a field, `graphics.PINK.r`, and by the hook `hash`, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, nested type. Each place is a function of its
+//! closure, worker, generic body, inner class. Each place is a function of its
 //! own, and the program prints one line per place and input.
 
 import anti.args;
@@ -248,30 +248,30 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let one = 1;
+		let pi: f32 = 3.14159265358979323846;
+		let acc = self.base + k;
+		let c = graphics.PINK.fade(0.5);
+		acc += c.a as int + graphics.PINK.r as int;
+		acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
+		if args.UNKNOWN_OPTION.hash() == one.hash() {
+			acc += 1000;
+		}
+		if math.PI.hash() == pi.hash() {
+			acc += 10000;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let one = 1;
-			let pi: f32 = 3.14159265358979323846;
-			let acc = self.base + k;
-			let c = graphics.PINK.fade(0.5);
-			acc += c.a as int + graphics.PINK.r as int;
-			acc += graphics.PINK.lerp(graphics.LIME, 1.0).g as int;
-			if args.UNKNOWN_OPTION.hash() == one.hash() {
-				acc += 1000;
-			}
-			if math.PI.hash() == pi.hash() {
-				acc += 10000;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

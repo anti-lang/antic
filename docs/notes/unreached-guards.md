@@ -144,9 +144,9 @@ which refuses the form first or never builds it.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `member_of_receiver`, `own_params_copy` and `callee_copy` | A call that names no copy, which `copy_failed` refuses. | The checker gives every call of a generic its copy. |
-| `own_params_copy` and `callee_copy` | A class nested in a generic, and a copy of its class that lacks the member. | A library file carries no function of a class with type parameters of its own, so a client gets `` `Stack<int>` has no function `map` `` first. |
+| `own_params_copy` and `callee_copy` | A copy of a class without its item, and a copy of its class that lacks the member. | A library file carries no function of a class with type parameters of its own, so a client gets `` `Stack<int>` has no function `map` `` first. |
 | `xe` | A generic named as a value. | The checker refuses `let f = id;` with `` `id` is generic, and names a function where it is called ``. |
-| `copy_failed` | A copy of a generic of the module itself that fails, which keeps the position in the body of the generic, and a refusal without a name, which names no generic. | The one form that fails, that of T095, is a copy of a generic of another module, and every clone names the generic it copies. |
+| `copy_failed` | A copy that fails, of a generic of the module itself or of another module, and a refusal without a name, which names no generic. | The one form that failed, that of T095, was a type nested in a generic class, which step D9 of v2 deleted, and every clone names the generic it copies. |
 | `type_item` and `member_of_copy` | A type item without its generic, a member without a symbol, a type or a copy, and a member that the generic class lacks. | The checker binds each one before the copies are made, and the member is one of the class of the generic. |
 | `xf` | A field that no level of the chain of its type declares, which it keeps. | The checker took the field from that chain. |
 | `redirect`, `xassign` and `xfor` | An open index, `set_index` and `for` over a slice or an array. | No slice or array meets `index`, so the copy turns every open index into a call. |
@@ -492,7 +492,6 @@ The declarations of the parser, sorted by batch 3h of the third phase.
 |---|---|---|
 | `parser_member` | `internal` before a member. | The readers of a class body and of an enum body refuse `internal` before they call it. |
 | `parser_member` | No `fn` after the marks. | The callers call it where `fn`, `const` or `static` follows the marks. |
-| `parser_members_of` | `inherits` and a nested type in the body. | Its one caller reads an enum body and passes no list of nested types. |
 
 ## `src/antic/lexer.c`
 
@@ -1085,7 +1084,6 @@ above keep theirs.
 | `use` and `entry_set` of `ir_verify.c` | A temporary past the count of the function, and a block without an instruction. | `check_definitions` runs only for a function that the checks before it passed, and such a block fails with `the block does not end with a terminator`. |
 | `arith_facts_ok` of `ir_verify.c` | A lifetime of a temporary past the count of the function. | `indices_ok` refuses the operand first. |
 | `stdint_macro` of `src/antic/header.c` | A byte below `0` in a name that is no capital. | A name holds letters, digits and `_` alone, and `_` and the small letters stand after `9`. |
-| `nested_views` of `src/antic/header.c` | A union nested in a class. | antic refuses one with `` a class body declares a struct, an enum or a class, and a union stands at module level ``. |
 | `ar_number` of `licensing.c` | A number past `SIZE_MAX`. | The fields of a size and of an offset hold 10 and 15 digits at most, which stay below it. |
 
 ## The sides of batch 3z
@@ -1410,9 +1408,8 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
 | `types_cases_from_fields` and `types_case_index` of `src/antic/types.c` | A variant of a library file with no field or more than two, and a variant without its tag. | The writer of a library file writes every variant as its tag and, when a case holds fields, its union, so only a damaged file holds another. Every variant the checker declares has its tag. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
-| `types_copy_name` of `src/antic/types.c` | A copy nested in a generic whose name holds no dot after the name of the class around it. | The checker names a nested type `Outer.Inner`. |
 | `pointer_free` of `src/antic/types.c` | A field without a type. | The checker gives every field its type, the type of an error among them. |
-| `sema_is_error`, `sema_has_body`, `sema_within`, `nested_find` and `sema_std_item` of `src/antic/sema.c` | A type that is NULL, a function without a symbol, an item without an owner, a nested type without a symbol, and an item of the standard library without a type. | The checker gives every value a type and every item it declared a symbol before these tests. |
+| `sema_is_error`, `sema_has_body`, `sema_within` and `sema_std_item` of `src/antic/sema.c` | A type that is NULL, a function without a symbol, an item without an owner, and an item of the standard library without a type. | The checker gives every value a type and every item it declared a symbol before these tests. |
 | `package_shared` of `src/antic/sema.c` | A compilation without a package, and a library file without the name of its package. | `sema_check` takes the module name as the package when no `--package` names one, and every library file carries the name of its package. |
 | `sema_direct_item` of `src/antic/sema.c` | A module of a direct import that the scope holds with a home. | A module in the scope has no home. The one caller that may meet a module tests for it first. |
 | `sema_warn_catch_shadow` of `src/antic/sema.c` | A `catch` without a name. | The checker calls it for a handler that binds a name alone. |
@@ -1531,10 +1528,8 @@ they were. The line numbers are those of the coverage run of
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `nested_in` of `src/antic/sema_export.c`, line 34 | A type of a class body without its symbol. | The checker declares every type of a class body with its symbol before it checks what crosses to C. |
 | `c_representable` of `src/antic/sema_export.c`, line 57 | A field, a parameter or a result of the type of `none`. | `none` names no type, so only the literal has that type, and no declaration writes it. |
-| `held_nested` of `src/antic/sema_export.c`, lines 289 and 292 | A field without its type, and an array or a pointer without its element. | The checker gives every field its type, the error type among them, and every array and pointer its element. |
-| `check_nested_fields` and `sema_check_export` of `src/antic/sema_export.c`, lines 317 and 563 | The table pointer among the fields of an export class or of a class nested in one. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. No class of a program is `Object`. |
+| `sema_check_export` of `src/antic/sema_export.c` | The table pointer among the fields of an export class. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. No class of a program is `Object`. |
 | `c_name_kind` of `src/antic/sema_export.c`, line 432 | A struct symbol without its type. | The checker declares every struct, class, enum and variant with its type, and a library file carries the type of each. |
 | `sema_check_export` of `src/antic/sema_export.c`, line 625 | An export struct or union with `align(N)` and no field. | The parser refuses the empty body with `expected identifier`. |
 | `sema_check_export` of `src/antic/sema_export.c`, lines 581 and 584 | A function of an export class without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |
@@ -1909,7 +1904,6 @@ are those of the sources after the batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `member_level` of `src/antic/parser_decl.c`, line 358 | `internal` before a member of a body. | `parser_starts_member` takes no `internal`, so a class body reads the word as no member, and `parser_members_of` refuses it before it calls `parser_member`. |
-| `parser_members_of` of `src/antic/parser_decl.c`, lines 683, 687 and 688 | `inherits` in a class body and a type nested in it. | `parser_item.c` calls the function for the body of an enum alone, with no list of nested types. |
 | `native_path` of `src/rt/fs.c`, line 44 | A path of a length below zero or above half of `INT_MAX`. | A `str` has no length below zero, and a path above a gigabyte takes more memory than a test may use. |
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 134 | A file whose size does not fit a `size_t` with its NUL. | The size is an `int64_t`, which stays below `SIZE_MAX`. |
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 145 | A short read that sets no error. | The seam of fault injection sets an error for every read it fails, and a real short read takes a file that another process cuts between the seek of its size and the read. |

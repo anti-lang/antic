@@ -24,7 +24,4 @@ matrix_values_patch_with_past_a_group_in_a_condition_refused T478 antic gives th
 matrix_classes_generic_calls_its_generic_function_across_a_library_file_dev T491 antic refuses a library file whose generic class calls a function of it with a type parameter of its own.
 matrix_classes_generic_calls_its_generic_function_across_a_library_file_release T491 antic refuses a library file whose generic class calls a function of it with a type parameter of its own.
 matrix_classes_generic_calls_its_generic_function_across_a_library_file_memory_checks T491 antic refuses a library file whose generic class calls a function of it with a type parameter of its own.
-matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_dev T492 antic refuses a library file whose generic class calls a function of its nested class.
-matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_release T492 antic refuses a library file whose generic class calls a function of its nested class.
-matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_memory_checks T492 antic refuses a library file whose generic class calls a function of its nested class.
 matrix_closures_two_words_before_a_function_type_refused T501 The parser takes the `fn` of the type for an item and gives a second message.

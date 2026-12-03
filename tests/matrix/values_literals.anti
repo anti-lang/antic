@@ -13,20 +13,20 @@ class Task
 	pub n: int = 0,
 }
 
+class Inner_literal_int
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		acc += 42 + 0x1F + 1_000 * n;
+		return acc;
+	}
+}
+
 class Outer_literal_int
 {
-	class Inner_literal_int
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			acc += 42 + 0x1F + 1_000 * n;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_int { base: 1000 };
@@ -68,22 +68,22 @@ fn in_generic_literal_float<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_literal_float
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let x = 2.5;
+		let y = 1.0e2;
+		acc += (x * (n as float)) as int + (y as int);
+		return acc;
+	}
+}
+
 class Outer_literal_float
 {
-	class Inner_literal_float
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let x = 2.5;
-			let y = 1.0e2;
-			acc += (x * (n as float)) as int + (y as int);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_float { base: 1000 };
@@ -212,22 +212,22 @@ fn in_generic_literal_char<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_literal_char
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let c = 'a';
+		let tab = '\t';
+		acc += (c as u32) as int + (tab as u32) as int + n;
+		return acc;
+	}
+}
+
 class Outer_literal_char
 {
-	class Inner_literal_char
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let c = 'a';
-			let tab = '\t';
-			acc += (c as u32) as int + (tab as u32) as int + n;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_char { base: 1000 };
@@ -244,21 +244,21 @@ worker fn in_worker_literal_str(t: *Task) -> int
 	return acc;
 }
 
+class Inner_literal_str
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let s = "four\n";
+		acc += s.len * n + (s[4] as int);
+		return acc;
+	}
+}
+
 class Outer_literal_str
 {
-	class Inner_literal_str
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let s = "four\n";
-			acc += s.len * n + (s[4] as int);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_str { base: 1000 };
@@ -302,27 +302,27 @@ fn in_defer_bool(n: int, out: *int)
 	acc = 5;
 }
 
+class Inner_bool
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let on = true;
+		let off = false;
+		if on {
+			acc += n;
+		}
+		if off {
+			acc += 100;
+		}
+		return acc;
+	}
+}
+
 class Outer_bool
 {
-	class Inner_bool
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let on = true;
-			let off = false;
-			if on {
-				acc += n;
-			}
-			if off {
-				acc += 100;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_bool { base: 1000 };
@@ -444,23 +444,23 @@ worker fn in_worker_here(t: *Task) -> int
 	return acc;
 }
 
+class Inner_here
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let at = here;
+		if at.line > 0 && at.file.len > 0 {
+			acc += n;
+		}
+		return acc;
+	}
+}
+
 class Outer_here
 {
-	class Inner_here
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let at = here;
-			if at.line > 0 && at.file.len > 0 {
-				acc += n;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_here { base: 1000 };

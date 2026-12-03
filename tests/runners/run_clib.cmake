@@ -9,7 +9,7 @@
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
 #             classes, failing, tuples, ledger, variants,
-#             nested, names, handlers, generics, optional, forms, views,
+#             names, handlers, generics, optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
@@ -507,21 +507,6 @@ elseif(CASE STREQUAL "variants")
     expect_output("${dir}/variants${EXE}" "${SOURCES}/variants.expected")
     tool_run("" ${CXX} -std=c++17 -I "${dir}" -fsyntax-only
                 "${SOURCES}/variants.cpp")
-elseif(CASE STREQUAL "nested")
-    # An export class whose layout holds types nested in it. The header
-    # writes each one the layout reaches before the class, under the name
-    # `PeopleList_Node`, and C reads the fields of each. The header
-    # compiles as C++17 as well.
-    library(nested static "${dir}")
-    expect_header("${dir}/nested.h" nested.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/nested${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/nested.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/nested${EXE}" "${SOURCES}/nested.expected")
-    tool_run("" ${CXX} -std=c++17 -I "${dir}" -fsyntax-only
-                "${SOURCES}/nested.cpp")
 elseif(CASE MATCHES "^ctypes")
     # Every C type Anti names, in a library built three ways: as an
     # archive beside the runtime, as a shared library and as an archive

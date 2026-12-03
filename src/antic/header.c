@@ -367,22 +367,16 @@ static const char *owned_note(const struct symbol *sym, size_t i)
                : "";
 }
 
-/* DESIGN: the C name of a type is its name. A type nested in a class
-   has the full name `PeopleList.Node`, and a dot is no C identifier. The
-   header therefore writes `PeopleList_Node`, as target_c_symbol writes
-   the symbol of a function of a class. */
+/* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
     struct name name = types_c_name(t);
-    size_t i;
 
-    if (t->kind != TYPE_CLASS && memchr(name.text, '.', name.length) == NULL) {
+    if (t->kind != TYPE_CLASS) {
         c_name(out, &name);
         return;
     }
-    for (i = 0; i < name.length; i++) {
-        text_appendf(out, "%c", name.text[i] == '.' ? '_' : name.text[i]);
-    }
+    text_appendf(out, "%.*s", (int)name.length, name.text);
 }
 
 static void declaration(struct text *out, const struct type *t,
@@ -904,115 +898,6 @@ static void class_fields(struct text *out, const struct type *t)
     }
 }
 
-/* Whether t is a type nested in the class outer, at any depth. Such a
-   type is of the module of outer, and its full name starts with the name
-   of outer and a dot. */
-static bool nested_in(const struct type *t, const struct type *outer)
-{
-    return (t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS ||
-            t->kind == TYPE_ENUM) &&
-           t->module.length == outer->module.length &&
-           memcmp(t->module.text, outer->module.text, t->module.length) == 0 &&
-           t->name.length > outer->name.length &&
-           t->name.text[outer->name.length] == '.' &&
-           memcmp(t->name.text, outer->name.text, outer->name.length) == 0;
-}
-
-/* The types nested in outer that the fields of t reach, directly or
-   through a pointer or an array. Each goes into order after the ones
-   its own fields reach, so what it holds by value stands before it. */
-static void collect_nested(const struct type *t, const struct type *outer,
-                           struct emitted *seen, struct emitted *order)
-{
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        const struct type *f = t->fields[i].type;
-        while (f != NULL &&
-               (f->kind == TYPE_POINTER || f->kind == TYPE_ARRAY)) {
-            f = f->element;
-        }
-        if (f == NULL || !nested_in(f, outer) || was_emitted(seen, f)) {
-            continue;
-        }
-        mark_emitted(seen, f);
-        collect_nested(f, outer, seen, order);
-        mark_emitted(order, f);
-    }
-}
-
-/* DESIGN: a type nested in an export class is private to it. C sees its
-   layout alone, because the layout of the class holds it. The header
-   writes each one the fields of the class reach before the class. It
-   writes no table, no prototype and no helper of one. A typedef of every
-   struct and class comes first, so a pointer to one that stands later is
-   declared.
-   A library file carries the types the fields reach, so the header
-   written from one equals the header of --lib. */
-static void nested_views(struct text *out, const struct type *t,
-                         const struct interface *const *ifaces,
-                         size_t iface_count, struct emitted *done)
-{
-    struct emitted seen = {0};
-    struct emitted order = {0};
-    size_t i;
-    size_t j;
-
-    collect_nested(t, t, &seen, &order);
-    /* What the fields of each hold by value stands before them. */
-    for (i = 0; i < order.count; i++) {
-        const struct type *n = order.items[i];
-        for (j = 0; j < n->field_count; j++) {
-            if (n->fields[j].form != FIELD_TABLE) {
-                emit_uses(out, n->fields[j].type, ifaces, iface_count, done);
-            }
-        }
-    }
-    for (i = 0; i < order.count; i++) {
-        const struct type *n = order.items[i];
-        struct text name = {0};
-        if (n->kind == TYPE_ENUM) {
-            continue;
-        }
-        c_type_name(&name, n);
-        text_appendf(out, "typedef %s %s %s;\n",
-                     n->is_union ? "union" : "struct", text_cstr(&name),
-                     text_cstr(&name));
-        text_free(&name);
-    }
-    text_append(out, order.count > 0 ? "\n" : "");
-    for (i = 0; i < order.count; i++) {
-        const struct type *n = order.items[i];
-        struct text name = {0};
-        if (n->kind == TYPE_ENUM) {
-            enum_view(out, n, &(struct doc_text){NULL, 0});
-            continue;
-        }
-        c_type_name(&name, n);
-        text_appendf(out, "/* %.*s, private to %.*s. */\n",
-                     (int)n->name.length, n->name.text, (int)t->name.length,
-                     t->name.text);
-        if (n->packed) {
-            text_append(out, "#pragma pack(push, 1)\n");
-        }
-        open_aggregate(out, "struct", n);
-        text_appendf(out, "%s {\n", text_cstr(&name));
-        if (n->kind == TYPE_CLASS) {
-            class_fields(out, n);
-        } else {
-            struct_fields(out, n);
-        }
-        text_append(out, "};\n");
-        if (n->packed) {
-            text_append(out, "#pragma pack(pop)\n");
-        }
-        text_append(out, "\n");
-        text_free(&name);
-    }
-    free((void *)seen.items);
-    free((void *)order.items);
-}
-
 /* DESIGN: an export struct or union becomes a typedef of the same name.
    packed becomes #pragma pack and align(N) an _Alignas on the first
    field, which C++ spells alignas. */
@@ -1254,7 +1139,7 @@ static void signature_uses(struct text *out, const struct type *t,
 
 /* What the class t names before its own definition: the types its fields
    hold, and what the signatures of its table and its `construct` hold by
-   value. The fields of a nested type are nested_views'. */
+   value. */
 static void class_uses(struct text *out, const struct type *t,
                        const struct table_entry *entries, size_t count,
                        const struct interface *const *ifaces,
@@ -1511,7 +1396,6 @@ static void class_view(struct text *out, const struct symbol *sym,
 
     text_appendf(out, "typedef struct %s %s;\n", text_cstr(&p.name),
                  text_cstr(&p.name));
-    nested_views(out, p.t, ifaces, iface_count, done);
     class_table(out, &p);
     class_struct(out, sym, &p);
     interface_views(out, &p);

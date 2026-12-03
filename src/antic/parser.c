@@ -594,35 +594,6 @@ static bool import_names(struct parser *p, struct import *imp)
     return parser_expect(p, TOKEN_RBRACE);
 }
 
-/* An item of the module, after every type nested in it. A nested type
-   takes its full name, the name of the class, a dot and the name as
-   written. The name
-   of the class is complete before the types inside it take theirs, so a
-   type nested two deep is `A.B.C`. The nested types come first, so the
-   checker has declared their fields when a default of the class names
-   one. */
-static void push_item(struct parser *p, struct list *items, struct item *it)
-{
-    size_t i;
-
-    for (i = 0; i < it->nested_count; i++) {
-        struct item *inner = it->nested[i];
-        size_t length = it->name.length + 1 + inner->name.length;
-        char *full = parser_node(p, length + 1);
-        memcpy(full, it->name.text, it->name.length);
-        full[it->name.length] = '.';
-        memcpy(full + it->name.length + 1, inner->name.text,
-               inner->name.length);
-        full[length] = '\0';
-        inner->local_name = inner->name;
-        inner->name.text = full;
-        inner->name.length = length;
-        inner->outer = it;
-        push_item(p, items, inner);
-    }
-    parser_list_push(items, &it);
-}
-
 /* DESIGN: `tests { }` holds functions and nothing else. Each one becomes
    an ordinary module function with the mark in_tests, so every pass after
    this one reads a module of functions. The build that is not `anti test`
@@ -796,7 +767,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
         }
         it = parser_item(&p);
         if (it != NULL) {
-            push_item(&p, &items, it);
+            parser_list_push(&items, &it);
         } else {
             /* An `import` is no item, so an item that stopped at one,
                as `pub import` does, had its message there. The recovery

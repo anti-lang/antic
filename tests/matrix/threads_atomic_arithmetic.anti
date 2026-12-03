@@ -1,7 +1,7 @@
 //! The atomic operations `add`, `sub`, `and` and `or`, on a field and on a
 //! static field, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! arm, if let, defer, catch handler, closure, worker, generic body, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input. Each gives the value from before it.
 
 import anti.lang;
@@ -261,31 +261,31 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		e.counter.hits.store(k);
+		acc += e.counter.hits.add(3);
+		acc += e.counter.hits.sub(1);
+		acc += e.counter.hits.or(8);
+		acc += e.counter.hits.and(12);
+		acc += e.counter.hits.load();
+		Counter.total.store(k);
+		acc += Counter.total.add(3);
+		acc += Counter.total.sub(1);
+		acc += Counter.total.or(8);
+		acc += Counter.total.and(12);
+		acc += Counter.total.load();
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			e.counter.hits.store(k);
-			acc += e.counter.hits.add(3);
-			acc += e.counter.hits.sub(1);
-			acc += e.counter.hits.or(8);
-			acc += e.counter.hits.and(12);
-			acc += e.counter.hits.load();
-			Counter.total.store(k);
-			acc += Counter.total.add(3);
-			acc += Counter.total.sub(1);
-			acc += Counter.total.or(8);
-			acc += Counter.total.and(12);
-			acc += Counter.total.load();
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

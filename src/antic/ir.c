@@ -192,14 +192,7 @@ uint32_t ir_agg_find_of(const struct ir_module *m, const char *name,
 /* DESIGN: an aggregate is identified by its name and the module that
    declares its type. A struct name carries its module, and an array name
    its length expression, so two entries with one name and one module
-   describe the same type. A nested type has the name of its class before
-   its own, so a nested `drawer` of the class `till` of module
-   `com.example.shop` has the name of a type `drawer` of module
-   `com.example.shop.till`. Two entries with one name and two modules are
-   then two types, which the answer of 2026-11-30 to item 12 of "Answers of
-   2026-11-29" let this comment say. The reader of a library file refuses
-   the second of them and names both, and a pair of two classes is left to
-   check_symbols of whole.c, which names the file of the program. */
+   describe the same type. */
 static uint32_t add_agg(struct ir_module *m, const struct ir_aggtype *key,
                         const struct ir_field *fields, size_t count)
 {

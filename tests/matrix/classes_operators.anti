@@ -2,7 +2,7 @@
 //! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
 //! class value, and `hash`, in each of these places: function, method, loop
 //! body, switch arm, if let, defer, catch handler, closure, worker, generic
-//! body, nested type. Each place is a function of its own, and the program
+//! body, inner class. Each place is a function of its own, and the program
 //! prints one line per place and input. `!=` is the opposite of `eq`, `>` swaps
 //! the operands of `lt`, and `<=` and `>=` derive from it.
 
@@ -377,38 +377,38 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
+		let back = -vec;
+		let twice = 2;
+		let m = Money { cents: k } + Money { cents: 5 } * twice;
+		acc += vec.x + m.cents - back.y;
+		let above = vec > back;
+		let below = back <= vec;
+		let near = Money { cents: 31 } == Money { cents: 30 + k };
+		let far = Money { cents: 31 } != Money { cents: 41 };
+		let more = m >= Money { cents: k };
+		let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
+		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
+		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
+		let called = m.add(m).cents == 2 * m.cents;
+		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+			if flag {
+				acc += 1000 << i;
+			}
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
-			let back = -vec;
-			let twice = 2;
-			let m = Money { cents: k } + Money { cents: 5 } * twice;
-			acc += vec.x + m.cents - back.y;
-			let above = vec > back;
-			let below = back <= vec;
-			let near = Money { cents: 31 } == Money { cents: 30 + k };
-			let far = Money { cents: 31 } != Money { cents: 41 };
-			let more = m >= Money { cents: k };
-			let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-			let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
-			let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
-			let called = m.add(m).cents == 2 * m.cents;
-			for i, flag in[above, below, near, far, more, same, other, hashed, called] {
-				if flag {
-					acc += 1000 << i;
-				}
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

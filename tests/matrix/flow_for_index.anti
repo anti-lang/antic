@@ -1,6 +1,6 @@
 //! A `for` that binds the index and the element, in each of these places:
 //! method, loop body, switch arm, if let, defer, catch handler, closure,
-//! worker, generic body, nested type. Each place is a function of its own, and
+//! worker, generic body, inner class. Each place is a function of its own, and
 //! the program prints one line per place and input.
 
 import anti.lang;
@@ -154,23 +154,23 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let items = [n, 20, 300];
+		for i, x in items {
+			acc += (i + 1) * x;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let items = [n, 20, 300];
-			for i, x in items {
-				acc += (i + 1) * x;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

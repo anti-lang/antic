@@ -1,5 +1,5 @@
 //! `take(x.f)` in these places: loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, nested type. Each place takes the node out of the
+//! handler, closure, worker, inner class. Each place takes the node out of the
 //! `own` field of a `Holder` and gives the value of the node plus 100 when the
 //! field holds `none` afterwards. Each `Node` counts the live nodes, so the
 //! last line shows that every node taken was freed once.
@@ -62,20 +62,20 @@ fn held(k: int) -> ?int
 	return k;
 }
 
+class Inner
+{
+	pub h: Holder,
+
+	pub fn run(self, k: int) -> int
+	{
+		self.h.head = alloc Node { value: k };
+		let n = take(self.h.head);
+		return gone(n, &self.h);
+	}
+}
+
 class Places
 {
-	class Inner
-	{
-		pub h: Holder,
-
-		pub fn run(self, k: int) -> int
-		{
-			self.h.head = alloc Node { value: k };
-			let n = take(self.h.head);
-			return gone(n, &self.h);
-		}
-	}
-
 	pub fn in_nested(self, k: int) -> int
 	{
 		let inner = Inner { };

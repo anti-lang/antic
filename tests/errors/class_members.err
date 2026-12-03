@@ -10,5 +10,3 @@ class_members.anti:150:5: error: `Base` already has `LIMIT`
 class_members.anti:165:35: error: `out` of `concrete fn serialize` has type `?*Builder`, and `Object.serialize` takes `*Builder`
 class_members.anti:174:35: error: `out` of `concrete fn serialize` has type `*int`, and `Object.serialize` takes `*Builder`
 class_members.anti:183:35: error: `out` of `concrete fn serialize` has type `*Thing`, and `Object.serialize` takes `*Builder`
-class_members.anti:195:2: error: the public field `pair` of `Holder` names `Holder.Node`, which is private to `Holder`
-class_members.anti:196:12: error: the public constant `N` of `Holder` names `Holder.Node`, which is private to `Holder`

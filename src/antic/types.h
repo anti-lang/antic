@@ -233,14 +233,6 @@ struct type {
     const struct symbolic **values; /* a copy: the constants, or NULL */
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
-    /* DESIGN: a type nested in a generic class sees the parameters of
-       the classes around it. It is a generic of its own whose first
-       parameters are theirs, the outermost first, and then its own.
-       Its name without arguments in their bodies is the generic itself.
-       A copy of the class names the copy of it with the same arguments,
-       `List<int>.Node`. nested_in is the class it is
-       declared in, or NULL for any other type. */
-    struct type *nested_in;
     /* DESIGN: the struct of the fields of a case belongs to its variant,
        and a copy of a generic variant has a struct of its own per case.
        case_of names the variant, so a copy of a generic function that
@@ -813,8 +805,7 @@ void types_signature(struct text *out, const struct type *fn, bool self);
 void types_symbol_name(struct text *out, const struct type *t);
 /* The name of the copy of the generic g with the arguments args and
    values, `Pair<int, str>`, with the modules of the arguments when
-   qualified is set. A copy of a type nested in a generic class is named
-   after the copy of the class, `List<int>.Node`. */
+   qualified is set. */
 void types_copy_name(struct text *out, const struct type *g,
                      struct type *const *args,
                      const struct symbolic *const *values, bool qualified);

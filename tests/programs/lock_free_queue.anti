@@ -10,14 +10,14 @@ extern fn usleep(us: c_uint) -> c_int;
 
 extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
+class Node
+{
+	pub value: int = 0,
+	pub atomic next: ?*Node = none,
+}
+
 class Queue
 {
-	class Node
-	{
-		value: int = 0,
-		atomic next: ?*Node = none,
-	}
-
 	atomic head: ?*Node = none,
 	atomic tail: ?*Node = none,
 	atomic count: int = 0,

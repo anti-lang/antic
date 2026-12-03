@@ -48,6 +48,11 @@ expected a type, found a constant
 # and gives it the generic whose name the other message of copy_failed
 # takes.
 antic compiles no copy here yet, %s
+# Stays: no program reaches it since step D9 of v2 deleted nested types. A
+# type nested in a generic class, T095, was the one copy that a library
+# file could not give, and every other form stands in
+# docs/notes/unreached-guards.md under copy_failed and its callers.
+antic compiles no copy of `%.*s` yet, %s
 
 # src/antic/sema_expr.c
 # Stays: no program reaches it. An `operator fn iter` that gives no

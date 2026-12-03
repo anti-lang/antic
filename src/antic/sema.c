@@ -130,8 +130,8 @@ struct symbol *sema_scope_find_local(const struct scope *s,
     return NULL;
 }
 
-/* The class whose nested types the body of it names: the class that
-   declares a member, and the item itself otherwise. */
+/* The item whose body holds it: the type that declares a member, and
+   the item itself otherwise. */
 const struct item *sema_within(const struct item *it)
 {
     return it != NULL && it->owner != NULL ? it->owner : it;
@@ -139,9 +139,8 @@ const struct item *sema_within(const struct item *it)
 
 /* DESIGN: Q20 of "Answers of 2026-10-24". The bare name of a `const`
    of a class body reaches it inside that class: in its fields, their
-   defaults, its functions and the types nested in it, whose text stands
-   inside the class. A derived class names a constant of its base as
-   `Shape.MAX`, and a static field keeps `Name.field`. The constant
+   defaults and its functions. A derived class names a constant of its
+   base as `Shape.MAX`, and a static field keeps `Name.field`. The constant
    stands at the level of its class, so a local or a parameter of the
    same name wins and an item of the module of the same name is hidden. */
 static struct symbol *body_constant(const struct item *it,
@@ -159,35 +158,8 @@ static struct symbol *body_constant(const struct item *it,
     return NULL;
 }
 
-/* DESIGN: a type nested in a class is named as written in the body of
-   that class. It is named so in the body of every type nested in it as
-   well, and nowhere else. The innermost class wins, then the classes around it, then the
-   module. The full name `PeopleList.Node` holds a dot, which no name of
-   the source holds, so the module scope never gives it to a name. */
-static struct symbol *nested_find(const struct checker *c,
-                                  const struct name *name)
-{
-    const struct item *it;
-    size_t i;
-
-    for (it = c->ctx.within; it != NULL; it = it->outer) {
-        struct symbol *constant = body_constant(it, name);
-        if (constant != NULL) {
-            return constant;
-        }
-        for (i = 0; i < it->nested_count; i++) {
-            const struct item *inner = it->nested[i];
-            if (inner->symbol != NULL &&
-                types_same_name(&inner->local_name, name)) {
-                return inner->symbol;
-            }
-        }
-    }
-    return NULL;
-}
-
-/* An item of the module by name, the constants and the nested types of
-   c->ctx.within first. */
+/* An item of the module by name, the constants of c->ctx.within
+   first. */
 struct symbol *sema_module_find(const struct checker *c,
                                 const struct name *name)
 {
@@ -196,7 +168,8 @@ struct symbol *sema_module_find(const struct checker *c,
     if (found != NULL) {
         return found;
     }
-    found = nested_find(c, name);
+    found = c->ctx.within != NULL ? body_constant(c->ctx.within, name)
+                                  : NULL;
 
     return found != NULL ? found
                          : sema_scope_find_local(&c->module_scope, name);
@@ -653,14 +626,8 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
     /* A generic is named with its type arguments, and the name of
        anything else takes none. */
     if (sym->type != NULL && sym->type->type_param_count > 0) {
-        if (t->arg_count == 0 && sym->type->nested_in != NULL &&
-            sema_nested_own(sym->type) == 0) {
-            return sym->type;
-        }
-        /* A type nested in a generic class takes its own parameters
-           alone, by T392 of docs/audit/tests-findings.md. */
         if (t->arg_count == 0) {
-            size_t own = sema_nested_own(sym->type);
+            size_t own = sym->type->type_param_count;
             sema_error_at(c, t->pos, "`%s` takes %zu type argument%s",
                           sema_tn(sym->type), own, own == 1 ? "" : "s");
             return sema_builtin(c, TYPE_ERROR);

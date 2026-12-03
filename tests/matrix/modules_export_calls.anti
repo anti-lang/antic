@@ -2,7 +2,7 @@
 //! an `export struct`, an `export union`, an `export const`, the function of an
 //! `export class` and a copy that `export type` names, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, nested type. Each place is a function of its
+//! closure, worker, generic body, inner class. Each place is a function of its
 //! own, and the program prints one line per place and input.
 
 import anti.lang;
@@ -254,27 +254,27 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
+		acc += matrix_sum(p) as int;
+		let w = MatrixWord { whole: 0x0100 + k as u32 };
+		acc += w.low as int * 10;
+		let meter = MatrixMeter { };
+		meter.add(k as c_int);
+		acc += meter.add(MATRIX_STEP) as int * 100;
+		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			let p = MatrixPair { a: k as c_int, b: MATRIX_STEP };
-			acc += matrix_sum(p) as int;
-			let w = MatrixWord { whole: 0x0100 + k as u32 };
-			acc += w.low as int * 10;
-			let meter = MatrixMeter { };
-			meter.add(k as c_int);
-			acc += meter.add(MATRIX_STEP) as int * 100;
-			acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

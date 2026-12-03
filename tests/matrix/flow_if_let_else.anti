@@ -1,5 +1,5 @@
 //! An `if let` with an `else` for `none`, in each of these places: method, loop
-//! body, switch arm, defer, catch handler, closure, worker, nested type. Each
+//! body, switch arm, defer, catch handler, closure, worker, inner class. Each
 //! place is a function of its own, and the program prints one line per place
 //! and input.
 
@@ -140,25 +140,25 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let maybe = half(n);
+		if let h = maybe {
+			acc += h;
+		} else {
+			acc += 100;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let maybe = half(n);
-			if let h = maybe {
-				acc += h;
-			} else {
-				acc += 100;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

@@ -141,7 +141,6 @@ static void depth_limit(void)
         depth(nested("fn f() -> int { return 1", " as int", n, "", "",
                      "; }\n"),
               deep);
-        depth(nested("", "class A { ", n, "", "} ", "\n"), deep);
         /* The scan of `<` for type arguments recurses once per `<`, `(`
            and prefix of a type. */
         depth(nested("fn f() -> bool { return ", "a < ", n, "a", "",

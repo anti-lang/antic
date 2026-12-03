@@ -111,9 +111,9 @@ static bool field_declaration(struct parser *p, struct param *field)
 }
 
 /* The lines of a class body and its `}`: the fields, the functions and
-   constants and the nested types. Returns false after an error. */
+   the constants. Returns false after an error. */
 static bool class_body(struct parser *p, struct item *it, struct list *fields,
-                       struct list *members, struct list *nested)
+                       struct list *members)
 {
     /* DESIGN: the lines of a class body stand in any order by grammar,
        by "Class declaration" in docs/anti-object-model.md: a field ends
@@ -127,8 +127,8 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
         /* `internal` is a level of a module item. The word is dropped
            after its message, so the member after it parses and gives
            no second message, by T071 of docs/audit/tests-findings.md. A
-           nested type has a message of its own for it. */
-        if (parser_check(p, TOKEN_INTERNAL) && !parser_starts_nested(p)) {
+           type has a message of its own for it. */
+        if (parser_check(p, TOKEN_INTERNAL) && !parser_starts_type(p)) {
             const struct token *word = parser_peek(p);
             diagnostics_add(p->diags, word->line, word->column,
                             "`internal` marks a module item, and a class "
@@ -137,10 +137,8 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
             parser_next(p);
             continue;
         }
-        if (parser_starts_nested(p)) {
-            if (!parser_nested_type(p, nested)) {
-                return false;
-            }
+        if (parser_starts_type(p)) {
+            parser_refuse_type(p, it);
             continue;
         }
         if (parser_starts_member(p)) {
@@ -186,7 +184,6 @@ static struct item *class_item(struct parser *p, struct item *it)
 {
     struct list fields = {NULL, 0, 0, sizeof(struct param)};
     struct list members = {NULL, 0, 0, sizeof(struct item *)};
-    struct list nested = {NULL, 0, 0, sizeof(struct item *)};
     size_t close;
     bool ok;
 
@@ -225,10 +222,9 @@ static struct item *class_item(struct parser *p, struct item *it)
         return NULL;
     }
     close = closing_brace(p);
-    ok = class_body(p, it, &fields, &members, &nested);
+    ok = class_body(p, it, &fields, &members);
     it->params = parser_list_finish(p, &fields, &it->param_count);
     it->members = parser_list_finish(p, &members, &it->member_count);
-    it->nested = parser_list_finish(p, &nested, &it->nested_count);
     /* DESIGN: a class body that fails to parse is left at its closing
        brace, so the rest of it never reads as items of the module. One
        mistake in a body gives one message, by T101 of
@@ -405,7 +401,7 @@ static struct item *enum_item(struct parser *p, struct item *it)
     }
     close = closing_brace(p);
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF) &&
-           !parser_starts_member(p)) {
+           !parser_starts_member(p) && !parser_starts_type(p)) {
         struct param value;
         memset(&value, 0, sizeof value);
         value.doc = parser_doc_before(p, TOKEN_DOC);
@@ -423,7 +419,7 @@ static struct item *enum_item(struct parser *p, struct item *it)
         }
     }
     it->params = parser_list_finish(p, &values, &it->param_count);
-    if (!parser_members_of(p, it, NULL) || !parser_expect(p, TOKEN_RBRACE)) {
+    if (!parser_members_of(p, it) || !parser_expect(p, TOKEN_RBRACE)) {
         leave_body(p, close);
         return NULL;
     }

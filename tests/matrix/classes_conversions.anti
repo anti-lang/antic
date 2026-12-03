@@ -1,7 +1,7 @@
 //! `is`, `as` and `as?` on a pointer to a base and on a pointer to an
 //! interface, and `==` and `!=` on two pointers of one chain, in each of these
 //! places: function, method, loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, generic body, nested type. Each place is a
+//! handler, closure, worker, generic body, inner class. Each place is a
 //! function of its own, and the program prints one line per place and input. A
 //! square is reached as a `*Shape` and as a `*Named`, and both lead back to it.
 
@@ -444,46 +444,46 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		let sq = Square { side: k };
+		let ci = Circle { side: k };
+		let shape: *Shape = &sq;
+		let other: *Shape = &ci;
+		let named: *Named = &sq;
+		if shape is *Square {
+			acc += 1;
+		}
+		if other is *Square {
+			acc += 10;
+		}
+		let back = shape as *Square;
+		acc += back.side * 100;
+		let found = other as? *Square;
+		if found == none {
+			acc += 2000;
+		}
+		let whole = named as *Square;
+		if whole == shape {
+			acc += 10000;
+		}
+		if named == shape {
+			acc += 100000;
+		}
+		if other != shape {
+			acc += 1000000;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			let sq = Square { side: k };
-			let ci = Circle { side: k };
-			let shape: *Shape = &sq;
-			let other: *Shape = &ci;
-			let named: *Named = &sq;
-			if shape is *Square {
-				acc += 1;
-			}
-			if other is *Square {
-				acc += 10;
-			}
-			let back = shape as *Square;
-			acc += back.side * 100;
-			let found = other as? *Square;
-			if found == none {
-				acc += 2000;
-			}
-			let whole = named as *Square;
-			if whole == shape {
-				acc += 10000;
-			}
-			if named == shape {
-				acc += 100000;
-			}
-			if other != shape {
-				acc += 1000000;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

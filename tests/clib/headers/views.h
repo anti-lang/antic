@@ -59,17 +59,15 @@ typedef union Either {
     union Either *other;
 } Either;
 
-typedef struct Box Box;
-typedef struct Box_Header Box_Header;
-
-/* Box.Header, private to Box. */
+/** The packed header of a box. */
 #pragma pack(push, 1)
-struct Box_Header {
+typedef struct Header {
     uint8_t tag;
     uint32_t size;
-};
+} Header;
 #pragma pack(pop)
 
+typedef struct Box Box;
 typedef struct Box_vtable {
     const void *descriptor;
     /* The seven functions of anti.lang.Object. They take and give Anti
@@ -84,10 +82,10 @@ typedef struct Box_vtable {
     uint32_t (*size)(Box *self);
 } Box_vtable;
 
-/** A class with a protected field and types of its own. */
+/** A class with a protected field and a packed field. */
 struct Box {
     anti_Object base;
-    Box_Header head;   /* private */
+    Header head;   /* private */
     int32_t depth;   /* protected */
     int32_t width;
 };

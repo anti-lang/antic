@@ -1,5 +1,5 @@
 //! A `break` that leaves a loop, in each of these places: switch arm, if let,
-//! defer, closure, generic body, nested type. Each place is a function of its
+//! defer, closure, generic body, inner class. Each place is a function of its
 //! own, and the program prints one line per place and input.
 
 import anti.lang;
@@ -98,25 +98,25 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		for i in 0..10 {
+			if i == n {
+				break;
+			}
+			acc += 1;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			for i in 0..10 {
-				if i == n {
-					break;
-				}
-				acc += 1;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

@@ -56,21 +56,21 @@ fn wraps(want: *int) may fail
 	};
 }
 
+class Inner
+{
+	pub fn run(self, want: *int) may fail
+	{
+		*want = line_of(here) + 1;
+		fail "nested";
+	}
+}
+
 class Host
 {
 	pub fn in_method(self, want: *int) may fail
 	{
 		*want = line_of(here) + 1;
 		fail "method";
-	}
-
-	class Inner
-	{
-		pub fn run(self, want: *int) may fail
-		{
-			*want = line_of(here) + 1;
-			fail "nested";
-		}
 	}
 
 	pub fn in_nested(self, want: *int) may fail

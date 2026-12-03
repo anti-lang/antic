@@ -1,5 +1,5 @@
 //! `yield` in each of these places: function, method, loop body, switch arm, if
-//! let, defer, catch handler, closure, worker, generic body, nested type. Each
+//! let, defer, catch handler, closure, worker, generic body, inner class. Each
 //! place is a function of its own. A handler yields from inside an `if` and at
 //! its end, and the handler of a call without a result ends with a `yield` that
 //! takes no value. The program prints one line per place and input.
@@ -251,31 +251,31 @@ fn in_generic<T>(n: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let got = risky(n) catch e {
+			if e.code > 3 {
+				yield e.code * 100;
+			}
+			let twice = e.code * 2;
+			yield twice;
+		};
+		acc += got;
+		step(n) catch {
+			acc += 1000;
+			yield;
+		};
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let got = risky(n) catch e {
-				if e.code > 3 {
-					yield e.code * 100;
-				}
-				let twice = e.code * 2;
-				yield twice;
-			};
-			acc += got;
-			step(n) catch {
-				acc += 1000;
-				yield;
-			};
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 0 };

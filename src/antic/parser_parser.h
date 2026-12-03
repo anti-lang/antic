@@ -148,12 +148,11 @@ struct constraint_ref *parser_constraint_list(struct parser *p,
                                               size_t *count);
 bool parser_type_params(struct parser *p, struct item *it);
 bool parser_inherits_in_body(struct parser *p, const struct item *it);
-bool parser_starts_nested(const struct parser *p);
-bool parser_nested_type(struct parser *p, struct list *nested);
+bool parser_starts_type(const struct parser *p);
+void parser_refuse_type(struct parser *p, const struct item *body);
 /* One function or constant of a body. */
 struct item *parser_member(struct parser *p, const struct item *owner);
-bool parser_members_of(struct parser *p, struct item *it,
-                       struct list *nested);
+bool parser_members_of(struct parser *p, struct item *it);
 bool parser_struct_field_only(struct parser *p, const struct item *it);
 bool parser_no_field_clause(struct parser *p);
 

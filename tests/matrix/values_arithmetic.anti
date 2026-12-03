@@ -133,24 +133,24 @@ fn in_generic_wrapping<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_wrapping
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let big: int = 9223372036854775807;
+		let w = big +% n;
+		let back = w -% big;
+		let m = big *% 2;
+		acc += back + m + (n << 2);
+		return acc;
+	}
+}
+
 class Outer_wrapping
 {
-	class Inner_wrapping
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let big: int = 9223372036854775807;
-			let w = big +% n;
-			let back = w -% big;
-			let m = big *% 2;
-			acc += back + m + (n << 2);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_wrapping { base: 1000 };
@@ -215,25 +215,25 @@ fn in_defer_unary(n: int, out: *int)
 	acc = 5;
 }
 
+class Inner_unary
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let neg = -n;
+		let no = !(n > 2);
+		acc += neg * neg - -3;
+		if no {
+			acc += 100;
+		}
+		return acc;
+	}
+}
+
 class Outer_unary
 {
-	class Inner_unary
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let neg = -n;
-			let no = !(n > 2);
-			acc += neg * neg - -3;
-			if no {
-				acc += 100;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_unary { base: 1000 };

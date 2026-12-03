@@ -1,0 +1,1 @@
+types_type_in_an_enum_body.anti:11:9: error: `Step` stands in the body of `Dir`, and a type is declared at module level

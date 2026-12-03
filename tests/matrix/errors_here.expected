@@ -33,6 +33,6 @@ generic default 150:9 errors_here.in_generic<int>
 generic 149:25 errors_here.in_generic<bool> errors_here errors_here.anti
 generic default 150:9 errors_here.in_generic<bool>
 generic 1 80011 10011
-nested 163:26 errors_here.Outer.Inner.run errors_here errors_here.anti
-nested default 164:11 errors_here.Outer.Inner.run
+nested 161:25 errors_here.Inner.run errors_here errors_here.anti
+nested default 162:10 errors_here.Inner.run
 nested 1 11

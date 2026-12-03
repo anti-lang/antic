@@ -1,7 +1,7 @@
 //! A call through a pointer to a base, a call through a pointer to an
 //! interface, a call on a sub-object, `self.super.f()` and a bound function, in
 //! each of these places: function, method, loop body, switch arm, if let,
-//! defer, catch handler, closure, worker, generic body, nested type. Each place
+//! defer, catch handler, closure, worker, generic body, inner class. Each place
 //! is a function of its own, and the program prints one line per place and
 //! input. `Cube` replaces `area` of `Square` and calls the body it replaces, so
 //! a call through `*Shape` gives six squares.
@@ -235,25 +235,25 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		let sq = Square { side: k };
+		let cu = Cube { side: k };
+		let shape: *Shape = &cu;
+		let named: *Named = &sq;
+		let bound = shape.twice;
+		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			let sq = Square { side: k };
-			let cu = Cube { side: k };
-			let shape: *Shape = &cu;
-			let named: *Named = &sq;
-			let bound = shape.twice;
-			acc += shape.area() + named.name() + bound() + sq.nm.name();
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

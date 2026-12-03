@@ -1,0 +1,25 @@
+//! A struct declared in an enum body. A type stands at module level, and the
+//! body around it parses on, so the mistake gives one message.
+
+// [T-10]
+
+enum Dir
+{
+	Left,
+	Right,
+
+	struct Step
+	{
+		n: int,
+	}
+
+	fn flip(self) -> Dir
+	{
+		return Dir.Left;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

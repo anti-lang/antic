@@ -1,5 +1,5 @@
-//! An `if` without an `else`, in each of these places: if let, defer, nested
-//! type. Each place is a function of its own, and the program prints one line
+//! An `if` without an `else`, in each of these places: if let, defer, inner
+//! class. Each place is a function of its own, and the program prints one line
 //! per place and input.
 
 import anti.lang;
@@ -40,22 +40,22 @@ fn in_defer(n: int, out: *int)
 	acc = 5;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		if n > 2 {
+			acc += n;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			if n > 2 {
-				acc += n;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

@@ -44,15 +44,14 @@ static const struct anti_class *find_in(const struct anti_registry *r,
     return found;
 }
 
-/* The class named `Class`, `Outer.Inner` or `module.Class`, or NULL when
-   the registry holds none or holds two of the bare name.
+/* The class named `Class` or `module.Class`, or NULL when the registry
+   holds none or holds two of the bare name.
 
    DESIGN: the whole name is read as the name a descriptor holds first,
    which two modules may both declare. It finds a class when one class
-   alone has it, and `Outer.Inner` names a class nested in a class. A name
-   that names no descriptor is then cut into a module path and the name
-   of a descriptor, at each dot from the last to the first, so a module
-   path of more dots and a nested class both read. `module.Class` names
+   alone has it. A name that names no descriptor is then cut into a module
+   path and the name of a descriptor, at each dot from the last to the
+   first, so a module path of more dots reads. `module.Class` names
    the class of one module and is never in doubt. By T343 of
    docs/audit/tests-findings.md and item 11 of "Answers of 2026-11-19" in
    docs/decisions.md. */

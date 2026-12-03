@@ -223,15 +223,14 @@ Anti has four levels. Each applies where it makes sense.
 
 The package of a module is the `name` of `[package]` in `anti.toml`. `anti build`, `anti check`, `anti test` and `anti doc` hand it to antic with every compile, and antic takes it as `--package-name`. The library file marks an `internal` item, and the checker gives it to an importer of the same package alone.
 
-Five more rules complete the table.
+Four more rules complete the table.
 
 - `abstract fn`, `concrete fn` and `operator fn` are `pub`.
-- A class and the classes nested in it reach the private members of each other, in both directions.
 - An `operator fn` at module level reaches the private and protected members of the classes of its module, and gives them their `==`, hash and order. An ordinary function of the module does not.
 - A class of another module that inherits a class reaches its protected members.
 - Visibility is checked by name. `serialize` writes every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
-The program below holds a private function, a protected field, a nested class that reads both, and a class below that writes the field.
+The program below holds a private function, a protected field that a function of the class reads, and a class below that writes the field.
 
 ```anti
 //! name: visible
@@ -253,20 +252,9 @@ pub class Counter
 		self.count += by;
 	}
 
-	class Probe
-	{
-		seen: int = 0,
-
-		fn read(self, c: *Counter) -> int
-		{
-			return c.count + c.step;
-		}
-	}
-
 	pub fn probed(self) -> int
 	{
-		let p = Probe { seen: 5 };
-		return p.read(self) + p.seen;
+		return self.count + self.step + 5;
 	}
 }
 
@@ -398,7 +386,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- No `friend` exists. An `operator fn` of the module and the nested classes are the two ways past a private member.
+- No `friend` exists. An `operator fn` of the module is the one way past a private member.
 - A private function is never in the table, so a class below cannot replace it. A function that a class below replaces is `pub`.
 
 ## Library files
@@ -427,7 +415,7 @@ The interface in the file carries what another module may name, and what the che
 - the parameter names of each function, its defaults, its `own` parameters and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
 - each class with its `pub` and protected functions, its constants and static fields, the mark of a singleton, and the name alone of each private function;
-- the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own, and a type nested in a generic class, are not carried yet;
+- the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own is not carried yet;
 - the imports, the `link` lines and the doc text of the module.
 
 A file of another format version is refused when a module imports it.

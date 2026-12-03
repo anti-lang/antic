@@ -1,5 +1,5 @@
 //! A `while` loop, in each of these places: switch arm, if let, defer, catch
-//! handler, closure, nested type. Each place is a function of its own, and the
+//! handler, closure, inner class. Each place is a function of its own, and the
 //! program prints one line per place and input.
 
 import anti.lang;
@@ -101,24 +101,24 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let i = 0;
+		while i < n do {
+			acc += i;
+			i += 1;
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let i = 0;
-			while i < n do {
-				acc += i;
-				i += 1;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner { base: 1000 };

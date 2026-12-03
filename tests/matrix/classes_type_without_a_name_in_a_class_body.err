@@ -1,0 +1,1 @@
+classes_type_without_a_name_in_a_class_body.anti:8:2: error: a type stands in the body of `Outer`, and a type is declared at module level

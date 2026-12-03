@@ -2,7 +2,7 @@
 //! `c_long`, one that takes a pointer and gives a `c_size_t`, a variadic one,
 //! and one held as a function value, in each of these places: function, method,
 //! loop body, switch arm, if let, defer, catch handler, closure, worker,
-//! generic body, nested type. Each place is a function of its own, and the
+//! generic body, inner class. Each place is a function of its own, and the
 //! program prints one line per place and input.
 
 import anti.lang;
@@ -209,26 +209,26 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		acc += abs((0 - k) as c_int) as int;
+		acc += labs((0 - k * 10) as c_long) as int;
+		acc += strlen("four".ptr) as int * 100;
+		let buffer: [8]byte = [0; 8];
+		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
+		let f = abs;
+		acc += f(-2) as int * 10000;
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			acc += abs((0 - k) as c_int) as int;
-			acc += labs((0 - k * 10) as c_long) as int;
-			acc += strlen("four".ptr) as int * 100;
-			let buffer: [8]byte = [0; 8];
-			acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
-			let f = abs;
-			acc += f(-2) as int * 10000;
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

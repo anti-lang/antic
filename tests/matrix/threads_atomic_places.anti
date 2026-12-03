@@ -1,7 +1,7 @@
 //! The atomic operations `load`, `store`, `swap` and `compare_swap`, on a field
 //! and on a static field, in each of these places: function, method, loop body,
 //! switch arm, if let, defer, catch handler, closure, worker, generic body,
-//! nested type. Each place is a function of its own, and the program prints one
+//! inner class. Each place is a function of its own, and the program prints one
 //! line per place and input.
 
 import anti.lang;
@@ -241,29 +241,29 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	return acc;
 }
 
+class Inner
+{
+	pub base: int = 0,
+
+	pub fn run(self, e: *Env, k: int) -> int
+	{
+		let acc = self.base;
+		e.counter.hits.store(k * 2);
+		acc += e.counter.hits.swap(1);
+		if e.counter.hits.compare_swap(1, 3) {
+			acc += e.counter.hits.load();
+		}
+		Counter.total.store(k * 3);
+		acc += Counter.total.swap(2);
+		if !Counter.total.compare_swap(1, 9) {
+			acc += Counter.total.load();
+		}
+		return acc;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub base: int = 0,
-
-		pub fn run(self, e: *Env, k: int) -> int
-		{
-			let acc = self.base;
-			e.counter.hits.store(k * 2);
-			acc += e.counter.hits.swap(1);
-			if e.counter.hits.compare_swap(1, 3) {
-				acc += e.counter.hits.load();
-			}
-			Counter.total.store(k * 3);
-			acc += Counter.total.swap(2);
-			if !Counter.total.compare_swap(1, 9) {
-				acc += Counter.total.load();
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, e: *Env, k: int) -> int
 	{
 		let inner = Inner { base: 0 };

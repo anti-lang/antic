@@ -1,0 +1,14 @@
+//! An enum declared in a struct body. A type stands at module level, so the
+//! mistake gives one message.
+
+struct Point
+{
+	x: int,
+	enum Side { Left, Right }
+}
+
+fn main() -> int
+{
+	let p = Point { x: 0 };
+	return p.x;
+}

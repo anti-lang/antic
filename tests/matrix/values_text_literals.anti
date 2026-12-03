@@ -128,21 +128,21 @@ fn in_generic_literal_raw<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_literal_raw
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let s = r"a\nb";
+		acc += s.len * n + (s[1] as int);
+		return acc;
+	}
+}
+
 class Outer_literal_raw
 {
-	class Inner_literal_raw
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let s = r"a\nb";
-			acc += s.len * n + (s[1] as int);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_raw { base: 1000 };
@@ -271,22 +271,22 @@ fn in_generic_literal_bytes<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_literal_bytes
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let b = b"\x00\xff";
+		let raw = br"\x00";
+		acc += b.len * n + (b[1] as int) + raw.len;
+		return acc;
+	}
+}
+
 class Outer_literal_bytes
 {
-	class Inner_literal_bytes
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let b = b"\x00\xff";
-			let raw = br"\x00";
-			acc += b.len * n + (b[1] as int) + raw.len;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_bytes { base: 1000 };
@@ -418,21 +418,21 @@ fn in_generic_literal_hex<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_literal_hex
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let h = x"00 AB CC";
+		acc += h.len * n + (h[1] as int);
+		return acc;
+	}
+}
+
 class Outer_literal_hex
 {
-	class Inner_literal_hex
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let h = x"00 AB CC";
-			acc += h.len * n + (h[1] as int);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_literal_hex { base: 1000 };
@@ -525,24 +525,24 @@ worker fn in_worker_format(t: *Task) -> int
 	return acc;
 }
 
+class Inner_format
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let s = f"n={n:>4}";
+		let raw = rf"\d{n}";
+		acc += s.len * 10 + raw.len + n;
+		free(s.ptr);
+		free(raw.ptr);
+		return acc;
+	}
+}
+
 class Outer_format
 {
-	class Inner_format
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let s = f"n={n:>4}";
-			let raw = rf"\d{n}";
-			acc += s.len * 10 + raw.len + n;
-			free(s.ptr);
-			free(raw.ptr);
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_format { base: 1000 };
@@ -695,25 +695,25 @@ fn in_generic_pattern<T>(n: int) -> int
 	return acc;
 }
 
+class Inner_pattern
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		if "a12".matches(re"[0-9]+") {
+			acc += n;
+		}
+		if "abc".matches(re"[0-9]+") {
+			acc += 100;
+		}
+		return acc;
+	}
+}
+
 class Outer_pattern
 {
-	class Inner_pattern
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			if "a12".matches(re"[0-9]+") {
-				acc += n;
-			}
-			if "abc".matches(re"[0-9]+") {
-				acc += 100;
-			}
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_pattern { base: 1000 };

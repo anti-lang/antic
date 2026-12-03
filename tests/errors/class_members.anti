@@ -2,9 +2,9 @@
 //! its one message: `index`, `set_index` and `hash` that may fail, an `index`
 //! that gives nothing and a `set_index` that gives a value, two bodies of
 //! `draw` beside a constant and another function, functions named as a field
-//! and a constant of the base, a replacement of `serialize` whose builder is no
-//! `*text.Builder`, and a field and a constant of a nested type. Two bodies
-//! that fill the table of the base and that of an interface stand.
+//! and a constant of the base, and a replacement of `serialize` whose builder
+//! is no `*text.Builder`. Two bodies that fill the table of the base and that
+//! of an interface stand.
 
 import anti.lang;
 import anti.text;
@@ -183,17 +183,6 @@ class WritesThing
 	concrete fn serialize(self, out: *Thing)
 	{
 	}
-}
-
-class Holder
-{
-	struct Node
-	{
-		v: int,
-	}
-
-	pub pair: (int, Node) = (1, Node { v: 2 }),
-	pub const N: Node = Node { v: 3 };
 }
 
 fn main() -> int

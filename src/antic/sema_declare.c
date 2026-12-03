@@ -1429,9 +1429,8 @@ static void declare_members(struct checker *c, struct item *it)
 {
     size_t j;
 
-    /* DESIGN: a qualifier names a type as the class body writes it, so a
-       type nested in a class is `Vehicle` there. Each qualifier takes the
-       full name of the type it finds, `Garage.Vehicle`, which every later
+    /* DESIGN: a qualifier names a type as the class body writes it. Each
+       qualifier takes the name of the type it finds, which every later
        comparison with the names of the chain reads, by T084 of
        docs/audit/tests-findings.md. */
     for (j = 0; j < it->member_count; j++) {

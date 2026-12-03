@@ -72,8 +72,8 @@ struct narrowing {
 struct context {
     struct scope *scope;        /* the innermost block, or the module's */
     struct item *function;      /* the function whose body is checked */
-    /* The item whose nested types, and those of the classes around it,
-       are named as written. NULL at module level. */
+    /* The item whose body is checked, whose constants and type
+       parameters are named as written. NULL at module level. */
     const struct item *within;
     /* The function whose signature is resolved now, whose type
        parameters its types name. NULL outside a signature. */
@@ -764,9 +764,6 @@ const struct const_value *sema_subst_const(struct checker *c,
 struct generic_map sema_copy_map(const struct type *copy);
 struct type *sema_copy_in_chain(struct type *t, const struct type *g);
 struct name sema_copy_name(struct checker *c, struct text *out, bool *cut);
-/* The type parameters t declares itself: all of them, but those of the
-   class around a type nested in a generic class. */
-size_t sema_nested_own(const struct type *t);
 /* The copy of generic with these arguments, made on its first use. */
 struct type *sema_copy_named(struct checker *c, struct type *generic,
                              struct type **args,

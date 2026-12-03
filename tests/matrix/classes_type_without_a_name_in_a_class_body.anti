@@ -1,0 +1,22 @@
+//! A struct without a name in a class body. A type stands at module level, and
+//! the mistake gives one message at the word of its kind.
+
+class Outer
+{
+	pub n: int = 0,
+
+	struct
+	{
+		m: int,
+	}
+
+	pub fn get(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

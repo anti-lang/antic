@@ -196,14 +196,14 @@ pub fn checked<T: lt>(own v: T, own least: T) -> T may fail
 	return v;
 }
 
+struct Slot<T>
+{
+	value: T,
+	at: int,
+}
+
 pub class Stack<T, N: int>
 {
-	struct Slot
-	{
-		value: T,
-		at: int,
-	}
-
 	items: [N]T,
 	pub count: int = 0,
 
@@ -212,9 +212,9 @@ pub class Stack<T, N: int>
 		self.items = [fill; N];
 	}
 
-	fn slot(self) -> Slot
+	fn slot(self) -> Slot<T>
 	{
-		return Slot { value: dup(self.items[self.count - 1]), at: self.count - 1 };
+		return Slot<T> { value: dup(self.items[self.count - 1]), at: self.count - 1 };
 	}
 
 	pub fn push(self, v: T)

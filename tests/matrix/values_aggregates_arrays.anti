@@ -104,21 +104,21 @@ worker fn in_worker_array(t: *Task) -> int
 	return acc;
 }
 
+class Inner_array
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let xs = [n, 20, 300];
+		acc += xs[0] + xs[1] + xs[2] + xs.len;
+		return acc;
+	}
+}
+
 class Outer_array
 {
-	class Inner_array
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let xs = [n, 20, 300];
-			acc += xs[0] + xs[1] + xs[2] + xs.len;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_array { base: 1000 };
@@ -226,21 +226,21 @@ worker fn in_worker_array_repeat(t: *Task) -> int
 	return acc;
 }
 
+class Inner_array_repeat
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let xs = [n * 2; 4];
+		acc += xs[0] + xs[3] + xs.len;
+		return acc;
+	}
+}
+
 class Outer_array_repeat
 {
-	class Inner_array_repeat
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let xs = [n * 2; 4];
-			acc += xs[0] + xs[3] + xs.len;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_array_repeat { base: 1000 };
@@ -335,22 +335,22 @@ worker fn in_worker_slice_literal(t: *Task) -> int
 	return acc;
 }
 
+class Inner_slice_literal
+{
+	pub base: int = 0,
+
+	pub fn run(self, n: int) -> int
+	{
+		let acc = self.base;
+		let xs = [n, 20, 300];
+		let s = []int { ptr: &xs[0], len: 2 };
+		acc += s[0] + s[1] + s.len;
+		return acc;
+	}
+}
+
 class Outer_slice_literal
 {
-	class Inner_slice_literal
-	{
-		pub base: int = 0,
-
-		pub fn run(self, n: int) -> int
-		{
-			let acc = self.base;
-			let xs = [n, 20, 300];
-			let s = []int { ptr: &xs[0], len: 2 };
-			acc += s[0] + s[1] + s.len;
-			return acc;
-		}
-	}
-
 	pub fn go(self, n: int) -> int
 	{
 		let inner = Inner_slice_literal { base: 1000 };

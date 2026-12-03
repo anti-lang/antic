@@ -1,4 +1,4 @@
-//! `fail` in each of these places: switch arm, if let, worker, nested type.
+//! `fail` in each of these places: switch arm, if let, worker, inner class.
 //! Each place is a function of its own that fails for some inputs and returns
 //! for the others, with an error in hand and with a text. The program prints
 //! one line per place and input.
@@ -66,24 +66,24 @@ worker fn in_worker(t: *Task) -> int may fail
 	return t.n * 10;
 }
 
+class Inner
+{
+	pub limit: int = 0,
+
+	pub fn check(self, n: int) -> int may fail
+	{
+		if n > self.limit {
+			fail lang.Error.new(n, "nested");
+		}
+		if n == 0 {
+			fail "nested nothing";
+		}
+		return n * 10;
+	}
+}
+
 class Outer
 {
-	class Inner
-	{
-		pub limit: int = 0,
-
-		pub fn check(self, n: int) -> int may fail
-		{
-			if n > self.limit {
-				fail lang.Error.new(n, "nested");
-			}
-			if n == 0 {
-				fail "nested nothing";
-			}
-			return n * 10;
-		}
-	}
-
 	pub fn go(self, n: int) -> int may fail
 	{
 		let inner = Inner { limit: 2 };
