@@ -104,23 +104,6 @@ worker fn in_worker_array(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_array(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_array(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_array(fn(n) {
-		let acc = 0;
-		let xs = [n, 20, 300];
-		acc += xs[0] + xs[1] + xs[2] + xs.len;
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer_array
 {
 	class Inner_array
@@ -243,23 +226,6 @@ worker fn in_worker_array_repeat(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_array_repeat(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_array_repeat(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_array_repeat(fn(n) {
-		let acc = 0;
-		let xs = [n * 2; 4];
-		acc += xs[0] + xs[3] + xs.len;
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer_array_repeat
 {
 	class Inner_array_repeat
@@ -369,24 +335,6 @@ worker fn in_worker_slice_literal(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_slice_literal(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_slice_literal(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_slice_literal(fn(n) {
-		let acc = 0;
-		let xs = [n, 20, 300];
-		let s = []int { ptr: &xs[0], len: 2 };
-		acc += s[0] + s[1] + s.len;
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer_slice_literal
 {
 	class Inner_slice_literal
@@ -443,21 +391,13 @@ fn main() -> int
 		printf("array closure %d\n".ptr, in_closure_array(3) as c_int);
 		printf("array closure %d\n".ptr, in_closure_array(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_array();
-		printf("array worker %d\n".ptr, join(job0) as c_int);
+		printf("array worker %d\n".ptr, in_worker_array(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_array();
-		printf("array worker %d\n".ptr, join(job1) as c_int);
+		printf("array worker %d\n".ptr, in_worker_array(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_array();
-		printf("array worker %d\n".ptr, join(job2) as c_int);
+		printf("array worker %d\n".ptr, in_worker_array(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_array();
-		printf("array worker %d\n".ptr, join(job3) as c_int);
-		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 1) as c_int);
-		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 2) as c_int);
-		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 3) as c_int);
-		printf("array dispatch %d\n".ptr, in_dispatch_array(task, 4) as c_int);
+		printf("array worker %d\n".ptr, in_worker_array(task) as c_int);
 		let outer = Outer_array { };
 		printf("array nested %d\n".ptr, outer.go(1) as c_int);
 		printf("array nested %d\n".ptr, outer.go(2) as c_int);
@@ -498,21 +438,13 @@ fn main() -> int
 		printf("array_repeat closure %d\n".ptr, in_closure_array_repeat(3) as c_int);
 		printf("array_repeat closure %d\n".ptr, in_closure_array_repeat(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_array_repeat();
-		printf("array_repeat worker %d\n".ptr, join(job0) as c_int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_array_repeat();
-		printf("array_repeat worker %d\n".ptr, join(job1) as c_int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_array_repeat();
-		printf("array_repeat worker %d\n".ptr, join(job2) as c_int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_array_repeat();
-		printf("array_repeat worker %d\n".ptr, join(job3) as c_int);
-		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 1) as c_int);
-		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 2) as c_int);
-		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 3) as c_int);
-		printf("array_repeat dispatch %d\n".ptr, in_dispatch_array_repeat(task, 4) as c_int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c_int);
 		let outer = Outer_array_repeat { };
 		printf("array_repeat nested %d\n".ptr, outer.go(1) as c_int);
 		printf("array_repeat nested %d\n".ptr, outer.go(2) as c_int);
@@ -548,21 +480,13 @@ fn main() -> int
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(3) as c_int);
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_slice_literal();
-		printf("slice_literal worker %d\n".ptr, join(job0) as c_int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_slice_literal();
-		printf("slice_literal worker %d\n".ptr, join(job1) as c_int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_slice_literal();
-		printf("slice_literal worker %d\n".ptr, join(job2) as c_int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_slice_literal();
-		printf("slice_literal worker %d\n".ptr, join(job3) as c_int);
-		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 1) as c_int);
-		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 2) as c_int);
-		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 3) as c_int);
-		printf("slice_literal dispatch %d\n".ptr, in_dispatch_slice_literal(task, 4) as c_int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c_int);
 		let outer = Outer_slice_literal { };
 		printf("slice_literal nested %d\n".ptr, outer.go(1) as c_int);
 		printf("slice_literal nested %d\n".ptr, outer.go(2) as c_int);

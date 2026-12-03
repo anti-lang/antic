@@ -4,10 +4,6 @@ let if_let 2
 let if_let 4
 let if_let 6
 let if_let 8
-let dispatch 2
-let dispatch 4
-let dispatch 6
-let dispatch 8
 let_typed arm -1
 let_typed arm 208
 let_typed arm 209
@@ -35,10 +31,6 @@ let_typed worker 208
 let_typed worker 209
 let_typed worker 210
 let_typed worker 211
-let_typed dispatch 208
-let_typed dispatch 209
-let_typed dispatch 210
-let_typed dispatch 211
 let_typed nested 1208
 let_typed nested 1209
 let_typed nested 1210
@@ -70,10 +62,6 @@ let_tuple closure 2
 let_tuple closure 20
 let_tuple closure 22
 let_tuple closure 40
-let_tuple dispatch 1
-let_tuple dispatch 10
-let_tuple dispatch 11
-let_tuple dispatch 20
 let_tuple generic 9 117
 let_tuple generic 18 126
 let_tuple generic 19 127
@@ -121,10 +109,6 @@ const worker 6
 const worker 12
 const worker 18
 const worker 24
-const dispatch 6
-const dispatch 12
-const dispatch 18
-const dispatch 24
 const generic 14 122
 const generic 20 128
 const generic 26 134
@@ -168,10 +152,6 @@ size_of worker 26
 size_of worker 30
 size_of worker 34
 size_of worker 38
-size_of dispatch 26
-size_of dispatch 30
-size_of dispatch 34
-size_of dispatch 38
 fn arm -1
 fn arm 2
 fn arm 6

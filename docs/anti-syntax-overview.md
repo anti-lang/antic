@@ -144,7 +144,7 @@ Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `ui
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
-The compiler declares `Object`, `Job`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
+The compiler declares `Object`, `Regex`, `ByteRegex`, `Match`, `ByteMatch` and the constraints `Number` and `Float` in `anti.lang`, and the source of `anti.lang` declares the rest of the root. The C types for bindings are `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `c_long`, `c_ulong` and `c_wchar` take the width of the target. A `void *` of C is a `*byte`, and a `?*byte` where it may be `NULL`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -606,7 +606,7 @@ if p != none {
 }
 ```
 
-A closure never outlives what it captures. It is passed to a parameter that does not keep it, or held in a local used the same way, and never stored in a field, a return value, a global or a `keep` parameter. Creating one allocates nothing. A worker of `parallel` or `dispatch` takes no closure, only a function that captures nothing. `snapshot fn` copies what it uses when it is made, is read-only, and holds numbers, `bool`, `char`, structs of those and `str`. It is accepted at an `own` field, a `keep own` parameter and a parameter that does not keep its argument, and a plain `keep` parameter refuses it. A local that holds one owns it on the heap and frees it at the end of its block, and so does a tuple or an array local for each one its literal holds. A parameter that does not keep its argument is two words, the code and a context pointer, and a plain kept function value stays one C function pointer. `==` between a value of two words and a plain one of one signature compares the code. `own fn` is two words as well, the code and a snapshot on the heap that its owner frees. `=` does not copy it, and `dup` copies it with its snapshot. An `own` field of type `?fn(...)` takes `none`, as its default and with `=`, which frees the snapshot the field held. The header writes the two words of a parameter as a callback and a `void *` context, and an `own fn` field as a struct of the code and the snapshot. An exported function calls a callback that C passes with its own context through a thunk in its frame, which gives each float argument the canonical NaN and returns the result as C gave it. An `extern fn` takes C function pointers alone.
+A closure never outlives what it captures. It is passed to a parameter that does not keep it, or held in a local used the same way, and never stored in a field, a return value, a global or a `keep` parameter. Creating one allocates nothing. A `worker fn` takes no closure, only a function that captures nothing. `snapshot fn` copies what it uses when it is made, is read-only, and holds numbers, `bool`, `char`, structs of those and `str`. It is accepted at an `own` field, a `keep own` parameter and a parameter that does not keep its argument, and a plain `keep` parameter refuses it. A local that holds one owns it on the heap and frees it at the end of its block, and so does a tuple or an array local for each one its literal holds. A parameter that does not keep its argument is two words, the code and a context pointer, and a plain kept function value stays one C function pointer. `==` between a value of two words and a plain one of one signature compares the code. `own fn` is two words as well, the code and a snapshot on the heap that its owner frees. `=` does not copy it, and `dup` copies it with its snapshot. An `own` field of type `?fn(...)` takes `none`, as its default and with `=`, which frees the snapshot the field held. The header writes the two words of a parameter as a callback and a `void *` context, and an `own fn` field as a struct of the code and the snapshot. An exported function calls a callback that C passes with its own context through a thunk in its frame, which gives each float argument the canonical NaN and returns the result as C gave it. An `extern fn` takes C function pointers alone.
 
 ## Tuples
 
@@ -1334,84 +1334,29 @@ Circle.count += 1;
 
 ## Threads
 
-Structured fork-join over an array with `parallel`, and one object at a time with `dispatch`.
+`worker fn` marks a function that may run on another thread. It is an ordinary function as well, and a call runs it on the calling thread.
 
-<!-- overview: context, docs-style:ignore
 ```anti
 class Sprite
 {
 	pub x: int = 0,
 }
-let room = alloc(int, 8) else {
-	return 1;
-};
-let data = []int { ptr: room, len: 8 };
-let sprite = alloc Sprite { };
-let frame = 1;
-```
--->
-```anti
+
 worker fn sum(chunk: []int) -> int
 {
 	let total = 0;
 	for x in chunk { total += x; }
 	return total;
 }
-let parts = parallel data -> sum;
-let parts2 = parallel data by 4 -> sum;
 
-worker fn render(s: *Sprite, frame: int) { }
-let job = dispatch sprite -> render(frame);
-join(job);
-let jobs = [dispatch sprite -> render(frame + 1)];
-join_all(jobs[0..1]);
+worker fn move(s: *Sprite, by: int, f: fn(int) -> int) { s.x = f(s.x) + by; }
 ```
 
-`parallel` gives a `[]R` of one result per chunk, freed with `free(r.ptr)`. Arguments after the worker's name go to every chunk, and `by n` sets the count of chunks, where `by 0` takes the count of the machine. `join(job)` gives the result of the worker. A job is joined once: the checker refuses a second `join` it sees, and a dev build stops one it does not.
-
-```anti
-import anti.io;
-import anti.text;
-
-class Counter
-{
-	pub n: int = 21,
-}
-
-worker fn scaled(chunk: []int, k: int) -> int
-{
-	let total = 0;
-	for x in chunk { total += x * k; }
-	return total;
-}
-
-worker fn twice(c: *Counter) -> int { return 2 * c.n; }
-
-fn main() -> int
-{
-	let data: [4]int = [1, 2, 3, 4];
-	let parts = parallel data[0..4] by 2 -> scaled(10);
-	io.println(f"{parts.len} {parts[0]} {parts[1]}");
-	free(parts.ptr);
-	let c = alloc Counter { };
-	let job = dispatch c -> twice;
-	let r = join(job);
-	io.println(f"{r}");
-	delete(c);
-	return 0;
-}
-```
-
-```text
-2 30 70
-42
-```
-
-Worker parameters are pointer-free. The table pointer and `own` fields do not count. A `dispatch` that passes a value that owns something and lives on in the caller to a parameter that is not `own` gives the job a `dup` of it, which the job tears down once the worker has returned. A worker cannot `delete` an object, which another worker may hold. A `worker fn` that may fail is called directly with a handler, and `parallel` and `dispatch` refuse it. `[]Circle` chunks like any array, `[]*Shape` is refused and points at `dispatch`. `--anti.threads` sets the pool size.
+A worker cannot `delete` an object, which another worker may hold, and reaches no `mutable` field of a singleton. It takes a function that captures nothing, and a `snapshot fn` at a `keep own` parameter. The module `anti.thread` is to start the threads and is not built yet.
 
 ## Shared state
 
-Any value may be read from more than one thread at once. Changing one from more than one thread needs an atomic. A worker takes no pointer as an argument. It reaches shared state through the object of its `dispatch`.
+Any value may be read from more than one thread at once. Changing one from more than one thread needs an atomic.
 
 ```anti
 class Counter
@@ -1914,7 +1859,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail false fn for free here if implements import inherits internal is join join_all let none parallel protected pub return self singleton size_of static struct super switch tests true try type union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
 Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 

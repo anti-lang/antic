@@ -1,6 +1,5 @@
-//! A `snapshot fn` at a `keep own` parameter of a worker that a `dispatch`
-//! runs. The snapshot holds the number and the text it captured, so a later
-//! change of the number does not reach the worker. The job frees the snapshot.
+//! A `snapshot fn` at a `keep own` parameter of a worker. The snapshot holds
+//! the number and the text it captured, and the worker frees it.
 
 import anti.lang;
 
@@ -21,11 +20,10 @@ fn main() -> int
 	let t = alloc Task { n: 4 };
 	let factor = 10;
 	let name = "four";
-	let job = dispatch t -> run(snapshot fn(n) -> int {
+	let got = run(t, snapshot fn(n) -> int {
 		return n * factor + name.len;
 	});
-	factor = 1000;
-	printf("%lld %lld\n".ptr, join(job), factor);
+	printf("%lld\n".ptr, got);
 	delete(t);
 	return 0;
 }

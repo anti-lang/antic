@@ -1,8 +1,8 @@
 //! Anonymous functions and closures. An anonymous function takes its types from
 //! the parameter it is passed to, one that captures nothing is an ordinary
 //! function value, a closure reads and changes the variables of its frame by
-//! reference, a `keep` parameter stores a named function, and the workers of
-//! `parallel` and `dispatch` take a function that captures nothing.
+//! reference, a `keep` parameter stores a named function, and a worker takes a
+//! function that captures nothing.
 
 import anti.lang;
 
@@ -153,13 +153,7 @@ worker fn weigh(t: *Tally, f: fn(int) -> int) -> int
 
 fn map_sum(items: []int, keep f: fn(int) -> int) -> int
 {
-	let parts = parallel items by 2 -> scaled(f);
-	let sum = 0;
-	for p in parts {
-		sum += p;
-	}
-	free(parts.ptr);
-	return sum;
+	return scaled(items[0..2], f) + scaled(items[2..items.len], f);
 }
 
 fn main() -> int
@@ -234,15 +228,13 @@ fn main() -> int
 	};
 	printf("%lld %lld %d\n".ptr, half, none_left, failed as c_int);
 
-	// A function that captures nothing reaches the workers of `parallel`.
+	// A function that captures nothing reaches a worker.
 	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));
 	let scale = fn(n: int) -> int { return n * 3 + 1; };
 	printf("%lld\n".ptr, map_sum(all, scale));
 
-	// It reaches a dispatched worker the same way.
 	let t = alloc Tally { n: 7 };
-	let job = dispatch t -> weigh(fn(n) { return n * 3; });
-	printf("%lld\n".ptr, join(job));
+	printf("%lld\n".ptr, weigh(t, fn(n) { return n * 3; }));
 	delete(t);
 
 	// Loop variables, a `defer`, a text and `??` on a function.

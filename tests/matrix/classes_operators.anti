@@ -1,10 +1,10 @@
 //! An `operator fn` of a struct at module level and of a class in its body, the
 //! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
 //! class value, and `hash`, in each of these places: function, method, loop
-//! body, switch arm, if let, defer, catch handler, closure, worker, dispatch or
-//! parallel, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input. `!=` is the opposite of
-//! `eq`, `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
+//! body, switch arm, if let, defer, catch handler, closure, worker, generic
+//! body, nested type. Each place is a function of its own, and the program
+//! prints one line per place and input. `!=` is the opposite of `eq`, `>` swaps
+//! the operands of `lt`, and `<=` and `>=` derive from it.
 
 import anti.lang;
 
@@ -347,44 +347,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
-		let back = -vec;
-		let twice = 2;
-		let m = Money { cents: k } + Money { cents: 5 } * twice;
-		acc += vec.x + m.cents - back.y;
-		let above = vec > back;
-		let below = back <= vec;
-		let near = Money { cents: 31 } == Money { cents: 30 + k };
-		let far = Money { cents: 31 } != Money { cents: 41 };
-		let more = m >= Money { cents: k };
-		let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
-		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
-		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
-			if flag {
-				acc += 1000 << i;
-			}
-		}
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -471,7 +436,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

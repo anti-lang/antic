@@ -16,6 +16,8 @@
    call is walked as any other expression, so a visitor finds the function a
    call reaches there. */
 
+static void walk_stmt(const struct ast_visitor *v, const struct stmt *s);
+
 static void walk_list(const struct ast_visitor *v, struct expr *const *list,
                       size_t count)
 {
@@ -55,7 +57,7 @@ static void walk_arms(const struct ast_visitor *v,
 
     for (i = 0; arms != NULL && i < count; i++) {
         ast_walk_expr(v, arms[i].test != NULL ? arms[i].test : arms[i].value);
-        ast_walk_stmt(v, arms[i].body);
+        walk_stmt(v, arms[i].body);
     }
 }
 
@@ -125,18 +127,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.atomic.a);
         ast_walk_expr(v, e->as.atomic.b);
         return;
-    case EXPR_PARALLEL:
-        ast_walk_expr(v, e->as.parallel.array);
-        ast_walk_expr(v, e->as.parallel.chunks);
-        ast_walk_expr(v, e->as.parallel.call);
-        return;
-    case EXPR_DISPATCH:
-        ast_walk_expr(v, e->as.dispatch.object);
-        ast_walk_expr(v, e->as.dispatch.call);
-        return;
-    case EXPR_JOIN:
-        ast_walk_expr(v, e->as.join.job);
-        return;
     case EXPR_FORMAT:
         ast_walk_expr(v, e->as.format.start);
         for (i = 0; i < e->as.format.count; i++) {
@@ -176,7 +166,7 @@ void ast_walk_expr(const struct ast_visitor *v, const struct expr *e)
     }
 }
 
-void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
+static void walk_stmt(const struct ast_visitor *v, const struct stmt *s)
 {
     size_t i;
 
@@ -218,7 +208,7 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
         ast_walk_block(v, s->as.for_loop.body);
         return;
     case STMT_DEFER:
-        ast_walk_stmt(v, s->as.deferred);
+        walk_stmt(v, s->as.deferred);
         return;
     case STMT_FAIL:
         ast_walk_expr(v, s->as.fail.value);
@@ -226,7 +216,7 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
     case STMT_SWITCH:
         ast_walk_expr(v, s->as.switch_stmt.value);
         walk_arms(v, s->as.switch_stmt.arms, s->as.switch_stmt.count);
-        ast_walk_stmt(v, s->as.switch_stmt.otherwise);
+        walk_stmt(v, s->as.switch_stmt.otherwise);
         return;
     case STMT_ASSERT:
         ast_walk_expr(v, s->as.assertion.cond);
@@ -251,6 +241,6 @@ void ast_walk_block(const struct ast_visitor *v, const struct block *b)
     size_t i;
 
     for (i = 0; b != NULL && i < b->count; i++) {
-        ast_walk_stmt(v, b->stmts[i]);
+        walk_stmt(v, b->stmts[i]);
     }
 }

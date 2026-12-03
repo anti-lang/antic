@@ -1,9 +1,8 @@
 //! `catch { }` without a name in each of these places: function, method, loop
-//! body, switch arm, if let, defer, catch handler, closure, worker, dispatch or
-//! parallel, generic body, nested type. Each place is a function of its own.
-//! One handler gives the value of an assignment with `yield`, one changes a
-//! local and reaches its end, and one is empty. The program prints one line per
-//! place and input.
+//! body, switch arm, if let, defer, catch handler, closure, worker, generic
+//! body, nested type. Each place is a function of its own. One handler gives
+//! the value of an assignment with `yield`, one changes a local and reaches its
+//! end, and one is empty. The program prints one line per place and input.
 
 // [E-5]
 
@@ -218,31 +217,6 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, k: int) -> int
-{
-	t.n = k;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		let got = 0;
-		got = risky(n) catch {
-			yield -1;
-		};
-		acc += got;
-		step(n) catch {
-			acc += 1000;
-		};
-		step(n) catch { };
-		acc += 5;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic<T>(n: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -306,9 +280,7 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, n as c_int, in_catch(n) as c_int);
 		printf("closure %d %d\n".ptr, n as c_int, in_closure(n) as c_int);
 		task.n = n;
-		let job = dispatch task -> in_worker();
-		printf("worker %d %d\n".ptr, n as c_int, join(job) as c_int);
-		printf("dispatch %d %d\n".ptr, n as c_int, in_dispatch(task, n) as c_int);
+		printf("worker %d %d\n".ptr, n as c_int, in_worker(task) as c_int);
 		printf("generic %d %d %d\n".ptr, n as c_int, in_generic<int>(n) as c_int,
 			in_generic<bool>(n) as c_int);
 		printf("nested %d %d\n".ptr, n as c_int, outer.go(n) as c_int);

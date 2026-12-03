@@ -18,8 +18,7 @@ worker fn run(t: *Task) -> int
 fn main() -> int
 {
 	let t = alloc Task { n: 1, out: 5 };
-	let job = dispatch t -> run();
-	let got = join(job);
+	let got = run(t);
 	printf("%d %d\n".ptr, got as c_int, t.out as c_int);
 	delete(t);
 	return 0;

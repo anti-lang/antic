@@ -1805,9 +1805,6 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Stored into a local of an outer block or a part of one, or into a static field.
 - Stored into a place that a parameter reaches, `self` among them, unless the parameter is `own`.
 - Passed to a function of a collection that takes the argument as `own`, such as `push`. The collection belongs to an outer block or to a parameter.
-- Passed to `dispatch` as the object. A job joined on every path inside the block of the local is the exception.
-
-`parallel` waits for every chunk before it returns, so a slice of a local array passes the check. A job of `dispatch` runs until it is joined. The address of a local passes as its object when the job is the value of a `let` and a later statement of the same block joins it on every path. No `return`, `fail`, `try`, `break` or `continue` that leaves the block may stand between the two. A `break` of a loop between them and a `yield` of a handler between them stay inside the block.
 
 The message names the local, the line where it ends and the place.
 
@@ -1826,13 +1823,13 @@ struct Holder
 	p: ?*int,
 }
 
-worker fn bump(c: *Counter, by: int) -> int
+fn bump(c: *Counter, by: int) -> int
 {
 	c.n += by;
 	return c.n;
 }
 
-worker fn square(xs: []int) -> int
+fn square(xs: []int) -> int
 {
 	for x in &xs {
 		*x = *x * *x;
@@ -1861,11 +1858,9 @@ fn main() -> int
 	h.p = &x;
 	grow(&x);
 	let nums: [4]int = [1, 2, 3, 4];
-	let done = parallel nums[0..4] -> square;
-	free(done.ptr);
+	square(nums[0..4]);
 	let c = Counter { };
-	let job = dispatch &c -> bump(5);
-	let after = join(job);
+	let after = bump(&c, 5);
 	let p = h.p else { return 1; };
 	let line = f"x {*p}, squares {total(nums[0..4])}, counter {after}";
 	io.println(line);
@@ -1878,7 +1873,7 @@ fn main() -> int
 x 42, squares 30, counter 5
 ```
 
-`h` stands in the block of `x`, so `h.p = &x` passes. `grow` gets the address lent. `parallel` returns after the last chunk, and the `join` stands on the one path after the `dispatch`.
+`h` stands in the block of `x`, so `h.p = &x` passes. `grow`, `square` and `bump` get the address lent.
 
 The checker refuses each of the following.
 
@@ -1959,32 +1954,6 @@ fn pick() -> int
 	return *p;
 }
 ```
-
-```anti refused
-//! error: a reference to `c` is passed to `dispatch`, and `c` ends at line
-class Counter
-{
-	pub n: int = 0,
-}
-
-worker fn bump(c: *Counter, by: int) -> int
-{
-	c.n += by;
-	return c.n;
-}
-
-fn run(wait: bool) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	if wait {
-		return join(job);
-	}
-	return 0;
-}
-```
-
-The job of `run` is joined on one path alone, and the other returns while the worker may still write `c`.
 
 **A use after the end.** `delete` and `destroy` end an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete_from` of the runtime. Dev mode and release mode run on with whatever the memory holds.
 
@@ -2150,7 +2119,7 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 | A second `free` | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 
-A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address, and a `dispatch` gets its `join` on every path. An object reached from many places goes under `Shared<T>`. Each costs what its section counts.
+A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address. An object reached from many places goes under `Shared<T>`. Each costs what its section counts.
 
 ### Pitfalls
 

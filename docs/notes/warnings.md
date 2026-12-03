@@ -52,7 +52,7 @@ refusal in a dev build.
 
 | Name | Meaning | Fix |
 |---|---|---|
-| `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block, sent, passed to a `dispatch` its block does not join or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
+| `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
 
 ## Levels and cover
 

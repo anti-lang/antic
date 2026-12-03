@@ -171,7 +171,6 @@ K-6
 K-7
 K-8
 K-9
-K-10
 K-11
 
 # Regular expression literals

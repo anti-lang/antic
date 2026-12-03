@@ -27,7 +27,6 @@
 #include "rt_abi.h"
 #include "snapshot.h"
 #include "target.h"
-#include "threads.h"
 #include "trace.h"
 
 static void lowers(const char *source, const char *expected)
@@ -367,8 +366,7 @@ static void fills_access_types(void)
 /* Lower source and check that every call of the failure routine names
    kind or also, and that one names each. also is kind for a source with
    one check. */
-static void checks_kinds_with(const char *source, bool dev, int kind,
-                              int also)
+static void checks_kinds_of(const char *source, int kind, int also)
 {
     struct lowered l;
     bool found = false;
@@ -377,7 +375,7 @@ static void checks_kinds_with(const char *source, bool dev, int kind,
     size_t b;
     size_t k;
 
-    lowered_run_with(&l, source, dev);
+    lowered_run(&l, source);
     CHECK(l.ok);
     for (i = 0; i < l.ir.function_count; i++) {
         const struct ir_function *f = l.ir.functions[i];
@@ -402,11 +400,6 @@ static void checks_kinds_with(const char *source, bool dev, int kind,
     CHECK(found);
     CHECK(found_also);
     lowered_release(&l);
-}
-
-static void checks_kinds_of(const char *source, int kind, int also)
-{
-    checks_kinds_with(source, false, kind, also);
 }
 
 static void checks_kind_of(const char *source, int kind)
@@ -436,12 +429,6 @@ static void records_check_kinds(void)
                    ANTI_CHECK_LEFT_U);
     checks_kind_of("fn f(a: int, b: int) -> int { return a << b; }",
                    ANTI_CHECK_SHIFT);
-    /* A dev build tests a job for the mark of one joined already. */
-    checks_kinds_with("class T { pub n: int = 0, }\n"
-                      "worker fn w(t: *T) -> int { return t.n; }\n"
-                      "fn f(t: *T) -> int { let j = dispatch t -> w(); "
-                      "return join(j); }",
-                      true, ANTI_CHECK_TEXT, ANTI_CHECK_TEXT);
 }
 
 static void records_classes(void)
@@ -793,14 +780,6 @@ static void records_type_ids(void)
 #define RT_PROTO_4(r, a, b, c, d) (RT_C a, RT_C b, RT_C c, RT_C d)
 #define RT_PROTO_5(r, a, b, c, d, e)                                       \
     (RT_C a, RT_C b, RT_C c, RT_C d, RT_C e)
-#define RT_PROTO_6(r, a, b, c, d, e, f)                                    \
-    (RT_C a, RT_C b, RT_C c, RT_C d, RT_C e, RT_C f)
-#define RT_PROTO_7(r, a, b, c, d, e, f, g)                                 \
-    (RT_C a, RT_C b, RT_C c, RT_C d, RT_C e, RT_C f, RT_C g)
-#define RT_PROTO_8(r, a, b, c, d, e, f, g, h)                              \
-    (RT_C a, RT_C b, RT_C c, RT_C d, RT_C e, RT_C f, RT_C g, RT_C h)
-#define RT_PROTO_9(r, a, b, c, d, e, f, g, h, i)                           \
-    (RT_C a, RT_C b, RT_C c, RT_C d, RT_C e, RT_C f, RT_C g, RT_C h, RT_C i)
 
 /* Whether the prototype of name in src/rt/ has the type the row gives.
    The operand of _Generic is not evaluated, so the test links no

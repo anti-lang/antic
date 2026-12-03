@@ -2397,7 +2397,7 @@ static struct type *check_object(struct checker *c, struct expr *e)
         (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
          t->kind == TYPE_VARIANT ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
-        !t->is_union && !types_is_job(t)) {
+        !t->is_union) {
         return t;
     }
     if (e->as.object.op == TOKEN_DESTROY &&
@@ -2552,12 +2552,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return sema_check_call(c, e, expected);
     case EXPR_COLLECT:
         return e->type != NULL ? e->type : sema_builtin(c, TYPE_ERROR);
-    case EXPR_PARALLEL:
-        return sema_check_parallel(c, e);
-    case EXPR_DISPATCH:
-        return sema_check_dispatch(c, e);
-    case EXPR_JOIN:
-        return sema_check_join(c, e);
     case EXPR_HERE:
         t = sema_location_type(c, e->pos);
         return t != NULL ? t : sema_builtin(c, TYPE_ERROR);

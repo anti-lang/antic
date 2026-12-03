@@ -195,8 +195,8 @@ static int is_dot_entry(const unsigned char *name, size_t len)
 
 /* DESIGN: the listing is one block, the array of str first and the
    bytes of the names after it. The program frees all of it with one free
-   of the slice's pointer, as it frees the result of `parallel`. The
-   runtime lays the array out, so the IR carries no size of a str. */
+   of the slice's pointer. The runtime lays the array out, so the IR
+   carries no size of a str. */
 static struct anti_text *finish(struct names *n, int64_t *count)
 {
     size_t head = (size_t)n->count * sizeof(struct anti_text);

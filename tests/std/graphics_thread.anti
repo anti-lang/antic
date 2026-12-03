@@ -1,12 +1,12 @@
 //! `graphics.open` refuses any thread but the main one, which macOS requires of
 //! a window, and opens on the main thread. The program draws on the Recorder,
-//! so no window opens: the refusal stands in `open` before the display. The
-//! main thread waits until a thread of the pool has taken the job, since `join`
-//! runs a job that no thread took on the thread that joins.
+//! so no window opens: the refusal stands in `open` before the display.
 import anti.graphics;
 import anti.io;
 import anti.text;
 import anti.time;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
 // Print the text of an f"..." and free it.
 fn line(s: str)
@@ -24,33 +24,33 @@ fn put(b: *text.Builder, s: str)
 
 class Attempt
 {
-	pub tries: int = 0,
-	pub atomic started: int = 0,
+	pub static atomic tries: int = 0;
+	pub static atomic ended: int = 0;
 }
 
-worker fn elsewhere(a: *Attempt) -> int
+worker fn elsewhere()
 {
-	a.started.store(1);
 	let w = graphics.open("Elsewhere") catch e {
 		let refused = e is *graphics.NotMainThread;
 		line(f"a worker: {e.message}, NotMainThread {refused}");
 		yield graphics.Window { };
 	};
-	return a.tries + 1;
+	Attempt.tries.add(1);
+	Attempt.ended.store(1);
 }
 
 fn main() -> int
 {
 	graphics.set_display(graphics.Recorder.shared());
-	let a = alloc Attempt { };
-	let job = dispatch a -> elsewhere;
+	if anti_rt_thread_start(elsewhere) != 0 {
+		return 1;
+	}
 	let waited = 0;
-	while a.started.load() == 0 && waited < 10000 do {
+	while Attempt.ended.load() == 0 && waited < 10000 do {
 		time.sleep(time.milliseconds(1));
 		waited += 1;
 	}
-	let tries = join(job);
-	delete(a);
+	let tries = Attempt.tries.load();
 	line(f"the worker ran {tries} time");
 	let w = graphics.open("Here") catch e {
 		e.fatal();

@@ -8,7 +8,6 @@ defer 1 1501
 catch 1 1500
 closure 1 1500
 worker 1 1500
-dispatch 1 1500
 generic 1 41500
 nested 1 1500
 function 2 1500
@@ -20,7 +19,6 @@ defer 2 1501
 catch 2 1500
 closure 2 1500
 worker 2 1500
-dispatch 2 1500
 generic 2 41500
 nested 2 1500
-objects 26 52
+objects 24 48

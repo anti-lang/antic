@@ -19,8 +19,7 @@ worker fn count(t: *Task) -> int
 fn main() -> int
 {
 	let t = alloc Task { };
-	let job = dispatch t -> count;
-	let n = join(job);
+	let n = count(t);
 	delete(t);
 	return n;
 }

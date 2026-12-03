@@ -48,23 +48,6 @@ fn in_closure_struct_literal(start: int) -> int
 	return got + acc;
 }
 
-worker fn work_struct_literal(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_struct_literal(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_struct_literal(fn(n) {
-		let acc = 0;
-		let p = Pt { y: 2, x: n };
-		acc += p.x * 10 + p.y;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_arm_tuple(n: int) -> int
 {
 	let acc = 0;
@@ -124,23 +107,6 @@ fn in_closure_tuple(start: int) -> int
 		return acc;
 	});
 	return got + acc;
-}
-
-worker fn work_tuple(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_tuple(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_tuple(fn(n) {
-		let acc = 0;
-		let t = (n, 7, n * 2);
-		acc += t.0 + t.1 + t.2;
-		return acc;
-	});
-	return join(job);
 }
 
 class Outer_tuple
@@ -231,24 +197,6 @@ fn in_catch_tuple_element(n: int) -> int
 		yield acc;
 	};
 	return got;
-}
-
-worker fn work_tuple_element(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_tuple_element(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_tuple_element(fn(n) {
-		let acc = 0;
-		let t = (n, 7);
-		t.1 = t.0 * 10;
-		acc += t.1 + t.0;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic_tuple_element<T>(n: int) -> int
@@ -507,10 +455,6 @@ fn main() -> int
 		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(2) as c_int);
 		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(3) as c_int);
 		printf("struct_literal closure %d\n".ptr, in_closure_struct_literal(4) as c_int);
-		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 1) as c_int);
-		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 2) as c_int);
-		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 3) as c_int);
-		printf("struct_literal dispatch %d\n".ptr, in_dispatch_struct_literal(task, 4) as c_int);
 	}
 	{
 		printf("tuple arm %d\n".ptr, in_arm_tuple(0) as c_int);
@@ -536,10 +480,6 @@ fn main() -> int
 		printf("tuple closure %d\n".ptr, in_closure_tuple(2) as c_int);
 		printf("tuple closure %d\n".ptr, in_closure_tuple(3) as c_int);
 		printf("tuple closure %d\n".ptr, in_closure_tuple(4) as c_int);
-		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 1) as c_int);
-		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 2) as c_int);
-		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 3) as c_int);
-		printf("tuple dispatch %d\n".ptr, in_dispatch_tuple(task, 4) as c_int);
 		let outer = Outer_tuple { };
 		printf("tuple nested %d\n".ptr, outer.go(1) as c_int);
 		printf("tuple nested %d\n".ptr, outer.go(2) as c_int);
@@ -571,10 +511,6 @@ fn main() -> int
 		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(2) as c_int);
 		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(3) as c_int);
 		printf("tuple_element catch %d\n".ptr, in_catch_tuple_element(4) as c_int);
-		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 1) as c_int);
-		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 2) as c_int);
-		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 3) as c_int);
-		printf("tuple_element dispatch %d\n".ptr, in_dispatch_tuple_element(task, 4) as c_int);
 		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(1) as c_int,
 			in_generic_tuple_element<str>(1) as c_int);
 		printf("tuple_element generic %d %d\n".ptr, in_generic_tuple_element<int>(2) as c_int,
@@ -646,17 +582,13 @@ fn main() -> int
 		printf("slice catch %d\n".ptr, in_catch_slice(3) as c_int);
 		printf("slice catch %d\n".ptr, in_catch_slice(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_slice();
-		printf("slice worker %d\n".ptr, join(job0) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_slice();
-		printf("slice worker %d\n".ptr, join(job1) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_slice();
-		printf("slice worker %d\n".ptr, join(job2) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_slice();
-		printf("slice worker %d\n".ptr, join(job3) as c_int);
+		printf("slice worker %d\n".ptr, in_worker_slice(task) as c_int);
 		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(1) as c_int,
 			in_generic_slice<str>(1) as c_int);
 		printf("slice generic %d %d\n".ptr, in_generic_slice<int>(2) as c_int,

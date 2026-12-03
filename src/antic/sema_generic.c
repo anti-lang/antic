@@ -2597,63 +2597,6 @@ static struct type *finish_copy(struct checker *c, struct expr *call,
     return record_copy(c, call, fn, map);
 }
 
-/* DESIGN: a generic `worker fn` named by `parallel` or `dispatch` takes
-   its arguments as a call does. They are written after its name, or
-   they come from the values it is given. The chunk or the object
-   comes first, then the arguments of the call. The copy's signature is
-   then checked against the worker rules, with the concrete types. */
-struct type *sema_worker_copy(struct checker *c, struct expr *call,
-                              struct type *fn, const struct symbol *sym,
-                              struct type *first)
-{
-    const struct item *it = sym->item;
-    struct expr *callee = call->as.call.callee;
-    size_t count = it->type_param_count;
-    struct type **params;
-    struct generic_map map;
-    size_t i;
-
-    if (callee->type_arg_count > 0 && callee->type_arg_count != count) {
-        sema_error_at(c, callee->type_args_pos,
-                      "`%.*s` takes %zu type argument%s, found %zu",
-                      (int)it->name.length, it->name.text, count,
-                      count == 1 ? "" : "s", callee->type_arg_count);
-        return NULL;
-    }
-    params = types_alloc_array(c->arena, count + 1, sizeof *params);
-    memset(&map, 0, sizeof map);
-    map.types = c->types;
-    map.count = count;
-    map.params = params;
-    map.args = types_alloc_array(c->arena, count + 1, sizeof *map.args);
-    map.values = types_alloc_array(c->arena, count + 1, sizeof *map.values);
-    for (i = 0; i < count; i++) {
-        params[i] = it->type_params[i].type;
-    }
-    for (i = 0; i < callee->type_arg_count; i++) {
-        if (!resolve_arg(c, &it->name, params[i], callee->type_args[i],
-                         &map.args[i], &map.values[i])) {
-            return NULL;
-        }
-    }
-    unify(fn->params[0], first, &map);
-    for (i = 0; i < call->as.call.arg_count && i + 1 < fn->param_count; i++) {
-        struct expr *arg = call->as.call.args[i];
-        struct type *p = subst(c, fn->params[i + 1], &map);
-        struct type *t;
-        if (!sema_has_params(p)) {
-            continue;
-        }
-        t = sema_check_expr(c, arg, NULL);
-        if (sema_is_error(t)) {
-            return NULL;
-        }
-        arg->prechecked = true;
-        unify(p, t, &map);
-    }
-    return finish_copy(c, call, fn, it, &map);
-}
-
 /* DESIGN: an operator on a copy of a generic struct calls the generic
    `operator fn` of its module. Its arguments come from the types of the
    operands, as those of a call come from its arguments. A function of

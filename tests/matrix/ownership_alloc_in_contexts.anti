@@ -1,11 +1,11 @@
 //! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
 //! `free`, `delete` and `destroy`, each in these places: method, loop body,
-//! switch arm, if let, defer, catch handler, closure, worker, dispatch or
-//! parallel, generic body, nested type. Each place is a function of its own
-//! that fills a `Marks`, and the program prints one line per construct and
-//! place. A `Node` and a `Built` count themselves alive, so the line of
-//! `delete` and of `destroy` holds the count after it. A worker deletes no
-//! object, so it tears each down in place and frees it.
+//! switch arm, if let, defer, catch handler, closure, worker, generic body,
+//! nested type. Each place is a function of its own that fills a `Marks`, and
+//! the program prints one line per construct and place. A `Node` and a `Built`
+//! count themselves alive, so the line of `delete` and of `destroy` holds the
+//! count after it. A worker deletes no object, so it tears each down in place
+//! and frees it.
 
 import anti.lang;
 
@@ -370,60 +370,13 @@ fn in_worker(k: int, m: *Marks)
 	(*room)[1] = k + 1;
 	(*room)[2] = k + 2;
 	(*room)[3] = k + 3;
-	let sums = parallel (*room)[0..4] by 2 -> tally;
-	m.literal = sums[0];
-	m.many = sums[1];
-	m.built = sums.len;
-	free(sums.ptr);
+	m.literal = tally((*room)[0..2]);
+	m.many = tally((*room)[2..4]);
+	m.built = (*room)[2..4].len;
 	free(room);
 	m.freed = 1;
 	m.deleted = 10 + Built.live.load();
 	m.destroyed = 10 + Node.live.load();
-}
-
-class Task
-{
-	pub n: int = 0,
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(k: int, m: *Marks)
-{
-	let t = alloc Task { n: k };
-	let literal = dispatch t -> work(fn(v) {
-		let p = alloc Node { n: v };
-		let n = p.n;
-		destroy(p);
-		free(p);
-		return n;
-	});
-	m.literal = join(literal);
-	let many = dispatch t -> work(fn(v) {
-		let q = alloc(int, 3) else {
-			return -1;
-		};
-		fill(q, v);
-		let n = q[0] + q[1] + q[2];
-		free(q);
-		return n;
-	});
-	m.many = join(many);
-	let built = dispatch t -> work(fn(v) {
-		let b = alloc Built(v);
-		let n = b.n;
-		destroy(b);
-		free(b);
-		return n;
-	});
-	m.built = join(built);
-	m.freed = 1;
-	m.deleted = 10 + Built.live.load();
-	m.destroyed = 10 + Node.live.load();
-	delete(t);
 }
 
 class Slot<T>
@@ -485,8 +438,6 @@ fn main() -> int
 	show("closure", &m);
 	in_worker(9, &m);
 	show("worker", &m);
-	in_dispatch(10, &m);
-	show("dispatch", &m);
 	let kept = in_generic<Node>(Node { n: 13 }, Node { n: 14 }, 13, &m) else {
 		return 1;
 	};

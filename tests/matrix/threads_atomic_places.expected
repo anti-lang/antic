@@ -8,7 +8,6 @@ defer 1 11
 catch 1 10
 closure 1 10
 worker 1 10
-dispatch 1 10
 generic 1 40010
 nested 1 10
 function 2 15
@@ -20,6 +19,5 @@ defer 2 16
 catch 2 15
 closure 2 15
 worker 2 15
-dispatch 2 15
 generic 2 40015
 nested 2 15

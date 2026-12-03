@@ -1,367 +1,81 @@
 ---
 title: "Threads"
-description: "Threads, dispatch and join, parallel, atomics, and what the checker refuses."
-summary: "`worker fn`, `dispatch` and `join`, `parallel`, atomics, and what the checker refuses of each, with how antic builds it and what it costs."
+description: "Workers, atomics, and what the checker refuses."
+summary: "`worker fn`, atomics, and what the checker refuses of each, with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 130
 tags: [compilers, programming-languages]
-keywords: [threads, workers, thread pool, parallel, atomics]
+keywords: [threads, workers, atomics]
 ---
 
-A program starts no thread by name. It marks a function `worker fn` and hands work to one pool of threads. `dispatch` hands over one object, and `parallel` the chunks of a slice. Each is one call of the runtime. An atomic operation is one instruction of the processor.
+A function marked `worker fn` may run on another thread, and the checker holds it to rules of its own. The module `anti.thread` is to start the threads, and this version of antic has none yet. An atomic operation is one instruction of the processor.
 
-## Threads, dispatch and join
+## Workers
 
 ### What you know
 
-Java starts a `Thread` or submits a task to an `ExecutorService` and gets a `Future`. C++ has `std::thread` and `std::async` with `std::future`, and C has `pthread_create` with a `void *` argument. All three let a thread reach any memory it has an address of, and no compiler of the three checks what two threads share.
+Java starts a `Thread` with any `Runnable`, and C++ and C start one with any function. None of the three checks what the function reaches.
 
 ### The feature
 
-A marker and three forms run a function on another thread.
+`worker` stands directly before `fn`, after `pub` or `export`. A worker is an ordinary function as well, and a call runs it on the calling thread. It may take any parameter a function takes, may fail, and may be a function value.
 
-| Form | What it does |
-|---|---|
-| `worker fn f(o: *T, args) -> R` | declares a function the pool may run |
-| `dispatch obj -> f(args)` | gives the object `obj` to the pool for `f` and yields a job |
-| `dispatch obj -> f` | the same for a worker that takes the object alone |
-| `join(job)` | waits for the job and yields the result of the worker |
-| `join_all(jobs)` | waits for every job of a slice and yields nothing |
+The checker walks every function of the module that a worker reaches by name, and the pass over the whole program every other one.
 
-`worker` stands directly before `fn`, after `pub` or `export`. A worker is an ordinary function as well, and a plain call `f(obj, args)` runs it on the calling thread.
+- The checker refuses a `delete` of an object, since another worker may hold it. It does not enter a function that the worker receives, so such a function may `delete`.
+- Both refuse a read and a write of a `mutable` field of a singleton.
 
-The arrow names the worker as a call names a function: `f` of the module, a name of a direct import, or `m.f` of a module the file imports. A `dispatch` fills in the default value of every parameter the call leaves out, as a call does, and `parallel` does the same.
-
-The object of a `dispatch` is a pointer to a class, and its type is the type of the first parameter of the worker. A pointer to a derived class is refused where the worker names the base.
-
-Every other argument and the result hold no pointer. The checker reads that off the types:
-
-- A number, a `bool`, a `char`, an enum and a `str` hold none. A `str` never changes, so two threads may read one.
-- A struct, a tuple, a variant, an array and a `?T` hold none when their parts hold none.
-- A class value holds none when its fields hold none. The table pointer and the `own` fields do not count.
-- A pointer, a slice and a function value hold one, and are refused.
-- A parameter of function type takes a function that captures nothing. It takes no closure, which would share its variables with the thread that made it.
-- A `keep own` parameter of function type takes a `snapshot fn` as well. The snapshot holds copies, which move into the job with it.
-
-A job has no type a program can write. A `let` infers it from a `dispatch`, an array literal and a tuple literal of jobs hold it as an element, and a closure that captures a job may join it. `job.handle` reads its one field, a `?*byte`. A job therefore never stands in a field, a parameter or a result.
-
-The job holds its arguments as a call holds its own. A local passed to an `own` parameter of the worker moves into the job, and the function that wrote the `dispatch` tears it down no more. A fresh value passed to a parameter that is not `own` is torn down after the worker returns, on the thread that ran it.
-
-The safety check `escaping-local` reads the object of a `dispatch`. No other argument of a worker can be a reference. The address of a local is one, and the job may keep it after the block ends. The check refuses it unless a later statement of the same block joins the job on every path. [Chapter 11]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) gives the rule.
-
-A `dispatch` is an expression whose value must be bound. A statement that is a `dispatch` alone is refused.
-
-The pool holds each object from its `dispatch` until its worker returns. That time is the flight of the object. A `dispatch` of an object in flight starts nothing: its job has the handle `none`, and `join` of that job gives a result of zero bytes. Two workers therefore never hold one object.
-
-The checker walks every function a worker reaches. It refuses a `delete` of an object there, since another worker may hold it. It refuses a read or a write of a `mutable` field of a singleton as well. The walk follows the calls by name through the functions of the module and does not enter a function the worker receives, so a function that a `dispatch` passes on may `delete`.
-
-A worker that `parallel` or `dispatch` runs cannot fail, since a job has no handler. A `worker fn` that may fail is called directly, with a handler.
-
-The pool has one thread fewer than the machine has processors, since the thread that joins runs work as well. `--anti.threads=4` on the command line of the program sets the count. [Chapter 15]({{% relref "15-runtime-options" %}}) describes the options of the runtime.
+A worker takes a function that captures nothing. A closure shares its variables with the thread that made it, so the call refuses one. A `keep own` parameter takes a `snapshot fn`, whose copies belong to the worker.
 
 ```anti
 //! name: workers
 import anti.io;
 import anti.text;
 
-export class Image
+class Image
 {
-	pub width: int = 0,
 	pub rows: int = 0,
-	pub sum: int = 0,
+	pub atomic done: int = 0,
 }
 
-worker fn fill(img: *Image, seed: int) -> int
+worker fn scale(image: *Image, by: int, f: fn(int) -> int) -> int
 {
-	let total = 0;
-	for y in 0..img.rows {
-		total += y * img.width + seed;
+	let sum = 0;
+	for row in 0..image.rows {
+		sum += f(row) * by;
+		image.done.add(1);
 	}
-	img.sum = total;
-	return img.rows;
-}
-
-worker fn clear(img: *Image)
-{
-	img.sum = 0;
-}
-
-worker fn twice(img: *Image, seed: int) -> int
-{
-	let inner = dispatch img -> fill(seed);
-	return join(inner);
-}
-
-export fn start(img: *Image, seed: int) -> int
-{
-	let job = dispatch img -> fill(seed);
-	return join(job);
+	return sum;
 }
 
 fn main() -> int
 {
-	let a = alloc Image { width: 4, rows: 3 };
-	let b = alloc Image { width: 8, rows: 5 };
-	let ja = dispatch a -> fill(1);
-	let jb = dispatch b -> fill(2);
-	let rows_a = join(ja);
-	let rows_b = join(jb);
-	let line = f"a: {rows_a} rows, sum {a.sum}. b: {rows_b} rows, sum {b.sum}";
+	let image = alloc Image { rows: 4 };
+	let sum = scale(image, 2, fn(row) { return row + 1; });
+	let line = f"sum {sum}, rows {image.done.load()}";
 	io.println(line);
 	free(line.ptr);
-
-	let nested = dispatch a -> twice(7);
-	let got = join(nested);
-	line = f"a dispatch of an object in flight gives {got}, and the sum stays {a.sum}";
-	io.println(line);
-	free(line.ptr);
-
-	let jobs = [dispatch a -> clear, dispatch b -> clear];
-	join_all(jobs[0..2]);
-	line = f"after clear: {a.sum} {b.sum}, start gives {start(a, 3)}, a plain call of fill gives {fill(b, 0)}";
-	io.println(line);
-	free(line.ptr);
-	free(a);
-	free(b);
+	delete(image);
 	return 0;
 }
 ```
 
 ```text output
-a: 3 rows, sum 15. b: 5 rows, sum 90
-a dispatch of an object in flight gives 0, and the sum stays 15
-after clear: 0 0, start gives 3, a plain call of fill gives 5
+sum 20, rows 4
 ```
-
-`twice` runs on `a` and dispatches `a` again. The object is in flight, so the inner job is empty, `fill` does not run, and the sum of `a` stays 15.
-
-The second program shows the defaults, the arguments a job holds and the places a job may stand.
-
-```anti
-//! name: jobs
-import anti.io;
-import anti.text;
-
-class Cell { pub n: int = 0, }
-
-class Key
-{
-	pub id: int = 0,
-
-	fn destruct(self)
-	{
-		let line = f"key {self.id} torn down";
-		io.println(line);
-		free(line.ptr);
-	}
-}
-
-worker fn add(c: *Cell, k: int, times: int = 3) -> int
-{
-	for 0..times {
-		c.n += k;
-	}
-	return c.n;
-}
-
-worker fn keep(c: *Cell, own k: Key) -> int
-{
-	return k.id;
-}
-
-worker fn look(c: *Cell, k: Key) -> int
-{
-	return k.id + c.n;
-}
-
-worker fn apply(c: *Cell, f: fn(int) -> int) -> int
-{
-	return f(c.n);
-}
-
-fn main() -> int
-{
-	let a = alloc Cell { };
-	let b = alloc Cell { n: 100 };
-	let pair = (dispatch a -> add(2), dispatch b -> add(1, 1));
-	let first = join(pair.0);
-	let second = join(pair.1);
-	let line = f"defaults: {first} {second}";
-	io.println(line);
-	free(line.ptr);
-
-	let k = Key { id: 7 };
-	let moved = dispatch a -> keep(k);
-	let kept = join(moved);
-	let fresh = dispatch a -> look(Key { id: 9 });
-	let looked = join(fresh);
-	line = f"keys: {kept} {looked}";
-	io.println(line);
-	free(line.ptr);
-
-	let job = dispatch b -> apply(fn(v) { return v * 3; });
-	let wait = fn() -> int { return join(job); };
-	line = f"a closure joins the job it captured: {wait()}";
-	io.println(line);
-	free(line.ptr);
-	free(a);
-	free(b);
-	return 0;
-}
-```
-
-```text output
-defaults: 6 101
-key 7 torn down
-key 9 torn down
-keys: 7 15
-a closure joins the job it captured: 303
-```
-
-- `add(2)` leaves out `times`, so the job runs three turns, and `add(1, 1)` runs one.
-- `k` moves into the job of `keep`. The worker tears it down at its end, on a thread of the pool, and `main` tears it down no more.
-- The `Key` literal passed to `look` is fresh. The job tears it down after `look` returns, before `join` gives the result.
-- The two jobs of the tuple are joined through its elements, and the anonymous function `wait` joins the job it captured.
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `dispatch` submits a class pointer, and this is `*Point`
-struct Point { x: int }
+//! error: a worker takes a function that captures nothing
+worker fn scale(n: int, f: fn(int) -> int) -> int { return f(n); }
 
-worker fn read(p: *Point) -> int { return p.x; }
-
-fn run(p: *Point) -> int
+fn run() -> int
 {
-	let job = dispatch p -> read;
-	return join(job);
-}
-```
-
-```anti refused
-//! error: an argument of a worker has type `*int`, which holds a pointer. A worker takes and returns values alone
-class Cell { pub n: int = 0, }
-
-worker fn copy(c: *Cell, out: *int) { *out = c.n; }
-
-fn run(c: *Cell, out: *int)
-{
-	let job = dispatch c -> copy(out);
-	join(job);
-}
-```
-
-```anti refused
-//! error: the result of a worker has type `*int`, which holds a pointer. A worker takes and returns values alone
-class Cell { pub n: int = 0, }
-
-worker fn inside(c: *Cell) -> *int { return &c.n; }
-
-fn run(c: *Cell)
-{
-	let job = dispatch c -> inside;
-	join(job);
-}
-```
-
-```anti refused
-//! error: `check` may fail, and `dispatch` runs a worker that cannot fail
-class Cell { pub n: int = 0, }
-
-worker fn check(c: *Cell) may fail { fail "empty"; }
-
-fn run(c: *Cell)
-{
-	let job = dispatch c -> check;
-	join(job);
-}
-```
-
-```anti refused
-//! error: `read` is not a `worker fn`
-class Cell { pub n: int = 0, }
-
-fn read(c: *Cell) -> int { return c.n; }
-
-fn run(c: *Cell) -> int
-{
-	let job = dispatch c -> read;
-	return join(job);
-}
-```
-
-```anti refused
-//! error: `read` takes `*Cell` as its object, and this is `*Wide`
-class Cell { pub n: int = 0, }
-class Wide inherits Cell { }
-
-worker fn read(c: *Cell) -> int { return c.n; }
-
-fn run(w: *Wide) -> int
-{
-	let job = dispatch w -> read;
-	return join(job);
-}
-```
-
-```anti refused
-//! error: `add` takes 1 argument beside the object, found 0
-class Cell { pub n: int = 0, }
-
-worker fn add(c: *Cell, k: int) -> int { return c.n + k; }
-
-fn run(c: *Cell) -> int
-{
-	let job = dispatch c -> add;
-	return join(job);
-}
-```
-
-```anti refused
-//! error: expected a call or an assignment
-class Cell { pub n: int = 0, }
-
-worker fn set(c: *Cell, k: int) { c.n = k; }
-
-fn run(c: *Cell)
-{
-	dispatch c -> set(1);
-}
-```
-
-```anti refused
-//! error: unknown type `Job`
-class Cell { pub n: int = 0, }
-
-worker fn read(c: *Cell) -> int { return c.n; }
-
-fn run(c: *Cell) -> int
-{
-	let job: Job = dispatch c -> read;
-	return join(job);
-}
-```
-
-```anti refused
-//! error: `join` waits for a job of `dispatch`, and this is `int`
-fn run(n: int) -> int
-{
-	return join(n);
-}
-```
-
-```anti refused
-//! error: `join_all` waits for a slice of jobs, and this is `Job`
-class Cell { pub n: int = 0, }
-
-worker fn read(c: *Cell) -> int { return c.n; }
-
-fn run(c: *Cell)
-{
-	let job = dispatch c -> read;
-	join_all(job);
+	let base = 2;
+	return scale(1, fn(x) { return x + base; });
 }
 ```
 
@@ -369,526 +83,29 @@ fn run(c: *Cell)
 //! error: `finish` is a `worker fn` and cannot `delete` an object another one may hold
 class Cell { pub n: int = 0, }
 
-fn end(own c: *Cell) { delete(c); }
-
-worker fn finish(c: *Cell) { end(c); }
-
-fn run(c: *Cell)
-{
-	let job = dispatch c -> finish;
-	join(job);
-}
+worker fn finish(own c: *Cell) { delete(c); }
 ```
 
 ```anti refused
-//! error: `level` is `mutable` in singleton `Config` and `worker fn read` reaches it
-singleton class Config { pub mutable level: int = 0, }
+//! error: `hits` is `mutable` in singleton `Config` and `worker fn count` reaches it
+singleton class Config { mutable hits: int = 0, }
 
-class Cell { pub n: int = 0, }
-
-worker fn read(c: *Cell) { c.n = Config.get().level; }
-
-fn run(c: *Cell)
-{
-	let job = dispatch c -> read;
-	join(job);
-}
-```
-
-```anti refused
-//! error: a worker takes a function that captures nothing
-class Cell { pub n: int = 0, }
-
-worker fn apply(c: *Cell, f: fn(int) -> int) { c.n = f(c.n); }
-
-fn run(c: *Cell)
-{
-	let k = 2;
-	let job = dispatch c -> apply(fn(x) { return x * k; });
-	join(job);
-}
-```
-
-```anti refused
-//! error: `worker` stands before `fn`
-worker struct Point { x: int }
-```
-
-```anti refused
-//! error: a reference to `c` is passed to `dispatch`
-class Cell { pub n: int = 0, }
-
-worker fn bump(c: *Cell, k: int) { c.n += k; }
-
-fn start() -> int
-{
-	let c = Cell { };
-	let job = dispatch &c -> bump(1);
-	return c.n;
-}
+worker fn count() { Config.get().hits += 1; }
 ```
 
 ### How antic builds it
 
-A `dispatch` is one call of `anti_rt_dispatch`, and a `join` one call of `anti_rt_join`. The module below is `start` of the example after opt.
+The code of a worker is that of any other function. The library file carries the mark, so the pass over the whole program finds what a worker reaches in other modules.
 
-```llvm excerpt=workers target=linux-x86_64 mode=release
-define internal noundef i64 @start(ptr noundef nonnull dereferenceable(32) %p0, i64 noundef %p1)
-b0:
-  %s3 = alloca [8 x i8], align 8
-  %s9 = alloca [8 x i8], align 8
-  store i64 %p1, ptr %s3, align 8
-  %v7 = call ptr @anti_rt_dispatch(ptr nonnull %p0, i64 8, ptr nonnull @workers.dispatch.1, ptr nonnull %s3, i64 8)
-  call void @anti_rt_join(ptr %v7, i64 8, ptr nonnull %s9)
-  %v17 = load i64, ptr %s9, align 8
-  ret i64 %v17
-```
-
-- `%s3` is the context of the `dispatch`, a slot of the frame of `start` that holds the arguments after the object. Here it holds `seed`.
-- `anti_rt_dispatch` takes the object, the 8 bytes of the result, a thunk, the context and its 8 bytes. It copies the context into the job. A later turn of a loop or a return of `start` then leaves the arguments of the job as they were. It returns the job, one pointer.
-- `anti_rt_join` takes the job, the size of the result and the slot `%s9` that receives it.
-- The `load` reads the result out of the slot.
-
-The thunk is a function antic writes per `dispatch` in the source, named `dispatch.N` in its module. The pool calls it with the context, the object and the address of the result. The dev build keeps it apart from the worker.
-
-```llvm excerpt=workers target=linux-x86_64 mode=dev
-define hidden void @workers.dispatch.1(ptr noundef %p0, ptr noundef %p1, ptr noundef %p2) #0 {
-...
-  %v2 = load ptr, ptr %t3, align 8
-  %v3 = load i64, ptr %v2, align 8
-...
-  %v6 = call i64 (ptr, i64) @workers.fill(ptr %v4, i64 %v5)
-...
-  %v8 = load ptr, ptr %t2, align 8
-  store i64 %v7, ptr %v8, align 8
-  ret void
-```
-
-- `%p0` is the context, `%p1` the object and `%p2` the address of the result.
-- The first `load i64` reads `seed` out of the context.
-- The call runs the worker with the object first.
-- The `store` writes what the worker gave to the address in `%p2`.
-
-A release build inlines the worker into its thunk, so the pool calls the loop of `fill` directly.
-
-A worker with a fresh argument of a parameter that is not `own` has a thunk that tears the argument down after the call. The thunk of `look` of the second example calls the teardown of the `Key` in the job's copy of the context.
-
-```llvm excerpt=jobs target=linux-x86_64 mode=dev
-define hidden void @jobs.dispatch.3(ptr noundef %p0, ptr noundef %p1, ptr noundef %p2) #0 {
-...
-  %v7 = call i64 (ptr, i64, i64) @jobs.look(ptr %v2, i64 %v4, i64 %v6)
-...
-  call void (ptr, ptr) @jobs.Key.destroy(ptr %v18, ptr null)
-  ret void
-```
-
-- The call passes the object and then the `Key` by value, its 16 bytes as two words copied out of the context. arm64 passes the two words as one `[2 x i64]`.
-- `jobs.Key.destroy` runs after the worker returned, on the thread of the pool that ran the job. It is the teardown that calls `destruct`.
-
-The runtime keeps the rest. `anti_rt_dispatch` allocates the job, a copy of the context and the room of the result. It takes the lock of the pool and walks the list of the objects in flight. It returns no job when it finds the object there. Otherwise it puts the job on a queue and wakes the threads of the pool. A thread of the pool takes the job, calls the thunk and marks the job done. `anti_rt_join` waits for that mark, copies the result out and frees the three blocks. A job that no thread took yet is run by the joining thread itself, so a pool of no threads still finishes every job.
-
-The pool starts at the first `dispatch` or `parallel` of the program. Its threads run until the program ends, and nothing joins them.
-
-The arguments of a job live in the job from the `dispatch` to the `join`. The next turn of a loop writes the slot of the frame again, and a return ends it. Neither reaches a job that has started.
-
-arm64 passes the same four arguments in `x0` to `x3`, and nothing else differs.
-
-A dev build marks a job that it joined. It tests the job before the `join` and writes the address 1 into the variable after it, an address that no allocation gives.
-
-```ir excerpt=workers target=linux-x86_64 mode=dev
-export fn workers.start(%0: ptr nonnull deref(size_of workers.Image), %1: i64) -> i64 {
-...
-    %8 = load ptr %2
-    %9 = ne i8 %8, 1
-    branch %9, b2, b1
-b1:
-...
-    call void @anti_rt_check_failed(%10, 47, 7, 0, 0)
-    unreachable
-b2:
-    %11 = slot i64
-    call void @anti_rt_join(%8, size_of i64, %11)
-    %12 = load i64 %11
-    store ptr 1, %2
-```
-
-- `%8` is the job, loaded from its variable `%2`. `ne` compares it with the mark 1, and `b1` stops the program with `` `join` of a job joined already ``.
-- `store ptr 1, %2` marks the variable after the `join`. A release build writes neither the test nor the mark.
-- `join_all(jobs)` of a dev build joins the jobs one at a time in a loop, each with the same test and mark. A release build makes one call of `anti_rt_join_all`.
-
-Where it lives: `sema_check_dispatch`, `sema_check_join`, `worker_callee` and `worker_args` of `src/antic/sema_thread.c`, `sema_walk_worker` of `src/antic/sema_stmt.c`, `types_pointer_free` of `src/antic/types.c`, `lower_dispatch`, `dispatch_thunk` and `lower_join` of `src/antic/lower_worker.c`, and `anti_rt_dispatch` and `anti_rt_join` of `src/rt/threads.c`.
+Where it lives: `sema_walk_worker` of `src/antic/sema_stmt.c`, `sema_refuse_worker_closure` of `src/antic/sema_closure.c` and the walk of `src/antic/whole.c`.
 
 ### What it costs
 
-The costs are the same in dev and in release, but for the row of the checks.
-
-| Cost | Count |
-|---|---|
-| Bytes of a job | 8, the one pointer `anti_rt_dispatch` returns |
-| `dispatch` | one call of the runtime |
-| Allocations of a `dispatch` | one `calloc` of 56 bytes for the job, one `malloc` of the context when the worker takes arguments beside the object, and one `malloc` of the result when the worker returns a value |
-| Copies of a `dispatch` | the context, once into the job |
-| Locks of a `dispatch` | the lock of the pool, taken once |
-| `join` | one call of the runtime, the lock of the pool, one copy of the result and three calls of `free` |
-| Threads | the processors of the machine less one, or `--anti.threads` less one, started once |
-| Checks | the test for an object in flight, in both modes. In a dev build, one compare and one branch before each `join` and one store of the mark after it |
-| Copies of code | one thunk per `dispatch` in the source |
-
-The walk of the objects in flight is linear in their number.
-
-Three forms run code of a function somewhere, and the counts above choose between them.
-
-| Form | Allocations | Locks | Use it for |
-|---|---|---|---|
-| A plain call `f(obj, args)` | 0 | 0 | work that is short beside a `calloc`, a lock and the wake of a thread |
-| `dispatch obj -> f(args)` | 2 or 3 per job | the pool's, at the `dispatch` and at the `join` | separate objects, each with work of its own, and a result per object |
-| `parallel s -> f` | 1 per call, whatever the count of chunks | the pool's, once and twice per chunk | one slice split into parts that take the same work |
-
-Each `dispatch` pays its allocations and its lock again, so a thousand small jobs cost a thousand of each. One `parallel` over a slice of a thousand elements pays one allocation for the results.
+Nothing at run time. A call of a worker costs what the call of a function costs.
 
 ### Pitfalls
 
-For a Java programmer:
-
-- No thread has a name or a handle. A program reaches the pool through `dispatch` and `parallel` alone.
-- A job is no `Future` that travels. It has no type name and stays in the function that made it.
-- A second `dispatch` of an object in flight is no error and no wait. Its `join` gives zero.
-
-For a C programmer:
-
-- The job holds a copy of its arguments. A function may return before it joins, and a `dispatch` written once in a loop gives each job the arguments of its own turn.
-- `join` frees the job. A second `join` of a job is refused when a later statement of the block that declares the job holds it. A dev build stops one the checker cannot see with `` `join` of a job joined already ``, since a `join` there marks the job it held. A release build does not, and a copy of the job made before the first `join` carries no mark in either build. Both read freed memory.
-
-For a C++ programmer:
-
-- The checker follows the parameters of a worker and stops at the object. A pointer in a field of the object passes, and two objects that share one target race.
-- A job that is never joined leaks its block and its result. Nothing detaches.
-- On a machine of one processor the pool has no thread, and a job runs when it is joined. A program that waits for a `send` of a job before it joins the job waits for ever there.
-- A worker cannot fail and cannot return an error. It writes its outcome into the object.
-
-## parallel
-
-### What you know
-
-Java splits work with parallel streams or a `ForkJoinPool`. C and C++ write `#pragma omp parallel for` or split the range by hand and start a thread per part. In each, the body may write any variable in reach, and a race on one is the programmer's to find.
-
-### The feature
-
-`parallel` splits a slice into chunks, runs one worker over each chunk through the pool and waits for all of them.
-
-| Form | What it does |
-|---|---|
-| `parallel s -> f` | as many chunks as the pool has workers |
-| `parallel s by n -> f` | `n` chunks |
-| `parallel s by n -> f(args)` | every chunk receives `args` after the chunk itself |
-
-`s` is a slice, and an array is written `a[0..n]`. The first parameter of the worker is a slice of the same element type. The element type, every other argument and the result hold no pointer, by the rule of the section above.
-
-The expression has the type `[]R`, one result per chunk in the order of the chunks. The results are memory of the heap that the program frees with `free(r.ptr)`.
-
-The chunks are contiguous, disjoint and cover the slice. With `count` elements and `n` chunks, the first `count % n` chunks hold one element more than the others. A count of chunks above the count of elements becomes the count of elements. An empty slice gives an empty result and does not touch the pool. `by 0` takes the count of the machine: the count of `--anti.threads`, or the count of its processors. A constant count below zero is refused. A dev build stops the program at a count below zero that it computes, and a release build takes one as zero.
-
-`by` sets the count of the chunks and never the count of the threads. The thread that wrote `parallel` takes chunks beside the pool and returns when every chunk is done.
-
-A worker may write the elements of its chunk. No other worker reaches them.
-
-Every chunk reads the same arguments. A fresh value passed to a parameter that is not `own` is torn down by the function that wrote the `parallel`, once every chunk has run.
-
-Only one `parallel` uses the pool at a time. A `parallel` that finds the pool busy, from a worker or from another thread, runs its chunks one after the other on its own thread.
-
-```anti
-//! name: chunks
-import anti.io;
-import anti.text;
-
-struct Span { low: int, high: int }
-
-worker fn sum(chunk: []int) -> int
-{
-	let total = 0;
-	for x in chunk {
-		total += x;
-	}
-	return total;
-}
-
-worker fn above(chunk: []int, limit: int, step: int) -> int
-{
-	let count = 0;
-	for x in chunk {
-		if x * step > limit {
-			count += 1;
-		}
-	}
-	return count;
-}
-
-worker fn span(chunk: []int) -> Span
-{
-	return Span { low: chunk[0], high: chunk[chunk.len - 1] };
-}
-
-worker fn double(chunk: []int) -> int
-{
-	for i in 0..chunk.len {
-		chunk[i] = chunk[i] * 2;
-	}
-	return chunk.len;
-}
-
-export fn total(first: *int, n: int) -> int
-{
-	let data = []int { ptr: first, len: n };
-	let parts = parallel data -> sum;
-	let all = 0;
-	for p in parts {
-		all += p;
-	}
-	free(parts.ptr);
-	return all;
-}
-
-export fn count(first: *int, n: int, limit: int) -> int
-{
-	let data = []int { ptr: first, len: n };
-	let parts = parallel data by 4 -> above(limit, 2);
-	let all = 0;
-	for p in parts {
-		all += p;
-	}
-	free(parts.ptr);
-	return all;
-}
-
-fn main() -> int
-{
-	let numbers: [10]int = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-	let data = numbers[0..10];
-	let spans = parallel data by 4 -> span;
-	for s in spans {
-		let line = f"chunk {s.low}..{s.high}";
-		io.println(line);
-		free(line.ptr);
-	}
-	free(spans.ptr);
-
-	let many = parallel data by 25 -> sum;
-	let none_at_all = parallel data[0..0] by 4 -> sum;
-	let line = f"by 25 gives {many.len} chunks, an empty slice gives {none_at_all.len}";
-	io.println(line);
-	free(line.ptr);
-	free(many.ptr);
-
-	line = f"above 9 when doubled: {count(&numbers[0], 10, 9)}";
-	io.println(line);
-	free(line.ptr);
-
-	let lens = parallel data by 2 -> double;
-	free(lens.ptr);
-	line = f"total after doubling {total(&numbers[0], 10)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-chunk 1..3
-chunk 4..6
-chunk 7..8
-chunk 9..10
-by 25 gives 10 chunks, an empty slice gives 0
-above 9 when doubled: 6
-total after doubling 110
-```
-
-Ten elements in four chunks give 3, 3, 2 and 2. `total` writes no `by`, so its count of chunks is the count of workers of the machine. Its sum is the same for every count.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `parallel` splits a slice, and this is `[4]int`
-worker fn sum(chunk: []int) -> int { return chunk.len; }
-
-fn run()
-{
-	let a: [4]int = [1, 2, 3, 4];
-	let r = parallel a -> sum;
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: `sum` takes `[]i32` as its chunk, and the slice is `[]int`
-worker fn sum(chunk: []i32) -> int { return chunk.len; }
-
-fn run(a: []int)
-{
-	let r = parallel a -> sum;
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: the chunk has type `*int`, which holds a pointer. A worker takes and returns values alone
-worker fn count(chunk: []*int) -> int { return chunk.len; }
-
-fn run(a: []*int)
-{
-	let r = parallel a -> count;
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: an argument of a worker has type `*int`, which holds a pointer. A worker takes and returns values alone
-worker fn sum(chunk: []int, out: *int) -> int { return chunk.len; }
-
-fn run(a: []int, out: *int)
-{
-	let r = parallel a -> sum(out);
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: `sum` is not a `worker fn`
-fn sum(chunk: []int) -> int { return chunk.len; }
-
-fn run(a: []int)
-{
-	let r = parallel a -> sum;
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: expected `int`, found a float literal
-worker fn sum(chunk: []int) -> int { return chunk.len; }
-
-fn run(a: []int)
-{
-	let r = parallel a by 2.5 -> sum;
-	free(r.ptr);
-}
-```
-
-```anti refused
-//! error: expected a call or an assignment
-worker fn sum(chunk: []int) -> int { return chunk.len; }
-
-fn run(a: []int)
-{
-	parallel a -> sum;
-}
-```
-
-```anti refused
-//! error: the count of chunks -1 is below zero
-worker fn sum(chunk: []int) -> int { return chunk.len; }
-
-fn run(a: []int)
-{
-	let r = parallel a by -1 -> sum;
-	free(r.ptr);
-}
-```
-
-A count that the checker cannot compute passes, and a dev build stops at it with a line such as the one below. The release build of the same program runs the slice in as many chunks as the machine has threads.
-
-```text
-main.anti:8: count of chunks below zero: value -2
-```
-
-### How antic builds it
-
-A `parallel` is one call of `anti_rt_parallel`. The module below is `count` of the example after opt.
-
-```llvm excerpt=chunks target=linux-x86_64 mode=release
-define internal noundef i64 @count(ptr noundef nonnull dereferenceable(8) %p0, i64 noundef %p1, i64 noundef %p2)
-b0:
-  %s4 = alloca [16 x i8], align 8
-  %s7 = alloca [8 x i8], align 8
-  %s8 = alloca [8 x i8], align 8
-  store i64 %p2, ptr %s4, align 8
-  %v5 = getelementptr inbounds nuw i8, ptr %s4, i64 8
-  store i64 2, ptr %v5, align 8
-  call void @anti_rt_parallel(ptr nonnull %p0, i64 %p1, i64 8, i64 4, i64 8, ptr nonnull @chunks.parallel.1, ptr nonnull %s4, ptr nonnull %s7, ptr nonnull %s8)
-  %v14 = load ptr, ptr %s7, align 8
-  %v18 = load i64, ptr %s8, align 8
-```
-
-- `%s4` is the context, 16 bytes for `limit` and the constant 2 of `step`. The two `store` lines fill it.
-- The call passes the first element and the count of the slice, the 8 bytes of an element and the 4 chunks of `by`. The 8 bytes of a result, the thunk and the context follow.
-- `%s7` and `%s8` receive the pointer and the count of the results. The runtime writes both, since it decides the count when the source has no `by`. A `parallel` without `by` passes 0 for the chunks.
-- The two `load` lines build the slice `parts` from them.
-
-The thunk of a `parallel` is named `parallel.N`. The pool calls it once per chunk with the context, the first element of the chunk, its length and the address of its result.
-
-```llvm excerpt=chunks target=linux-x86_64 mode=dev
-define hidden void @chunks.parallel.1(ptr noundef %p0, ptr noundef %p1, i64 noundef %p2, ptr noundef %p3) #0 {
-...
-  %v0 = load ptr, ptr %t1, align 8
-  %v1 = load ptr, ptr %t4, align 8
-  store ptr %v0, ptr %v1, align 8
-...
-  %v4 = load i64, ptr %t2, align 8
-  %v5 = load ptr, ptr %t5, align 8
-  store i64 %v4, ptr %v5, align 8
-...
-  %v20 = call i64 (i64, i64, i64, i64) @chunks.above(i64 %v15, i64 %v17, i64 %v18, i64 %v19)
-...
-  %v22 = load ptr, ptr %t3, align 8
-  store i64 %v21, ptr %v22, align 8
-  ret void
-```
-
-- The first two `store` lines build the slice of the chunk in a slot of the thunk: the pointer `%p1` and the length `%p2`.
-- The call passes the slice as two words, then `limit` and `step` out of the context.
-- The last `store` writes the result of the worker to the address in `%p3`, the place of this chunk in the block of results.
-
-`anti_rt_parallel` allocates the block of results with one `malloc`, takes the lock of the pool and wakes its threads. Each thread, the caller among them, takes the next chunk number under the lock and calls the thunk outside it. The caller sleeps on a condition of the pool until the count of finished chunks reaches the count of chunks.
-
-The context stays in the frame of the caller, where `dispatch` copies it into the job. The caller waits in that frame until every chunk is done, so every worker reads a live context, and no copy is made.
-
-Where it lives: `sema_check_parallel` and `chunks_below_zero` of `src/antic/sema_thread.c`, `lower_parallel`, `parallel_thunk`, `chunk_count` and `drop_context` of `src/antic/lower_worker.c`, and `anti_rt_parallel`, `slice_of` and `worker_main` of `src/rt/threads.c`.
-
-### What it costs
-
-The costs are the same in dev and in release, but for the row of the checks.
-
-| Cost | Count |
-|---|---|
-| `parallel` | one call of the runtime |
-| Allocations | one `malloc` of the results, chunks times the bytes of a result, which the program frees. None for a slice of no elements |
-| Calls per chunk | one indirect call of the thunk, and in a dev build one call of the worker from it |
-| Locks | the lock of the pool, taken once at the start and twice per chunk |
-| Atomic operations | 0 |
-| Checks | the bound of the results, in both modes. In a dev build, a count of chunks below zero that the checker could not compute |
-| Copies of code | one thunk per `parallel` in the source |
-
-The bound of the results stops the program when the chunks times the bytes of a result pass `INT64_MAX / 2`.
-
-A worker that returns a struct writes it into the block of results in place. The `Span` of the example is 16 bytes per chunk.
-
-The thread that wrote `parallel` returns when the slowest chunk is done, and a chunk runs on one thread from its start to its end. A larger `by` makes smaller chunks, which balance uneven work. Each chunk more costs one indirect call and two takes of the lock of the pool. `dispatch` is the form for work that is not one slice, as the choice of the section before shows. A plain loop costs none of the above. It is the form for a slice whose work is shorter than the wake of the threads of the pool.
-
-### Pitfalls
-
-For a Java programmer:
-
-- The result is a slice of one value per chunk, and the program folds it. No reduction is built in.
-- The results are not collected. A `parallel` in a loop without `free(r.ptr)` leaks one block per turn.
-
-For a C programmer:
-
-- `by 4` is four chunks, on however many threads the pool has. The thread count is that of `--anti.threads`, or the processors of the machine.
-- A worker receives values. A shared total goes through the results or through a `static atomic` field.
-
-For a C++ programmer:
-
-- A `parallel` inside a worker of a `parallel` runs on one thread. The pool does not nest.
-- The split is fixed before the first chunk runs. A slow chunk is not split again, so chunks of uneven work need a larger `by`.
+- The rules of a worker say nothing about a field that is no atomic. Two threads that change one lose changes.
 
 ## Atomics
 
@@ -1011,9 +228,8 @@ fn main() -> int
 	free(line.ptr);
 
 	let numbers: [8]int = [1, 2, 3, 4, 5, 6, 7, 8];
-	let lens = parallel numbers[0..8] by 4 -> tally;
-	free(lens.ptr);
-	line = f"total {Stats.total.load()}";
+	let seen = tally(numbers[0..4]) + tally(numbers[4..8]);
+	line = f"total {Stats.total.load()} of {seen}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sizes: Stats {size_of(Stats)}";
@@ -1028,11 +244,11 @@ fn main() -> int
 add 0, swap 1, sub 40, and 32, or 32, load 35
 claims true false, compare_swap true false, hits 100
 an i8 at 127: add gives 127 and leaves -128
-total 36
+total 36 of 8
 sizes: Stats 32
 ```
 
-Each of `add`, `swap`, `sub`, `and` and `or` gives the value before it. The four workers of `tally` add to one static field from the threads of the pool, and the total is 36 on every run.
+Each of `add`, `swap`, `sub`, `and` and `or` gives the value before it. Both calls of `tally` add to one static field, which every thread reaches.
 
 The checker refuses each of the following.
 

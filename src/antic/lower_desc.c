@@ -486,7 +486,7 @@ static struct ir_const *field_record(struct lowerer *l, const struct name *name,
 
 /* The descriptor a field of type t carries. It is the one of its class,
    struct or enum, or of the one that a pointer or a slice reaches.
-   Every other type gives NULL, as a union and a Job do. */
+   Every other type gives NULL, as a union does. */
 static const struct ir_global *field_descriptor(struct lowerer *l,
                                                 const struct type *t)
 {
@@ -1183,8 +1183,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
    size and the field list, and nothing of a chain. The module that
    declares the struct writes it, whether a class there names it or not.
    It cannot know which classes of other modules hold it. A union
-   has none, since no walk knows which of its fields holds the value. A
-   Job has none either, since no module declares it. */
+   has none, since no walk knows which of its fields holds the value. */
 struct ir_global *lower_struct_descriptor(struct lowerer *l,
                                           const struct type *t)
 {
@@ -1196,8 +1195,7 @@ struct ir_global *lower_struct_descriptor(struct lowerer *l,
     size_t count = lower_own_fields(t);
     size_t k;
 
-    if (t->is_union || types_is_job(t) || types_is_regex(t) ||
-        types_is_match(t)) {
+    if (t->is_union || types_is_regex(t) || types_is_match(t)) {
         return NULL;
     }
     g = struct_global(l, t, "descriptor", &module, &name);

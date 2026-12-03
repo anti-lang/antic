@@ -1,7 +1,7 @@
 //! A `defer` that runs at the end of its block, in each of these places:
-//! method, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! generic body, nested type. Each place is a function of its own, and the
-//! program prints one line per place and input.
+//! method, if let, defer, catch handler, closure, worker, generic body, nested
+//! type. Each place is a function of its own, and the program prints one line
+//! per place and input.
 
 import anti.lang;
 
@@ -113,25 +113,6 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		{
-			defer acc += n;
-			acc *= 2;
-		}
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -201,21 +182,13 @@ fn main() -> int
 	printf("closure %d\n".ptr, in_closure(3) as c_int);
 	printf("closure %d\n".ptr, in_closure(4) as c_int);
 	task.n = 1;
-	let job0 = dispatch task -> in_worker();
-	printf("worker %d\n".ptr, join(job0) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c_int);
 	task.n = 2;
-	let job1 = dispatch task -> in_worker();
-	printf("worker %d\n".ptr, join(job1) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c_int);
 	task.n = 3;
-	let job2 = dispatch task -> in_worker();
-	printf("worker %d\n".ptr, join(job2) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c_int);
 	task.n = 4;
-	let job3 = dispatch task -> in_worker();
-	printf("worker %d\n".ptr, join(job3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c_int);
 	printf("generic %d %d\n".ptr, in_generic<int>(1) as c_int,
 		in_generic<str>(1) as c_int);
 	printf("generic %d %d\n".ptr, in_generic<int>(2) as c_int,

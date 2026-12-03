@@ -1028,7 +1028,7 @@ A closure never outlives what it captures, and the checker enforces that through
 
 The receiver of a function parameter without `keep` may call it and may pass it on to another such parameter. It cannot store it.
 
-A worker of `parallel` or `dispatch` takes no closure. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
+A `worker fn` takes no closure. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 
 An anonymous function that captures nothing is an ordinary function. It may go wherever a named function goes.
 

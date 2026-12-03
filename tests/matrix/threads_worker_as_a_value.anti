@@ -1,0 +1,49 @@
+//! A `worker fn` is a function value: in a local, in a field, as an argument of
+//! an ordinary function and as an argument of a worker. A `worker fn` that may
+//! fail is called with a handler.
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Step
+{
+	run: fn(int) -> int,
+}
+
+worker fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+worker fn apply(n: int, f: fn(int) -> int) -> int
+{
+	return f(n) + 1;
+}
+
+worker fn checked(n: int) -> int may fail
+{
+	if n > 10 {
+		fail "too large";
+	}
+	return n;
+}
+
+fn call(f: fn(int) -> int, n: int) -> int
+{
+	return f(n);
+}
+
+fn main() -> int
+{
+	let f = twice;
+	let step = Step { run: twice };
+	printf("%d %d %d %d\n".ptr, f(1) as c_int, step.run(2) as c_int,
+		call(twice, 3) as c_int, apply(4, twice) as c_int);
+	let small = checked(5) catch fatal;
+	let large = checked(11) catch e {
+		yield -1;
+	};
+	printf("%d %d\n".ptr, small as c_int, large as c_int);
+	return 0;
+}

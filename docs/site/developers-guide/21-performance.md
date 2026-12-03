@@ -81,8 +81,6 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | the text of each check a build keeps, 34 bytes in the example | 0 | on a failure alone | 0 | dev: one compare and one branch per `s[i]` and `a[i]`, two per `s[lo..hi]`. Release: none, and `--checks` keeps them | none |
 | [anti.mem and the allocator]({{% relref "12-memory#antimem-and-the-allocator" %}}) | a `*Allocator` 8, an `ArenaAllocator` 56, and per block it holds 8 and the padding to the alignment of its first request | an `ArenaAllocator`: one block of `from` when an `alloc` does not fit | 0. `from.alloc` is two loads and one indirect call. An `alloc` of an `ArenaAllocator` that fits makes no call in release and two in dev | 0. An `ArenaAllocator` is not thread-safe | dev: the zero table before `from.alloc` | none |
 | [--memory-checks]({{% relref "12-memory#--memory-checks" %}}) | 0 in the values | `alloc` and `free` of the AddressSanitizer runtime | `__asan_loadN` or `__asan_storeN` before every load and store through a pointer | 0 | with the option, in both modes. A release build with it links without LTO unless `--lto` is given | none |
-| [Threads, dispatch and join]({{% relref "13-threads#threads-dispatch-and-join" %}}) | a job 8 | per `dispatch` one `calloc` of 56, one `malloc` of the context when the worker takes arguments beside the object, and one `malloc` when the worker returns a value | one per `dispatch` and one per `join` | the lock of the pool once per `dispatch` and per `join` | both modes: the test for an object in flight. Dev: a second `join` of one job | one thunk per `dispatch` in the source |
-| [parallel]({{% relref "13-threads#parallel" %}}) | the results: chunks times the bytes of a result | one `malloc` of the results, none for a slice of no elements | one per `parallel` | the lock of the pool, once at the start and twice per chunk | both modes: the bound of the results. Dev: a count of chunks below zero | one thunk per `parallel` in the source |
 | [Atomics]({{% relref "13-threads#atomics" %}}) | the bytes of its type | 0 | 0 | one instruction per operation. A loop on arm64 at `armv8.0`, and on x86-64 for `and` and `or` whose value the program uses. No lock | none | none |
 | [The options of the runtime]({{% relref "15-runtime-options#the-options-of-the-runtime" %}}) | the names and the messages of the three options, in every program | 0 | 0 | 0 | at start: every argument | none |
 | [List]({{% relref "16-collections#list" %}}) | 112, and `size_of(T)` per element of capacity | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_mem_alloc` and `anti_rt_mem_free` per growth | 0 | dev: the index of `l[i]` and `remove_at(i)`, and the overflow checks inside | one copy per element type: 60 functions for `List<int>` in dev and 39 in release |
@@ -96,7 +94,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [The ABI of a call]({{% relref "17-c-interop#the-abi-of-a-call" %}}) | the sizes C computes | 0. One error object when a `may fail` function fails | 0 for the call | 0 | dev: the checks inside the function | one function per `export fn` |
 | [anti bind]({{% relref "17-c-interop#anti-bind" %}}) | the C layout of a bound struct | 0 | 0 | 0 | none | none. A bound inline function is one more call, into the shim |
 | [link]({{% relref "17-c-interop#link" %}}) | a `link` line adds no code and no data. A static Linux program holds musl and the allocator | 0 | 0 | 0 | none | none |
-| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 51,904, the bundled one 381,062, the shared library 86,816 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library. Its pool starts at the first `parallel` or `dispatch` | 0 for a call | by the mode of the build | none |
+| [Libraries for C]({{% relref "17-c-interop#libraries-for-c" %}}) | for linux-x86_64 in the example: the static archive 51,904, the bundled one 381,062, the shared library 86,816 | 0 for a call | the runtime starts once per process, before `main`, or once per shared library. No program of this version starts its pool | 0 for a call | by the mode of the build | none |
 | [Modules and imports]({{% relref "18-the-tool#modules-and-imports" %}}) | 0. An import adds no code and no data | 0 | 0 | 0 | none | a call across modules is a direct call. Dev never inlines it, and release may |
 | [Visibility across modules]({{% relref "18-the-tool#visibility-across-modules" %}}) | 0. A `pub` function of a class takes one table entry of 8 bytes, a private or protected one none | 0 | 0 | 0 | none, at compile time alone | none. A private or protected function is a direct call |
 | [Library files]({{% relref "18-the-tool#library-files" %}}) | 0 in the program. The file of the example: 828 bytes, 676 with `--strip-docs`, one file for all six targets | 0 | 0 | 0 | none | a generic of the file is compiled again in each module that makes a copy |
@@ -227,12 +225,10 @@ Outside dev mode a program holds no check of that mode and no assertion. The opt
 | The bounds of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | the slice reaches memory outside its value |
 | The index of `l[i]` and `remove_at(i)` | [List]({{% relref "16-collections#list" %}}) | dropped, kept by `--checks` | the same |
 | A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped, kept by `--checks` | the loop reads a block that a growth freed |
-| A count of chunks below zero after `by` | [parallel]({{% relref "13-threads#parallel" %}}) | dropped, kept by `--checks` | the runtime takes the count as 0, the count of the machine |
-| A second `join` of one job | [Threads, dispatch and join]({{% relref "13-threads#threads-dispatch-and-join" %}}) | dropped, and `--checks` does not bring it back. `--no-checks` drops it from a dev build | the second `join` reads a freed job. The release build of `join_twice` waited until it was stopped after 10 seconds |
 | The zero table before `is`, `as` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped, and `--checks` does not bring it back. `--no-checks` leaves it in a dev build. The check of `p as *T` stays | a zero table pointer is not reported before the dispatch reads through it |
 | `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition, kept by `--asserts` | the condition is not evaluated |
 
-The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in release mode with and without `--checks`. `join_twice` was built in dev mode with `--no-checks` as well.
+The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in release mode with and without `--checks`.
 
 These checks stand in every build, and no option of antic removes them.
 
@@ -240,8 +236,6 @@ These checks stand in every build, and no option of antic removes them.
 |---|---|
 | The check of `p as *T` to a class | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) |
 | The zero table in `delete`, in the teardown of an `own` pointer and in `dup` | [own and lent]({{% relref "11-ownership#own-and-lent" %}}) |
-| The test for an object in flight at `dispatch` | [Threads, dispatch and join]({{% relref "13-threads#threads-dispatch-and-join" %}}) |
-| The bound of the results of `parallel` | [parallel]({{% relref "13-threads#parallel" %}}) |
 | The level of the processor at start | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) |
 
 ### Safety checks

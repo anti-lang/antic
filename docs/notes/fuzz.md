@@ -42,9 +42,9 @@ a class `Sink` with a static atomic total, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, the variant `Token`, an
 abstract class `Shape` with a chain of classes below it, the interface
 `Scaled`, resources whose `destruct` adds to the sink, a class `Tally` with an
-atomic field and the workers of `parallel` and `dispatch`. Then come the
-functions `f0` to `fN`, and `main` calls each with literal arguments and
-prints a checksum after each call and the total of the sink last.
+atomic field and the workers. Then come the functions `f0` to `fN`, and `main`
+calls each with literal arguments and prints a checksum after each call and the
+total of the sink last.
 
 A function body draws its statements from the constructs of
 `docs/notes/test-matrix.md`:
@@ -71,8 +71,8 @@ A function body draws its statements from the constructs of
   exit of its block
 - closures that read and change the locals they capture, and `snapshot fn`
 - `defer` at the end of a block
-- `parallel` over an array, `dispatch` with `join`, and an atomic field that two
-  dispatched workers add to
+- workers over a slice and over an object, and an atomic field that two calls
+  of one add to
 
 ## The rules that keep a program defined
 
@@ -92,9 +92,6 @@ needs a filter after it is written:
   recurses. Each function carries an estimate of the statements it runs,
   and a call or a loop that would take it past 20000 is not written.
 - Every local is written where it is declared.
-- The threads join before their results are read. The results meet
-  through `+%` and the atomic adds of `Sink` and `Tally`, which do not
-  depend on the order.
 - Nothing reads the time, the environment or a random source. The default
   hash is left out, since the runtime chooses its seed at start.
 

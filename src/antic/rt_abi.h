@@ -62,11 +62,11 @@
 #define MEM_ALLOC "anti_rt_mem_alloc"
 
 /* The most parameters a runtime function in RT_FUNCTIONS takes. */
-#define RT_PARAMS_MAX 9
+#define RT_PARAMS_MAX 5
 
 /* The count of parameters of a row, the arguments after its result. */
-#define RT_COUNT(...) RT_COUNT_(__VA_ARGS__, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0, -1)
-#define RT_COUNT_(r, a1, a2, a3, a4, a5, a6, a7, a8, a9, n, ...) n
+#define RT_COUNT(...) RT_COUNT_(__VA_ARGS__, 5, 4, 3, 2, 1, 0, -1)
+#define RT_COUNT_(r, a1, a2, a3, a4, a5, n, ...) n
 
 #define RT_CAT(a, b) RT_CAT_(a, b)
 #define RT_CAT_(a, b) a##b
@@ -80,14 +80,6 @@
 #define RT_EACH_3(m, r, a, b, c) m r, m a, m b, m c
 #define RT_EACH_4(m, r, a, b, c, d) m r, m a, m b, m c, m d
 #define RT_EACH_5(m, r, a, b, c, d, e) m r, m a, m b, m c, m d, m e
-#define RT_EACH_6(m, r, a, b, c, d, e, f)                                  \
-    m r, m a, m b, m c, m d, m e, m f
-#define RT_EACH_7(m, r, a, b, c, d, e, f, g)                               \
-    m r, m a, m b, m c, m d, m e, m f, m g
-#define RT_EACH_8(m, r, a, b, c, d, e, f, g, h)                            \
-    m r, m a, m b, m c, m d, m e, m f, m g, m h
-#define RT_EACH_9(m, r, a, b, c, d, e, f, g, h, i)                         \
-    m r, m a, m b, m c, m d, m e, m f, m g, m h, m i
 
 /* The memory effects of a row: a class of enum ir_effects and the
    guarantees of the function. Each is read from the C body in src/rt/,
@@ -161,9 +153,6 @@
     X(RT_FN_DESTROY_FROM, anti_rt_destroy_from, RETURNS, RT_ANY,           \
       (VOID, void), (PTR, void *), (PTR, const struct anti_descriptor *),  \
       (PTR, struct anti_object *))                                         \
-    X(RT_FN_DISPATCH, anti_rt_dispatch, RETURNS, RT_ANY, (PTR, void *),    \
-      (PTR, void *), (I64, int64_t), (PTR, anti_rt_dispatch_body *),       \
-      (PTR, const void *), (I64, int64_t))                                 \
     X(RT_FN_DUP, anti_rt_dup, RETURNS, RT_ANY, (PTR, void *),              \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
     X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \
@@ -173,18 +162,10 @@
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \
-    X(RT_FN_JOIN, anti_rt_join, RETURNS, RT_ANY, (VOID, void),             \
-      (PTR, void *), (I64, int64_t), (PTR, void *))                        \
-    X(RT_FN_JOIN_ALL, anti_rt_join_all, RETURNS, RT_ANY, (VOID, void),     \
-      (PTR, void *const *), (I64, int64_t))                                \
     X(RT_FN_OBJECT_OF, anti_rt_object_of, RETURNS, RT_ANY, (PTR, void *),  \
       (PTR, void *))                                                       \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \
       (VOID, void), (I64, int64_t))                                        \
-    X(RT_FN_PARALLEL, anti_rt_parallel, RETURNS, RT_ANY, (VOID, void),     \
-      (PTR, const void *), (I64, int64_t), (I64, int64_t), (I64, int64_t), \
-      (I64, int64_t), (PTR, anti_rt_parallel_body *), (PTR, void *),       \
-      (PTR, void **), (PTR, int64_t *))                                    \
     X(RT_FN_PATTERN_HASH, anti_rt_pattern_hash, RETURNS, RT_ANY,           \
       (I64, uint64_t), (PTR, const void *))                                \
     X(RT_FN_PATTERN_SAME, anti_rt_pattern_same, RETURNS, RT_ANY,           \

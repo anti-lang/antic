@@ -80,7 +80,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_C_ULONG] = {"c_ulong", CAT_KEYWORD},
     [TOKEN_C_WCHAR] = {"c_wchar", CAT_KEYWORD},
     [TOKEN_WORKER] = {"worker", CAT_KEYWORD},
-    [TOKEN_PARALLEL] = {"parallel", CAT_KEYWORD},
     [TOKEN_SELF] = {"self", CAT_KEYWORD},
     [TOKEN_ABSTRACT] = {"abstract", CAT_KEYWORD},
     [TOKEN_CONCRETE] = {"concrete", CAT_KEYWORD},
@@ -144,9 +143,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
        so `??` never stands for two `?`. */
     [TOKEN_QUESTION_QUESTION] = {"??", CAT_SYMBOL},
     [TOKEN_ATOMIC] = {"atomic", CAT_KEYWORD},
-    [TOKEN_DISPATCH] = {"dispatch", CAT_KEYWORD},
-    [TOKEN_JOIN] = {"join", CAT_KEYWORD},
-    [TOKEN_JOIN_ALL] = {"join_all", CAT_KEYWORD},
     [TOKEN_SHL] = {"<<", CAT_SYMBOL},
     [TOKEN_SHR] = {">>", CAT_SYMBOL},
     [TOKEN_AND_AND] = {"&&", CAT_SYMBOL},
@@ -178,9 +174,8 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_TYPE] = {"type", CAT_KEYWORD},
 };
 
-/* The words the language reserves for threads and does not use yet.
-   They lex as TOKEN_RESERVED, which no grammar rule accepts. `worker`
-   and `parallel` left the list when they got a token. */
+/* The word the language reserves for threads and does not use. It lexes
+   as TOKEN_RESERVED, which no grammar rule accepts. */
 static const char *const reserved[] = {
     "thread",
 };

@@ -11,7 +11,7 @@
    sema_const.c evaluates constants. sema_expr.c checks expressions, and
    sema_call.c calls and members. sema_operator.c checks the binary
    operators and finds the `operator fn` functions of a type, and
-   sema_thread.c the atomics and the workers. sema_stmt.c
+   sema_thread.c the atomics. sema_stmt.c
    checks statements and function bodies, and walks what a worker
    reaches. sema_closure.c checks the anonymous functions and what they
    capture. sema_value.c holds the value rules: what a value owns, and
@@ -471,16 +471,6 @@ struct type *sema_check_binary(struct checker *c, struct expr *e,
 void sema_refuse_hidden(struct checker *c, struct pos pos,
                         const struct name *name, enum visibility vis,
                         const struct type *owner);
-/* The defaults of the parameters of sym. sema_required_params gives the
-   fewest parameters a call of it writes, of count in all.
-   sema_filled_by_defaults gives how many parameters after the first
-   `given` the defaults fill, and sema_append_defaults appends their
-   arguments to the call e. Each counts in the parameters of the type. */
-size_t sema_required_params(const struct symbol *sym, size_t count);
-size_t sema_filled_by_defaults(const struct symbol *sym, size_t given);
-void sema_append_defaults(struct checker *c, struct expr *e,
-                          const struct symbol *sym, const struct type *fn,
-                          size_t given, size_t filled);
 
 struct type *sema_struct_of(struct type *t);
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,
@@ -526,37 +516,14 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
                             const struct struct_field *fields,
                             size_t field_count, const char *literal_name,
                             bool skip_missing);
-const struct symbol *sema_qualifier(const struct checker *c,
-                                    const struct expr *field);
 
 /* sema_thread.c */
 
 bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out);
-struct type *sema_check_parallel(struct checker *c, struct expr *e);
-struct type *sema_check_dispatch(struct checker *c, struct expr *e);
 /* Refuse an atomic field at pos whose type t no atomic operation
    moves. */
 void sema_refuse_atomic_field(struct checker *c, struct pos pos,
                               const struct type *t);
-struct type *sema_check_join(struct checker *c, struct expr *e);
-/* The jobs a block has joined, which a second `join` of one of them
-   is refused against. sema_join_flow_stmt reads each statement of the
-   block once it is checked, in the order of the text, and
-   sema_join_flow_free ends the record with the block. */
-struct join_flow {
-    struct joined *done;
-    size_t count;
-    size_t capacity;
-    /* The locals the block declares, the only ones it follows, and
-       whether each was named apart from a `join` since. */
-    const struct symbol **locals;
-    bool *named;
-    size_t local_count;
-    size_t local_capacity;
-};
-void sema_join_flow_stmt(struct checker *c, struct join_flow *flow,
-                         const struct stmt *s);
-void sema_join_flow_free(struct join_flow *flow);
 
 /* sema_class.c */
 /* Whether a is b or a class below b, so a pointer to a converts to a
@@ -831,12 +798,6 @@ struct type *sema_generic_named(struct checker *c, struct expr *e,
 struct type *sema_generic_call(struct checker *c, struct expr *e,
                                struct type *fn, const struct symbol *sym,
                                size_t fixed, const struct generic_call *g);
-/* The signature of the copy of the generic worker fn named sym that
-   call of `parallel` or `dispatch` reaches, whose chunk or object has
-   the type first. NULL after an error. */
-struct type *sema_worker_copy(struct checker *c, struct expr *call,
-                              struct type *fn, const struct symbol *sym,
-                              struct type *first);
 /* The signature of the `operator fn` sym that call makes of an operator
    with operands of the types left and right. It is that of its copy when
    sym is generic or a function of a copy. NULL after an error. */

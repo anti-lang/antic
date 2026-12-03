@@ -23,8 +23,7 @@ worker fn work(t: *Task, f: fn(int) -> int) -> int
 
 fn run(t: *Task, s: *Scale) -> int
 {
-	let job = dispatch t -> work(s.by);
-	return join(job);
+	return work(t, s.by);
 }
 
 fn main() -> int

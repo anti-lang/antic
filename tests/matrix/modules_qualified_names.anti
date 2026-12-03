@@ -2,9 +2,8 @@
 //! of the module and by the bare name of a direct import, a class of a direct
 //! import and a type by the name of its module, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, dispatch or parallel, generic body, nested type. Each place
-//! is a function of its own, and the program prints one line per place and
-//! input.
+//! closure, worker, generic body, nested type. Each place is a function of its
+//! own, and the program prints one line per place and input.
 
 import anti.lang;
 import anti.text as tx;
@@ -208,30 +207,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		if text.equal("ab", "ab") {
-			acc += k;
-		}
-		acc += tx.byte_count("abc") * 10;
-		acc += char_count("abcd") * 100;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -299,7 +277,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

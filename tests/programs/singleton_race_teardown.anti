@@ -1,12 +1,15 @@
 //! A thread that loses the race of the first `get` of a singleton tears the
 //! object it built down as `delete` does, by item 9 of "Answers of 2026-11-29":
-//! its `destruct` runs and so does that of the object it owns. Eight workers
+//! its `destruct` runs and so does that of the object it owns. Eight threads
 //! call `get` at once, and the `construct` waits, so most of them build an
 //! object. The program prints whether every object but the one that stays was
 //! torn down.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
+
 extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
 /// The object the singleton owns, which counts its teardowns.
 class Part
@@ -41,21 +44,34 @@ singleton class Registry
 	}
 }
 
-worker fn take(part: []int) -> int
+/// What the threads that race give.
+class Race
+{
+	pub static atomic ended: int = 0;
+	pub static atomic parts: int = 0;
+}
+
+worker fn take()
 {
 	let r = Registry.get();
-	return part[0] + (r.part != none) as int;
+	Race.parts.add((r.part != none) as int);
+	Race.ended.add(1);
 }
 
 fn main() -> int
 {
-	let items: [8]int = [0; 8];
-	let counts = parallel items[0..8] by 8 -> take;
+	for 0..8 {
+		if anti_rt_thread_start(take) != 0 {
+			return 1;
+		}
+	}
+	while Race.ended.load() < 8 do {
+		usleep(1000);
+	}
 	let built = Registry.built.load();
 	let torn = Registry.torn.load();
 	printf("every loser torn down %d\n".ptr,
 		(torn == built - 1 && Part.live.load() == 1) as c_int);
-	printf("taken %d\n".ptr, counts[0] + counts[7]);
-	free(counts.ptr);
+	printf("taken %d\n".ptr, Race.parts.load() as c_int);
 	return 0;
 }

@@ -781,27 +781,22 @@ static bool is_plain_match(const struct type *t)
    so the writer and the reader of library files ask it as well.
 
    kind is the kind of the type and is says whether a type is it. make
-   gives the one type of the name. A Job is one type per result, which
-   with gives, and a library file writes that part after the name. named
-   marks the types a program names, which a Job is not, and literal those
-   a struct literal builds. */
+   gives the one type of the name. literal marks those a struct literal
+   builds. */
 static const struct lang_declared {
     const char *name;
     enum type_kind kind;
     bool (*is)(const struct type *t);
     struct type *(*make)(struct types *types);
-    struct type *(*with)(struct types *types, struct type *part);
-    bool named;
     bool literal;
 } lang_declared[] = {
-    {LANG_OBJECT, TYPE_CLASS, is_object, types_object, NULL, true, false},
-    {LANG_JOB, TYPE_STRUCT, types_is_job, NULL, types_job, false, false},
-    {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, NULL, true, true},
+    {LANG_OBJECT, TYPE_CLASS, is_object, types_object, false},
+    {LANG_REGEX, TYPE_STRUCT, is_plain_regex, types_regex, true},
     {LANG_BYTE_REGEX, TYPE_STRUCT, types_is_byte_regex, types_byte_regex,
-     NULL, true, true},
-    {LANG_MATCH, TYPE_STRUCT, is_plain_match, lang_match, NULL, true, false},
+     true},
+    {LANG_MATCH, TYPE_STRUCT, is_plain_match, lang_match, false},
     {LANG_BYTE_MATCH, TYPE_STRUCT, types_is_byte_match, lang_byte_match,
-     NULL, true, false},
+     false},
 };
 
 static const struct lang_declared *find_declared(const char *name,
@@ -836,9 +831,7 @@ struct type *types_declared(struct types *types, const struct name *name,
 {
     const struct lang_declared *d = find_declared(name->text, name->length);
 
-    return d != NULL && d->named && (d->literal || !literal)
-               ? d->make(types)
-               : NULL;
+    return d != NULL && (d->literal || !literal) ? d->make(types) : NULL;
 }
 
 bool types_is_declared(const struct type *t)
@@ -846,18 +839,8 @@ bool types_is_declared(const struct type *t)
     return declared_of(t) != NULL;
 }
 
-struct type *types_declared_part(const struct type *t)
-{
-    const struct lang_declared *d = declared_of(t);
-
-    if (d == NULL || d->with == NULL) {
-        return NULL;
-    }
-    return t->result;
-}
-
 bool types_names_declared(const struct name *module, const struct name *name,
-                          enum type_kind *kind, bool *with_part)
+                          enum type_kind *kind)
 {
     const struct lang_declared *d;
 
@@ -870,54 +853,14 @@ bool types_names_declared(const struct name *module, const struct name *name,
         return false;
     }
     *kind = d->kind;
-    *with_part = d->with != NULL;
     return true;
 }
 
-struct type *types_make_declared(struct types *types, const struct name *name,
-                                 struct type *part)
+struct type *types_make_declared(struct types *types, const struct name *name)
 {
     const struct lang_declared *d = find_declared(name->text, name->length);
 
-    if (d == NULL) {
-        return NULL;
-    }
-    return d->with != NULL ? d->with(types, part) : d->make(types);
-}
-
-struct type *types_job(struct types *types, struct type *result)
-{
-    static const char module_text[] = LANG_MODULE;
-    static const char name_text[] = LANG_JOB;
-    static const char field_text[] = "handle";
-    struct type *t;
-    struct struct_field field;
-    struct type key = {0};
-
-    key.kind = TYPE_STRUCT;
-    key.module.text = module_text;
-    key.module.length = sizeof module_text - 1;
-    key.name.text = name_text;
-    key.name.length = sizeof name_text - 1;
-    key.result = result;
-    for (t = types->derived; t != NULL; t = t->next) {
-        if (t->kind == TYPE_STRUCT && t->result == result &&
-            t->name.length == key.name.length &&
-            t->name.text == name_text) {
-            return t;
-        }
-    }
-    t = arena_alloc(types->arena, sizeof *t);
-    *t = key;
-    t->depth = depth_above(depth_of(result));
-    t->next = types->derived;
-    types->derived = t;
-    memset(&field, 0, sizeof field);
-    field.name.text = field_text;
-    field.name.length = sizeof field_text - 1;
-    field.type = types_pointer(types, types_builtin(types, TYPE_U8));
-    types_set_fields(types, t, &field, 1);
-    return t;
+    return d != NULL ? d->make(types) : NULL;
 }
 
 /* DESIGN: the handle of a Regex is `*u8` to the checker, the address of
@@ -1156,11 +1099,6 @@ struct type *types_match_plain(struct types *types, struct type *t)
 bool types_is_watch(const struct type *t)
 {
     return lang_item(t, TYPE_STRUCT, LANG_WATCH);
-}
-
-bool types_is_job(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_JOB) && t->result != NULL;
 }
 
 /* The name of element i of a tuple, `_0` upwards, in the memory pool of
@@ -2166,21 +2104,16 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_CLASS:
     case TYPE_TUPLE:
     case TYPE_VARIANT:
-        /* DESIGN: a Regex never changes after it is compiled, so a worker
-           takes one as it takes a `str`. */
+        /* DESIGN: a Regex never changes after it is compiled, so it counts
+           as a `str` does. */
         if (types_is_regex(t) || !ptr_set_add(answered, t)) {
             return true;
         }
-        /* DESIGN: the pointer-free test of `parallel` exempts the table
-           pointer and the `own` fields of a class. The table is read-only
-           data that every object of the class shares, and an `own` field
-           belongs to one object, so no two chunks reach the same memory
-           through either. A `dispatch` gives its job a `dup` of a value
-           that stays with the caller and owns something, by 1 of
-           "Answers of 2026-11-21, third set", so the job and the caller
-           reach no `own` field of one object either. A class whose other
-           fields are pointer-free is
-           therefore pointer-free, and `[]Circle` chunks like any array. */
+        /* DESIGN: the test passes over the table pointer and the `own`
+           fields of a class. The table is read-only data that every
+           object of the class shares, and an `own` field belongs to one
+           object. A class whose other fields are pointer-free is therefore
+           pointer-free. */
         for (i = 0; i < t->field_count; i++) {
             /* The base field of a class whose base was refused has no
                type, and the refusal is the message of the mistake. */

@@ -15,10 +15,9 @@ fn main() -> int
 {
 	let t = alloc Task { };
 	let base = 2;
-	let job = dispatch t -> work(fn(n) {
+	let got = work(t, fn(n) {
 		return n + base;
 	});
-	let got = join(job);
 	delete(t);
 	return got;
 }

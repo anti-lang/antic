@@ -432,7 +432,7 @@ void test_lexer(void)
             TOKEN_C_DOUBLE, TOKEN_C_FLOAT, TOKEN_C_INT, TOKEN_C_LONGLONG,
             TOKEN_C_SHORT, TOKEN_C_SIZE_T, TOKEN_C_UCHAR, TOKEN_C_UINT,
             TOKEN_C_ULONGLONG, TOKEN_C_USHORT, TOKEN_C_LONG, TOKEN_C_ULONG,
-            TOKEN_C_WCHAR, TOKEN_WORKER, TOKEN_PARALLEL, TOKEN_SELF,
+            TOKEN_C_WCHAR, TOKEN_WORKER, TOKEN_SELF,
             TOKEN_ABSTRACT, TOKEN_CONCRETE, TOKEN_ENUM, TOKEN_USE,
             TOKEN_INHERITS, TOKEN_CLASS, TOKEN_SUPER, TOKEN_IS, TOKEN_DUP,
             TOKEN_DELETE, TOKEN_DESTROY, TOKEN_STATIC, TOKEN_ASSERT,
@@ -446,7 +446,7 @@ void test_lexer(void)
               "byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 "
               "uint c_char c_double c_float c_int c_longlong c_short c_size_t "
               "c_uchar c_uint c_ulonglong c_ushort c_long c_ulong c_wchar "
-              "worker parallel self abstract concrete enum use inherits "
+              "worker self abstract concrete enum use inherits "
               "class super is dup delete destroy static assert switch for "
               "defer implements singleton internal protected catch try yield "
               "thread r b br _ Fn c_",

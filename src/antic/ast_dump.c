@@ -484,28 +484,6 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         end(d, start, type);
         dump_type(d, depth + 1, e->as.size_of);
         break;
-    case EXPR_PARALLEL:
-        text_append(d->out,
-                    e->as.parallel.chunks != NULL ? "parallel by"
-                                                  : "parallel");
-        end(d, start, type);
-        dump_expr(d, depth + 1, e->as.parallel.array);
-        if (e->as.parallel.chunks != NULL) {
-            dump_expr(d, depth + 1, e->as.parallel.chunks);
-        }
-        dump_expr(d, depth + 1, e->as.parallel.call);
-        break;
-    case EXPR_DISPATCH:
-        text_append(d->out, "dispatch");
-        end(d, start, type);
-        dump_expr(d, depth + 1, e->as.dispatch.object);
-        dump_expr(d, depth + 1, e->as.dispatch.call);
-        break;
-    case EXPR_JOIN:
-        text_append(d->out, e->as.join.all ? "join_all" : "join");
-        end(d, start, type);
-        dump_expr(d, depth + 1, e->as.join.job);
-        break;
     case EXPR_TAKE:
         text_append(d->out, "take");
         end(d, start, type);

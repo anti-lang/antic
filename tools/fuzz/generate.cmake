@@ -18,9 +18,6 @@
 #     recurses, and each function carries an estimate of its work. A call
 #     whose cost would pass FUZZ_COST_LIMIT is not written.
 #   - Every local is written where it is declared.
-#   - Threads join before their results are read, and their results meet
-#     through `+%` and the atomic adds of `Sink` and `Tally`, which do
-#     not depend on the order.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -51,7 +48,7 @@ set(fuzz_widens_int "")
 set(fuzz_widens_u64 "")
 
 # The estimate of the work of one function, in statements run, past which
-# no call, loop or thread is added to it.
+# no call, loop or worker is added to it.
 set(FUZZ_COST_LIMIT 20000)
 # The deepest nesting of blocks, and of an expression. fuzz_generate draws
 # the depth of the expressions of each program from 2 to 4.
@@ -493,9 +490,8 @@ function(fuzz_statement out decl_out)
         list(APPEND kinds try:5 fail:2)
     endif()
     list(APPEND kinds return:1)
-    get_property(threads GLOBAL PROPERTY fuzz_threads)
-    if(ctx_mul EQUAL 1 AND threads LESS 2)
-        list(APPEND kinds thread:3)
+    if(ctx_mul EQUAL 1)
+        list(APPEND kinds worker:3)
     endif()
     fuzz_weighted(kind ${kinds})
     fuzz_spend(paid 1)
@@ -1000,28 +996,25 @@ function(fuzz_statement out decl_out)
         fuzz_leave(leave)
         set(text "${t}if ${c} {\n${t}\t${leave}\n${t}}\n")
 
-    elseif(kind STREQUAL "thread")
+    elseif(kind STREQUAL "worker")
         fuzz_place(place int)
-        fuzz_pick(form parallel dispatch tally)
+        fuzz_pick(form slice task tally)
         get_property(workers GLOBAL PROPERTY fuzz_worker_count)
         fuzz_rand(w ${workers})
         fuzz_spend(paid 40)
-        if(form STREQUAL "parallel")
+        if(form STREQUAL "slice")
             fuzz_name(a a)
-            fuzz_name(p p)
-            fuzz_name(x x)
             set(items "")
             foreach(i RANGE 7)
                 fuzz_expr(e int 1)
                 list(APPEND items "${e}")
             endforeach()
             list(JOIN items ", " items)
-            fuzz_pick(chunks 1 2 3 4 8)
+            fuzz_pick(half 1 2 3 4 7)
             fuzz_expr(k int 1)
             set(text "${t}{\n${t}\tlet ${a} = [${items}];\n")
-            string(APPEND text "${t}\tlet ${p} = parallel ${a}[0..8] by ${chunks} -> sum_${w}(${k});\n")
-            string(APPEND text "${t}\tfor ${x} in ${p} {\n${t}\t\t${place} = ${place} +% ${x};\n${t}\t}\n")
-            string(APPEND text "${t}\tfree(${p}.ptr);\n${t}}\n")
+            string(APPEND text "${t}\t${place} = ${place} +% sum_${w}(${a}[0..${half}], ${k});\n")
+            string(APPEND text "${t}\t${place} = ${place} +% sum_${w}(${a}[${half}..8], ${k});\n${t}}\n")
         elseif(form STREQUAL "tally")
             fuzz_name(a a)
             fuzz_name(b a)
@@ -1034,24 +1027,20 @@ function(fuzz_statement out decl_out)
             set(text "${t}{\n${t}\tlet ${tally} = alloc Tally { };\n")
             string(APPEND text "${t}\tlet ${a} = alloc Adder { tally: ${tally}, from: ${first} };\n")
             string(APPEND text "${t}\tlet ${b} = alloc Adder { tally: ${tally}, from: ${second} };\n")
-            string(APPEND text "${t}\tlet ${p} = dispatch ${a} -> tally_${w}(${k});\n")
-            string(APPEND text "${t}\tlet ${q} = dispatch ${b} -> tally_${w}(${k});\n")
-            string(APPEND text "${t}\t${place} = ${place} +% join(${p}) +% join(${q});\n")
+            string(APPEND text "${t}\tlet ${p} = tally_${w}(${a}, ${k});\n")
+            string(APPEND text "${t}\tlet ${q} = tally_${w}(${b}, ${k});\n")
+            string(APPEND text "${t}\t${place} = ${place} +% ${p} +% ${q};\n")
             string(APPEND text "${t}\t${place} = ${place} +% ${tally}.get();\n")
             string(APPEND text "${t}\tdelete(${b});\n${t}\tdelete(${a});\n")
             string(APPEND text "${t}\tdelete(${tally});\n${t}}\n")
         else()
             fuzz_name(task task)
-            fuzz_name(job job)
             fuzz_expr(e int 1)
             fuzz_expr(k int 1)
             set(text "${t}{\n${t}\tlet ${task} = alloc Task { n: ${e} };\n")
-            string(APPEND text "${t}\tlet ${job} = dispatch ${task} -> job_${w}(${k});\n")
-            string(APPEND text "${t}\t${place} = ${place} +% join(${job});\n")
+            string(APPEND text "${t}\t${place} = ${place} +% job_${w}(${task}, ${k});\n")
             string(APPEND text "${t}\tdelete(${task});\n${t}}\n")
         endif()
-        math(EXPR threads "${threads} + 1")
-        set_property(GLOBAL PROPERTY fuzz_threads ${threads})
     endif()
 
     set(${out} "${text}" PARENT_SCOPE)
@@ -1072,8 +1061,8 @@ function(fuzz_leave out)
 endfunction()
 
 # Write the declarations every program shares: the sink of the teardown
-# and of the threads, the structs, the generic cell, the shapes, the
-# resources, the task of a dispatch and the small functions the
+# and of the workers, the structs, the generic cell, the shapes, the
+# resources, the task of a worker and the small functions the
 # statements call. Set <out> to their text.
 function(fuzz_declarations out)
     set(text "")
@@ -1238,7 +1227,7 @@ function(fuzz_declarations out)
     string(APPEND text "\tpub fn get(self) -> int\n\t{\n\t\treturn self.total.load();\n\t}\n}\n\n")
     string(APPEND text "class Adder\n{\n\tpub tally: *Tally,\n\tpub from: int,\n}\n\n")
 
-    # The workers of `parallel` and of `dispatch`.
+    # The workers, over a slice and over an object.
     fuzz_rand(count 2)
     math(EXPR workers "${count} + 1")
     set_property(GLOBAL PROPERTY fuzz_worker_count ${workers})
@@ -1293,7 +1282,6 @@ function(fuzz_function out name)
     set(ctx_depth 0)
     set(ctx_mul 1)
     set(ctx_loop 0)
-    set_property(GLOBAL PROPERTY fuzz_threads 0)
     set(ctx_owned "")
     set(ctx_acc "acc")
     set(ctx_fallible 0)

@@ -1118,7 +1118,6 @@ Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_librar
 | The bundled archive | 381,062 bytes, with the runtime of the level `v3` inside |
 | The shared library | 86,816 bytes, with the runtime inside |
 | Start of the runtime | once per process for a static library, before `main`. Once per shared library for a shared one, when it loads |
-| Threads | none until the first `parallel` or `dispatch` of the library, which starts the pool, as [chapter 13]({{% relref "13-threads" %}}) describes |
 | Checks | by the mode of the build, as for a program. A library of dev mode carries the checks into the C program |
 
 The sizes are those of release builds for linux-x86_64.

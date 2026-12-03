@@ -1,1 +1,0 @@
-threads_parallel_by_at_module_level.anti:9:22: error: `parallel` is not a constant expression

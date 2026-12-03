@@ -1,11 +1,10 @@
 //! A static atomic field, a constant of a class, a static function and `get()`
 //! of a singleton, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! generic body, nested type. Each place is a function of its own, and the
-//! program prints one line per place and input. The last line holds what the
-//! static field counted. A worker reaches no `mutable` field of a singleton, so
-//! the two places that run on a worker read the field that is fixed after
-//! creation alone.
+//! arm, if let, defer, catch handler, closure, worker, generic body, nested
+//! type. Each place is a function of its own, and the program prints one line
+//! per place and input. The last line holds what the static field counted. A
+//! worker reaches no `mutable` field of a singleton, so the two places that run
+//! on a worker read the field that is fixed after creation alone.
 
 import anti.lang;
 
@@ -182,28 +181,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		Counter.total.add(k);
-		let settings = Settings.get();
-		acc += Counter.step(k) + Counter.STEP + settings.base;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -260,7 +240,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

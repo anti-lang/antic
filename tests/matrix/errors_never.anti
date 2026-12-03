@@ -200,8 +200,7 @@ fn main() -> int
 	printf("catch %d\n".ptr, in_catch(3) as c_int);
 	printf("closure %d\n".ptr, in_closure(3) as c_int);
 	printf("never closure %d\n".ptr, in_never_closure(3) as c_int);
-	let job = dispatch task -> in_worker();
-	printf("worker %d\n".ptr, join(job) as c_int);
+	printf("worker %d\n".ptr, in_worker(task) as c_int);
 	printf("generic %d\n".ptr, in_generic<bool>(3) as c_int);
 	printf("proved %d\n".ptr, proved(&three) as c_int);
 	delete(task);

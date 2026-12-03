@@ -1,8 +1,8 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
-//! closure, worker, dispatch or parallel, nested type. Each place is a function
-//! of its own that forwards the error of `risky`, and the program prints one
-//! line per place and input. `try` stands after a `let`, after `return`, as a
-//! statement and inside an expression.
+//! closure, worker, nested type. Each place is a function of its own that
+//! forwards the error of `risky`, and the program prints one line per place and
+//! input. `try` stands after a `let`, after `return`, as a statement and inside
+//! an expression.
 
 // [E-4]
 
@@ -98,24 +98,6 @@ worker fn in_worker(t: *Task) -> int may fail
 	return 1 + try risky(t.n);
 }
 
-worker fn work(t: *Task, f: fn(int) -> int may fail) -> int
-{
-	let v = f(t.n) catch e {
-		yield failed("dispatch", e);
-	};
-	return v;
-}
-
-fn in_dispatch(t: *Task, n: int) -> int
-{
-	t.n = n;
-	let job = dispatch t -> work(fn(m) {
-		try step(m);
-		return try risky(m);
-	});
-	return join(job);
-}
-
 class Outer
 {
 	class Inner
@@ -162,7 +144,6 @@ fn main() -> int
 			yield failed("worker", e);
 		};
 		printf("worker %d\n".ptr, w as c_int);
-		printf("dispatch %d\n".ptr, in_dispatch(task, n) as c_int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};

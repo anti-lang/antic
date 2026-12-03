@@ -1,44 +1,46 @@
-//! Four dispatched workers add to one atomic field of an object that each of
-//! their own objects names, so the total counts every addition. `join_all`
-//! waits for the four jobs of an array.
+//! Four threads add to one atomic field of an object that a static atomic field
+//! names, so the total counts every addition. The program starts the threads
+//! through the platform layer of the runtime.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
+
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
 class Counter
 {
 	pub atomic n: int = 0,
+
+	pub static atomic shared: ?*Counter = none;
+	pub static atomic started: int = 0;
+	pub static atomic ended: int = 0;
 }
 
-class Task
+worker fn add()
 {
-	pub counter: *Counter,
-}
-
-worker fn add(t: *Task, times: int, by: int) -> int
-{
-	for 0..times {
-		t.counter.n.add(by);
+	let by = 1 + Counter.started.add(1) % 2;
+	if let c = Counter.shared.load() {
+		for 0..20000 {
+			c.n.add(by);
+		}
 	}
-	return times;
+	Counter.ended.add(1);
 }
 
 fn main() -> int
 {
 	let c = alloc Counter { };
-	let t0 = alloc Task { counter: c };
-	let t1 = alloc Task { counter: c };
-	let t2 = alloc Task { counter: c };
-	let t3 = alloc Task { counter: c };
-	let jobs = [dispatch t0 -> add(20000, 1), dispatch t1 -> add(20000, 1),
-		dispatch t2 -> add(10000, 2),
-		dispatch t3 -> add(10000, 2)];
-
-	join_all(jobs[0..4]);
+	Counter.shared.store(c);
+	for 0..4 {
+		if anti_rt_thread_start(add) != 0 {
+			return 1;
+		}
+	}
+	while Counter.ended.load() < 4 do {
+		usleep(1000);
+	}
 	printf("%d\n".ptr, c.n.load() as c_int);
-	free(t0);
-	free(t1);
-	free(t2);
-	free(t3);
 	free(c);
 	return 0;
 }

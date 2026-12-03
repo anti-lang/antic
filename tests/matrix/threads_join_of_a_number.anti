@@ -1,7 +1,0 @@
-//! `join` takes a job that a `dispatch` gave.
-
-fn main() -> int
-{
-	let n = 5;
-	return join(n);
-}

@@ -8,7 +8,6 @@ defer 0 1001
 catch 0 1000
 closure 0 1000
 worker 0 1000
-dispatch 0 1000
 generic 0 81000 11000
 nested 0 1000
 function 1 10
@@ -20,7 +19,6 @@ defer 1 11
 catch 1 10
 closure 1 10
 worker 1 10
-dispatch 1 10
 generic 1 80010 10010
 nested 1 10
 function 2 20
@@ -32,7 +30,6 @@ defer 2 21
 catch 2 20
 closure 2 20
 worker 2 20
-dispatch 2 20
 generic 2 80020 10020
 nested 2 20
 function 3 6
@@ -44,7 +41,6 @@ defer 3 7
 catch 3 6
 closure 3 6
 worker 3 6
-dispatch 3 6
 generic 3 80006 10006
 nested 3 6
 function 4 400
@@ -56,6 +52,5 @@ defer 4 401
 catch 4 400
 closure 4 400
 worker 4 400
-dispatch 4 400
 generic 4 80400 10400
 nested 4 400

@@ -624,27 +624,17 @@ static struct type *read_tuple(struct reader *r, uint32_t at)
 
 /* A type of `anti.lang` that the compiler declares, of kind and in the
    form the byte gives, after its module and its name. The file names it
-   in the plain form, with the result of a Job after the name. A match of
-   a literal is written as the plain match of its form, since the literal
-   stays in the module that wrote it. */
-static struct type *read_declared(struct reader *r, uint32_t at,
-                                  uint8_t kind, uint8_t form,
-                                  const struct name *name, bool with_part,
+   in the plain form. A match of a literal is written as the plain match
+   of its form, since the literal stays in the module that wrote it. */
+static struct type *read_declared(struct reader *r, uint8_t kind,
+                                  uint8_t form, const struct name *name,
                                   enum type_kind declared)
 {
-    struct type *part = NULL;
-
     if (form != ANTL_FORM_PLAIN || kind != (uint8_t)declared) {
         antl_damaged(r);
         return NULL;
     }
-    if (with_part) {
-        part = antl_type_ref(r, at);
-        if (r->failed || part == NULL) {
-            return NULL;
-        }
-    }
-    return types_make_declared(r->types, name, part);
+    return types_make_declared(r->types, name);
 }
 
 /* The fields of the struct s, whose types are indices into the table,
@@ -822,7 +812,6 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     struct field_refs *s;
     struct type *t;
     enum type_kind declared;
-    bool with_part;
 
     if (r->failed) {
         return NULL;
@@ -833,9 +822,8 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     }
     /* The types the compiler declares carry the path of `anti.lang`,
        and no library file declares one, that of `anti.lang` included. */
-    if (types_names_declared(&module, &name, &declared, &with_part)) {
-        return read_declared(r, at, kind, struct_form_byte, &name,
-                             with_part, declared);
+    if (types_names_declared(&module, &name, &declared)) {
+        return read_declared(r, kind, struct_form_byte, &name, declared);
     }
     if (struct_form_byte == ANTL_FORM_COPY) {
         generic = read_copy_args(r, at, kind, &args, &values);

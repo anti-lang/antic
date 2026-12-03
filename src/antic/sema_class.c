@@ -1183,9 +1183,8 @@ static void require_filled_interfaces(struct checker *c,
 }
 
 /* The type nested directly in cls that t names, or NULL. t may reach
-   it through a pointer, an array, a slice, a Job, a tuple or a function
-   type. A type nested deeper has no name in the body of
-   cls. */
+   it through a pointer, an array, a slice, a tuple or a function type. A
+   type nested deeper has no name in the body of cls. */
 static const struct type *names_nested(const struct type *t,
                                        const struct item *cls)
 {
@@ -1213,9 +1212,6 @@ static const struct type *names_nested(const struct type *t,
                 return found;
             }
         }
-        return names_nested(t->result, cls);
-    case TYPE_STRUCT:
-        /* A Job keeps its result. */
         return names_nested(t->result, cls);
     default:
         return NULL;

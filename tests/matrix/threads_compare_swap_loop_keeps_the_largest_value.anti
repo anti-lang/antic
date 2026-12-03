@@ -1,13 +1,18 @@
-//! The lock-free maximum: each chunk of a `parallel` reads a static atomic
-//! field and retries `compare_swap` until its value stands or a larger one
-//! does.
+//! The lock-free maximum: each of six threads reads a static atomic field and
+//! retries `compare_swap` until its value stands or a larger one does.
 
 import anti.io;
 import anti.text;
 
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
+
 class Best
 {
 	static atomic value: int = -1;
+	pub static atomic started: int = 0;
+	pub static atomic ended: int = 0;
 
 	pub fn offer(v: int)
 	{
@@ -34,22 +39,26 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-worker fn scan(chunk: []int) -> int
+/// Offers every sixth of 200 values, from the number of the thread on.
+worker fn scan()
 {
-	for x in chunk {
-		Best.offer(x);
+	let first = Best.started.add(1);
+	for i in first..200 by 6 {
+		Best.offer((i * 37) % 199);
 	}
-	return chunk.len;
+	Best.ended.add(1);
 }
 
 fn main() -> int
 {
-	let xs: [200]int = [0; 200];
-	for i in 0..200 {
-		xs[i] = (i * 37) % 199;
+	for 0..6 {
+		if anti_rt_thread_start(scan) != 0 {
+			return 1;
+		}
 	}
-	let parts = parallel xs[0..200] by 6 -> scan;
-	free(parts.ptr);
+	while Best.ended.load() < 6 do {
+		usleep(1000);
+	}
 	say(f"{Best.get()}");
 	return 0;
 }

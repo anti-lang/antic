@@ -53,12 +53,6 @@ alloc with arguments in worker: 2
 free in worker: 1
 delete in worker: 10
 destroy in worker: 10
-alloc of a literal in dispatch: 10
-alloc(T, n) in dispatch: 33
-alloc with arguments in dispatch: 20
-free in dispatch: 1
-delete in dispatch: 10
-destroy in dispatch: 10
 alloc of a literal in generic body: 13
 alloc(T, n) in generic body: 14
 alloc with arguments in generic body: 26

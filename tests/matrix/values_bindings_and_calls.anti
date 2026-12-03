@@ -51,24 +51,6 @@ fn in_if_let_let(n: int) -> int
 	return acc;
 }
 
-worker fn work_let(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_let(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_let(fn(n) {
-		let acc = 0;
-		let x = n * 2;
-		let y = x;
-		acc += y;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_arm_let_typed(n: int) -> int
 {
 	let acc = 0;
@@ -168,25 +150,6 @@ worker fn in_worker_let_typed(t: *Task) -> int
 	let z: f32 = 0.5;
 	acc += x as int + y as int + (z * 4.0) as int + n;
 	return acc;
-}
-
-worker fn work_let_typed(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_let_typed(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_let_typed(fn(n) {
-		let acc = 0;
-		let x: i32 = 5;
-		let y: u8 = 200;
-		let z: f32 = 0.5;
-		acc += x as int + y as int + (z * 4.0) as int + n;
-		return acc;
-	});
-	return join(job);
 }
 
 class Outer_let_typed
@@ -304,23 +267,6 @@ fn in_closure_let_tuple(start: int) -> int
 		return acc;
 	});
 	return got + acc;
-}
-
-worker fn work_let_tuple(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_let_tuple(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_let_tuple(fn(n) {
-		let acc = 0;
-		let (q, r) = (n / 2, n % 2);
-		acc += q * 10 + r;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic_let_tuple<T>(n: int) -> int
@@ -486,24 +432,6 @@ worker fn in_worker_const(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_const(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_const(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_const(fn(n) {
-		let acc = 0;
-		const STEP: int = 3;
-		const TWICE: int = STEP * 2;
-		acc += TWICE * n;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_const<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -653,22 +581,6 @@ worker fn in_worker_size_of(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_size_of(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_size_of(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_size_of(fn(n) {
-		let acc = 0;
-		acc += size_of(i32) * n + size_of(Pt) + size_of([3]u16);
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_arm_fn(n: int) -> int
 {
 	let acc = 0;
@@ -761,10 +673,6 @@ fn main() -> int
 		printf("let if_let %d\n".ptr, in_if_let_let(2) as c_int);
 		printf("let if_let %d\n".ptr, in_if_let_let(3) as c_int);
 		printf("let if_let %d\n".ptr, in_if_let_let(4) as c_int);
-		printf("let dispatch %d\n".ptr, in_dispatch_let(task, 1) as c_int);
-		printf("let dispatch %d\n".ptr, in_dispatch_let(task, 2) as c_int);
-		printf("let dispatch %d\n".ptr, in_dispatch_let(task, 3) as c_int);
-		printf("let dispatch %d\n".ptr, in_dispatch_let(task, 4) as c_int);
 	}
 	{
 		printf("let_typed arm %d\n".ptr, in_arm_let_typed(0) as c_int);
@@ -796,21 +704,13 @@ fn main() -> int
 		printf("let_typed closure %d\n".ptr, in_closure_let_typed(3) as c_int);
 		printf("let_typed closure %d\n".ptr, in_closure_let_typed(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_let_typed();
-		printf("let_typed worker %d\n".ptr, join(job0) as c_int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_let_typed();
-		printf("let_typed worker %d\n".ptr, join(job1) as c_int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_let_typed();
-		printf("let_typed worker %d\n".ptr, join(job2) as c_int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_let_typed();
-		printf("let_typed worker %d\n".ptr, join(job3) as c_int);
-		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 1) as c_int);
-		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 2) as c_int);
-		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 3) as c_int);
-		printf("let_typed dispatch %d\n".ptr, in_dispatch_let_typed(task, 4) as c_int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c_int);
 		let outer = Outer_let_typed { };
 		printf("let_typed nested %d\n".ptr, outer.go(1) as c_int);
 		printf("let_typed nested %d\n".ptr, outer.go(2) as c_int);
@@ -851,10 +751,6 @@ fn main() -> int
 		printf("let_tuple closure %d\n".ptr, in_closure_let_tuple(2) as c_int);
 		printf("let_tuple closure %d\n".ptr, in_closure_let_tuple(3) as c_int);
 		printf("let_tuple closure %d\n".ptr, in_closure_let_tuple(4) as c_int);
-		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 1) as c_int);
-		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 2) as c_int);
-		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 3) as c_int);
-		printf("let_tuple dispatch %d\n".ptr, in_dispatch_let_tuple(task, 4) as c_int);
 		printf("let_tuple generic %d %d\n".ptr, in_generic_let_tuple<int>(1) as c_int,
 			in_generic_let_tuple<str>(1) as c_int);
 		printf("let_tuple generic %d %d\n".ptr, in_generic_let_tuple<int>(2) as c_int,
@@ -912,21 +808,13 @@ fn main() -> int
 		printf("const closure %d\n".ptr, in_closure_const(3) as c_int);
 		printf("const closure %d\n".ptr, in_closure_const(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_const();
-		printf("const worker %d\n".ptr, join(job0) as c_int);
+		printf("const worker %d\n".ptr, in_worker_const(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_const();
-		printf("const worker %d\n".ptr, join(job1) as c_int);
+		printf("const worker %d\n".ptr, in_worker_const(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_const();
-		printf("const worker %d\n".ptr, join(job2) as c_int);
+		printf("const worker %d\n".ptr, in_worker_const(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_const();
-		printf("const worker %d\n".ptr, join(job3) as c_int);
-		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 1) as c_int);
-		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 2) as c_int);
-		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 3) as c_int);
-		printf("const dispatch %d\n".ptr, in_dispatch_const(task, 4) as c_int);
+		printf("const worker %d\n".ptr, in_worker_const(task) as c_int);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(1) as c_int,
 			in_generic_const<str>(1) as c_int);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(2) as c_int,
@@ -982,21 +870,13 @@ fn main() -> int
 		printf("size_of closure %d\n".ptr, in_closure_size_of(3) as c_int);
 		printf("size_of closure %d\n".ptr, in_closure_size_of(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_size_of();
-		printf("size_of worker %d\n".ptr, join(job0) as c_int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_size_of();
-		printf("size_of worker %d\n".ptr, join(job1) as c_int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_size_of();
-		printf("size_of worker %d\n".ptr, join(job2) as c_int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_size_of();
-		printf("size_of worker %d\n".ptr, join(job3) as c_int);
-		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 1) as c_int);
-		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 2) as c_int);
-		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 3) as c_int);
-		printf("size_of dispatch %d\n".ptr, in_dispatch_size_of(task, 4) as c_int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c_int);
 	}
 	{
 		printf("fn arm %d\n".ptr, in_arm_fn(0) as c_int);

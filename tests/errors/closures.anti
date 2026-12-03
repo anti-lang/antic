@@ -83,12 +83,9 @@ worker fn apply(chunk: []int, f: fn(int) -> int) -> int
 fn workers(items: []int, f: fn(int) -> int)
 {
 	let base = 3;
-	let a = parallel items -> apply(fn(n) { return n + base; });
-	let b = parallel items -> apply(f);
-	let c = parallel items -> apply(fn(n) { return n; });
-	free(a.ptr);
-	free(b.ptr);
-	free(c.ptr);
+	let a = apply(items, fn(n) { return n + base; });
+	let b = apply(items, f);
+	let c = apply(items, fn(n) { return n; });
 }
 
 fn outlives()

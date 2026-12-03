@@ -45,7 +45,7 @@ enum token_kind {
     TOKEN_C_LONGLONG, TOKEN_C_SHORT, TOKEN_C_SIZE_T, TOKEN_C_UCHAR,
     TOKEN_C_UINT, TOKEN_C_ULONGLONG, TOKEN_C_USHORT, TOKEN_C_LONG,
     TOKEN_C_ULONG, TOKEN_C_WCHAR,
-    TOKEN_WORKER, TOKEN_PARALLEL,
+    TOKEN_WORKER,
     TOKEN_SELF, TOKEN_ABSTRACT, TOKEN_CONCRETE, TOKEN_ENUM, TOKEN_USE,
     TOKEN_INHERITS, TOKEN_CLASS, TOKEN_SUPER, TOKEN_IS, TOKEN_DUP,
     TOKEN_DELETE, TOKEN_DESTROY, TOKEN_STATIC,
@@ -72,10 +72,10 @@ enum token_kind {
     TOKEN_PIPE_ASSIGN, TOKEN_CARET_ASSIGN, TOKEN_SHL_ASSIGN,
     TOKEN_SHR_ASSIGN,
     TOKEN_QUESTION, TOKEN_QUESTION_STAR,
-    /* The keywords `atomic`, `dispatch`, `join` and `join_all`. They stand
-       among the operators because they were added here, and a library
-       file stores the kind of an operator, so no kind moves. */
-    TOKEN_ATOMIC, TOKEN_DISPATCH, TOKEN_JOIN, TOKEN_JOIN_ALL,
+    /* The keyword `atomic`. It stands among the operators because it was
+       added here, and a library file stores the kind of an operator, so no
+       kind moves. */
+    TOKEN_ATOMIC,
     TOKEN_QUESTION_QUESTION,
     /* The wrapping operators `+% -% *%`. */
     TOKEN_PLUS_WRAP, TOKEN_MINUS_WRAP, TOKEN_STAR_WRAP,

@@ -34,10 +34,6 @@ worker 1
 worker 2
 worker 3
 worker 4
-dispatch 1
-dispatch 2
-dispatch 3
-dispatch 4
 generic 9 117
 generic 10 118
 generic 11 119

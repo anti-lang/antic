@@ -1,5 +1,5 @@
-//! A class of a library with an atomic field, which a dispatched worker of the
-//! program adds to.
+//! A class of a library with an atomic field, which a worker of the program
+//! adds to.
 
 import com.example.queue;
 
@@ -16,8 +16,7 @@ worker fn post(ledger: *queue.Ledger, times: int) -> int
 fn main() -> int
 {
 	let ledger = alloc queue.Ledger { };
-	let posted = dispatch ledger -> post(8);
-	let posts = join(posted);
+	let posts = post(ledger, 8);
 	ledger.add(2);
 	printf("%d %d %d\n".ptr, ledger.total() as c_int, posts as c_int,
 		ledger.posts as c_int);

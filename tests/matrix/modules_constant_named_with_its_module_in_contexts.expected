@@ -8,7 +8,6 @@ defer 1 11542
 catch 1 11541
 closure 1 11541
 worker 1 11541
-dispatch 1 11541
 generic 1 411541
 nested 1 11541
 function 2 11542
@@ -20,6 +19,5 @@ defer 2 11543
 catch 2 11542
 closure 2 11542
 worker 2 11542
-dispatch 2 11542
 generic 2 411542
 nested 2 11542

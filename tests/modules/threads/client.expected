@@ -1,8 +1,6 @@
-dispatch 103
-parallel 48 2052
 atomic_places 5 2007
 atomic_arithmetic 27 2035
 worker 42
-chunks 13 17
+slices 13 17
 qualified worker 0 3
-qualified chunks 2 2
+qualified slice 4

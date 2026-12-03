@@ -1,0 +1,39 @@
+//! A `return` without a value in an anonymous function that is an argument of a
+//! worker ends that function.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Task
+{
+	pub n: int = 0,
+
+	pub static atomic seen: int = 0;
+}
+
+worker fn work(t: *Task, f: fn(int))
+{
+	f(t.n);
+}
+
+fn run(t: *Task, start: int) -> int
+{
+	t.n = start;
+	work(t, fn(n) {
+		Task.seen.store(1);
+		if n == 2 {
+			return;
+		}
+		Task.seen.store(n * 10);
+	});
+	return Task.seen.load();
+}
+
+fn main() -> int
+{
+	let t = alloc Task { };
+	for n in 1..4 {
+		printf("%d\n".ptr, run(t, n) as c_int);
+	}
+	delete(t);
+	return 0;
+}

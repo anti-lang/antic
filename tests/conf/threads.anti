@@ -1,26 +1,12 @@
-//! [B-12]. `--anti.threads=<n>` gives the count of the worker pool, and a
-//! `parallel` without `by` cuts its slice into as many chunks.
+//! [B-12]. `--anti.threads=<n>` gives the count of the worker pool, which the
+//! runtime reads through `anti_rt_conf_threads`.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-worker fn total(chunk: []int) -> int
-{
-	let sum = 0;
-	for x in chunk {
-		sum += x;
-	}
-	return sum;
-}
+extern fn anti_rt_conf_threads() -> i32;
 
 fn main(args: []str) -> int
 {
-	let numbers = [1; 64];
-	let parts = parallel numbers[0..64] -> total;
-	let sum = 0;
-	for p in parts {
-		sum += p;
-	}
-	printf("args %d chunks %d sum %d\n".ptr, args.len as c_int, parts.len as c_int, sum as c_int);
-	free(parts.ptr);
+	printf("args %d threads %d\n".ptr, args.len as c_int, anti_rt_conf_threads());
 	return 0;
 }

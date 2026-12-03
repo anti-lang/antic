@@ -455,8 +455,6 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
         break;
-    case EXPR_DISPATCH:
-        need(v, e->as.dispatch.object != NULL && e->as.dispatch.call != NULL);
         break;
     case EXPR_FN:
         need(v, e->as.fn != NULL);
@@ -810,18 +808,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         break;
     case EXPR_SIZE_OF:
         join(&s, walk_typex(v, e->as.size_of, d));
-        break;
-    case EXPR_PARALLEL:
-        join(&s, walk_expr(v, e->as.parallel.array, d));
-        join(&s, walk_expr(v, e->as.parallel.chunks, d));
-        join(&s, walk_expr(v, e->as.parallel.call, d));
-        break;
-    case EXPR_DISPATCH:
-        join(&s, walk_expr(v, e->as.dispatch.object, d));
-        join(&s, walk_expr(v, e->as.dispatch.call, d));
-        break;
-    case EXPR_JOIN:
-        join(&s, walk_expr(v, e->as.join.job, d));
         break;
     case EXPR_FORMAT:
         bind(v, e->as.format.builder);

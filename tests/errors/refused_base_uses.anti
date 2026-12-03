@@ -1,6 +1,6 @@
 //! A class whose base is refused is still named after the refusal: by a
-//! literal, by a `parallel` over an array of it, by an `own` parameter and by
-//! the default of a field. The refusal of each base is the one message of the
+//! literal, by a slice of an array of it, by an `own` parameter and by the
+//! default of a field. The refusal of each base is the one message of the
 //! program, and the checker reads no part of the class it lacks.
 
 final class Dot
@@ -38,8 +38,6 @@ fn main() -> int
 {
 	let marks = [Mark { }];
 	let items = [Spot { x: 1 }, Spot { x: 2 }];
-	let parts = parallel items[0..2] by 1 -> count();
-	free(parts.ptr);
 	let s = Spot { x: 3 };
-	return keep(s);
+	return keep(s) + count(items[0..2]);
 }

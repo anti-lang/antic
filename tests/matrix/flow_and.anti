@@ -1,7 +1,6 @@
 //! An `&&` that skips its right side when the left is false, in each of these
-//! places: switch arm, if let, defer, catch handler, dispatch or parallel,
-//! nested type. Each place is a function of its own, and the program prints one
-//! line per place and input.
+//! places: switch arm, if let, defer, catch handler, nested type. Each place is
+//! a function of its own, and the program prints one line per place and input.
 
 import anti.lang;
 
@@ -86,24 +85,6 @@ fn in_catch(n: int) -> int
 	return got;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		if n > 2 && seen(&acc, true) {
-			acc += 10;
-		}
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer
 {
 	class Inner
@@ -154,10 +135,6 @@ fn main() -> int
 	printf("catch %d\n".ptr, in_catch(2) as c_int);
 	printf("catch %d\n".ptr, in_catch(3) as c_int);
 	printf("catch %d\n".ptr, in_catch(4) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(1) as c_int);
 	printf("nested %d\n".ptr, outer.go(2) as c_int);

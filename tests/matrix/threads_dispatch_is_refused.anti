@@ -1,0 +1,18 @@
+//! `dispatch` is a name, which no object can follow.
+
+class Task
+{
+	pub n: int = 0,
+}
+
+worker fn run(t: *Task) -> int
+{
+	return t.n;
+}
+
+fn main() -> int
+{
+	let t = alloc Task { };
+	let job = dispatch t -> run();
+	return 0;
+}

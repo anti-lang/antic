@@ -76,7 +76,7 @@ The compiler builds nothing for the options. They are code of the runtime that r
 
 The start of the runtime walks the arguments once. An argument that does not start with `--anti.` moves down into the slice `main` receives. Each other one is compared with the three names. Its value goes to the place its reader reads, the count of the pool, the flag of the backtraces or the seed. All of it runs on the one thread there is, so no value has a lock.
 
-The pool reads its count when it starts, at the first `dispatch` or `parallel`, and a `parallel` without `by` reads it again for its count of chunks.
+The pool reads its count when it starts. No program of this version starts it, since `anti.thread` is not built yet.
 
 Where it lives: `src/rt/start.c` for the walk of the arguments and `src/rt/conf.c` for the options.
 

@@ -1,44 +1,44 @@
-/* The calls of `parallel`, `dispatch` and `join` that generated code
-   makes, in src/rt/threads.c. RT_FUNCTIONS of src/antic/rt_abi.h lists
-   the same functions, and the unit test runtime_functions compares the
-   two. */
+/* The worker pool of the runtime, src/rt/threads.c: one function over the
+   chunks of a slice, and one function as a job that its caller waits for.
+   --anti.threads sets the threads of the pool, the one that waits
+   included, and without it the pool takes the processors of the machine.
+
+   DESIGN: no Anti program reaches them yet. `thread.parallel` and
+   `thread.start` stand on them by the rules K-4, K-5 and K-10 of
+   docs/v2-spec.md, and the unit test of tests/unit/test_threads.c runs
+   them until then. */
 
 #ifndef ANTI_RT_THREADS_H
 #define ANTI_RT_THREADS_H
 
 #include <stdint.h>
 
-/* The worker of one chunk of `parallel`: the elements at ptr, len of
-   them, with the result written to out. */
-typedef void anti_rt_parallel_body(void *context, const void *ptr,
-                                   int64_t len, void *out);
+/* The function of one chunk: the elements at ptr, len of them, with the
+   result written to out. */
+typedef void anti_rt_chunk_body(void *context, const void *ptr, int64_t len,
+                                void *out);
 
-/* The worker of `dispatch`, run on the object with its result written
-   to out. */
-typedef void anti_rt_dispatch_body(void *context, void *object, void *out);
+/* The function of a job, with the result written to out. */
+typedef void anti_rt_job_body(void *context, void *out);
 
-/* Split base into chunks, run one worker over each through the pool, and
-   write the pointer and the count of the results. Blocks until every
-   chunk is done. The results are malloc memory, and the program that
-   wrote `parallel` frees them. */
+/* Split the count elements at base into chunks, run the function over each
+   through the pool, and write the pointer and the count of the results,
+   in the order of the chunks. A count of chunks below 1 takes the threads
+   of the pool, and no chunk is empty. result_size is above zero. Blocks
+   until every chunk is done. The results are malloc memory, which the
+   caller frees. */
 void anti_rt_parallel(const void *base, int64_t count, int64_t element_size,
                       int64_t chunks, int64_t result_size,
-                      anti_rt_parallel_body *run, void *context,
+                      anti_rt_chunk_body *run, void *context,
                       void **results_out, int64_t *chunks_out);
 
-/* Give the object to the pool and give back the job that runs it, or
-   NULL when the object is in flight already. The job runs on a copy of
-   the context_size bytes at context. anti_rt_join frees the job. */
-void *anti_rt_dispatch(void *object, int64_t result_size,
-                       anti_rt_dispatch_body *run, const void *context,
-                       int64_t context_size);
+/* Give run to the pool as a job, and give the job back. It runs on a copy
+   of the context_size bytes at context. anti_rt_job_join frees it. A
+   program that ends with a job running does not wait for it. */
+void *anti_rt_job_start(anti_rt_job_body *run, const void *context,
+                        int64_t context_size, int64_t result_size);
 
-/* Wait for the job, write its result into out and end the job. A null
-   job carries no work, and `join` of one writes result_size zero bytes
-   into out. */
-void anti_rt_join(void *handle, int64_t result_size, void *out);
-
-/* Wait for every job of the array, in the order it holds them. */
-void anti_rt_join_all(void *const *handles, int64_t count);
+/* Wait for the job, write its result into out and end the job. */
+void anti_rt_job_join(void *handle, int64_t result_size, void *out);
 
 #endif

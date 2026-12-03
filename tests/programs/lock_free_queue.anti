@@ -1,10 +1,14 @@
 //! A queue without a lock on its links. `head`, `tail` and the `next` of each
-//! node are atomic fields, which `compare_swap` swaps. Eight workers push their
+//! node are atomic fields, which `compare_swap` swaps. Eight threads push their
 //! values and then pop as many, so each value crosses to whichever thread takes
 //! it. A popped node stays linked from `first` until `destruct`, so no thread
 //! reads a node another freed.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
+
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
 class Queue
 {
@@ -77,43 +81,48 @@ class Queue
 	}
 }
 
-/// What one worker pushes: the thousand values from `from` on.
-class Trader
+/// What the threads share: the queue, the count of them that started and ended
+/// and the sum of what they popped.
+class Market
 {
-	pub queue: *Queue,
-	pub from: int,
+	pub static atomic queue: ?*Queue = none;
+	pub static atomic started: int = 0;
+	pub static atomic ended: int = 0;
+	pub static atomic sum: int = 0;
 }
 
-worker fn trade(t: *Trader) -> int
+worker fn trade()
 {
-	for v in t.from..t.from + 1000 {
-		t.queue.push(v);
+	let queue = Market.queue.load() else { return; };
+	let from = Market.started.add(1) * 1000 + 1;
+	for v in from..from + 1000 {
+		queue.push(v);
 	}
 	let sum = 0;
 	for i in 0..1000 {
-		let v = t.queue.pop();
+		let v = queue.pop();
 		while v < 0 do {
-			v = t.queue.pop();
+			v = queue.pop();
 		}
 		sum += v;
 	}
-	return sum;
+	Market.sum.add(sum);
+	Market.ended.add(1);
 }
 
 fn main() -> int
 {
 	let queue = alloc Queue { };
-	let traders = [Trader { queue: queue, from: 1 }, Trader { queue: queue, from: 1001 }, Trader { queue: queue, from: 2001 }, Trader { queue: queue, from: 3001 }, Trader { queue: queue, from: 4001 }, Trader { queue: queue, from: 5001 }, Trader { queue: queue, from: 6001 }, Trader { queue: queue, from: 7001 }];
-	let a = dispatch &traders[0] -> trade;
-	let b = dispatch &traders[1] -> trade;
-	let c = dispatch &traders[2] -> trade;
-	let d = dispatch &traders[3] -> trade;
-	let e = dispatch &traders[4] -> trade;
-	let f = dispatch &traders[5] -> trade;
-	let g = dispatch &traders[6] -> trade;
-	let h = dispatch &traders[7] -> trade;
-	let sum = join(a) + join(b) + join(c) + join(d) + join(e) + join(f) + join(g) + join(h);
-	printf("%d %d %d\n".ptr, queue.pushed() as c_int, sum as c_int,
+	Market.queue.store(queue);
+	for 0..8 {
+		if anti_rt_thread_start(trade) != 0 {
+			return 1;
+		}
+	}
+	while Market.ended.load() < 8 do {
+		usleep(1000);
+	}
+	printf("%d %d %d\n".ptr, queue.pushed() as c_int, Market.sum.load() as c_int,
 		queue.pop() as c_int);
 	delete(queue);
 	return 0;

@@ -45,12 +45,6 @@ fn main() -> int
 	let words = re"^(\w+\s?)*$";
 	printf("nested repeats %d\n".ptr, groups(words) as c_int);
 	let items = [1, 2, 3, 4];
-	let parts = parallel items[0..4] by 2 -> count(words);
-	let total = 0;
-	for p in parts {
-		total += p;
-	}
-	free(parts.ptr);
-	printf("workers %d\n".ptr, total as c_int);
+	printf("worker %d\n".ptr, count(items[0..4], words) as c_int);
 	return 0;
 }

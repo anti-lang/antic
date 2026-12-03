@@ -81,7 +81,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_operator.c` | Checks the binary operators and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
-| `src/antic/sema_thread.c` | The atomic operations, and the workers of `parallel` and `dispatch` with `join`. |
+| `src/antic/sema_thread.c` | The atomic operations. |
 | `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
 | `src/antic/types.c` | Builds and interns the checked types of a compilation, answers the predicates on them, declares the types of `anti.lang` the compiler knows, names types and measures how deep values nest. |
 | `src/antic/types.h` | The interface of `types.c`, with the names of the library modules the compiler knows. |
@@ -120,7 +120,6 @@ and the pass over the whole program.
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
 | `src/antic/lower_stmt.c` | Statements, loops, `switch`, the exit actions of a block and the slots of a function. |
-| `src/antic/lower_worker.c` | `parallel` and `dispatch` with their thunks and contexts, and `join`. |
 | `src/antic/memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before every load and store, their declarations and their insertion. |
 | `src/antic/memcheck.h` | The interface of `memcheck.c`. |
 | `src/antic/optimize.c` | The passes over one function, and the removal of what the entry cannot reach. |
@@ -344,8 +343,8 @@ reads as well says so in its row.
 | `src/rt/sync.c` | The channels of the runtime, for `thread.Channel<T>`. |
 | `src/rt/sync.h` | The functions of a channel. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
-| `src/rt/threads.c` | The worker pool behind `parallel`, `dispatch` and `join`. |
-| `src/rt/threads.h` | The calls of `parallel`, `dispatch` and `join`. |
+| `src/rt/threads.c` | The worker pool of the runtime, for `thread.parallel` and `thread.start`. |
+| `src/rt/threads.h` | The functions of the pool. |
 | `src/rt/trace.c` | The module and the build id of a frame, the text of a trace and the choice of a symbol reader. |
 | `src/rt/trace.h` | The layouts and the calls behind `anti.lang.StackTrace`. |
 | `src/rt/utf.c` | UTF-8 and UTF-16 conversion and the split of a Windows command line. |
@@ -545,6 +544,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_syms.c` | `anti symbols` over archives and programs that name nothing. |
 | `tests/unit/test_target.c` | The mangled names, the C names and the block labels of `target.c`, and the target of the host. |
 | `tests/unit/test_text.c` | The text buffer of antic and the cut of a long line of a message. |
+| `tests/unit/test_threads.c` | A program that runs the worker pool of the runtime, one case per run, for `run_rt_threads.cmake`. |
 | `tests/unit/test_toml.c` | The TOML subset of `src/anti/toml.c`. |
 | `tests/unit/test_tool_platform.c` | The platform layer of antic and `anti` on the host. |
 | `tests/unit/test_types.c` | The type table and the pointer sets of `ptrset.c`. |
@@ -625,7 +625,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_debug.cmake` | Checks the line table of `-g` and three debugger sessions. |
 | `tests/runners/run_deps_dir.cmake` | Configures a copy of the tree with `ANTI_DEPS_DIR` and checks nothing is downloaded. |
 | `tests/runners/run_dev.cmake` | Builds a program in dev mode from sources and from library files and compares both. |
-| `tests/runners/run_dev_report.cmake` | Checks what a dev build reports on standard error before it aborts. |
 | `tests/runners/run_diagnostics_covered.cmake` | Refuses a message of antic or `anti` that no test expects and `tests/diagnostics-open.txt` does not list. |
 | `tests/runners/run_diagnostics_covered_self.cmake` | Tests `run_diagnostics_covered.cmake` on made-up trees. |
 | `tests/runners/run_direct_calls.cmake` | Refuses an indirect call in one function of a release build. |
@@ -777,6 +776,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_names.cmake` | Refuses an exported name of the runtime outside its prefixes. |
 | `tests/runners/run_rt_names_self.cmake` | Tests `run_rt_names.cmake` on made-up runtime archives. |
 | `tests/runners/run_rt_oom.cmake` | Runs each case of `test_rt_oom.c` and expects the stop through `anti_rt_out_of_memory`. |
+| `tests/runners/run_rt_threads.cmake` | Runs each case of `test_threads.c` on pools of different sizes, some with a fault, and compares the whole report. |
 | `tests/runners/run_rt_wide_text.cmake` | Refuses a call of an ANSI entry point of Windows in the runtime. |
 | `tests/runners/run_runtime_frames.cmake` | Requires the frame record in `main` of every Linux and macOS runtime. |
 | `tests/runners/run_runtime_from_data_dir.cmake` | Checks that antic finds the archive of the data directory. |

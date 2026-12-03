@@ -1,7 +1,7 @@
 //! E1 lets through every reference that stays inside the life of its local: one
 //! kept in a local of the block or of a block inside it, and one passed to a
 //! call, which gets it lent. Each context is a function of its own and prints
-//! one line. `parallel` waits for every chunk while its local array lives.
+//! one line.
 
 import anti.lang;
 
@@ -93,10 +93,7 @@ worker fn tally(part: []int) -> int
 fn in_worker() -> int
 {
 	let xs = [7, 8];
-	let sums = parallel xs[0..2] by 2 -> tally;
-	let n = sums[0] + sums[1];
-	free(sums.ptr);
-	return n;
+	return tally(xs[0..1]) + tally(xs[1..2]);
 }
 
 struct Box

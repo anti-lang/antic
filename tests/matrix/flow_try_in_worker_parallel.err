@@ -1,1 +1,0 @@
-flow_try_in_worker_parallel.anti:27:43: error: `total` may fail, and `parallel` runs a worker that cannot fail

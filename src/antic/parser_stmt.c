@@ -105,13 +105,13 @@ static struct stmt *let_or_const(struct parser *p)
 }
 
 /* Whether e is one of the calls that stand as a statement: a call, with
-   the handler it may carry, `free`, `dup`, `delete` and `destroy` and
-   `join`. A statement and an arm both take these, so the two readings
-   cannot drift apart. */
+   the handler it may carry, `free`, `dup`, `delete` and `destroy`. A
+   statement and an arm both take these, so the two readings cannot drift
+   apart. */
 static bool is_call_statement(const struct expr *e)
 {
     return e->kind == EXPR_CALL || e->kind == EXPR_FREE ||
-           e->kind == EXPR_OBJECT || e->kind == EXPR_JOIN;
+           e->kind == EXPR_OBJECT;
 }
 
 /* DESIGN: the arms of a switch are separated by commas, so the body of an
@@ -390,8 +390,7 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
         s->as.for_loop.over_text.bytes = p->source + from;
         s->as.for_loop.over_text.length = to > from ? to - from : 0;
     }
-    /* `by k` steps a range. It is the contextual word that `parallel`
-       uses for its chunk count. */
+    /* `by k` steps a range. `by` is a contextual word. */
     if (s->as.for_loop.high != NULL &&
         parser_is_word(p, parser_peek(p), "by")) {
         parser_next(p);

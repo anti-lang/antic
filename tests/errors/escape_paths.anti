@@ -1,48 +1,17 @@
 //! The paths of the safety check `escaping-local` that the matrix leaves out,
 //! one function each. A refused function gets its one message. The functions
 //! hold a reference in a tuple field of a local struct and the deeper of two in
-//! a tuple, an element of an array behind a parameter, a constant pointer, the
-//! statements between a `dispatch` and its `join`, a `join` that may not run, a
+//! a tuple, an element of an array behind a parameter, a constant pointer, a
 //! closure that returns the address of a local of its function, and a
 //! collection reached through a call.
 
-import anti.lang;
-import anti.text;
 import anti.collection.list;
 
 const NOTHING: ?*int = none;
 
-class Counter
-{
-	pub n: int = 0,
-}
-
 struct Pair
 {
 	t: (*int, int),
-}
-
-worker fn bump(c: *Counter, by: int) -> int
-{
-	c.n += by;
-	return c.n;
-}
-
-fn checked(n: int) -> int may fail
-{
-	if n < 0 {
-		fail "below zero";
-	}
-	return n;
-}
-
-fn show(t: str)
-{
-}
-
-fn twice(k: int) -> ?*int
-{
-	return none;
 }
 
 fn tuple_field() -> (*int, int)
@@ -71,115 +40,6 @@ fn constant_pointer() -> ?*int
 {
 	let p = NOTHING;
 	return p;
-}
-
-fn text_between()
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	show(f"{c.n}");
-	let r = join(job);
-}
-
-fn never_joined()
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-}
-
-fn bare_return()
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	return;
-}
-
-fn guard_between(q: ?*int) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	let m = q ?? &c.n;
-	return join(job) + *m;
-}
-
-fn handler_returns(n: int) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	let k = checked(n) catch {
-		return 0;
-	};
-	return join(job) + k;
-}
-
-fn loop_returns(n: int) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	while n > 3 do {
-		if n > 4 {
-			return 0;
-		}
-	}
-	return join(job);
-}
-
-fn guard_returns(q: ?*int) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	let m = q else {
-		return 0;
-	};
-	return join(job) + *m;
-}
-
-fn nested_handlers(n: int, q: ?*int) -> int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	let k = checked(n) catch {
-		let m = q ?? &c.n;
-		let j = checked(*m) catch {
-			yield 1;
-		};
-		yield j;
-	};
-	return join(job) + k;
-}
-
-fn yield_before_join(n: int) -> int
-{
-	let k = checked(n) catch {
-		let c = Counter { };
-		let job = dispatch &c -> bump(1);
-		if n > 0 {
-			yield 0;
-		}
-		yield join(job);
-	};
-	return k;
-}
-
-fn join_right_of_and(flag: bool) -> bool
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	return flag && join(job) > 0;
-}
-
-fn join_right_of_or(flag: bool) -> bool
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	return flag || join(job) > 0;
-}
-
-fn join_right_of_coalesce(q: ?*int) -> ?*int
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	return q ?? twice(join(job));
 }
 
 fn closure_returns_outer() -> int

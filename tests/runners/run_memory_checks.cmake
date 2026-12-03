@@ -17,8 +17,8 @@
 # a write after delete, a double free and a write past the end of a heap
 # block, each ending the program with status 1, and on macOS and Linux a
 # leak. The clean case compiles a
-# pattern literal and runs the worker pool, and runs to its end with the
-# leak check on and no report. On macOS each report names the function
+# pattern literal, and runs to its end with the leak check on and no
+# report. On macOS each report names the function
 # of the program that made the error.
 
 cmake_minimum_required(VERSION 3.21)
@@ -153,6 +153,6 @@ if(NOT HOST MATCHES "^windows")
         "SUMMARY: AddressSanitizer: 8 byte\\(s\\) leaked in 1 allocation\\(s\\)")
 endif()
 
-# The leak check is on: the runtime marks the arguments, the environment,
-# the pattern literal and the blocks of the pool as kept until exit.
+# The leak check is on: the runtime marks the arguments, the environment
+# and the pattern literal as kept until exit.
 program_expect("memory checks clean" COMMAND "${program}" clean)

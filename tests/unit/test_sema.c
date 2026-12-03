@@ -521,49 +521,9 @@ void test_sema(void)
 
     /* main */
     accepts("fn main(args: []str, env: []str) -> int { return args.len; }");
-    /* Threads. */
-    accepts("worker fn sum(chunk: []int) -> int { return chunk.len; }\n"
-            "fn f(a: []int) -> int { let r = parallel a -> sum; "
-            "return r.len; }\n");
-    accepts("worker fn scale(chunk: []int, k: int) -> int { return k; }\n"
-            "fn f(a: []int) -> int { let r = parallel a by 4 -> scale(2); "
-            "return r.len; }\n");
-    typed("worker fn sum(chunk: []int) -> int { return 0; }\n"
-          "fn f(a: []int) { let r = parallel a -> sum; }\n",
-          "worker function sum        fn([]int) -> int\n"
-          "  param chunk              []int\n"
-          "    type []\n"
-          "      type int\n"
-          "  result\n"
-          "    type int\n"
-          "  block\n"
-          "    return_stmt\n"
-          "      int_lit 0            int\n"
-          "function f                 fn([]int)\n"
-          "  param a                  []int\n"
-          "    type []\n"
-          "      type int\n"
-          "  block\n"
-          "    let_stmt r             []int\n"
-          "      parallel             []int\n"
-          "        ident a            []int\n"
-          "        ident sum          fn([]int) -> int\n");
-    rejects("fn sum(chunk: []int) -> int { return 0; }\n"
-            "fn f(a: []int) { let r = parallel a -> sum; }\n", 2, 40,
-            "`sum` is not a `worker fn`");
-    rejects("worker fn sum(chunk: []int) -> int { return 0; }\n"
-            "fn f(a: int) { let r = parallel a -> sum; }\n", 2, 33,
-            "`parallel` splits a slice, and this is `int`");
-    rejects("worker fn sum(chunk: []float) -> int { return 0; }\n"
-            "fn f(a: []int) { let r = parallel a -> sum; }\n", 2, 40,
-            "`sum` takes `[]float` as its chunk, and the slice is `[]int`");
-    rejects("worker fn sum(chunk: []int, k: int) -> int { return 0; }\n"
-            "fn f(a: []int) { let r = parallel a -> sum; }\n", 2, 40,
-            "`sum` takes 1 argument beside the chunk, found 0");
-    rejects("worker fn sum(chunk: []*int) -> int { return 0; }\n"
-            "fn f(a: []*int) { let r = parallel a -> sum; }\n", 2, 41,
-            "the chunk has type `*int`, which holds a pointer. A worker "
-            "takes and returns values alone");
+    /* A worker is an ordinary function at a call and as a value. */
+    accepts("worker fn sum(chunk: []int, k: int) -> int { return k; }\n"
+            "fn f(a: []int) -> int { let g = sum; return sum(a, 1) + g(a, 2); }");
 
     rejects("fn main(n: int) -> int { return n; }", 1, 4,
             "`main` must be fn main() -> int, fn main(args: []str) -> int "

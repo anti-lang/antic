@@ -354,7 +354,6 @@ The expressions of lowering, sorted by batch 3f of the third phase.
 | `keep_address_argument` | A value at a pointer parameter that is no `&` of a place. | The checker passes a pointer or the address of a place to every pointer parameter, a receiver among them. |
 | `dispatched_params` | A call through a table without the symbol of its function. | A call through a table names the function the checker found in the class, whose symbol has a type. |
 | `table_target` | An entry that the table lacks. | The checker names an entry that the table of the class holds, so its index is above 0. |
-| `lower_expr_value` | `parallel` and `dispatch` as a scalar, and a bound function there. | Each gives an aggregate, which `lower_address` builds before the switch of the scalar values. |
 | `lower_expr_value` | A kind of expression without an arm. | Every kind has its arm, and the literals of aggregates take `lower_address`. |
 
 ## `src/antic/lower_desc.c`
@@ -607,7 +606,7 @@ phase.
 
 ## `src/antic/sema_thread.c`
 
-The checks of atomics and threads, sorted by batch 3j of the third phase.
+The checks of atomics, sorted by batch 3j of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1280,8 +1279,7 @@ for a signed base of no width.
 
 Batch 3ak of the third phase read the clause `allow` in
 `src/antic/warnings.c` against "Errors, warnings and checks" in
-`docs/decisions.md`, the lowering of `parallel`, `dispatch` and `join` in
-`src/antic/lower_worker.c`, the checks of `--memory-checks` in
+`docs/decisions.md`, the checks of `--memory-checks` in
 `src/antic/memcheck.c`, the text form of the IR in `src/antic/ir_print.c`
 and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 `src/antic/warnings.c`.
@@ -1290,7 +1288,6 @@ and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 |---|---|---|
 | `drop_silenced` of `src/antic/warnings.c` | A promoted diagnostic. | `settle_diagnostics` of `src/antic/driver.c` promotes the warnings after the clauses apply. |
 | `warnings_apply` of `src/antic/warnings.c` | No module. | Both callers in `src/antic/driver.c` pass the tree the parser wrote. |
-| `pack_context` of `src/antic/lower_worker.c` | A moved argument that is no name, and the error a handler binds moved into a worker. | `sema_note_move` and `sema_move_caught` of `src/antic/sema_value.c` mark a name alone, and `worker_type` of `src/antic/sema_thread.c` refuses the `*Error` of a handler, which is a pointer. |
 | `check` of `src/antic/memcheck.c` | An access of no bytes, and an address that is no temporary. | An array has a length of 1 or more and a struct has a field, and lowering takes every address into a temporary, a global through `ir_addr`. |
 | `rt_without_effects` of `src/antic/rt_abi.c` | A row of the class none or reads without willreturn, one that never returns and one without a result. | Every such row of `RT_FUNCTIONS` in `src/antic/rt_abi.h` takes `IR_GUARANTEES`, returns and gives a value. |
 | `ir_sym_print` and `operand` of `src/antic/ir_print.c` | A kind outside `enum ir_sym_kind` or `enum ir_operand_kind`. | Each switch names every kind of its enum, and the IR holds no other. |
@@ -1347,8 +1344,6 @@ T384 and T386 in `src/antic/sema_escape.c`.
 | `place_name` and `refuse` of `src/antic/sema_escape.c` | A place without a name, and a place outside `enum escape_place`. | Every refused store names a local, a field, an element or a global, and each caller passes one of the places of the enum. |
 | `refuse_store` and `check_store` of `src/antic/sema_escape.c` | A store whose anchor is no global, field, element, parameter or local, and a name as the target whose anchor is no local of the walk. | The callers refuse a store that outlives the local alone, which names one of those, and a target name is a local or a parameter the walk declared, since a global is anchored before. |
 | `check_collection` of `src/antic/sema_escape.c` | A function of a collection called without a receiver, a receiver that is no pointer, and more arguments than the function takes. | Every call of a function with `self` passes the receiver first as a pointer, and the checker matches the arguments with the parameters. |
-| `check_dispatch` of `src/antic/sema_escape.c` | A `dispatch` without its call. | The parser gives every `dispatch` the call of its worker. |
-| `leave_expr` and `leave_stmt` of `src/antic/sema_escape.c` | A statement after the one that leaves the block, read while the scan has already found the way out. | The walk stops at the first way out, since each visitor returns false once the scan has found one. |
 | `walk_function`, `walk_handler`, `walk_yield` and `sema_check_escapes` of `src/antic/sema_escape.c` | A function or a handler without a body, a `yield` outside a handler, and a check in a quiet context. | The callers pass a function with a body, the checker refuses a `yield` outside a handler before the pass runs, and no caller runs the pass while the checker is quiet. |
 | `propagate_copies` of `src/antic/optimize.c` | A copy of a temporary into itself, and a copy whose one definition in the block follows it. | Lowering writes no such copy, and by property 1 of the DESIGN of the file a definition stands before every use. |
 | `merge_blocks` of `src/antic/optimize.c` | A jump to the entry block. | Lowering starts a loop in a block of its own, so no jump goes back to the entry. |
@@ -1367,8 +1362,8 @@ struct of the slot and no two elements of one array.
 ## The sides of batch 3ao
 
 Batch 3ao of the third phase read the statements and the function bodies
-of the checker in `src/antic/sema_stmt.c`. It read the atomics, the joins
-and the workers in `src/antic/sema_thread.c` as well, each against the
+of the checker in `src/antic/sema_stmt.c`. It read the atomics in
+`src/antic/sema_thread.c` as well, each against the
 specifications and the DESIGN comments of its file. It fixed T390 in
 `src/antic/sema_thread.c`. The rows of the two files under their own
 headings above stand as they were.
@@ -1394,9 +1389,7 @@ headings above stand as they were.
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
 | `sema_refuse_atomic_field` of `src/antic/sema_thread.c` | An atomic field of an `own fn` or of a function bound to an object. | `atomic` and `own` do not stand together before a field, and no type a program writes is a bound function. |
 | `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
-| `sema_atomic_call` and `worker_type` of `src/antic/sema_thread.c` | A place of no type and a parameter of a worker whose type is an error. | `sema_check_storage` gives every place a type, and the checker checks no call of a worker whose type is an error. |
-| `join_keys_of` of `src/antic/sema_thread.c` | An element of a tuple of indices, of a base that is no name or a name without a symbol, at an index past `INT64_MAX`, a slice without a bound, and bounds below zero or above 64 at the low end alone. | An index of more than one value is a tuple and no integer, the parser gives every slice both bounds, and the checker refuses an index past the range of `int`. A low bound above 64 has a high bound above it, which the test before turns away. |
-| `worker_callee` and `worker_args` of `src/antic/sema_thread.c` | A worker without a symbol, and a parameter of a function bound to an object. | The checker gives the name of every worker its symbol, and no parameter type a program writes is a bound function. |
+| `sema_atomic_call` of `src/antic/sema_thread.c` | A place of no type. | `sema_check_storage` gives every place a type. |
 
 ## The sides of batch 3ap
 
@@ -1414,9 +1407,7 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `types_plain_parts` and `print_fn` of `src/antic/types.c` | A function bound to an object. | No type a program writes is a bound function, and a bound function stands as the callee of a call alone. |
 | `types_symbolic_print` of `src/antic/types.c` | A unary minus before an integer that is unsigned or below 2 to the 63. | The checker folds a unary minus of an integer, and a symbolic value stays one where `size_of` stands below it. |
 | `types_symbolic_print` and `types_primary_member` and `types_interface_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
-| `types_job` of `src/antic/types.c` | A struct of the same result whose name is not that of `Job`. | A struct carries a result when it is a `Job` alone. |
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
-| `types_is_job` of `src/antic/types.c` | A type of `anti.lang` of that name without its element, with a result or without one. | The compiler makes each of those types itself, with its part. |
 | `types_cases_from_fields` and `types_case_index` of `src/antic/types.c` | A variant of a library file with no field or more than two, and a variant without its tag. | The writer of a library file writes every variant as its tag and, when a case holds fields, its union, so only a damaged file holds another. Every variant the checker declares has its tag. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `types_copy_name` of `src/antic/types.c` | A copy nested in a generic whose name holds no dot after the name of the class around it. | The checker names a nested type `Outer.Inner`. |
@@ -1488,7 +1479,7 @@ their own headings above stand as they were.
 | `viewed`, `cast_writes_tables` and `lower_cast` of `src/antic/lower_expr.c` | A view of a slice, a function without a module, a cast to its own type that tests a class or a case, a class pointer converted to no pointer, and a float converted to a float of its own width. | The checker refuses `as` between slices, every function has its module, `is` gives a `bool`, a class pointer converts to another pointer alone, and a cast to the type the value has returns first. |
 | `lower_sym_of` of `src/antic/lower_expr.c` | A kind of symbolic value outside the switch, and a parameter of a generic. | The switch takes every kind, and the comment of `SYMBOLIC_PARAM` says why no parameter reaches it. |
 | `fresh_argument`, `keep_address_argument`, `dispatched_params`, `lower_callee`, `own_marks`, `table_target` and `lower_call` of `src/antic/lower_expr.c` | A call without its function type, an argument past the parameters, a value at a pointer parameter, a call through the table without the symbol of its function or without `self`, an entry that is not in the table, and a bound function called by its name. | The checker gives every callee its type and every call its arguments. It writes a call of a function of a class as a call of the function's name with the object first, and a bound function is called through the local or the field that holds it. |
-| `lower_expr_value` of `src/antic/lower_expr.c` | `parallel` and `dispatch` as a scalar value, a bound function as a scalar, a function of another module as a field, a value of an enum that is no enum, an `alloc` of a call that builds nothing or whose `construct` cannot fail beside a handler, a `delete` of an error that moved without its symbol, and a kind outside the switch. | `parallel` gives a slice and `dispatch` a job, which are aggregates. The checker writes `m.f` as a name, by `check_qualified` of `src/antic/sema_call.c`, and refuses a handler on a call that cannot fail. Only the error a handler binds moves into `delete`. |
+| `lower_expr_value` of `src/antic/lower_expr.c` | A bound function as a scalar, a function of another module as a field, a value of an enum that is no enum, an `alloc` of a call that builds nothing or whose `construct` cannot fail beside a handler, a `delete` of an error that moved without its symbol, and a kind outside the switch. | The checker writes `m.f` as a name, by `check_qualified` of `src/antic/sema_call.c`, and refuses a handler on a call that cannot fail. Only the error a handler binds moves into `delete`. |
 | `one_value` and `folded_bits` of `src/antic/sema_const.c` | A constant of a target-sized type that does not fit the narrowest width. | Every one of the six targets is 64 bits wide. |
 | `class_value` of `src/antic/sema_const.c` | The base field of a class without a type. | A base that `resolve_base` refused leaves the field with the error type, by the comment of `declare_fields` of `src/antic/sema_declare.c`. |
 | `as_symbolic` of `src/antic/sema_const.c` | A `char` beside a value from `size_of`. | A value from `size_of` is an integer, and the operands of an operation have one type. |
@@ -1585,7 +1576,6 @@ the batch, at `0ff649a3`.
 | `foreign_class`, `note_table_write`, `lower_class_depth` and `lower_declared_copy` of `src/antic/lower_desc.c`, lines 100, 134, 236 and 1849 | No type, and a type that is no class. | Each walks the chain of a class up to the root, whose base ends it. |
 | `note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
 | `lower_class_global` of `src/antic/lower_desc.c`, lines 286 and 291 | An export item that is no class. | Every caller passes a class. |
-| `type_id_of` and `lower_struct_descriptor` of `src/antic/lower_desc.c`, lines 418, 1682 and 1684 | A field of a `Job`. | No declaration names the type. A `Job` stands in a local that `dispatch` gives. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `variant_descriptor` of `src/antic/lower_desc.c`, line 739 | A field list of a variant without its descriptor. | The module writes the descriptor and its list together, and it finds the descriptor first. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
@@ -2043,7 +2033,7 @@ numbers are those of the sources after the batch.
 |---|---|---|
 | `run` of `src/antic/main.c`, lines 251 and 528 | A host that `target_host` does not know. | antic is built for a host of the table of targets alone. |
 | `walk_children` of `src/antic/ast_walk.c`, line 67 | A kind of expression that the switch does not name. | `enum expr_kind` has the kinds the switch names. |
-| `ast_walk_stmt` of `src/antic/ast_walk.c`, line 208 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
+| `walk_stmt` of `src/antic/ast_walk.c`, line 190 | A kind of statement that the switch does not name. | `enum stmt_kind` has the kinds the switch names. |
 
 ## The sides of batch 3bt
 
@@ -2058,9 +2048,7 @@ among them.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `antic_is_identifier` of `src/antic/antic.c`, lines 71 and 72 | A list of no tokens, and a list of one token that is an identifier. | `lexer_lex` of `src/antic/lexer.c` ends the list with `TOKEN_EOF` on every return, so a list of one token holds that token alone. |
-| `finish_one` of `src/rt/threads.c`, lines 137 and 140 | A job that is not in the list of the jobs in flight. | `anti_rt_dispatch` puts every job in the list before it queues it, and the one thread that takes the job off the queue under the lock of the pool finishes it once. |
-| `anti_rt_parallel` of `src/rt/threads.c`, lines 244 and 245 | A size of a result below zero, and a size of zero. | `lower_parallel` of `src/antic/lower_worker.c` passes the size of the result of the worker. Every type has a size of one byte or more, and a worker that returns nothing passes the size of a word. |
-| `anti_rt_join` of `src/rt/threads.c`, lines 369 and 400 | A size of a result above zero with no place to write it. | `lower_join` of `src/antic/lower_worker.c` passes no place with the size zero alone, for a worker that returns nothing and for `join_all`, and a slot of the size of the result otherwise. |
+| `anti_rt_parallel` of `src/rt/threads.c` | A size of a result below zero, and a size of zero. | `src/rt/threads.h` asks for a size above zero, and the unit test passes one. |
 
 ## The sides of batch 3bu
 
@@ -2178,8 +2166,7 @@ neither file. Each file misses two sides, and each side is a guard.
   takes the type of the other operand, so both operands are a `?T`.
 - The sides of a condition in `antl_verify.c` and `whole.c` that batch
   3u did not sort. In `antl_verify.c` they are a field that names an
-  extern function and a `dispatch` in a generic, which no case of
-  `unit_modules` writes, and the `switch` over every kind of statement,
+  extern function, which no case of `unit_modules` writes, and the `switch` over every kind of statement,
   whose missing `default` the measurement counts. In `whole.c` they are
   the caps on a chain of bases, a module of no name, a descriptor past
   the globals, a copy without blocks, an entry of no function in the

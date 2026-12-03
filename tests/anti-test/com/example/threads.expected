@@ -1,9 +1,7 @@
-ok com.example.threads.dispatch_in_a_helper
-ok com.example.threads.dispatch_in_tests
-ok com.example.threads.parallel_in_a_helper
-ok com.example.threads.parallel_in_tests
+ok com.example.threads.worker_in_a_helper
+ok com.example.threads.worker_in_tests
 ok com.example.threads.atomic_places_in_a_helper
 ok com.example.threads.atomic_places_in_tests
 ok com.example.threads.atomic_arithmetic_in_a_helper
 ok com.example.threads.atomic_arithmetic_in_tests
-anti test: 8 tests in 1 modules, 0 modules failed
+anti test: 6 tests in 1 modules, 0 modules failed

@@ -25,7 +25,7 @@ after the bag: 1
 destruct Circle 8
 -- on threads
 8 handles, 8000 hits, count 9
-after the chunks: 1
+after the threads: 1
 destruct Hits 8000
 -- two that hold each other
 counts 2 2

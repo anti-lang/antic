@@ -1,7 +1,7 @@
 //! A block as a statement, with a local of its own, in each of these places:
-//! method, switch arm, if let, defer, catch handler, closure, dispatch or
-//! parallel, generic body, nested type. Each place is a function of its own,
-//! and the program prints one line per place and input.
+//! method, switch arm, if let, defer, catch handler, closure, generic body,
+//! nested type. Each place is a function of its own, and the program prints one
+//! line per place and input.
 
 import anti.lang;
 
@@ -141,29 +141,6 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		{
-			let twice = n * 2;
-			acc += twice;
-		}
-		{
-			let twice = n + 1;
-			acc += twice;
-		}
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -245,10 +222,6 @@ fn main() -> int
 	printf("closure %d\n".ptr, in_closure(2) as c_int);
 	printf("closure %d\n".ptr, in_closure(3) as c_int);
 	printf("closure %d\n".ptr, in_closure(4) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
 	printf("generic %d %d\n".ptr, in_generic<int>(1) as c_int,
 		in_generic<str>(1) as c_int);
 	printf("generic %d %d\n".ptr, in_generic<int>(2) as c_int,

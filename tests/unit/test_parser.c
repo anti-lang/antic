@@ -287,10 +287,6 @@ void test_parser(void)
 
     parses_to("worker fn sum(chunk: []int, k: int) -> int {\n"
               "    return 0;\n"
-              "}\n"
-              "fn f(a: []int) {\n"
-              "    let r = parallel a -> sum(2);\n"
-              "    let s = parallel a by 4 -> sum(2);\n"
               "}\n",
               "worker function sum\n"
               "  param chunk\n"
@@ -302,25 +298,7 @@ void test_parser(void)
               "    type int\n"
               "  block\n"
               "    return_stmt\n"
-              "      int_lit 0\n"
-              "function f\n"
-              "  param a\n"
-              "    type []\n"
-              "      type int\n"
-              "  block\n"
-              "    let_stmt r\n"
-              "      parallel\n"
-              "        ident a\n"
-              "        call\n"
-              "          ident sum\n"
-              "          int_lit 2\n"
-              "    let_stmt s\n"
-              "      parallel by\n"
-              "        ident a\n"
-              "        int_lit 4\n"
-              "        call\n"
-              "          ident sum\n"
-              "          int_lit 2\n");
+              "      int_lit 0\n");
 
     parses_to("fn f() { x = a + b * c - d; }",
               "function f\n"

@@ -1,0 +1,170 @@
+//! The statements and the values of a `worker fn`. Each worker holds one
+//! construct in its body, and the same construct in a loop where a line of the
+//! output says so. A class pointer carries what a worker writes.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Consumer
+{
+	pub total: int = 0,
+	pub open: bool = true,
+
+	pub static atomic started: int = 0;
+	pub static atomic stopped: int = 0;
+}
+
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+worker fn consume(c: *Consumer, count: int) -> int
+{
+	let taken = 0;
+	while c.open do {
+		c.total += taken * 2;
+		taken += 1;
+		if taken == count {
+			c.open = false;
+		}
+	}
+	return taken;
+}
+
+worker fn produce(first: int, count: int) -> int
+{
+	let sum = 0;
+	for i in 0..count {
+		sum += first + i;
+	}
+	return sum;
+}
+
+worker fn total(values: []int) -> int
+{
+	let sum = 0;
+	for x in values {
+		sum = sum + x;
+	}
+	return sum;
+}
+
+worker fn areas(circles: []Consumer) -> int
+{
+	let sum = 0;
+	for c in circles {
+		sum += c.total;
+	}
+	return sum;
+}
+
+fn note(c: *Consumer, value: int)
+{
+	c.total = value;
+}
+
+worker fn run(role: int, c: *Consumer) -> int
+{
+	switch role {
+		0 => note(c, 10),
+		1 => c.total = 11,
+		else => note(c, 12),
+	}
+	return c.total;
+}
+
+worker fn run_all(roles: []int, c: *Consumer) -> int
+{
+	let sum = 0;
+	for role in roles {
+		switch role {
+			0 => note(c, 10),
+			1 => c.total = 11,
+			else => note(c, 12),
+		}
+		sum += c.total;
+	}
+	return sum;
+}
+
+worker fn held(n: int) -> int
+{
+	let p = alloc Point { x: n, y: n + 1 };
+	let copy = *p;
+	free(p);
+	return copy.x * copy.y;
+}
+
+worker fn held_in_a_loop(count: int) -> int
+{
+	let sum = 0;
+	for i in 0..count {
+		let p = alloc Point { x: i, y: 1 };
+		let copy = *p;
+		sum += copy.x + copy.y;
+		free(p);
+	}
+	return sum;
+}
+
+worker fn counted() -> int
+{
+	Consumer.started.store(5);
+	Consumer.started.add(1);
+	return Consumer.started.load();
+}
+
+worker fn counted_in_a_loop(count: int) -> int
+{
+	for i in 0..count {
+		Consumer.stopped.store(Consumer.stopped.load() + i);
+	}
+	return Consumer.stopped.load();
+}
+
+fn either(a: bool, b: bool) -> int
+{
+	let rounds = 0;
+	while a || b do {
+		let both = a || rounds > 0;
+		if both {
+			a = false;
+			b = rounds < 2;
+		}
+		rounds += 1;
+	}
+	return rounds;
+}
+
+fn main() -> int
+{
+	let c = alloc Consumer { };
+	printf("while %d %d\n".ptr, consume(c, 5) as c_int, c.total as c_int);
+	printf("for in a range %d\n".ptr, produce(100, 4) as c_int);
+	let numbers = [1, 2, 3, 4];
+	let all = numbers[0..4];
+	let function_sum = 0;
+	for x in all {
+		function_sum += x;
+	}
+	printf("for in a slice %d %d\n".ptr, total(all) as c_int,
+		function_sum as c_int);
+	let circles = [Consumer { total: 3 }, Consumer { total: 4 }];
+	printf("for in a slice of classes %d\n".ptr, areas(circles[0..2]) as c_int);
+	printf("switch %d %d %d\n".ptr, run(0, c) as c_int, run(1, c) as c_int,
+		run(7, c) as c_int);
+	let roles = [0, 1, 2];
+	printf("switch in a loop %d\n".ptr, run_all(roles[0..3], c) as c_int);
+	printf("alloc and free %d, in a loop %d\n".ptr, held(6) as c_int,
+		held_in_a_loop(4) as c_int);
+	printf("atomic %d, in a loop %d\n".ptr, counted() as c_int,
+		counted_in_a_loop(4) as c_int);
+	printf("or %d\n".ptr, either(false, true) as c_int);
+	let points = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
+	printf("array of structs %d\n".ptr, (points[0].y + points[1].x) as c_int);
+	let none_held: ?*Consumer = none;
+	free(none_held);
+	free(c);
+	return 0;
+}

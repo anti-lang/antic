@@ -1,15 +1,15 @@
 //! A class literal, `alloc T { }`, `T(args)` and `alloc T(args)` with a
 //! `construct` that may fail, `delete`, `destroy` and the teardown at the end
 //! of a block, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! generic body, nested type. Each place is a function of its own, and the
-//! program prints one line per place and input. Every `construct` and every
-//! `destruct` counts itself, and the last two lines hold the counts. A
-//! `construct` that fails leaves no object. The `destruct` of its own class
-//! does not run, and the one of its base does, since the `construct` of the
-//! base finished, by R025 of the rules of 2026-10-13. A worker deletes no
-//! object, so the place worker holds the values alone, and a `defer` leaves the
-//! teardown of its local to the end of the block.
+//! arm, if let, defer, catch handler, closure, worker, generic body, nested
+//! type. Each place is a function of its own, and the program prints one line
+//! per place and input. Every `construct` and every `destruct` counts itself,
+//! and the last two lines hold the counts. A `construct` that fails leaves no
+//! object. The `destruct` of its own class does not run, and the one of its
+//! base does, since the `construct` of the base finished, by R025 of the rules
+//! of 2026-10-13. A worker deletes no object, so the place worker holds the
+//! values alone, and a `defer` leaves the teardown of its local to the end of
+//! the block.
 
 import anti.lang;
 
@@ -281,38 +281,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
-		let whole = alloc Whole(k + 2) catch fatal;
-		let local = Whole(k + 3) catch fatal;
-		let bad = alloc Whole(0 - k) catch {
-			acc += 1000;
-			yield alloc Whole { m: 0 };
-		};
-		acc += part.n + heap.n + whole.m + local.m + bad.m;
-		delete(heap);
-		delete(whole);
-		delete(bad);
-		destroy(&local);
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -387,7 +358,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

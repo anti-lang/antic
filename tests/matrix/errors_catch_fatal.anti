@@ -1,9 +1,9 @@
 //! `catch fatal` in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, dispatch or parallel,
-//! generic body, nested type. Each place is a function of its own, with `catch
-//! fatal` on a call that gives a value, on one that gives none and on a pointer
-//! that may be `none`. No call fails here, so every line prints. The tests
-//! `errors_fatal_*` hold a `catch fatal` that ends the program.
+//! arm, if let, defer, catch handler, closure, worker, generic body, nested
+//! type. Each place is a function of its own, with `catch fatal` on a call that
+//! gives a value, on one that gives none and on a pointer that may be `none`.
+//! No call fails here, so every line prints. The tests `errors_fatal_*` hold a
+//! `catch fatal` that ends the program.
 
 import anti.lang;
 
@@ -188,27 +188,6 @@ worker fn in_worker(t: *Task) -> int
 	return acc;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, k: int) -> int
-{
-	t.n = k;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		let got = risky(n) catch fatal;
-		acc += got;
-		step(n + 1) catch fatal;
-		let seven = 7;
-		let p = find(n, &seven) catch fatal;
-		acc += *p;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic<T>(n: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
@@ -264,9 +243,7 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, n as c_int, in_catch(n) as c_int);
 		printf("closure %d %d\n".ptr, n as c_int, in_closure(n) as c_int);
 		task.n = n;
-		let job = dispatch task -> in_worker();
-		printf("worker %d %d\n".ptr, n as c_int, join(job) as c_int);
-		printf("dispatch %d %d\n".ptr, n as c_int, in_dispatch(task, n) as c_int);
+		printf("worker %d %d\n".ptr, n as c_int, in_worker(task) as c_int);
 		printf("generic %d %d %d\n".ptr, n as c_int, in_generic<int>(n) as c_int,
 			in_generic<bool>(n) as c_int);
 		printf("nested %d %d\n".ptr, n as c_int, outer.go(n) as c_int);

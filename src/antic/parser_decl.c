@@ -375,7 +375,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     }
     /* DESIGN: `static atomic n: T = e;` declares a field of the class,
        not of the object. It is a global with the class's symbol, and it
-       must be atomic, so that `parallel` keeps its guarantee. */
+       must be atomic, since every thread reaches it. */
     if (m->contract == FN_PLAIN && parser_accept(p, TOKEN_STATIC)) {
         bool atomic = parser_accept(p, TOKEN_ATOMIC);
         m->kind = ITEM_CONST;

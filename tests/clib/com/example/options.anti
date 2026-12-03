@@ -1,0 +1,10 @@
+//! A library for C that reads an option of the runtime, the count of the worker
+//! pool. No command line of Anti sets one in a C program.
+
+extern fn anti_rt_conf_threads() -> i32;
+
+/// The count that `--anti.threads` names, 0 without one.
+export fn options_threads() -> c_int
+{
+	return anti_rt_conf_threads();
+}

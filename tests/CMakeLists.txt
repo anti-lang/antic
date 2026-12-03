@@ -679,6 +679,22 @@ add_test(NAME unit_channels
         "-DPROGRAM=$<TARGET_FILE:rt_channels_tests>"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-channels"
         -P "${ANTIC_RUNNERS}/run_rt_channels.cmake")
+# The worker pool of the runtime, which no program reaches before
+# `thread.parallel` and `thread.start`, with the same seam. conf.c reads the
+# option that sets its threads.
+antic_rt_sources(pool_sources threads conf init hash assert atomic utf
+    platform_posix platform_windows)
+add_executable(rt_threads_tests unit/test_threads.c ${pool_sources}
+    "${PROJECT_SOURCE_DIR}/${ANTIC_FAULTS_SOURCE}")
+target_compile_definitions(rt_threads_tests PRIVATE ANTI_FAULTS=1)
+target_include_directories(rt_threads_tests PRIVATE ../src/rt)
+target_link_libraries(rt_threads_tests PRIVATE Threads::Threads
+    ${CMAKE_DL_LIBS})
+add_test(NAME unit_threads
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:rt_threads_tests>"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-threads"
+        -P "${ANTIC_RUNNERS}/run_rt_threads.cmake")
 # The seed of the hashes when the system gives no random bytes. hash.c
 # builds with anti_rt_entropy named after the stand-in of the test, which
 # gives none.
@@ -698,7 +714,7 @@ add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # coverage tree measures src/rt/ through them.
 antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
-    rt_lock_tests rt_channels_tests
+    rt_lock_tests rt_channels_tests rt_threads_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
@@ -1020,8 +1036,8 @@ if(ANTIC_EMULATED_TARGET)
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
-    foreach(name IN ITEMS workers_share_an_atomic parallel_join
-            generic_workers lock_free_queue)
+    foreach(name IN ITEMS workers_share_an_atomic generic_workers
+            lock_free_queue)
         set_tests_properties(program_${name}_${emulated} PROPERTIES
             TIMEOUT 120)
     endforeach()
@@ -1071,11 +1087,9 @@ if(ANTIC_EMULATED_TARGET)
         PROPERTIES ENVIRONMENT "MallocScribble=1")
 endif()
 
-# A program that leaves a waiter of the pool asleep stops, and the timeout
-# reports it.
-# tests/programs/parallel_join.anti passes --anti.threads=6 for the joiner,
-# the job it waits for and a chunk.
-foreach(name IN ITEMS workers_share_an_atomic parallel_join generic_workers
+# A program whose threads do not end waits for good, and the timeout reports
+# it.
+foreach(name IN ITEMS workers_share_an_atomic generic_workers
         lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
 endforeach()
@@ -1695,10 +1709,6 @@ antic_check_test(shift_wide "shift count out of range"
 antic_check_test(shift_negative "shift count out of range"
     "shift_negative\\.anti:[0-9]+: shift count out of range for >>: count -1, width 64"
     ON)
-# R087 of "Rules of 2026-10-13": a count of chunks below zero.
-antic_check_test(parallel_count_below_zero "count of chunks below zero"
-    "parallel_count_below_zero\\.anti:[0-9]+: count of chunks below zero: value -3"
-    ON)
 # The checks on the narrow types, in a compound assignment and in a copy
 # of a generic function. docs/notes/test-matrix.md names them under
 # "Values".
@@ -1887,9 +1897,7 @@ add_test(NAME trap_table
         -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
 
 # The programs of tests/traps that stop with the message of <name>.err.
-# parallel_size: the results of `parallel` take one value per chunk, and
-# a count of them that no size holds stops the program before a worker
-# runs. alloc_literal, alloc_construct and singleton_memory: out of memory
+# alloc_literal, alloc_construct and singleton_memory: out of memory
 # is fatal for `alloc T { }`, `alloc T(args)` and the first `get` of a
 # singleton, which stop with the failure routine instead of writing
 # through a null pointer. pattern_limit: a search with a pattern literal
@@ -1920,7 +1928,7 @@ add_test(NAME trap_table
 # holds stops the program as memory that runs out, finding S316, in a
 # product, a sum and a doubling of the room of each collection.
 # room_error_kept: the copy of a text of the largest `int` stops it as well.
-foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
+foreach(name IN ITEMS alloc_literal alloc_construct
         singleton_memory pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
@@ -1962,22 +1970,6 @@ add_test(NAME trap_fatal_call
         "-DSTATUS=1"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap.cmake")
-
-# check_join_twice: a second `join` of one job that the checker cannot see
-# traps in a dev build, by decision 23 of "Decisions of 2026-10-11".
-# DESIGN: run_dev_report.cmake stops a program after ANTIC_REPORT_SECONDS,
-# so a program that hangs fails its test as an ordinary failure, which
-# WILL_FAIL of tests/known-failures.txt expects.
-set(ANTIC_REPORT_SECONDS 20)
-add_test(NAME check_join_twice
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/join_twice.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-        "-DTIMEOUT=${ANTIC_REPORT_SECONDS}"
-        "-DPATTERN=join_twice\\.anti:[0-9]+: .*join"
-        -P "${ANTIC_RUNNERS}/run_dev_report.cmake")
-set_tests_properties(check_join_twice PROPERTIES TIMEOUT 120)
 
 # --memory-checks reports a read after free, a double free, a write past a
 # heap block and a leak on every host but windows-arm64, which has no
@@ -2468,7 +2460,7 @@ foreach(case static shared exports two loader header bundle classes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
         levels copy_header notice_static
-        chunks_static)
+        options_static)
     # The C program of ledger starts its threads with pthreads.
     if(case STREQUAL "ledger" AND ANTIC_HOST_OS STREQUAL "windows")
         continue()
@@ -3148,7 +3140,7 @@ antic_modules_test(iteration
 
 # Closures and functions passed to the parameters of a library.
 # The library file carries each parameter in its form. A `keep` one stores
-# a C function pointer, which reaches the workers of `parallel`.
+# a C function pointer, which reaches a worker.
 antic_modules_test(closures
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/closures"
     LIBRARIES walk
@@ -3212,8 +3204,8 @@ antic_modules_test(errors
 
 # The constructs of the threads area in the functions of a library module,
 # plain and generic, as modules_flow holds those of the flow area. The
-# client runs four workers of the library: two named through a direct
-# import, and two named by their module after the arrow.
+# client calls four workers of the library: two named through a direct
+# import, and two named by their module.
 antic_modules_test(threads
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/threads"
     LIBRARIES threads
@@ -3270,16 +3262,6 @@ antic_modules_test(own_class_first
     PROGRAM client
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/own-class-first-modules")
-
-# `dispatch`, `join` and `join_all` in a generic function of a library
-# module, whose copy the client compiles. T061 of
-# docs/audit/tests-findings.md.
-antic_modules_test(generic_dispatch
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_dispatch"
-    LIBRARIES jobs
-    PROGRAM client
-    STD lang
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-dispatch-modules")
 
 # A range without a name and a walk through a pointer to a type parameter,
 # each in a generic function of a library module, whose copies the client
@@ -4872,7 +4854,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "nested_export|-S,-o,${LISTINGS}/nested_export.s,nested_export.anti"
         "hooks|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/hooks.s,hooks.anti"
         "closures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/closures.s,closures.anti"
-        "worker_params|-S,-o,${LISTINGS}/worker_params.s,worker_params.anti"
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
         "snapshots|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/snapshots.s,snapshots.anti"

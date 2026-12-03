@@ -284,7 +284,7 @@ struct type {
     struct type *hook_owner;
 
     /* DESIGN: how many levels of pointers, arrays, slices, function
-       types, tuples, `?T`, Jobs and type arguments the type stands above
+       types, tuples, `?T` and type arguments the type stands above
        the names in it, 0 for a name. Each constructor sets it from the
        parts, so the checker refuses a type deeper than TYPES_NEST_MAX
        where it is made from what the program writes, and no walk over
@@ -422,12 +422,11 @@ struct type *types_object(struct types *types);
    returns, `SourceLocation`, the value of `here`, and `StackTrace`, whose
    `capture` a `fail` calls. It declares the others of the module itself, as
    the list lang_declared of types.c names them: `Object`, the root of every
-   class chain, `Job`, which `dispatch` gives, `Regex` and `ByteRegex`, and
-   `Match` and `ByteMatch`. The names are defined here and nowhere else, and
-   so are the fields of them that the compiler writes. */
+   class chain, `Regex` and `ByteRegex`, and `Match` and `ByteMatch`. The
+   names are defined here and nowhere else, and so are the fields of them
+   that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
-#define LANG_JOB "Job"
 #define LANG_ERROR "Error"
 #define LANG_SOURCE_LOCATION "SourceLocation"
 #define LANG_STACK_TRACE "StackTrace"
@@ -623,11 +622,6 @@ const struct item *types_interface_member(const struct type *t,
 struct name types_member_symbol(struct arena *arena, const struct name *owner,
                                 const struct item *m);
 
-/* DESIGN: `dispatch` gives a Job back, and `join` of it gives the result
-   of the worker. The result therefore belongs to the type. A Job of one
-   result type is a distinct type from a Job of another, and every one
-   has the layout of one pointer. */
-struct type *types_job(struct types *types, struct type *result);
 /* The type name of `anti.lang` that the compiler declares, or NULL. With
    literal set, NULL as well for one that no struct literal builds. */
 struct type *types_declared(struct types *types, const struct name *name,
@@ -635,19 +629,12 @@ struct type *types_declared(struct types *types, const struct name *name,
 /* Whether t is a type of `anti.lang` that the compiler declares, which a
    library file names and never declares. */
 bool types_is_declared(const struct type *t);
-/* What a library file writes after the name of the declared type t: the
-   result of a Job, or NULL. */
-struct type *types_declared_part(const struct type *t);
 /* Whether module and name name a type the compiler declares. kind gets
-   its kind, and with_part whether a part follows its name. */
+   its kind. */
 bool types_names_declared(const struct name *module, const struct name *name,
-                          enum type_kind *kind, bool *with_part);
-/* The declared type named name, of part where one follows its name.
-   NULL for a name the list lacks. */
-struct type *types_make_declared(struct types *types, const struct name *name,
-                                 struct type *part);
-/* Whether t is a Job that types_job made. */
-bool types_is_job(const struct type *t);
+                          enum type_kind *kind);
+/* The declared type named name, or NULL for a name the list lacks. */
+struct type *types_make_declared(struct types *types, const struct name *name);
 /* Whether t is the struct `Watch` of `anti.lang`, through which an
    iterator watches the changes of its collection. A NULL t is not. */
 bool types_is_watch(const struct type *t);
@@ -864,8 +851,8 @@ bool types_is_numeric(const struct type *t);
    the range a value must fit on every target. */
 int types_bits(const struct type *t);
 
-/* A type with no pointer inside it, the property a value passed to a
-   worker needs. str counts as pointer-free, because its bytes never change. */
+/* A type with no pointer inside it, whose value is copied at an `own`
+   parameter. str counts as pointer-free, because its bytes never change. */
 bool types_pointer_free(const struct type *t);
 
 /* The level of the chain of t, t itself first, whose name is q, or NULL.

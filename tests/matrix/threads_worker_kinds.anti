@@ -1,8 +1,8 @@
-//! An argument and a result of a `dispatch`, and an element and a result of a
-//! `parallel`, with each kind of value that holds no pointer: the numbers,
-//! `bool`, `char`, `str`, a fixed array, an optional value, a tuple, a struct,
-//! a packed struct, a union, an enum, a variant and a class value. Each kind is
-//! a worker of its own, which gives its argument back.
+//! An argument, a result and an element of the chunk of a worker, with each
+//! kind of value that holds no pointer: the numbers, `bool`, `char`, `str`, a
+//! fixed array, an optional value, a tuple, a struct, a packed struct, a union,
+//! an enum, a variant and a class value. Each kind is a worker of its own,
+//! which gives its argument back.
 
 import anti.lang;
 
@@ -74,14 +74,12 @@ worker fn last_i8(chunk: []i8, v: i8) -> i8
 
 fn of_i8(t: *Task)
 {
-	let first = dispatch t -> pass_i8(-8);
-	let a = join(first);
+	let a = pass_i8(t, -8);
 	let pa = &a;
 	let items: [2]i8 = [-8, 7];
-	let parts = parallel items[0..2] by 1 -> last_i8(-8);
-	let pb = &parts[0];
+	let b = last_i8(items[0..2], -8);
+	let pb = &b;
 	printf("i8 %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_i16(t: *Task, v: i16) -> i16
@@ -100,14 +98,12 @@ worker fn last_i16(chunk: []i16, v: i16) -> i16
 
 fn of_i16(t: *Task)
 {
-	let first = dispatch t -> pass_i16(-300);
-	let a = join(first);
+	let a = pass_i16(t, -300);
 	let pa = &a;
 	let items: [2]i16 = [-300, 300];
-	let parts = parallel items[0..2] by 1 -> last_i16(-300);
-	let pb = &parts[0];
+	let b = last_i16(items[0..2], -300);
+	let pb = &b;
 	printf("i16 %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_i32(t: *Task, v: i32) -> i32
@@ -126,14 +122,12 @@ worker fn last_i32(chunk: []i32, v: i32) -> i32
 
 fn of_i32(t: *Task)
 {
-	let first = dispatch t -> pass_i32(-70000);
-	let a = join(first);
+	let a = pass_i32(t, -70000);
 	let pa = &a;
 	let items: [2]i32 = [-70000, 70000];
-	let parts = parallel items[0..2] by 1 -> last_i32(-70000);
-	let pb = &parts[0];
+	let b = last_i32(items[0..2], -70000);
+	let pb = &b;
 	printf("i32 %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_i64(t: *Task, v: i64) -> i64
@@ -152,14 +146,12 @@ worker fn last_i64(chunk: []i64, v: i64) -> i64
 
 fn of_i64(t: *Task)
 {
-	let first = dispatch t -> pass_i64(-5000000000);
-	let a = join(first);
+	let a = pass_i64(t, -5000000000);
 	let pa = &a;
 	let items: [2]i64 = [-5000000000, 5000000000];
-	let parts = parallel items[0..2] by 1 -> last_i64(-5000000000);
-	let pb = &parts[0];
+	let b = last_i64(items[0..2], -5000000000);
+	let pb = &b;
 	printf("i64 %lld %lld\n".ptr, *pa, *pb);
-	free(parts.ptr);
 }
 
 worker fn pass_u8(t: *Task, v: u8) -> u8
@@ -178,14 +170,12 @@ worker fn last_u8(chunk: []u8, v: u8) -> u8
 
 fn of_u8(t: *Task)
 {
-	let first = dispatch t -> pass_u8(200);
-	let a = join(first);
+	let a = pass_u8(t, 200);
 	let pa = &a;
 	let items: [2]u8 = [200, 255];
-	let parts = parallel items[0..2] by 1 -> last_u8(200);
-	let pb = &parts[0];
+	let b = last_u8(items[0..2], 200);
+	let pb = &b;
 	printf("u8 %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_u16(t: *Task, v: u16) -> u16
@@ -204,14 +194,12 @@ worker fn last_u16(chunk: []u16, v: u16) -> u16
 
 fn of_u16(t: *Task)
 {
-	let first = dispatch t -> pass_u16(60000);
-	let a = join(first);
+	let a = pass_u16(t, 60000);
 	let pa = &a;
 	let items: [2]u16 = [60000, 65535];
-	let parts = parallel items[0..2] by 1 -> last_u16(60000);
-	let pb = &parts[0];
+	let b = last_u16(items[0..2], 60000);
+	let pb = &b;
 	printf("u16 %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_u32(t: *Task, v: u32) -> u32
@@ -230,14 +218,12 @@ worker fn last_u32(chunk: []u32, v: u32) -> u32
 
 fn of_u32(t: *Task)
 {
-	let first = dispatch t -> pass_u32(4000000000);
-	let a = join(first);
+	let a = pass_u32(t, 4000000000);
 	let pa = &a;
 	let items: [2]u32 = [4000000000, 1];
-	let parts = parallel items[0..2] by 1 -> last_u32(4000000000);
-	let pb = &parts[0];
+	let b = last_u32(items[0..2], 4000000000);
+	let pb = &b;
 	printf("u32 %lld %lld\n".ptr, *pa as i64, *pb as i64);
-	free(parts.ptr);
 }
 
 worker fn pass_u64(t: *Task, v: u64) -> u64
@@ -256,14 +242,12 @@ worker fn last_u64(chunk: []u64, v: u64) -> u64
 
 fn of_u64(t: *Task)
 {
-	let first = dispatch t -> pass_u64(18000000000000000000);
-	let a = join(first);
+	let a = pass_u64(t, 18000000000000000000);
 	let pa = &a;
 	let items: [2]u64 = [18000000000000000000, 2];
-	let parts = parallel items[0..2] by 1 -> last_u64(18000000000000000000);
-	let pb = &parts[0];
+	let b = last_u64(items[0..2], 18000000000000000000);
+	let pb = &b;
 	printf("u64 %llu %llu\n".ptr, *pa, *pb);
-	free(parts.ptr);
 }
 
 worker fn pass_uint(t: *Task, v: uint) -> uint
@@ -282,14 +266,12 @@ worker fn last_uint(chunk: []uint, v: uint) -> uint
 
 fn of_uint(t: *Task)
 {
-	let first = dispatch t -> pass_uint(3);
-	let a = join(first);
+	let a = pass_uint(t, 3);
 	let pa = &a;
 	let items: [2]uint = [3, 4];
-	let parts = parallel items[0..2] by 1 -> last_uint(3);
-	let pb = &parts[0];
+	let b = last_uint(items[0..2], 3);
+	let pb = &b;
 	printf("uint %llu %llu\n".ptr, *pa as u64, *pb as u64);
-	free(parts.ptr);
 }
 
 worker fn pass_byte(t: *Task, v: byte) -> byte
@@ -308,14 +290,12 @@ worker fn last_byte(chunk: []byte, v: byte) -> byte
 
 fn of_byte(t: *Task)
 {
-	let first = dispatch t -> pass_byte(65);
-	let a = join(first);
+	let a = pass_byte(t, 65);
 	let pa = &a;
 	let items: [2]byte = [65, 250];
-	let parts = parallel items[0..2] by 1 -> last_byte(65);
-	let pb = &parts[0];
+	let b = last_byte(items[0..2], 65);
+	let pb = &b;
 	printf("byte %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_f32(t: *Task, v: f32) -> f32
@@ -334,14 +314,12 @@ worker fn last_f32(chunk: []f32, v: f32) -> f32
 
 fn of_f32(t: *Task)
 {
-	let first = dispatch t -> pass_f32(1.5);
-	let a = join(first);
+	let a = pass_f32(t, 1.5);
 	let pa = &a;
 	let items: [2]f32 = [1.5, -2.25];
-	let parts = parallel items[0..2] by 1 -> last_f32(1.5);
-	let pb = &parts[0];
+	let b = last_f32(items[0..2], 1.5);
+	let pb = &b;
 	printf("f32 %g %g\n".ptr, *pa as f64, *pb as f64);
-	free(parts.ptr);
 }
 
 worker fn pass_f64(t: *Task, v: f64) -> f64
@@ -360,14 +338,12 @@ worker fn last_f64(chunk: []f64, v: f64) -> f64
 
 fn of_f64(t: *Task)
 {
-	let first = dispatch t -> pass_f64(0.125);
-	let a = join(first);
+	let a = pass_f64(t, 0.125);
 	let pa = &a;
 	let items: [2]f64 = [0.125, 1024.5];
-	let parts = parallel items[0..2] by 1 -> last_f64(0.125);
-	let pb = &parts[0];
+	let b = last_f64(items[0..2], 0.125);
+	let pb = &b;
 	printf("f64 %g %g\n".ptr, *pa, *pb);
-	free(parts.ptr);
 }
 
 worker fn pass_bool(t: *Task, v: bool) -> bool
@@ -386,14 +362,12 @@ worker fn last_bool(chunk: []bool, v: bool) -> bool
 
 fn of_bool(t: *Task)
 {
-	let first = dispatch t -> pass_bool(true);
-	let a = join(first);
+	let a = pass_bool(t, true);
 	let pa = &a;
 	let items: [2]bool = [true, false];
-	let parts = parallel items[0..2] by 1 -> last_bool(true);
-	let pb = &parts[0];
+	let b = last_bool(items[0..2], true);
+	let pb = &b;
 	printf("bool %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_char(t: *Task, v: char) -> char
@@ -412,14 +386,12 @@ worker fn last_char(chunk: []char, v: char) -> char
 
 fn of_char(t: *Task)
 {
-	let first = dispatch t -> pass_char('a');
-	let a = join(first);
+	let a = pass_char(t, 'a');
 	let pa = &a;
 	let items: [2]char = ['a', '\u{e9}'];
-	let parts = parallel items[0..2] by 1 -> last_char('a');
-	let pb = &parts[0];
+	let b = last_char(items[0..2], 'a');
+	let pb = &b;
 	printf("char %u %u\n".ptr, *pa as u32, *pb as u32);
-	free(parts.ptr);
 }
 
 worker fn pass_str(t: *Task, v: str) -> str
@@ -438,14 +410,12 @@ worker fn last_str(chunk: []str, v: str) -> str
 
 fn of_str(t: *Task)
 {
-	let first = dispatch t -> pass_str("one");
-	let a = join(first);
+	let a = pass_str(t, "one");
 	let pa = &a;
 	let items: [2]str = ["one", "two"];
-	let parts = parallel items[0..2] by 1 -> last_str("one");
-	let pb = &parts[0];
+	let b = last_str(items[0..2], "one");
+	let pb = &b;
 	printf("str %s %s\n".ptr, (*pa).ptr, (*pb).ptr);
-	free(parts.ptr);
 }
 
 worker fn pass_fixed_array(t: *Task, v: [3]int) -> [3]int
@@ -464,14 +434,12 @@ worker fn last_fixed_array(chunk: [][3]int, v: [3]int) -> [3]int
 
 fn of_fixed_array(t: *Task)
 {
-	let first = dispatch t -> pass_fixed_array([1, 2, 3]);
-	let a = join(first);
+	let a = pass_fixed_array(t, [1, 2, 3]);
 	let pa = &a;
 	let items: [2][3]int = [[1, 2, 3], [4, 5, 6]];
-	let parts = parallel items[0..2] by 1 -> last_fixed_array([1, 2, 3]);
-	let pb = &parts[0];
+	let b = last_fixed_array(items[0..2], [1, 2, 3]);
+	let pb = &b;
 	printf("fixed_array %d %d\n".ptr, ((*pa)[0] * 10 + (*pa)[2]) as c_int, ((*pb)[0] * 10 + (*pb)[2]) as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_optional_value(t: *Task, v: ?int) -> ?int
@@ -490,14 +458,12 @@ worker fn last_optional_value(chunk: [] ?int, v: ?int) -> ?int
 
 fn of_optional_value(t: *Task)
 {
-	let first = dispatch t -> pass_optional_value(none);
-	let a = join(first);
+	let a = pass_optional_value(t, none);
 	let pa = &a;
 	let items: [2] ?int = [none, 5];
-	let parts = parallel items[0..2] by 1 -> last_optional_value(none);
-	let pb = &parts[0];
+	let b = last_optional_value(items[0..2], none);
+	let pb = &b;
 	printf("optional_value %d %d\n".ptr, (*pa ?? -1) as c_int, (*pb ?? -1) as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_tuple(t: *Task, v: (int, str)) -> (int, str)
@@ -516,14 +482,12 @@ worker fn last_tuple(chunk: [](int, str), v: (int, str)) -> (int, str)
 
 fn of_tuple(t: *Task)
 {
-	let first = dispatch t -> pass_tuple((1, "x"));
-	let a = join(first);
+	let a = pass_tuple(t, (1, "x"));
 	let pa = &a;
 	let items: [2](int, str) = [(1, "x"), (2, "y")];
-	let parts = parallel items[0..2] by 1 -> last_tuple((1, "x"));
-	let pb = &parts[0];
+	let b = last_tuple(items[0..2], (1, "x"));
+	let pb = &b;
 	printf("tuple %d%s %d%s\n".ptr, pa.0 as c_int, pa.1.ptr, pb.0 as c_int, pb.1.ptr);
-	free(parts.ptr);
 }
 
 worker fn pass_struct(t: *Task, v: Point) -> Point
@@ -542,14 +506,12 @@ worker fn last_struct(chunk: []Point, v: Point) -> Point
 
 fn of_struct(t: *Task)
 {
-	let first = dispatch t -> pass_struct(Point { x: 1, y: 2 });
-	let a = join(first);
+	let a = pass_struct(t, Point { x: 1, y: 2 });
 	let pa = &a;
 	let items: [2]Point = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
-	let parts = parallel items[0..2] by 1 -> last_struct(Point { x: 1, y: 2 });
-	let pb = &parts[0];
+	let b = last_struct(items[0..2], Point { x: 1, y: 2 });
+	let pb = &b;
 	printf("struct %d %d\n".ptr, (pa.x * 10 + pa.y) as c_int, (pb.x * 10 + pb.y) as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_packed_struct(t: *Task, v: Record) -> Record
@@ -568,14 +530,12 @@ worker fn last_packed_struct(chunk: []Record, v: Record) -> Record
 
 fn of_packed_struct(t: *Task)
 {
-	let first = dispatch t -> pass_packed_struct(Record { tag: 1, n: 20 });
-	let a = join(first);
+	let a = pass_packed_struct(t, Record { tag: 1, n: 20 });
 	let pa = &a;
 	let items: [2]Record = [Record { tag: 1, n: 20 }, Record { tag: 3, n: 40 }];
-	let parts = parallel items[0..2] by 1 -> last_packed_struct(Record { tag: 1, n: 20 });
-	let pb = &parts[0];
+	let b = last_packed_struct(items[0..2], Record { tag: 1, n: 20 });
+	let pb = &b;
 	printf("packed_struct %d %d\n".ptr, (pa.tag as int + pa.n) as c_int, (pb.tag as int + pb.n) as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_union(t: *Task, v: Word) -> Word
@@ -594,14 +554,12 @@ worker fn last_union(chunk: []Word, v: Word) -> Word
 
 fn of_union(t: *Task)
 {
-	let first = dispatch t -> pass_union(Word { n: 5 });
-	let a = join(first);
+	let a = pass_union(t, Word { n: 5 });
 	let pa = &a;
 	let items: [2]Word = [Word { n: 5 }, Word { n: 6 }];
-	let parts = parallel items[0..2] by 1 -> last_union(Word { n: 5 });
-	let pb = &parts[0];
+	let b = last_union(items[0..2], Word { n: 5 });
+	let pb = &b;
 	printf("union %d %d\n".ptr, pa.n as c_int, pb.n as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_enum(t: *Task, v: Level) -> Level
@@ -620,14 +578,12 @@ worker fn last_enum(chunk: []Level, v: Level) -> Level
 
 fn of_enum(t: *Task)
 {
-	let first = dispatch t -> pass_enum(Level.High);
-	let a = join(first);
+	let a = pass_enum(t, Level.High);
 	let pa = &a;
 	let items: [2]Level = [Level.High, Level.Low];
-	let parts = parallel items[0..2] by 1 -> last_enum(Level.High);
-	let pb = &parts[0];
+	let b = last_enum(items[0..2], Level.High);
+	let pb = &b;
 	printf("enum %d %d\n".ptr, *pa as c_int, *pb as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_variant(t: *Task, v: Shape) -> Shape
@@ -646,14 +602,12 @@ worker fn last_variant(chunk: []Shape, v: Shape) -> Shape
 
 fn of_variant(t: *Task)
 {
-	let first = dispatch t -> pass_variant(Shape.Circle { r: 2 });
-	let a = join(first);
+	let a = pass_variant(t, Shape.Circle { r: 2 });
 	let pa = &a;
 	let items: [2]Shape = [Shape.Circle { r: 2 }, Shape.Empty];
-	let parts = parallel items[0..2] by 1 -> last_variant(Shape.Circle { r: 2 });
-	let pb = &parts[0];
+	let b = last_variant(items[0..2], Shape.Circle { r: 2 });
+	let pb = &b;
 	printf("variant %d %d\n".ptr, area(*pa) as c_int, area(*pb) as c_int);
-	free(parts.ptr);
 }
 
 worker fn pass_class(t: *Task, v: Plain) -> Plain
@@ -672,14 +626,12 @@ worker fn last_class(chunk: []Plain, v: Plain) -> Plain
 
 fn of_class(t: *Task)
 {
-	let first = dispatch t -> pass_class(Plain { n: 3 });
-	let a = join(first);
+	let a = pass_class(t, Plain { n: 3 });
 	let pa = &a;
 	let items: [2]Plain = [Plain { n: 3 }, Plain { n: 4 }];
-	let parts = parallel items[0..2] by 1 -> last_class(Plain { n: 3 });
-	let pb = &parts[0];
+	let b = last_class(items[0..2], Plain { n: 3 });
+	let pb = &b;
 	printf("class %d %d\n".ptr, pa.n as c_int, pb.n as c_int);
-	free(parts.ptr);
 }
 
 fn main() -> int
@@ -709,7 +661,7 @@ fn main() -> int
 	of_enum(t);
 	of_variant(t);
 	of_class(t);
-	printf("jobs %d\n".ptr, t.n as c_int);
+	printf("calls %d\n".ptr, t.n as c_int);
 	delete(t);
 	return 0;
 }

@@ -712,18 +712,17 @@ elseif(CASE STREQUAL "notice_static")
     program("${dir}/notice${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/notice.c" INPUTS ${inputs})
     expect_printed("0\n" "${dir}/notice${EXE}")
-elseif(CASE STREQUAL "chunks_static")
+elseif(CASE STREQUAL "options_static")
     # A library that asks the options of the runtime for the count of the
     # worker pool links with the line antic prints for it, without the
-    # runtime bundled, and takes the count of the machine, since no command
-    # line of Anti names one.
-    library(chunks static "${dir}")
+    # runtime bundled, and gets 0, since no command line of Anti names one.
+    library(options static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REPLACE "${LEAD}" "" inputs "${line}")
     separate_arguments(inputs UNIX_COMMAND "${inputs}")
-    program("${dir}/chunks${EXE}" OPTIONS -I "${dir}"
-            SOURCES "${SOURCES}/chunks.c" INPUTS ${inputs})
-    expect_printed("64\n" "${dir}/chunks${EXE}")
+    program("${dir}/options${EXE}" OPTIONS -I "${dir}"
+            SOURCES "${SOURCES}/options.c" INPUTS ${inputs})
+    expect_printed("0\n" "${dir}/options${EXE}")
 elseif(CASE STREQUAL "twice")
     # Two bundled libraries of a macOS target in one C program. A Mach-O
     # bundle is an archive: the library object, the members of the runtime

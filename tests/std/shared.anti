@@ -5,10 +5,10 @@
 //! lend the object, and the object is torn down once, through its `destruct`,
 //! when the last handle is freed. `Bag<T>` is a small collection of the test
 //! over `collection.Collection<T>`, which holds handles, copies them and frees
-//! them. The chunks of a `parallel` share and free handles of one object at
-//! once on the threads of the pool. Two objects that hold a handle of each
-//! other are never freed, which is the leak the documentation names, and a
-//! plain pointer for one of the links frees both.
+//! them. Eight threads share and free handles of one object at once. Two
+//! objects that hold a handle of each other are never freed, which is the leak
+//! the documentation names, and a plain pointer for one of the links frees
+//! both.
 
 import anti.collection;
 import anti.lang;
@@ -21,6 +21,10 @@ fn stop() -> never
 {
 	lang.Error.new(1, "the pointer is none").fatal();
 }
+
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
 
 /// An object that says when it is torn down.
 class Circle
@@ -256,17 +260,27 @@ fn in_a_bag()
 	printf("after the bag: %d\n".ptr, c.count() as c_int);
 }
 
-worker fn touch(chunk: []Shared<Hits>) -> int
+/// The handles that the threads of `on_threads` share, one per thread.
+class Hands
 {
-	for h in &chunk {
-		for i in 0..1000 {
-			let more = h.share();
-			more.read(fn(p) {
-				p.bump();
-			});
-		}
+	pub all: [8]Shared<Hits>,
+
+	pub static atomic shared: ?*Hands = none;
+	pub static atomic started: int = 0;
+	pub static atomic ended: int = 0;
+}
+
+worker fn touch()
+{
+	let hands = Hands.shared.load() else { return; };
+	let h = &hands.all[Hands.started.add(1)];
+	for i in 0..1000 {
+		let more = h.share();
+		more.read(fn(p) {
+			p.bump();
+		});
 	}
-	return chunk.len;
+	Hands.ended.add(1);
 }
 
 fn on_threads()
@@ -274,23 +288,28 @@ fn on_threads()
 	printf("-- on threads\n".ptr);
 	let first = Shared<Hits>.new(Hits { });
 	{
-		let handles: [8]Shared<Hits> = [first.share(), first.share(),
-			first.share(), first.share(), first.share(), first.share(),
-			first.share(), first.share()];
-		let parts = parallel handles[0..8] by 8 -> touch;
-		let n = 0;
-		for i in 0..parts.len {
-			n += parts[i];
+		let hands = alloc Hands {
+			all: [first.share(), first.share(), first.share(), first.share(),
+				first.share(), first.share(), first.share(), first.share()],
+		};
+		Hands.shared.store(hands);
+		for 0..8 {
+			if anti_rt_thread_start(touch) != 0 {
+				return;
+			}
 		}
-		free(parts.ptr);
+		while Hands.ended.load() < 8 do {
+			usleep(1000);
+		}
 		let total = 0;
 		first.read(fn(p) {
 			total = p.total();
 		});
-		printf("%d handles, %d hits, count %d\n".ptr, n as c_int,
+		printf("%d handles, %d hits, count %d\n".ptr, Hands.started.load() as c_int,
 			total as c_int, first.count() as c_int);
+		delete(hands);
 	}
-	printf("after the chunks: %d\n".ptr, first.count() as c_int);
+	printf("after the threads: %d\n".ptr, first.count() as c_int);
 }
 
 fn cycle()

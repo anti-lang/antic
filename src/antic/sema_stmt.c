@@ -1044,9 +1044,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_FREE:
     case EXPR_OBJECT:
     case EXPR_ATOMIC:
-    case EXPR_PARALLEL:
-    case EXPR_DISPATCH:
-    case EXPR_JOIN:
     case EXPR_FORMAT:
     case EXPR_COLLECT:
     case EXPR_TAKE:
@@ -2121,7 +2118,6 @@ static void check_block_narrowing(struct checker *c, struct block *b,
                                   struct symbol **proved, size_t count)
 {
     struct scope scope;
-    struct join_flow joins = {0};
     size_t i;
 
     sema_enter_scope(c, &scope);
@@ -2130,9 +2126,7 @@ static void check_block_narrowing(struct checker *c, struct block *b,
     }
     for (i = 0; i < b->count; i++) {
         check_stmt(c, b->stmts[i]);
-        sema_join_flow_stmt(c, &joins, b->stmts[i]);
     }
-    sema_join_flow_free(&joins);
     sema_leave_scope(c, &scope);
 }
 

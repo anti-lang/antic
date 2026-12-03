@@ -1,0 +1,50 @@
+//! A static atomic field of a class counts the numbers that every one of five
+//! threads saw, and its `add` gives the value it held before.
+
+import anti.io;
+import anti.text;
+
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
+
+class Stats
+{
+	pub static atomic seen: int = 0;
+	pub static atomic big: int = 0;
+	pub static atomic started: int = 0;
+	pub static atomic ended: int = 0;
+}
+
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+worker fn count()
+{
+	let first = Stats.started.add(1) * 20;
+	for x in first..first + 20 {
+		Stats.seen.add(1);
+		if x >= 50 {
+			Stats.big.add(1);
+		}
+	}
+	Stats.ended.add(1);
+}
+
+fn main() -> int
+{
+	for 0..5 {
+		if anti_rt_thread_start(count) != 0 {
+			return 1;
+		}
+	}
+	while Stats.ended.load() < 5 do {
+		usleep(1000);
+	}
+	let before = Stats.seen.add(1000);
+	say(f"{before} {Stats.seen.load()} {Stats.big.load()}");
+	return 0;
+}

@@ -11,10 +11,6 @@ literal_float worker 102
 literal_float worker 105
 literal_float worker 107
 literal_float worker 110
-literal_float dispatch 102
-literal_float dispatch 105
-literal_float dispatch 107
-literal_float dispatch 110
 literal_float generic 110 218
 literal_float generic 113 221
 literal_float generic 115 223
@@ -54,10 +50,6 @@ literal_char worker 107
 literal_char worker 108
 literal_char worker 109
 literal_char worker 110
-literal_char dispatch 107
-literal_char dispatch 108
-literal_char dispatch 109
-literal_char dispatch 110
 literal_char generic 115 223
 literal_char generic 116 224
 literal_char generic 117 225
@@ -70,10 +62,6 @@ literal_str worker 15
 literal_str worker 20
 literal_str worker 25
 literal_str worker 30
-literal_str dispatch 15
-literal_str dispatch 20
-literal_str dispatch 25
-literal_str dispatch 30
 literal_str nested 1015
 literal_str nested 1020
 literal_str nested 1025
@@ -87,10 +75,6 @@ bool defer 6
 bool defer 7
 bool defer 8
 bool defer 9
-bool dispatch 1
-bool dispatch 2
-bool dispatch 3
-bool dispatch 4
 bool nested 1001
 bool nested 1002
 bool nested 1003
@@ -126,10 +110,6 @@ here worker 1
 here worker 2
 here worker 3
 here worker 4
-here dispatch 1
-here dispatch 2
-here dispatch 3
-here dispatch 4
 here nested 1001
 here nested 1002
 here nested 1003

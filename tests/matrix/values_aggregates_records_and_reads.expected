@@ -7,10 +7,6 @@ struct_literal closure 24
 struct_literal closure 44
 struct_literal closure 64
 struct_literal closure 84
-struct_literal dispatch 12
-struct_literal dispatch 22
-struct_literal dispatch 32
-struct_literal dispatch 42
 tuple arm -1
 tuple arm 10
 tuple arm 13
@@ -29,10 +25,6 @@ tuple closure 20
 tuple closure 26
 tuple closure 32
 tuple closure 38
-tuple dispatch 10
-tuple dispatch 13
-tuple dispatch 16
-tuple dispatch 19
 tuple nested 1010
 tuple nested 1013
 tuple nested 1016
@@ -56,10 +48,6 @@ tuple_element catch 11
 tuple_element catch 22
 tuple_element catch 33
 tuple_element catch 44
-tuple_element dispatch 11
-tuple_element dispatch 22
-tuple_element dispatch 33
-tuple_element dispatch 44
 tuple_element generic 19 127
 tuple_element generic 30 138
 tuple_element generic 41 149

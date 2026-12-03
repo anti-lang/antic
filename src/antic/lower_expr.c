@@ -661,12 +661,6 @@ struct ir_operand lower_address(struct lowerer *l,
             return lower_handled_operand(l, e);
         }
         return lower_call(l, e);
-    case EXPR_PARALLEL:
-        return lower_parallel(l, e);
-    case EXPR_DISPATCH:
-        return lower_dispatch(l, e);
-    case EXPR_JOIN:
-        return lower_join(l, e);
     case EXPR_HERE:
         return lower_const_address(l, lower_location_value(l, e->pos, e->type),
                                    e->type);
@@ -1461,12 +1455,6 @@ static void keep_address_argument(struct lowerer *l, const struct type *fn,
     }
 }
 
-bool lower_drops_argument(const struct symbol *sym, const struct type *fn,
-                          size_t index, const struct expr *arg)
-{
-    return fresh_argument(sym, fn, index, arg) != NULL;
-}
-
 void lower_drop_arguments(struct lowerer *l, const struct symbol *sym,
                           const struct type *fn, const struct expr *const *args,
                           const struct ir_operand *values, size_t count,
@@ -1840,12 +1828,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             return lower_handled_operand(l, e);
         }
         return lower_call(l, e);
-    case EXPR_PARALLEL:
-        return lower_parallel(l, e);
-    case EXPR_DISPATCH:
-        return lower_dispatch(l, e);
-    case EXPR_JOIN:
-        return lower_join(l, e);
     case EXPR_TAKE:
         return lower_take(l, e);
     case EXPR_FIELD:

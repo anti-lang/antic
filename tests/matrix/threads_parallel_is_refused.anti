@@ -1,0 +1,13 @@
+//! `parallel` is a name, which no slice can follow.
+
+worker fn total(chunk: []int) -> int
+{
+	return chunk.len;
+}
+
+fn main() -> int
+{
+	let items = [1, 2, 3, 4];
+	let parts = parallel items[0..4] by 2 -> total;
+	return 0;
+}

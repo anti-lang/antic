@@ -17,7 +17,6 @@
      structs and interfaces.
    - lower_expr.c expressions and calls.
    - lower_error.c the error channel of calls and `fail`.
-   - lower_worker.c `parallel` and `dispatch`.
    - lower_stmt.c statements, loops and the exits of a block.
    - lower_eq.c the default `==` and lower_hash.c the default hash.
    - lower_owning.c the one teardown, copy and clear of an owning value,
@@ -199,7 +198,7 @@ struct place {
    records_check_kinds pins the two together. */
 enum check_kind {
     CHECK_BOUNDS, CHECK_OVERFLOW, CHECK_VALUE, CHECK_VALUE_U, CHECK_LEFT,
-    CHECK_LEFT_U, CHECK_SHIFT, CHECK_TEXT
+    CHECK_LEFT_U, CHECK_SHIFT
 };
 
 /* DESIGN: the table of a class holds the class descriptor at entry 0 and
@@ -354,12 +353,6 @@ struct ir_operand lower_read_place(struct lowerer *l, const struct place *p);
 
 /* lower_check.c */
 
-const struct ir_global *lower_check_text(struct lowerer *l, int line,
-                                         const char *operation);
-void lower_check_branch(struct lowerer *l, struct ir_operand cond, bool bad,
-                        const struct ir_global *text, enum check_kind kind,
-                        struct ir_operand a, struct ir_operand b,
-                        const struct type *widen);
 /* Unary `-` of the signed integer v of type t, with the overflow check
    of a dev build. */
 struct ir_operand lower_negate_checked(struct lowerer *l,
@@ -549,10 +542,6 @@ void lower_drop_arguments(struct lowerer *l, const struct symbol *sym,
                           const struct type *fn, const struct expr *const *args,
                           const struct ir_operand *values, size_t count,
                           size_t first);
-/* Whether lower_drop_arguments tears down the argument arg at the
-   parameter index of the call of sym with type fn. */
-bool lower_drops_argument(const struct symbol *sym, const struct type *fn,
-                          size_t index, const struct expr *arg);
 
 /* The class pointer v of e moved to the interface sub-object that
    e->to_iface names. Where may_be_none holds, `none` stays `none`. */
@@ -583,14 +572,6 @@ void lower_convert_in_place(struct lowerer *l, const struct expr *value,
 bool lower_converts_in_place(const struct expr *e);
 bool lower_is_handled_call(const struct expr *e);
 void lower_fail(struct lowerer *l, const struct stmt *s);
-
-/* lower_worker.c */
-
-struct ir_operand lower_dispatch(struct lowerer *l,
-                                 const struct expr *e);
-struct ir_operand lower_join(struct lowerer *l, const struct expr *e);
-struct ir_operand lower_parallel(struct lowerer *l,
-                                 const struct expr *e);
 
 /* lower_stmt.c */
 

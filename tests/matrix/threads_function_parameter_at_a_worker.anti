@@ -13,14 +13,12 @@ worker fn apply(chunk: []int, f: fn(int) -> int) -> int
 
 fn kept(xs: []int, keep f: fn(int) -> int)
 {
-	let parts = parallel xs -> apply(f);
-	free(parts.ptr);
+	apply(xs, f);
 }
 
 fn lent(xs: []int, f: fn(int) -> int)
 {
-	let parts = parallel xs -> apply(f);
-	free(parts.ptr);
+	apply(xs, f);
 }
 
 fn main() -> int

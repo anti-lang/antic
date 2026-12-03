@@ -1,7 +1,7 @@
-//! Generic workers. A worker dispatched on an object of a generic class takes
-//! its type argument from the object, named with its arguments and without any,
-//! and gives a value of it. A worker of `parallel` takes it from the chunk. The
-//! copies of two type arguments run side by side.
+//! Generic workers. A worker over an object of a generic class takes its type
+//! argument from the object, and gives a value of it. A worker over a slice
+//! takes it from the elements. The program holds the copies of two type
+//! arguments of each.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -57,21 +57,15 @@ fn main() -> int
 {
 	let numbers = alloc Bag<int>(7);
 	let names = alloc Bag<str>("first");
-	let a = dispatch numbers -> stuff(1000);
-	let b = dispatch names -> stuff(500);
-	printf("%d %d\n".ptr, join(a) as c_int, join(b) as c_int);
-	let c = dispatch numbers -> peek;
-	let d = dispatch names -> peek;
-	let name = join(d);
-	printf("%d %.*s\n".ptr, join(c) as c_int, name.len as c_int, name.ptr);
+	printf("%d %d\n".ptr, stuff(numbers, 1000) as c_int,
+		stuff(names, 500) as c_int);
+	let name = peek(names);
+	printf("%d %.*s\n".ptr, peek(numbers) as c_int, name.len as c_int, name.ptr);
 	let items: [4]int = [1, 2, 3, 4];
-	let ints = parallel items[0..4] by 2 -> total(0);
 	let halves: [4]f64 = [0.5, 1.5, 2.5, 3.5];
-	let floats = parallel halves[0..4] by 2 -> total(0.0);
-	printf("%d %d %g %g\n".ptr, ints[0] as c_int, ints[1] as c_int, floats[0],
-		floats[1]);
-	free(ints.ptr);
-	free(floats.ptr);
+	printf("%d %d %g %g\n".ptr, total(items[0..2], 0) as c_int,
+		total(items[2..4], 0) as c_int, total(halves[0..2], 0.0),
+		total(halves[2..4], 0.0));
 	delete(numbers);
 	delete(names);
 	return 0;

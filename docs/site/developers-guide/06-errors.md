@@ -400,7 +400,7 @@ The error a handler binds is deleted at every exit of the handler. `fail e;` tak
 
 `yield v` gives the value as `let` gives a variable its value. A fresh value and an `own` parameter move into the result. An existing value that owns something, such as a local of a class with an `own` field, is refused with the message of `=`, since the local would stay a second owner. `yield dup(a)` gives a copy.
 
-`catch fatal` ends the whole program, in a worker as well, and no `defer` runs. A worker that may fail is called directly with a handler. `dispatch` and `parallel` refuse it, since no caller stands there to take its error, and [chapter 13]({{% relref "13-threads" %}}) describes both.
+`catch fatal` ends the whole program, in a worker as well, and no `defer` runs.
 
 `try` marks one call and forwards its error, and no block takes the errors of more than one call. Calls that share one answer stand in a function that may fail, with a `try` each, and the one call of that function takes the handler.
 
@@ -593,32 +593,7 @@ fn caller()
 }
 ```
 
-```anti refused
-//! error: `run` may fail, and `dispatch` runs a worker that cannot fail
-class Task
-{
-	pub n: int = 0,
-}
-
-worker fn run(t: *Task) -> int may fail
-{
-	if t.n > 2 {
-		fail "too large";
-	}
-	return t.n;
-}
-
-fn caller() -> int
-{
-	let t = alloc Task { };
-	let job = dispatch t -> run();
-	let got = join(job);
-	delete(t);
-	return got;
-}
-```
-
-The sixth is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
+The fifth is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
 
 ### How antic builds it
 
@@ -982,8 +957,6 @@ A dev build also inserts checks around operations that can go wrong. Each prints
 | Bitfield | a write or a compound assignment gives a bitfield a value its width does not hold | 8 |
 | Enum | a number converted to an enum names none of its values | 8 |
 | Changed collection | a collection changed its size while a `for` walks it | 4 |
-| Count of chunks | the count of chunks of a `parallel` is below zero | 13 |
-| Second `join` | a job is joined a second time, where the checker cannot see it | 13 |
 
 A message names the file and the line, the check and the values. Four of them, after the file and the line, read:
 

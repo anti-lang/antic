@@ -736,8 +736,8 @@ struct symbol *sema_module_function(const struct checker *c,
 
 /* The import that the base of module.name refers to, or NULL when the
    base is not the name of a module. */
-const struct symbol *sema_qualifier(const struct checker *c,
-                                    const struct expr *field)
+static const struct symbol *module_qualifier(const struct checker *c,
+                                             const struct expr *field)
 {
     const struct expr *base = field->as.field.base;
     const struct symbol *sym;
@@ -1489,7 +1489,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
 
 /* The fewest parameters of the type that a call of sym gives, which is
    every parameter before the first with a default. */
-size_t sema_required_params(const struct symbol *sym, size_t count)
+static size_t required_params(const struct symbol *sym, size_t count)
 {
     size_t i;
 
@@ -1505,7 +1505,7 @@ size_t sema_required_params(const struct symbol *sym, size_t count)
 /* How many parameters after the first `given` the defaults of sym fill,
    when every one after them has a default. The count is in the
    parameters of the type, `self` included. */
-size_t sema_filled_by_defaults(const struct symbol *sym, size_t given)
+static size_t filled_by_defaults(const struct symbol *sym, size_t given)
 {
     size_t i;
 
@@ -1546,9 +1546,9 @@ static struct expr *default_argument(struct checker *c, const struct expr *call,
 
 /* Append the arguments of the `filled` parameters after the first
    `given`, which count in the parameters of the type. */
-void sema_append_defaults(struct checker *c, struct expr *e,
-                          const struct symbol *sym, const struct type *fn,
-                          size_t given, size_t filled)
+static void append_defaults(struct checker *c, struct expr *e,
+                            const struct symbol *sym, const struct type *fn,
+                            size_t given, size_t filled)
 {
     size_t have = e->as.call.arg_count;
     struct expr **args =
@@ -1612,10 +1612,10 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     e->as.call.callee->symbol = m->symbol;
     e->as.call.callee->type = fn;
     given = e->as.call.arg_count;
-    filled = sema_filled_by_defaults(m->symbol, given + 1);
+    filled = filled_by_defaults(m->symbol, given + 1);
     if (given + filled + 1 != fn->param_count) {
         size_t least =
-            sema_required_params(m->symbol, fn->param_count) - 1;
+            required_params(m->symbol, fn->param_count) - 1;
         size_t n = given < least ? least : fn->param_count - 1;
         sema_error_at(c, e->pos,
                       "`%s.construct` takes %s%zu argument%s, found %zu",
@@ -1639,7 +1639,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (filled > 0) {
-        sema_append_defaults(c, e, m->symbol, fn, given + 1, filled);
+        append_defaults(c, e, m->symbol, fn, given + 1, filled);
     }
     if (m->may_fail) {
         return check_handled(c, e, fn, expected);
@@ -1963,7 +1963,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
     const struct symbol *module;
 
     if (callee->kind == EXPR_FIELD &&
-        (module = sema_qualifier(c, callee)) != NULL) {
+        (module = module_qualifier(c, callee)) != NULL) {
         /* `m.C(args)` builds a class of another module, as `C(args)`
            does, by T030. */
         struct symbol *item =
@@ -2019,7 +2019,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
     }
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_FIELD &&
-        (module = sema_qualifier(c, callee->as.field.base)) != NULL &&
+        (module = module_qualifier(c, callee->as.field.base)) != NULL &&
         (sym = sema_library_item(c, module->home,
                  &callee->as.field.base->as.field.name)) != NULL &&
         sym->kind == SYMBOL_STRUCT) {
@@ -2050,7 +2050,7 @@ static void refuse_count(struct checker *c, const struct expr *e,
 {
     size_t given = e->as.call.arg_count;
     size_t fixed = form->fixed;
-    size_t least = sema_required_params(sym, fn->param_count);
+    size_t least = required_params(sym, fn->param_count);
     size_t most = sym != NULL && sym->defaults != NULL
                       ? sym->default_count
                       : fn->param_count;
@@ -2146,7 +2146,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
     /* The parameters at the end that the call leaves out take their
        defaults, which are appended once the given ones are checked. */
     given = e->as.call.arg_count;
-    filled = form.variadic ? 0 : sema_filled_by_defaults(sym, given);
+    filled = form.variadic ? 0 : filled_by_defaults(sym, given);
     /* DESIGN: a function that can fail returns `*Error` and writes its
        result through the last parameter. A call that gives one argument
        fewer than the function takes leaves that place to the compiler.
@@ -2206,7 +2206,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (filled > 0) {
-        sema_append_defaults(c, e, sym, fn, given, filled);
+        append_defaults(c, e, sym, fn, given, filled);
     }
     if (is_failing(fn)) {
         return check_handled(c, e, fn, expected);
@@ -2449,7 +2449,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
     /* A type of another module reaches its namespace as well, so
        `m.Kind.Round` and `m.T.f` read like the unqualified forms. */
     if (e->as.field.base->kind == EXPR_FIELD) {
-        const struct symbol *outer = sema_qualifier(c, e->as.field.base);
+        const struct symbol *outer = module_qualifier(c, e->as.field.base);
         struct symbol *sym =
             outer != NULL
                 ? sema_library_item(c, outer->home,
@@ -2645,7 +2645,7 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
 
 struct type *sema_check_field(struct checker *c, struct expr *e)
 {
-    const struct symbol *module = sema_qualifier(c, e);
+    const struct symbol *module = module_qualifier(c, e);
     struct type *base;
     struct type *s;
 

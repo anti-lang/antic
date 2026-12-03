@@ -34,10 +34,6 @@ worker 941
 worker 942
 worker 943
 worker 944
-dispatch 941
-dispatch 942
-dispatch 943
-dispatch 944
 generic 949 1057
 generic 950 1058
 generic 951 1059

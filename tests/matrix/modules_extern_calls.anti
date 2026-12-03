@@ -2,8 +2,8 @@
 //! `c_long`, one that takes a pointer and gives a `c_size_t`, a variadic one,
 //! and one held as a function value, in each of these places: function, method,
 //! loop body, switch arm, if let, defer, catch handler, closure, worker,
-//! dispatch or parallel, generic body, nested type. Each place is a function of
-//! its own, and the program prints one line per place and input.
+//! generic body, nested type. Each place is a function of its own, and the
+//! program prints one line per place and input.
 
 import anti.lang;
 
@@ -191,32 +191,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		acc += abs((0 - k) as c_int) as int;
-		acc += labs((0 - k * 10) as c_long) as int;
-		acc += strlen("four".ptr) as int * 100;
-		let buffer: [8]byte = [0; 8];
-		acc += snprintf(&buffer[0], 8, "%d-%d".ptr, k as c_int, 77 as c_int) as int * 1000;
-		let f = abs;
-		acc += f(-2) as int * 10000;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -278,7 +255,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

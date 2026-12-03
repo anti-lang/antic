@@ -1383,10 +1383,6 @@ bool sema_eval_const(struct checker *c, struct expr *e,
         return fail_const(c, e, "a call");
     case EXPR_ALLOC:
         return fail_const(c, e, "`alloc`");
-    case EXPR_PARALLEL:
-        return fail_const(c, e, "`parallel`");
-    case EXPR_DISPATCH:
-    case EXPR_JOIN:
     case EXPR_TAKE:
         return fail_const(c, e, "a call");
     case EXPR_SLICE:

@@ -1,23 +1,7 @@
-// A copy of a generic is held to the rules of its concrete types. A generic
-// worker is checked against the rules of workers in every copy: a chunk, an
-// argument and a result that hold a pointer are refused where the copy is
-// named, and so is a closure. A type argument of function type is one C
-// function pointer, so a closure that gives it is refused as at a field.
-
-class Person
-{
-	pub age: int,
-}
-
-worker fn count<T>(chunk: []T) -> int
-{
-	return chunk.len;
-}
-
-worker fn echo<T>(chunk: []int, own v: T) -> T
-{
-	return v;
-}
+// A copy of a generic is held to the rules of its concrete types. A closure is
+// refused at a generic worker as at any other. A type argument of function type
+// is one C function pointer, so a closure that gives it is refused as at a
+// field.
 
 worker fn mapped<T>(chunk: []T, f: fn(T) -> T) -> T
 {
@@ -36,12 +20,9 @@ fn keep_it<T>(own v: T) -> Holder<T>
 
 fn main() -> int
 {
-	let people: [2]*Person = [alloc Person { age: 1 }, alloc Person { age: 2 }];
 	let ints: [2]int = [1, 2];
-	let n = parallel people[0..2] -> count;
-	let same = parallel ints[0..2] -> echo(people[0]);
 	let k = 3;
 	let h = keep_it(fn(x: int) -> int { return x + k; });
-	let m = parallel ints[0..2] -> mapped(fn(x) { return x + k; });
+	let m = mapped(ints[0..2], fn(x) { return x + k; });
 	return 0;
 }

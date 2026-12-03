@@ -1262,18 +1262,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_SIZE_OF:
         n->as.size_of = xt(cl, e->as.size_of);
         break;
-    case EXPR_PARALLEL:
-        n->as.parallel.array = xe(cl, e->as.parallel.array);
-        n->as.parallel.chunks = xe(cl, e->as.parallel.chunks);
-        n->as.parallel.call = xe(cl, e->as.parallel.call);
-        break;
-    case EXPR_DISPATCH:
-        n->as.dispatch.object = xe(cl, e->as.dispatch.object);
-        n->as.dispatch.call = xe(cl, e->as.dispatch.call);
-        break;
-    case EXPR_JOIN:
-        n->as.join.job = xe(cl, e->as.join.job);
-        break;
     case EXPR_FORMAT:
         xformat(cl, n, e);
         break;

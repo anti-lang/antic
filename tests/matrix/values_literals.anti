@@ -56,24 +56,6 @@ worker fn in_worker_literal_float(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_float(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_literal_float(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_literal_float(fn(n) {
-		let acc = 0;
-		let x = 2.5;
-		let y = 1.0e2;
-		acc += (x * (n as float)) as int + (y as int);
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_literal_float<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -218,24 +200,6 @@ worker fn in_worker_literal_char(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_char(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_literal_char(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_literal_char(fn(n) {
-		let acc = 0;
-		let c = 'a';
-		let tab = '\t';
-		acc += (c as u32) as int + (tab as u32) as int + n;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_literal_char<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -278,23 +242,6 @@ worker fn in_worker_literal_str(t: *Task) -> int
 	let s = "four\n";
 	acc += s.len * n + (s[4] as int);
 	return acc;
-}
-
-worker fn work_literal_str(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_literal_str(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_literal_str(fn(n) {
-		let acc = 0;
-		let s = "four\n";
-		acc += s.len * n + (s[4] as int);
-		return acc;
-	});
-	return join(job);
 }
 
 class Outer_literal_str
@@ -353,29 +300,6 @@ fn in_defer_bool(n: int, out: *int)
 		}
 	}
 	acc = 5;
-}
-
-worker fn work_bool(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_bool(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_bool(fn(n) {
-		let acc = 0;
-		let on = true;
-		let off = false;
-		if on {
-			acc += n;
-		}
-		if off {
-			acc += 100;
-		}
-		return acc;
-	});
-	return join(job);
 }
 
 class Outer_bool
@@ -520,25 +444,6 @@ worker fn in_worker_here(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_here(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_here(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_here(fn(n) {
-		let acc = 0;
-		let at = here;
-		if at.line > 0 && at.file.len > 0 {
-			acc += n;
-		}
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer_here
 {
 	class Inner_here
@@ -584,21 +489,13 @@ fn main() -> int
 		in_defer_literal_float(4, &deferred);
 		printf("literal_float defer %d\n".ptr, deferred as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_literal_float();
-		printf("literal_float worker %d\n".ptr, join(job0) as c_int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_literal_float();
-		printf("literal_float worker %d\n".ptr, join(job1) as c_int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_literal_float();
-		printf("literal_float worker %d\n".ptr, join(job2) as c_int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_literal_float();
-		printf("literal_float worker %d\n".ptr, join(job3) as c_int);
-		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 1) as c_int);
-		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 2) as c_int);
-		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 3) as c_int);
-		printf("literal_float dispatch %d\n".ptr, in_dispatch_literal_float(task, 4) as c_int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c_int);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(1) as c_int,
 			in_generic_literal_float<str>(1) as c_int);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(2) as c_int,
@@ -648,21 +545,13 @@ fn main() -> int
 		printf("literal_char closure %d\n".ptr, in_closure_literal_char(3) as c_int);
 		printf("literal_char closure %d\n".ptr, in_closure_literal_char(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_literal_char();
-		printf("literal_char worker %d\n".ptr, join(job0) as c_int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_literal_char();
-		printf("literal_char worker %d\n".ptr, join(job1) as c_int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_literal_char();
-		printf("literal_char worker %d\n".ptr, join(job2) as c_int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_literal_char();
-		printf("literal_char worker %d\n".ptr, join(job3) as c_int);
-		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 1) as c_int);
-		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 2) as c_int);
-		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 3) as c_int);
-		printf("literal_char dispatch %d\n".ptr, in_dispatch_literal_char(task, 4) as c_int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c_int);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(1) as c_int,
 			in_generic_literal_char<str>(1) as c_int);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(2) as c_int,
@@ -679,21 +568,13 @@ fn main() -> int
 	}
 	{
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_literal_str();
-		printf("literal_str worker %d\n".ptr, join(job0) as c_int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_literal_str();
-		printf("literal_str worker %d\n".ptr, join(job1) as c_int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_literal_str();
-		printf("literal_str worker %d\n".ptr, join(job2) as c_int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_literal_str();
-		printf("literal_str worker %d\n".ptr, join(job3) as c_int);
-		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 1) as c_int);
-		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 2) as c_int);
-		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 3) as c_int);
-		printf("literal_str dispatch %d\n".ptr, in_dispatch_literal_str(task, 4) as c_int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c_int);
 		let outer = Outer_literal_str { };
 		printf("literal_str nested %d\n".ptr, outer.go(1) as c_int);
 		printf("literal_str nested %d\n".ptr, outer.go(2) as c_int);
@@ -715,10 +596,6 @@ fn main() -> int
 		printf("bool defer %d\n".ptr, deferred as c_int);
 		in_defer_bool(4, &deferred);
 		printf("bool defer %d\n".ptr, deferred as c_int);
-		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 1) as c_int);
-		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 2) as c_int);
-		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 3) as c_int);
-		printf("bool dispatch %d\n".ptr, in_dispatch_bool(task, 4) as c_int);
 		let outer = Outer_bool { };
 		printf("bool nested %d\n".ptr, outer.go(1) as c_int);
 		printf("bool nested %d\n".ptr, outer.go(2) as c_int);
@@ -759,21 +636,13 @@ fn main() -> int
 		printf("here closure %d\n".ptr, in_closure_here(3) as c_int);
 		printf("here closure %d\n".ptr, in_closure_here(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_here();
-		printf("here worker %d\n".ptr, join(job0) as c_int);
+		printf("here worker %d\n".ptr, in_worker_here(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_here();
-		printf("here worker %d\n".ptr, join(job1) as c_int);
+		printf("here worker %d\n".ptr, in_worker_here(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_here();
-		printf("here worker %d\n".ptr, join(job2) as c_int);
+		printf("here worker %d\n".ptr, in_worker_here(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_here();
-		printf("here worker %d\n".ptr, join(job3) as c_int);
-		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 1) as c_int);
-		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 2) as c_int);
-		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 3) as c_int);
-		printf("here dispatch %d\n".ptr, in_dispatch_here(task, 4) as c_int);
+		printf("here worker %d\n".ptr, in_worker_here(task) as c_int);
 		let outer = Outer_here { };
 		printf("here nested %d\n".ptr, outer.go(1) as c_int);
 		printf("here nested %d\n".ptr, outer.go(2) as c_int);

@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 125, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 126, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 126;
+    copy[4] = 127;
     refuses_file(copy, sizeof copy,
-                 "has format version 126, and antic reads version 125");
+                 "has format version 127, and antic reads version 126");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2504,22 +2504,15 @@ static void wide_addresses(void)
 }
 
 /* M336: every type of `anti.lang` that the compiler declares, in the
-   signature of a function and in the Job of a generic. */
+   signature of a function and in the body of a generic. */
 static const char declared_source[] =
-    "pub class Task { pub n: int = 0, }\n"
-    "pub worker fn add(t: *Task, k: int) -> int {\n"
-    "    return t.n + k;\n"
-    "}\n"
     "pub fn every(o: *Object, r: *Regex,"
     " br: *ByteRegex, mt: *Match, bm: *ByteMatch) -> int {\n"
     "    return 0;\n"
     "}\n"
-    "pub fn job<T>(k: int, extra: T) -> int {\n"
-    "    let a = alloc Task { n: 1 };\n"
-    "    let one = dispatch a -> add(k);\n"
-    "    let n = join(one);\n"
-    "    delete(a);\n"
-    "    return n;\n"
+    "pub fn held<T>(r: Regex, extra: T) -> bool {\n"
+    "    let copy = r;\n"
+    "    return copy.handle == r.handle;\n"
     "}\n";
 
 /* The symbol of the item name of lib, or NULL. */
@@ -4958,8 +4951,8 @@ static void damaged_struct_entries(void)
 }
 
 /* A pointer whose marks take two bits, a `?T` of a pointer that may be
-   none and not of one that may not, and `anti.lang.Job` over a type of
-   the table as a struct and no other kind. */
+   none and not of one that may not, and `anti.lang.Regex` as a struct in
+   the plain form and as nothing else. */
 static void damaged_type_entries(void)
 {
     struct text e = {0};
@@ -4983,14 +4976,13 @@ static void damaged_type_entries(void)
     }
     put_u8(&e, TYPE_STRUCT);
     put_str(&e, "anti.lang");
-    put_str(&e, "Job");
+    put_str(&e, "Regex");
     put_u8(&e, 0);
-    put_u32(&e, 0);
     CHECK(scale_reads(1, &e, NULL));
     e.data[0] = TYPE_CLASS;
     CHECK(!scale_reads(1, &e, NULL));
     e.data[0] = TYPE_STRUCT;
-    e.data[e.length - 4] = 9;
+    e.data[e.length - 1] = 1;
     CHECK(!scale_reads(1, &e, NULL));
     text_free(&e);
 }

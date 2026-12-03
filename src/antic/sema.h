@@ -259,10 +259,6 @@ bool sema_has_body(const struct item *fn);
    struct and a tuple do with a part that does. Lowering tears down what
    this names. */
 bool sema_needs_teardown(const struct type *t);
-/* Whether a copy of the value of e gives a value that lives somewhere a
-   second owner: a name, a field, an element, `*p`, an `as` to the type the
-   value has, and `a ?? b` that gives such a value. */
-bool sema_copies_existing(const struct expr *e);
 /* The largest `align(N)` of t and of the parts it holds in place, or 0. */
 uint64_t sema_declared_align(const struct type *t);
 

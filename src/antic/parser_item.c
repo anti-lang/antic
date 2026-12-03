@@ -481,10 +481,10 @@ static struct item *item_level(struct parser *p)
         parser_next(p);
         it->is_operator = true;
     }
-    /* DESIGN: worker marks a function that a `parallel` may run on
-       another thread. It stands before fn, after pub, and no other item
-       takes it, since the checker holds a worker to rules of its own
-       that only a function can meet. */
+    /* DESIGN: worker marks a function that may run on another thread. It
+       stands before fn, after pub, and no other item takes it, since the
+       checker holds a worker to rules of its own that only a function can
+       meet. */
     it->worker = parser_accept(p, TOKEN_WORKER);
     if (it->worker && parser_peek(p)->kind != TOKEN_FN) {
         parser_error_here(p, "`worker` stands before `fn`");

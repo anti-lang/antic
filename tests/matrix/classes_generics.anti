@@ -2,9 +2,9 @@
 //! constraint and one that may fail, a generic class with `N: int` and a nested
 //! type, a generic variant and a generic interface, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, dispatch or parallel, generic body, nested type. Each place
-//! is a function of its own, and the program prints one line per place and
-//! input. Every copy is one of `int`.
+//! closure, worker, generic body, nested type. Each place is a function of its
+//! own, and the program prints one line per place and input. Every copy is one
+//! of `int`.
 
 import anti.lang;
 
@@ -409,46 +409,9 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let job = dispatch e.task -> in_worker;
-	let got = join(job);
+	let got = in_worker(e.task);
 
 	return got;
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(e: *Env, start: int) -> int
-{
-	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
-		let acc = 0;
-		let big = larger<int>(k, 3);
-		let numbers = [k, 2, 3];
-		let sum = total<int>(numbers[0..3], 0);
-		let fits = checked<int>(k, 0) catch {
-			yield 0 - 1;
-		};
-		let low = checked<int>(k, 100) catch {
-			yield 0 - 1;
-		};
-		let stack = Stack<int, 4>(0);
-		stack.push(k);
-		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
-		let steps = Steps { };
-		let drained = drain<int>(&steps, 3, 0);
-		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
-		return acc;
-	});
-	return join(job);
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -539,7 +502,6 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, k as c_int, in_catch(e, k) as c_int);
 		printf("closure %d %d\n".ptr, k as c_int, in_closure(e, k) as c_int);
 		printf("worker %d %d\n".ptr, k as c_int, run_worker(e, k) as c_int);
-		printf("dispatch %d %d\n".ptr, k as c_int, in_dispatch(e, k) as c_int);
 		printf("generic %d %d\n".ptr, k as c_int, in_generic<i32>(e, k) as c_int);
 		printf("nested %d %d\n".ptr, k as c_int, outer.go(e, k) as c_int);
 	}

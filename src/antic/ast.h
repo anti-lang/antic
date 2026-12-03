@@ -113,9 +113,6 @@ enum expr_kind {
     EXPR_OBJECT,                    /* dup, delete or destroy */
     EXPR_ATOMIC,                    /* an operation on an atomic place */
     EXPR_SIZE_OF,
-    EXPR_PARALLEL,
-    EXPR_DISPATCH,                  /* dispatch obj -> f(args) */
-    EXPR_JOIN,                      /* join(job) and join_all(jobs) */
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
@@ -411,25 +408,12 @@ struct expr {
             bool value;
         } object;
         struct {
-            struct expr *job;       /* EXPR_JOIN: the job or the slice */
-            bool all;               /* join_all */
-        } join;
-        struct {
             enum atomic_op op;
             struct expr *place;     /* the atomic field */
             struct expr *a;         /* the value, or the expected one */
             struct expr *b;         /* compare_swap: the new value */
         } atomic;
         struct type_expr *size_of;  /* EXPR_SIZE_OF */
-        struct {
-            struct expr *array;     /* the array to split */
-            struct expr *chunks;    /* the count after `by`, or NULL */
-            struct expr *call;      /* the worker, called or named */
-        } parallel;
-        struct {
-            struct expr *object;    /* the object to submit */
-            struct expr *call;      /* the worker, called or named */
-        } dispatch;
         struct {
             struct format_part *parts;
             size_t count;
@@ -958,11 +942,8 @@ struct ast_visitor {
 /* Visit e and every expression and statement inside it, in the order of
    the text, as ast_walk.c describes. A NULL e visits nothing. */
 void ast_walk_expr(const struct ast_visitor *v, const struct expr *e);
-/* Visit s and every statement and expression inside it, as
-   ast_walk_expr does. A NULL s visits nothing. */
-void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s);
-/* Visit every statement of b in turn, as ast_walk_stmt does. A NULL b
-   visits nothing. */
+/* Visit every statement of b in turn and every statement and expression
+   inside each. A NULL b visits nothing. */
 void ast_walk_block(const struct ast_visitor *v, const struct block *b);
 
 #endif

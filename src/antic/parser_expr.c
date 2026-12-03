@@ -591,52 +591,6 @@ static struct expr *primary(struct parser *p)
         }
         parser_accept(p, TOKEN_COMMA);
         return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    case TOKEN_DISPATCH:
-        /* DESIGN: `dispatch obj -> f(args)` reads as one expression, as
-           `parallel` does. The object stands before the arrow and the
-           worker after it, alone or called with the arguments that the
-           worker receives after the object. */
-        parser_next(p);
-        e = parser_new_expr(p, EXPR_DISPATCH, t);
-        if ((e->as.dispatch.object = parser_expression(p)) == NULL ||
-            !parser_expect(p, TOKEN_ARROW) ||
-            (e->as.dispatch.call = postfix(p)) == NULL) {
-            return NULL;
-        }
-        return e;
-    case TOKEN_JOIN:
-    case TOKEN_JOIN_ALL:
-        e = parser_new_expr(p, EXPR_JOIN, t);
-        e->as.join.all = t->kind == TOKEN_JOIN_ALL;
-        parser_next(p);
-        if (!parser_expect(p, TOKEN_LPAREN) ||
-            (e->as.join.job = parser_expression(p)) == NULL) {
-            return NULL;
-        }
-        parser_accept(p, TOKEN_COMMA);
-        return parser_expect(p, TOKEN_RPAREN) ? e : NULL;
-    case TOKEN_PARALLEL:
-        /* DESIGN: `parallel a by n -> f(x)` reads as one expression. The
-           array and the chunk count are expressions, and `by` is a
-           contextual word rather than a keyword. After the arrow stands
-           the worker, alone or called with the arguments that every
-           chunk receives after its own. */
-        parser_next(p);
-        e = parser_new_expr(p, EXPR_PARALLEL, t);
-        if ((e->as.parallel.array = parser_expression(p)) == NULL) {
-            return NULL;
-        }
-        if (parser_is_word(p, parser_peek(p), "by")) {
-            parser_next(p);
-            if ((e->as.parallel.chunks = parser_expression(p)) == NULL) {
-                return NULL;
-            }
-        }
-        if (!parser_expect(p, TOKEN_ARROW) ||
-            (e->as.parallel.call = postfix(p)) == NULL) {
-            return NULL;
-        }
-        return e;
     default:
         break;
     }

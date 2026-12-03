@@ -66,7 +66,6 @@ struct escape_walk {
     int ends;                       /* the end of the block walked now */
     const struct item *frame;       /* the function a `return` leaves */
     int handler;                    /* the depth of the handler, or -1 */
-    const struct expr *joined;      /* a `dispatch` its block joins */
 };
 
 /* Where a local reference would outlive its local. */
@@ -78,8 +77,7 @@ enum escape_place {
     ESCAPE_ELEMENT,
     ESCAPE_THROUGH,
     ESCAPE_GLOBAL,
-    ESCAPE_COLLECTION,
-    ESCAPE_DISPATCH
+    ESCAPE_COLLECTION
 };
 
 static void walk_block(struct escape_walk *w, const struct block *b,
@@ -583,11 +581,6 @@ static void refuse(struct escape_walk *w, struct pos pos,
                       "line %d", len, n->text, olen, o, len, n->text,
                       root->ends);
         return;
-    case ESCAPE_DISPATCH:
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a reference to `%.*s` is "
-                      "passed to `dispatch`, and `%.*s` ends at line %d", len,
-                      n->text, len, n->text, root->ends);
-        return;
     }
 }
 
@@ -856,217 +849,6 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
     }
 }
 
-/* DESIGN: E1 as "Compile-time checks of 2026-10-20" in docs/decisions.md
-   corrects it on 2026-10-25. `parallel` waits for every chunk before it
-   gives its value, so its array and the arguments of its worker are lent
-   for the length of the expression and never refused. A job of
-   `dispatch` runs on until it is joined, so a local reference passed to
-   it as the object or as an argument of the worker is refused, unless
-   the block joins the job while the local lives: walk_block finds that
-   join and marks the `dispatch` in w->joined. */
-static void check_dispatch(struct escape_walk *w, const struct expr *e)
-{
-    const struct expr *call = e->as.dispatch.call;
-    const struct escape_local *root = root_of(w, e->as.dispatch.object);
-    size_t i;
-
-    if (root != NULL) {
-        refuse(w, e->as.dispatch.object->pos, root, ESCAPE_DISPATCH, NULL);
-        return;
-    }
-    for (i = 0; call != NULL && call->kind == EXPR_CALL &&
-                i < call->as.call.arg_count;
-         i++) {
-        root = root_of(w, call->as.call.args[i]);
-        if (root != NULL) {
-            refuse(w, call->as.call.args[i]->pos, root, ESCAPE_DISPATCH,
-                   NULL);
-            return;
-        }
-    }
-}
-
-/* Whether e joins the job sym whenever it is evaluated: `join(sym)`, or
-   an operand, a cast, an argument or a part of an `f"..."` that does.
-   The right side of `&&`, `||` and `??` may not run. */
-static bool joins(const struct expr *e, const struct symbol *sym)
-{
-    size_t i;
-
-    if (e == NULL) {
-        return false;
-    }
-    switch (e->kind) {
-    case EXPR_JOIN:
-        return !e->as.join.all && e->as.join.job->kind == EXPR_NAME &&
-               e->as.join.job->symbol == sym;
-    case EXPR_BINARY:
-        if (joins(e->as.binary.left, sym)) {
-            return true;
-        }
-        return e->as.binary.op != TOKEN_AND_AND &&
-               e->as.binary.op != TOKEN_OR_OR &&
-               e->as.binary.op != TOKEN_QUESTION_QUESTION &&
-               joins(e->as.binary.right, sym);
-    case EXPR_UNARY:
-        return joins(e->as.unary.operand, sym);
-    case EXPR_CAST:
-        return joins(e->as.cast.operand, sym);
-    case EXPR_CALL:
-        for (i = 0; i < e->as.call.arg_count; i++) {
-            if (joins(e->as.call.args[i], sym)) {
-                return true;
-            }
-        }
-        return false;
-    case EXPR_FORMAT:
-        for (i = 0; i < e->as.format.count; i++) {
-            if (joins(e->as.format.parts[i].value, sym)) {
-                return true;
-            }
-        }
-        return false;
-    default:
-        return false;
-    }
-}
-
-/* What a scan for a way out of a block has met. */
-struct leave_scan {
-    const struct symbol *job;
-    bool leaves;                    /* a way out of the block, or a use */
-    bool in_loop;                   /* inside a loop the scan entered */
-    bool in_handler;                /* inside a handler the scan entered */
-};
-
-static bool leave_stmt(void *data, const struct stmt *s);
-
-static bool leave_expr(void *data, const struct expr *e)
-{
-    struct leave_scan *scan = data;
-
-    if (e->kind == EXPR_NAME && scan->job != NULL && e->symbol == scan->job) {
-        scan->leaves = true;
-    }
-    if (e->kind == EXPR_CALL && (e->as.call.handler.kind == HANDLE_TRY)) {
-        scan->leaves = true;
-    }
-    if (e->kind == EXPR_CALL && e->as.call.handler.kind == HANDLE_BLOCK &&
-        !scan->in_handler) {
-        struct leave_scan inner = *scan;
-        struct ast_visitor v = {leave_expr, leave_stmt, NULL};
-        size_t i;
-
-        v.data = scan;
-        ast_walk_expr(&v, e->as.call.callee);
-        for (i = 0; i < e->as.call.arg_count; i++) {
-            ast_walk_expr(&v, e->as.call.args[i]);
-        }
-        inner.in_handler = true;
-        v.data = &inner;
-        ast_walk_block(&v, e->as.call.handler.body);
-        scan->leaves = scan->leaves || inner.leaves;
-        return false;
-    }
-    return !scan->leaves;
-}
-
-static bool leave_stmt(void *data, const struct stmt *s)
-{
-    struct leave_scan *scan = data;
-
-    switch (s->kind) {
-    case STMT_RETURN:
-    case STMT_FAIL:
-        scan->leaves = true;
-        break;
-    case STMT_YIELD:
-        scan->leaves = scan->leaves || !scan->in_handler;
-        break;
-    case STMT_BREAK:
-    case STMT_CONTINUE:
-        scan->leaves = scan->leaves || !scan->in_loop;
-        break;
-    case STMT_WHILE:
-    case STMT_FOR:
-        if (!scan->in_loop) {
-            struct leave_scan inner = *scan;
-            struct ast_visitor v = {leave_expr, leave_stmt, NULL};
-
-            inner.in_loop = true;
-            v.data = &inner;
-            ast_walk_stmt(&v, s);
-            scan->leaves = scan->leaves || inner.leaves;
-            return false;
-        }
-        break;
-    default:
-        break;
-    }
-    return !scan->leaves;
-}
-
-/* Whether the statement s may leave the block it stands in, or names the job
-   sym, which may then be given away before its join. A NULL sym names no
-   job. A loop or a handler s holds keeps its own `break`, `continue` and
-   `yield`, and a closure its own `return`. A `return` that joins the job
-   leaves after the join, so its value alone is read. */
-static bool may_leave(const struct stmt *s, const struct symbol *sym)
-{
-    struct leave_scan scan = {sym, false, false, false};
-    struct ast_visitor v = {leave_expr, leave_stmt, NULL};
-
-    v.data = &scan;
-    if (s->kind == STMT_RETURN && sym == NULL) {
-        ast_walk_expr(&v, s->as.return_value);
-    } else {
-        ast_walk_stmt(&v, s);
-    }
-    return scan.leaves;
-}
-
-/* Whether the statement s joins the job sym whenever it runs. */
-static bool joins_stmt(const struct stmt *s, const struct symbol *sym)
-{
-    switch (s->kind) {
-    case STMT_LET:
-        return joins(s->as.let.value, sym);
-    case STMT_EXPR:
-        return joins(s->as.expr, sym);
-    case STMT_ASSIGN:
-        return joins(s->as.assign.value, sym);
-    case STMT_RETURN:
-        return joins(s->as.return_value, sym);
-    default:
-        return false;
-    }
-}
-
-/* Whether the `let` b->stmts[at] binds a job of `dispatch` that a later
-   statement of b joins on every path. No statement between the two may
-   leave the block or name the job, and a closure may not capture it. */
-static bool joined_later(const struct block *b, size_t at)
-{
-    const struct stmt *s = b->stmts[at];
-    const struct symbol *job = s->as.let.symbol;
-    size_t i;
-
-    if (s->kind != STMT_LET || s->as.let.name_count != 0 || job == NULL ||
-        job->captured || s->as.let.value == NULL ||
-        s->as.let.value->kind != EXPR_DISPATCH) {
-        return false;
-    }
-    for (i = at + 1; i < b->count; i++) {
-        if (joins_stmt(b->stmts[i], job)) {
-            return !may_leave(b->stmts[i], NULL);
-        }
-        if (may_leave(b->stmts[i], job)) {
-            return false;
-        }
-    }
-    return false;
-}
-
 /* An anonymous function is a frame of its own: its `return` leaves it,
    and no `yield` crosses into it. */
 static void walk_function(struct escape_walk *w, const struct item *it)
@@ -1133,11 +915,6 @@ static bool visit_expr(void *data, const struct expr *e)
     case EXPR_FN:
         walk_function(w, e->as.fn);
         return false;
-    case EXPR_DISPATCH:
-        if (e != w->joined) {
-            check_dispatch(w, e);
-        }
-        return true;
     case EXPR_ATOMIC:
         if (e->as.atomic.op == ATOMIC_STORE ||
             e->as.atomic.op == ATOMIC_SWAP) {
@@ -1390,13 +1167,7 @@ static void walk_block(struct escape_walk *w, const struct block *b,
     }
     w->ends = b->end.line;
     for (i = 0; i < b->count; i++) {
-        const struct expr *joined = w->joined;
-
-        if (joined_later(b, i)) {
-            w->joined = b->stmts[i]->as.let.value;
-        }
         walk_stmt(w, b->stmts[i]);
-        w->joined = joined;
     }
     w->ends = ends;
     if (deep) {

@@ -26,10 +26,6 @@ array worker 324
 array worker 325
 array worker 326
 array worker 327
-array dispatch 324
-array dispatch 325
-array dispatch 326
-array dispatch 327
 array nested 1324
 array nested 1325
 array nested 1326
@@ -65,10 +61,6 @@ array_repeat worker 8
 array_repeat worker 12
 array_repeat worker 16
 array_repeat worker 20
-array_repeat dispatch 8
-array_repeat dispatch 12
-array_repeat dispatch 16
-array_repeat dispatch 20
 array_repeat nested 1008
 array_repeat nested 1012
 array_repeat nested 1016
@@ -99,10 +91,6 @@ slice_literal worker 23
 slice_literal worker 24
 slice_literal worker 25
 slice_literal worker 26
-slice_literal dispatch 23
-slice_literal dispatch 24
-slice_literal dispatch 25
-slice_literal dispatch 26
 slice_literal nested 1023
 slice_literal nested 1024
 slice_literal nested 1025

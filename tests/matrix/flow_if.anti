@@ -1,6 +1,6 @@
-//! An `if` without an `else`, in each of these places: if let, defer, dispatch
-//! or parallel, nested type. Each place is a function of its own, and the
-//! program prints one line per place and input.
+//! An `if` without an `else`, in each of these places: if let, defer, nested
+//! type. Each place is a function of its own, and the program prints one line
+//! per place and input.
 
 import anti.lang;
 
@@ -45,24 +45,6 @@ fn in_defer(n: int, out: *int)
 	acc = 5;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		if n > 2 {
-			acc += n;
-		}
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer
 {
 	class Inner
@@ -103,10 +85,6 @@ fn main() -> int
 	printf("defer %d\n".ptr, deferred as c_int);
 	in_defer(4, &deferred);
 	printf("defer %d\n".ptr, deferred as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(1) as c_int);
 	printf("nested %d\n".ptr, outer.go(2) as c_int);

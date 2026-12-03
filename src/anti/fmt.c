@@ -983,8 +983,6 @@ static bool call_word(enum token_kind kind)
     case TOKEN_DUP:
     case TOKEN_FN:
     case TOKEN_FREE:
-    case TOKEN_JOIN:
-    case TOKEN_JOIN_ALL:
     case TOKEN_SIZE_OF:
         return true;
     default:
@@ -1177,7 +1175,6 @@ static bool governing_word(enum token_kind kind)
     case TOKEN_FAT_ARROW:
     case TOKEN_FOR:
     case TOKEN_IF:
-    case TOKEN_PARALLEL:
     case TOKEN_SWITCH:
     case TOKEN_WHILE:
         return true;

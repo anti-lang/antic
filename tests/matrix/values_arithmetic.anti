@@ -119,26 +119,6 @@ worker fn in_worker_wrapping(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_wrapping(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_wrapping(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_wrapping(fn(n) {
-		let acc = 0;
-		let big: int = 9223372036854775807;
-		let w = big +% n;
-		let back = w -% big;
-		let m = big *% 2;
-		acc += back + m + (n << 2);
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_wrapping<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -274,25 +254,6 @@ fn in_defer_as(n: int, out: *int)
 	acc = 5;
 }
 
-worker fn work_as(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_as(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_as(fn(n) {
-		let acc = 0;
-		let small = (n + 250) as u8;
-		let f = n as f64;
-		let wide = small as u32;
-		acc += small as int + (f * 1.5) as int + wide as int;
-		return acc;
-	});
-	return join(job);
-}
-
 fn main() -> int
 {
 	let task = alloc Task { };
@@ -328,21 +289,13 @@ fn main() -> int
 		printf("wrapping closure %d\n".ptr, in_closure_wrapping(3) as c_int);
 		printf("wrapping closure %d\n".ptr, in_closure_wrapping(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_wrapping();
-		printf("wrapping worker %d\n".ptr, join(job0) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_wrapping();
-		printf("wrapping worker %d\n".ptr, join(job1) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_wrapping();
-		printf("wrapping worker %d\n".ptr, join(job2) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_wrapping();
-		printf("wrapping worker %d\n".ptr, join(job3) as c_int);
-		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 1) as c_int);
-		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 2) as c_int);
-		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 3) as c_int);
-		printf("wrapping dispatch %d\n".ptr, in_dispatch_wrapping(task, 4) as c_int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c_int);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(1) as c_int,
 			in_generic_wrapping<str>(1) as c_int);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(2) as c_int,
@@ -394,10 +347,6 @@ fn main() -> int
 		printf("as defer %d\n".ptr, deferred as c_int);
 		in_defer_as(4, &deferred);
 		printf("as defer %d\n".ptr, deferred as c_int);
-		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 1) as c_int);
-		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 2) as c_int);
-		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 3) as c_int);
-		printf("as dispatch %d\n".ptr, in_dispatch_as(task, 4) as c_int);
 	}
 	delete(task);
 	return 0;

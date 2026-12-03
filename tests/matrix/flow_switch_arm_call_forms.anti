@@ -1,6 +1,6 @@
 //! An arm of a `switch` that is one call takes every call a statement takes:
-//! `free`, `delete`, `join` and a call with its handler. Each form is a
-//! function of its own, and the program prints one line per form and input.
+//! `free`, `delete` and a call with its handler. Each form is a function of its
+//! own, and the program prints one line per form and input.
 
 import anti.lang;
 
@@ -9,11 +9,6 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 class Box
 {
 	pub n: int = 0,
-}
-
-worker fn twice(b: *Box) -> int
-{
-	return b.n * 2;
 }
 
 fn risky(n: int) -> int may fail
@@ -50,19 +45,6 @@ fn with_delete(n: int) -> int
 	return seen;
 }
 
-fn with_join(n: int) -> int
-{
-	let b = alloc Box { n: n };
-	let job = dispatch b -> twice;
-	switch n {
-		0 => join(job),
-		else => join(job),
-	}
-	let seen = b.n;
-	delete(b);
-	return seen;
-}
-
 fn with_handler(n: int) -> int
 {
 	let caught = 0;
@@ -82,7 +64,6 @@ fn main() -> int
 	for n in 0..2 {
 		printf("free %d %d\n".ptr, n as c_int, with_free(n) as c_int);
 		printf("delete %d %d\n".ptr, n as c_int, with_delete(n) as c_int);
-		printf("join %d %d\n".ptr, n as c_int, with_join(n) as c_int);
 		printf("handler %d %d\n".ptr, n as c_int, with_handler(n) as c_int);
 	}
 	return 0;

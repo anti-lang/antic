@@ -3,7 +3,7 @@
 //! named function and an anonymous one that captures nothing fill it, and `?fn`
 //! holds `none` as well. A failing function type is an argument of its own. A
 //! generic class keeps a snapshot in an `own fn` field of its parameter, and a
-//! generic worker takes a function over its parameter, which every chunk calls.
+//! generic worker takes a function over its parameter.
 
 import anti.lang;
 
@@ -116,8 +116,8 @@ fn main() -> int
 	delete(slot);
 
 	let values: [4]int = [1, 2, 3, 4];
-	let parts = parallel values[0..4] by 2 -> scaled(fn(x) { return x * 3; });
-	printf("%d %d\n".ptr, parts[0] as c_int, parts[1] as c_int);
-	free(parts.ptr);
+	let first = scaled(values[0..2], fn(x) { return x * 3; });
+	let second = scaled(values[2..4], fn(x) { return x * 3; });
+	printf("%d %d\n".ptr, first as c_int, second as c_int);
 	return 0;
 }

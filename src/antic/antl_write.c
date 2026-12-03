@@ -283,12 +283,8 @@ void antl_visit_type(struct writer *w, const struct type *t)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_VARIANT:
-        /* A Job names its result, which comes first. So do the
-           parameters of a generic, and the generic and the arguments of
-           a copy. */
-        if (types_declared_part(t) != NULL) {
-            antl_visit_type(w, types_declared_part(t));
-        }
+        /* The parameters of a generic come first, and so do the generic
+           and the arguments of a copy. */
         for (i = 0; i < t->type_param_count; i++) {
             antl_visit_type(w, t->type_params[i]);
         }
@@ -556,11 +552,6 @@ static void put_type(struct writer *w, const struct type *t)
                     antl_put_type_ref(w, t->args[i]);
                 }
             }
-        }
-        /* A `Job` is one struct per result of a worker, so that part
-           follows its name. */
-        if (types_declared_part(t) != NULL) {
-            antl_put_type_ref(w, types_declared_part(t));
         }
         if (is_local_struct(w, t)) {
             antl_put_u8(w, (uint8_t)((unsigned)t->is_union |

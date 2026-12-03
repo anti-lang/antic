@@ -22,8 +22,7 @@ fn main() -> int
 	let t = alloc Task { };
 	for n in 1..4 {
 		t.n = n;
-		let job = dispatch t -> run();
-		join(job);
+		run(t);
 		printf("%d\n".ptr, t.out as c_int);
 	}
 	delete(t);

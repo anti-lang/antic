@@ -3,4 +3,4 @@ groups 3
 one pattern 1
 shared 1
 nested repeats 1
-workers 4
+worker 4

@@ -1,0 +1,2 @@
+threads_join_is_refused.anti:7:10: error: unknown name `join`
+threads_join_is_refused.anti:8:2: error: unknown name `join_all`

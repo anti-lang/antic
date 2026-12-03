@@ -38,34 +38,13 @@ worker fn count(chunk: []int) -> int
 	return chunk.len;
 }
 
-fn helper_dispatch(k: int) -> int
+fn helper_worker(k: int) -> int
 {
-	let acc = 0;
 	let a = alloc Task { n: 100 };
-	let b = alloc Task { };
-	let one = dispatch a -> add(k);
-	let jobs = [dispatch b -> keep(k + 1)];
-	join_all(jobs[0..1]);
-	acc += join(one) + b.n;
-	delete(a);
-	delete(b);
-	return acc;
-}
-
-fn helper_parallel(k: int) -> int
-{
-	let acc = 0;
 	let numbers = [1, 2, 3, 4, 5, 6, 7, 8];
-	let parts = parallel numbers[0..8] by 4 -> sum(k);
-	for part in parts {
-		acc += part;
-	}
-	free(parts.ptr);
-	let lengths = parallel numbers[0..8] -> count;
-	for length in lengths {
-		acc += length;
-	}
-	free(lengths.ptr);
+	let acc = add(a, k) + keep(a, k + 1) + a.n;
+	acc += sum(numbers[0..8], k) + count(numbers[0..8]);
+	delete(a);
 	return acc;
 }
 
@@ -95,53 +74,22 @@ fn helper_atomic_arithmetic(k: int) -> int
 
 tests
 {
-	fn dispatch_in_a_helper()
+	fn worker_in_a_helper()
 	{
-		let first = helper_dispatch(1);
-		assert(first == 103);
-		let second = helper_dispatch(2);
-		assert(second == 105);
+		let first = helper_worker(1);
+		assert(first == 148);
+		let second = helper_worker(2);
+		assert(second == 151);
 	}
 
-	fn dispatch_in_tests()
+	fn worker_in_tests()
 	{
-		let k = 3;
-		let acc = 0;
 		let a = alloc Task { n: 100 };
-		let b = alloc Task { };
-		let one = dispatch a -> add(k);
-		let jobs = [dispatch b -> keep(k + 1)];
-		join_all(jobs[0..1]);
-		acc += join(one) + b.n;
+		let numbers = [1, 2, 3];
+		let acc = add(a, 3) + keep(a, 4) + a.n;
+		acc += sum(numbers[0..3], 1) + count(numbers[0..3]);
 		delete(a);
-		delete(b);
-		assert(acc == 107);
-	}
-
-	fn parallel_in_a_helper()
-	{
-		let first = helper_parallel(1);
-		assert(first == 48);
-		let second = helper_parallel(2);
-		assert(second == 52);
-	}
-
-	fn parallel_in_tests()
-	{
-		let k = 3;
-		let acc = 0;
-		let numbers = [1, 2, 3, 4, 5, 6, 7, 8];
-		let parts = parallel numbers[0..8] by 4 -> sum(k);
-		for part in parts {
-			acc += part;
-		}
-		free(parts.ptr);
-		let lengths = parallel numbers[0..8] -> count;
-		for length in lengths {
-			acc += length;
-		}
-		free(lengths.ptr);
-		assert(acc == 56);
+		assert(acc == 117);
 	}
 
 	fn atomic_places_in_a_helper()

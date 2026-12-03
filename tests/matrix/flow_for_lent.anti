@@ -1,7 +1,7 @@
 //! A `for` that takes each element of an array in place, in each of these
 //! places: method, loop body, switch arm, if let, defer, catch handler,
-//! closure, dispatch or parallel, nested type. Each place is a function of its
-//! own, and the program prints one line per place and input.
+//! closure, nested type. Each place is a function of its own, and the program
+//! prints one line per place and input.
 
 import anti.lang;
 
@@ -137,26 +137,6 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work(fn(n) {
-		let acc = 0;
-		let items = [n, 20, 300];
-		for p in &items {
-			*p += 1;
-		}
-		acc += items[0] + items[1] + items[2];
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer
 {
 	class Inner
@@ -222,10 +202,6 @@ fn main() -> int
 	printf("closure %d\n".ptr, in_closure(2) as c_int);
 	printf("closure %d\n".ptr, in_closure(3) as c_int);
 	printf("closure %d\n".ptr, in_closure(4) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 1) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 2) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 3) as c_int);
-	printf("dispatch %d\n".ptr, in_dispatch(task, 4) as c_int);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(1) as c_int);
 	printf("nested %d\n".ptr, outer.go(2) as c_int);

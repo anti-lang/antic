@@ -258,15 +258,15 @@ static bool reads_existing(const struct expr *e)
 /* Whether the value of e is one that already lives somewhere, which a
    copy gives a second owner: what reads_existing names, and `a ?? b` where
    either side is such a value. T397 of docs/audit/tests-findings.md. */
-bool sema_copies_existing(const struct expr *e)
+static bool copies_existing(const struct expr *e)
 {
     if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_QUESTION_QUESTION) {
-        return sema_copies_existing(e->as.binary.left) ||
-               sema_copies_existing(e->as.binary.right);
+        return copies_existing(e->as.binary.left) ||
+               copies_existing(e->as.binary.right);
     }
     if (e->kind == EXPR_CAST && !e->as.cast.test && e->type != NULL &&
         e->type == e->as.cast.operand->type) {
-        return sema_copies_existing(e->as.cast.operand);
+        return copies_existing(e->as.cast.operand);
     }
     return reads_existing(e);
 }
@@ -321,7 +321,7 @@ void sema_refuse_owned_copy(struct checker *c, const struct expr *value,
     if (sema_refuse_caller_value(c, value)) {
         return;
     }
-    if (!sema_is_error(t) && sema_type_owns(t) && sema_copies_existing(value)) {
+    if (!sema_is_error(t) && sema_type_owns(t) && copies_existing(value)) {
         sema_error_at(c, value->pos, "`%s` %s, use `dup` instead of `=`",
                       sema_tn(t), sema_owns_phrase(t));
     }
@@ -837,7 +837,7 @@ void sema_note_move(struct checker *c, const struct symbol *callee,
         sema_move_local(c, arg, &by);
         return;
     }
-    if (sema_type_owns(arg->type) && sema_copies_existing(arg)) {
+    if (sema_type_owns(arg->type) && copies_existing(arg)) {
         sema_error_at(c, arg->pos, "`%s` %s, and a value that stays where it "
                       "is does not move into `%.*s`, use `dup`",
                       sema_tn(arg->type), sema_owns_phrase(arg->type),

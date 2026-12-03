@@ -29,10 +29,6 @@ worker 1
 worker 4
 worker 1
 worker 1
-dispatch 1
-dispatch 4
-dispatch 1
-dispatch 1
 nested 1001
 nested 1004
 nested 1001

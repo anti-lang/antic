@@ -1,8 +1,7 @@
 //! Calls the functions of the library `com.example.threads`, which hold the
-//! constructs of the threads area, and runs two workers of the library from
+//! constructs of the threads area, and calls four workers of the library from
 //! here. A direct import brings the names `add` and `sum`, and `threads.keep`
-//! and `threads.count` name a worker by its module after the arrow, with and
-//! without arguments.
+//! and `threads.count` name a worker by its module.
 
 import anti.lang;
 import com.example.threads.{add, sum};
@@ -11,23 +10,16 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 fn main() -> int
 {
-	printf("dispatch %d\n".ptr, threads.lib_dispatch(1) as c_int);
-	printf("parallel %d %d\n".ptr, threads.lib_parallel(1) as c_int, threads.generic_parallel<i16>(2, 7) as c_int);
 	printf("atomic_places %d %d\n".ptr, threads.lib_atomic_places(1) as c_int, threads.generic_atomic_places<i16>(2, 7) as c_int);
 	printf("atomic_arithmetic %d %d\n".ptr, threads.lib_atomic_arithmetic(1) as c_int, threads.generic_atomic_arithmetic<i16>(2, 7) as c_int);
 	let t = alloc threads.Task { n: 40 };
-	let job = dispatch t -> add(2);
-	printf("worker %d\n".ptr, join(job) as c_int);
+	printf("worker %d\n".ptr, add(t, 2) as c_int);
 	let numbers = [1, 2, 3, 4];
-	let parts = parallel numbers[0..4] by 2 -> sum(10);
-	printf("chunks %d %d\n".ptr, parts[0] as c_int, parts[1] as c_int);
-	free(parts.ptr);
-	let kept = dispatch t -> threads.keep(3);
-	let result = join(kept);
+	printf("slices %d %d\n".ptr, sum(numbers[0..2], 10) as c_int,
+		sum(numbers[2..4], 10) as c_int);
+	let result = threads.keep(t, 3);
 	printf("qualified worker %d %d\n".ptr, result as c_int, t.n as c_int);
-	let counts = parallel numbers[0..4] by 2 -> threads.count;
-	printf("qualified chunks %d %d\n".ptr, counts[0] as c_int, counts[1] as c_int);
-	free(counts.ptr);
+	printf("qualified slice %d\n".ptr, threads.count(numbers[0..4]) as c_int);
 	delete(t);
 	return 0;
 }

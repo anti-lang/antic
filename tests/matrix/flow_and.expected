@@ -18,10 +18,6 @@ catch 0
 catch 0
 catch 11
 catch 11
-dispatch 0
-dispatch 0
-dispatch 11
-dispatch 11
 nested 1000
 nested 1000
 nested 1011

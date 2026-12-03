@@ -109,9 +109,7 @@ fn in_worker() -> int
 	};
 	(*room)[0] = 3;
 	(*room)[1] = 4;
-	let sums = parallel (*room)[0..2] by 2 -> tally;
-	let n = sums[0] * 100 + sums[1];
-	free(sums.ptr);
+	let n = tally((*room)[0..1]) * 100 + tally((*room)[1..2]);
 	free(room);
 	return n;
 }

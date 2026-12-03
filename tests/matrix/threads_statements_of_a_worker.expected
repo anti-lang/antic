@@ -1,0 +1,11 @@
+exit 0
+while 5 20
+for in a range 406
+for in a slice 10 10
+for in a slice of classes 7
+switch 10 11 12
+switch in a loop 33
+alloc and free 42, in a loop 10
+atomic 6, in a loop 6
+or 3
+array of structs 5

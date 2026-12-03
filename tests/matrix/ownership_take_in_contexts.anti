@@ -1,8 +1,8 @@
 //! `take(x.f)` in these places: loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, dispatch or parallel, nested type. Each place
-//! takes the node out of the `own` field of a `Holder` and gives the value of
-//! the node plus 100 when the field holds `none` afterwards. Each `Node` counts
-//! the live nodes, so the last line shows that every node taken was freed once.
+//! handler, closure, worker, nested type. Each place takes the node out of the
+//! `own` field of a `Holder` and gives the value of the node plus 100 when the
+//! field holds `none` afterwards. Each `Node` counts the live nodes, so the
+//! last line shows that every node taken was freed once.
 
 import anti.lang;
 
@@ -170,38 +170,10 @@ fn in_worker(k: int) -> int
 	};
 	(*room)[0] = k;
 	(*room)[1] = k + 1;
-	let sums = parallel (*room)[0..2] by 2 -> tally;
-	let n = sums[0] + sums[1];
-	free(sums.ptr);
+	let first = tally((*room)[0..1]);
+	let second = tally((*room)[1..2]);
+	let n = first + second;
 	free(room);
-	return n;
-}
-
-class Task
-{
-	pub n: int = 0,
-}
-
-worker fn work(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch(k: int) -> int
-{
-	let t = alloc Task { n: k };
-	let job = dispatch t -> work(fn(v) {
-		let h = filled(v);
-		let n = take(h.head) else {
-			return -1;
-		};
-		let got = n.value + (h.head == none) as int * 100;
-		destroy(n);
-		free(n);
-		return got;
-	});
-	let n = join(job);
-	delete(t);
 	return n;
 }
 
@@ -216,7 +188,6 @@ fn main() -> int
 	printf("take in catch handler: %d\n".ptr, in_catch(7) as c_int);
 	printf("take in closure: %d\n".ptr, in_closure(8) as c_int);
 	printf("take in worker: %d\n".ptr, in_worker(9) as c_int);
-	printf("take in dispatch: %d\n".ptr, in_dispatch(10) as c_int);
 	let places = Places { };
 	printf("take in nested type: %d\n".ptr, places.in_nested(13) as c_int);
 	printf("live %d\n".ptr, Node.live.load() as c_int);

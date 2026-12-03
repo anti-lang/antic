@@ -960,7 +960,7 @@ Every use of a generic with concrete arguments has a compiled copy, and two uses
 - A dev build compiles one module at a time. Each object carries the copies its module uses, and the linker keeps one of each name.
 - A release build compiles the whole program, so each copy exists once. It then merges the copies whose code is identical and keeps the first.
 - `export type PersonList = List<Person>;` writes a copy into the C header of a library as an exported class. A generic `export fn` is refused, since C has no open generic.
-- Every build checks every copy, `antic --front-end` and `anti check` included. An error that a copy alone shows, such as a worker rule broken by one argument, stands in their output as in a build.
+- Every build checks every copy, `antic --front-end` and `anti check` included. An error that a copy alone shows stands in their output as in a build.
 - A generic whose copies name ever deeper copies of it, as `deep<T>` calling `deep<Tag<T>>`, would make copies without end, and the checker refuses it.
 
 ```anti
@@ -1190,7 +1190,7 @@ The generic forms combine with the other features of the language.
 
 - A function of a class takes type parameters of its own, `pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U`. It is called directly and has no entry in the table, so it cannot be `abstract` and cannot be replaced.
 - A type nested in a generic class sees the parameters of the class. Each copy of the class has a copy of the nested type.
-- A generic `worker fn` is checked against the rules of workers of [chapter 13]({{% relref "13-threads" %}}) in every copy, with the concrete types.
+- A generic `worker fn` is held to the rules of workers of [chapter 13]({{% relref "13-threads" %}}) as any other.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
 - A function type is a type argument, as in `List<fn(int) -> int>`.
@@ -1294,22 +1294,18 @@ fn main() -> int
 	t.add(5);
 	t.add(6);
 	let numbers: [8]int = [1, 2, 3, 4, 5, 6, 7, 8];
-	let parts = parallel numbers[0..8] by 4 -> total(0);
-	let whole = 0;
-	for part in parts {
-		whole += part;
-	}
+	let first = total(numbers[0..4], 0);
+	let second = total(numbers[4..8], 0);
 	let ok = checked(3, 0) catch fatal;
 	let low = checked(2.5, 4.0) catch e { yield -1.0; };
-	let line = f"count {s.count}, top {s.top(0, half)} {s.top(0, positive)} {empty.top(-2, half)}, tally {t.read()}, parts {parts.len} {whole}, checked {ok} {low}";
+	let line = f"count {s.count}, top {s.top(0, half)} {s.top(0, positive)} {empty.top(-2, half)}, tally {t.read()}, halves {first} {second}, checked {ok} {low}";
 	io.println(line);
 	free(line.ptr);
-	free(parts.ptr);
 	return 0;
 }
 ```
 ```text output
-count 2, top 4.5 true -1, tally 11, parts 4 36, checked 3 -1
+count 2, top 4.5 true -1, tally 11, halves 10 26, checked 3 -1
 ```
 
 `s.top(0, half)` infers `U` as `f64` from the function it is given, and `s.top(0, positive)` infers `bool`.
@@ -1381,7 +1377,7 @@ Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the cop
 |---|---|---|
 | A function with type parameters of its own | one copy per set of class arguments and function arguments used, called directly | the same, less merged copies |
 | A nested type of a generic class | one copy per copy of the class | the same |
-| A generic worker | one copy per type argument, started as any worker | the same |
+| A generic worker | one copy per type argument, called as any function | the same |
 | A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
 | Table entries | none for a function with type parameters of its own | none |
 
@@ -1405,7 +1401,6 @@ For a C programmer:
 For a C++ programmer:
 
 - A function with type parameters of its own cannot be `abstract`, as a member template cannot be virtual.
-- A generic worker is checked per copy. A copy whose argument holds a pointer is refused, although the generic compiles.
 
 ## Generics of library files
 

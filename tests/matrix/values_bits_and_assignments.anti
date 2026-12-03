@@ -115,23 +115,6 @@ worker fn in_worker_shift(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_shift(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_shift(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_shift(fn(n) {
-		let acc = 0;
-		let neg = 0 - 256;
-		acc += (n << 3) + (256 >> n) + (neg >> n);
-		return acc;
-	});
-	return join(job);
-}
-
 class Outer_shift
 {
 	class Inner_shift
@@ -237,22 +220,6 @@ worker fn in_worker_bitwise(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_bitwise(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_bitwise(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_bitwise(fn(n) {
-		let acc = 0;
-		acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_bitwise<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -314,22 +281,6 @@ fn in_defer_compare(n: int, out: *int)
 	acc = 5;
 }
 
-worker fn work_compare(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_compare(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_compare(fn(n) {
-		let acc = 0;
-		acc += (n == 2) as int + (n != 2) as int * 2 + (n < 3) as int * 4 + (n <= 3) as int * 8 + (n > 1) as int * 16 + (n >= 4) as int * 32;
-		return acc;
-	});
-	return join(job);
-}
-
 fn held_assign(n: int) -> ?int
 {
 	if n == 0 {
@@ -368,26 +319,6 @@ fn in_defer_assign(n: int, out: *int)
 	acc = 5;
 }
 
-worker fn work_assign(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_assign(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_assign(fn(n) {
-		let acc = 0;
-		let x = 0;
-		x = n * 3;
-		let p = &x;
-		*p = x + 1;
-		acc = acc + x;
-		return acc;
-	});
-	return join(job);
-}
-
 fn held_compound(n: int) -> ?int
 {
 	if n == 0 {
@@ -417,33 +348,6 @@ fn in_if_let_compound(n: int) -> int
 		acc = -1;
 	}
 	return acc;
-}
-
-worker fn work_compound(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_compound(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_compound(fn(n) {
-		let acc = 0;
-		let x = n;
-		x += 5;
-		x -= 1;
-		x *= 3;
-		x /= 2;
-		x %= 7;
-		x <<= 2;
-		x >>= 1;
-		x |= 8;
-		x &= 0xff;
-		x ^= 1;
-		acc += x;
-		return acc;
-	});
-	return join(job);
 }
 
 class Outer_compound
@@ -608,27 +512,6 @@ worker fn in_worker_compound_wrapping(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_compound_wrapping(t: *Task, f: fn(int) -> int) -> int
-{
-	return f(t.n);
-}
-
-fn in_dispatch_compound_wrapping(t: *Task, start: int) -> int
-{
-	t.n = start;
-	let job = dispatch t -> work_compound_wrapping(fn(n) {
-		let acc = 0;
-		let w: u8 = 250;
-		w +%= n as u8 * 3;
-		w -%= 10;
-		w *%= 3;
-		w +%= w;
-		acc += w as int;
-		return acc;
-	});
-	return join(job);
-}
-
 fn in_generic_compound_wrapping<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
@@ -708,21 +591,13 @@ fn main() -> int
 		printf("shift closure %d\n".ptr, in_closure_shift(3) as c_int);
 		printf("shift closure %d\n".ptr, in_closure_shift(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_shift();
-		printf("shift worker %d\n".ptr, join(job0) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_shift();
-		printf("shift worker %d\n".ptr, join(job1) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_shift();
-		printf("shift worker %d\n".ptr, join(job2) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_shift();
-		printf("shift worker %d\n".ptr, join(job3) as c_int);
-		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 1) as c_int);
-		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 2) as c_int);
-		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 3) as c_int);
-		printf("shift dispatch %d\n".ptr, in_dispatch_shift(task, 4) as c_int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task) as c_int);
 		let outer = Outer_shift { };
 		printf("shift nested %d\n".ptr, outer.go(1) as c_int);
 		printf("shift nested %d\n".ptr, outer.go(2) as c_int);
@@ -759,21 +634,13 @@ fn main() -> int
 		printf("bitwise closure %d\n".ptr, in_closure_bitwise(3) as c_int);
 		printf("bitwise closure %d\n".ptr, in_closure_bitwise(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_bitwise();
-		printf("bitwise worker %d\n".ptr, join(job0) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_bitwise();
-		printf("bitwise worker %d\n".ptr, join(job1) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_bitwise();
-		printf("bitwise worker %d\n".ptr, join(job2) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_bitwise();
-		printf("bitwise worker %d\n".ptr, join(job3) as c_int);
-		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 1) as c_int);
-		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 2) as c_int);
-		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 3) as c_int);
-		printf("bitwise dispatch %d\n".ptr, in_dispatch_bitwise(task, 4) as c_int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c_int);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(1) as c_int,
 			in_generic_bitwise<str>(1) as c_int);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(2) as c_int,
@@ -803,10 +670,6 @@ fn main() -> int
 		printf("compare defer %d\n".ptr, deferred as c_int);
 		in_defer_compare(4, &deferred);
 		printf("compare defer %d\n".ptr, deferred as c_int);
-		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 1) as c_int);
-		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 2) as c_int);
-		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 3) as c_int);
-		printf("compare dispatch %d\n".ptr, in_dispatch_compare(task, 4) as c_int);
 	}
 	{
 		printf("assign if_let %d\n".ptr, in_if_let_assign(0) as c_int);
@@ -823,10 +686,6 @@ fn main() -> int
 		printf("assign defer %d\n".ptr, deferred as c_int);
 		in_defer_assign(4, &deferred);
 		printf("assign defer %d\n".ptr, deferred as c_int);
-		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 1) as c_int);
-		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 2) as c_int);
-		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 3) as c_int);
-		printf("assign dispatch %d\n".ptr, in_dispatch_assign(task, 4) as c_int);
 	}
 	{
 		printf("compound if_let %d\n".ptr, in_if_let_compound(0) as c_int);
@@ -834,10 +693,6 @@ fn main() -> int
 		printf("compound if_let %d\n".ptr, in_if_let_compound(2) as c_int);
 		printf("compound if_let %d\n".ptr, in_if_let_compound(3) as c_int);
 		printf("compound if_let %d\n".ptr, in_if_let_compound(4) as c_int);
-		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 1) as c_int);
-		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 2) as c_int);
-		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 3) as c_int);
-		printf("compound dispatch %d\n".ptr, in_dispatch_compound(task, 4) as c_int);
 		let outer = Outer_compound { };
 		printf("compound nested %d\n".ptr, outer.go(1) as c_int);
 		printf("compound nested %d\n".ptr, outer.go(2) as c_int);
@@ -879,21 +734,13 @@ fn main() -> int
 		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(3) as c_int);
 		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(4) as c_int);
 		task.n = 1;
-		let job0 = dispatch task -> in_worker_compound_wrapping();
-		printf("compound_wrapping worker %d\n".ptr, join(job0) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
 		task.n = 2;
-		let job1 = dispatch task -> in_worker_compound_wrapping();
-		printf("compound_wrapping worker %d\n".ptr, join(job1) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
 		task.n = 3;
-		let job2 = dispatch task -> in_worker_compound_wrapping();
-		printf("compound_wrapping worker %d\n".ptr, join(job2) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
 		task.n = 4;
-		let job3 = dispatch task -> in_worker_compound_wrapping();
-		printf("compound_wrapping worker %d\n".ptr, join(job3) as c_int);
-		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 1) as c_int);
-		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 2) as c_int);
-		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 3) as c_int);
-		printf("compound_wrapping dispatch %d\n".ptr, in_dispatch_compound_wrapping(task, 4) as c_int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c_int);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(1) as c_int,
 			in_generic_compound_wrapping<str>(1) as c_int);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(2) as c_int,

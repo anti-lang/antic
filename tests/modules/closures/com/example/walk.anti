@@ -11,16 +11,10 @@ pub fn each(items: []int, f: fn(int))
 	}
 }
 
-/// The sum of f over the chunks of items, which the workers compute.
+/// The sum of f over items, which a worker computes.
 pub fn map_sum(items: []int, keep f: fn(int) -> int) -> int
 {
-	let parts = parallel items by 2 -> sum_of(f);
-	let sum = 0;
-	for p in parts {
-		sum += p;
-	}
-	free(parts.ptr);
-	return sum;
+	return sum_of(items, f);
 }
 
 worker fn sum_of(chunk: []int, f: fn(int) -> int) -> int

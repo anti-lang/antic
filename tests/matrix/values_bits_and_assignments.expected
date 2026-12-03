@@ -30,10 +30,6 @@ shift worker 8
 shift worker 16
 shift worker 24
 shift worker 32
-shift dispatch 8
-shift dispatch 16
-shift dispatch 24
-shift dispatch 32
 shift nested 1008
 shift nested 1016
 shift nested 1024
@@ -65,10 +61,6 @@ bitwise worker 27
 bitwise worker 32
 bitwise worker 31
 bitwise worker 28
-bitwise dispatch 27
-bitwise dispatch 32
-bitwise dispatch 31
-bitwise dispatch 28
 bitwise generic 35 143
 bitwise generic 40 148
 bitwise generic 39 147
@@ -86,10 +78,6 @@ compare defer 19
 compare defer 34
 compare defer 31
 compare defer 55
-compare dispatch 14
-compare dispatch 29
-compare dispatch 26
-compare dispatch 50
 assign if_let -1
 assign if_let 4
 assign if_let 7
@@ -99,19 +87,11 @@ assign defer 9
 assign defer 12
 assign defer 15
 assign defer 18
-assign dispatch 4
-assign dispatch 7
-assign dispatch 10
-assign dispatch 13
 compound if_let -1
 compound if_let 9
 compound if_let 13
 compound if_let 15
 compound if_let 11
-compound dispatch 9
-compound dispatch 13
-compound dispatch 15
-compound dispatch 11
 compound nested 1009
 compound nested 1013
 compound nested 1015
@@ -147,10 +127,6 @@ compound_wrapping worker 178
 compound_wrapping worker 196
 compound_wrapping worker 214
 compound_wrapping worker 232
-compound_wrapping dispatch 178
-compound_wrapping dispatch 196
-compound_wrapping dispatch 214
-compound_wrapping dispatch 232
 compound_wrapping generic 186 294
 compound_wrapping generic 204 312
 compound_wrapping generic 222 330

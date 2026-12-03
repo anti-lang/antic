@@ -7,6 +7,8 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 const recv: int = 3;
 
+const join_all: int = 7;
+
 struct chan
 {
 	n: int,
@@ -29,14 +31,23 @@ fn close(c: chan) -> int
 	return c.n + c.close;
 }
 
+fn join(parallel: int) -> int
+{
+	let dispatch = parallel + join_all;
+	dispatch += 1;
+	return dispatch;
+}
+
 fn main() -> int
 {
 	let chan = chan { n: 4, close: 6 };
 	let held = select { };
-	printf("%d %d\n".ptr, send(1) as c_int, close(chan) as c_int);
+	printf("%d %d %d\n".ptr, send(1) as c_int, close(chan) as c_int,
+		join(2) as c_int);
 	let select = held.send;
 	select += 1;
 	send(select);
+	join(select);
 	printf("%d\n".ptr, select as c_int);
 	return 0;
 }

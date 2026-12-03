@@ -1,5 +1,5 @@
-//! `catch fatal` in a dispatched worker ends the whole program with the code of
-//! the error, while the thread of `main` waits in `join`.
+//! `catch fatal` on another thread ends the whole program with the code of the
+//! error, while the thread of `main` waits.
 
 import anti.lang;
 
@@ -7,9 +7,15 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 extern fn fflush(stream: ?*byte) -> c_int;
 
+extern fn usleep(us: c_uint) -> c_int;
+
+extern fn anti_rt_thread_start(body: fn()) -> c_int;
+
 class Task
 {
-	pub n: int = 0,
+	pub static atomic n: int = 2;
+	pub static atomic got: int = 0;
+	pub static atomic ended: int = 0;
 }
 
 fn risky(n: int) -> int may fail
@@ -20,21 +26,34 @@ fn risky(n: int) -> int may fail
 	return n * 10;
 }
 
-worker fn run(t: *Task) -> int
+worker fn run()
 {
-	let v = risky(t.n) catch fatal;
-	return v;
+	defer Task.ended.add(1);
+	let v = risky(Task.n.load()) catch fatal;
+	Task.got.store(v);
+}
+
+/// Run one thread and wait for its end, ten seconds at the most.
+fn run_and_wait(threads: int)
+{
+	if anti_rt_thread_start(run) != 0 {
+		return;
+	}
+	for 0..10000 {
+		if Task.ended.load() == threads {
+			return;
+		}
+		usleep(1000);
+	}
 }
 
 fn main() -> int
 {
-	let t = alloc Task { n: 2 };
-	let first = dispatch t -> run();
-	printf("joined %d\n".ptr, join(first) as c_int);
+	run_and_wait(1);
+	printf("the first gave %d\n".ptr, Task.got.load() as c_int);
 	fflush(none);
-	t.n = 5;
-	let second = dispatch t -> run();
-	printf("after fatal %d\n".ptr, join(second) as c_int);
-	delete(t);
+	Task.n.store(5);
+	run_and_wait(2);
+	printf("after fatal %d\n".ptr, Task.got.load() as c_int);
 	return 0;
 }
