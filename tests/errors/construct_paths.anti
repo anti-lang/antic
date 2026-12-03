@@ -111,17 +111,9 @@ class Tries
 
 	fn construct(self, x: int) may fail
 	{
-		try {
-			self.a = step(x);
-			fail "always";
-		} catch e {
-			self.a = 3;
-		}
-		try {
-			self.a = step(x);
-		} catch e {
+		self.a = step(x) catch e {
 			fail e;
-		}
+		};
 	}
 }
 

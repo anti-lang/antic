@@ -585,9 +585,6 @@ static void check_stmt(struct verify *v, const struct stmt *s)
     case STMT_ASSERT:
         need(v, s->as.assertion.cond != NULL);
         break;
-    case STMT_TRY:
-        need(v, s->as.try_block.body != NULL);
-        break;
     case STMT_BLOCK:
         need(v, s->as.block != NULL);
         break;
@@ -957,11 +954,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_YIELD:
         join(&r, walk_expr(v, s->as.yielded, d));
-        break;
-    case STMT_TRY:
-        join(&r, walk_block(v, s->as.try_block.body, d));
-        bind(v, s->as.try_block.handler.symbol);
-        join(&r, walk_block(v, s->as.try_block.handler.body, d));
         break;
     case STMT_BLOCK:
         join(&r, walk_block(v, s->as.block, d));

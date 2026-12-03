@@ -457,7 +457,6 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
     set_aside(c, &state);
     at = c->ctx;
     at.function = it;
-    at.in_try = NULL;
     sema_enter(c, &at, &saved);
     c->saw_fail = false;
     c->top_call = NULL;

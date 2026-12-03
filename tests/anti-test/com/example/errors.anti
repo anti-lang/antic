@@ -64,19 +64,6 @@ fn helper_try(n: int) -> int may fail
 	return 1 + try risky(n);
 }
 
-fn helper_try_block(n: int) -> int
-{
-	let acc = 0;
-	try {
-		step(n);
-		acc += risky(n);
-		acc += 100;
-	} catch e {
-		acc = -1 - e.code;
-	}
-	return acc;
-}
-
 fn helper_catch_named(n: int) -> int
 {
 	let got = risky(n) catch e {
@@ -209,30 +196,6 @@ tests
 			return 1 + try risky(n);
 		});
 		assert(got2 == -4);
-	}
-
-	fn try_block_in_a_helper()
-	{
-		let r1 = helper_try_block(0);
-		assert(r1 == -1);
-		let r2 = helper_try_block(2);
-		assert(r2 == 120);
-		let r3 = helper_try_block(3);
-		assert(r3 == -4);
-	}
-
-	fn try_block_in_tests()
-	{
-		let acc = 0;
-		try {
-			step(1);
-			acc += risky(2);
-			acc += risky(3);
-			acc += 100;
-		} catch e {
-			acc += e.code;
-		}
-		assert(acc == 23);
 	}
 
 	fn catch_named_in_a_helper()

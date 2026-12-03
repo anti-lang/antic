@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 121, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 122, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 122;
+    copy[4] = 123;
     refuses_file(copy, sizeof copy,
-                 "has format version 122, and antic reads version 121");
+                 "has format version 123, and antic reads version 122");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -5667,7 +5667,7 @@ static void sync_past_ops(struct damaged *s)
 
 static void handler_past_kinds(struct damaged *s)
 {
-    tree_let(s, "caught")->as.call.handler.kind = HANDLE_ENCLOSING + 1;
+    tree_let(s, "caught")->as.call.handler.kind = HANDLE_TRY + 1;
 }
 
 /* The first offset of the count bytes of pattern in bytes, which must

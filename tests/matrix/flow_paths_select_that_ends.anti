@@ -1,18 +1,7 @@
 //! The correction of C3 of 2026-10-25: a `select` whose every arm ends the path
-//! and a `try` block whose body and handler both end it end the path of the
-//! function. Each stands last in a function with a result.
-
-import anti.lang;
+//! ends the path of the function. It stands last in a function with a result.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
-
-fn risky(n: int) -> int may fail
-{
-	if n > 2 {
-		fail lang.Error.new(n, "refused");
-	}
-	return n * 10;
-}
 
 fn first(a: chan int, b: chan int) -> int
 {
@@ -32,26 +21,12 @@ fn first(a: chan int, b: chan int) -> int
 	}
 }
 
-fn guarded(n: int) -> int
-{
-	try {
-		let r = risky(n);
-		return r;
-	} catch e {
-		return -e.code;
-	}
-}
-
 fn main() -> int
 {
 	let a = chan int(1);
 	let b = chan int(1);
 	send(b, 7);
 	printf("a select whose arms return: %d\n".ptr, first(a, b) as c_int);
-	let ok = guarded(2);
-	let refused = guarded(3);
-	printf("a try block whose body and handler return: %d %d\n".ptr,
-		ok as c_int, refused as c_int);
 	delete(a);
 	delete(b);
 	return 0;

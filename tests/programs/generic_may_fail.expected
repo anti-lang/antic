@@ -8,4 +8,5 @@ odd 3
 descending 8
 not picked
 yes -2
-try descending
+chain descending
+c -3

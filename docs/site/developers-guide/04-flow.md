@@ -1477,7 +1477,6 @@ The checker reads the form of the last statement of a block, never the values. T
 - A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
 - A `select` through every arm, since it runs one arm and waits until a channel is ready. [Chapter 13]({{% relref "13-threads" %}}) describes it.
-- A `try` block whose body ends the path and whose handler ends the path of the function. A `yield;` in the handler goes on after the block, so such a handler does not end it.
 
 A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
 
@@ -1519,12 +1518,10 @@ fn checked(n: int) -> int may fail
 
 fn doubled(n: int) -> int
 {
-	try {
-		let v = checked(n);
-		return v * 2;
-	} catch e {
+	let v = checked(n) catch {
 		return -1;
-	}
+	};
+	return v * 2;
 }
 
 fn halve(n: int) -> int
@@ -1584,7 +1581,7 @@ first_of 1 -1, count_ok 3
 stopping
 ```
 
-`turn` ends in a `switch` that names every value of `Dir`, `first_zero` in a `while true` without a `break`, and `doubled` in a `try` block whose body and handler both return. `main` ends in a call of `stop`, which returns `never`, so it needs no `return`.
+`turn` ends in a `switch` that names every value of `Dir`, and `first_zero` in a `while true` without a `break`. `main` ends in a call of `stop`, which returns `never`, so it needs no `return`.
 
 The checker refuses each of the following. Each could reach its end on some run, or the checker cannot tell from the form.
 
@@ -1621,27 +1618,6 @@ fn spin(n: int) -> int
 			return n;
 		}
 		n += 1;
-	}
-}
-```
-
-```anti refused
-//! error: `parsed` can reach its end without `return`
-fn checked(n: int) -> int may fail
-{
-	if n < 0 {
-		fail "negative";
-	}
-	return n;
-}
-
-fn parsed(n: int) -> int
-{
-	try {
-		let v = checked(n);
-		return v;
-	} catch e {
-		yield;
 	}
 }
 ```

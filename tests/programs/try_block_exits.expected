@@ -1,5 +1,0 @@
-exit 0
-inner undone
-inner deferred
-outer deferred
-handled

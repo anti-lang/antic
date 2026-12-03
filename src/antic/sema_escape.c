@@ -1383,10 +1383,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
     case STMT_YIELD:
         walk_yield(w, s);
         return;
-    case STMT_TRY:
-        walk_block(w, s->as.try_block.body, true);
-        walk_handler(w, &s->as.try_block.handler);
-        return;
     case STMT_BLOCK:
         walk_block(w, s->as.block, true);
         return;

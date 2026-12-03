@@ -550,9 +550,6 @@ static void dump_handler(struct dumper *d, int depth,
     switch (h->kind) {
     case HANDLE_NONE:
         return;
-    case HANDLE_ENCLOSING:
-        simple(d, depth, "caught_by_block", NULL);
-        return;
     case HANDLE_FATAL:
         simple(d, depth, "catch_fatal", NULL);
         return;
@@ -619,11 +616,6 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
         if (s->as.yielded != NULL) {
             dump_expr(d, depth + 1, s->as.yielded);
         }
-        break;
-    case STMT_TRY:
-        simple(d, depth, "try_stmt", NULL);
-        dump_block(d, depth + 1, s->as.try_block.body);
-        dump_handler(d, depth + 1, &s->as.try_block.handler);
         break;
     case STMT_LET:
     case STMT_CONST:

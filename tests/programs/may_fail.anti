@@ -111,15 +111,5 @@ fn main() -> int
 		yield -5;
 	};
 	printf("five %d\n".ptr, five as c_int);
-	/* A `try` block takes the error of every call inside it. */
-	try {
-		let a = halve(10);
-		printf("block %d\n".ptr, a as c_int);
-		let b = halve(3);
-		printf("unreached %d\n".ptr, b as c_int);
-	} catch e {
-		printf("block caught %.*s\n".ptr, e.message.len as c_int,
-			e.message.ptr);
-	}
 	return 0;
 }

@@ -176,11 +176,10 @@ enum handler_kind {
     HANDLE_NONE,
     HANDLE_BLOCK,
     HANDLE_FATAL,
-    HANDLE_TRY,
-    HANDLE_ENCLOSING            /* the `try` block around it */
+    HANDLE_TRY
 };
 
-/* `catch e { }` on a call, on a `let`, or around a block. */
+/* `catch e { }` on a call or on a `let`. */
 struct handler {
     enum handler_kind kind;
     struct name name;               /* the error, empty in `catch { }` */
@@ -535,7 +534,6 @@ enum stmt_kind {
     STMT_CONTINUE,
     STMT_RETURN,
     STMT_YIELD,
-    STMT_TRY,
     STMT_BLOCK,
     STMT_SELECT
 };
@@ -642,12 +640,6 @@ struct stmt {
             struct symbol *capture;
         } fail;
         struct expr *yielded;       /* STMT_YIELD, NULL without a value */
-        /* `try { } catch e { }`: every failing call of the body reaches
-           the handler, and the first error abandons the rest. */
-        struct {
-            struct block *body;
-            struct handler handler;
-        } try_block;
         /* `assert(cond)` and `assert(cond, "message")`. text is the
            source of the condition, for the failure message. */
         struct {

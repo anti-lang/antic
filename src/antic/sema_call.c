@@ -1407,12 +1407,12 @@ static void refuse_handler_end(struct checker *c, const struct handler *h,
 }
 
 /* Check the block of the handler h, whose `yield` gives a value of type
-   yields. The handler of a `try` block gives none. The state of the
-   handler around it comes back afterwards, so each `yield` belongs to
-   the innermost handler that holds it. With value set the handler gives
-   the value that something takes, and must not reach its end. */
+   yields. The state of the handler around it comes back afterwards, so
+   each `yield` belongs to the innermost handler that holds it. With value
+   set the handler gives the value that something takes, and must not
+   reach its end. */
 void sema_check_handler(struct checker *c, struct handler *h,
-                        struct type *yields, bool of_try, bool value)
+                        struct type *yields, bool value)
 {
     struct handler_state outer = c->handler;
     size_t first = c->diags->count;
@@ -1420,7 +1420,6 @@ void sema_check_handler(struct checker *c, struct handler *h,
     c->handler.yields = yields;
     c->handler.depth = outer.depth + 1;
     c->handler.deferring = c->deferring;
-    c->handler.of_try = of_try;
     sema_check_block(c, h->body);
     c->handler = outer;
     if (value) {
@@ -1477,26 +1476,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
         c->saw_fail = true;
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* Inside a `try` block every failing call reaches the one handler,
-       so it needs none of its own. */
-    if (h->kind == HANDLE_NONE && c->ctx.in_try != NULL) {
-        h->kind = HANDLE_ENCLOSING;
-    }
-    /* DESIGN: R016 of "Rules of 2026-10-13". A `try` before a call inside
-       a `try` block forwards to the handler of that block and never to
-       the caller, so it is the call without it. The function need not be
-       one that may fail, and the `try` is no answer to the warning
-       `never-fails`. Lowering sends both to the handler of the block. */
-    if ((h->kind == HANDLE_ENCLOSING || h->kind == HANDLE_TRY) &&
-        c->ctx.in_try != NULL) {
-        if (c->ctx.in_try->error_type == NULL) {
-            c->ctx.in_try->error_type = fn->result;
-        }
-        return result;
-    }
     switch (h->kind) {
-    case HANDLE_ENCLOSING:
-        return result;
     case HANDLE_NONE:
         if (callee != NULL) {
             sema_error_at(c, e->pos,
@@ -1527,7 +1507,7 @@ static struct type *check_handled(struct checker *c, struct expr *e,
         sema_declare_caught(c, h, sema_caught_error(c, fn->result));
         /* The value of an expression statement is taken by nothing,
            and its handler may reach its end. */
-        sema_check_handler(c, h, yields, false,
+        sema_check_handler(c, h, yields,
                            result->kind != TYPE_VOID &&
                                !sema_is_error(result) && c->discarded != e);
         sema_leave_scope(c, &scope);

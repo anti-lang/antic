@@ -2,8 +2,8 @@
 //! `yield`, the end of the handler, `break`, `continue` and a `return` of
 //! another value. `return e` and `fail e` hand it on, and the handler leaves it
 //! alone. Each exit runs under a leak check, the count of the errors alive,
-//! which `Counted` keeps. The handler of a call, the handler of a `try` block
-//! and a handler without a name each take the exits that can leave them.
+//! which `Counted` keeps. The handler of a call and a handler without a name
+//! each take the exits that can leave them.
 
 import anti.lang;
 
@@ -94,45 +94,6 @@ fn by_return() -> int
 	return 0;
 }
 
-fn try_break() -> int
-{
-	let n = 0;
-	while n < 5 do {
-		n += 1;
-		try {
-			plain(6);
-		} catch e {
-			break;
-		}
-	}
-	return n;
-}
-
-fn try_continue() -> int
-{
-	let n = 0;
-	while n < 2 do {
-		n += 1;
-		try {
-			plain(7);
-		} catch e {
-			continue;
-		}
-		n += 100;
-	}
-	return n;
-}
-
-fn try_return() -> int
-{
-	try {
-		plain(8);
-	} catch e {
-		return e.code + 10;
-	}
-	return 0;
-}
-
 fn unnamed_break() -> int
 {
 	let n = 0;
@@ -185,12 +146,6 @@ fn main() -> int
 	check("continue");
 	printf("return %d\n".ptr, by_return() as c_int);
 	check("return");
-	printf("try break %d\n".ptr, try_break() as c_int);
-	check("try break");
-	printf("try continue %d\n".ptr, try_continue() as c_int);
-	check("try continue");
-	printf("try return %d\n".ptr, try_return() as c_int);
-	check("try return");
 	printf("unnamed break %d\n".ptr, unnamed_break() as c_int);
 	check("unnamed break");
 	let p = passed(10) else {

@@ -4631,7 +4631,7 @@ antic_warnings_test(warning_unused_result
 # reports nothing.
 antic_warnings_test(warning_catch_shadow
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/catch_shadow.s,catch_shadow.anti"
-    "catch_shadow.anti:22:25: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:26:21: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:31:10: warning: `e` shadows the outer `e` [shadowed-catch]")
+    "catch_shadow.anti:21:25: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:25:21: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:28:17: warning: `e` shadows the outer `e` [shadowed-catch]")
 add_test(NAME silent_catch_no_shadow
     COMMAND antic --runtime "${ANTIC_RUNTIME_DIR}" -S
             -o "${CMAKE_CURRENT_BINARY_DIR}/catch_exits.s"
@@ -5591,9 +5591,8 @@ antic_dump_test(ast sides
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `p?.x`, `to_slice`, a call whose error the `catch` of its block takes, the
-# bound names of the arms of a `switch` and of a `select`, and `take` of an
-# `own` field.
+# `to_slice`, the bound names of the arms of a `switch` and of a `select`,
+# and `take` of an `own` field.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"
@@ -6887,8 +6886,8 @@ add_expect_test(fmt_comment_after_block_brace STATUS 0
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/comment_after_block_brace.anti")
 
 # A comment between a token that a rule of the formatter reads and the
-# piece after it: the `fn` of an anonymous function after `=`, the brace
-# of a handler after `catch` and the `while` of a `do` block after `}`.
+# piece after it: the `fn` of an anonymous function after `=` and the
+# brace of a handler after `catch`.
 # The source is in the canonical form, and fmt_canonical passes over it
 # until `anti fmt` agrees.
 add_expect_test(fmt_comment_before_a_token_of_a_rule STATUS 0
@@ -7014,7 +7013,7 @@ add_expect_test(fmt_struct_literal_in_a_condition STATUS 0
 
 # What ends a value and what opens a type, in the canonical form: a char,
 # a bytes literal, a pattern literal, `none` and `here` before an operator,
-# a field after `?.` and `::`, anonymous functions after `[`, `yield`, `=>`
+# a field after `.` and `::`, anonymous functions after `[`, `yield`, `=>`
 # and `??`, lists of types inside angle brackets and block doc comments.
 add_expect_test(fmt_value_ends STATUS 0
     PATTERN "^$"

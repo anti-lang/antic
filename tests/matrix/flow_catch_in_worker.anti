@@ -1,5 +1,5 @@
-//! A `worker fn` handles the error of a failing call with a `catch` handler and
-//! with a `try` block.
+//! A `worker fn` handles the error of a failing call with a `catch` handler, in
+//! a `let` and in a statement.
 
 import anti.lang;
 
@@ -30,13 +30,11 @@ worker fn run(t: *Task) -> int
 	let acc = risky(t.n) catch {
 		yield -1;
 	};
-	try {
-		step(t.n);
-		acc += 100;
-	} catch {
-		acc += 1000;
-	}
-	return acc;
+	let gain = 100;
+	step(t.n) catch {
+		gain = 1000;
+	};
+	return acc + gain;
 }
 
 fn main() -> int

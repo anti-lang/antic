@@ -153,17 +153,6 @@ class Box
 		self.one = alloc Key { n: 21 };
 	}
 
-	pub fn handler_of_a_try_block(self)
-	{
-		try {
-			delete(self.one);
-			let r = try failing(1);
-			self.one = alloc Key { n: r };
-		} catch e {
-			self.one = alloc Key { n: 22 };
-		}
-	}
-
 	pub fn handler_that_yields(self)
 	{
 		let n = failing(1) catch e {
@@ -333,9 +322,6 @@ fn main() -> int
 	done(b);
 	b = box(12);
 	b.turn_that_breaks();
-	done(b);
-	b = box(13);
-	b.handler_of_a_try_block();
 	done(b);
 	b = box(14);
 	b.handler_that_yields();

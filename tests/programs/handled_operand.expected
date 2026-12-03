@@ -12,5 +12,3 @@ operand failed -1
 condition 1
 condition low 0
 condition failed -1
-try block 140
-try block failed -2

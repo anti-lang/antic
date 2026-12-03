@@ -389,7 +389,6 @@ A call of a function that may fail takes one of these forms.
 | `f() catch e { }` | runs the handler with the error bound to `e` |
 | `f() catch { }` | runs the handler and binds no name |
 | `f() catch fatal` | prints the error and ends the program |
-| `try { } catch e { }` | handles every failing call of the block in one handler |
 
 `try` stands wherever the call stands, inside an expression as well: `return try half(a) + try half(b);`. It is refused outside a function that may fail.
 
@@ -403,7 +402,7 @@ The error a handler binds is deleted at every exit of the handler. `fail e;` tak
 
 `catch fatal` ends the whole program, in a worker as well, and no `defer` runs. A worker that may fail is called directly with a handler. `dispatch` and `parallel` refuse it, since no caller stands there to take its error, and [chapter 13]({{% relref "13-threads" %}}) describes both.
 
-A `try` block runs its statements until one fails. The rest of the block is skipped, its `defer` statements run, and the handler runs. A call inside the block needs no mark of its own. A call there that carries `try` forwards to the handler of the block as well, and never to the caller. In that handler `yield;` ends the handler, and the program goes on after the block.
+`try` marks one call and forwards its error, and no block takes the errors of more than one call. Calls that share one answer stand in a function that may fail, with a `try` each, and the one call of that function takes the handler.
 
 ```anti
 //! name: hnd
@@ -439,6 +438,13 @@ fn wrapped(n: int) -> int may fail
 	return h;
 }
 
+fn three(total: *int) may fail
+{
+	*total += try half(8);
+	*total += try half(5);
+	*total += try half(100);
+}
+
 fn main() -> int
 {
 	let b = half(3) catch { yield 7; };
@@ -448,13 +454,9 @@ fn main() -> int
 	let s = both(4) catch { yield -1; };
 	let w = wrapped(3) catch e { yield e.code; };
 	let total = 0;
-	try {
-		total += half(8);
-		total += half(5);
-		total += half(100);
-	} catch e {
+	three(&total) catch {
 		total += 1000;
-	}
+	};
 	half(1) catch { };
 	let line = f"b {b}, c {c}, d {d == none}, s {s}, w {w}, total {total}";
 	io.println(line);
@@ -467,7 +469,7 @@ fn main() -> int
 b 7, c 8, d true, s 5, w 9, total 1004
 ```
 
-In the `try` block the first call adds 4, the second fails, and the third never runs. `wrapped` moves the error into a new one with code 9, which the handler in `main` reads.
+In `three` the first call adds 4, the second fails, and the third never runs. `wrapped` moves the error into a new one with code 9, which the handler in `main` reads.
 
 The checker refuses each of the following.
 
@@ -624,7 +626,6 @@ Every form is the compare of the last section, followed by another block.
 | `try` | the `undo` and `defer` statements of the blocks left, then `ret` with the error |
 | `catch e { }` | the handler, then `anti_rt_delete` of the error at each exit |
 | `catch fatal` | a call of `Error.fatal`, which does not return |
-| `try { } catch` | a jump to the one handler block, which every call of the block shares |
 
 A release build keeps the compare and the branch after every call it does not inline.
 
@@ -687,7 +688,7 @@ This is `guarded`. `je` skips the handler when no error came back. The handler k
 
 On arm64 the test is one instruction, `cbnz` or `cbz` on `x0`.
 
-Where it lives: `sema_call.c` of `src/antic/` checks the forms and the `yield`, and `check_try` of `src/antic/sema_stmt.c` the block. `lower_handle_error` and `lower_handler` of `src/antic/lower_error.c` write the branch and the handler. `lower_push_error_action` of `src/antic/lower_stmt.c` records the delete that each exit of a handler runs.
+Where it lives: `sema_call.c` of `src/antic/` checks the forms and the `yield`. `lower_handle_error` and `lower_handler` of `src/antic/lower_error.c` write the branch and the handler. `lower_push_error_action` of `src/antic/lower_stmt.c` records the delete that each exit of a handler runs.
 
 ### What it costs
 
@@ -696,7 +697,6 @@ Where it lives: `sema_call.c` of `src/antic/` checks the forms and the `yield`, 
 | `try` | one compare and one branch per call | the same, two instructions on x86-64 and one on arm64 |
 | A handler that does not run | one compare and one branch | the same |
 | A handler that runs | its body, and one `anti_rt_delete` | the same |
-| A `try` block | one compare and one branch per failing call in it | the same |
 | Code size | the `defer` statements of the blocks left, once per `try` | the same, and `opt` may merge the exits |
 | Heap allocations | 0 | 0 |
 | Checks inserted | none | none |
@@ -709,17 +709,16 @@ The forms differ in where the error goes, and their cost on the path without an 
 |---|---|---|
 | `try f()` | to the caller | the deferred statements, one return |
 | `f() catch e { }` | into the handler, deleted at its end | the handler and one `anti_rt_delete` |
-| `try { } catch e { }` | into one handler for the block | the same, with one handler block in the code |
 | `f() catch { yield none; }` | dropped, the result is `none` | one store and one `anti_rt_delete` |
 | `f() catch fatal` | printed, and the program ends | the print and the exit |
 
-`try` is the form where the caller can decide better. A handler is the form where the function has the answer, such as a default value. A `try` block is the form for a group of calls that share one answer. It holds the handler once, where a `catch` per call holds one copy per call.
+`try` is the form where the caller can decide better. A handler is the form where the function has the answer, such as a default value. A function of its own is the form for a group of calls that share one answer. It holds a `try` per call, and its caller holds the handler once.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `try` is not a block that guards a region. It marks one call and forwards its error. The guarding form is `try { } catch e { }`.
+- `try` is not a block that guards a region. It marks one call and forwards its error.
 - A handler has no type list. One handler takes every error, and tests the class inside.
 - A handler whose value a `let`, an assignment or a guard takes ends every path in `yield`, `fail`, `return` or a call that returns `never`. The checker refuses one that can reach its end, since the name would hold no defined value. The handler of a call that stands as a statement may reach its end.
 

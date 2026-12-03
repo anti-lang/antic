@@ -73,7 +73,7 @@ static struct stmt *let_or_const(struct parser *p)
             return NULL;
         }
         if (parser_check(p, TOKEN_CATCH) &&
-            !parser_read_handler(p, &s->as.let.guard, false)) {
+            !parser_read_handler(p, &s->as.let.guard)) {
             return NULL;
         }
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
@@ -102,7 +102,7 @@ static struct stmt *let_or_const(struct parser *p)
        `construct` it runs. A `catch` here stands after anything else and
        guards a `?*T`, and the checker refuses a value that is neither. */
     if (parser_check(p, TOKEN_CATCH) &&
-        !parser_read_handler(p, &s->as.let.guard, false)) {
+        !parser_read_handler(p, &s->as.let.guard)) {
         return NULL;
     }
     /* `let m = p else { }` binds m as `*T` and runs the block when p is
@@ -291,19 +291,12 @@ static struct stmt *if_statement(struct parser *p)
     return s;
 }
 
-bool parser_read_handler(struct parser *p, struct handler *out,
-                         bool required)
+bool parser_read_handler(struct parser *p, struct handler *out)
 {
     memset(out, 0, sizeof *out);
     out->pos = parser_pos_of(parser_peek(p));
     out->at = out->pos;
-    if (!parser_accept(p, TOKEN_CATCH)) {
-        if (required) {
-            parser_error_here(p, "expected `catch`");
-            return false;
-        }
-        return true;
-    }
+    parser_next(p);
     if (parser_is_word(p, parser_peek(p), "fatal")) {
         parser_next(p);
         out->kind = HANDLE_FATAL;
@@ -721,18 +714,6 @@ static struct stmt *statement_level(struct parser *p)
             return NULL;
         }
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
-    /* `try { } catch e { }` handles every failing call of the block. */
-    case TOKEN_TRY:
-        if (parser_peek_at(p, 1)->kind != TOKEN_LBRACE) {
-            break;
-        }
-        parser_next(p);
-        s = new_stmt(p, STMT_TRY, t);
-        if ((s->as.try_block.body = parser_block(p)) == NULL ||
-            !parser_read_handler(p, &s->as.try_block.handler, true)) {
-            return NULL;
-        }
-        return s;
     default:
         break;
     }

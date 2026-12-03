@@ -107,15 +107,6 @@ struct handling {
     struct handling *outer;
 };
 
-/* The one handler of a `try` block, which every failing call inside it
-   reaches. */
-struct try_scope {
-    struct ir_block *handler;
-    uint32_t error;             /* the temporary the error lands in */
-    const struct defers *defers_at; /* the scope around the `try` block */
-    struct try_scope *outer;
-};
-
 /* One pattern literal of the module. It holds the global of its bytes,
    their count and the global of its compiled Regex or ByteRegex. bytes
    marks a byte pattern. */
@@ -159,7 +150,6 @@ struct lowerer {
        lifetime of every slot itself. */
     bool leaving;
     struct handling *handling;  /* the handler being lowered */
-    struct try_scope *try_scope;
     struct ir_operand out_address;  /* the out parameter of a failing call */
     /* The out parameter of the `may fail` function being lowered, where
        `return v` puts what the function computed. */

@@ -159,16 +159,6 @@ function handlers
         catch
           block
             yield_stmt
-    try_stmt
-      block
-        simple_stmt
-          call
-            ident risky
-            ident v
-      catch err
-        block
-          return_stmt
-            int_lit 0
     return_stmt
       ident a
 function threads

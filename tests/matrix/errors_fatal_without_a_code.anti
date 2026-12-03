@@ -1,6 +1,6 @@
 //! `catch fatal` on an error whose code is 0, as `fail "text"` gives, ends the
-//! program with status 1. The handler stands in a `try` block, in a loop and in
-//! an anonymous function.
+//! program with status 1. The handler stands in a loop and in an anonymous
+//! function.
 
 import anti.lang;
 
@@ -23,15 +23,11 @@ fn apply(n: int, f: fn(int))
 fn main() -> int
 {
 	for n in 0..3 {
-		try {
-			apply(2 - n, fn(m) {
-				step(m) catch fatal;
-				printf("step %d\n".ptr, m as c_int);
-				fflush(none);
-			});
-		} catch {
-			printf("no handler runs\n".ptr);
-		}
+		apply(2 - n, fn(m) {
+			step(m) catch fatal;
+			printf("step %d\n".ptr, m as c_int);
+			fflush(none);
+		});
 	}
 	printf("after fatal\n".ptr);
 	return 0;

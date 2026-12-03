@@ -1483,10 +1483,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
     case STMT_YIELD:
         n->as.yielded = xe(cl, s->as.yielded);
         break;
-    case STMT_TRY:
-        n->as.try_block.body = xb(cl, s->as.try_block.body);
-        xh(cl, &n->as.try_block.handler, &s->as.try_block.handler);
-        break;
     case STMT_BLOCK:
         n->as.block = xb(cl, s->as.block);
         break;

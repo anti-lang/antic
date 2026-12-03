@@ -1,8 +1,7 @@
 //! `fn(A) -> R may fail` is a type of its own. A value of it holds a `may fail`
 //! function, and a call through it is handled as a direct call is: with
-//! `catch`, with `try`, inside a `try` block and with `catch fatal`. A
-//! variable, a parameter, a field, a `?fn`, a bound function and a result each
-//! hold one.
+//! `catch`, with `try` and with `catch fatal`. A variable, a parameter, a
+//! field, a `?fn`, a bound function and a result each hold one.
 
 import anti.lang;
 
@@ -111,11 +110,5 @@ fn main() -> int
 	let chosen = chooser();
 	let q = chosen(16) catch fatal;
 	printf("q %d\n".ptr, q as c_int);
-	try {
-		let w = f(9);
-		printf("w %d\n".ptr, w as c_int);
-	} catch e {
-		printf("block %d\n".ptr, e.code as c_int);
-	}
 	return 0;
 }

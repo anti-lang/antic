@@ -1446,12 +1446,11 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
 /* DESIGN: R003 of "Rules of 2026-10-13". The checker takes a `switch`
    whose every arm and `else` end the path, and a `while true` without a
    `break` of its own, as the end of the path. The correction of C3 of
-   2026-10-25 adds a `select` and a `try` block whose every path ends it.
-   The block after such a statement is one that no path of the program
-   reaches: the exit of the loop, the join after the arms or after the
-   handler, or the test after the last arm of a `switch` that names every
-   value. It ends in IR_UNREACHABLE, so the function needs no `return`
-   there and no exit action runs. */
+   2026-10-25 adds a `select` whose every arm ends it. The block after such
+   a statement is one that no path of the program reaches: the exit of the
+   loop, the join after the arms, or the test after the last arm of a
+   `switch` that names every value. It ends in IR_UNREACHABLE, so the
+   function needs no `return` there and no exit action runs. */
 static void end_path(struct lowerer *l, const struct stmt *s)
 {
     if (l->b != NULL && sema_ends_path(s)) {
@@ -1493,43 +1492,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
             ir_jump(l->f, l->b, h->join);
             l->b = NULL;
         }
-        return;
-    }
-    /* DESIGN: `try { } catch e { }` gives every failing call of the body
-       one handler. The first error abandons the rest of the block and
-       runs its deferred statements on the way out. */
-    case STMT_TRY: {
-        struct try_scope scope;
-        struct handling handling;
-        struct ir_block *handler = lower_new_block(l);
-        struct ir_block *join = lower_new_block(l);
-        const struct handler *h = &s->as.try_block.handler;
-        scope.handler = handler;
-        scope.error = ir_unary(l->f, l->b, IR_COPY, IR_PTR,
-                               ir_int_op(IR_PTR, 0));
-        scope.defers_at = l->defers;
-        scope.outer = l->try_scope;
-        l->try_scope = &scope;
-        lower_block(l, s->as.try_block.body);
-        l->try_scope = scope.outer;
-        if (l->b != NULL) {
-            ir_jump(l->f, l->b, join);
-        }
-        l->b = handler;
-        lower_bind_error(l, h->symbol, scope.error);
-        /* R014 and R015 of "Rules of 2026-10-13": a `yield;` in the
-           handler ends this handler and goes on after the block. The
-           block gives no value, so the handling holds no place. */
-        memset(&handling, 0, sizeof handling);
-        handling.join = join;
-        handling.error = scope.error;
-        handling.error_type = h->symbol != NULL ? h->symbol->type : NULL;
-        lower_handler(l, h, scope.error, handling.error_type, &handling);
-        if (l->b != NULL) {
-            ir_jump(l->f, l->b, join);
-        }
-        l->b = join;
-        end_path(l, s);
         return;
     }
     case STMT_CONST:
@@ -1705,31 +1667,21 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
     }
 }
 
-/* DESIGN: a deferred statement runs while its scope is left. A call in
-   it that sends its error to the handler of a `try` block leaves the
-   scope again, and that exit runs the actions that have not run yet,
-   never the statement itself or a scope inside it: the actions declared
-   before it, and in the pass of the `undo` statements the rest of the
-   `defer` statements as well. */
+/* A deferred statement runs while its scope is left. It leaves neither
+   that scope nor one around it, so what it declares goes into a scope of
+   its own. */
 static void run_deferred_stmt(struct lowerer *l, const struct defers *scope,
-                              size_t at, bool undo_pass)
+                              const struct stmt *s)
 {
     struct defers *outer = l->defers;
-    struct defers rest;
-    size_t j;
+    struct defers own;
 
-    memset(&rest, 0, sizeof rest);
-    rest.outer = scope->outer;
-    for (j = 0; j < scope->count; j++) {
-        if (j < at || (undo_pass && j > at && !scope->items[j].undo)) {
-            rest.items = grow_defers(&rest);
-            rest.items[rest.count++] = scope->items[j];
-        }
-    }
-    l->defers = &rest;
-    lower_stmt(l, scope->items[at].stmt);
+    memset(&own, 0, sizeof own);
+    own.outer = scope->outer;
+    l->defers = &own;
+    lower_stmt(l, s);
     l->defers = outer;
-    free(rest.items);
+    free(own.items);
 }
 
 /* Run the statements of one block scope, last declared first.
@@ -1746,7 +1698,7 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
         for (i = scope->count; i > 0 && l->b != NULL; i--) {
             const struct exit_action *action = &scope->items[i - 1];
             if (action->undo) {
-                run_deferred_stmt(l, scope, i - 1, true);
+                run_deferred_stmt(l, scope, action->stmt);
             }
         }
     }
@@ -1777,7 +1729,7 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
                                   action->error_type);
             }
         } else if (action->stmt != NULL) {
-            run_deferred_stmt(l, scope, i - 1, false);
+            run_deferred_stmt(l, scope, action->stmt);
         } else if (action->local != l->moved) {
             destroy_local(l, action->local);
         }
@@ -1940,10 +1892,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         if (s->as.switch_stmt.otherwise != NULL) {
             reserve_stmt(l, entry, s->as.switch_stmt.otherwise);
         }
-        break;
-    case STMT_TRY:
-        lower_reserve_slots(l, entry, s->as.try_block.body);
-        reserve_handler(l, entry, &s->as.try_block.handler);
         break;
     case STMT_BLOCK:
         lower_reserve_slots(l, entry, s->as.block);

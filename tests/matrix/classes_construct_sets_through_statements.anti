@@ -1,8 +1,8 @@
 //! A `construct` that may fail sets every field without a default on each path
 //! that succeeds. Each class sets its field through another statement: a `let`
-//! and a call with a handler, a `try` block, two `while`, a `for`, a block and
-//! a `switch`. The program prints the field of each for an input that succeeds
-//! and the outcome of one that fails.
+//! and a call with a handler, an assignment with a handler, two `while`, a
+//! `for`, a block and a `switch`. The program prints the field of each for an
+//! input that succeeds and the outcome of one that fails.
 
 import anti.lang;
 
@@ -49,7 +49,7 @@ class ByCall
 	}
 }
 
-class ByTry
+class ByAssign
 {
 	pub a: int,
 
@@ -58,11 +58,9 @@ class ByTry
 		if x > 1000 {
 			fail "far too large";
 		}
-		try {
-			self.a = step(x);
-		} catch e {
-			self.a = -3;
-		}
+		self.a = step(x) catch {
+			yield -3;
+		};
 	}
 }
 
@@ -134,7 +132,7 @@ fn main() -> int
 	let by_call = ByCall(200) catch {
 		return 3;
 	};
-	let by_try = ByTry(200) catch {
+	let by_assign = ByAssign(200) catch {
 		return 4;
 	};
 	let by_loops = ByLoops(3) catch {
@@ -145,7 +143,7 @@ fn main() -> int
 	};
 	printf("let %d %d\n".ptr, by_let.a as c_int, by_let_caught.a as c_int);
 	printf("call %d\n".ptr, by_call.a as c_int);
-	printf("try %d\n".ptr, by_try.a as c_int);
+	printf("assign %d\n".ptr, by_assign.a as c_int);
 	printf("loops %d %d %d\n".ptr, by_loops.a as c_int, by_loops.b as c_int, by_loops.c as c_int);
 	printf("blocks %d %d %d\n".ptr, by_blocks.a as c_int, by_blocks.b as c_int, by_blocks.c as c_int);
 	let failed = 0;

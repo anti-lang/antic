@@ -59,19 +59,11 @@ struct narrowing {
     struct type *type;
 };
 
-/* One `try` block being checked. Each failing call of its body without a
-   handler of its own reaches the handler of the block, and the first one
-   gives the error that handler binds. */
-struct try_record {
-    struct type *error_type;    /* `?*Error` of the first failing call */
-};
-
 /* DESIGN: the context of the code being checked is where it stands and
    how it is checked. sema_enter makes one current and sema_leave puts the
    one before it back, and nothing else writes it. A switch written by
    hand saved some fields and not others, so a constant first evaluated in
-   a signature resolved its names there and a `try` lost the error type of
-   the one around it (S04 of the audit). A declaration that is resolved on
+   a signature resolved its names there (S04 of the audit). A declaration that is resolved on
    its first use, a constant, an alias or a constraint set, is resolved in
    the context of the declaration, which sema_declaration_context gives.
    That context is never quiet, so a probe caches no result a loud check
@@ -85,7 +77,6 @@ struct context {
     /* The function whose signature is resolved now, whose type
        parameters its types name. NULL outside a signature. */
     const struct item *signature;
-    struct try_record *in_try;  /* the enclosing `try` block, or NULL */
     int quiet;                  /* above 0, errors are not reported */
     bool target_sized;          /* a symbolic array length is allowed */
     /* A function type holds one C function pointer in every place, a
@@ -119,7 +110,6 @@ struct handler_state {
     struct type *yields;    /* the type `yield` gives */
     int depth;              /* above 0, a `yield` has a place to go */
     int deferring;          /* the checker's deferring where it began */
-    bool of_try;            /* the handler of a `try` block */
 };
 
 struct checker {
@@ -528,7 +518,7 @@ void sema_resolve_origin(struct checker *c, struct stmt *s);
 struct type *sema_caught_error(struct checker *c, struct type *result);
 void sema_refuse_try_on_optional(struct checker *c, struct pos at);
 void sema_check_handler(struct checker *c, struct handler *h,
-                        struct type *yields, bool of_try, bool value);
+                        struct type *yields, bool value);
 void sema_declare_caught(struct checker *c, struct handler *h,
                          struct type *t);
 bool sema_in_failing_function(const struct checker *c);

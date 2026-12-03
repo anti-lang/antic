@@ -1,8 +1,8 @@
 //! A `yield` belongs to the innermost handler that holds it, by R015 of the
-//! rules of 2026-10-13. In the handler of a `try` block that stands inside the
-//! handler of a `let`, `yield;` ends the handler of the `try` block, and the
-//! handler of the `let` goes on after the block. Both errors are deleted, which
-//! the count of the errors alive shows.
+//! rules of 2026-10-13. In the handler of a statement that stands inside the
+//! handler of a `let`, `yield;` ends the handler of the statement, and the
+//! handler of the `let` goes on after it. Both errors are deleted, which the
+//! count of the errors alive shows.
 
 import anti.lang;
 
@@ -47,15 +47,13 @@ fn run(a: int, b: int) -> int
 {
 	let got = value(a) catch first {
 		let seen = 0;
-		try {
-			plain(b);
-		} catch second {
+		plain(b) catch second {
 			seen = second.code;
 			if seen > 0 {
 				yield;
 			}
 			seen = 100;
-		}
+		};
 		yield first.code * 10 + seen;
 	};
 	return got;

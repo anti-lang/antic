@@ -1,9 +1,8 @@
 //! A failing call that is an operand, and not the whole of a `let`, an
 //! assignment or a statement. `try` stands after `return`, as an argument,
 //! inside an operator and as a condition, with a scalar, a `str` and a tuple
-//! for its result, and so does a call inside a `try` block. The call writes a
-//! slot of its own, and its value is read from there. The `catch` of each
-//! result below is the form of a `let`.
+//! for its result. The call writes a slot of its own, and its value is read
+//! from there. The `catch` of each result below is the form of a `let`.
 
 import anti.lang;
 
@@ -105,18 +104,5 @@ fn main() -> int
 	show("condition low", low);
 	let cf = condition(-1) catch e { yield -1; };
 	show("condition failed", cf);
-	let total = 0;
-	try {
-		total = twice(number(7));
-	} catch e {
-		total = -2;
-	}
-	show("try block", total);
-	try {
-		total = twice(number(7)) + twice(number(-7));
-	} catch e {
-		total = -2;
-	}
-	show("try block failed", total);
 	return 0;
 }

@@ -26,8 +26,6 @@ fn plain(n: int)
 		yield failed(e);
 	};
 	printf("try %d %d\n".ptr, n as c_int, b as c_int);
-	printf("try block %d %d\n".ptr, n as c_int,
-		errors.run_try_block(n) as c_int);
 	printf("catch e %d %d\n".ptr, n as c_int,
 		errors.run_catch_named(n) as c_int);
 	printf("catch %d %d\n".ptr, n as c_int,
@@ -53,8 +51,6 @@ fn generic(n: int)
 	};
 	printf("generic try %d %d %d\n".ptr, n as c_int, b.0 as c_int,
 		b.1 as c_int);
-	let c = errors.gen_try_block<f64>(n, 1.5, -1.5);
-	printf("generic try block %d %d\n".ptr, n as c_int, (c * 2.0) as c_int);
 	let code = 0;
 	let d = errors.gen_catch_named<str>(n, "good", "bad", &code);
 	printf("generic catch e %d %s %d\n".ptr, n as c_int, d.ptr, code as c_int);

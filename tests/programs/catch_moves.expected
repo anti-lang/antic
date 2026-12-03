@@ -16,9 +16,6 @@ one path kept live 0
 deleted 4
 break 1
 break live 0
-try block 50
-deleted 5
-try block live 0
 guard 60
 return 70
 deleted 7

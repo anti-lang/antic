@@ -1,8 +1,7 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
 //! tree cannot hold: the read and the write of an atomic field, `to_slice` of
-//! an iterator, a call whose error the `catch` of its block takes, and the
-//! bound names of a `switch` on a variant and of a `select` and `take` of an
-//! `own` field.
+//! an iterator, the bound names of a `switch` on a variant and of a `select`,
+//! and `take` of an `own` field.
 
 import anti.lang;
 
@@ -65,17 +64,6 @@ fn collected(it: *CountIter) -> int
 		free(items.ptr);
 	}
 	return items.len;
-}
-
-fn enclosed(v: int) -> int
-{
-	let got = 0;
-	try {
-		got = risky(v);
-	} catch e {
-		return -1;
-	}
-	return got;
 }
 
 fn bound(s: Shape, c: chan int) -> int

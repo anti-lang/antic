@@ -38,9 +38,9 @@ struct loop_flow {
    walk reads it at each exit with the state of that exit, and not where
    it stands. An exit runs the pending statements of every block it
    leaves, innermost first and the last declared first in each block, so
-   a `defer` sees what a later one deleted. An error exit, `fail`, `try`
-   and a call that hands its error to a `try` block, runs the `undo`
-   statements of a block before its `defer` statements, as lowering does.
+   a `defer` sees what a later one deleted. An error exit, `fail` or `try`,
+   runs the `undo` statements of a block before its `defer` statements, as
+   lowering does.
    The walk of an exit goes on from a copy of the state, which the path
    goes on without. */
 struct pending {
@@ -70,10 +70,8 @@ struct free_walk {
     struct state now;
     struct loop_flow *loop;
     struct state *yields;           /* the handler a `yield` leaves */
-    struct state *tried;            /* the handler of the `try` block */
     struct exits *exits;            /* the pending statements of the walk */
     size_t yield_base;              /* the pending statements of the handler */
-    size_t try_base;                /* those of the body of the `try` block */
 };
 
 static void walk_block(struct free_walk *w, const struct block *b);
@@ -244,8 +242,7 @@ static void walk_maybe(struct free_walk *w, const struct expr *e)
 
 /* A handler block: the error path from the state now, whose end and
    every `yield` join the path that goes on without an error. A `try`
-   inside a `try` block goes to the handler of the block, as a call
-   without one does there, by R016 of "Rules of 2026-10-13" and T416. */
+   leaves the function with the error. */
 static void walk_handler(struct free_walk *w, const struct handler *h)
 {
     struct state *yields = w->yields;
@@ -253,15 +250,10 @@ static void walk_handler(struct free_walk *w, const struct handler *h)
     struct state ok;
     size_t yield_base = w->yield_base;
 
-    if (h->kind == HANDLE_TRY && w->tried == NULL) {
+    if (h->kind == HANDLE_TRY) {
         run_exits(w, 0, true);
     }
     if (h->kind != HANDLE_BLOCK || h->body == NULL) {
-        if ((h->kind == HANDLE_ENCLOSING || h->kind == HANDLE_TRY) &&
-            w->tried != NULL) {
-            run_exits(w, w->try_base, true);
-            state_join(w->tried, &w->now);
-        }
         return;
     }
     ok = state_copy(&w->now);
@@ -532,40 +524,6 @@ static void walk_for(struct free_walk *w, const struct stmt *s)
     walk_loop(w, &p);
 }
 
-/* `try { } catch e { }`: each failing call of the body reaches the
-   handler with the state it has there, and the paths of the handler
-   join the path of the body after the statement. */
-static void walk_try(struct free_walk *w, const struct stmt *s)
-{
-    struct state *tried = w->tried;
-    struct state *yields = w->yields;
-    size_t try_base = w->try_base;
-    size_t yield_base = w->yield_base;
-    struct state failed = state_none();
-    struct state given = state_none();
-    struct state after;
-
-    w->tried = &failed;
-    w->try_base = w->exits->count;
-    walk_block(w, s->as.try_block.body);
-    w->tried = tried;
-    w->try_base = try_base;
-    after = state_copy(&w->now);
-    if (failed.live && s->as.try_block.handler.body != NULL) {
-        state_take(&w->now, &failed);
-        w->yields = &given;
-        w->yield_base = w->exits->count;
-        walk_block(w, s->as.try_block.handler.body);
-        w->yields = yields;
-        w->yield_base = yield_base;
-        state_join(&after, &w->now);
-        state_join(&after, &given);
-    }
-    state_take(&w->now, &after);
-    state_free(&failed);
-    state_free(&given);
-}
-
 /* Run the pending statements above base at an exit, from a copy of the
    state now. failing marks an error exit. A deferred statement keeps the
    `defer` statements inside it in a list of its own, so each runs where
@@ -587,7 +545,6 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     inner.exits = &own;
     inner.loop = NULL;
     inner.yields = NULL;
-    inner.tried = NULL;
     for (last = x->count; last > base && inner.now.live; last = start) {
         for (start = last; start > base && x->items[start - 1].block ==
                                                x->items[last - 1].block;
@@ -681,9 +638,6 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         walk_expr(w, s->as.yielded);
         run_exits(w, w->yield_base, false);
         leave(w, w->yields);
-        return;
-    case STMT_TRY:
-        walk_try(w, s);
         return;
     case STMT_BLOCK:
         walk_block(w, s->as.block);

@@ -740,8 +740,7 @@ struct frame {
     bool inlined;               /* the `}` stands on the line of the `{` */
     /* The block of a handler, `catch e { }`, stands inside an expression,
        which goes on after its `}`, by T323 of
-       docs/audit/tests-findings.md. The handler of a `try` block opens a
-       statement of its own, which its `}` ends. */
+       docs/audit/tests-findings.md. */
     bool handler;
     struct statement saved;
     /* The body of an anonymous function interrupts an expression. The
@@ -1858,10 +1857,9 @@ static void emit_brace_open(struct emitter *e, const struct piece_list *l,
     }
     f.kind = kind;
     f.inlined = inlined;
-    f.handler = e->stmt.first != TOKEN_CATCH && e->stmt.first != TOKEN_TRY &&
-                (is_token(e->tok, TOKEN_CATCH) ||
-                 (is_token(e->tok, TOKEN_IDENT) &&
-                  is_token(e->tok2, TOKEN_CATCH)));
+    f.handler = is_token(e->tok, TOKEN_CATCH) ||
+                (is_token(e->tok, TOKEN_IDENT) &&
+                 is_token(e->tok2, TOKEN_CATCH));
     f.saved = e->stmt;
     append_piece(e, p, space_before(e, p));
     push_frame(e, f);

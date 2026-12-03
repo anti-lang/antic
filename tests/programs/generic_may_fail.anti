@@ -97,11 +97,10 @@ fn main() -> int
 		yield -2;
 	};
 	printf("%.*s %d\n".ptr, word.len as c_int, word.ptr, none_picked as c_int);
-	try {
-		let c = chain(3, 2, 1);
-		printf("unreached %d\n".ptr, c as c_int);
-	} catch e {
-		printf("try %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
-	}
+	let c = chain(3, 2, 1) catch e {
+		printf("chain %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		yield -3;
+	};
+	printf("c %d\n".ptr, c as c_int);
 	return 0;
 }

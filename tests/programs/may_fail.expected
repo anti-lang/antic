@@ -24,5 +24,3 @@ neg 3
 neg -4
 five 4
 five -5
-block 5
-block caught n is odd

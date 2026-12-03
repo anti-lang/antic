@@ -11,8 +11,7 @@
 #include "lower_lowerer.h"
 
 /* DESIGN: a failing call that is an operand, as in `return try f();` or
-   `g(try f())`, or a call inside a `try` block that is one, has no place
-   of a `let` or an assignment to write into. It writes a slot of the
+   `g(try f())`, has no place of a `let` or an assignment to write into. It writes a slot of the
    frame, whose tables are zeroed first so that the `=` the callee runs
    destroys nothing, and the value is read from there. An aggregate is
    its slot, as the value of any other call is its memory. */
@@ -85,18 +84,6 @@ static void call_fatal(struct lowerer *l, struct ir_operand err,
             ir_func_op(lower_callee_function(l, fatal->symbol)), &self, 1);
     ir_unreachable(l->f, l->b);
     l->b = NULL;
-}
-
-/* Send the error err to the handler of the `try` block around the call.
-   The error leaves every block between the call and that handler, and
-   each runs its `undo` and `defer` statements on the way. */
-static void forward_to_try_block(struct lowerer *l, struct ir_operand err)
-{
-    ir_assign(l->f, l->b, l->try_scope->error, err);
-    lower_run_defers_to(l, l->try_scope->defers_at, true);
-    if (l->b != NULL) {
-        ir_jump(l->f, l->b, l->try_scope->handler);
-    }
 }
 
 /* DESIGN: `alloc T(args)` and a call whose error a handler takes write
@@ -180,21 +167,9 @@ void lower_handle_converted(struct lowerer *l, const struct expr *call,
     }
     switch (h->kind) {
     case HANDLE_NONE:
-    case HANDLE_ENCLOSING:
-        /* The `try` block around the call holds the one handler. */
-        if (l->try_scope != NULL) {
-            forward_to_try_block(l, err);
-        } else {
-            ir_jump(l->f, l->b, join);
-        }
+        ir_jump(l->f, l->b, join);
         break;
     case HANDLE_TRY:
-        /* R016 of "Rules of 2026-10-13": inside a `try` block a `try`
-           forwards to the handler of the block. */
-        if (l->try_scope != NULL) {
-            forward_to_try_block(l, err);
-            break;
-        }
         lower_run_defers_to(l, NULL, true);
         if (l->b != NULL) {
             ir_ret(l->f, l->b, IR_PTR, err);

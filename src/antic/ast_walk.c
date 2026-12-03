@@ -243,10 +243,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
     case STMT_YIELD:
         ast_walk_expr(v, s->as.yielded);
         return;
-    case STMT_TRY:
-        ast_walk_block(v, s->as.try_block.body);
-        ast_walk_block(v, s->as.try_block.handler.body);
-        return;
     case STMT_BLOCK:
         ast_walk_block(v, s->as.block);
         return;

@@ -99,14 +99,12 @@ fn in_closure(want: *int) may fail
 	});
 }
 
-fn in_try_block(want: *int) -> int
+fn in_a_handler(want: *int) -> int
 {
 	let same = 0;
-	try {
-		with_an_error(want);
-	} catch e {
+	with_an_error(want) catch e {
 		same = (e.at.line == *want) as int;
-	}
+	};
 	return same;
 }
 
@@ -141,7 +139,7 @@ fn main() -> int
 	in_closure(&want) catch e {
 		show("closure", e, want);
 	};
-	printf("try block: %d\n".ptr, in_try_block(&want) as c_int);
+	printf("handler: %d\n".ptr, in_a_handler(&want) as c_int);
 	let made = lang.Error.new(1, "never failed");
 	printf("no fail: %d %d [%s] [%s]\n".ptr, made.at.line as c_int,
 		made.at.column as c_int, made.at.function.ptr, made.at.file.ptr);

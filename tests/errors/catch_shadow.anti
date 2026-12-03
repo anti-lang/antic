@@ -1,7 +1,6 @@
 //! `catch e` binds the error in its handler. Where an outer scope holds that
-//! name, the binding shadows it, and the checker warns. The three forms that
-//! bind a name are here: the handler of a call, the handler of a pointer and
-//! the handler of a `try` block.
+//! name, the binding shadows it, and the checker warns. The handler of a call
+//! in a `let`, of a pointer and of a call statement are here.
 
 import anti.lang;
 
@@ -26,10 +25,8 @@ fn main() -> int
 	let held = p catch e {
 		yield &n;
 	};
-	try {
-		touch(3);
-	} catch e {
+	touch(3) catch e {
 		return 1;
-	}
+	};
 	return n + e;
 }

@@ -11,7 +11,6 @@ exit 0
 10: -17 -18 -10 holds 19, end -19
 11: -11 holds 20, end -20
 12: -12 holds 21, end -21
-13: -13 holds 22, end -22
 14: -14 holds 23, end -23
 15: body -15 holds 24, end -24
 16: -16 caught holds 25, end -25

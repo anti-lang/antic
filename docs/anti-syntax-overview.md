@@ -388,7 +388,7 @@ let v = show(compute(x));
 if x < 0 { unreachable; }
 ```
 
-`switch` takes an enum, an integer, a `char`, a `str` or a variant, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum or a variant, where it names every value. A `while true` without a `break` of its own ends the path as well. So do a `select` whose every arm ends it and a `try` block whose body and handler both end it. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block, `undo` only on an error exit. An `undo` in the block of a `defer` or of another `undo` is refused, and one in a function that cannot fail, outside a `try` block, is the warning `undo-never-runs`. `return`, `break`, `continue`, `fail` and `try` inside a `defer` or an `undo` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` or an `undo` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
+`switch` takes an enum, an integer, a `char`, a `str` or a variant, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum or a variant, where it names every value. A `while true` without a `break` of its own ends the path as well. So does a `select` whose every arm ends it. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block, `undo` only on an error exit. An `undo` in the block of a `defer` or of another `undo` is refused, and one in a function that cannot fail is the warning `undo-never-runs`. `return`, `break`, `continue`, `fail` and `try` inside a `defer` or an `undo` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` or an `undo` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
 
 ## Loops
 
@@ -633,7 +633,7 @@ Elements are `t.0`, `t.1` and on. Destructuring is `let (a, b) = e;` and `for (a
 
 ## Errors
 
-Mark a function that can fail with `may fail`. It leaves on one of two channels: `return v;` with the result, `fail e;` with a `*Error`. The forms at the call are `catch`, `try` to propagate, `try { }` for a block, and `catch fatal` to stop. A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`. A bare failing call is a compile error.
+Mark a function that can fail with `may fail`. It leaves on one of two channels: `return v;` with the result, `fail e;` with a `*Error`. The forms at the call are `catch`, `try` to propagate, and `catch fatal` to stop. A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`. A bare failing call is a compile error.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -664,16 +664,17 @@ fn load(path: str) -> Config may fail
 	return try parse(f);
 }
 
-try {
-	let f = fs.open(path, fs.Mode.Read);
-	process(f);
-	fs.close(f);
-} catch e {
-	e.print();
+fn run(path: str) may fail
+{
+	let f = try fs.open(path, fs.Mode.Read);
+	try process(f);
+	try fs.close(f);
 }
+
+run(path) catch e { e.print(); };
 ```
 
-A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `return e` or `fail e` hands it on, or a call moved it into an `own` parameter, or `delete(e)` deleted it. `Error.wrap` takes its cause so. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. Inside a `try` block it forwards to the handler of that block. That handler takes `yield;`, which ends it, and a `yield` belongs to the innermost handler that holds it. It stands wherever the call stands, after `return` and inside an expression as well. `undo` runs on the `fail` path and not on `return`. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `is`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
+A handler ends with `yield v` or leaves the block. The name after `catch` is any identifier, scoped to the handler, and `catch { }` binds none. The error is deleted on every exit of the handler unless `return e` or `fail e` hands it on, or a call moved it into an `own` parameter, or `delete(e)` deleted it. `Error.wrap` takes its cause so. `fail "text"` is `fail Error.new(0, "text")`. `fail` of any other `str`, an `f"..."` among them, makes an error of code 0 that owns a copy of the text. `try` forwards the error and is refused outside a function that may fail. A `yield` belongs to the innermost handler that holds it. It stands wherever the call stands, after `return` and inside an expression as well. `undo` runs on the `fail` path and not on `return`. `Error` has `code`, `message`, an owned `cause`, the origin `at` that `fail` fills, and the frames of a trace when backtraces are on. It lives in `anti.lang`, the root of the standard library, which imports nothing. `e.text()` gives `error N: message`, or the message alone for code 0, with each cause on a line of its own, and the error keeps those bytes until it is deleted. `e.print()` writes that text to the standard error, and `e.fatal()` prints it and ends the program with `e.code` as its exit status, or 1 for code 0. `catch fatal` calls it, and in a worker it ends the whole program without running a `defer`. Libraries subclass it and callers test with `is`. `anti.error` adds `SystemError`, with `from_errno()` and `from_win32()`, and `on_fatal` and `check`.
 
 The ABI of a `may fail` function is `?*Error f(args, R *out)`, with the result through an out pointer. `fn(A) -> R may fail` is its type as a value, a call through it is handled as a direct call is, and the header writes the ABI form. The compiler supplies that pointer over storage whose table it zeroes. The binding is destroyed at the end of its block like any other local. `may fail` is the one failing form. A C binding returns its error as an ordinary value, and a `may fail` wrapper turns it into a `fail`.
 
@@ -1624,7 +1625,7 @@ Every warning and every safety check has a stable name at the end of its message
 |---|---|
 | `shadowed-catch` | The name a `catch` binds hides a variable of an outer scope. |
 | `never-fails` | A `may fail` function holds no `fail` and no `try`. |
-| `undo-never-runs` | An `undo` stands in a function that cannot fail and in no `try` block. |
+| `undo-never-runs` | An `undo` stands in a function that cannot fail. |
 | `assert-call` | The condition of an `assert` calls a function, which a release build does not run. |
 | `unfilled-abstract` | No class of the program fills an abstract class. |
 | `single-segment-path` | The module path of a library has one segment, which is for a program's own files. |

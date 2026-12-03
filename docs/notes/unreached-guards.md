@@ -446,7 +446,6 @@ phase.
 | `refuse_own_member` | A member without a symbol or a type. | Both callers pass a function that the declaration pass gave a symbol and a type. |
 | `from_module_operator` | A copy of a generic `operator fn` of a library, which keeps the module of the generic. | The checker checks the levels in the tree of the generic, where the library compiles it. A client that reads a private field of a copy through `==` and `<` of a library reaches no check of a level. |
 | `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a module that does not import `anti.lang` is refused at its declaration, and its body is not checked. |
-| `check_handled` | A handler of the enclosing `try` outside a `try` block. | The handler takes that kind inside a `try` block alone, and the arm before the `switch` returns there. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
 | `check_type_member` | A member without a symbol, and a static field that is not atomic. | The declaration pass gives every member a symbol, and the parser refuses `static` without `atomic`. |
 | `type_namespace` | `Object` that no lookup finds. | `Object.deserialize` is checked as its own call before the namespace of a type. |
@@ -805,7 +804,7 @@ The error paths of lowering, sorted by batch 3m of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_handle_error` | A call without a handler, and one that the enclosing `try` block handles outside such a block. | The checker refuses a call that may fail without a handler, and `check_handled` of `sema_call.c` marks a call as handled by the block inside a `try` block alone, where lowering holds the scope of the block. |
+| `lower_handle_error` | A call without a handler. | The checker refuses a call that may fail without a handler. |
 | `lower_pointer_guard` | A guard without a symbol, or one after the end of a path. | The checker gives every `let` its symbol, and lowering writes no statement after the end of a path. |
 | `lower_guard_missing` | A handler of a guard that ends without leaving the block. | `check_pointer_guard` of `sema_stmt.c` holds the handler to leave the block or end with `yield`, as every handler does. |
 
@@ -1797,11 +1796,11 @@ line numbers are those of the sources after the batch.
 | `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct` with arguments, so a literal builds it ``. |
 | `lower_construct` of `src/antic/lower_class.c`, line 659 | An argument past the parameters of `construct`. | The checker refuses a call with more arguments than parameters. |
 | `lower_construct` of `src/antic/lower_class.c`, line 680 | A block that ended at the call of a `construct` that may fail. | A `construct` gives nothing or `?*Error`, so its call ends no block. |
-| `lower_handler` of `src/antic/lower_error.c`, lines 57 and 65 | A handler without the handling of a result. | Its three callers pass the handling of the call, of the guard or of the `try` block. |
+| `lower_handler` of `src/antic/lower_error.c`, lines 57 and 65 | A handler without the handling of a result. | Its two callers pass the handling of the call or of the guard. |
 | `lower_convert_in_place` of `src/antic/lower_error.c`, line 116 | No value, and a block that ended. | A `let` holds a value, and `lower_handle_converted` passes one it checked. `lower_let_value` of `src/antic/lower_stmt.c` calls it after a `construct` that cannot fail, on the block of the `let`, and `lower_handle_converted` on the success path of the call. |
 | `lower_converts_in_place` of `src/antic/lower_error.c`, lines 128 and 131 | A handled call without an out pointer, and `alloc` of a call that builds no class. | A call that may fail and gives a pointer writes it through its out pointer. `alloc` of a call takes a class with arguments alone, and the checker refuses the rest with `` `alloc` of one object takes a literal or a class with arguments ``. |
 | `lower_handle_converted` of `src/antic/lower_error.c`, line 169 | A conversion to an interface without an out pointer. | A value that converts to an interface is a pointer, which the out pointer of the call carries. |
-| `lower_handle_converted` of `src/antic/lower_error.c`, lines 181, 182 and 185 | A call without a handler, and a call that the `try` block around it handles without that block. | The checker refuses a call that may fail without a handler, and a call in a `try` block takes the handler of the block, whose scope lowering opens around it. |
+| `lower_handle_converted` of `src/antic/lower_error.c`, the arm of `HANDLE_NONE` | A call without a handler. | The checker refuses a call that may fail without a handler. |
 | `lower_pointer_guard` of `src/antic/lower_error.c`, line 262 | A guard without its name, and a block that ended. | The checker gives every `let` a symbol, `let _` among them, and lowering drops a statement after the end of its path. |
 | `lower_guard_missing` of `src/antic/lower_error.c`, line 310 | A handler of a guard that reaches its end. | The checker refuses it with `` the handler of a value can reach its end without `yield` ``. |
 | `lower_fail` of `src/antic/lower_error.c`, line 392 | A `fail` without the class of the error or without `capture`. | `sema_resolve_origin` refuses a `fail` where `anti.lang` lacks either, and a refused program is not lowered. |
@@ -1866,7 +1865,6 @@ are gone. The line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `parser_read_handler` of `src/antic/parser_stmt.c`, line 307 | A handler that may be left out and has no `catch`. | Every caller that passes `false` reads the handler after `parser_check` saw `catch`: `postfix_links` of `src/antic/parser_expr.c` and the two `catch` forms of `let_or_const`. The `try` block passes `true`. |
 | `parser_read_handler` of `src/antic/parser_stmt.c`, line 339 | A name after `catch` that is no name. | The name is read only where `parser_peek` gave `TOKEN_IDENT`, which `parser_expect_name` of `src/antic/parser.c` takes. |
 | `for_statement` of `src/antic/parser_stmt.c`, line 403 | A loop variable that is no name. | The names are read only where `bound` or `tuple_pattern` saw `TOKEN_IDENT` at each place. |
 | `for_statement` of `src/antic/parser_stmt.c`, line 437 | A walked expression of no bytes. | The text is kept only for an expression that parsed, which holds a token, so its end lies past its start. |

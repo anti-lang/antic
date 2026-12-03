@@ -82,32 +82,6 @@ pub fn gen_try<T>(n: int, own v: T) -> T may fail
 	return try pick<T>(true, v);
 }
 
-/// A `try` block.
-pub fn run_try_block(n: int) -> int
-{
-	let acc = 0;
-	try {
-		step(n);
-		acc += risky(n);
-		acc += 100;
-	} catch e {
-		acc = -1 - e.code;
-	}
-	return acc;
-}
-
-/// A `try` block in a generic function.
-pub fn gen_try_block<T>(n: int, own good: T, own bad: T) -> T
-{
-	try {
-		step(n);
-		risky(n);
-	} catch {
-		return bad;
-	}
-	return good;
-}
-
 /// `catch e { }` on a call.
 pub fn run_catch_named(n: int) -> int
 {

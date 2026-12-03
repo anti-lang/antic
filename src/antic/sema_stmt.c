@@ -258,75 +258,6 @@ static bool select_ends(const struct stmt *s,
     return s->as.select.count > 0;
 }
 
-static bool finds_yield(void *data, const struct stmt *s);
-
-/* A handler of a call or of a `let` keeps the `yield` of its body. */
-static bool skips_handlers(void *data, const struct expr *e)
-{
-    struct ast_visitor v = {skips_handlers, finds_yield, NULL};
-    size_t i;
-
-    if (e->kind != EXPR_CALL || e->as.call.handler.kind != HANDLE_BLOCK) {
-        return true;
-    }
-    v.data = data;
-    ast_walk_expr(&v, e->as.call.callee);
-    for (i = 0; i < e->as.call.arg_count; i++) {
-        ast_walk_expr(&v, e->as.call.args[i]);
-    }
-    return false;
-}
-
-/* Whether a `yield` of the handler being walked stands in s. */
-static bool finds_yield(void *data, const struct stmt *s)
-{
-    struct ast_visitor v = {skips_handlers, finds_yield, NULL};
-    bool *found = data;
-
-    v.data = data;
-    switch (s->kind) {
-    case STMT_YIELD:
-        *found = true;
-        return false;
-    case STMT_TRY:
-        ast_walk_block(&v, s->as.try_block.body);
-        return false;
-    case STMT_LET:
-        if (s->as.let.guard.kind == HANDLE_BLOCK) {
-            ast_walk_expr(&v, s->as.let.value);
-            ast_walk_block(&v, s->as.let.otherwise);
-            return false;
-        }
-        return true;
-    default:
-        return true;
-    }
-}
-
-/* A `try` block ends the path when its body and its handler do. A
-   `yield;` of the handler goes on after the block wherever it stands, so
-   the handler holds none and ends the path of the function, whatever the
-   block asks of its body. */
-static bool try_ends(const struct stmt *s, bool (*ends)(const struct block *))
-{
-    const struct handler *h = &s->as.try_block.handler;
-    struct ast_visitor v = {skips_handlers, finds_yield, NULL};
-    bool found = false;
-
-    if (!ends(s->as.try_block.body)) {
-        return false;
-    }
-    if (h->kind == HANDLE_FATAL) {
-        return true;
-    }
-    if (h->kind != HANDLE_BLOCK || h->body == NULL) {
-        return false;
-    }
-    v.data = &found;
-    ast_walk_block(&v, h->body);
-    return !found && sema_block_returns(h->body);
-}
-
 static bool stmt_returns(const struct stmt *s);
 
 /* Whether the arm of a `switch`, a statement or a block, ends the path
@@ -353,9 +284,6 @@ static bool stmt_returns(const struct stmt *s)
     }
     if (s->kind == STMT_SELECT) {
         return select_ends(s, arm_returns);
-    }
-    if (s->kind == STMT_TRY) {
-        return try_ends(s, sema_block_returns);
     }
     /* A block returns when its last statement does, which is also the
        form the checker writes for an `if let` on a `?T`: a `let` and an
@@ -417,8 +345,6 @@ static bool stmt_leaves(const struct stmt *s)
         return loops_forever(s);
     case STMT_SELECT:
         return select_ends(s, stmt_leaves);
-    case STMT_TRY:
-        return try_ends(s, block_leaves);
     case STMT_IF:
         if (s->as.if_chain.else_body == NULL) {
             return false;
@@ -1237,7 +1163,7 @@ static struct type *check_pointer_guard(struct checker *c, struct stmt *s,
     }
     sema_enter_scope(c, &scope);
     sema_declare_caught(c, h, error);
-    sema_check_handler(c, h, types_without_none(c->types, value), false, true);
+    sema_check_handler(c, h, types_without_none(c->types, value), true);
     sema_leave_scope(c, &scope);
     return types_without_none(c->types, value);
 }
@@ -1392,35 +1318,6 @@ static void check_select(struct checker *c, struct stmt *s)
         check_stmt(c, arm->body);
         sema_leave_scope(c, &scope);
     }
-}
-
-/* `try { } catch e { }` handles every failing call of the block. */
-static void check_try(struct checker *c, struct stmt *s)
-{
-    struct scope try_scope;
-    struct handler *h = &s->as.try_block.handler;
-    struct try_record record = {0};
-    struct context at = c->ctx;
-    struct context saved;
-
-    /* The handler stands outside the block, so a failing call there
-       reaches the `try` around this one. */
-    at.in_try = &record;
-    sema_enter(c, &at, &saved);
-    sema_check_block(c, s->as.try_block.body);
-    sema_leave(c, &saved);
-    if (h->kind != HANDLE_BLOCK) {
-        return;
-    }
-    sema_enter_scope(c, &try_scope);
-    sema_declare_caught(c, h,
-                        record.error_type != NULL
-                            ? sema_caught_error(c, record.error_type)
-                            : sema_builtin(c, TYPE_ERROR));
-    /* R014 of "Rules of 2026-10-13": the handler of a `try` block is a
-       handler, and `yield;` ends it. */
-    sema_check_handler(c, h, sema_builtin(c, TYPE_VOID), true, false);
-    sema_leave_scope(c, &try_scope);
 }
 
 /* Refuse the arm of the value values[i] when an arm before it has the
@@ -2010,9 +1907,8 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
 /* DESIGN: R005 of "Rules of 2026-10-13". An `undo` runs when its block
    leaves through an error. The block of a `defer` or of another `undo`
    leaves through none, since decision 19 refuses `fail` and `try` there,
-   so an `undo` in one is refused. Outside a `try` block, a function that
-   cannot fail has no such exit either, and its `undo` is the warning
-   `undo-never-runs`. False after a refusal. */
+   so an `undo` in one is refused. A function that cannot fail has no such
+   exit either, and its `undo` is the warning `undo-never-runs`. False after a refusal. */
 /* DESIGN: the warning `unused-result`, C6 of "Compile-time checks of
    2026-10-20". A call that the statement e drops does nothing when antic
    knows the function has no effects. antic knows it of two: the default
@@ -2054,7 +1950,7 @@ static bool check_undo(struct checker *c, const struct stmt *s)
     if (sema_refuse_in_deferred(c, s->pos, "undo")) {
         return false;
     }
-    if (!sema_in_failing_function(c) && c->ctx.in_try == NULL) {
+    if (!sema_in_failing_function(c)) {
         diagnostics_warn(c->diags, NAME_UNDO_NEVER_RUNS, s->pos.line,
                          s->pos.column, "an `undo` in a function that "
                          "cannot fail never runs");
@@ -2204,9 +2100,8 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             return;
         }
         if (c->handler.yields->kind == TYPE_VOID) {
-            sema_error_at(c, s->pos, "%s, so `yield` takes no value",
-                          c->handler.of_try ? "a `try` block gives no value"
-                                            : "the call writes no result");
+            sema_error_at(c, s->pos, "the call writes no result, so `yield` "
+                          "takes no value");
             sema_check_expr(c, s->as.yielded, NULL);
             return;
         }
@@ -2220,9 +2115,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             static const struct name no_name = {"", 0};
             sema_bind_value(c, s->as.yielded, no_name, c->handler.yields);
         }
-        return;
-    case STMT_TRY:
-        check_try(c, s);
         return;
     /* DESIGN: `for i in lo..hi` counts over an integer range, and
        `for x in slice` walks a slice or an array. The variable is
@@ -2414,7 +2306,6 @@ void sema_check_function(struct checker *c, struct item *it)
     at.function = it;
     at.within = sema_within(it);
     at.signature = NULL;
-    at.in_try = NULL;
     sema_enter(c, &at, &saved);
     sema_enter_scope(c, &params);
     if (it->has_self) {

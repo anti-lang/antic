@@ -1,0 +1,25 @@
+//! `try { } catch e { }`. `try` forwards the error of one call, so a call
+//! follows it, and each failing call of the block takes a handler of its own.
+
+// [E-4]
+
+import anti.lang;
+
+fn step(n: int) may fail
+{
+	if n > 2 {
+		fail "refused";
+	}
+}
+
+fn main() -> int
+{
+	let failed = 0;
+	try {
+		step(1);
+		step(3);
+	} catch e {
+		failed = e.code + 1;
+	}
+		return failed;
+}

@@ -1,6 +1,0 @@
-//! A `try` block that the end of the file cuts is refused at the end.
-
-fn main() -> int
-{
-	try {
-		return 0;

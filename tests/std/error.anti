@@ -1,7 +1,6 @@
 //! The error convention: a function that can fail is declared `may fail`, and
-//! every call of one handles the error. `catch` handles it at the call, `try`
-//! hands it to the caller, and a `try` block gives one handler to a whole
-//! block. `fail "text";` builds an `Error` with code 0.
+//! every call of one handles the error. `catch` handles it at the call, and
+//! `try` hands it to the caller. `fail "text";` builds an `Error` with code 0.
 //!
 //! `Error` lives in `anti.lang`. `anti.error` adds `SystemError`, the error of
 //! a failing system call, and `check` for a hand-written result.
@@ -115,12 +114,9 @@ fn main() -> int
 	delete(copy);
 	delete(s);
 
-	try {
-		open_missing("/nonexistent/anti/one");
-		io.println("not reached");
-	} catch e {
-		io.println("block caught");
-	}
+	open_missing("/nonexistent/anti/one") catch {
+		io.println("statement caught");
+	};
 
 	/* Windows gives the Win32 error of the fopen that failed last, a
 	   path that does not exist, and every other system gives none. The

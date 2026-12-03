@@ -792,7 +792,7 @@ static struct expr *postfix_links(struct parser *p)
     if (e != NULL && e->kind == EXPR_CALL &&
         e->as.call.handler.kind == HANDLE_NONE &&
         parser_check(p, TOKEN_CATCH)) {
-        return parser_read_handler(p, &e->as.call.handler, false) ? e : NULL;
+        return parser_read_handler(p, &e->as.call.handler) ? e : NULL;
     }
     while (e != NULL) {
         const struct token *t = parser_peek(p);
@@ -830,9 +830,7 @@ static struct expr *postfix_links(struct parser *p)
            and ends the chain, so `f(x) catch fatal + 1` adds to the value
            the handled call gives. */
         if (e->kind == EXPR_CALL && parser_check(p, TOKEN_CATCH)) {
-            return parser_read_handler(p, &e->as.call.handler, false)
-                       ? e
-                       : NULL;
+            return parser_read_handler(p, &e->as.call.handler) ? e : NULL;
         }
     }
     return NULL;

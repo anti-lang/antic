@@ -33,10 +33,10 @@
 
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_TAKE == 34, "raise ANTL_VERSION, then update this");
-_Static_assert(STMT_SELECT == 18, "raise ANTL_VERSION, then update this");
+_Static_assert(STMT_SELECT == 17, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
-_Static_assert(HANDLE_ENCLOSING == 4, "raise ANTL_VERSION, then update this");
+_Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(SYNC_CHAN_DELETE == 4, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 3, "raise ANTL_VERSION, then update this");
@@ -713,7 +713,7 @@ static void io_arms(struct io *io, struct switch_arm **list, size_t *count)
 
 static void io_handler(struct io *io, struct handler *h)
 {
-    IO_ENUM(io, h->kind, HANDLE_ENCLOSING);
+    IO_ENUM(io, h->kind, HANDLE_TRY);
     io_name(io, &h->name);
     io_pos(io, &h->pos);
     io_pos(io, &h->at);
@@ -1181,10 +1181,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         break;
     case STMT_YIELD:
         io_expr(io, &s->as.yielded);
-        break;
-    case STMT_TRY:
-        io_block(io, &s->as.try_block.body);
-        io_handler(io, &s->as.try_block.handler);
         break;
     case STMT_BLOCK:
         io_block(io, &s->as.block);
