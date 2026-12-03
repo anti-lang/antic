@@ -593,7 +593,7 @@ fn caller()
 }
 ```
 
-The fifth is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
+The sixth is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
 
 ### How antic builds it
 
