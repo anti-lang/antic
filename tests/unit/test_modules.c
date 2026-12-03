@@ -2252,10 +2252,13 @@ static void damaged_constants(void)
     compilation_close(&s);
 }
 
+/* A library with two public module variables. `f32` stands in its type
+   table for `zf` alone. */
 static const char variable_source[] =
     "pub class ZW { n: int = 0 }\n"
     "pub struct ZS { p: *int, w: ZW }\n"
-    "pub let zv: ?*int = none;\n";
+    "pub let zv: ?*int = none;\n"
+    "pub let zf: f32 = 0.0;\n";
 
 /* The type of the module variable name of the file, or NULL when the file
    is refused. */
@@ -2282,14 +2285,36 @@ static const struct type *variable_type_of(const struct text *bytes,
     return found;
 }
 
+/* The bytes with the one byte at at made value, read for the type of the
+   module variable name. */
+static const struct type *poked_variable_type(const struct text *bytes,
+                                              size_t at, uint8_t value,
+                                              struct compilation *t,
+                                              const char *name)
+{
+    struct text poked = {0};
+    const struct type *type;
+
+    text_append_bytes(&poked, bytes->data, bytes->length);
+    ((uint8_t *)poked.data)[at] = value;
+    type = variable_type_of(&poked, t, name);
+    text_free(&poked);
+    return type;
+}
+
 /* The record of a public module variable given each other type of the
    table: a file that reads has a type `P-5` allows there, and never a
-   class value, a struct that holds one or a `*int`. */
+   class value, a struct that holds one or a `*int`. The type table may
+   hold `void`, the type of `none` and the error type for the trees, by
+   read_type of antl_read.c, so each byte of the table that could be the
+   record of `f32` is made the error type: no file that reads gives `zf`
+   that type. */
 static void damaged_variables(void)
 {
     struct compilation s;
     struct text bytes = {0};
     size_t at;
+    size_t k;
     uint32_t own;
     uint32_t i;
     int refused = 0;
@@ -2305,6 +2330,8 @@ static void damaged_variables(void)
         compilation_open(&t);
         type = variable_type_of(&bytes, &t, "zv");
         CHECK(type != NULL && type->kind == TYPE_POINTER && type->nullable);
+        type = variable_type_of(&bytes, &t, "zf");
+        CHECK(type != NULL && type->kind == TYPE_F32);
         compilation_close(&t);
     }
     at = name_end(&bytes, "zv", false);
@@ -2330,6 +2357,17 @@ static void damaged_variables(void)
         text_free(&poked);
     }
     CHECK(refused > 0);
+    for (k = 0; k < at; k++) {
+        struct compilation t;
+        const struct type *type;
+        if (((const uint8_t *)bytes.data)[k] != TYPE_F32) {
+            continue;
+        }
+        compilation_open(&t);
+        type = poked_variable_type(&bytes, k, TYPE_ERROR, &t, "zf");
+        CHECK(type == NULL || type->kind != TYPE_ERROR);
+        compilation_close(&t);
+    }
     text_free(&bytes);
     compilation_close(&s);
 }

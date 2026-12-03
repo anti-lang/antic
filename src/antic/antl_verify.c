@@ -965,7 +965,8 @@ static struct seen walk_fn(struct verify *v, const struct item *it,
 bool antl_verify_variable_type(const struct type *t)
 {
     return t->kind != TYPE_VOID && t->kind != TYPE_NONE &&
-           t->kind != TYPE_PARAM && !types_holds_class(t) &&
+           t->kind != TYPE_ERROR && t->kind != TYPE_PARAM &&
+           !types_holds_class(t) &&
            !(t->kind == TYPE_POINTER && !t->nullable);
 }
 
@@ -985,9 +986,10 @@ bool antl_verify_extern(const struct symbol *sym)
         /* Lowering reads the value of a constant where it is named. */
         return sym->value != NULL;
     case SYMBOL_GLOBAL:
-        /* A static atomic field has the record of its class, and a module
-           variable has none and a type of `P-5`. */
-        return sym->item != NULL || antl_verify_variable_type(sym->type);
+        /* A module variable has a type of `P-5`, and so has a static
+           atomic field, whose type is an integer, a `bool`, a `char`, a
+           pointer that may be `none` or a function. */
+        return antl_verify_variable_type(sym->type);
     default:
         return true;
     }
