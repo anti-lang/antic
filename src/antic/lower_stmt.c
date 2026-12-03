@@ -1019,6 +1019,40 @@ static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
     }
 }
 
+/* `let m = p else { }` is the one check of the nullable rules that emits
+   anything. It emits what the program wrote: a comparison against `none`
+   and the block that leaves. The binding below it is the same value,
+   narrowed by the branch. */
+static void lower_let_else(struct lowerer *l, const struct stmt *s)
+{
+    const struct symbol *sym = s->as.let.symbol;
+    struct ir_block *otherwise;
+    struct ir_block *rest;
+    struct ir_operand held;
+
+    if (s->as.let.otherwise == NULL || l->b == NULL) {
+        return;
+    }
+    otherwise = lower_new_block(l);
+    rest = lower_new_block(l);
+    held = lower_temp(l, sym->ir);
+    if (sym->address_taken || lower_none_in_first_word(sym->type)) {
+        held = lower_temp(l, ir_load(l->f, l->b, IR_PTR, held));
+    }
+    ir_branch(l->f, l->b,
+              lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, held,
+                                      ir_int_op(IR_PTR, 0))),
+              otherwise, rest);
+    l->b = otherwise;
+    lower_block(l, s->as.let.otherwise);
+    /* The block leaves, which the checker refused to compile otherwise,
+       so nothing joins it back to the rest. */
+    if (l->b != NULL) {
+        ir_jump(l->f, l->b, rest);
+    }
+    l->b = rest;
+}
+
 static void lower_let_value(struct lowerer *l, const struct stmt *s)
 {
     struct symbol *sym = s->as.let.symbol;
@@ -1048,6 +1082,12 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         } else {
             lower_convert_in_place(l, s->as.let.value, place);
         }
+        lower_let_else(l, s);
+        return;
+    }
+    if (s->as.let.otherwise != NULL &&
+        s->as.let.value->type->kind == TYPE_OPTIONAL) {
+        lower_let_unwrap(l, s);
         return;
     }
     /* `let n = f(args) catch e { }`: the call writes n through the out
@@ -1075,11 +1115,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
             s->as.let.name_count == 0) {
             push_exit_action(l, NULL, sym);
         }
-        return;
-    }
-    if (s->as.let.otherwise != NULL &&
-        s->as.let.value->type->kind == TYPE_OPTIONAL) {
-        lower_let_unwrap(l, s);
+        lower_let_else(l, s);
         return;
     }
     /* A function with its context is an aggregate that may be `none`, so
@@ -1108,32 +1144,7 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
                                lower_ir_type_of(sym->type), v);
         }
     }
-    /* `let m = p else { }` is the one check of the nullable rules that
-       emits anything. It emits what the program wrote: a comparison
-       against `none` and the block that leaves. The binding below it is
-       the same value, narrowed by the branch. */
-    if (s->as.let.otherwise != NULL) {
-        struct ir_block *otherwise = lower_new_block(l);
-        struct ir_block *rest = lower_new_block(l);
-        struct ir_operand held =
-            sym->address_taken || lower_none_in_first_word(sym->type)
-                ? lower_temp(l,
-                             ir_load(l->f, l->b, IR_PTR,
-                                     lower_temp(l, sym->ir)))
-                : lower_temp(l, sym->ir);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, held,
-                                          ir_int_op(IR_PTR, 0))),
-                  otherwise, rest);
-        l->b = otherwise;
-        lower_block(l, s->as.let.otherwise);
-        /* The block leaves, which the checker refused to compile
-           otherwise, so nothing joins it back to the rest. */
-        if (l->b != NULL) {
-            ir_jump(l->f, l->b, rest);
-        }
-        l->b = rest;
-    }
+    lower_let_else(l, s);
 }
 
 /* Whether the temporary of sym is a slot of the entry block, which
