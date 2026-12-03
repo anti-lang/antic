@@ -1368,13 +1368,15 @@ stand in `tests/errors/` under the names `modules_*`. C stands in
 rows of the table are items and lines of a module, and the programs below
 hold what stands in a function.
 
-- `matrix/modules_variable_in_contexts` holds a module variable in ten
+- `matrix/modules_variable_in_contexts` holds a module variable in nine
   places, one function `in_<context>` each, with its address, a pointer
   variable and two variables of a function type.
   `modules_variable_across_a_library_file` holds the public and the
   private variable of a library, the second changed by copies of a generic,
-  and `modules/generic_variable` holds the copies of a third module. The
-  refusals `matrix/modules_variable_*` hold the rules of `P-5` and `K-3`.
+  and `modules/generic_variable` holds the copies of a third module.
+  `modules_variable_kinds` holds a variable of each kind of value in its
+  module and across a library file. The refusals `matrix/modules_variable_*`
+  and `error_modules_worker_names_*` hold the rules of `P-5` and `K-3`.
 - `matrix/modules_qualified_names`, `modules_extern_calls` and
   `modules_export_calls` hold their constructs in eleven places each, one
   function `in_<context>` and one line of output per place and input, as

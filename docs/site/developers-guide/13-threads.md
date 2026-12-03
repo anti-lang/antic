@@ -509,7 +509,7 @@ For a Java programmer:
 For a C programmer:
 
 - `n++` and `n = 5` on an atomic are refused. Every access is written as a call.
-- A static field without `atomic` does not parse, so a program has no plain global to race on.
+- A static field without `atomic` does not parse. A module variable is a plain global, which the body of a worker never names. A function that a worker calls may still name one, and the checker makes no claim about that race, by `K-9`.
 
 For a C++ programmer:
 
