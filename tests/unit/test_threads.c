@@ -349,8 +349,10 @@ static void several_callers(void)
 }
 
 /* The state of the case below: whether the slow chunk runs, whether the
-   joiner is about to wait, and the end of the job it waits for. */
+   spinner runs, whether the joiner is about to wait, and the end of the
+   job it waits for. */
 static int64_t slow_runs;
+static int64_t spin_runs;
 static int64_t joiner_waits;
 static int64_t stop_spinning;
 static int64_t joiner_first;
@@ -365,12 +367,15 @@ static void pause_until(const int64_t *flag)
 static void spin(void *context, void *out)
 {
     (void)context;
+    anti_rt_atomic_store(&spin_runs, 8, 1);
     pause_until(&stop_spinning);
     *(int64_t *)out = 1;
 }
 
 /* Wait for the spinner, before the caller of the chunks waits for the slow
-   one or after it. */
+   one or after it. A thread of the pool runs the spinner before the joiner
+   waits, so the joiner waits on the pool and does not run the spinner
+   itself. */
 static void join_spinner(void *context, void *out)
 {
     void *job;
@@ -381,6 +386,7 @@ static void join_spinner(void *context, void *out)
         anti_rt_sleep(20000000);
     }
     job = anti_rt_job_start(spin, NULL, 0, sizeof(int64_t));
+    pause_until(&spin_runs);
     anti_rt_atomic_store(&joiner_waits, 8, 1);
     anti_rt_job_join(job, sizeof(int64_t), out);
 }
@@ -415,6 +421,7 @@ static void joiner_beside_a_caller(void)
 
         anti_rt_atomic_store(&joiner_first, 8, round % 2);
         anti_rt_atomic_store(&slow_runs, 8, 0);
+        anti_rt_atomic_store(&spin_runs, 8, 0);
         anti_rt_atomic_store(&joiner_waits, 8, 0);
         anti_rt_atomic_store(&stop_spinning, 8, 0);
         job = anti_rt_job_start(join_spinner, NULL, 0, sizeof answer);
