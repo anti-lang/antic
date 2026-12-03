@@ -75,4 +75,4 @@ collections".
 - `unify` binds a type parameter to the plain form of a function type given in the form of two words. The argument is then required against a type that keeps it.
 - `check_variant_test` takes the generic of a copy as the variant that names the case.
 - The formatter reads `may fail` after a function type in a list, and a type after `size_of(` and `alloc(`.
-- The tests: `program_generic_constants`, `program_generic_methods`, `program_generic_nested`, `program_generic_sync`, `program_generic_hooks`, `program_generic_may_fail`, `program_generic_fn_args` and `program_generic_variants`, each with its `_dev` run, `error_generic_copies` and the refusal of a replaced function in `error_generics`.
+- The tests: `program_generic_constants`, `program_generic_methods`, `program_generic_nested`, `program_generic_workers`, `program_generic_hooks`, `program_generic_may_fail`, `program_generic_fn_args` and `program_generic_variants`, each with its `_dev` run, `error_generic_copies` and the refusal of a replaced function in `error_generics`.

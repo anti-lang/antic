@@ -3,11 +3,9 @@
 
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "alloc.h"
 #include "sema.h"
-#include "text.h"
 #include "types.h"
 #include "lower_lowerer.h"
 

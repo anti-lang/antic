@@ -7,8 +7,6 @@
 
 #include <stdint.h>
 
-#include "platform.h"
-
 /* A new channel of capacity values of size bytes each, on the heap.
    anti_rt_chan_delete frees it, which `delete(c)` calls. */
 void *anti_rt_chan_new(int64_t size, int64_t capacity);

@@ -1238,10 +1238,6 @@ static const struct item *construct_with_arguments(const struct type *t)
     return NULL;
 }
 
-/* DESIGN: an export class becomes the nested layout and a table type. It
-   also becomes an extern table and descriptor, one prototype per public
-   function, and the helpers under the `anti_` prefix. An abstract class
-   has no complete value, so it gets no table symbol and no `init`. */
 /* What the parameters and the result of the function type t hold by
    value. */
 static void signature_uses(struct text *out, const struct type *t,
@@ -1488,6 +1484,10 @@ static void class_wrapper(struct text *out, const struct class_parts *p,
     text_free(&callee);
 }
 
+/* DESIGN: an export class becomes the nested layout and a table type. It
+   also becomes an extern table and descriptor, one prototype per public
+   function, and the helpers under the `anti_` prefix. An abstract class
+   has no complete value, so it gets no table symbol and no `init`. */
 static void class_view(struct text *out, const struct symbol *sym,
                        const struct interface *const *ifaces,
                        size_t iface_count, struct emitted *done)

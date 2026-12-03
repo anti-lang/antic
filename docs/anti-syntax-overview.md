@@ -1451,7 +1451,7 @@ class Counter
 }
 ```
 
-`atomic` marks a field of a class, which holds an integer, a `bool`, a `char` or a pointer.
+`atomic` marks a field of a class, which holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
 
 ## Runtime options
 
@@ -1864,7 +1864,7 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 
-The five modules under `anti.collection`, each with the `operator fn eq` and `operator fn hash` of its classes:
+The three modules under `anti.collection`, each with the `operator fn eq` and `operator fn hash` of its classes:
 
 | Module | Public items |
 |---|---|

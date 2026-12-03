@@ -1060,8 +1060,9 @@ endif()
 # The workers of tests/programs/channel_workers.anti wait on each other, so
 # each needs a thread of the pool. Its .args file passes --anti.threads=4,
 # which every run of the program takes. A program that leaves a channel
-# waiting or a waiter of the pool asleep stops, and the timeout reports it. tests/programs/parallel_join.anti passes
-# --anti.threads=6 for the joiner, the job it waits for and a chunk.
+# waiting or a waiter of the pool asleep stops, and the timeout reports it.
+# tests/programs/parallel_join.anti passes --anti.threads=6 for the joiner,
+# the job it waits for and a chunk.
 foreach(name IN ITEMS workers_share_an_atomic channels select_two
         channel_workers parallel_join generic_workers lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
@@ -3347,7 +3348,8 @@ antic_modules_test(qualified_arguments
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified_arguments")
 
 # A class of a library with an atomic field that a worker adds to, and
-# channels that pass between the program and a library, which drains one and selects over two.
+# channels that pass between the program and a library, which drains one
+# and selects over two.
 antic_modules_test(sync
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/sync"
     LIBRARIES queue

@@ -233,7 +233,8 @@ A call takes a handler, from `enum handler_kind`:
 | `fn(x) { }`, `fn(x: T) -> R { }`, `snapshot fn` | `EXPR_FN` |
 
 The checker makes four more kinds of a call or a field, which no parser file
-builds, and three operations of `EXPR_SYNC_OP`. `src/antic/ast.h` and `src/antic/ast_dump.c` name them:
+builds, and two operations of `EXPR_SYNC_OP`. `src/antic/ast.h` and
+`src/antic/ast_dump.c` name them:
 
 | Form | Node kind |
 |---|---|
@@ -327,8 +328,8 @@ result of an exported function and of a callback.
 | a constant as a type argument, `Ring<int, 8>` | `TYPEX_CONST` |
 | `?T` | `TYPEX_OPTIONAL` |, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms`, `type` alias `matrix/types_forms`, case of a variant `matrix/types_forms` | none |
 
-The marks `own` and `lent` stand before a type, and `atomic` before the type
-of a field or a local.
+The marks `own` and `lent` stand before a type, and `atomic` before the name
+of a field.
 
 ### Clauses
 
@@ -435,16 +436,16 @@ column means that no source holds the row at all.
 
 | Area | Rows | Cells held | Cells open | Kinds held | Kinds open |
 |---|---|---|---|---|---|
-| Flow | 27 | 430 | 0 | 89 | 0 |
-| Values | 40 | 716 | 0 | 1018 | 1 |
-| Types | 31 | 191 | 10 | 0 | 0 |
-| Ownership | 18 | 234 | 1 | 119 | 0 |
-| Errors | 15 | 164 | 0 | 39 | 0 |
-| Threads | 21 | 324 | 3 | 185 | 7 |
-| Classes | 26 | 58 | 0 | 0 | 0 |
-| Modules | 19 | 30 | 0 | 0 | 0 |
-| Checks | 12 | 126 | 0 | 0 | 0 |
-| All | 209 | 2273 | 14 | 1450 | 8 |
+| Flow | 27 | 405 | 0 | 87 | 0 |
+| Values | 37 | 622 | 0 | 877 | 1 |
+| Types | 30 | 188 | 10 | 0 | 0 |
+| Ownership | 19 | 239 | 2 | 113 | 0 |
+| Errors | 14 | 154 | 0 | 37 | 0 |
+| Threads | 21 | 306 | 3 | 181 | 7 |
+| Classes | 22 | 54 | 0 | 0 | 0 |
+| Modules | 16 | 26 | 0 | 0 | 0 |
+| Checks | 6 | 60 | 0 | 0 | 0 |
+| All | 192 | 2054 | 15 | 1295 | 8 |
 
 ### Flow
 
@@ -1255,8 +1256,9 @@ The step `threads` filled the two tables above on 2026-10-12.
   `threads_select`, `threads_atomic_places` and
   `threads_atomic_arithmetic` hold their constructs in fourteen places
   each, one function `in_<context>` and one line of output per place and
-  input, as `matrix/flow_<construct>` does. The places "worker" and
-  "`dispatch` or `parallel`" are workers that a `dispatch` runs.
+  input, as `matrix/flow_<construct>` does. The place "`dispatch` or
+  `parallel`" is the anonymous function that a worker takes, which a
+  `dispatch` runs. The place "worker" is a worker that a `dispatch` runs.
 - `anti-test/com/example/threads` is the module of the test
   `anti_test_threads`. It holds the `tests` block.
 - `modules/threads/com/example/threads` is the library of the test
@@ -1353,6 +1355,8 @@ The rules of threads of "Rules of 2026-10-13":
   `matrix/threads_atomic_kinds`.
 - R096, a job in a tuple, in an array and in a closure:
   `matrix/threads_jobs`.
+- A snapshot at a `keep own` parameter of a worker:
+  `matrix/threads_snapshot_at_a_keep_own_parameter_of_a_worker`.
 - A function at a parameter of a worker, which captures nothing: the
   refusals `matrix/threads_closure_at_a_worker`,
   `matrix/threads_snapshot_at_a_worker`,
@@ -1897,10 +1901,10 @@ On 2026-10-12, at antic 0.2.0:
 
 - 100 keywords, 64 symbols and 27
   contextual words.
-- 10 item kinds, 21 statement kinds, 38 expression kinds and 10 type kinds
+- 10 item kinds, 22 statement kinds, 38 expression kinds and 10 type kinds
   in `src/antic/ast.h`.
-- 197 rows in the matrix. 2147 cells are held and 14 are
-  open. Of the kinds, 1450 are held and 8 are open. The review of
+- 206 rows in the matrix. 2313 cells are held and 25 are
+  open. Of the kinds, 1484 are held and 8 are open. The review of
   2026-10-13 counted the cells of every table again. It found 58 held cells
   in the area classes, where the table of the areas said 59. It filled the
   one open cell of the area flow: a `return` of a value in a `tests` block
@@ -1908,12 +1912,12 @@ On 2026-10-12, at antic 0.2.0:
   its area after the count of 840 held cells and 578 held kinds. The step
   `values` filled its area after the count of 1157 held cells and 622 held
   kinds. The step `types` filled its area after the count of 1613 held
-  cells. Its 10 open cells cannot exist, and each states why. The step
+  cells. Its 20 open cells cannot exist, and each states why. The step
   `ownership` filled its area after the count of 1676 held cells and 1237
   held kinds. Its one open cell cannot exist, and it states why. The step
   `errors` filled its area after the count of 1845 held cells and 1317
   held kinds. The step `threads` filled its area after the count of 1969
-  held cells and 1347 held kinds. Its 3 open cells and its 7 open kinds
+  held cells and 1347 held kinds. Its 4 open cells and its 7 open kinds
   cannot exist, and each states why. The step `classes` filled its area
   after the count of 2300 held cells, and no cell of it stays open. The
   step `modules` filled its area after the count of 2312 held cells, and

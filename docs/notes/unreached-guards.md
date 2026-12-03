@@ -587,7 +587,6 @@ The default hash, sorted by batch 3j of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `hash_at` | A part that is a lock. | `hash_fields` and `hash_member` pass over a lock field, and no other part holds a lock. |
 | `hash_member` | A member that holds no data or a bitfield, after the `switch`. | Both return before the `switch`. |
 
 ## `src/anti/check.c`
@@ -946,7 +945,6 @@ of their rows above.
 |---|---|---|
 | `same_signature`, `check_hook`, `eq_signature_allowed`, `check_free_operators`, `member_params`, `sema_entry_signature` | A function without a symbol, or one whose type is no function type. | The declaration gives every function of a body and of the module its symbol and a function type before the checks of the classes and of the operators run. |
 | `sets_stmt` | A `let` without a value. | The parser gives every `let` its value, which "Core language" in `docs/decisions.md` makes mandatory. |
-| `sema_points_into_fields` | An array field that leaves a public function as a slice, and the `ptr` of an array field. | An array converts to a slice nowhere a `return` stands, and an array has no field `ptr`, so the checker refuses both before the check runs. |
 
 ## `src/antic/sema_call.c`, `src/antic/sema_generic.c`, `src/antic/sema_const.c`, `src/antic/sema_copies.c`, `src/antic/sema_expr.c` and `src/antic/lower_expr.c`
 
@@ -1932,7 +1930,7 @@ it. The line numbers are those of the sources after the batch.
 | `lower_part_of` of `src/antic/lower_eq.c`, line 141 | A part of a kind the switch does not name. | The checker gives the default `==` and the default hash to no part of another kind. |
 | `lower_member_of` of `src/antic/lower_eq.c`, line 178 | An `own` field that is no pointer, slice or function. | `check_own_field` of `src/antic/sema_declare.c` refuses `own` on any other type. |
 | `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the seven functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
-| `compare_at` of `src/antic/lower_eq.c`, lines 377 and 379 | A part of no kind, and a part that `lower_part_of` gives no comparison. | `lower_part_of` gives one of the kinds of the switch. A lock stands as a field alone, which `compare_fields` and `lower_member_of` pass over before they compare it, and a part of no other kind reaches the switch. |
+| `compare_at` of `src/antic/lower_eq.c`, lines 377 and 379 | A part of no kind, and a part that `lower_part_of` gives no comparison. | `lower_part_of` gives one of the kinds of the switch. A part of no other kind reaches the switch. |
 | `compare_member` of `src/antic/lower_eq.c`, line 570 | A field of no kind. | `lower_member_of` gives one of the kinds of the switch. |
 | `fail` of `src/anti/jsontree.c`, line 37 | A buffer that the check of the fortified `snprintf` of the SDK finds too small. | Each caller passes the size of its own buffer. |
 | `fail` of `src/anti/jsontree.c`, line 41 | A message that `snprintf` cannot write. | The format holds one `%s` and two `%lld`, which write for every value. |

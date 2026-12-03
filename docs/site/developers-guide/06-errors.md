@@ -1010,7 +1010,7 @@ value out of range for the 3 bits of a: value 9
 slice end out of bounds: index 5, length 3
 ```
 
-Later chapters add checks of their own, such as the zero table pointer before a dispatch and the order of the locks. "Checks of a release build" of [chapter 21]({{% relref "21-performance" %}}) lists the checks with what a release build does with each.
+Later chapters add checks of their own, such as the zero table pointer before a dispatch. "Checks of a release build" of [chapter 21]({{% relref "21-performance" %}}) lists the checks with what a release build does with each.
 
 Four options of antic override the mode. `--checks` keeps the checks in a release build, and `--no-checks` drops them from a dev build. `--asserts` and `--no-asserts` do the same for assertions. The build of the program decides for every module in it, the standard library included.
 

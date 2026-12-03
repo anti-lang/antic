@@ -44,12 +44,13 @@ Every other argument and the result hold no pointer. The checker reads that off 
 - A pointer, a slice and a function value hold one, and are refused.
 - A `chan T` passes by value, since a copy names the same channel.
 - A parameter of function type takes a function that captures nothing. It takes no closure, which would share its variables with the thread that made it.
+- A `keep own` parameter of function type takes a `snapshot fn` as well. The snapshot holds copies, which move into the job with it.
 
 A job has no type a program can write. A `let` infers it from a `dispatch`, an array literal and a tuple literal of jobs hold it as an element, and a closure that captures a job may join it. `job.handle` reads its one field, a `?*byte`. A job therefore never stands in a field, a parameter or a result.
 
 The job holds its arguments as a call holds its own. A local passed to an `own` parameter of the worker moves into the job, and the function that wrote the `dispatch` tears it down no more. A fresh value passed to a parameter that is not `own` is torn down after the worker returns, on the thread that ran it.
 
-The safety check `escaping-local` reads the object and every argument of a `dispatch`. The address of a local and a slice of a local array are references, and the job may keep one after the block ends. The check refuses it unless a later statement of the same block joins the job on every path. [Chapter 11]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) gives the rule.
+The safety check `escaping-local` reads the object of a `dispatch`. No other argument of a worker can be a reference. The address of a local is one, and the job may keep it after the block ends. The check refuses it unless a later statement of the same block joins the job on every path. [Chapter 11]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) gives the rule.
 
 A `dispatch` is an expression whose value must be bound. A statement that is a `dispatch` alone is refused.
 
