@@ -162,14 +162,6 @@ void test_variant(void)
             "    }\n"
             "    return n;\n"
             "}\n");
-    /* `fallthrough` enters an arm that binds nothing. */
-    accepts(SHAPE
-            "fn f(s: Shape) -> int {\n"
-            "    let n = 0;\n"
-            "    switch s { Square => { n = 1; fallthrough; }, Empty => n += 2,\n"
-            "        Circle c => n = 3 }\n"
-            "    return n;\n"
-            "}\n");
 
     /* A switch without `else` covers every case, and the message names
        the ones it misses. */
@@ -210,20 +202,6 @@ void test_variant(void)
             "fn g() { }\n",
             2, 23, "an arm binds the fields of a case in a `switch` on a "
                    "variant alone");
-    rejects(SHAPE
-            "fn f(s: Shape) {\n"
-            "    switch s { Empty => { fallthrough; }, Circle c => g(c.r),\n"
-            "        else => g(0.0) }\n"
-            "}\n"
-            "fn g(r: f32) { }\n",
-            3, 27, "`fallthrough` into an arm that binds the fields of "
-                   "`Circle`");
-    rejects(SHAPE
-            "fn f(s: Shape) {\n"
-            "    if let Circle c = s { fallthrough; }\n"
-            "}\n",
-            3, 27, "`fallthrough` is allowed as the last statement of a "
-                   "`switch` arm only");
     rejects("fn f(n: int) {\n"
             "    if let Circle c = n { }\n"
             "}\n",

@@ -1396,27 +1396,13 @@ static void bind_case_fields(struct lowerer *l, const struct switch_arm *at,
 
 /* DESIGN: a switch lowers to a chain of comparisons, one block per
    arm and one join. The back end turns a dense chain into a jump
-   table where it pays. An arm that ends in `fallthrough;` keeps its
-   last block open. Once every arm stands, that block jumps to the
-   first block of the arm the text writes next, which enters its
-   body past its test. The arm's block has closed by then, so its
-   `defer` statements have run. */
+   table where it pays. */
 static void lower_switch(struct lowerer *l, const struct stmt *s)
 {
     struct ir_block *join = NULL;
     struct ir_operand over;
     enum ir_type type;
-    const struct stmt *otherwise = s->as.switch_stmt.otherwise;
-    size_t arms = s->as.switch_stmt.count + (otherwise != NULL ? 1 : 0);
-    struct ir_block **entry =
-        arena_alloc(l->m->arena, alloc_product(arms + 1, sizeof *entry));
-    struct ir_block **tail =
-        arena_alloc(l->m->arena, alloc_product(arms + 1, sizeof *tail));
-    const struct stmt **falls =
-        arena_alloc(l->m->arena, alloc_product(arms + 1, sizeof *falls));
-    uint32_t line;
     size_t i;
-    size_t k;
     const struct type *variant = s->as.switch_stmt.value->type;
     struct ir_operand address = lower_none();
     struct defers arm_scope;
@@ -1441,51 +1427,28 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
         struct ir_block *arm = lower_new_block(l);
         struct ir_block *next_test = lower_new_block(l);
         const struct switch_arm *at = &s->as.switch_stmt.arms[i];
-        const struct stmt *body = at->body;
         struct ir_operand test = arm_test(l, at, variant, over);
-        k = otherwise != NULL && i >= s->as.switch_stmt.otherwise_at
-                ? i + 1
-                : i;
         ir_branch(l->f, l->b, test, arm, next_test);
         l->b = arm;
-        entry[k] = arm;
         memset(&arm_scope, 0, sizeof arm_scope);
         arm_scope.outer = l->defers;
         l->defers = &arm_scope;
         if (at->bound != NULL) {
             bind_case_fields(l, at, variant, address);
         }
-        lower_stmt(l, body);
+        lower_stmt(l, at->body);
         if (l->b != NULL) {
             lower_run_defers(l, &arm_scope, false);
         }
         l->defers = arm_scope.outer;
         free(arm_scope.items);
-        if ((falls[k] = sema_arm_fallthrough(body)) != NULL) {
-            tail[k] = l->b;
-        } else {
-            lower_jump_to_join(l, &join);
-        }
+        lower_jump_to_join(l, &join);
         l->b = next_test;
     }
-    if (l->b != NULL && otherwise != NULL) {
-        k = s->as.switch_stmt.otherwise_at;
-        entry[k] = l->b;
-        lower_stmt(l, otherwise);
-        if ((falls[k] = sema_arm_fallthrough(otherwise)) != NULL) {
-            tail[k] = l->b;
-            l->b = NULL;
-        }
+    if (l->b != NULL && s->as.switch_stmt.otherwise != NULL) {
+        lower_stmt(l, s->as.switch_stmt.otherwise);
     }
     lower_jump_to_join(l, &join);
-    line = l->f->at_line;
-    for (k = 0; k + 1 < arms; k++) {
-        if (tail[k] != NULL && entry[k + 1] != NULL) {
-            l->f->at_line = (uint32_t)falls[k]->pos.line;
-            ir_jump(l->f, tail[k], entry[k + 1]);
-        }
-    }
-    l->f->at_line = line;
     l->b = join;
 }
 
@@ -1629,9 +1592,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
     case STMT_SWITCH:
         lower_switch(l, s);
         end_path(l, s);
-        return;
-    /* The switch that holds the arm makes the jump. */
-    case STMT_FALLTHROUGH:
         return;
     /* DESIGN: the text of a failure is built here and lives in the
        read-only data of the module. The back end needs no formatting,

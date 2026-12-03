@@ -351,27 +351,6 @@ fn patterns()
 	printf("variant changed in its arm %lld %d\n".ptr, n, s.tag as c_int);
 }
 
-// `fallthrough` leaves an arm that binds a case and enters one that binds
-// nothing.
-
-fn fell(s: Shape) -> int
-{
-	let n = 0;
-	switch s {
-		Circle c => {
-			n = c.r;
-			fallthrough;
-		},
-		Empty => {
-			n += 100;
-		},
-		else => {
-			n = 9;
-		},
-	}
-	return n;
-}
-
 variant List
 {
 	Nil,
@@ -449,8 +428,6 @@ fn made(n: int) -> Shape
 
 fn variants_in_use()
 {
-	printf("fallthrough %lld %lld %lld\n".ptr, fell(Shape.Circle { r: 5 }),
-		fell(Shape.Empty), fell(Shape.Rect { w: 1, h: 1 }));
 	let a = Shape.Rect { w: 1, h: 2 };
 	let b = Shape.Rect { w: 1, h: 2 };
 	let c = Shape.Circle { r: 1 };

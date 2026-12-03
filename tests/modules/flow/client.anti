@@ -128,14 +128,6 @@ fn main() -> int
 		flow.gen_arm_call<str>(3) as c_int);
 	printf("arm_call %d %d\n".ptr, flow.run_arm_call(4) as c_int,
 		flow.gen_arm_call<str>(4) as c_int);
-	printf("fallthrough %d %d\n".ptr, flow.run_fallthrough(1) as c_int,
-		flow.gen_fallthrough<str>(1) as c_int);
-	printf("fallthrough %d %d\n".ptr, flow.run_fallthrough(2) as c_int,
-		flow.gen_fallthrough<str>(2) as c_int);
-	printf("fallthrough %d %d\n".ptr, flow.run_fallthrough(3) as c_int,
-		flow.gen_fallthrough<str>(3) as c_int);
-	printf("fallthrough %d %d\n".ptr, flow.run_fallthrough(4) as c_int,
-		flow.gen_fallthrough<str>(4) as c_int);
 	printf("if_let %d %d\n".ptr, flow.run_if_let(1) as c_int,
 		flow.gen_if_let<str>(1) as c_int);
 	printf("if_let %d %d\n".ptr, flow.run_if_let(2) as c_int,

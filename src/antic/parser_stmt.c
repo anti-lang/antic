@@ -450,10 +450,10 @@ static struct stmt *for_statement(struct parser *p, const struct token *t)
 }
 
 /* DESIGN: `switch e { A => stmt, else => stmt }` names one value per
-   arm and runs one statement. An arm falls through only where it
-   ends in `fallthrough;`, so no arm needs a break, and `else` takes
-   the rest. The switch keeps the place the text gives `else`, since
-   the arm after it is the one its `fallthrough` enters. */
+   arm and runs one statement. No arm goes on into the next, so none
+   needs a break, and `else` takes the rest. The switch keeps the place
+   the text gives `else`, since the checker reads the arms in the order
+   of the text. */
 static struct stmt *switch_statement(struct parser *p, const struct token *t)
 {
     struct stmt *s;
@@ -726,12 +726,6 @@ static struct stmt *statement_level(struct parser *p)
     case TOKEN_CONTINUE:
         parser_next(p);
         s = new_stmt(p, t->kind == TOKEN_BREAK ? STMT_BREAK : STMT_CONTINUE, t);
-        return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
-    /* The checker decides where `fallthrough;` may stand, since the
-       grammar of a block does not know that the block is an arm. */
-    case TOKEN_FALLTHROUGH:
-        parser_next(p);
-        s = new_stmt(p, STMT_FALLTHROUGH, t);
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
     case TOKEN_RETURN:
         parser_next(p);

@@ -58,10 +58,6 @@ arm_call 10 26
 arm_call 3 19
 arm_call 3 19
 arm_call 3 19
-fallthrough 30 46
-fallthrough 20 36
-fallthrough 1 17
-fallthrough 1 17
 if_let 0 16
 if_let 1 17
 if_let 0 16

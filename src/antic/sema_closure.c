@@ -230,7 +230,6 @@ void sema_check_closure_lifetime(struct checker *c,
    sets aside while its own body is checked. */
 struct body_state {
     int loop_depth;
-    struct stmt *fallthrough;
     struct handler_state handler;
     bool saw_fail;
     const struct expr *top_call;
@@ -242,7 +241,6 @@ struct body_state {
 static void set_aside(struct checker *c, struct body_state *s)
 {
     s->loop_depth = c->loop_depth;
-    s->fallthrough = c->fallthrough;
     s->handler = c->handler;
     s->saw_fail = c->saw_fail;
     s->top_call = c->top_call;
@@ -250,7 +248,6 @@ static void set_aside(struct checker *c, struct body_state *s)
     s->deferred = c->deferred;
     s->deferred_loops = c->deferred_loops;
     c->loop_depth = 0;
-    c->fallthrough = NULL;
     memset(&c->handler, 0, sizeof c->handler);
     c->deferring = 0;
     c->deferred = NULL;
@@ -260,7 +257,6 @@ static void set_aside(struct checker *c, struct body_state *s)
 static void take_back(struct checker *c, const struct body_state *s)
 {
     c->loop_depth = s->loop_depth;
-    c->fallthrough = s->fallthrough;
     c->handler = s->handler;
     c->saw_fail = s->saw_fail;
     c->top_call = s->top_call;

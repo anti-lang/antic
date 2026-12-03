@@ -1,0 +1,24 @@
+//! `fallthrough` is no word of the language, so it names a function, a
+//! parameter, a local and a field.
+
+// [L-10]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Step
+{
+	fallthrough: int,
+}
+
+fn fallthrough(fallthrough: int) -> int
+{
+	return fallthrough + 1;
+}
+
+fn main() -> int
+{
+	let s = Step { fallthrough: fallthrough(1) };
+	let fallthrough = s.fallthrough + 3;
+	printf("%d %d\n".ptr, s.fallthrough as c_int, fallthrough as c_int);
+	return 0;
+}

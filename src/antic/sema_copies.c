@@ -1508,7 +1508,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         break;
     case STMT_BREAK:
     case STMT_CONTINUE:
-    case STMT_FALLTHROUGH:
         break;
     }
     return n;

@@ -1,0 +1,22 @@
+//! `fallthrough;` in an arm of a `switch`. The word is a name, and a name is no
+//! statement.
+
+// [S-15]
+
+fn pick(n: int) -> int
+{
+	let acc = 0;
+	switch n {
+		1 => {
+			acc += 1;
+			fallthrough;
+		},
+		else => acc += 10,
+	}
+	return acc;
+}
+
+fn main() -> int
+{
+	return pick(1);
+}

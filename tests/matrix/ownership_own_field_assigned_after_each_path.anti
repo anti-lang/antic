@@ -106,12 +106,12 @@ class Box
 		self.one = alloc Key { n: 15 };
 	}
 
-	pub fn arm_that_falls_through(self, k: int)
+	pub fn one_arm_of_a_switch(self, k: int)
 	{
 		switch k {
 			0 => {
 				delete(self.one);
-				fallthrough;
+				self.one = alloc Key { n: 16 };
 			},
 			1 => {
 				self.one = alloc Key { n: 16 };
@@ -320,10 +320,10 @@ fn main() -> int
 	b.every_arm_of_a_switch(Side.Right);
 	done(b);
 	b = box(8);
-	b.arm_that_falls_through(0);
+	b.one_arm_of_a_switch(0);
 	done(b);
 	b = box(9);
-	b.arm_that_falls_through(2);
+	b.one_arm_of_a_switch(2);
 	done(b);
 	b = box(10);
 	b.turn_before();

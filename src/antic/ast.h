@@ -565,7 +565,6 @@ enum stmt_kind {
     STMT_RETURN,
     STMT_YIELD,
     STMT_TRY,
-    STMT_FALLTHROUGH,
     STMT_BLOCK,
     STMT_SELECT
 };

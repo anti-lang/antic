@@ -611,15 +611,13 @@ For a C++ programmer:
 
 ### The feature
 
-`switch` takes a value of an integer type, an enum, a `char`, a `str` or a variant. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next unless it says so.
+`switch` takes a value of an integer type, an enum, a `char`, a `str` or a variant. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
 
 The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => free(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
 
 The value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. Each value has one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
 
 A `switch` on an enum without `else` names every value of the enum. A `switch` on a variant without `else` names every case. A `switch` on an integer, a `char` or a `str` without `else` does nothing when no arm matches. A `switch` on a `char` takes `char` literals as its arms, `'a' =>` or `'\n' =>`, and compares the scalar values as integers. A `bool` and a value of a type parameter are refused.
-
-`fallthrough;` as the last statement of a block arm enters the body of the next arm without testing its value.
 
 An arm of a `switch` on a variant names a case. `Circle c =>` binds `c` to a copy of the fields of the case, and `Empty =>` binds nothing. [Chapter 8]({{% relref "08-structs-enums" %}}) describes variants.
 
@@ -676,9 +674,7 @@ fn corners(k: Kind) -> int
 	let n = 0;
 	switch k {
 		Kind.Circle => { },
-		Kind.Square => {
-			fallthrough;
-		},
+		Kind.Square => n = 4,
 		Kind.Rect => n = 4,
 	}
 	return n;
@@ -808,26 +804,6 @@ switch x {
 ```
 
 ```anti refused
-//! error: `fallthrough` in the last arm
-let x = 1;
-switch x {
-	1 => { fallthrough; },
-}
-```
-
-```anti refused
-//! error: `fallthrough` is allowed as the last statement of a `switch` arm only
-let x = 1;
-switch x {
-	1 => {
-		fallthrough;
-		x = 3;
-	},
-	2 => { },
-}
-```
-
-```anti refused
 //! error: a `switch` has one `else`
 let x = 1;
 switch x {
@@ -835,8 +811,6 @@ switch x {
 	else => x = 3,
 }
 ```
-
-`fallthrough` into an arm that binds the fields of a variant case is refused as well, since the fields of that case are not there.
 
 ### How antic builds it
 
@@ -939,7 +913,6 @@ Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/an
 | A `str` `switch` of n arms | up to n calls of `anti.text.equal`, and two stores per call | the same calls, inlined where `opt` chooses |
 | A variant `switch` of n arms | one load of the tag, up to n compares | one load, and what `opt` chooses |
 | An arm that binds | one copy of the fields of the case | the copy, where `opt` cannot remove it |
-| `fallthrough` | one jump | none |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none | none |
@@ -970,7 +943,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- An arm does not fall into the next one. No `break` ends it, and `fallthrough;` asks for the old behaviour.
+- An arm does not fall into the next one, and no `break` ends it.
 - `break` inside an arm leaves the enclosing loop, as the next section shows.
 - A `switch` on a `char` takes `'a'` as an arm and refuses the number `97`. The arms are compared as integers all the same.
 - A `switch` on an enum that misses a value is an error, not a warning.
@@ -1506,7 +1479,7 @@ The checker reads the form of the last statement of a block, never the values. T
 - `return`, `fail`, and a call of a function that returns `never`, which [chapter 5]({{% relref "05-functions" %}}) describes.
 - A block and the block of a `let` that ends a handler, through their last statement.
 - An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
-- A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value. An arm that ends in `fallthrough` ends where the next arm does.
+- A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
 - `do { } while c` whose body ends the path and holds no `break` or `continue` of its own, since the body runs before the condition.
 - A `select` through every arm, since it runs one arm and waits until a channel is ready. [Chapter 13]({{% relref "13-threads" %}}) describes it.

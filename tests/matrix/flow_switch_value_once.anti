@@ -16,11 +16,8 @@ fn main() -> int
 	switch next(&calls) {
 		3 => acc = 3,
 		2 => acc = 2,
-		1 => {
-			acc = 1;
-			fallthrough;
-		},
-		else => acc += 10,
+		1 => acc = 1,
+		else => acc = 10,
 	}
 	printf("%d %d\n".ptr, acc as c_int, calls as c_int);
 	return 0;

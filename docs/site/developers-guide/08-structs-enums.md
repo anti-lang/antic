@@ -1530,7 +1530,6 @@ C takes a tagged union apart with a `switch` on the tag and reads the member the
 - A change of `c` changes the copy and leaves the variant as it was.
 - `Circle => ...` names the case and binds nothing. A case without fields takes only this form.
 - A `switch` without `else` has an arm for every case, and the message names the missing ones. A case has one arm at most.
-- `fallthrough` never enters an arm that binds.
 - An arm is one statement or a block, followed by a comma. `switch` is a statement and gives no value.
 
 `if let Circle c = v { ... }` is a `switch` of one arm. It takes an `else`, and `else if let` continues the chain. `if let Empty = v` tests a case without binding.
@@ -1692,21 +1691,6 @@ fn radius(s: Shape) -> f32
 }
 ```
 
-```anti refused
-//! error: `fallthrough` into an arm that binds the fields of `Circle`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	let r: f32 = 0.0;
-	switch s {
-		Empty => { fallthrough; },
-		Circle c => r = c.r,
-	}
-	return r;
-}
-```
-
 ### How antic builds it
 
 A `switch` on a variant loads the tag once and compares it with the number of each arm's case, in the order of the arms. An arm that binds copies the struct of its case into a local of the arm before its body runs.
@@ -1792,7 +1776,7 @@ For a Java programmer:
 For a C programmer:
 
 - No arm can read the fields of another case. The binding is the only way to the fields.
-- An arm does not fall into the next one. `fallthrough;` asks for it and is refused before an arm that binds.
+- An arm does not fall into the next one.
 
 For a C++ programmer:
 

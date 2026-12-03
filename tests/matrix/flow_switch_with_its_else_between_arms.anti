@@ -1,0 +1,75 @@
+//! A `switch` whose `else` stands before an arm, on an integer, an enum and a
+//! `str`. The arm after the `else` takes its value, and the `else` takes the
+//! rest. An arm that assigns a narrowed name leaves it narrowed in the `else`
+//! that the text writes before the arm.
+
+// [S-15]
+
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+enum Dir: u8 { Left, Right, Up, Down }
+
+struct Cell
+{
+	v: int,
+}
+
+fn number(n: int) -> int
+{
+	let acc = 0;
+	switch n {
+		1 => acc += 1,
+		else => {
+			acc += 10;
+		},
+		5 => acc += 100,
+	}
+	return acc;
+}
+
+fn direction(d: Dir) -> int
+{
+	switch d {
+		else => { return 1; },
+		Dir.Up => { return 2; },
+		Dir.Down => { return 3; },
+	}
+}
+
+fn word(s: str) -> int
+{
+	switch s {
+		"one" => { return 1; },
+		else => { return 0; },
+		"two" => { return 2; },
+	}
+}
+
+fn narrowed(cell: ?*Cell, n: int) -> int
+{
+	let p = cell;
+	if p == none {
+		return -1;
+	}
+	switch n {
+		else => { return p.v; },
+		1 => p = none,
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	let c = Cell { v: 7 };
+	printf("number %d %d %d\n".ptr, number(1) as c_int, number(5) as c_int,
+		number(2) as c_int);
+	printf("enum %d %d %d\n".ptr, direction(Dir.Left) as c_int,
+		direction(Dir.Up) as c_int, direction(Dir.Down) as c_int);
+	printf("str %d %d %d\n".ptr, word("one") as c_int, word("two") as c_int,
+		word("three") as c_int);
+	printf("narrowed %d %d %d\n".ptr, narrowed(&c, 1) as c_int,
+		narrowed(&c, 2) as c_int, narrowed(none, 2) as c_int);
+	return 0;
+}

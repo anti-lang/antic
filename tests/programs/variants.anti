@@ -83,21 +83,6 @@ fn next(l: Light) -> Light
 	return n;
 }
 
-/// `fallthrough` enters an arm that binds nothing.
-fn weight(s: Shape) -> int
-{
-	let n = 0;
-	switch s {
-		Square => {
-			n += 1;
-			fallthrough;
-		},
-		Empty => n += 10,
-		Circle c => n = c.r as int,
-	}
-	return n;
-}
-
 fn depth(l: Layer) -> int
 {
 	switch l {
@@ -164,9 +149,6 @@ fn main() -> int
 		total += area(x);
 	}
 	printf("holder %.2f %.2f\n".ptr, area(h.first) as f64, total as f64);
-
-	printf("weight %d %d %d\n".ptr, weight(q) as c_int, weight(e) as c_int,
-		weight(Shape.Circle { r: 4.5 }) as c_int);
 
 	depth(Layer.Solid { shape: Shape.Square { side: 2.0 }, depth: 3 });
 	depth(Layer.Hole);

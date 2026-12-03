@@ -139,7 +139,6 @@ struct checker {
     struct ptr_set enums_declared;
     bool enums_ready;           /* every enum of the module has its values */
     int loop_depth;
-    struct stmt *fallthrough;   /* the one that ends the arm checked now */
     /* The enum whose value checked now is enum_value, so a name of a
        later value of it gets a message of its own. */
     const struct item *enum_item;

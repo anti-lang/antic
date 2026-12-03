@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 116, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 117, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 117;
+    copy[4] = 118;
     refuses_file(copy, sizeof copy,
-                 "has format version 117, and antic reads version 116");
+                 "has format version 118, and antic reads version 117");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3338,11 +3338,6 @@ static struct expr *tree_let(struct damaged *s, const char *name)
     return NULL;
 }
 
-static void otherwise_past_arms(struct damaged *s)
-{
-    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.otherwise_at = 2;
-}
-
 static void arm_case_past_cases(struct damaged *s)
 {
     tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].variant_case =
@@ -4155,7 +4150,7 @@ static void damaged_bytes(void)
 static void damaged_trees(void)
 {
     void (*const damages[])(struct damaged *) = {
-        otherwise_past_arms,     arm_case_past_cases,
+        arm_case_past_cases,
         cast_case_past_cases,    literal_case_past_cases,
         enum_value_past_values,  name_without_symbol,
         operand_without_type,    pattern_without_element,

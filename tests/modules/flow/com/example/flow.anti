@@ -399,45 +399,6 @@ pub fn gen_arm_call<T>(n: int) -> int
 	return acc;
 }
 
-/// A `fallthrough` that enters the next arm of a `switch`.
-pub fn run_fallthrough(n: int) -> int
-{
-	let acc = 0;
-	switch n {
-		1 => {
-			acc += 10;
-			fallthrough;
-		},
-		2 => {
-			acc += 20;
-		},
-		else => {
-			acc += 1;
-		},
-	}
-	return acc;
-}
-
-/// A `fallthrough` that enters the next arm of a `switch`, in a generic
-/// function.
-pub fn gen_fallthrough<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	switch n {
-		1 => {
-			acc += 10;
-			fallthrough;
-		},
-		2 => {
-			acc += 20;
-		},
-		else => {
-			acc += 1;
-		},
-	}
-	return acc;
-}
-
 /// An `if let` that binds the value of a `?int`.
 pub fn run_if_let(n: int) -> int
 {

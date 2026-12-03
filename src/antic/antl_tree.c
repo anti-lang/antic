@@ -33,7 +33,7 @@
 
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_TAKE == 36, "raise ANTL_VERSION, then update this");
-_Static_assert(STMT_SELECT == 20, "raise ANTL_VERSION, then update this");
+_Static_assert(STMT_SELECT == 19, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_ENCLOSING == 4, "raise ANTL_VERSION, then update this");
@@ -1184,7 +1184,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_expr(io, &s->as.switch_stmt.value);
         io_arms(io, &s->as.switch_stmt.arms, &s->as.switch_stmt.count);
         io_stmt(io, &s->as.switch_stmt.otherwise);
-        io_size(io, &s->as.switch_stmt.otherwise_at);
         io_sym(io, &s->as.switch_stmt.bound);
         io_bool(io, &s->as.switch_stmt.if_let);
         break;
@@ -1211,7 +1210,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         break;
     case STMT_BREAK:
     case STMT_CONTINUE:
-    case STMT_FALLTHROUGH:
         break;
     }
 }

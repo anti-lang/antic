@@ -215,8 +215,7 @@ static bool loops_forever(const struct stmt *s)
    it must run an arm for every value, which a `switch` on an enum or on
    a variant does, since the checker refuses one that misses a value. A
    `switch` on an integer or a `str` without `else` runs no arm for the
-   other values and goes on. An arm that ends in `fallthrough` ends where
-   the next arm does. */
+   other values and goes on. */
 static bool switch_ends(const struct stmt *s,
                         bool (*ends)(const struct stmt *))
 {
@@ -230,13 +229,11 @@ static bool switch_ends(const struct stmt *s,
         return false;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
-        const struct stmt *body = s->as.switch_stmt.arms[i].body;
-        if (sema_arm_fallthrough(body) == NULL && !ends(body)) {
+        if (!ends(s->as.switch_stmt.arms[i].body)) {
             return false;
         }
     }
-    return otherwise == NULL || sema_arm_fallthrough(otherwise) != NULL ||
-           ends(otherwise);
+    return otherwise == NULL || ends(otherwise);
 }
 
 bool sema_switch_runs_an_arm(const struct stmt *s)
@@ -1022,30 +1019,6 @@ static bool check_variant_arm(struct checker *c, struct stmt *s, size_t index,
     return true;
 }
 
-/* The `fallthrough;` that ends an arm enters the arm at position next,
-   which binds nothing. */
-static void refuse_fallthrough_binding(struct checker *c, const struct stmt *s,
-                                       size_t next)
-{
-    const struct switch_arm *arm;
-
-    if (s->as.switch_stmt.otherwise != NULL &&
-        next == s->as.switch_stmt.otherwise_at) {
-        return;
-    }
-    if (s->as.switch_stmt.otherwise != NULL &&
-        next > s->as.switch_stmt.otherwise_at) {
-        next--;
-    }
-    arm = &s->as.switch_stmt.arms[next];
-    if (arm->binds.length > 0) {
-        sema_error_at(c, c->fallthrough->pos, "`fallthrough` into an arm that "
-                      "binds the fields of `%.*s`",
-                      (int)arm->value->as.name.length,
-                      arm->value->as.name.text);
-    }
-}
-
 /* A switch on a variant without `else` names every case, and the message
    names the ones it misses in the order of the declaration. */
 static void check_cases_covered(struct checker *c, const struct stmt *s,
@@ -1434,10 +1407,8 @@ static void check_stmt(struct checker *c, struct stmt *s);
    the channel is closed and empty. The name lives in the arm alone. */
 static void check_select(struct checker *c, struct stmt *s)
 {
-    struct stmt *outer = c->fallthrough;
     size_t i;
 
-    c->fallthrough = NULL;
     for (i = 0; i < s->as.select.count; i++) {
         struct switch_arm *arm = &s->as.select.arms[i];
         struct type *t = sema_check_expr(c, arm->value, NULL);
@@ -1464,7 +1435,6 @@ static void check_select(struct checker *c, struct stmt *s)
         check_stmt(c, arm->body);
         sema_leave_scope(c, &scope);
     }
-    c->fallthrough = outer;
 }
 
 /* `try { } catch e { }` handles every failing call of the block. */
@@ -1516,16 +1486,14 @@ static void refuse_same_value(struct checker *c, const struct switch_arm *arm,
     }
 }
 
-/* DESIGN: `switch` runs one arm, and it enters the next only where
-   the arm ends in `fallthrough;`. The arms are checked in the order
-   of the text, `else` in its place, so that an assignment that ends
-   a narrowing reaches the arm a `fallthrough` enters. A switch on an
-   enum without `else` covers every value, and the message names the
-   ones it misses. */
+/* DESIGN: `switch` runs one arm. The arms are checked in the order of
+   the text, `else` in its place, so the messages stand in that order and
+   an assignment that ends a narrowing reaches the arms after its own
+   alone. A switch on an enum without `else` covers every value, and the
+   message names the ones it misses. */
 static void check_switch(struct checker *c, struct stmt *s)
 {
     struct type *over = sema_check_expr(c, s->as.switch_stmt.value, NULL);
-    struct stmt *outer = c->fallthrough;
     struct symbol *equal = NULL;
     size_t arms = s->as.switch_stmt.count +
                   (s->as.switch_stmt.otherwise != NULL ? 1 : 0);
@@ -1654,23 +1622,11 @@ static void check_switch(struct checker *c, struct stmt *s)
             }
             i++;
         }
-        /* The block of an `if let` is no arm that `fallthrough`
-           leaves. */
-        c->fallthrough = s->as.switch_stmt.if_let
-                             ? NULL
-                             : sema_arm_fallthrough(body);
-        if (c->fallthrough != NULL && k + 1 == arms) {
-            sema_error_at(c, c->fallthrough->pos,
-                          "`fallthrough` in the last arm");
-        } else if (c->fallthrough != NULL && variant) {
-            refuse_fallthrough_binding(c, s, k + 1);
-        }
         check_stmt(c, body);
         if (scoped) {
             sema_leave_scope(c, &arm_scope);
         }
     }
-    c->fallthrough = outer;
     if (s->as.switch_stmt.otherwise == NULL && !sema_is_error(over) &&
         over->kind == TYPE_ENUM) {
         check_switch_covers(c, s, over, values, folded);
@@ -2337,18 +2293,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
     case STMT_SWITCH:
         check_switch(c, s);
         return;
-    /* DESIGN: the switch above names the one `fallthrough;` of each arm
-       that stands where the rule allows it, the last statement of the
-       arm's block. It refuses one into an arm that binds the fields of a
-       case, since nothing would fill them. Every other one is refused
-       here, inside a nested block, an `if`, a loop or a `defer` as
-       well. */
-    case STMT_FALLTHROUGH:
-        if (s != c->fallthrough) {
-            sema_error_at(c, s->pos, "`fallthrough` is allowed as the last "
-                          "statement of a `switch` arm only");
-        }
-        return;
     /* DESIGN: a release build removes the whole statement, so a call in
        the condition does not run there. The warning says so, because the
        program would behave differently in the two builds. */
@@ -2739,17 +2683,4 @@ void sema_check_test_fn(struct checker *c, struct item *it)
         sema_error_at(c, it->name_pos, "a `tests` function takes no parameters "
                       "and returns nothing");
     }
-}
-
-struct stmt *sema_arm_fallthrough(const struct stmt *body)
-{
-    const struct block *b;
-
-    if (body->kind != STMT_BLOCK) {
-        return NULL;
-    }
-    b = body->as.block;
-    return b->count > 0 && b->stmts[b->count - 1]->kind == STMT_FALLTHROUGH
-               ? b->stmts[b->count - 1]
-               : NULL;
 }

@@ -1797,15 +1797,11 @@ static bool sets_stmt(struct checker *c, const struct required *r,
             meet(r, out, copy, &any);
         }
         break;
-    /* An arm that ends in `fallthrough;` goes on into the next arm and
-       not past the switch. The next arm starts from what the switch
-       started from, since its test reaches it with that much set. */
+    /* Each arm starts from what the switch started from. */
     case STMT_SWITCH:
         for (i = 0; i < s->as.switch_stmt.count; i++) {
-            const struct stmt *body = s->as.switch_stmt.arms[i].body;
             memcpy(copy, set, r->count);
-            if (sets_stmt(c, r, body, copy) &&
-                sema_arm_fallthrough(body) == NULL) {
+            if (sets_stmt(c, r, s->as.switch_stmt.arms[i].body, copy)) {
                 meet(r, out, copy, &any);
             }
         }
@@ -1814,9 +1810,7 @@ static bool sets_stmt(struct checker *c, const struct required *r,
             if (!sema_switch_runs_an_arm(s)) {
                 meet(r, out, copy, &any);
             }
-        } else if (sets_stmt(c, r, s->as.switch_stmt.otherwise, copy) &&
-                   sema_arm_fallthrough(s->as.switch_stmt.otherwise) ==
-                       NULL) {
+        } else if (sets_stmt(c, r, s->as.switch_stmt.otherwise, copy)) {
             meet(r, out, copy, &any);
         }
         break;

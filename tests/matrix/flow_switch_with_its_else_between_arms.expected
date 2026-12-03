@@ -1,0 +1,5 @@
+exit 0
+number 1 100 10
+enum 1 2 3
+str 1 2 0
+narrowed 0 7 -1

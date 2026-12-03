@@ -577,11 +577,8 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         need(v, s->as.fail.value != NULL);
         break;
     case STMT_SWITCH:
-        /* Lowering keeps one entry per arm and one for `else`, which
-           stands after the arms before otherwise_at. */
         count = s->as.switch_stmt.count;
-        need(v, s->as.switch_stmt.value != NULL &&
-                    s->as.switch_stmt.otherwise_at <= count);
+        need(v, s->as.switch_stmt.value != NULL);
         for (i = 0; !v->failed && i < count; i++) {
             const struct switch_arm *a = &s->as.switch_stmt.arms[i];
             need(v, a->body != NULL &&
@@ -996,8 +993,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
     case STMT_BREAK:
     case STMT_CONTINUE:
         r.loose = true;
-        break;
-    case STMT_FALLTHROUGH:
         break;
     }
     return leave(m, r);

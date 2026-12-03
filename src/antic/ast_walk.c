@@ -270,7 +270,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
         return;
     case STMT_BREAK:
     case STMT_CONTINUE:
-    case STMT_FALLTHROUGH:
         return;
     }
 }

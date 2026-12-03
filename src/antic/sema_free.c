@@ -71,11 +71,9 @@ struct free_walk {
     struct loop_flow *loop;
     struct state *yields;           /* the handler a `yield` leaves */
     struct state *tried;            /* the handler of the `try` block */
-    struct state *fall;             /* the arm a `fallthrough` enters */
     struct exits *exits;            /* the pending statements of the walk */
     size_t yield_base;              /* the pending statements of the handler */
     size_t try_base;                /* those of the body of the `try` block */
-    size_t fall_base;               /* those of the arm */
 };
 
 static void walk_block(struct free_walk *w, const struct block *b);
@@ -437,40 +435,27 @@ static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
                       size_t count, const struct stmt *otherwise,
                       bool none_matched)
 {
-    struct state *fall = w->fall;
-    size_t fall_base = w->fall_base;
     struct state before = state_copy(&w->now);
     struct state after = state_none();
-    struct state fell = state_none();
     size_t i;
 
-    w->fall = &fell;
-    w->fall_base = w->exits->count;
     for (i = 0; i < count; i++) {
-        struct state previous = fell;
         state_free(&w->now);
         w->now = state_copy(&before);
-        fell = state_none();
         walk_expr(w, arms[i].test != NULL ? arms[i].test : arms[i].value);
-        state_join(&w->now, &previous);
-        state_free(&previous);
         walk_stmt(w, arms[i].body);
         state_join(&after, &w->now);
     }
     state_free(&w->now);
     w->now = state_copy(&before);
-    state_join(&w->now, &fell);
     if (otherwise != NULL) {
         walk_stmt(w, otherwise);
         state_join(&after, &w->now);
     } else if (none_matched) {
         state_join(&after, &w->now);
     }
-    w->fall = fall;
-    w->fall_base = fall_base;
     state_take(&w->now, &after);
     state_free(&before);
-    state_free(&fell);
 }
 
 /* One turn of a loop from the state now: the head that runs before the
@@ -620,7 +605,6 @@ static void run_exits(struct free_walk *w, size_t base, bool failing)
     inner.loop = NULL;
     inner.yields = NULL;
     inner.tried = NULL;
-    inner.fall = NULL;
     for (last = x->count; last > base && inner.now.live; last = start) {
         for (start = last; start > base && x->items[start - 1].block ==
                                                x->items[last - 1].block;
@@ -730,10 +714,6 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         leave(w, w->loop == NULL           ? NULL
                  : s->kind == STMT_BREAK ? &w->loop->breaks
                                          : &w->loop->turns);
-        return;
-    case STMT_FALLTHROUGH:
-        run_exits(w, w->fall_base, false);
-        leave(w, w->fall);
         return;
     }
 }

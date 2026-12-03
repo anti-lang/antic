@@ -1,7 +1,6 @@
 //! `switch` on a `str` compares the value with each arm in the order of the
 //! text, through `text.equal`, and runs the first arm that matches. The value
-//! is computed once, an arm may be a constant, and an arm may end in
-//! `fallthrough;` as on an integer.
+//! is computed once, and an arm may be a constant.
 
 import anti.text;
 
@@ -29,21 +28,6 @@ fn code(word: str) -> int
 	return -1;
 }
 
-fn falls(word: str)
-{
-	switch word {
-		"one" => {
-			printf("one ".ptr);
-			fallthrough;
-		},
-		"two" => {
-			printf("two".ptr);
-		},
-		else => printf("other".ptr)
-	}
-	printf("\n".ptr);
-}
-
 fn main() -> int
 {
 	printf("%d %d %d %d %d %d %d\n".ptr, code("add") as c_int,
@@ -65,8 +49,5 @@ fn main() -> int
 		}
 		free(s.ptr);
 	}
-	falls("one");
-	falls("two");
-	falls("three");
 	return 0;
 }

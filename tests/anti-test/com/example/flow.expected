@@ -28,8 +28,6 @@ ok com.example.flow.arm_binds_in_a_helper
 ok com.example.flow.arm_binds_in_tests
 ok com.example.flow.arm_call_in_a_helper
 ok com.example.flow.arm_call_in_tests
-ok com.example.flow.fallthrough_in_a_helper
-ok com.example.flow.fallthrough_in_tests
 ok com.example.flow.if_let_in_a_helper
 ok com.example.flow.if_let_in_tests
 ok com.example.flow.if_let_else_in_a_helper
@@ -48,4 +46,4 @@ ok com.example.flow.in_range_in_a_helper
 ok com.example.flow.in_range_in_tests
 ok com.example.flow.return_plain_in_a_helper
 ok com.example.flow.return_plain_in_tests
-anti test: 50 tests in 1 modules, 0 modules failed
+anti test: 48 tests in 1 modules, 0 modules failed

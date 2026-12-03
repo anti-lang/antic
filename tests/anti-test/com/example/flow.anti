@@ -209,24 +209,6 @@ fn helper_arm_call(n: int) -> int
 	return acc;
 }
 
-fn helper_fallthrough(n: int) -> int
-{
-	let acc = 0;
-	switch n {
-		1 => {
-			acc += 10;
-			fallthrough;
-		},
-		2 => {
-			acc += 20;
-		},
-		else => {
-			acc += 1;
-		},
-	}
-	return acc;
-}
-
 fn helper_if_let(n: int) -> int
 {
 	let acc = 0;
@@ -685,37 +667,6 @@ tests
 			else => acc = acc + 3,
 		}
 		assert(acc == 3);
-	}
-
-	fn fallthrough_in_a_helper()
-	{
-		let got0 = helper_fallthrough(1);
-		assert(got0 == 30);
-		let got1 = helper_fallthrough(2);
-		assert(got1 == 20);
-		let got2 = helper_fallthrough(3);
-		assert(got2 == 1);
-		let got3 = helper_fallthrough(4);
-		assert(got3 == 1);
-	}
-
-	fn fallthrough_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		switch n {
-			1 => {
-				acc += 10;
-				fallthrough;
-			},
-			2 => {
-				acc += 20;
-			},
-			else => {
-				acc += 1;
-			},
-		}
-		assert(acc == 1);
 	}
 
 	fn if_let_in_a_helper()

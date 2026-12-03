@@ -2,8 +2,7 @@
 //! 2026-10-18", in each of these places: switch arm, if let, defer, undo, catch
 //! handler, closure, dispatch or parallel, select arm, nested type. Each place
 //! is a function of its own, and the program prints one line per place and
-//! input. `kinds` takes the escapes, the largest scalar value and
-//! `fallthrough`.
+//! input. `kinds` takes the escapes and the largest scalar value.
 
 import anti.lang;
 
@@ -25,11 +24,8 @@ fn kinds(c: char) -> int
 		'\n' => acc = 1,
 		'\t' => acc = 2,
 		'\u{10FFFF}' => acc = 3,
-		'Z' => {
-			acc = 4;
-			fallthrough;
-		},
-		'\'' => acc += 5,
+		'Z' => acc = 4,
+		'\'' => acc = 5,
 		else => acc = 6,
 	}
 	return acc;

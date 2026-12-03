@@ -1,0 +1,50 @@
+//! A `defer` in an arm of a `switch` runs where its arm is left: at the end of
+//! the arm, before the statement after the `switch`, and at a `return`, a
+//! `break` and a `continue` in the arm.
+
+// [S-21]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn note(n: int)
+{
+	printf("[%d]".ptr, n as c_int);
+}
+
+fn steps(n: int) -> int
+{
+	for turn in 0..3 {
+		switch n {
+			0 => {
+				defer note(10);
+				defer note(11);
+				note(turn);
+			},
+			1 => {
+				defer note(20);
+				return turn;
+			},
+			2 => {
+				defer note(30);
+				if turn == 1 {
+					break;
+				}
+				continue;
+			},
+			else => {
+				defer note(40);
+			},
+		}
+		note(1);
+	}
+	return -1;
+}
+
+fn main() -> int
+{
+	for n in 0..4 {
+		let got = steps(n);
+		printf(" %d\n".ptr, got as c_int);
+	}
+	return 0;
+}
