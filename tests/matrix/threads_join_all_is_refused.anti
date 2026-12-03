@@ -1,0 +1,9 @@
+//! `join_all` is the name of no function, so its call gets the message of an
+//! unknown name.
+
+fn main() -> int
+{
+	let jobs = 1;
+	join_all(jobs);
+	return 0;
+}

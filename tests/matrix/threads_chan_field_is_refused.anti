@@ -1,0 +1,12 @@
+//! `chan int` is no type of a field. Its word is a name, which the type after
+//! it cannot follow.
+
+struct Pipe
+{
+	c: chan int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

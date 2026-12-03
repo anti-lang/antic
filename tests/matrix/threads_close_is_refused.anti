@@ -1,0 +1,9 @@
+//! `close` is the name of no function, so its call gets the message of an
+//! unknown name.
+
+fn main() -> int
+{
+	let c = 1;
+	close(c);
+	return 0;
+}

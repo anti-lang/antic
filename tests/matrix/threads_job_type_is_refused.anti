@@ -1,0 +1,12 @@
+//! `Job` is no type of `anti.lang`, so a parameter of `Job<int>` names an
+//! unknown type.
+
+fn wait(j: Job<int>) -> int
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

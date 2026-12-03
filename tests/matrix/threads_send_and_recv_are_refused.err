@@ -1,3 +1,0 @@
-threads_send_and_recv_are_refused.anti:7:2: error: unknown name `send`
-threads_send_and_recv_are_refused.anti:8:10: error: unknown name `recv`
-threads_send_and_recv_are_refused.anti:9:2: error: unknown name `close`

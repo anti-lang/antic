@@ -1230,8 +1230,8 @@ The constructs of the area that have no row of their own:
   `unit_lock` run. `once` of the last holds T063.
 - The words of the locks and of the thread constructs of v1 as names:
   `matrix/threads_words_of_the_old_locks_are_names` and
-  `matrix/threads_words_of_the_old_constructs_are_names`, and the refusals
-  `matrix/threads_*_is_refused` and `_are_refused` of the forms that are gone.
+  `matrix/threads_words_of_the_old_constructs_are_names`. The refusals
+  `matrix/threads_*_is_refused` hold the forms that are gone, one each.
 - The refusals of the area that no other line names hold the atomic operations
   that do not exist and the forms of `static` and of `worker`.
 
