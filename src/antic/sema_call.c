@@ -2335,7 +2335,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
     if (e->as.field.base->kind == EXPR_NAME) {
         struct symbol *sym = sema_lookup(c, &e->as.field.base->as.name);
         if (sym != NULL && sym->kind == SYMBOL_STRUCT) {
-            /* `Result<int, str>.Missing` names a case of a copy. */
+            /* `Pair<int, str>.make` names a member of a copy. */
             struct type *t = sym->item != NULL && sym->item->kind == ITEM_TYPE
                                  ? sema_alias_type(c, sym)
                                  : sym->type;
@@ -2361,7 +2361,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
                 ? sema_library_item(c, outer->home,
                                     &e->as.field.base->as.field.name)
                 : NULL;
-        /* `m.Result<int, str>.Missing` names a case of a copy, as the
+        /* `m.Pair<int, str>.make` names a member of a copy, as the
            unqualified form does. */
         if (sym != NULL && sym->kind == SYMBOL_STRUCT) {
             struct type *t =

@@ -716,8 +716,8 @@ enum types_spelling {
    the first name of a type. */
 unsigned types_spelling_of(enum token_kind kind);
 /* The bits of enum types_spelling for the types an item spells in its
-   declaration: its parameters, its result, its fields, its cases, its
-   base and the declarations of its members, without a body. An enum
+   declaration: its parameters, its result, its fields, its base and the
+   declarations of its members, without a body. An enum
    without a base spells `c_int`, which stands for it. */
 unsigned types_item_spelled(const struct item *it);
 /* The name of t as types_name gives it, with the second name of each

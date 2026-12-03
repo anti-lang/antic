@@ -457,9 +457,11 @@ void lower_class_part(struct text *out, const struct type *t,
 /* DESIGN: a part of the sub-object of the interface field `s` of a class
    is `<Class>.s:<part>`: its table `Circle.dr:table:written`, its
    descriptor and the thunk `Circle.dr:draw.thunk`. The `:` after the field
-   kept the parts of a type that v1 nested in the class apart from them,
-   T216, and stays. An export class keeps the C name `Circle_dr_table` of the
-   table and the descriptor it exports. */
+   kept them apart from the parts of a type that v1 nested in the class
+   under the name of the field (T216). v2 nests no type, and no other name
+   takes that place. The `:` stays until Eddie decides, since a change
+   moves the symbol of every such part. An export class keeps the C name
+   `Circle_dr_table` of the table and the descriptor it exports. */
 #define LOWER_SUB_PART ":"
 /* Append to out `<field>:`, which every part of the sub-object of the
    field sub starts with. */

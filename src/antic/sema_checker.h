@@ -838,8 +838,7 @@ bool sema_hash_without_effects(const struct expr *e);
    and so has a struct, a tuple or a `?T` whose every part has
    `==`, its own or the default. */
 bool sema_default_eq(struct checker *c, struct type *t);
-/* The first field of the struct, tuple or case t without `==`, or
-   NULL. */
+/* The first field of the struct or tuple t without `==`, or NULL. */
 const struct struct_field *sema_eq_gap(struct checker *c, struct type *t);
 /* Make e, `a == b` or `a != b` on two values of type t, the default
    equality. Returns false when t has none. */

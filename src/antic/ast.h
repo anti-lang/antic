@@ -586,9 +586,9 @@ struct stmt {
             /* The local that holds the value of a `switch` on a `str`,
                which each arm's test reads. Set by the checker. */
             struct symbol *bound;
-            /* DESIGN: `if let Circle c = s { } else { }` is a switch on
-               s with one arm and an `else`, which is empty when the text
-               writes none. The flag names the form for the messages and
+            /* DESIGN: `if let x = v { } else { }` is a switch on v with
+               one arm and an `else`, which is empty when the text writes
+               none. The flag names the form for the messages and
                for the missing-return rule, which reads it as an `if`. */
             bool if_let;
         } switch_stmt;
