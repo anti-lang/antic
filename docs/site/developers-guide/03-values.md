@@ -539,7 +539,7 @@ The binary operators bind in the order of the table, from the loosest to the tig
 | | `^` |
 | | `&` |
 | | `== !=` |
-| | `< <= > >=` and `in` |
+| | `< <= > >=` |
 | | `??`, from the right |
 | | `<< >>` |
 | | `+ - +% -%` |
@@ -548,7 +548,7 @@ The binary operators bind in the order of the table, from the loosest to the tig
 | | `- ! ~ & *` before an operand |
 | tightest | `.`, `?.`, a call and an index after an operand |
 
-The order is that of C. `as` binds tighter than every binary operator and looser than a prefix operator, so `-x as u8` is `(-x) as u8`. `1 << 2 + 3` is `1 << 5`. `a ?? b ?? c` is `a ?? (b ?? c)`. `x in lo..hi` binds as `<` does, and [chapter 4]({{% relref "04-flow" %}}) describes it.
+The order is that of C. `as` binds tighter than every binary operator and looser than a prefix operator, so `-x as u8` is `(-x) as u8`. `1 << 2 + 3` is `1 << 5`. `a ?? b ?? c` is `a ?? (b ?? c)`.
 
 The types keep the traps of the C table out. `&&`, `||` and `!` take a `bool` alone, and `&`, `|`, `^` and `~` an integer alone, so `x & 1 == 0` is refused rather than computed. A comparison gives a `bool`, and a chain such as `a < b < c` compares a `bool` with an `int`, which is refused. A condition is a `bool`, never a number or a pointer.
 

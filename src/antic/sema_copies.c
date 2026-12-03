@@ -1277,13 +1277,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_FORMAT:
         xformat(cl, n, e);
         break;
-    case EXPR_IN:
-        n->as.in.value = xe(cl, e->as.in.value);
-        n->as.in.low = xe(cl, e->as.in.low);
-        n->as.in.high = xe(cl, e->as.in.high);
-        n->as.in.bound = xsym(cl, e->as.in.bound);
-        n->as.in.test = xe(cl, e->as.in.test);
-        break;
     case EXPR_OPTIONAL:
         n->as.optional.base = xe(cl, e->as.optional.base);
         n->as.optional.bound = xsym(cl, e->as.optional.bound);

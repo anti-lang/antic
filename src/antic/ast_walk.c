@@ -8,11 +8,10 @@
 /* DESIGN: the walk reaches each expression and each statement of a body
    once, in the order of the text. Where the checker wrote a node that
    holds a node of the text, the walk takes the written node and not the
-   part again: the test of `x in lo..hi` holds lo and hi, the test of an
-   arm of a `switch` on a `str` holds the arm's value, the start of an
-   iteration holds the collection, and the current value of a walk in
-   place holds the call of `value`. Those parts are walked alone while
-   the checker has not written the node. An anonymous function is an
+   part again: the test of an arm of a `switch` on a `str` holds the arm's
+   value, the start of an iteration holds the collection, and the current
+   value of a walk in place holds the call of `value`. Those parts are
+   walked alone while the checker has not written the node. An anonymous function is an
    item of its own, and the walk does not enter its body. The callee of
    a call is walked as any other expression, so a visitor finds the
    function a call reaches there. */
@@ -147,15 +146,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
             ast_walk_expr(v, p->value_call);
         }
         ast_walk_expr(v, e->as.format.take);
-        return;
-    case EXPR_IN:
-        ast_walk_expr(v, e->as.in.value);
-        if (e->as.in.test != NULL) {
-            ast_walk_expr(v, e->as.in.test);
-        } else {
-            ast_walk_expr(v, e->as.in.low);
-            ast_walk_expr(v, e->as.in.high);
-        }
         return;
     case EXPR_OPTIONAL:
         ast_walk_expr(v, e->as.optional.base);

@@ -270,15 +270,6 @@ fn helper_or(n: int) -> int
 	return acc;
 }
 
-fn helper_in_range(n: int) -> int
-{
-	let acc = 0;
-	if n in 2..4 {
-		acc += 10;
-	}
-	return acc;
-}
-
 fn helper_return_plain(n: int, out: *int)
 {
 	*out = 1;
@@ -792,28 +783,6 @@ tests
 		let n = 3;
 		let acc = 0;
 		if n > 2 || seen(&acc, false) {
-			acc += 10;
-		}
-		assert(acc == 10);
-	}
-
-	fn in_range_in_a_helper()
-	{
-		let got0 = helper_in_range(1);
-		assert(got0 == 0);
-		let got1 = helper_in_range(2);
-		assert(got1 == 10);
-		let got2 = helper_in_range(3);
-		assert(got2 == 10);
-		let got3 = helper_in_range(4);
-		assert(got3 == 0);
-	}
-
-	fn in_range_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		if n in 2..4 {
 			acc += 10;
 		}
 		assert(acc == 10);

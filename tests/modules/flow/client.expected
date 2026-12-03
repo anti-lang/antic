@@ -82,10 +82,6 @@ or 1 17
 or 1 17
 or 10 26
 or 10 26
-in_range 0 16
-in_range 10 26
-in_range 10 26
-in_range 0 16
 return_plain 10 26
 return_plain 1 16
 return_plain 30 46

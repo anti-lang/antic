@@ -252,7 +252,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. `x in lo..hi`. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -262,7 +262,7 @@ C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `==
 | | `^` |
 | | `&` |
 | | `== !=` |
-| | `< <= > >=` and `in` |
+| | `< <= > >=` |
 | | `??`, from the right |
 | | `<< >>` |
 | | `+ - +% -%` |
@@ -270,7 +270,7 @@ C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `==
 | | `as`, `as?` and `is` |
 | tightest | `- ! ~ & *` before an operand |
 
-`as` binds tighter than every binary operator and looser than the unary ones, so `-x as u8` is `(-x) as u8`, and `is` binds as `as` does. `??` groups from the right, `a ?? b ?? c` is `a ?? (b ?? c)`. `in` binds as `<` does, and each bound takes the operators that bind tighter, so `i + 1 in 0..n * 2` needs no parentheses.
+`as` binds tighter than every binary operator and looser than the unary ones, so `-x as u8` is `(-x) as u8`, and `is` binds as `as` does. `??` groups from the right, `a ?? b ?? c` is `a ?? (b ?? c)`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -293,7 +293,7 @@ let p = maybe ?? &fallback;
 let v = node?.next?.next;
 let addr = &a;
 let back = *addr;
-if c in 'a'..'z' { }
+if c >= 'a' && c < 'z' { }
 let round = shape is Shape.Circle;
 ```
 

@@ -199,8 +199,8 @@ fn other_rules()
 		else => n = 2,
 	}
 	let o: ?u16 = k.b;
-	printf("switch, in and optional %lld %d %lld\n".ptr, n,
-		(k.a in 4..7) as c_int, (o ?? 0) as int);
+	printf("switch, range and optional %lld %d %lld\n".ptr, n,
+		(k.a >= 4 && k.a < 7) as c_int, (o ?? 0) as int);
 }
 
 // A union of every kind of field.

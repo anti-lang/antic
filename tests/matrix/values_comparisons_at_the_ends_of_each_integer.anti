@@ -1,12 +1,12 @@
-//! An `x in lo..hi` test on each integer type that the other tests leave out:
-//! the low end is inside, the high end and the value below the low end are
-//! outside.
+//! The two comparisons `x >= lo && x < hi` on each integer type, with the
+//! bounds near the ends of the type: the low end is inside, the high end and
+//! the value below the low end are outside.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 fn in_i8(x: i8) -> int
 {
-	if x in -3..3 {
+	if x >= -3 && x < 3 {
 		return 1;
 	}
 	return 0;
@@ -14,7 +14,7 @@ fn in_i8(x: i8) -> int
 
 fn in_i16(x: i16) -> int
 {
-	if x in -300..300 {
+	if x >= -300 && x < 300 {
 		return 1;
 	}
 	return 0;
@@ -22,7 +22,7 @@ fn in_i16(x: i16) -> int
 
 fn in_i32(x: i32) -> int
 {
-	if x in -70000..70000 {
+	if x >= -70000 && x < 70000 {
 		return 1;
 	}
 	return 0;
@@ -30,7 +30,7 @@ fn in_i32(x: i32) -> int
 
 fn in_i64(x: i64) -> int
 {
-	if x in -5000000000..5000000000 {
+	if x >= -5000000000 && x < 5000000000 {
 		return 1;
 	}
 	return 0;
@@ -38,7 +38,7 @@ fn in_i64(x: i64) -> int
 
 fn in_u8(x: u8) -> int
 {
-	if x in 250..255 {
+	if x >= 250 && x < 255 {
 		return 1;
 	}
 	return 0;
@@ -46,7 +46,7 @@ fn in_u8(x: u8) -> int
 
 fn in_u16(x: u16) -> int
 {
-	if x in 65000..65535 {
+	if x >= 65000 && x < 65535 {
 		return 1;
 	}
 	return 0;
@@ -54,7 +54,7 @@ fn in_u16(x: u16) -> int
 
 fn in_u32(x: u32) -> int
 {
-	if x in 4000000000..4294967295 {
+	if x >= 4000000000 && x < 4294967295 {
 		return 1;
 	}
 	return 0;
@@ -62,7 +62,7 @@ fn in_u32(x: u32) -> int
 
 fn in_u64(x: u64) -> int
 {
-	if x in 0xFFFFFFFFFFFFFFF0..0xFFFFFFFFFFFFFFFF {
+	if x >= 0xFFFFFFFFFFFFFFF0 && x < 0xFFFFFFFFFFFFFFFF {
 		return 1;
 	}
 	return 0;
@@ -70,7 +70,7 @@ fn in_u64(x: u64) -> int
 
 fn in_uint(x: uint) -> int
 {
-	if x in 0xFFFFFFFFFFFFFFF0..0xFFFFFFFFFFFFFFFF {
+	if x >= 0xFFFFFFFFFFFFFFF0 && x < 0xFFFFFFFFFFFFFFFF {
 		return 1;
 	}
 	return 0;

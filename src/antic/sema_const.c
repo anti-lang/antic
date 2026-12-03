@@ -1296,34 +1296,6 @@ static bool const_index(struct checker *c, struct expr *e,
     return true;
 }
 
-/* The two comparisons of numbers fold, with the value in both. An
-   `lt` operator is a call and never a constant. */
-static bool const_in(struct checker *c, struct expr *e,
-                     struct const_value *out)
-{
-    struct expr *sides[3];
-    const struct type *t = e->as.in.value->type;
-    size_t i;
-
-    if (!types_is_numeric(t) && t->kind != TYPE_CHAR) {
-        return fail_const(c, e, "a call");
-    }
-    for (i = 0; i < 3; i++) {
-        sides[i] = sema_new_node(c, EXPR_BINARY, e->pos);
-        sides[i]->type = sema_builtin(c, TYPE_BOOL);
-    }
-    sides[0]->as.binary.op = TOKEN_GE;
-    sides[0]->as.binary.left = e->as.in.value;
-    sides[0]->as.binary.right = e->as.in.low;
-    sides[1]->as.binary.op = TOKEN_LT;
-    sides[1]->as.binary.left = e->as.in.value;
-    sides[1]->as.binary.right = e->as.in.high;
-    sides[2]->as.binary.op = TOKEN_AND_AND;
-    sides[2]->as.binary.left = sides[0];
-    sides[2]->as.binary.right = sides[1];
-    return sema_eval_const(c, sides[2], out);
-}
-
 /* Evaluate a checked expression into *out. Returns false where the
    expression holds a form no constant may, such as a call or `?.`, and
    reports most of them as `... is not a constant expression`. */
@@ -1436,8 +1408,6 @@ bool sema_eval_const(struct checker *c, struct expr *e,
         return fail_const(c, e, "`to_slice`");
     case EXPR_FN:
         return fail_const(c, e, "an anonymous function");
-    case EXPR_IN:
-        return const_in(c, e, out);
     /* The field or the call reads through a pointer. */
     case EXPR_OPTIONAL:
         return fail_const(c, e, "`?.`");
@@ -1488,11 +1458,6 @@ static void const_deps_of(struct chain_deps *d, const struct expr *e)
     case EXPR_INDEX:
         const_deps_of(d, e->as.index.base);
         const_deps_of(d, e->as.index.index);
-        return;
-    case EXPR_IN:
-        const_deps_of(d, e->as.in.value);
-        const_deps_of(d, e->as.in.low);
-        const_deps_of(d, e->as.in.high);
         return;
     case EXPR_ARRAY_LIT:
         for (i = 0; i < e->as.array_lit.count; i++) {

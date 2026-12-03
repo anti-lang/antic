@@ -12,7 +12,7 @@ failing call 15 -7 1 2
 lent elements 11 22 33 -9
 closure 6 160
 eq and hash 1 0 1 0
-switch, in and optional 1 1 160
+switch, range and optional 1 1 160
 float as bytes 3ff0000000000000 63 240
 integer as parts fffffffffffffffe ffffffff 254 65534
 struct as scalars 30064775732 1234 4660 0 4660

@@ -534,26 +534,6 @@ pub fn gen_or<T>(n: int) -> int
 	return acc;
 }
 
-/// An `x in lo..hi` test.
-pub fn run_in_range(n: int) -> int
-{
-	let acc = 0;
-	if n in 2..4 {
-		acc += 10;
-	}
-	return acc;
-}
-
-/// An `x in lo..hi` test, in a generic function.
-pub fn gen_in_range<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	if n in 2..4 {
-		acc += 10;
-	}
-	return acc;
-}
-
 /// A `return` without a value.
 pub fn run_return_plain(n: int, out: *int)
 {

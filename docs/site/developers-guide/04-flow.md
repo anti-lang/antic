@@ -1,7 +1,7 @@
 ---
 title: "Flow"
-description: "if and while, for over ranges and collections, switch on values and on str, x in lo..hi, break and continue, defer and undo, and the paths that end a function."
-summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and a variant, `x in lo..hi`, `break` and `continue`, `defer` and `undo`, and the paths that end a function, each with how antic builds it and what it costs."
+description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer and undo, and the paths that end a function."
+summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and a variant, `break` and `continue`, `defer` and `undo`, and the paths that end a function, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -290,7 +290,7 @@ The forms that do the same job:
 | a loop whose end the body decides | `while cond do { }` | the condition per turn |
 | a body that runs once before the test | `while true do { }` with an `if` and a `break` at its end | the condition per turn, none before the first |
 | one value against a list of constants | `switch` | in release, a table or a jump where `opt` finds one |
-| a value against a range | `x in lo..hi` | two compares, one with constant bounds in release |
+| a value against a range | `x >= lo && x < hi` | two compares, one with constant bounds in release |
 
 A `while` that counts with `i += 1` carries the overflow check of `+=` in a dev build. The `for` over the same range carries none, as its excerpt in the next section shows, so it is the form for a count.
 
@@ -648,7 +648,7 @@ export fn days(month: int) -> int
 
 export fn in_month(n: int) -> bool
 {
-	return n in 1..13;
+	return n >= 1 && n < 13;
 }
 
 fn level(name: str) -> int
@@ -710,17 +710,9 @@ area 12 10 0
 corners 0 4 4
 ```
 
-`x in lo..hi` is an expression of type `bool`, written for `x >= lo && x < hi`, so the range excludes `hi` as the range of a `for` does. It computes `x` once, then `lo`, and `hi` only when `x` reaches `lo`, as the `&&` does. The three have one type, which the first of them that is no literal names: an integer, a `char`, a float, or a type with an `operator fn lt`, which both comparisons call. With three constant operands the expression is a constant. The right side is a range and takes no `by`, and `in` without a range is refused. `in` binds as `<` does, so `i + 1 in 0..n * 2` needs no parentheses. The expression is no value of an arm, so a `switch` has no arm for a range of values, and an `if` chain of `in` tests takes its place.
+An arm names no range of values. `x >= lo && x < hi` tests one, and an `if` chain of such tests takes the place of the `switch`.
 
 The checker refuses each of the following.
-
-```anti refused
-//! error: `in` takes a range
-fn has(x: int, y: int) -> bool
-{
-	return x in y;
-}
-```
 
 ```anti refused
 //! error: `switch` takes an enum, an integer, a `char`, a `str` or a variant, found `float`
@@ -893,7 +885,7 @@ b2:
 
 `%2` is a `str` in the frame for the literal `"debug"`: the address of its bytes and the length 5. The call compares it with the text of the `switch`. `equal` compares the lengths first and calls `memcmp` of the C library only when the lengths agree. The arms are not hashed and not sorted, so a text that matches no arm costs one call per arm.
 
-`x in lo..hi` is the two compares of its `&&`, a branch between them in a dev build. With constant bounds a release build folds them into one.
+The test of `in_month`, `n >= 1 && n < 13`, is two compares with a branch between them in a dev build. With constant bounds a release build folds them into one.
 
 ```llvm excerpt=arms target=linux-x86_64 mode=release
 define internal noundef zeroext range(i8 0, 2) i8 @in_month(i64 noundef %p0)
@@ -924,7 +916,7 @@ The completeness of a `switch` on an enum or a variant is a rule of the checker.
 
 The order of the arms is the order of the tests in a dev build. In a release build the order does not decide the code of an integer `switch`.
 
-| Cost of `x in lo..hi` | Dev | Release |
+| Cost of `x >= lo && x < hi` | Dev | Release |
 |---|---|---|
 | Compares | two, with a branch between them | two, or one unsigned compare for constant bounds |
 | Calls | none, or two calls of `operator fn lt` for a class | the same |
@@ -934,7 +926,7 @@ The choice among the forms that pick one path:
 - A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
 - A `switch` on an enum or a variant without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value or case has no arm.
 - A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
-- A test of a range of values is an `in` in an `if` chain, since an arm holds one value.
+- A test of a range of values is a condition in an `if` chain, since an arm holds one value.
 
 ### Pitfalls
 

@@ -2110,11 +2110,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         return lower_size_operand(l, e->as.size_of->type);
     case EXPR_OPTIONAL:
         return lower_optional(l, e);
-    /* The value once, then the test the checker wrote over it. */
-    case EXPR_IN:
-        v = lower_expr(l, e->as.in.value);
-        lower_bind_value(l, e->as.in.bound, v);
-        return lower_expr(l, e->as.in.test);
     default:
         /* Literals of aggregates returned their address above. */
         return lower_none();

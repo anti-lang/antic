@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 36, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_TAKE == 35, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_SELECT == 18, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
@@ -1075,13 +1075,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         break;
     case EXPR_FORMAT:
         io_format(io, e);
-        break;
-    case EXPR_IN:
-        io_expr(io, &e->as.in.value);
-        io_expr(io, &e->as.in.low);
-        io_expr(io, &e->as.in.high);
-        io_sym(io, &e->as.in.bound);
-        io_expr(io, &e->as.in.test);
         break;
     case EXPR_OPTIONAL:
         io_expr(io, &e->as.optional.base);

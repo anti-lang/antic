@@ -1,4 +1,4 @@
-/* The checks of the binary operators, `in` and `??` among them, of the
+/* The checks of the binary operators, `??` among them, of the
    operator table, and of the `operator fn` functions of a type that the
    operators and the language hooks call. */
 
@@ -873,84 +873,6 @@ struct type *sema_check_binary(struct checker *c, struct expr *e,
     default:
         return check_arithmetic(c, e, expected);
     }
-}
-
-/* DESIGN: `x in lo..hi` is `x >= lo && x < hi`. The checker binds x to
-   a local that no scope holds and writes the two comparisons over it.
-   The value is then computed once, and the high bound only when the
-   value reaches the low one. A type with an `lt` operator takes it, as
-   the two comparisons would. The first of the three operands that is no
-   literal names the type, and the literals take it. */
-struct type *sema_check_in(struct checker *c, struct expr *e)
-{
-    struct expr *operands[3];
-    struct type *types[3];
-    struct expr *sides[2];
-    struct symbol *bound;
-    struct symbol *lt;
-    struct expr *test;
-    size_t first = 0;
-    size_t i;
-    bool ok = true;
-
-    operands[0] = e->as.in.value;
-    operands[1] = e->as.in.low;
-    operands[2] = e->as.in.high;
-    while (first < 3 && sema_is_untyped(operands[first])) {
-        first++;
-    }
-    first = first == 3 ? 0 : first;
-    types[first] = sema_check_expr(c, operands[first], NULL);
-    for (i = 0; i < 3; i++) {
-        if (i != first) {
-            types[i] = sema_check_expr(c, operands[i],
-                                       sema_is_error(types[first])
-                                           ? NULL
-                                           : types[first]);
-            ok = !sema_is_error(types[first]) &&
-                 sema_require(c, operands[i], types[i], types[first]) && ok;
-        }
-    }
-    if (sema_is_error(types[first]) || !ok) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    lt = sema_operator_symbol(c, types[first], "lt");
-    if (lt == NULL && !types_is_numeric(types[first]) &&
-        types[first]->kind != TYPE_CHAR) {
-        sema_error_at(c, e->pos, "`in` needs numeric or `char` operands, found "
-                      "`%s`", sema_tn(types[first]));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    bound = arena_alloc(c->arena, sizeof *bound);
-    bound->kind = SYMBOL_LOCAL;
-    bound->name = sema_hidden_value;
-    bound->pos = e->as.in.value->pos;
-    bound->type = types[first];
-    e->as.in.bound = bound;
-    for (i = 0; i < 2; i++) {
-        struct expr *read = sema_new_node(c, EXPR_NAME, e->pos);
-        struct expr *side = sema_new_node(c, EXPR_BINARY, e->pos);
-        read->symbol = bound;
-        read->type = bound->type;
-        read->as.name = sema_hidden_value;
-        side->as.binary.op = i == 0 ? TOKEN_GE : TOKEN_LT;
-        side->as.binary.left = read;
-        side->as.binary.right = i == 0 ? e->as.in.low : e->as.in.high;
-        side->type = sema_builtin(c, TYPE_BOOL);
-        if (lt != NULL &&
-            !sema_require(c, side, check_operator(c, side, types[i + 1], lt),
-                          sema_builtin(c, TYPE_BOOL))) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        sides[i] = side;
-    }
-    test = sema_new_node(c, EXPR_BINARY, e->pos);
-    test->as.binary.op = TOKEN_AND_AND;
-    test->as.binary.left = sides[0];
-    test->as.binary.right = sides[1];
-    test->type = sema_builtin(c, TYPE_BOOL);
-    e->as.in.test = test;
-    return sema_builtin(c, TYPE_BOOL);
 }
 
 /* DESIGN: `p ?? q` gives p as `*T` when it is not `none` and q

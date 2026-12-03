@@ -130,7 +130,6 @@ enum expr_kind {
     EXPR_JOIN,                      /* join(job) and join_all(jobs) */
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
-    EXPR_IN,                        /* `x in lo..hi` */
     EXPR_OPTIONAL,                  /* `p?.x` and `p?.f(args)`, checked */
     EXPR_SYNC_OP,                   /* an operation of a channel */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
@@ -471,16 +470,6 @@ struct expr {
         /* `it.to_slice()`: the iterator and the loop over it, which
            collects every value into new memory. */
         struct iteration collect;   /* EXPR_COLLECT */
-        /* `value in low..high`. The checker binds the value to a local
-           of its own and writes `value >= low && value < high` over
-           it. */
-        struct {
-            struct expr *value;
-            struct expr *low;
-            struct expr *high;
-            struct symbol *bound;
-            struct expr *test;
-        } in;                       /* EXPR_IN */
         /* The checker's form of `p?.x` and `p?.f(args)`. bound holds the
            value of base, and access is the field or the call that reads
            it when it is not `none`. */

@@ -458,10 +458,6 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_DISPATCH:
         need(v, e->as.dispatch.object != NULL && e->as.dispatch.call != NULL);
         break;
-    case EXPR_IN:
-        need(v, e->as.in.value != NULL && e->as.in.low != NULL &&
-                    e->as.in.high != NULL);
-        break;
     case EXPR_OPTIONAL:
         need(v, e->as.optional.base != NULL);
         break;
@@ -852,13 +848,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         }
         join(&s, walk_expr(v, e->as.format.start, d));
         join(&s, walk_expr(v, e->as.format.take, d));
-        break;
-    case EXPR_IN:
-        bind(v, e->as.in.bound);
-        join(&s, walk_expr(v, e->as.in.value, d));
-        join(&s, walk_expr(v, e->as.in.low, d));
-        join(&s, walk_expr(v, e->as.in.high, d));
-        join(&s, walk_expr(v, e->as.in.test, d));
         break;
     case EXPR_OPTIONAL:
         bind(v, e->as.optional.bound);

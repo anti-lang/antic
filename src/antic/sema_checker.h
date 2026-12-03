@@ -482,7 +482,6 @@ struct expr *sema_class_eq_operator(struct checker *c, struct type *t,
                                     struct pos pos);
 struct type *sema_check_binary(struct checker *c, struct expr *e,
                                struct type *expected);
-struct type *sema_check_in(struct checker *c, struct expr *e);
 
 /* sema_call.c */
 /* The refusal of the member name, private or protected by vis, that the

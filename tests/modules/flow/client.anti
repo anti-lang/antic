@@ -176,14 +176,6 @@ fn main() -> int
 		flow.gen_or<str>(3) as c_int);
 	printf("or %d %d\n".ptr, flow.run_or(4) as c_int,
 		flow.gen_or<str>(4) as c_int);
-	printf("in_range %d %d\n".ptr, flow.run_in_range(1) as c_int,
-		flow.gen_in_range<str>(1) as c_int);
-	printf("in_range %d %d\n".ptr, flow.run_in_range(2) as c_int,
-		flow.gen_in_range<str>(2) as c_int);
-	printf("in_range %d %d\n".ptr, flow.run_in_range(3) as c_int,
-		flow.gen_in_range<str>(3) as c_int);
-	printf("in_range %d %d\n".ptr, flow.run_in_range(4) as c_int,
-		flow.gen_in_range<str>(4) as c_int);
 	let got = 0;
 	let copy = 0;
 	flow.run_return_plain(1, &got);

@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 118, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 119, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 119;
+    copy[4] = 120;
     refuses_file(copy, sizeof copy,
-                 "has format version 119, and antic reads version 118");
+                 "has format version 120, and antic reads version 119");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4399,7 +4399,6 @@ static const char forms_source[] =
     "pub fn forms<T>(x: T, n: int, b: *FB, xs: []int, pair: (int, int),"
     " w: FW, v: FW, h: (FH, int), bag: *FBag) -> int {\n"
     "    let arr = [n; 4];\n"
-    "    let inside = n in 0..10;\n"
     "    let held = take(b.p);\n"
     "    xs[0] = 1;\n"
     "    let (l, r) = pair;\n"
@@ -4445,21 +4444,6 @@ static void repeat_without_count(struct damaged *s)
     forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count = NULL;
 }
 
-static void in_without_value(struct damaged *s)
-{
-    forms_let(s, "inside", EXPR_IN)->as.in.value = NULL;
-}
-
-static void in_without_low(struct damaged *s)
-{
-    forms_let(s, "inside", EXPR_IN)->as.in.low = NULL;
-}
-
-static void in_without_high(struct damaged *s)
-{
-    forms_let(s, "inside", EXPR_IN)->as.in.high = NULL;
-}
-
 static void take_without_place(struct damaged *s)
 {
     forms_let(s, "held", EXPR_TAKE)->as.take = NULL;
@@ -4502,7 +4486,7 @@ static void index_target_on_base_without_type(struct damaged *s)
 /* `let (l, r) = pair;` with the name `l` without its symbol. */
 static void destructuring_name_without_symbol(struct damaged *s)
 {
-    struct stmt *let = stmt_of(s, "forms", STMT_LET, 3);
+    struct stmt *let = stmt_of(s, "forms", STMT_LET, 2);
 
     CHECK(let->as.let.name_count == 2);
     let->as.let.names[0].symbol = NULL;
@@ -4512,7 +4496,7 @@ static void destructuring_name_without_symbol(struct damaged *s)
    take apart. Lowering reads the symbol of every `let`. */
 static void destructuring_without_value(struct damaged *s)
 {
-    struct stmt *let = stmt_of(s, "forms", STMT_LET, 3);
+    struct stmt *let = stmt_of(s, "forms", STMT_LET, 2);
 
     CHECK(let->as.let.name_count == 2);
     let->as.let.symbol = NULL;
@@ -4651,9 +4635,6 @@ static void damaged_forms(void)
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
         repeat_without_count,
-        in_without_value,
-        in_without_low,
-        in_without_high,
         take_without_place,
         take_of_a_name,
         index_target_without_type,

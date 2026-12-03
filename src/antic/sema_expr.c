@@ -2687,8 +2687,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return check_format(c, e);
     case EXPR_PATTERN:
         return sema_check_pattern(c, e, expected);
-    case EXPR_IN:
-        return sema_check_in(c, e);
     case EXPR_INDEX:
         return check_index(c, e, expected);
     case EXPR_SLICE: {

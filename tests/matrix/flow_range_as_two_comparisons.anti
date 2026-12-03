@@ -1,0 +1,68 @@
+//! The test of a value against a range, `x >= lo && x < hi`. The high bound is
+//! computed only when the value reaches the low one, the test is a constant
+//! when its operands are, and a class takes its `operator fn lt` for both
+//! comparisons.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+const SMALL: bool = 3 >= 0 && 3 < 8;
+const FITS: bool = size_of(int) >= 1 && size_of(int) < 9;
+
+class Version
+{
+	pub major: int = 0,
+
+	operator fn lt(self, o: Version) -> bool
+	{
+		return self.major < o.major;
+	}
+}
+
+/// n, counting each call in `count`.
+fn counted(n: int, count: *int) -> int
+{
+	*count = *count + 1;
+	return n;
+}
+
+fn lower_case(c: char) -> bool
+{
+	return c >= 'a' && c < '{';
+}
+
+fn unit(x: f64) -> bool
+{
+	return x >= 0.0 && x < 1.0;
+}
+
+fn within(v: Version, from: Version, to: Version) -> bool
+{
+	return v >= from && v < to;
+}
+
+fn main() -> int
+{
+	printf("%d %d %d\n".ptr, unit(0.0) as c_int, unit(0.5) as c_int,
+		unit(1.0) as c_int);
+	printf("%d %d %d\n".ptr, lower_case('m') as c_int, lower_case('z') as c_int,
+		lower_case('M') as c_int);
+	let high = 0;
+	let n = -5;
+	let below = n >= 0 && n < counted(10, &high);
+	printf("below %d %d\n".ptr, below as c_int, high as c_int);
+	n = 5;
+	let above = n >= 0 && n < counted(10, &high);
+	printf("above %d %d\n".ptr, above as c_int, high as c_int);
+	let i = 0;
+	while i >= 0 && i < 3 do {
+		i += 1;
+	}
+	printf("loop %d\n".ptr, i as c_int);
+	let from = Version { major: 1 };
+	let to = Version { major: 3 };
+	printf("version %d %d\n".ptr,
+		within(Version { major: 2 }, from, to) as c_int,
+		within(to, from, to) as c_int);
+	printf("const %d %d\n".ptr, SMALL as c_int, FITS as c_int);
+	return 0;
+}
