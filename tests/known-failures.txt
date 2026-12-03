@@ -27,4 +27,3 @@ matrix_classes_generic_calls_its_generic_function_across_a_library_file_memory_c
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_dev T492 antic refuses a library file whose generic class calls a function of its nested class.
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_release T492 antic refuses a library file whose generic class calls a function of its nested class.
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_memory_checks T492 antic refuses a library file whose generic class calls a function of its nested class.
-error_tests_generic T493 antic accepts a test with a type parameter, and the runner does not compile.

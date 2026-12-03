@@ -2900,13 +2900,16 @@ void sema_check_main(struct checker *c, struct item *it)
 }
 
 /* DESIGN: every `fn` in `tests` is a test, so it takes no parameters and
-   returns nothing: the runner calls it and reads its asserts. A helper is
-   a private function of the module, by TOOL-5 of docs/v2-spec.md. */
+   returns nothing: the runner calls it and reads its asserts. A type
+   parameter is refused as a parameter is, since the runner has no type to
+   give. A helper is a private function of the module, by TOOL-5 of
+   docs/v2-spec.md. */
 void sema_check_test_fn(struct checker *c, struct item *it)
 {
     const struct type *t = it->symbol->type;
 
-    if (t->param_count != 0 || t->result->kind != TYPE_VOID) {
+    if (it->type_param_count != 0 || t->param_count != 0 ||
+        t->result->kind != TYPE_VOID) {
         sema_error_at(c, it->name_pos, "a `tests` function takes no parameters "
                       "and returns nothing");
     }

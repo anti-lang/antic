@@ -127,3 +127,6 @@ each, until Eddie reviews them.
 - `[provisional]` `TOOL-15`: `anti symbols inventory` and `check` take the directory
   of the deployment as an argument where `--conf` named the configuration file,
   `anti symbols inventory <dir>`. The file served to find that directory alone.
+- `[provisional]` `TOOL-5`: a function of a `tests` block with a type parameter is
+  refused at its name, with the message of the rule. The runner calls a test
+  without arguments and has no type to give.
