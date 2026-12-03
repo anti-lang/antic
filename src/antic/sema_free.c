@@ -172,7 +172,9 @@ static const struct struct_field *own_field(const struct type *t,
     return f;
 }
 
-/* The `own` field of `self` that e names, or NULL. */
+/* The `own` field of `self` that e names, or NULL. The checker writes a
+   field of a class above as `self.super.one`, so the base is followed
+   down to `self`, by T473 of docs/audit/tests-findings.md. */
 static const struct struct_field *field_of(const struct free_walk *w,
                                            const struct expr *e)
 {
@@ -181,11 +183,15 @@ static const struct struct_field *field_of(const struct free_walk *w,
     if (e->kind != EXPR_FIELD || e->symbol != NULL) {
         return NULL;
     }
-    base = e->as.field.base;
+    for (base = e->as.field.base;
+         base->kind == EXPR_FIELD &&
+         sema_name_is(&base->as.field.name, "super");
+         base = base->as.field.base) {
+    }
     if (base->kind != EXPR_NAME || base->symbol != w->self) {
         return NULL;
     }
-    return own_field(base->type, &e->as.field.name);
+    return own_field(e->as.field.base->type, &e->as.field.name);
 }
 
 /* The index of f, or the count of the fields when no path ended it. */
