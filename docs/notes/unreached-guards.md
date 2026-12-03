@@ -2178,9 +2178,9 @@ neither file. Each file misses two sides, and each side is a guard.
   unification of the parameters of a generic operator of a class is
   another.
 - The sides of a condition in `sema_class.c` and `fmt.c` that batch 3q
-  did not sort: 70 and 72 after its tests. Most take a member without a symbol, a piece that is no token or
-  a field without a home, or are a short circuit whose other operand
-  decides. A source that lexes and does not parse reaches some sides of
+  did not sort: 70 and 72 after its tests. Most take a member without a
+  symbol, a piece that is no token or a field without a home, or are a
+  short circuit whose other operand decides. A source that lexes and does not parse reaches some sides of
   `fmt.c`, such as an `if (` that no `)` closes. The files that batch 3q
   named and did not test keep their sides: `antl_read_ir.c` 96, most of
   them a value of a damaged library file that no case of `unit_modules`
