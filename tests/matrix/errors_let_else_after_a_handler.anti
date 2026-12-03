@@ -1,0 +1,152 @@
+//! `let v = f() catch { } else { }` of a function that may fail and gives a
+//! value that may be `none`. The handler takes the failure and may yield
+//! `none`, the `else` takes the `none` of both, and the name holds the value
+//! after it. Each line prints one kind of value for a failure, a `none` and a
+//! value.
+
+// [S-12]
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn number(k: int) -> ?int may fail
+{
+	if k == 0 {
+		fail "no number";
+	}
+	if k == 1 {
+		return none;
+	}
+	return k * 10;
+}
+
+fn point(k: int) -> ?Point may fail
+{
+	if k == 0 {
+		fail "no point";
+	}
+	if k == 1 {
+		return none;
+	}
+	return Point { x: k, y: k + 1 };
+}
+
+fn node(k: int, at: *Node) -> ?*Node may fail
+{
+	if k == 0 {
+		fail "no node";
+	}
+	if k == 1 {
+		return none;
+	}
+	return at;
+}
+
+fn of_numbers(k: int) -> int
+{
+	let before = 1000;
+	let v = number(k) catch {
+		yield 7;
+	} else {
+		return -1;
+	};
+	return before + v;
+}
+
+fn of_yielded_none(k: int) -> int
+{
+	let v = number(k) catch {
+		yield none;
+	} else {
+		return -1;
+	};
+	return v;
+}
+
+fn of_points(k: int) -> int
+{
+	let before = 1000;
+	let p = point(k) catch {
+		yield Point { x: 5, y: 6 };
+	} else {
+		return -1;
+	};
+	return before + p.x * 10 + p.y;
+}
+
+fn of_nodes(k: int) -> int
+{
+	let held = Node { n: 8 };
+	let spare = Node { n: 9 };
+	let p = node(k, &held) catch {
+		yield &spare;
+	} else {
+		return -1;
+	};
+	return p.n;
+}
+
+class Box
+{
+	pub n: int,
+
+	fn construct(self, n: int) may fail
+	{
+		if n == 0 {
+			fail "no box";
+		}
+		self.n = n;
+	}
+}
+
+fn of_allocs(k: int) -> int
+{
+	let b: ?*Box = alloc Box(k) catch {
+		yield none;
+	} else {
+		return -1;
+	};
+	let got = b.n;
+	delete(b);
+	return got;
+}
+
+fn forwarded(k: int) -> int may fail
+{
+	let v = try number(k) else {
+		return -1;
+	};
+	return v;
+}
+
+fn main() -> int
+{
+	printf("int %d %d %d\n".ptr, of_numbers(0) as c_int, of_numbers(1) as c_int,
+		of_numbers(2) as c_int);
+	printf("yielded none %d %d %d\n".ptr, of_yielded_none(0) as c_int,
+		of_yielded_none(1) as c_int, of_yielded_none(2) as c_int);
+	printf("struct %d %d %d\n".ptr, of_points(0) as c_int,
+		of_points(1) as c_int, of_points(2) as c_int);
+	printf("pointer %d %d %d\n".ptr, of_nodes(0) as c_int, of_nodes(1) as c_int,
+		of_nodes(2) as c_int);
+	printf("alloc %d %d\n".ptr, of_allocs(0) as c_int, of_allocs(3) as c_int);
+	let a = forwarded(0) catch {
+		yield -2;
+	};
+	let b = forwarded(1) catch fatal;
+	let c = forwarded(2) catch fatal;
+	printf("try %d %d %d\n".ptr, a as c_int, b as c_int, c as c_int);
+	return 0;
+}
