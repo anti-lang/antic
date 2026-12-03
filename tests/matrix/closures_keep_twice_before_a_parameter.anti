@@ -1,0 +1,13 @@
+//! A parameter of function type takes the mark `keep` once.
+
+type Step = fn(int) -> int;
+
+fn call(keep keep f: Step) -> int
+{
+	return f(1);
+}
+
+fn main() -> int
+{
+	return 0;
+}

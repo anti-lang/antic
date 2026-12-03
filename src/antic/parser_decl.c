@@ -37,13 +37,13 @@ bool parser_is_fn_mark(const struct parser *p, size_t at)
             parser_peek_at(p, at + 2)->kind == TOKEN_FN) ||
            (after->kind == TOKEN_IDENT &&
             parser_peek_at(p, at + 2)->kind == TOKEN_COLON) ||
-           parser_is_word(p, after, "keep") || own_mark(p, at + 1);
+           own_mark(p, at + 1);
 }
 
 /* Read `keep` or `keep own` before a parameter. */
 void parser_fn_param_marks(struct parser *p, bool *keep, bool *owned)
 {
-    while (parser_is_fn_mark(p, 0)) {
+    if (parser_is_fn_mark(p, 0)) {
         *keep = true;
         parser_next(p);
         if (own_mark(p, 0)) {
