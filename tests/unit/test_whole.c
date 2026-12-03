@@ -550,8 +550,8 @@ static void registry(bool reads, bool bundled, const char *expected)
 }
 
 /* The registry lists every class that `Object.deserialize` may build. That
-   is each complete class, with its descriptor, the
-   function that prepares an object and the path of its module. A program
+   is each complete class, with its descriptor, the function that prepares
+   an object and the path of its module. A program
    that never reads the registry gets none. A library with the runtime
    bundled holds the reader whatever it reads, and gets an empty one. */
 static void writes_registry(void)

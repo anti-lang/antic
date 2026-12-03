@@ -458,9 +458,9 @@ struct ir_global {
 /* DESIGN: a class record tells the passes over the whole program what
    the functions and globals of the IR do not say. It names the tables a
    class fills, its base and its interfaces. The module that declares a
-   class writes its record. Every
-   reference in it is a global, a function or an aggregate of the module,
-   so a library file maps it like the rest. */
+   class writes its record. Every reference in it is a global, a function
+   or an aggregate of the module, so a library file maps it like the
+   rest. */
 enum ir_class_flag {
     IR_CLASS_ABSTRACT = 1,
     IR_CLASS_FINAL = 2,
@@ -814,7 +814,6 @@ struct ir_class *ir_class_add(struct ir_module *m, const char *module,
    the field of the sub-object. */
 void ir_class_subtable(struct ir_class *c, uint32_t interface,
                        uint32_t table, uint32_t agg, uint32_t field);
-
 
 /* Room for an aggregate constant of count items, in the memory pool. */
 struct ir_const *ir_const_agg(struct ir_module *m, struct ir_vtype type,

@@ -10,7 +10,6 @@
 #include <stdint.h>
 
 #include "ir.h"
-#include "text.h"
 
 /* DESIGN: the program holds the IR of every module. A library file
    carries the IR of its module, and antic loads every library file the

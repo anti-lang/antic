@@ -1813,9 +1813,9 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
 
 /* DESIGN: R083 of "Answers of 2026-10-18". A function deletes or
    destroys only what it received as `own`. A parameter without `own`
-   belongs to the caller, as `p` and as `&p`. A part of
-   any other value is the business of its owner, whose `own` fields the
-   program may end. Returns whether the operand of e is refused. */
+   belongs to the caller, as `p` and as `&p`. A part of any other value is
+   the business of its owner, whose `own` fields the program may end.
+   Returns whether the operand of e is refused. */
 static bool refuse_ending(struct checker *c, const struct expr *e,
                           const char *what)
 {

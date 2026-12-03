@@ -26,8 +26,9 @@ tools can observe.
 - Lowering writes a class record for each class a module declares. It names the
   descriptor, the base's descriptor, the primary table and the aggregate. It names the
   table of each interface sub-object with the interface's descriptor. It carries three
-  flags: abstract, final and a required field, an inline class field that no default fills. The registry writes
-  the last one as `ANTI_CLASS_REQUIRED` of `src/rt/registry.h`.
+  flags: abstract, final and a required field, an inline class field that no default
+  fills. The registry writes the last one as `ANTI_CLASS_REQUIRED` of
+  `src/rt/registry.h`.
 - A `worker fn` keeps its mark on its IR function.
 - A call through a table names the descriptor of its static class in operand `c` and the
   slot in `field`. The back ends read neither.

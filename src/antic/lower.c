@@ -1234,10 +1234,10 @@ struct ir_operand lower_rt_call_as(struct lowerer *l, enum rt_function f,
 }
 
 /* The memory of one object of type t of `alloc T { }` or `alloc T(args)`,
-   size bytes of malloc. Out of memory is fatal for them,
-   so a NULL from malloc ends the program through anti_rt_out_of_memory,
-   which never returns, and the code after the branch writes through the
-   result. A type that `align(N)` raises above 16 takes its memory from
+   size bytes of malloc. Out of memory is fatal for them, so a NULL from
+   malloc ends the program through anti_rt_out_of_memory, which never
+   returns, and the code after the branch writes through the result. A
+   type that `align(N)` raises above 16 takes its memory from
    anti_rt_alloc_aligned at N, as `alloc(T, n)` does by R050, T150 of
    docs/audit/tests-findings.md. */
 struct ir_operand lower_new_memory(struct lowerer *l, const struct type *t,

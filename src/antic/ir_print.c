@@ -454,8 +454,8 @@ static void global_ref(struct text *out, const struct ir_module *m,
     }
 }
 
-/* A class record prints as class, its flags, then each global it names,
-   its interface tables and its `mutable` fields. */
+/* A class record prints as class, its flags, then each global it names
+   and its interface tables. */
 static void class_record(struct text *out, const struct ir_module *m,
                          const struct ir_class *c)
 {

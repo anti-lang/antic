@@ -533,8 +533,8 @@ static bool global_ok(const struct ir_module *m, uint32_t g, bool optional)
 }
 
 /* Every global, function, aggregate and field a class record names
-   exists: its descriptors, tables and init, its aggregate and the fields
-   of it that are `mutable`, and the aggregate and field of each subtable. */
+   exists: its descriptors, tables and init, its aggregate, and the
+   aggregate and field of each subtable. */
 static bool check_class(const struct ir_module *m, const struct ir_class *c,
                         struct text *errors)
 {

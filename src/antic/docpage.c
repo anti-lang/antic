@@ -371,8 +371,9 @@ static void type_signature(struct text *out, const struct name *name,
 /* The declaration of a field, with the word of its form and its marks.
    The base of a class and its table pointer are no fields a program
    wrote. DESIGN: by 2 of "Answers of 2026-11-23" in docs/decisions.md a
-   page writes the two marks `atomic` and `mutable` after `own`. The library
-   file carries each of them. */
+   page writes the mark `atomic` after `own`. The answer named `mutable` as
+   well, which left with the singletons in step B2 of v2. The library file
+   carries the marks. */
 static bool field_signature(struct text *out, const struct struct_field *f)
 {
     if (f->form == FIELD_BASE || f->form == FIELD_TABLE) {

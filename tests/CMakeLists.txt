@@ -4134,11 +4134,13 @@ add_expect_test(error_operator_access_modules STATUS 1
 set_tests_properties(error_operator_access_modules PROPERTIES
     FIXTURES_REQUIRED ledger_antl)
 
-# A qualified base that the module does not declare as a public class
+# The library board, whose function inherits_module names as a base.
 add_test(NAME antl_board
     COMMAND antic -c -I "${MODULES}" -o "${LIBS}/com/example/board.antl"
             "${MODULES}/com/example/board.anti")
 set_tests_properties(antl_board PROPERTIES FIXTURES_SETUP board_antl)
+
+# A qualified base that the module does not declare as a public class
 add_expect_test(error_inherits_module STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
     EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/inherits_module.err"

@@ -65,12 +65,13 @@ static uint32_t module_text(struct ir_module *m, const char *module,
 }
 
 /* DESIGN: the registry lists every class that `Object.deserialize` may
-   build. That is each complete class, with its descriptor, the function that prepares an object and the path of its
-   module. The runtime reads it as `anti_rt_registry`. A program whose
-   entries reach no reader of it gets none, so the classes it never names
-   stay out of the link. A library for C with the runtime bundled holds
-   every file of the runtime, the reader among them. It gets an empty
-   registry when nothing reads it.
+   build. That is each complete class, with its descriptor, the function
+   that prepares an object and the path of its module. The runtime reads
+   it as `anti_rt_registry`. A program whose entries reach no reader of it
+   gets none, so the classes it never names stay out of the link. A
+   library for C with the runtime bundled holds every file of the runtime,
+   the reader among them. It gets an empty registry when nothing reads
+   it.
 
    The list of those classes is a global of an array of `anti.rt.Class`.
    Returns IR_NO_INDEX and 0 where full is not set and where the program
