@@ -9,3 +9,4 @@ alloc and free 42, in a loop 10
 atomic 6, in a loop 6
 or 3
 array of structs 5
+for by pointer 6 4

@@ -50,6 +50,16 @@ worker fn total(values: []int) -> int
 	return sum;
 }
 
+worker fn moved(points: []Point) -> int
+{
+	let sum = 0;
+	for p in &points {
+		p.x += 1;
+		sum += p.x;
+	}
+	return sum;
+}
+
 worker fn areas(circles: []Consumer) -> int
 {
 	let sum = 0;
@@ -163,6 +173,8 @@ fn main() -> int
 	printf("or %d\n".ptr, either(false, true) as c_int);
 	let points = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
 	printf("array of structs %d\n".ptr, (points[0].y + points[1].x) as c_int);
+	printf("for by pointer %d %d\n".ptr, moved(points[0..2]) as c_int,
+		points[1].x as c_int);
 	let none_held: ?*Consumer = none;
 	free(none_held);
 	free(c);

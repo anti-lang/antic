@@ -3,8 +3,8 @@
 //! arm, if let, defer, catch handler, closure, worker, generic body, nested
 //! type. Each place is a function of its own, and the program prints one line
 //! per place and input. The last line holds what the static field counted. A
-//! worker reaches no `mutable` field of a singleton, so the two places that run
-//! on a worker read the field that is fixed after creation alone.
+//! worker reaches no `mutable` field of a singleton, so the place that is a
+//! worker reads the field that is fixed after creation alone.
 
 import anti.lang;
 
