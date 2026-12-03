@@ -59,10 +59,10 @@ alloc with arguments in generic body: 26
 free in generic body: 1
 delete in generic body: 10
 destroy in generic body: 11
-alloc of a literal in nested type: 115
-alloc(T, n) in nested type: 48
-alloc with arguments in nested type: 30
-free in nested type: 1
-delete in nested type: 10
-destroy in nested type: 10
+alloc of a literal in a class at module level: 115
+alloc(T, n) in a class at module level: 48
+alloc with arguments in a class at module level: 30
+free in a class at module level: 1
+delete in a class at module level: 10
+destroy in a class at module level: 10
 alive: 0 0

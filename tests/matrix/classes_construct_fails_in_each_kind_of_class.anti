@@ -98,7 +98,7 @@ class Inner inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the nested class fails");
+		fail lang.Error.new(n, "the class that another class makes fails");
 	}
 }
 
@@ -197,9 +197,9 @@ fn below_a_copy()
 	};
 }
 
-fn nested()
+fn made_by_a_class()
 {
-	printf("nested:".ptr);
+	printf("made by a class:".ptr);
 	let outer = Outer { };
 	printf(", error %d\n".ptr, outer.build() as c_int);
 }
@@ -237,7 +237,7 @@ fn main() -> int
 {
 	generic_copy();
 	below_a_copy();
-	nested();
+	made_by_a_class();
 	with_interface();
 	closed();
 	two_levels();

@@ -145,7 +145,7 @@ class Places
 		free(all.ptr);
 	}
 
-	pub fn in_nested(self, k: int, m: *Marks)
+	pub fn in_class(self, k: int, m: *Marks)
 	{
 		let inner = Inner { base: self.base };
 		inner.run(k, m);
@@ -426,7 +426,7 @@ fn main() -> int
 	let back = in_generic<Node>(Node { n: 50, leaf: alloc Leaf { n: 51 } }, 13, &m);
 	show("generic body", &m);
 	printf("the value of the generic body: %d %d\n".ptr, back.n as c_int, leaf_n(back.leaf) as c_int);
-	places.in_nested(15, &m);
-	show("nested type", &m);
+	places.in_class(15, &m);
+	show("a class at module level", &m);
 	return 0;
 }

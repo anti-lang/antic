@@ -6,5 +6,5 @@ take in defer: 105
 take in catch handler: 107
 take in closure: 108
 take in worker: 219
-take in nested type: 113
+take in a class at module level: 113
 live 0

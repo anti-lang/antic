@@ -49,9 +49,9 @@ none in generic body: 101
 ?? in generic body: 14
 to_slice in generic body: 345
 the value of the generic body: 50 51
-&x in nested type: 116
-*p in nested type: 232
-dup in nested type: 1231
-none in nested type: 1
-?? in nested type: 116
-to_slice in nested type: 651
+&x in a class at module level: 116
+*p in a class at module level: 232
+dup in a class at module level: 1231
+none in a class at module level: 1
+?? in a class at module level: 116
+to_slice in a class at module level: 651

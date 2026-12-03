@@ -76,7 +76,7 @@ class Inner
 
 class Places
 {
-	pub fn in_nested(self, k: int) -> int
+	pub fn in_class(self, k: int) -> int
 	{
 		let inner = Inner { };
 		return inner.run(k);
@@ -189,7 +189,7 @@ fn main() -> int
 	printf("take in closure: %d\n".ptr, in_closure(8) as c_int);
 	printf("take in worker: %d\n".ptr, in_worker(9) as c_int);
 	let places = Places { };
-	printf("take in nested type: %d\n".ptr, places.in_nested(13) as c_int);
+	printf("take in a class at module level: %d\n".ptr, places.in_class(13) as c_int);
 	printf("live %d\n".ptr, Node.live.load() as c_int);
 	return 0;
 }

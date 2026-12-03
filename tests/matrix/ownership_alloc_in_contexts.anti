@@ -143,7 +143,7 @@ class Places
 		free(p);
 	}
 
-	pub fn in_nested(self, k: int, m: *Marks)
+	pub fn in_class(self, k: int, m: *Marks)
 	{
 		let inner = Inner { base: self.base };
 		inner.run(k, m);
@@ -445,8 +445,8 @@ fn main() -> int
 	destroy(&kept[0]);
 	free(kept);
 	show("generic body", &m);
-	places.in_nested(15, &m);
-	show("nested type", &m);
+	places.in_class(15, &m);
+	show("a class at module level", &m);
 	printf("alive: %d %d\n".ptr, Node.live.load() as c_int, Built.live.load() as c_int);
 	return 0;
 }
