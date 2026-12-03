@@ -554,13 +554,6 @@ static bool member_visible(const struct checker *c, const struct type *t,
     return level_allows(c, vis, sema_declaring_class(m), t);
 }
 
-/* Whether t is a class declared `singleton`. The library file carries
-   the mark, so a singleton of another module answers the same. */
-bool sema_singleton_type(const struct type *t)
-{
-    return t != NULL && t->kind == TYPE_CLASS && t->is_singleton;
-}
-
 /* Whether the class declares a `construct` that takes arguments. */
 static bool constructs_with_arguments(const struct type *t)
 {
@@ -594,7 +587,7 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
     size_t i;
 
     if (t == NULL || t->kind != TYPE_CLASS || t->has_abstract ||
-        sema_singleton_type(t) || constructs_with_arguments(t)) {
+        constructs_with_arguments(t)) {
         return false;
     }
     if (!ptr_set_add(answered, t)) {
@@ -648,12 +641,6 @@ static bool field_visible(const struct checker *c, const struct type *s,
        object model document names a `use` field in a literal from
        outside the class. What they promote keeps its own level. */
     if (s->kind != TYPE_CLASS || f->form != FIELD_PLAIN) {
-        return true;
-    }
-    /* DESIGN: a singleton is the program's one place for a value, so
-       every field of it is readable wherever the class is. What a
-       marker decides there is writing, not reading. */
-    if (s->members != NULL && sema_singleton_type(s)) {
         return true;
     }
     return level_allows(c, f->vis, f->home != NULL ? f->home : s, s);

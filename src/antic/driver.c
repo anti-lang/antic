@@ -620,16 +620,11 @@ static bool lower_checked(const char *input, const char *file,
     return ok;
 }
 
-/* Run the passes over the whole program and print what they report,
-   one line each. Returns false after an error. */
-static bool whole_checked(const char *input, struct ir_module *program,
-                          const char *module, bool release, bool bundled,
-                          bool library, bool dev)
+/* Run the passes over the whole program. */
+static void whole_passes(struct ir_module *program, const char *module,
+                         bool release, bool bundled, bool library, bool dev)
 {
     struct whole_options options;
-    struct text errors = {0};
-    const char *line;
-    bool ok;
 
     memset(&options, 0, sizeof options);
     options.entry = module;
@@ -637,15 +632,7 @@ static bool whole_checked(const char *input, struct ir_module *program,
     options.bundled = bundled;
     options.library = library;
     options.dev = dev;
-    ok = whole_program(program, &options, &errors);
-    for (line = text_cstr(&errors); *line != '\0';) {
-        const char *end = strchr(line, '\n');
-        size_t length = end != NULL ? (size_t)(end - line) : strlen(line);
-        fprintf(stderr, "%s: error: %.*s\n", input, (int)length, line);
-        line += length + (end != NULL ? 1 : 0);
-    }
-    text_free(&errors);
-    return ok;
+    whole_program(program, &options);
 }
 
 static bool has_main(const struct ir_module *program, const char *module);
@@ -665,9 +652,8 @@ static int dump_ir(const char *input, const char *file, struct module *tree,
         return 1;
     }
     if (optimize) {
-        if ((!dev || has_main(program, module)) &&
-            !whole_checked(input, program, module, !dev, false, false, dev)) {
-            return 1;
+        if (!dev || has_main(program, module)) {
+            whole_passes(program, module, !dev, false, false, dev);
         }
         optimize_program(program, module);
         if (!ir_verify(program, &errors)) {
@@ -1144,11 +1130,9 @@ static int back_end(const struct options *o, struct module *tree,
        at the object as a module without main does. */
     extras->program = has_main(program, module) && tree != NULL &&
                       !(o->tests && o->dev && o->object_count == 0);
-    if ((!o->dev || o->lib != LIB_NONE || extras->program) &&
-        !whole_checked(o->input, program, module, !o->dev,
-                       o->bundle_runtime,
-                       o->lib != LIB_NONE, o->dev)) {
-        return 1;
+    if (!o->dev || o->lib != LIB_NONE || extras->program) {
+        whole_passes(program, module, !o->dev, o->bundle_runtime,
+                     o->lib != LIB_NONE, o->dev);
     }
     /* The notice names PCRE2 where the link takes it, and musl where
        the program holds anti.math, by Q2 of "Answers of 2026-11-06". */

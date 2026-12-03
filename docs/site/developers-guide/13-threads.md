@@ -22,10 +22,10 @@ Java starts a `Thread` with any `Runnable`, and C++ and C start one with any fun
 
 `worker` stands directly before `fn`, after `pub` or `export`. A worker is an ordinary function as well, and a call runs it on the calling thread. It may take any parameter a function takes, may fail, and may be a function value.
 
-The checker walks every function of the module that a worker reaches by name, and the pass over the whole program every other one.
+The checker walks every function of the module that a worker reaches by name.
 
 - The checker refuses a `delete` of an object, since another worker may hold it. It does not enter a function that the worker receives, so such a function may `delete`.
-- Both refuse a read and a write of a `mutable` field of a singleton.
+- The body of a worker, and a function literal inside it, names no module variable. A function that the worker calls may.
 
 A worker takes a function that captures nothing. A closure shares its variables with the thread that made it, so the call refuses one.
 
@@ -87,17 +87,17 @@ worker fn finish(own c: *Cell) { delete(c); }
 ```
 
 ```anti refused
-//! error: `hits` is `mutable` in singleton `Config` and `worker fn count` reaches it
-singleton class Config { mutable hits: int = 0, }
+//! error: a worker does not name the module variable `hits`
+pub let hits: int = 0;
 
-worker fn count() { Config.get().hits += 1; }
+worker fn count() { hits += 1; }
 ```
 
 ### How antic builds it
 
-The code of a worker is that of any other function. The library file carries the mark, so the pass over the whole program finds what a worker reaches in other modules.
+The code of a worker is that of any other function. The library file carries the mark, which `anti doc` prints.
 
-Where it lives: `sema_walk_worker` of `src/antic/sema_stmt.c`, `sema_refuse_worker_closure` of `src/antic/sema_closure.c` and the walk of `src/antic/whole.c`.
+Where it lives: `sema_walk_worker` of `src/antic/sema_stmt.c`, `sema_refuse_worker_closure` of `src/antic/sema_closure.c` and `sema_refuse_worker_variable` of `src/antic/sema_expr.c`.
 
 ### What it costs
 

@@ -75,11 +75,8 @@ void ir_function_free(struct ir_function *f)
 void ir_class_free(struct ir_class *c)
 {
     free(c->subtables);
-    free(c->mutable_fields);
     c->subtables = NULL;
     c->subtable_count = 0;
-    c->mutable_fields = NULL;
-    c->mutable_count = 0;
 }
 
 void ir_module_free(struct ir_module *m)
@@ -625,15 +622,6 @@ void ir_generic_copy_add(struct ir_module *m, const char *module,
     c->name = keep(m->arena, name);
     c->fn = fn;
     c->digest = digest;
-}
-
-void ir_class_mutable(struct ir_class *c, uint32_t field)
-{
-    uint32_t *grown =
-        alloc_resize(c->mutable_fields, c->mutable_count + 1, sizeof *grown);
-
-    c->mutable_fields = grown;
-    c->mutable_fields[c->mutable_count++] = field;
 }
 
 struct ir_const *ir_const_agg(struct ir_module *m, struct ir_vtype type,

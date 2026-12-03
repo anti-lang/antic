@@ -15,7 +15,7 @@ fn say(s: str)
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	{
 		let xs = List<int>.new(0, &arena);
 		for i in 0..100 {

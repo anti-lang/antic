@@ -17,7 +17,7 @@ class Point
 fn main() -> int
 {
 	let back = Object.deserialize("{\"type\":\"Point\",\"x\":4}",
-		mem.LibcAllocator.get());
+		mem.LibcAllocator.shared());
 	if back == none {
 		io.println("no object read");
 		return 1;

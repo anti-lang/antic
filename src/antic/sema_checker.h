@@ -135,9 +135,9 @@ struct checker {
        it and clears it. */
     struct type **field_given;
     bool atomic_place;          /* the place of an atomic operation */
-    /* The operand of `delete` or `destroy`, whose address a field of a
-       singleton gives there. R083 of "Answers of 2026-10-18" then refuses
-       the part of the singleton with a message of its own. */
+    /* The operand of `delete` or `destroy`, whose address the check of
+       a write of `count` passes over there. R083 of "Answers of
+       2026-10-18" then gives the operand a message of its own. */
     bool ending_object;
     bool program;               /* the build writes a program, not a library */
     struct handler_state handler;   /* the handler under check */
@@ -467,7 +467,6 @@ bool sema_refuse_own_value(struct checker *c, struct pos pos,
 const struct type *sema_inherited(const struct type *t);
 const struct type *sema_declaring_class(const struct item *m);
 const struct type *sema_checking_class(const struct checker *c);
-bool sema_singleton_type(const struct type *t);
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name);
@@ -602,15 +601,11 @@ bool sema_module_variable(struct checker *c, struct symbol *sym);
 /* sema_stmt.c */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word);
-/* Refuse a write to the field target of a singleton that is read-only
-   after creation, or its address, at pos. Returns whether it refused. */
-bool sema_refuse_singleton_write(struct checker *c, const struct expr *target,
-                                 struct pos pos);
 bool sema_refuse_count_write(struct checker *c, const struct expr *target,
                              struct pos pos);
 /* Refuse a write of target that `=` refuses with the same words: the
-   variable of a `for` and a part of its copy, a read-only field of a
-   singleton and `count` of a collection. Returns whether it refused. */
+   variable of a `for` and a part of its copy and `count` of a
+   collection. Returns whether it refused. */
 bool sema_refuse_write(struct checker *c, const struct expr *target);
 
 void sema_walk_worker(struct checker *c, const struct item *worker);

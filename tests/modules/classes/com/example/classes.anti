@@ -106,16 +106,10 @@ pub class Counter
 	}
 }
 
-pub singleton class Settings
-{
-	pub base: int = 7,
-	mutable last: int = 0,
+/// A module variable that a client reads. [P-5]
+pub let base: int = 9;
 
-	fn construct(self)
-	{
-		self.base = 9;
-	}
-}
+let last: int = 0;
 
 pub struct Vec
 {
@@ -492,14 +486,13 @@ pub fn generic_conversions<T>(k: int, extra: T) -> int
 }
 
 /// Holds a static atomic field, a constant of a class, a static function and
-/// `get()` of a singleton.
+/// two module variables.
 pub fn lib_statics(k: int) -> int
 {
 	let acc = 0;
 	Counter.total.add(k);
-	let settings = Settings.get();
-	settings.last = k;
-	acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+	last = k;
+	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
 }
 
@@ -507,9 +500,8 @@ pub fn lib_statics(k: int) -> int
 pub fn generic_statics<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 10000000;
-	let settings = Settings.get();
-	settings.last = k;
-	acc += Counter.step(k) + settings.base + Settings.get().last - k;
+	last = k;
+	acc += Counter.step(k) + base + last - k;
 	return acc;
 }
 

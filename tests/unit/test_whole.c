@@ -1,6 +1,6 @@
 /* The pass over the whole program of src/antic/whole.c: what it reaches,
    the entries and the joined modules, devirtualisation and the facts of
-   a table, the class registry and the singleton check. */
+   a table and the class registry. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -173,7 +173,6 @@ static bool table_facts(const char *library, const char *main_source,
                         bool release, bool for_c)
 {
     struct program p;
-    struct text errors = {0};
     struct whole_options options;
     bool facts;
 
@@ -187,9 +186,8 @@ static bool table_facts(const char *library, const char *main_source,
     options.release = release;
     options.dev = !release;
     options.library = for_c;
-    CHECK(whole_program(&p.ir, &options, &errors));
+    whole_program(&p.ir, &options);
     facts = p.ir.table_facts;
-    text_free(&errors);
     close_program(&p);
     return facts;
 }
@@ -371,7 +369,6 @@ static void print_function(struct text *out, const struct ir_module *m,
 static void passes(bool release, const char *expected)
 {
     struct program p;
-    struct text errors = {0};
     struct text out = {0};
     struct text source = {0};
     struct whole_options options;
@@ -393,11 +390,9 @@ static void passes(bool release, const char *expected)
     compile(&p, "main", text_cstr(&source), &p.ir);
     memset(&options, 0, sizeof options);
     options.release = release;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    CHECK_STR(text_cstr(&errors), "");
+    whole_program(&p.ir, &options);
     print_function(&out, &p.ir, "calls");
     CHECK_STR(text_cstr(&out), expected);
-    text_free(&errors);
     text_free(&out);
     text_free(&source);
     close_program(&p);
@@ -527,16 +522,11 @@ static void print_lines(struct text *out, const struct ir_module *m,
 static void registry(bool reads, bool bundled, const char *expected)
 {
     struct program p;
-    struct text errors = {0};
     struct text out = {0};
     struct text source = {0};
     struct whole_options options;
 
     text_append(&source, shapes);
-    text_append(&source, "singleton class Only\n"
-                         "{\n"
-                         "    n: int = 1,\n"
-                         "}\n");
     if (reads) {
         text_append(&source,
                     "extern fn anti_lang_Object_deserialize(input: ?*byte)"
@@ -550,18 +540,17 @@ static void registry(bool reads, bool bundled, const char *expected)
     compile(&p, "main", text_cstr(&source), &p.ir);
     memset(&options, 0, sizeof options);
     options.bundled = bundled;
-    CHECK(whole_program(&p.ir, &options, &errors));
+    whole_program(&p.ir, &options);
     print_lines(&out, &p.ir, "global anti.rt.");
     print_lines(&out, &p.ir, "global anti_rt_registry");
     CHECK_STR(text_cstr(&out), expected);
-    text_free(&errors);
     text_free(&out);
     text_free(&source);
     close_program(&p);
 }
 
 /* The registry lists every class that `Object.deserialize` may build. That
-   is each complete class that is not a singleton, with its descriptor, the
+   is each complete class, with its descriptor, the
    function that prepares an object and the path of its module. A program
    that never reads the registry gets none. A library with the runtime
    bundled holds the reader whatever it reads, and gets an empty one. */
@@ -580,107 +569,6 @@ static void writes_registry(void)
     registry(false, true,
              "global anti_rt_registry anti.rt.Registry { i64 0, "
              "ptr 0 }\n");
-}
-
-static const char board[] =
-    "pub struct Spot\n"
-    "{\n"
-    "    x: int,\n"
-    "    y: int,\n"
-    "}\n"
-    "pub singleton class Board\n"
-    "{\n"
-    "    pub mutable score: int = 0,\n"
-    "    pub atomic hits: int = 0,\n"
-    "    pub mutable spot: Spot = Spot { x: 0, y: 0 },\n"
-    "}\n"
-    "pub fn place()\n"
-    "{\n"
-    "    Board.get().spot.y = 1;\n"
-    "}\n"
-    "pub fn second() -> int\n"
-    "{\n"
-    "    let all = [Spot { x: 1, y: 2 }, Spot { x: 3, y: 4 }];\n"
-    "    return all[1].y;\n"
-    "}\n"
-    "pub fn bump()\n"
-    "{\n"
-    "    Board.get().score = 1;\n"
-    "}\n"
-    "pub fn hit()\n"
-    "{\n"
-    "    Board.get().hits.add(1);\n"
-    "}\n"
-    "pub abstract class Task\n"
-    "{\n"
-    "    abstract fn run(self) -> int;\n"
-    "}\n"
-    "pub class Scoring inherits Task\n"
-    "{\n"
-    "    concrete fn run(self) -> int\n"
-    "    {\n"
-    "        return Board.get().score;\n"
-    "    }\n"
-    "}\n"
-    "pub class Quiet inherits Task\n"
-    "{\n"
-    "    concrete fn run(self) -> int\n"
-    "    {\n"
-    "        return 0;\n"
-    "    }\n"
-    "}\n";
-
-/* DESIGN: a `worker fn` may not reach a `mutable` field of a singleton,
-   in any function it calls directly or through a table, in any module.
-   The checker of each module walks its own functions. The pass sees
-   what they call in the other modules and through the tables. */
-static void checks_singletons(void)
-{
-    struct program p;
-    struct text errors = {0};
-    struct whole_options options;
-
-    open_program(&p);
-    load_library(&p, "board", board);
-    compile(&p, "main",
-            "import board;\n"
-            "worker fn tally(part: []int) -> int\n"
-            "{\n"
-            "    board.bump();\n"
-            "    return part.len;\n"
-            "}\n"
-            "worker fn spin(part: []int) -> int\n"
-            "{\n"
-            "    let s = board.Scoring { };\n"
-            "    let t: *board.Task = &s;\n"
-            "    return t.run() + part.len;\n"
-            "}\n"
-            "worker fn count(part: []int) -> int\n"
-            "{\n"
-            "    board.hit();\n"
-            "    return part.len;\n"
-            "}\n"
-            "worker fn moves(part: []int) -> int\n"
-            "{\n"
-            "    board.place();\n"
-            "    return part.len;\n"
-            "}\n"
-            "worker fn reads(part: []int) -> int\n"
-            "{\n"
-            "    return board.second() + part.len;\n"
-            "}\n",
-            &p.ir);
-    memset(&options, 0, sizeof options);
-    CHECK(!whole_program(&p.ir, &options, &errors));
-    CHECK_STR(text_cstr(&errors),
-              "`score` is `mutable` in singleton `Board` and `worker fn "
-              "tally` reaches it\n"
-              "`score` is `mutable` in singleton `Board` and `worker fn "
-              "spin` reaches it\n"
-              "`spot` is `mutable` in singleton `Board` and `worker fn "
-              "moves` reaches it\n");
-    text_free(&errors);
-    close_program(&p);
 }
 
 /* Whether the program holds a global of that name without a module. */
@@ -754,7 +642,6 @@ static void reach_follows_declarations(void)
     struct ir_global *declaration;
     struct ir_block *b;
     struct whole_options options;
-    struct text errors = {0};
 
     ir_module_init(&m, &arena, "main");
     helper = reads_registry_in(&m, "lib", "helper", NULL);
@@ -768,11 +655,10 @@ static void reach_follows_declarations(void)
     memset(&options, 0, sizeof options);
     options.entry = "main";
     options.release = true;
-    CHECK(whole_program(&m, &options, &errors));
+    whole_program(&m, &options);
     CHECK(has_runtime_global(&m, "anti_rt_registry"));
     optimize_program(&m, "main");
     CHECK(has_function(&m, "lib", "helper"));
-    text_free(&errors);
     ir_module_free(&m);
     arena_free(&arena);
 }
@@ -786,7 +672,6 @@ static void reach_takes_the_unit(void)
     struct arena arena = {0};
     struct ir_module m;
     struct whole_options options;
-    struct text errors = {0};
 
     ir_module_init(&m, &arena, "lib");
     reads_registry_in(&m, "anti.collection.list", "List<int>.make", "lib");
@@ -794,11 +679,10 @@ static void reach_takes_the_unit(void)
     options.entry = "lib";
     options.release = true;
     options.library = true;
-    CHECK(whole_program(&m, &options, &errors));
+    whole_program(&m, &options);
     CHECK(has_runtime_global(&m, "anti_rt_registry"));
     optimize_program(&m, "lib");
     CHECK(has_function(&m, "anti.collection.list", "List<int>.make"));
-    text_free(&errors);
     ir_module_free(&m);
     arena_free(&arena);
 }
@@ -831,7 +715,6 @@ static void merges_copies(void)
 {
     static const uint8_t zero[8];
     struct program p;
-    struct text errors = {0};
     struct whole_options options;
     struct ir_global *hook;
     uint32_t first;
@@ -861,11 +744,9 @@ static void merges_copies(void)
     memset(&options, 0, sizeof options);
     options.entry = "main";
     options.release = true;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    CHECK_STR(text_cstr(&errors), "");
+    whole_program(&p.ir, &options);
     CHECK(hook->reloc_count == 1 && hook->relocs[0].fn &&
           hook->relocs[0].global == first);
-    text_free(&errors);
     close_program(&p);
 }
 
@@ -1060,7 +941,6 @@ static bool copies_merge(enum unlike way)
 {
     static const uint8_t zero[16];
     struct program p;
-    struct text errors = {0};
     struct whole_options options;
     struct ir_global *hook;
     uint32_t first;
@@ -1079,13 +959,11 @@ static bool copies_merge(enum unlike way)
     memset(&options, 0, sizeof options);
     options.entry = "main";
     options.release = true;
-    CHECK(whole_program(&p.ir, &options, &errors));
-    CHECK_STR(text_cstr(&errors), "");
+    whole_program(&p.ir, &options);
     CHECK(hook->reloc_count == 2 && hook->relocs[0].fn &&
           !hook->relocs[1].fn && hook->relocs[1].global == hook->index);
     merged = hook->relocs[0].global == first;
     CHECK(merged || hook->relocs[0].global == second);
-    text_free(&errors);
     close_program(&p);
     return merged;
 }
@@ -1113,7 +991,6 @@ void test_whole(void)
     devirtualises();
     decides_table_facts();
     writes_registry();
-    checks_singletons();
     merges_copies();
     keeps_unlike_copies();
 }

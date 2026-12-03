@@ -1,12 +1,12 @@
 //! A text that fails late undoes what `Object.deserialize` built. The reader
 //! runs the destruct of every object whose `construct` already ran, newest
-//! first, and only then gives every block back to the allocator. `Tally` counts
-//! the memory and the resources each `construct` took and each `destruct` gave
-//! back, and `Kept` counts the blocks still lent, which is the leak check. The
-//! first text fails in the last member of the outer object, after two objects
-//! it owns. The second fails inside an owned object, whose `construct` ran
-//! already. The last two repeat a member, an owned object and a `str`, which
-//! fails the text rather than leaving the first value behind.
+//! first, and only then gives every block back to the allocator. Four module
+//! variables count the memory and the resources each `construct` took and each
+//! `destruct` gave back, and `Kept` counts the blocks still lent, which is the
+//! leak check. The first text fails in the last member of the outer object,
+//! after two objects it owns. The second fails inside an owned object, whose
+//! `construct` ran already. The last two repeat a member, an owned object and a
+//! `str`, which fails the text rather than leaving the first value behind.
 import anti.mem;
 import anti.text;
 
@@ -35,7 +35,7 @@ class Kept inherits mem.Allocator
 		if self.lent == ROOM {
 			return none;
 		}
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		blocks[self.lent] = p;
@@ -52,7 +52,7 @@ class Kept inherits mem.Allocator
 			if p != none && blocks[i] == p {
 				blocks[i] = none;
 				self.live -= 1;
-				mem.LibcAllocator.get().free(p);
+				mem.LibcAllocator.shared().free(p);
 				return;
 			}
 			i += 1;
@@ -65,14 +65,11 @@ class Kept inherits mem.Allocator
 	}
 }
 
-/// What the classes below take and give back.
-singleton class Tally
-{
-	pub mutable taken: int = 0,
-	pub mutable given: int = 0,
-	pub mutable opened: int = 0,
-	pub mutable closed: int = 0,
-}
+// What the classes below take and give back, four module variables. [P-5]
+let taken: int = 0;
+let given: int = 0;
+let opened: int = 0;
+let closed: int = 0;
 
 /// A class whose `construct` takes memory of its own from the C library, which
 /// its `destruct` gives back there.
@@ -84,14 +81,14 @@ class Scratch
 	fn construct(self)
 	{
 		self.buffer = alloc(byte, 64);
-		Tally.get().taken += 1;
+		taken += 1;
 	}
 
 	fn destruct(self)
 	{
 		printf("destruct Scratch %d\n".ptr, self.size as c_int);
 		free(self.buffer);
-		Tally.get().given += 1;
+		given += 1;
 	}
 }
 
@@ -102,13 +99,13 @@ class Holder
 
 	fn construct(self)
 	{
-		Tally.get().opened += 1;
+		opened += 1;
 	}
 
 	fn destruct(self)
 	{
 		printf("destruct Holder %d\n".ptr, self.label as c_int);
-		Tally.get().closed += 1;
+		closed += 1;
 	}
 }
 
@@ -126,13 +123,11 @@ class Outer
 	}
 }
 
-/// Print what `Tally` has counted so far.
+/// Print what the four module variables have counted so far.
 fn tally(when: str)
 {
-	let t = Tally.get();
 	printf("%s: taken %d, given %d, opened %d, closed %d\n".ptr, when.ptr,
-		t.taken as c_int, t.given as c_int, t.opened as c_int,
-		t.closed as c_int);
+		taken as c_int, given as c_int, opened as c_int, closed as c_int);
 }
 
 fn main() -> int

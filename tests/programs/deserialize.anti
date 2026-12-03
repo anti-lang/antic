@@ -13,7 +13,7 @@ class Point
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 256);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 256);
 	let o = Object.deserialize("{\"type\":\"deserialize.Point\",\"x\":7}",
 		&arena);
 	if o == none || !(o is *Point) {

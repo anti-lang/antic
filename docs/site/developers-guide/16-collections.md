@@ -303,7 +303,7 @@ fn main() -> int
 	l.push(2);
 	let b = text.Builder.new();
 	l.serialize(&b);
-	let back = Object.deserialize(b.text(), mem.LibcAllocator.get());
+	let back = Object.deserialize(b.text(), mem.LibcAllocator.shared());
 	let line = f"{b.text()} reads back as none: {back == none}";
 	io.println(line);
 	free(line.ptr);
@@ -349,12 +349,12 @@ class Counting inherits mem.Allocator
 	{
 		self.taken += 1;
 		self.last = size;
-		return mem.LibcAllocator.get().alloc(size, align);
+		return mem.LibcAllocator.shared().alloc(size, align);
 	}
 
 	concrete fn free(self, p: ?*byte)
 	{
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 
@@ -530,12 +530,12 @@ class Counting inherits mem.Allocator
 	{
 		self.taken += 1;
 		self.last = size;
-		return mem.LibcAllocator.get().alloc(size, align);
+		return mem.LibcAllocator.shared().alloc(size, align);
 	}
 
 	concrete fn free(self, p: ?*byte)
 	{
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 

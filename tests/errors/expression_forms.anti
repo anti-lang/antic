@@ -5,9 +5,8 @@
 //! there, an interpolation of a pointer, formats an integer does not take,
 //! literals of a module and of a function, `dup` of a bound function, `none`
 //! where a type parameter stands, a tuple and arrays of a name that is not
-//! there, and `try` before a name that is not there. A singleton names its own
-//! literal in its body, and `as` converts between two parameters that `Float`
-//! constrains.
+//! there, and `try` before a name that is not there. `as` converts between two
+//! parameters that `Float` constrains.
 
 import anti.lang;
 import anti.text;
@@ -41,17 +40,6 @@ class K
 	pub fn get(self) -> ?*K
 	{
 		return self.next;
-	}
-}
-
-singleton class One
-{
-	pub n: int = 0,
-
-	pub fn again(self) -> int
-	{
-		let o = One { };
-		return o.n;
 	}
 }
 

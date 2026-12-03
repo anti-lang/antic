@@ -1,28 +1,28 @@
-expression_forms.anti:64:13: error: `none` needs a type that may be `none` from its context
-expression_forms.anti:74:10: error: unknown name `missing`
-expression_forms.anti:76:10: error: `int` has no field `to_slice`
-expression_forms.anti:78:10: error: `H` has no function `to_slice`
-expression_forms.anti:83:15: error: cannot find module `H`
-expression_forms.anti:84:16: error: unknown type `Circle`
-expression_forms.anti:85:16: error: cannot find module `nope`
-expression_forms.anti:86:16: error: cannot find module `f`
-expression_forms.anti:87:11: error: unknown name `missing`
-expression_forms.anti:87:22: error: unknown type `Circle`
-expression_forms.anti:88:11: error: unknown name `missing`
-expression_forms.anti:89:11: error: unknown name `missing`
-expression_forms.anti:89:22: error: cannot find module `Nope`
-expression_forms.anti:90:11: error: unknown name `missing`
-expression_forms.anti:90:22: error: cannot find module `f`
-expression_forms.anti:91:11: error: unknown name `missing`
-expression_forms.anti:91:22: error: cannot find module `H`
-expression_forms.anti:93:14: error: `f"..."` cannot write a `*int`
-expression_forms.anti:94:13: error: unknown format `{n:e}` for `int`
-expression_forms.anti:95:13: error: unknown format `{n:f}` for `int`
-expression_forms.anti:97:11: error: cannot find module `nope`
-expression_forms.anti:98:11: error: unknown struct `f`
-expression_forms.anti:99:15: error: `dup` needs a class pointer, found `bound fn() -> ?*K`
-expression_forms.anti:100:12: error: unknown name `missing`
-expression_forms.anti:101:12: error: unknown name `missing`
-expression_forms.anti:102:20: error: unknown name `missing`
-expression_forms.anti:103:15: error: unknown name `missing`
-expression_forms.anti:104:6: error: unknown name `missing`
+expression_forms.anti:52:13: error: `none` needs a type that may be `none` from its context
+expression_forms.anti:62:10: error: unknown name `missing`
+expression_forms.anti:64:10: error: `int` has no field `to_slice`
+expression_forms.anti:66:10: error: `H` has no function `to_slice`
+expression_forms.anti:71:15: error: cannot find module `H`
+expression_forms.anti:72:16: error: unknown type `Circle`
+expression_forms.anti:73:16: error: cannot find module `nope`
+expression_forms.anti:74:16: error: cannot find module `f`
+expression_forms.anti:75:11: error: unknown name `missing`
+expression_forms.anti:75:22: error: unknown type `Circle`
+expression_forms.anti:76:11: error: unknown name `missing`
+expression_forms.anti:77:11: error: unknown name `missing`
+expression_forms.anti:77:22: error: cannot find module `Nope`
+expression_forms.anti:78:11: error: unknown name `missing`
+expression_forms.anti:78:22: error: cannot find module `f`
+expression_forms.anti:79:11: error: unknown name `missing`
+expression_forms.anti:79:22: error: cannot find module `H`
+expression_forms.anti:81:14: error: `f"..."` cannot write a `*int`
+expression_forms.anti:82:13: error: unknown format `{n:e}` for `int`
+expression_forms.anti:83:13: error: unknown format `{n:f}` for `int`
+expression_forms.anti:85:11: error: cannot find module `nope`
+expression_forms.anti:86:11: error: unknown struct `f`
+expression_forms.anti:87:15: error: `dup` needs a class pointer, found `bound fn() -> ?*K`
+expression_forms.anti:88:12: error: unknown name `missing`
+expression_forms.anti:89:12: error: unknown name `missing`
+expression_forms.anti:90:20: error: unknown name `missing`
+expression_forms.anti:91:15: error: unknown name `missing`
+expression_forms.anti:92:6: error: unknown name `missing`

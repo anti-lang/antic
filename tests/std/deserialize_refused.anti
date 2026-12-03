@@ -22,7 +22,7 @@ class Budget inherits mem.Allocator
 		if self.left == 0 {
 			return none;
 		}
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		self.left -= 1;
@@ -35,7 +35,7 @@ class Budget inherits mem.Allocator
 		if p != none {
 			self.live -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 

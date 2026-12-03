@@ -72,17 +72,12 @@ static void field_marks(struct parser *p, struct param *field)
             field->vis = VIS_PROTECTED;
         }
     }
-    /* `own` and `mutable` are contextual words before a field name, so
-       a field may still carry one of those names. */
+    /* `own` is a contextual word before a field name, so a field may
+       still carry that name. */
     if (parser_is_word(p, parser_peek(p), "own") &&
         parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
         parser_next(p);
         field->owned = true;
-    }
-    if (parser_is_word(p, parser_peek(p), "mutable") &&
-        parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-        parser_next(p);
-        field->writable = true;
     }
     if (parser_check(p, TOKEN_ATOMIC) &&
         parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
@@ -381,10 +376,6 @@ static struct item *item_level(struct parser *p)
                parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
         parser_next(p);
         it->is_final = true;
-    } else if (parser_peek(p)->kind == TOKEN_SINGLETON &&
-               parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
-        parser_next(p);
-        it->is_singleton = true;
     }
     /* `operator fn` at module level gives a struct its operators, since
        a struct holds no functions of its own. */

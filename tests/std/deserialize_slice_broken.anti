@@ -25,7 +25,7 @@ fn try_text(label: str, text: str, arena: *mem.ArenaAllocator)
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	try_text("whole", "{\"type\":\"Bag\",\"items\":[1,2]}", &arena);
 	try_text("broken", "{\"type\":\"Bag\",\"items\":[1,}", &arena);
 	try_text("open", "{\"type\":\"Bag\",\"items\":[1", &arena);

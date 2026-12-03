@@ -1151,12 +1151,10 @@ static void read_classes(struct reader *r, struct ir_module *program,
         uint32_t init = antl_get_u32(r);
         uint32_t agg = antl_get_u32(r);
         uint32_t subtables;
-        uint32_t mutables;
         struct ir_class *c;
 
         if (r->failed ||
-            flags > (IR_CLASS_ABSTRACT | IR_CLASS_FINAL | IR_CLASS_SINGLETON |
-                     IR_CLASS_REQUIRED) ||
+            flags > (IR_CLASS_ABSTRACT | IR_CLASS_FINAL | IR_CLASS_REQUIRED) ||
             module[0] == '\0' ||
             (init != IR_NO_INDEX && init >= maps->function_count)) {
             antl_damaged(r);
@@ -1188,14 +1186,6 @@ static void read_classes(struct reader *r, struct ir_module *program,
             mapped_at = map_global(r, maps, at, false);
             ir_class_subtable(c, mapped_interface, mapped_at, mapped,
                               sub_field);
-        }
-        mutables = antl_get_count(r, 4);
-        for (j = 0; j < mutables && !r->failed; j++) {
-            uint32_t field = antl_get_u32(r);
-            if (r->failed || field >= program->aggs[c->agg]->field_count) {
-                antl_damaged(r);
-            }
-            ir_class_mutable(c, field);
         }
         /* The record of a copy of a generic that the program has
            already stays behind. */

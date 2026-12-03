@@ -17,9 +17,9 @@ struct worker_walk;
 static void walk_function(struct worker_walk *w, const struct item *it);
 
 /* DESIGN: analysis that only reports runs over every function a worker
-   can reach. A worker may not `delete` its object, and it may not touch
-   a `mutable` field of a singleton, because another worker may hold the
-   same one. The walk is over the checked tree of this compilation. */
+   can reach. A worker may not `delete` its object, because another
+   worker may hold the same one. The walk is over the checked tree of
+   this compilation. */
 
 /* DESIGN: the walk keeps the functions still to walk in a queue and not
    on the stack. A chain of calls of any length then costs no depth. A
@@ -47,23 +47,6 @@ static bool visit_worker_expr(void *data, const struct expr *e)
                           (int)w->worker->name.length, w->worker->name.text);
         }
         return true;
-    case EXPR_FIELD: {
-        const struct type *owner =
-            e->as.field.base != NULL && e->as.field.base->type != NULL
-                ? sema_struct_of(e->as.field.base->type)
-                : NULL;
-        const struct struct_field *f =
-            owner != NULL ? types_find_field(owner, &e->as.field.name) : NULL;
-        if (f != NULL && f->writable && sema_singleton_type(owner)) {
-            sema_error_at(w->c, e->pos,
-                          "`%.*s` is `mutable` in singleton `%s` and "
-                          "`worker fn %.*s` reaches it",
-                          (int)e->as.field.name.length, e->as.field.name.text,
-                          sema_tn(owner), (int)w->worker->name.length,
-                          w->worker->name.text);
-        }
-        return true;
-    }
     case EXPR_CALL:
         if (e->as.call.callee != NULL && e->as.call.callee->symbol != NULL) {
             walk_function(w, e->as.call.callee->symbol->item);
@@ -707,8 +690,7 @@ static void check_assign(struct checker *c, struct stmt *s)
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }
-    if (sema_refuse_singleton_write(c, target, target->pos) ||
-        sema_refuse_count_write(c, target, target->pos)) {
+    if (sema_refuse_count_write(c, target, target->pos)) {
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }
@@ -2044,37 +2026,7 @@ bool sema_refuse_write(struct checker *c, const struct expr *target)
                          copy != NULL ? copy : target->symbol);
         return true;
     }
-    return sema_refuse_singleton_write(c, target, target->pos) ||
-           sema_refuse_count_write(c, target, target->pos);
-}
-
-/* DESIGN: a field of a singleton is read-only after creation, so
-   that a program has one place to look for the value. `construct`
-   sets it, and `mutable` marks the fields the program may write
-   anywhere. An atomic field has its own operations. Its address would
-   let a write through, so `&` of one is refused as `=` is, by T079 of
-   docs/audit/tests-findings.md. */
-bool sema_refuse_singleton_write(struct checker *c, const struct expr *target,
-                                 struct pos pos)
-{
-    const struct type *owner;
-    const struct struct_field *f;
-
-    if (target->kind != EXPR_FIELD) {
-        return false;
-    }
-    owner = sema_struct_of(target->as.field.base->type);
-    f = owner != NULL ? types_find_field(owner, &target->as.field.name) : NULL;
-    if (f == NULL || f->writable || f->atomic || !sema_singleton_type(owner) ||
-        (c->ctx.function != NULL &&
-         sema_name_is(&c->ctx.function->name, "construct"))) {
-        return false;
-    }
-    sema_error_at(c, pos, "`%.*s` of singleton `%s` is read-only after "
-                  "creation, and `mutable` marks a field the program writes",
-                  (int)target->as.field.name.length, target->as.field.name.text,
-                  sema_tn(owner));
-    return true;
+    return sema_refuse_count_write(c, target, target->pos);
 }
 
 /* DESIGN: `count` of a collection is read-only outside its module, by

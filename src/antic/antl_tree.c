@@ -1561,7 +1561,6 @@ static void put_declaration(struct writer *w, const struct item *it)
     } else {
         antl_put_u8(w, (uint8_t)((unsigned)it->is_abstract |
                                  (unsigned)it->is_final << 1 |
-                                 (unsigned)it->is_singleton << 2 |
                                  (unsigned)it->packed << 3));
     }
     antl_put_bytes(w, it->doc.text, w->strip_docs ? 0 : it->doc.length);
@@ -1709,9 +1708,10 @@ static bool read_type_declaration(struct reader *r, struct item *it,
 
     it->is_abstract = (marks & 1) != 0;
     it->is_final = (marks >> 1 & 1) != 0;
-    it->is_singleton = (marks >> 2 & 1) != 0;
     it->packed = (marks >> 3 & 1) != 0;
-    if (marks > 15 || type->type_param_count == 0 || (int)type->kind !=
+    /* Bit 2 marked a singleton, which no file of this version writes. */
+    if (marks > 15 || (marks & 4) != 0 || type->type_param_count == 0 ||
+        (int)type->kind !=
         (it->kind == ITEM_STRUCT ? TYPE_STRUCT : TYPE_CLASS)) {
         antl_damaged(r);
         return false;

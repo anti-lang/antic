@@ -372,7 +372,7 @@ pub class Error
 	/// replaces it, so `catch fatal` calls it directly, and it never returns.
 	pub final fn fatal(self) -> never
 	{
-		let last = Fatal.get().hook.load();
+		let last = Fatal.hook.load();
 		if last != none {
 			last();
 		}
@@ -460,10 +460,10 @@ pub fn seeded(hash: u64, with: u64) -> u64
 ///
 /// `error.on_fatal` stores it. The hook is an atomic field, so a program
 /// replaces it without a data race.
-internal singleton class Fatal
+internal class Fatal
 {
 	/// The function that runs before `fatal` ends the program, or `none`.
-	pub atomic hook: ?fn() = none,
+	pub static atomic hook: ?fn() = none;
 }
 
 /// The bytes of a text of `length` bytes and the NUL after it. The largest

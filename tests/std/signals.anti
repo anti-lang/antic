@@ -9,14 +9,14 @@ extern fn raise(sig: c_int) -> c_int;
 extern fn anti_rt_atomic_load(address: ?*int, width: int) -> int;
 extern fn anti_rt_atomic_store(address: ?*int, width: int, value: int);
 
-singleton class Seen
+class Seen
 {
-	atomic count: int = 0,
+	pub static atomic count: int = 0;
 }
 
 fn caught(sig: int)
 {
-	Seen.get().count.add(sig);
+	Seen.count.add(sig);
 }
 
 fn main() -> int
@@ -26,10 +26,10 @@ fn main() -> int
 	/* The runtime reads the pipe on a thread, so the program waits for
 	   the count to change. */
 	let spins = 0;
-	while Seen.get().count.load() == 0 && spins < 100000000 do {
+	while Seen.count.load() == 0 && spins < 100000000 do {
 		spins += 1;
 	}
-	if Seen.get().count.load() != os.INTERRUPT {
+	if Seen.count.load() != os.INTERRUPT {
 		return 1;
 	}
 	io.println("caught");

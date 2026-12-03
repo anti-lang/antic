@@ -43,7 +43,7 @@ fn main() -> int
 	let forged = based.replace(re"\x22module\x22:\x22[^\x22]*\x22",
 		"\"module\":\"/nonexistent/forged\"");
 	free(based.ptr);
-	let from = mem.LibcAllocator.get();
+	let from = mem.LibcAllocator.shared();
 	let back = Object.deserialize(forged, from);
 	free(forged.ptr);
 	if back == none || !(back is *lang.StackTrace) {

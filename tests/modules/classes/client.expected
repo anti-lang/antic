@@ -9,7 +9,7 @@ inherits 24 5
 qualified 1 2
 final 6
 static 6
-singleton 9
+variable 9
 operators 4 6 7
 construct 8 1 3
 generic 9

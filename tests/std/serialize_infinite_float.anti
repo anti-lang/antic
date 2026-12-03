@@ -21,7 +21,7 @@ fn main() -> int
 	let x = alloc Floats { f: (big * 10.0) as f32, d: -(big * big) };
 	let first = text.Builder.new();
 	x.serialize(&first);
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(first.text(), &arena);
 	if back == none || !(back is *Floats) {
 		io.println("refused");

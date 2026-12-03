@@ -31,7 +31,7 @@ class Counting inherits mem.Allocator
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
 		self.held += 1;
-		return mem.LibcAllocator.get().alloc(size, align);
+		return mem.LibcAllocator.shared().alloc(size, align);
 	}
 
 	concrete fn free(self, p: ?*byte)
@@ -39,7 +39,7 @@ class Counting inherits mem.Allocator
 		if p != none {
 			self.held -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 

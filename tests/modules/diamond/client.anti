@@ -49,7 +49,7 @@ fn main() -> int
 		right.is_right_thing(b) as c_int, left.is_base_thing(&mine) as c_int);
 	let ls = left.state();
 	let rs = right.state();
-	printf("one static field and one singleton %lld %lld %lld %lld\n".ptr, ls.0, ls.1, rs.0, rs.1);
+	printf("one static field and one module variable %lld %lld %lld %lld\n".ptr, ls.0, ls.1, rs.0, rs.1);
 	delete(a);
 	delete(b);
 	return 0;

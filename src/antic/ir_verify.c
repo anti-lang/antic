@@ -550,9 +550,6 @@ static bool check_class(const struct ir_module *m, const struct ir_class *c,
              global_ok(m, sub->table, false) && sub->agg < m->agg_count &&
              sub->field < m->aggs[sub->agg]->field_count;
     }
-    for (i = 0; ok && i < c->mutable_count; i++) {
-        ok = c->mutable_fields[i] < m->aggs[c->agg]->field_count;
-    }
     if (!ok) {
         text_append(errors, "class ");
         ir_name_append(errors, c->module, c->name);

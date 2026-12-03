@@ -1,0 +1,13 @@
+//! `mutable` marked a field of a singleton, and there are no singleton classes,
+//! by answer 8 of the first set of 2026-12-02. The word is an ordinary name,
+//! which a field that follows it cannot take as well.
+
+class Config
+{
+	mutable n: int = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -784,14 +784,6 @@ static struct type *check_unary(struct checker *c, struct expr *e,
                           "in a `let`");
             return sema_builtin(c, TYPE_ERROR);
         }
-        /* R110 of "Rules of 2026-10-13": the value behind a pointer to
-           a singleton is its one instance, and `*` would copy it. The
-           program reaches its fields through the pointer. */
-        if (sema_singleton_type(t->element)) {
-            sema_error_at(c, e->pos, "`%s` is a singleton and is never "
-                          "copied", sema_tn(t->element));
-            return sema_builtin(c, TYPE_ERROR);
-        }
         return sema_usable_pointer(c, operand, t)->element;
     case TOKEN_AMP:
         ending = c->ending_object;
@@ -813,8 +805,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
             sema_error_at(c, operand->pos, "a bitfield has no address");
             return sema_builtin(c, TYPE_ERROR);
         }
-        if (!ending && (sema_refuse_singleton_write(c, operand, e->pos) ||
-                        sema_refuse_count_write(c, operand, e->pos))) {
+        if (!ending && sema_refuse_count_write(c, operand, e->pos)) {
             return sema_builtin(c, TYPE_ERROR);
         }
         sema_mark_address_taken(operand);
@@ -1789,12 +1780,6 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                       "literal names a type the body knows", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (sema_singleton_type(t) && sema_checking_class(c) != t) {
-        sema_error_at(c, e->pos,
-                      "`%s` is a singleton, and `%s.get()` gives "
-                      "its one instance", sema_tn(t), sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (sema_refuse_abstract_value(c, e->pos, "a literal", t)) {
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -1828,15 +1813,13 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
 
 /* DESIGN: R083 of "Answers of 2026-10-18". A function deletes or
    destroys only what it received as `own`. A parameter without `own`
-   belongs to the caller, as `p` and as `&p`, and a part of a singleton
-   lives as long as the singleton, which outlives the program. A part of
+   belongs to the caller, as `p` and as `&p`. A part of
    any other value is the business of its owner, whose `own` fields the
    program may end. Returns whether the operand of e is refused. */
 static bool refuse_ending(struct checker *c, const struct expr *e,
                           const char *what)
 {
     const struct expr *place = e->as.object.operand;
-    const struct expr *root;
 
     if (place->kind == EXPR_UNARY && place->as.unary.op == TOKEN_AMP) {
         place = place->as.unary.operand;
@@ -1848,24 +1831,6 @@ static bool refuse_ending(struct checker *c, const struct expr *e,
                       (int)place->symbol->name.length,
                       place->symbol->name.text, what);
         return true;
-    }
-    for (root = place;
-         (root->kind == EXPR_FIELD && root->symbol == NULL) ||
-         root->kind == EXPR_INDEX;) {
-        const struct expr *base = root->kind == EXPR_FIELD
-                                      ? root->as.field.base
-                                      : root->as.index.base;
-        const struct type *t = base->type;
-        if (t != NULL && t->kind == TYPE_POINTER) {
-            t = t->element;
-        }
-        if (sema_singleton_type(t)) {
-            sema_error_at(c, place->pos, "a part of the singleton `%s` lives "
-                          "as long as the program, so `%s` does not take it",
-                          sema_tn(t), what);
-            return true;
-        }
-        root = base;
     }
     return false;
 }
@@ -1946,12 +1911,6 @@ static struct type *check_object(struct checker *c, struct expr *e)
         return sema_builtin(c, TYPE_ERROR);
     }
     t = sema_usable_pointer(c, e->as.object.operand, t);
-    if (e->as.object.op == TOKEN_DELETE && t->kind == TYPE_POINTER &&
-        sema_singleton_type(t->element)) {
-        sema_error_at(c, e->pos, "`%s` is a singleton and outlives the "
-                      "program", sema_tn(t->element));
-        return sema_builtin(c, TYPE_ERROR);
-    }
     /* DESIGN: `delete(e)` of the error a handler binds ends the
        handler's copy, as a move into an `own` parameter does, so the
        delete that every exit of the handler runs passes over it. It is
@@ -1962,14 +1921,6 @@ static struct type *check_object(struct checker *c, struct expr *e)
         e->as.object.operand->symbol != NULL &&
         e->as.object.operand->symbol->caught &&
         !sema_move_caught(c, &delete_symbol, e->as.object.operand)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* R110 of "Rules of 2026-10-13": a singleton has one instance,
-       and a copy would be a second. */
-    if (e->as.object.op == TOKEN_DUP && t->kind == TYPE_POINTER &&
-        sema_singleton_type(t->element)) {
-        sema_error_at(c, e->pos, "`%s` is a singleton and is never "
-                      "copied", sema_tn(t->element));
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `destroy(p)` tears down the value that p points at in

@@ -644,9 +644,10 @@ static void read_fields(struct reader *r, struct field_refs *s)
         s->fields[j].form = (enum field_form)(form & 15);
         s->fields[j].owned = (form >> 4 & 1) != 0;
         s->fields[j].atomic = (form >> 5 & 1) != 0;
-        s->fields[j].writable = (form >> 6 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
-        if ((form & 15) > FIELD_IMPL || (form >> 7) != 0 ||
+        /* Bit 6 marked a `mutable` field of a singleton and bit 7 a
+           `transient` field, which no file of this version writes. */
+        if ((form & 15) > FIELD_IMPL || (form >> 6) != 0 ||
             s->fields[j].vis > VIS_PUB) {
             antl_damaged(r);
         }
@@ -775,9 +776,8 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
     t->is_final = (flags & 8) != 0;
-    t->is_singleton = (flags & 16) != 0;
     t->align = antl_get_u64(r);
-    if (flags > 31 || (t->align & (t->align - 1)) != 0) {
+    if (flags > 15 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);
     }
 }
@@ -950,7 +950,6 @@ static bool field_type_fits(const struct type *t, enum field_form form)
 static void bind_struct(struct reader *r, struct field_refs *s,
                         uint32_t count)
 {
-    static const struct name get_name = {"get", 3};
     uint32_t j;
 
     for (j = 0; j < s->count; j++) {
@@ -1009,12 +1008,6 @@ static void bind_struct(struct reader *r, struct field_refs *s,
         m->symbol->type = fn;
         m->symbol->name =
             types_member_symbol(r->arena, &s->s->name, m);
-        /* A singleton declares no `get` of its own, by R112 of "Rules
-           of 2026-10-13", so its `get` is the one the compiler writes.
-           A copy of a generic singleton then writes its own, by T440 of
-           docs/audit/tests-findings.md. */
-        m->singleton_get = s->s->is_singleton && !m->has_self &&
-                           types_same_name(&m->name, &get_name);
     }
     for (j = 0; j < s->value_count && !r->failed; j++) {
         struct item *m = s->values[j];

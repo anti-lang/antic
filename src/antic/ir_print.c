@@ -466,8 +466,6 @@ static void class_record(struct text *out, const struct ir_module *m,
     text_append(out, (c->flags & IR_CLASS_ABSTRACT) != 0 ? " abstract" : "");
     text_append(out, (c->flags & IR_CLASS_FINAL) != 0 ? " final" : "");
     text_append(out,
-                (c->flags & IR_CLASS_SINGLETON) != 0 ? " singleton" : "");
-    text_append(out,
                 (c->flags & IR_CLASS_REQUIRED) != 0 ? " required" : "");
     global_ref(out, m, "descriptor", c->descriptor);
     global_ref(out, m, "base", c->base);
@@ -480,10 +478,6 @@ static void class_record(struct text *out, const struct ir_module *m,
     for (i = 0; i < c->subtable_count; i++) {
         global_ref(out, m, "implements", c->subtables[i].interface);
         global_ref(out, m, "in", c->subtables[i].table);
-    }
-    for (i = 0; i < c->mutable_count; i++) {
-        text_appendf(out, " mutable %s.%s", m->aggs[c->agg]->name,
-                     m->aggs[c->agg]->fields[c->mutable_fields[i]].name);
     }
     text_append(out, "\n");
 }

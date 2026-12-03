@@ -35,7 +35,7 @@ class Strict inherits mem.Allocator
 		if self.lent == ROOM {
 			return none;
 		}
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		blocks[self.lent] = p;
@@ -55,7 +55,7 @@ class Strict inherits mem.Allocator
 			if blocks[i] == p {
 				blocks[i] = none;
 				self.live -= 1;
-				mem.LibcAllocator.get().free(p);
+				mem.LibcAllocator.shared().free(p);
 				return;
 			}
 			i += 1;

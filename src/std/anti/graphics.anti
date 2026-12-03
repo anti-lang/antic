@@ -548,9 +548,10 @@ pub abstract class Display
 }
 
 /// The display that `set_display` named, for the program.
-singleton class Shown
+class Shown
 {
-	atomic display: ?*Display = none,
+	/// The display that `set_display` named, or `none`.
+	pub static atomic display: ?*Display = none;
 }
 
 /// Make `display` the one that every window, texture and font made from here on
@@ -558,13 +559,13 @@ singleton class Shown
 /// it.
 pub fn set_display(display: *Display)
 {
-	Shown.get().display.store(display);
+	Shown.display.store(display);
 }
 
 /// The display that a window, a texture or a font made now draws on.
 fn shown() -> *Display
 {
-	return Shown.get().display.load() ?? RaylibDisplay.get();
+	return Shown.display.load() ?? RaylibDisplay.shared();
 }
 
 /// What a frame draws on: the unit square of the frame, or one moved, turned or
@@ -1261,18 +1262,39 @@ const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
 /// The display of raylib, which a program draws on unless `set_display` named
 /// another.
 ///
-/// raylib holds one window, so the display is a singleton. A canvas reaches
-/// rlgl through the matrix of its frame of reference, which `rlPushMatrix`,
-/// `rlMultMatrixf` and `rlPopMatrix` lay around each shape. raylib applies it
-/// to every vertex as it batches, so a canvas costs no draw call of its own.
-pub singleton class RaylibDisplay inherits Display
+/// raylib holds one window, so a program has one display, which `shared` gives.
+/// A canvas reaches rlgl through the matrix of its frame of reference, which
+/// `rlPushMatrix`, `rlMultMatrixf` and `rlPopMatrix` lay around each shape.
+/// raylib applies it to every vertex as it batches, so a canvas costs no draw
+/// call of its own.
+pub class RaylibDisplay inherits Display
 {
-	mutable camera: rl.Camera2D = rl.Camera2D {
+	camera: rl.Camera2D = rl.Camera2D {
 		offset: rl.Vector2 { x: 0.0, y: 0.0 },
 		target: rl.Vector2 { x: 0.0, y: 0.0 },
 		rotation: 0.0,
 		zoom: 1.0,
 	},
+	static atomic one: ?*RaylibDisplay = none;
+
+	/// The display of the program, made at the first call and kept until the
+	/// end of the program.
+	pub fn shared() -> *RaylibDisplay
+	{
+		let kept = RaylibDisplay.one.load();
+		if kept != none {
+			return kept;
+		}
+		let made = alloc RaylibDisplay { };
+		if RaylibDisplay.one.compare_swap(none, made) {
+			return made;
+		}
+		delete(made);
+		let other = RaylibDisplay.one.load() else {
+			anti_rt_out_of_memory(0);
+		};
+		return other;
+	}
 
 	concrete fn prepare(self, flags: u32) -> bool
 	{

@@ -721,9 +721,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
         } else if (params[i].vis == VIS_PROTECTED) {
             simple(d, depth + 1, "protected", NULL);
         }
-        if (params[i].writable) {
-            simple(d, depth + 1, "mutable", NULL);
-        }
         if (params[i].owned) {
             simple(d, depth + 1, "own", NULL);
         }
@@ -913,9 +910,6 @@ static void dump_module(struct dumper *d, const struct module *module)
             }
             if (it->is_final) {
                 simple(d, 1, "final", NULL);
-            }
-            if (it->is_singleton) {
-                simple(d, 1, "singleton", NULL);
             }
             if (it->base_name.length > 0) {
                 size_t at = begin(d, 1);

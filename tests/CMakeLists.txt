@@ -1882,10 +1882,9 @@ add_test(NAME trap_table
         -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
 
 # The programs of tests/traps that stop with the message of <name>.err.
-# alloc_literal, alloc_construct and singleton_memory: out of memory
-# is fatal for `alloc T { }`, `alloc T(args)` and the first `get` of a
-# singleton, which stop with the failure routine instead of writing
-# through a null pointer. pattern_limit: a search with a pattern literal
+# alloc_literal and alloc_construct: out of memory is fatal for
+# `alloc T { }` and `alloc T(args)`, which stop with the failure routine
+# instead of writing through a null pointer. pattern_limit: a search with a pattern literal
 # that reaches the match limit stops with the pattern and the line, and
 # pattern_limit_without_its_text with the line alone where the call gives
 # no text of the pattern. pattern_group_count: a match whose `count` the program raised reads no
@@ -1914,7 +1913,7 @@ add_test(NAME trap_table
 # product, a sum and a doubling of the room of each collection.
 # room_error_kept: the copy of a text of the largest `int` stops it as well.
 foreach(name IN ITEMS alloc_literal alloc_construct
-        singleton_memory pattern_limit pattern_limit_without_its_text
+        pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
         cast_failed pattern_group_name pattern_group_name_empty
@@ -3226,7 +3225,7 @@ antic_modules_test(generic_class_constant
 
 # The forms of a library file that no other library holds: a constant that
 # is the negative and one that is the complement of a size, a struct that
-# names its own copy and a singleton.
+# names its own copy and a module variable that points at an object.
 antic_modules_test(library_forms
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/library_forms"
     LIBRARIES parts
@@ -3282,16 +3281,6 @@ antic_modules_test(generic_variable
     LIBRARIES tally mid
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_variable")
-
-# The `get` of a copy of a generic singleton of a library module. The
-# library file holds the copy of `int`, and the client and a second
-# library, mid, make the copy of `u8` each, which gives one instance.
-# T440 of docs/audit/tests-findings.md.
-antic_modules_test(generic_singleton
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_singleton"
-    LIBRARIES registry mid
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_singleton")
 
 # A generic list of a library module whose nodes own their successor, and
 # whose functions move a node with `take`. The client makes its copies
@@ -3486,7 +3475,7 @@ antic_modules_test(optional_default
 
 # A diamond of four modules: two libraries import a third, and the program
 # imports the two. The program holds one descriptor per class, one static
-# field, one singleton and one copy of a generic per type argument, and
+# field, one module variable and one copy of a generic per type argument, and
 # three modules declare a struct and a class of one name.
 antic_modules_test(diamond
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/diamond"
@@ -3627,10 +3616,10 @@ foreach(case
         "modules_internal_generic_function|levels|org.other"
         "modules_internal_generic_struct|levels|org.other"
         "modules_internal_interface|levels|org.other"
-        "modules_internal_singleton|levels|org.other"
         "modules_internal_struct|levels|org.other"
         "modules_internal_struct_as_a_type|levels|org.other"
         "modules_internal_union|levels|org.other"
+        "modules_internal_variable|levels|org.other"
         "modules_member_private_field|levels|"
         "modules_member_private_field_from_a_class_below|levels|"
         "modules_member_private_field_in_a_literal|levels|"
@@ -3658,8 +3647,6 @@ foreach(case
         "modules_private_struct|levels|"
         "modules_private_struct_as_a_type|levels|"
         "modules_private_union|levels|"
-        "modules_singleton_as_a_base|items|"
-        "modules_singleton_copied_by_dup|items|"
         "modules_type_called|items|"
         "modules_variadic_function_as_a_value|items|")
     string(REPLACE "|" ";" parts "${case}")
@@ -4070,34 +4057,6 @@ add_test(NAME dev_library_verify
         -P "${ANTIC_RUNNERS}/run_antl_verify.cmake")
 set_tests_properties(dev_library_verify PROPERTIES FIXTURES_REQUIRED scale_antl)
 
-# The singleton check follows a worker into another module, in release
-# mode and in the dev compilation of the module that links.
-add_test(NAME antl_board
-    COMMAND antic -c -I "${MODULES}" -o "${LIBS}/com/example/board.antl"
-            "${MODULES}/com/example/board.anti")
-set_tests_properties(antl_board PROPERTIES FIXTURES_SETUP board_antl)
-foreach(mode release dev)
-    set(flag "")
-    if(mode STREQUAL "dev")
-        set(flag --dev)
-    endif()
-    add_expect_test(error_worker_reach_${mode} STATUS 1
-        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/worker_reach.err"
-        COMMAND "$<TARGET_FILE:antic>" ${flag} -S -I "${LIBS}"
-                -o "${CMAKE_CURRENT_BINARY_DIR}/worker_reach.s" worker_reach.anti)
-    set_tests_properties(error_worker_reach_${mode} PROPERTIES
-        FIXTURES_REQUIRED board_antl)
-endforeach()
-# --dump-opt runs the passes over the whole program before it prints the IR,
-# so the message of the link stops it.
-add_expect_test(error_worker_reach_dump_opt STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/worker_reach.err"
-    COMMAND "$<TARGET_FILE:antic>" --dump-opt -I "${LIBS}" worker_reach.anti)
-set_tests_properties(error_worker_reach_dump_opt PROPERTIES
-    FIXTURES_REQUIRED board_antl)
-
 # The forms of the parameters of a library reach its importer.
 # A closure never reaches a `keep` parameter of the library, and neither
 # does a parameter that is not marked `keep`.
@@ -4174,6 +4133,10 @@ set_tests_properties(error_operator_access_modules PROPERTIES
     FIXTURES_REQUIRED ledger_antl)
 
 # A qualified base that the module does not declare as a public class
+add_test(NAME antl_board
+    COMMAND antic -c -I "${MODULES}" -o "${LIBS}/com/example/board.antl"
+            "${MODULES}/com/example/board.anti")
+set_tests_properties(antl_board PROPERTIES FIXTURES_SETUP board_antl)
 add_expect_test(error_inherits_module STATUS 1
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
     EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/inherits_module.err"
@@ -7058,7 +7021,7 @@ endforeach()
 # item of a list there, which ends it as well. signs holds an enum with a
 # value below zero, T409 of docs/audit/tests-findings.md. floats holds a
 # constant of more digits than six and huge one that printf writes with
-# an exponent, T410. single holds a singleton class, T411. foreign holds
+# an exponent, T410. foreign holds
 # types that other modules declare, which the source spells with the last
 # segment of an import, with its alias and bare under a direct import,
 # T412. Its three classes name a base that way, by the second set of the
@@ -7066,7 +7029,7 @@ endforeach()
 # name of a type that is no copy, a function that may fail and gives
 # nothing, a function of C that takes a function, the float constants of
 # the forms of float_literal and a base of `anti.lang` other than the
-# root. fields holds the four marks of a field that a page
+# root. fields holds the marks of a field that a page
 # writes, by 2 of the answers of 2026-11-23. variables holds two public
 # module variables and a private one, which the page leaves out.
 foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
@@ -7082,7 +7045,6 @@ foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "signs_markdown|--markdown|signs|com.example.signs.md|signs.expected.md"
              "floats_markdown|--markdown|floats|com.example.floats.md|floats.expected.md"
              "huge_markdown|--markdown|huge|com.example.huge.md|huge.expected.md"
-             "single_markdown|--markdown|single|com.example.single.md|single.expected.md"
              "foreign_markdown|--markdown|foreign|com.example.foreign.md|foreign.expected.md"
              "sides_markdown|--markdown|sides|com.example.sides.md|sides.expected.md"
              "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md"

@@ -5,4 +5,4 @@ classes 1 2 200 thing right thing
 three classes of one name 300 100 2
 three structs of one name 5 1 3
 is across the diamond 1 1 0 1 0
-one static field and one singleton 3 11 4 11
+one static field and one module variable 3 11 4 11

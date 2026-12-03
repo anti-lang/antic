@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 131, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 132, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 132;
+    copy[4] = 133;
     refuses_file(copy, sizeof copy,
-                 "has format version 132, and antic reads version 131");
+                 "has format version 133, and antic reads version 132");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2064,7 +2064,10 @@ static const char fields_source[] =
 
 static void damaged_fields(void)
 {
-    static const uint8_t type_flag = 64;
+    /* Bit 4 of the flags of a type and bit 6 of the form of a field
+       marked a singleton and a `mutable` field. */
+    static const uint8_t type_flag = 16;
+    static const uint8_t field_form = 64;
     static const uint8_t agg_flag = 2;
     struct compilation s;
     struct text bytes = {0};
@@ -2080,6 +2083,10 @@ static void damaged_fields(void)
         CHECK(((const uint8_t *)bytes.data)[agg_flags(&bytes, "za")] == 0);
         refuses_poke(&bytes, type_flags(&bytes, "za"), &type_flag, 1);
         refuses_poke(&bytes, agg_flags(&bytes, "za"), &agg_flag, 1);
+        /* The form of the field follows its name, its type and its
+           width. */
+        refuses_poke(&bytes, name_end(&bytes, "za", false) + 4 + 1,
+                     &field_form, 1);
         /* The count of the fields in the IR, one short, one over and past
            every byte of the file. It follows the alignment, the length and
            the empty length text. */
@@ -2683,10 +2690,10 @@ static void keeps_classes(void)
         "        return 1;\n"
         "    }\n"
         "}\n"
-        "pub singleton class Board\n"
+        "pub class Board\n"
         "{\n"
         "    atomic hits: int = 0,\n"
-        "    mutable score: int = 0,\n"
+        "    score: int = 0,\n"
         "}\n"
         "pub worker fn tally(part: []int) -> int\n"
         "{\n"
@@ -3751,6 +3758,8 @@ static size_t marks_of(const struct text *bytes, uint8_t kind,
 static void damaged_declarations(void)
 {
     static const uint8_t marks = 16;
+    /* Bit 2 of the marks of a struct or a class marked a singleton. */
+    static const uint8_t singleton_mark = 4;
     static const uint8_t names = 2;
     static const uint8_t tree[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
     static const uint8_t past_kinds = 2;
@@ -3766,6 +3775,8 @@ static void damaged_declarations(void)
         refuses_poke(&bytes, marks_of(&bytes, ITEM_FN, "gp", 2), &marks, 1);
         refuses_poke(&bytes, marks_of(&bytes, ITEM_STRUCT, "GP", 1), &marks,
                      1);
+        refuses_poke(&bytes, marks_of(&bytes, ITEM_STRUCT, "GP", 1),
+                     &singleton_mark, 1);
         /* The one tree, of `gp`: its kind 0, the generic 1 and the
            function 0 of the generic, after the count of the trees. A kind
            past 1 is refused, and so is a function past the functions of
@@ -3960,15 +3971,15 @@ static void truncated_trees(void)
 }
 
 /* A class of each record that a class of the IR carries: the sub-object
-   of an interface and a `mutable` field of a singleton. */
+   of an interface. */
 static const char class_records_source[] =
     "pub abstract class Speaker\n"
     "{\n"
     "    pub abstract fn speak(self) -> int;\n"
     "}\n"
-    "pub singleton class Dog inherits Speaker\n"
+    "pub class Dog inherits Speaker\n"
     "{\n"
-    "    mutable barks: int = 0,\n"
+    "    barks: int = 0,\n"
     "    concrete fn speak(self) -> int\n"
     "    {\n"
     "        return 1;\n"
@@ -3988,9 +3999,8 @@ static const char class_records_source[] =
     "    }\n"
     "}\n";
 
-/* Every prefix of a file whose class records hold a sub-object and a
-   `mutable` field is refused, so a file that ends
-   inside one of those records is. */
+/* Every prefix of a file whose class records hold a sub-object is
+   refused, so a file that ends inside one of those records is. */
 static void truncated_class_records(void)
 {
     struct compilation s;
@@ -4939,9 +4949,10 @@ static bool struct_reads(const struct scale_struct *s,
     return ok;
 }
 
-/* The marks of a struct of the type table, flags of five bits. A constant
-   of the body has a type of the table and a value of that type, and a
-   field that takes a function by default names one. */
+/* The marks of a struct of the type table, flags of four bits. The fifth
+   marked a singleton. A constant of the body has a type of the table and a
+   value of that type, and a field that takes a function by default names
+   one. */
 static void damaged_struct_entries(void)
 {
     struct scale_struct plain = {0, false, 0, 0, VIS_PUB};
@@ -4950,9 +4961,9 @@ static void damaged_struct_entries(void)
 
     put_u8(&d, 0);                      /* the field takes no default */
     CHECK(struct_reads(&s, &d));
-    s.flags = 31;
+    s.flags = 15;
     CHECK(struct_reads(&s, &d));
-    s.flags = 32;
+    s.flags = 16;
     CHECK(!struct_reads(&s, &d));
     /* The constant `K: uint = 7`, then one of a type past the table, and
        one whose value is text. */
@@ -5495,9 +5506,9 @@ static void defined_twice(void)
     compilation_close(&a);
 }
 
-/* The class records of the IR, each with one part that names nothing:
-   the sub-object of an interface and a `mutable` field past the fields of
-   the class. */
+/* The class records of the IR, each with one part that names nothing or
+   holds a value no class has: the sub-object of an interface past the
+   fields of the class, and a flag past the three that a class carries. */
 /* The record of `Cell`, the one class of the module. */
 static struct ir_class *cell_record(struct ir_module *ir)
 {
@@ -5519,9 +5530,9 @@ static void subtable_past_fields(struct ir_module *ir)
     ir_class_subtable(c, c->descriptor, c->descriptor, c->agg, 99);
 }
 
-static void mutable_past_fields(struct ir_module *ir)
+static void flag_past_flags(struct ir_module *ir)
 {
-    ir_class_mutable(cell_record(ir), 99);
+    cell_record(ir)->flags = IR_CLASS_REQUIRED << 1;
 }
 
 static void init_past_functions(struct ir_module *ir)
@@ -5545,7 +5556,7 @@ static void damaged_class_records(void)
                                  "    return c.v;\n"
                                  "}\n";
     void (*const damages[])(struct ir_module *) = {
-        NULL, subtable_past_fields, mutable_past_fields, init_past_functions,
+        NULL, subtable_past_fields, flag_past_flags, init_past_functions,
         class_without_module};
     size_t i;
 

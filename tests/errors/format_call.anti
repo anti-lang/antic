@@ -7,7 +7,7 @@ import anti.text;
 fn main() -> int
 {
 	let n = 1;
-	let a = f"{n}"(mem.LibcAllocator.get());
+	let a = f"{n}"(mem.LibcAllocator.shared());
 	let b = rf"{n}"();
 	return 0;
 }

@@ -16,7 +16,7 @@ class Counting inherits mem.Allocator
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		self.live += 1;
@@ -29,7 +29,7 @@ class Counting inherits mem.Allocator
 		if p != none {
 			self.live -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 
@@ -135,7 +135,7 @@ fn counted(counting: *Counting) -> bool
 
 fn main() -> int
 {
-	printf("libc: %d\n".ptr, thousand(mem.LibcAllocator.get()) as c_int);
+	printf("libc: %d\n".ptr, thousand(mem.LibcAllocator.shared()) as c_int);
 
 	let counting = alloc Counting { };
 	if !counted(counting) {

@@ -33,7 +33,7 @@ class Kept inherits mem.Allocator
 		if self.lent == ROOM {
 			return none;
 		}
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		blocks[self.lent] = p;
@@ -50,7 +50,7 @@ class Kept inherits mem.Allocator
 			if p != none && blocks[i] == p {
 				blocks[i] = none;
 				self.live -= 1;
-				mem.LibcAllocator.get().free(p);
+				mem.LibcAllocator.shared().free(p);
 				return;
 			}
 			i += 1;
@@ -98,7 +98,7 @@ class Lender
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		self.live += 1;
@@ -110,7 +110,7 @@ class Lender
 		if p != none {
 			self.live -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 

@@ -1,0 +1,10 @@
+//! An internal module variable of a library of another package is not reached.
+//! [P-5]
+
+import com.example.levels;
+
+fn main() -> int
+{
+	let n = levels.near_base;
+	return 0;
+}

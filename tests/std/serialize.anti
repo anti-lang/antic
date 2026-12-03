@@ -82,7 +82,7 @@ fn main() -> int
 	let first = write(made, &one);
 	io.println(first);
 
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(first, &arena);
 	if back == none || !(back is *Every) {
 		return 1;

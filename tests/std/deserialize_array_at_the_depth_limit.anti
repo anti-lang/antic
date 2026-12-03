@@ -34,7 +34,7 @@ fn chain(n: int) -> str
 /// Read the chain of n objects and print the array of the deepest.
 fn read(n: int)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let input = chain(n);
 	let back = Object.deserialize(input, &arena);
 	free(input.ptr);

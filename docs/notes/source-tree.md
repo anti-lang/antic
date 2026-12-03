@@ -108,7 +108,7 @@ and the pass over the whole program.
 | `src/antic/lower.c` | The helpers every file of lowering uses, the declarations of C and runtime functions, and `lower_module`. |
 | `src/antic/lower.h` | The entry of lowering, a checked module into a module of the IR, and its options. |
 | `src/antic/lower_check.c` | The text of a failed check, the checks of the integer operators and the check of an index against its length. |
-| `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C, the `get` of a singleton, the thunks and the tables of a new object. |
+| `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C, the thunks and the tables of a new object. |
 | `src/antic/lower_desc.c` | The descriptors, field and function records, tables and class records of classes, structs, tuples, arrays and `?T`. |
 | `src/antic/lower_eq.c` | The default `==` of a value and the `equals` of a class. |
 | `src/antic/lower_error.c` | The error channel: a handled call, its handler and `fail`. |
@@ -129,7 +129,7 @@ and the pass over the whole program.
 | `src/antic/rt_abi.c` | The tables behind `rt_abi.h`: the functions of the runtime that generated code calls and the records it writes. |
 | `src/antic/rt_abi.h` | The contract with the runtime: the functions generated code calls and the records it writes. |
 | `src/antic/rt_memory.c` | The end of a run whose memory ran out in `src/rt/regex.c` or `src/anti/toml.c`, for antic and anti. |
-| `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the singleton check, the table facts and `whole_program`, which runs the passes. |
+| `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
 | `src/antic/whole_tables.c` | The tables the runtime reads: the registry and the default of the backtraces. |

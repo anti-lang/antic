@@ -96,7 +96,7 @@ pub fn allocator(from: ?*mem.Allocator) -> *mem.Allocator
 	if let chosen = from {
 		return chosen;
 	}
-	return mem.LibcAllocator.get();
+	return mem.LibcAllocator.shared();
 }
 
 /// The base of every generic collection, with the parts they all share.

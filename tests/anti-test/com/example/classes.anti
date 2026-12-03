@@ -108,16 +108,8 @@ class Counter
 	}
 }
 
-singleton class Settings
-{
-	pub base: int = 7,
-	mutable last: int = 0,
-
-	fn construct(self)
-	{
-		self.base = 9;
-	}
-}
+let base: int = 9;
+let last: int = 0;
 
 struct Vec
 {
@@ -364,9 +356,8 @@ fn helper_statics(k: int) -> int
 {
 	let acc = 0;
 	Counter.total.add(k);
-	let settings = Settings.get();
-	settings.last = k;
-	acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+	last = k;
+	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
 }
 
@@ -546,9 +537,8 @@ tests
 		let k = 3;
 		let acc = 0;
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		assert(acc == 21);
 	}
 

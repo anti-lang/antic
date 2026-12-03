@@ -550,8 +550,7 @@ static void put_type(struct writer *w, const struct type *t)
             antl_put_u8(w, (uint8_t)((unsigned)t->is_union |
                                      (unsigned)t->packed << 1 |
                                      (unsigned)t->has_abstract << 2 |
-                                     (unsigned)t->is_final << 3 |
-                                     (unsigned)t->is_singleton << 4));
+                                     (unsigned)t->is_final << 3));
             antl_put_u64(w, t->align);
             antl_put_count(w, t->field_count);
             for (i = 0; i < t->field_count; i++) {
@@ -561,8 +560,7 @@ static void put_type(struct writer *w, const struct type *t)
                 antl_put_u8(w, f->bits);
                 antl_put_u8(w, (uint8_t)((unsigned)f->form |
                                          (unsigned)f->owned << 4 |
-                                         (unsigned)f->atomic << 5 |
-                                         (unsigned)f->writable << 6));
+                                         (unsigned)f->atomic << 5));
                 antl_put_u8(w, (uint8_t)f->vis);
                 /* DESIGN: /// on a private item is never stored, and
                    the fields of a private struct are private items. */
@@ -1013,10 +1011,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             antl_put_u32(w, c->subtables[j].table);
             antl_put_u32(w, c->subtables[j].agg);
             antl_put_u32(w, c->subtables[j].field);
-        }
-        antl_put_count(w, c->mutable_count);
-        for (j = 0; j < c->mutable_count; j++) {
-            antl_put_u32(w, c->mutable_fields[j]);
         }
     }
     /* The functions the code reads from the tables of classes of other

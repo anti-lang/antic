@@ -46,7 +46,7 @@ fn main() -> int
 	let sealed = classes.Sealed { n: 6 };
 	printf("final %d\n".ptr, sealed.get() as c_int);
 	printf("static %d\n".ptr, classes.Counter.step(2) as c_int);
-	printf("singleton %d\n".ptr, classes.Settings.get().base as c_int);
+	printf("variable %d\n".ptr, classes.base as c_int);
 	let sum = classes.Vec { x: 1, y: 2 } + classes.Vec { x: 3, y: 4 };
 	let price = classes.Money { cents: 3 } + classes.Money { cents: 4 };
 	printf("operators %d %d %d\n".ptr, sum.x as c_int, sum.y as c_int, price.cents as c_int);

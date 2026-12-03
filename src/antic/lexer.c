@@ -98,7 +98,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_FOR] = {"for", CAT_KEYWORD},
     [TOKEN_DEFER] = {"defer", CAT_KEYWORD},
     [TOKEN_IMPLEMENTS] = {"implements", CAT_KEYWORD},
-    [TOKEN_SINGLETON] = {"singleton", CAT_KEYWORD},
     [TOKEN_INTERNAL] = {"internal", CAT_KEYWORD},
     [TOKEN_PROTECTED] = {"protected", CAT_KEYWORD},
     [TOKEN_CATCH] = {"catch", CAT_KEYWORD},

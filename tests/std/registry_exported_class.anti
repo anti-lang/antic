@@ -1,0 +1,21 @@
+//! An exported class has the function that prepares an object, which C calls,
+//! and it stands in the registry, so `Object.deserialize` builds one.
+import anti.io;
+import anti.mem;
+
+export class Plain
+{
+	pub level: int = 4,
+}
+
+fn main() -> int
+{
+	let o = Object.deserialize("{\"type\":\"Plain\"}", mem.LibcAllocator.shared());
+	if o == none {
+		io.println("none");
+		return 1;
+	}
+	io.println(o.type_name());
+	delete(o);
+	return 0;
+}

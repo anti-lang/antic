@@ -1,7 +1,7 @@
 # The pass over the whole program
 
 Choices made inside the passes over the IR of the whole program. The file
-`src/antic/whole.c` holds the class model and the singleton check. It also holds
+`src/antic/whole.c` holds the class model. It also holds
 devirtualisation, the merge of identical copies and the table facts. The file
 `src/antic/whole_tables.c` writes the tables the runtime reads: the registry and the
 default of the backtraces. They describe the inside of
@@ -25,9 +25,8 @@ tools can observe.
 
 - Lowering writes a class record for each class a module declares. It names the
   descriptor, the base's descriptor, the primary table and the aggregate. It names the
-  table of each interface sub-object with the interface's descriptor, and the `mutable`
-  fields of a singleton. It carries four flags: abstract, final, singleton and a
-  required field, an inline class field that no default fills. The registry writes
+  table of each interface sub-object with the interface's descriptor. It carries three
+  flags: abstract, final and a required field, an inline class field that no default fills. The registry writes
   the last one as `ANTI_CLASS_REQUIRED` of `src/rt/registry.h`.
 - A `worker fn` keeps its mark on its IR function.
 - A call through a table names the descriptor of its static class in operand `c` and the
@@ -49,7 +48,7 @@ tools can observe.
 
 ## The registry
 
-- Lowering gives every complete class that is not a singleton an init function,
+- Lowering gives every complete class an init function,
   `<Class>.init:written`, so a function of the class named `init` keeps its own name, by
   `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. An export class keeps its C name
   `anti_<Class>_init`. The class record names it.
@@ -68,18 +67,6 @@ tools can observe.
 - `Object.deserialize` is the eighth member of the root. It is not `pub`, which keeps it
   out of every table and every header, and its visibility level is `pub`, which lets any
   module call it.
-
-## The singleton check
-
-- Lowering reaches a field at a symbolic offset, `offset_of Agg.field`, and a later field
-  of a class always has one, because field 0 is the base. The check matches that offset,
-  or a symbolic operation built from it, against the `mutable` fields of the class
-  records.
-- The walk starts at each function marked `worker` and follows direct calls and table
-  calls. A table call reaches every entry the class model lists for its slot.
-- The pass runs before the optimizer, whose folding could combine offsets.
-- A report is one line per field and worker, printed by the driver as
-  `<file>: error: <message>`.
 
 ## Devirtualisation
 

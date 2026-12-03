@@ -1,0 +1,13 @@
+//! There are no singleton classes, by answer 8 of the first set of 2026-12-02,
+//! so `singleton` is an ordinary name and starts no item. A module variable
+//! holds what a module shares. [P-5]
+
+singleton class Config
+{
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	return 0;
+}

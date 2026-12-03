@@ -12,7 +12,7 @@ union 1234 7 1
 enum 1 2 3
 class 1 11 101
 interface tag second third mine
-singleton 7 111
+variable 7 111
 generic class 4 1 1 2
 generic interface 6
 alias 10 100 1

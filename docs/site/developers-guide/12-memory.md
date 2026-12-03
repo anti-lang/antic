@@ -937,7 +937,7 @@ C has one allocator, `malloc` and `free`, and a program that wants another passe
 
 `anti.mem` holds two allocators, and a program writes its own by inheriting `Allocator`.
 
-- `LibcAllocator` is the allocator over the C library. It is a singleton, `mem.LibcAllocator.get()`.
+- `LibcAllocator` is the allocator over the C library. A program takes the one that `mem.LibcAllocator.shared()` gives.
 - `ArenaAllocator.new(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left. `dup` of one gives an empty allocator over the same `from` with blocks of the same size, since each block has one owner.
 
 Memory goes back to the allocator that gave it. Memory of `LibcAllocator` goes back through its `free` and never through `free` of the language. Windows gives aligned memory back with a function of its own.
@@ -971,7 +971,7 @@ class Counting inherits mem.Allocator
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		self.live += 1;
@@ -984,7 +984,7 @@ class Counting inherits mem.Allocator
 		if p != none {
 			self.live -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 

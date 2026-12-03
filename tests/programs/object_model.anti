@@ -137,12 +137,8 @@ class Vec2
 	}
 }
 
-singleton class Config
-{
-	path: str = "config.toml",
-	atomic requests: int = 0,
-	mutable title: str = "untitled",
-}
+let requests: int = 0;
+let title: str = "untitled";
 
 fn total(shapes: []*Shape) -> f32
 {
@@ -177,7 +173,7 @@ fn main() -> int
 	let sp = Sprite { rect: Rect { x: 0.0, y: 0.0, w: 8.0, h: 8.0 }, texture: 7 };
 	sp.x = 4.0;
 	let v = Vec2 { x: 1.0, y: 2.0 } + Vec2 { x: 3.0, y: 4.0 };
-	Config.get().requests.add(1);
-	io.println(Config.get().title);
+	requests += 1;
+	io.println(title);
 	return 0;
 }

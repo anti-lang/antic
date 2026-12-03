@@ -22,8 +22,8 @@ fn main() -> int
 	k.serialize(&b);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c_int, written.ptr);
-	let one = Object.deserialize(written, mem.LibcAllocator.get()) as *Holder;
-	let two = Object.deserialize(written, mem.LibcAllocator.get()) as *Holder;
+	let one = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
+	let two = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
 	printf("equals the original: %d\n".ptr, one.equals(k) as c_int);
 	printf("equals the other: %d\n".ptr, one.equals(two) as c_int);
 	printf("one hash: %d\n".ptr, (one.hash() == two.hash()) as c_int);

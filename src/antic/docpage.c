@@ -336,12 +336,9 @@ static void type_signature(struct text *out, const struct name *name,
         }
         break;
     case TYPE_CLASS:
-        /* `singleton` stands where the header writes it, as `abstract`
-           and `final` do, by T411 of docs/audit/tests-findings.md. */
-        text_appendf(out, "pub %s%s%sclass %.*s",
+        text_appendf(out, "pub %s%sclass %.*s",
                      t->has_abstract ? "abstract " : "",
                      t->is_final ? "final " : "",
-                     t->is_singleton ? "singleton " : "",
                      (int)name->length, name->text);
         type_params(out, t);
         /* DESIGN: `anti.lang.Object` is the root of every class chain,
@@ -388,9 +385,6 @@ static bool field_signature(struct text *out, const struct struct_field *f)
     }
     if (f->owned) {
         text_append(out, "own ");
-    }
-    if (f->writable) {
-        text_append(out, "mutable ");
     }
     if (f->atomic) {
         text_append(out, "atomic ");

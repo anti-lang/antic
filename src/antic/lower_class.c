@@ -1,6 +1,6 @@
 /* The functions lowering writes for a class. The init of a class with
    the defaults of its fields, `construct` and the run of its bodies, the
-   `get` of a singleton, the thunks of interfaces and of promoted fields,
+   thunks of interfaces and of promoted fields,
    and the interface tables a new object holds. */
 
 #include <stdlib.h>
@@ -112,97 +112,6 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
                   lower_offset_address(l, object,
                                        lower_field_offset(l, owner,
                                                           &field->name)));
-}
-
-/* DESIGN: a singleton keeps its one instance in an atomic global of its
-   own module. `get` reads it, and on the first call it builds an object
-   and puts it there with a compare and swap. A second thread that lost
-   the race tears what it made down as `delete` does, by item 9 of
-   "Answers of 2026-11-29": the `destruct` chain and what the object
-   owns, then its memory. No other thread has seen that object. The thread
-   then reads the winner. */
-static struct ir_global *singleton_instance(struct lowerer *l,
-                                            const struct type *t)
-{
-    struct ir_const *value;
-    struct ir_global *g;
-    char *module;
-    char *name;
-
-    g = lower_class_global(l, t, "instance", &module, &name);
-    if (g != NULL) {
-        return g;
-    }
-    value = arena_alloc(l->m->arena, sizeof *value);
-    value->kind = IR_CONST_INT;
-    value->scalar = IR_PTR;
-    value->integer = 0;
-    g = ir_global_add_value(l->m, module, name, value);
-    g->mutable = true;
-    g->exported = t->item_exported;
-    free(module);
-    free(name);
-    return g;
-}
-
-void lower_singleton_get(struct lowerer *l, const struct item *it)
-{
-    const struct type *t = it->owner->symbol->type;
-    struct ir_operand address;
-    struct ir_operand args[4];
-    struct ir_operand made;
-    struct ir_operand first;
-    struct ir_operand swapped;
-    struct ir_block *build;
-    struct ir_block *lost;
-    struct ir_block *done;
-    uint32_t result;
-    uint32_t width;
-
-    /* A function a library file brought has its body there. */
-    if (it->symbol->ir < l->first_function) {
-        return;
-    }
-
-    l->f = l->m->functions[it->symbol->ir];
-    l->b = lower_new_block(l);
-    address = lower_temp(l, ir_addr(l->f, l->b,
-                                    ir_global_op(singleton_instance(l, t))));
-    width = ir_sym_size_of(l->m, ir_scalar(IR_PTR));
-    args[0] = address;
-    args[1] = ir_sym_operand(l->m, width);
-    /* The runtime gives an i64 back, and a pointer is the same bits, so
-       the call takes the pointer type with no conversion between. */
-    first = lower_rt_call_as(l, RT_FN_ATOMIC_LOAD, IR_PTR, args);
-    result = ir_unary(l->f, l->b, IR_COPY, IR_PTR, first);
-    build = lower_new_block(l);
-    lost = lower_new_block(l);
-    done = lower_new_block(l);
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, first,
-                                      ir_int_op(IR_PTR, 0))),
-              build, done);
-    l->b = build;
-    args[0] = lower_size_operand(l, t);
-    made = lower_new_memory(l, t, args[0]);
-    lower_prepare_object(l, t, NULL, made);
-    lower_run_construct(l, t, made);
-    ir_assign(l->f, l->b, result, made);
-    args[0] = address;
-    args[1] = ir_sym_operand(l->m, width);
-    args[2] = ir_int_op(IR_PTR, 0);
-    args[3] = made;
-    swapped = lower_rt_call(l, RT_FN_ATOMIC_COMPARE_SWAP, args);
-    ir_branch(l->f, l->b, swapped, done, lost);
-    l->b = lost;
-    lower_object_call(l, RT_FN_DELETE, made, t);
-    args[0] = address;
-    args[1] = ir_sym_operand(l->m, width);
-    ir_assign(l->f, l->b, result,
-              lower_rt_call_as(l, RT_FN_ATOMIC_LOAD, IR_PTR, args));
-    ir_jump(l->f, l->b, done);
-    l->b = done;
-    ir_ret(l->f, l->b, IR_PTR, lower_temp(l, result));
 }
 
 void lower_class_init(struct lowerer *l, const struct item *it)

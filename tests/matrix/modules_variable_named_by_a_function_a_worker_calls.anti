@@ -1,0 +1,25 @@
+//! A function that a worker calls may name a module variable, though the body
+//! of the worker names none. [K-3]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+let calls: int = 0;
+
+fn count(n: int) -> int
+{
+	calls += n;
+	return calls;
+}
+
+worker fn work(n: int) -> int
+{
+	return count(n);
+}
+
+fn main() -> int
+{
+	printf("%d\n".ptr, work(2) as c_int);
+	printf("%d\n".ptr, work(3) as c_int);
+	printf("%d\n".ptr, calls as c_int);
+	return 0;
+}

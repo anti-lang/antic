@@ -1,6 +1,7 @@
 //! The forms of a library file that no other library holds: a constant that is
 //! the negative and one that is the complement of a size, a struct that names
-//! its own copy, a singleton and a field of the interface.
+//! its own copy, a module variable that points at an object of a class and a
+//! field of the interface. [P-5]
 
 import anti.lang;
 
@@ -26,12 +27,19 @@ pub abstract class Greeter
 	/// The greeter of a program that names none.
 	pub fn default() -> *Greeter
 	{
-		return Console.get();
+		if let made = console {
+			return made;
+		}
+		let made = alloc Console { };
+		console = made;
+		return made;
 	}
 }
 
+let console: ?*Console = none;
+
 /// The greeter of the library.
-pub singleton class Console inherits Greeter
+pub class Console inherits Greeter
 {
 	/// How often the greeting was asked for.
 	pub static atomic asked: int = 0;

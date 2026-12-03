@@ -1,8 +1,4 @@
-singleton class Board
-{
-	mutable score: int = 0,
-	atomic hits: int = 0,
-}
+let score: int = 0;
 
 class Cell
 {
@@ -11,7 +7,7 @@ class Cell
 
 worker fn tally(part: []int) -> int
 {
-	Board.get().score = Board.get().score + part.len;
+	score = score + part.len;
 	return helper();
 }
 

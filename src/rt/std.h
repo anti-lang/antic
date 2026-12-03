@@ -110,7 +110,7 @@ void anti_rt_mem_free(void *p);
 
 /* End the program through the failure routine because size bytes found
    no memory. The compiler calls it where malloc gave NULL for one object
-   of `alloc T { }`, `alloc T(args)` or a singleton. The runtime and the
+   of `alloc T { }` or `alloc T(args)`. The runtime and the
    standard library call it wherever else memory runs out, by decision 4
    of "Decisions of 2026-10-11". In src/rt/mem.c. */
 _Noreturn void anti_rt_out_of_memory(int64_t size);

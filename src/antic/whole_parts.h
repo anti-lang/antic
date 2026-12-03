@@ -3,8 +3,8 @@
 
 /* The inside of the pass over the whole program, which its two files
    share. whole.c holds the analysis: the class model of the program,
-   release devirtualisation, the merge of identical copies, the singleton
-   check, and whole_program, which runs the passes. whole_tables.c writes
+   release devirtualisation, the merge of identical copies and
+   whole_program, which runs the passes. whole_tables.c writes
    the tables the runtime reads: the registry of classes and the default of
    the backtraces. No other file includes this one. */
 

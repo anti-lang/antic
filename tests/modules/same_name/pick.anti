@@ -11,7 +11,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 fn show(name: str, source: str)
 {
-	let made = Object.deserialize(source, mem.LibcAllocator.get());
+	let made = Object.deserialize(source, mem.LibcAllocator.shared());
 	if made == none {
 		printf("%.*s: none\n".ptr, name.len as c_int, name.ptr);
 		return;

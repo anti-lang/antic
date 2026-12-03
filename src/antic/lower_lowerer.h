@@ -12,7 +12,7 @@
    - lower_pattern.c pattern literals and the constructor that compiles
      them.
    - lower_class.c the functions lowering writes for a class: its init,
-     `construct`, the `get` of a singleton and the thunks.
+     `construct` and the thunks.
    - lower_desc.c the descriptors, the tables and the records of classes,
      structs and interfaces.
    - lower_expr.c expressions and calls.
@@ -411,7 +411,6 @@ void lower_store_field_default(struct lowerer *l, const struct type *owner,
 struct ir_operand lower_construct(struct lowerer *l,
                                   const struct expr *e,
                                   struct ir_operand dest);
-void lower_singleton_get(struct lowerer *l, const struct item *it);
 void lower_class_init(struct lowerer *l, const struct item *it);
 void lower_class_construct(struct lowerer *l, const struct item *it);
 const struct item *lower_find_member_fn(const struct type *t,

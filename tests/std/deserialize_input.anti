@@ -39,7 +39,7 @@ class Named
 /// Read input and print the text of the object it gives, or `refused`.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(input, &arena);
 	if back == none {
 		io.println("refused");
@@ -72,7 +72,7 @@ fn cut(whole: str)
 	let accepted = 0;
 	let n = 0;
 	while n < whole.len do {
-		let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+		let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 		if Object.deserialize(text.slice(whole, 0, n), &arena) != none {
 			accepted += 1;
 		}

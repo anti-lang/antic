@@ -1,13 +1,13 @@
 ---
 title: "Classes"
-description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, static fields, singletons, operators and descriptors."
-summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, static fields and singletons, operators, and the descriptors, each with how antic builds it and what it costs."
+description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, static fields, module variables, operators and descriptors."
+summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, static fields and module variables, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
-keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, singletons, operators, descriptors]
+keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, module variables, operators, descriptors]
 ---
 
 A class is a struct whose first field is a pointer to a table of functions. The fields follow that pointer in C layout, the base class first. A call through a pointer loads the table and one entry. A release build turns that call into a direct one wherever the whole program has a single function for the entry.
@@ -1023,14 +1023,6 @@ abstract class Shape
 ```
 
 ```anti refused
-//! error: `mutable` marks a field of a singleton, and `Counter` is none
-class Counter
-{
-	pub mutable n: int = 0,
-}
-```
-
-```anti refused
 //! error: `Wheel` stands in the body of `Car`, and a type is declared at module level
 class Car
 {
@@ -1554,7 +1546,7 @@ For a C++ programmer:
 - No virtual inheritance exists. Implementing one interface twice, directly or through the chain, is refused.
 - A release build of a whole program devirtualises across modules.
 
-## Static fields and singletons
+## Static fields and module variables
 
 ### What you know
 
@@ -1562,7 +1554,7 @@ A `static` field of Java or C++ is one variable per class, shared by every threa
 
 ### The feature
 
-`static atomic count: int = 0;` declares a field of the class itself, reached as `Class.count`. A static field is always `atomic`: Anti has no mutable global that a thread could write without one.
+`static atomic count: int = 0;` declares a field of the class itself, reached as `Class.count`. A static field is always `atomic`, so every thread reaches it without a race.
 
 An atomic field has no `=` and no `+=`, and it is not read by its name alone. It has these operations, all sequentially consistent.
 
@@ -1616,15 +1608,7 @@ letter z, count 7, size 24
 
 `atomic` also marks an instance field, which [chapter 13]({{% relref "13-threads" %}}) covers.
 
-`singleton class Config { }` declares a class with one instance. `Config.get()` gives a pointer to it and creates it at the first call, from the defaults and from `construct` when the class declares one.
-
-- The program writes no literal and no `alloc` of a singleton, and `delete` of it is refused.
-- Its `construct` takes no parameters, and the class declares no `get`, which the compiler writes.
-- No class inherits a singleton, and a singleton is never copied: `dup(Config.get())` and `*Config.get()` are refused.
-- `delete` and `destroy` take no part of a singleton, which lives as long as the program.
-- A field without a marker is read-only after creation. `construct` sets it, and nothing else does.
-- An `atomic` field has the operations above.
-- A `mutable` field is an ordinary field that the program writes anywhere, except in a `worker fn` of [chapter 13]({{% relref "13-threads" %}}) and in what one calls. The whole-program pass checks that in every build.
+A module variable, `let title: str = "untitled";` at module level, of [chapter 3]({{% relref "03-values" %}}), is the other state that outlives a call. Anti has no singleton classes: a module variable holds a value of no class, or a `?*T` that points at an object the program makes.
 
 ```anti
 //! name: statics
@@ -1642,18 +1626,8 @@ export class Ticket
 	}
 }
 
-singleton class Config
-{
-	pub path: str = "config.toml",
-	pub atomic requests: int = 0,
-	pub mutable title: str = "untitled",
-	pub limit: int = 0,
-
-	fn construct(self)
-	{
-		self.limit = 10;
-	}
-}
+pub let title: str = "untitled";
+pub let limit: int = 10;
 
 export fn issued() -> int
 {
@@ -1665,32 +1639,25 @@ export fn issue() -> int
 	return Ticket.issued.add(1);
 }
 
-fn limit() -> int
-{
-	return Config.get().limit;
-}
-
 fn main() -> int
 {
 	let a = Ticket { };
 	let b = Ticket { };
 	let before = issue();
 	let swapped = Ticket.issued.compare_swap(3, 10);
-	let c = Config.get();
-	c.requests.add(2);
-	c.title = "guide";
-	let line = f"numbers {a.number} {b.number}, before {before}, issued {issued()}, swapped {swapped}, limit {limit()}, requests {Config.get().requests.load()}, title {c.title}, one {c == Config.get()}";
+	title = "guide";
+	let line = f"numbers {a.number} {b.number}, before {before}, issued {issued()}, swapped {swapped}, limit {limit}, title {title}";
 	io.println(line);
 	free(line.ptr);
-	line = f"sizes: Ticket {size_of(Ticket)}, Config {size_of(Config)}";
+	line = f"size: Ticket {size_of(Ticket)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
 }
 ```
 ```text output
-numbers 1 2, before 2, issued 10, swapped true, limit 10, requests 2, title guide, one true
-sizes: Ticket 16, Config 56
+numbers 1 2, before 2, issued 10, swapped true, limit 10, title guide
+size: Ticket 16
 ```
 
 The static field adds nothing to a `Ticket`, which is its table pointer and `number`.
@@ -1715,18 +1682,6 @@ class Gauge
 ```
 
 ```anti refused
-//! error: a part of the singleton `Config` lives as long as the program, so `destroy` does not take it
-class Part { pub n: int = 0, }
-
-singleton class Config { pub part: Part = Part { }, }
-
-fn reset()
-{
-	destroy(&Config.get().part);
-}
-```
-
-```anti refused
 //! error: `count` is atomic, so it is read with `load()` and written with `store(v)`
 class Ticket
 {
@@ -1740,40 +1695,9 @@ fn total() -> int
 }
 ```
 
-```anti refused
-//! error: `Config` is a singleton, and `Config.get()` gives its one instance
-singleton class Config { pub limit: int = 0, }
-
-fn second() -> int
-{
-	let c = Config { };
-	return c.limit;
-}
-```
-
-```anti refused
-//! error: `limit` of singleton `Config` is read-only after creation, and `mutable` marks a field the program writes
-singleton class Config { pub limit: int = 0, }
-
-fn raise()
-{
-	Config.get().limit = 1;
-}
-```
-
-```anti refused
-//! error: `Config` is a singleton and outlives the program
-singleton class Config { pub limit: int = 0, }
-
-fn close()
-{
-	delete(Config.get());
-}
-```
-
 ### How antic builds it
 
-A static field is a global of the module, named after its class, in the writable data of the program. An operation on it is one atomic instruction of LLVM.
+A static field is a global of the module, named after its class, in the writable data of the program. A module variable is a global there as well, named after itself. An operation on a static field is one atomic instruction of LLVM.
 
 ```llvm excerpt=statics target=linux-x86_64 mode=dev
 define internal noundef i64 @issued() #0 {
@@ -1785,13 +1709,10 @@ define internal noundef i64 @issue() #0 {
   %v1 = atomicrmw add ptr %v0, i64 1 seq_cst, align 8
 ...
 @statics.Ticket.issued = hidden global <{ [8 x i8] }> zeroinitializer, align 8
-...
-@statics.Config.instance$3awritten = hidden global <{ [8 x i8] }> zeroinitializer, align 8
 ```
 
 - `Ticket.issued` is 8 bytes, zero at start, the one mutable global that `Ticket` adds.
 - `load()` is `load atomic` and `add(1)` is `atomicrmw add`, both `seq_cst`. The IR of antic writes the two as calls of `anti_rt_atomic_load` and `anti_rt_atomic_add`, which the emitter replaces with the instructions. The runtime keeps the functions for C code.
-- A singleton has a second kind of global, `Config.instance:written`, one pointer that is null until the first `Config.get()`.
 
 ```asm excerpt=statics target=linux-x86_64 mode=release
 <issued>:
@@ -1807,37 +1728,7 @@ retq
 
 On x86-64 an aligned load is atomic as it stands, so `load()` is a plain `movq`. `add(1)` is `lock xaddq`, which adds and gives back the old value. On linux-arm64, whose default level is `armv8.0`, the add is a loop of `ldaxr` and `stlxr`.
 
-The compiler writes `Config.get()` for the singleton.
-
-```ir excerpt=statics target=linux-x86_64 mode=release
-fn statics.Config.get() -> ptr {
-b0:
-    %0 = addr @statics.Config.instance:written
-    %1 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
-    %2 = copy ptr %1
-    %3 = eq i8 %1, 0
-    branch %3, b1, b3
-b1:
-    %4 = call ptr @malloc(size_of statics.Config)
-...
-b2:
-    %16 = addr @statics.Config.descriptor:written
-    call void @anti_rt_delete(%4, %16)
-    %17 = call ptr @anti_rt_atomic_load(%0, size_of ptr)
-...
-    call void @statics.Config.construct(%4)
-    %2 = copy ptr %4
-    %15 = call i8 @anti_rt_atomic_compare_swap(%0, size_of ptr, 0, %4)
-    branch %15, b3, b2
-```
-
-- Every call starts with an atomic load of the instance pointer. When it is set, the function returns it: `b3`.
-- The first call takes `b1`. It allocates the object, stores the table and the defaults, runs `construct`, and then publishes the pointer with one `compare_swap` against null.
-- A thread that loses that race takes `b2`: it deletes its own object and loads the winner's. Two threads may therefore both run `construct`, and the object of the one that lost is torn down as `delete` does, by item 9 of "Answers of 2026-11-29": its `destruct` chain and what it owns.
-
-The instance is never freed. The read-only rule of the plain fields is a rule of the checker and has no code.
-
-Where it lives: `lower_static_global` of `src/antic/lower_place.c` and `lower_singleton_get` of `src/antic/lower_class.c`. `check_singletons` of `src/antic/whole.c` checks the `mutable` fields against the workers. `src/rt/atomic.c` holds the functions for C.
+Where it lives: `lower_static_global` of `src/antic/lower_place.c` writes the global of a static field and of a module variable. `src/rt/atomic.c` holds the functions for C.
 
 ### What it costs
 
@@ -1847,9 +1738,7 @@ Where it lives: `lower_static_global` of `src/antic/lower_place.c` and `lower_si
 | `load()` | one atomic load | one `movq` on x86-64 |
 | `store(v)`, `add(v)`, `swap(v)` and the like | one atomic instruction | one locked instruction on x86-64 |
 | `compare_swap` | one `cmpxchg` | one `lock cmpxchg` on x86-64 |
-| `Config.get()` after the first call | one call, one atomic load, one compare | the same, or inlined |
-| The first `Config.get()` | one `malloc`, the stores, `construct`, one `compare_swap` | the same |
-| A read of a singleton field | `Config.get()` and one load | the same |
+| A read or a write of a module variable | one load or one store | the same |
 | Locks | 0 | 0 |
 | Checks inserted | none | none |
 
@@ -1858,7 +1747,7 @@ Every access of a static field is an atomic operation, also in a program with on
 The choice among the forms of state that outlives a call:
 
 - A static atomic field is one word of the program, reached from any thread without a lock. Each access is an atomic instruction, `lock xaddq` for `add` on x86-64. It suits a counter or a flag.
-- A singleton holds a group of fields behind one pointer, made at the first `get()`. Its plain fields are read-only after `construct`, an `atomic` field takes the operations above, and a `mutable` field is a plain store that no worker reaches.
+- A module variable is a plain load and store, which the body of a worker never names. It suits the state of one module that the main thread keeps.
 - An object that the program makes and passes by pointer costs no atomic instruction and no global. State that one part of the program owns is such an object, and a test makes a fresh one per case.
 
 ### Pitfalls
@@ -1867,17 +1756,15 @@ For a Java programmer:
 
 - A static field is always atomic, with the meaning of `AtomicLong`. `Ticket.issued += 1` does not compile, and `add(1)` is the form.
 - `add` gives the value before the addition, as `getAndAdd` does.
-- A singleton is created at the first `get()`. No class loading runs a static initialiser.
+- A module variable starts from a constant. No class loading runs a static initialiser.
 
 For a C programmer:
 
-- Anti has no plain global variable that a function writes. A static atomic field or a `mutable` field of a singleton takes its place.
+- A module variable is a global variable of the module, private unless it is `pub`. Its initial value is a constant, so no code runs before `main`.
 
 For a C++ programmer:
 
-- No static initialisation order exists, since a static field starts from a constant.
-- `Config.get()` does not lock. A `construct` of a singleton may run twice when two threads race for the first call, so it must have no effect outside the object.
-- A singleton has no destructor run at exit.
+- No static initialisation order exists, since a static field and a module variable start from a constant.
 
 ## Operators
 
@@ -2418,7 +2305,7 @@ fn main() -> int
 	let b = text.Builder.new();
 	obj.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	let back = Object.deserialize(b.text(), &arena);
 	let line = f"read back a {back.type_name()}, equal {obj.equals(back)}";
 	io.println(line);

@@ -12,7 +12,7 @@ fn main() -> int
 {
 	let b = alloc Box { };
 	let n = 1;
-	let c = dup(b, mem.LibcAllocator.get());
+	let c = dup(b, mem.LibcAllocator.shared());
 	destroy(b, &n);
 	return 0;
 }

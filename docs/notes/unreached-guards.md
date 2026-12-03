@@ -680,13 +680,10 @@ third phase.
 
 ## `src/antic/lower_class.c`
 
-The singletons, the thunks and `T(args)`, sorted by batch 3l of the
-third phase.
+The thunks and `T(args)`, sorted by batch 3l of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `singleton_instance` | A global of the instance that the module holds already. | `lower_singleton_get` runs once for each singleton, for the one `get` the compiler writes. |
-| `lower_singleton_get` | A `get` whose body a library file brought. | It runs over the items of the module that is lowered, whose functions follow those of the library files. |
 | `lower_find_member_fn` | No public function of the name in the chain. | `lower_interface_table` asks for an entry the class does not fill, which the interface fills, since a concrete class has a body for every abstract function and an abstract class gets no table. `lower_error.c` asks for `fatal`, which `anti.lang.Error` declares. |
 | `lower_interface_thunk` | A thunk the module holds already. | `lower_class_global` keeps the table of each sub-object, which is built once, and one function fills one entry. |
 | `lower_construct` | `T(args)` of a class without a `construct` of its own. | `check_construct` of `sema_call.c` refuses it with `` has no `construct` with arguments, so a literal builds it ``. |
@@ -1063,7 +1060,7 @@ the sections of `lower_stmt.c` and `antl_read_ir.c` above keep theirs.
 | `lower_stmt_kind` of `lower_stmt.c` | A block that the value of a `yield` or a call with a handler ended, and a `may fail` function with a result that returns no value. | The value runs before any exit, and the call that did not fail reaches the join after its handler. A `return` without a value in a function with a result is refused. |
 | `lower_let_value` and `lower_assign` of `lower_stmt.c` | A call with a handler that writes no result, in a `let` or an `=`, and `alloc` of a call that builds no class. | antic refuses the first with `` `quiet` returns no value `` and the second with `` `alloc` of one object takes a literal or a class with arguments ``. |
 | `drop_result` of `lower_stmt.c` | A call of `hash` whose result the statement drops. | antic refuses it as `unused-result`. |
-| `read_classes` of `antl_read_ir.c` | A file that ends inside the sub-object or the `mutable` field of a class record. | The count of each list stands before it, and `antl_get_count` refuses a count whose records the rest of the file cannot hold. Each record is of a fixed size. |
+| `read_classes` of `antl_read_ir.c` | A file that ends inside the sub-object of a class record. | The count of each list stands before it, and `antl_get_count` refuses a count whose records the rest of the file cannot hold. Each record is of a fixed size. |
 
 ## The sides of batch 3y
 
@@ -1376,7 +1373,6 @@ headings above stand as they were.
 | `check_stmt_kind` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
 | `sema_check_function` of `src/antic/sema_stmt.c` | `sema_declare` giving NULL for `self`, a function without a body, a function of the type of an error, and a function that may fail without a written `may fail`. | `self` is the first name of a scope opened for it, and the parser gives each function of a module and of a class body its body. The checker checks no body of a function whose type is an error. The parser sets `may fail` where it reads the words, and an anonymous function that takes it from its target goes through `sema_closure.c`. |
 | `sema_refuse_write` of `src/antic/sema_stmt.c` | A field of the copy of a loop and a field `count` as the operand of `take`. | The check of `take` refuses an operand that is no `own` field of a place first, with the message of the copy, and `count` is no `own` field. |
-| `sema_refuse_singleton_write` of `src/antic/sema_stmt.c` | A write of an atomic field of a singleton, and a write with no function around it. | The checker refuses `=` and `&` of an atomic field with the message of an atomic first, and every write stands in a function. |
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
 | `sema_refuse_atomic_field` of `src/antic/sema_thread.c` | An atomic field of a function bound to an object. | No type a program writes is a bound function. |
 | `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
@@ -1441,7 +1437,7 @@ fixes of T394 and T395 add the sides of the last four rows.
 | `check_own_field` and `resolve_fields` of `src/antic/sema_declare.c` | A field of a function type bound to an object. | No type a program writes is a bound function. |
 | `check_field_defaults` and `check_function_defaults` of `src/antic/sema_declare.c` | A declared field past the fields of its type. | `declare_fields` gives the type every declared field, after the base. |
 | `declare_members` of `src/antic/sema_declare.c` | A qualifier that names a struct symbol without a type, and a function of the body of a struct. | The checker gives every struct symbol its type, and a struct body holds fields alone. |
-| `sema_declare_all_members` of `src/antic/sema_declare.c` | A singleton, a struct, a union or a class without a type, and a constant of a body without a symbol. | The loops above give every item and every member its symbol and its type. |
+| `sema_declare_all_members` of `src/antic/sema_declare.c` | A struct, a union or a class without a type, and a constant of a body without a symbol. | The loops above give every item and every member its symbol and its type. |
 | `function_in` of `src/antic/sema_const.c` | A part that is `NULL`. | The parser gives every operand, element and field of a literal its expression. |
 | `sema_refuse_value_parts` of `src/antic/sema_const.c` | A place read after the functions have their types, and a refusal that `fail_const` takes back. | Each caller reads its place before, and `sema_const_symbol` calls it before alone. `fail_const` gives `false` always. |
 
@@ -1737,7 +1733,6 @@ line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `singleton_instance` of `src/antic/lower_class.c`, line 178 | A second request for the instance of one class in one module. | `lower_singleton_get` is its one caller. It writes the `get` of a class once per module, and it returns before for a `get` that a library file holds, which brings its instance with it. |
 | `lower_class_construct` of `src/antic/lower_class.c`, line 304 | A `construct` without a symbol or without a body. | The function runs for the export classes of the module, whose functions the checker gave symbols, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`, and the table of an interface asks for an entry, which a public function of the interface or of a class above it declares. The base of a class is a class. |
 | `lower_interface_thunk` of `src/antic/lower_class.c`, line 425 | A thunk of one class, sub-object and function asked for twice. | Its one caller writes the table of a class and a sub-object once, and returns the table it wrote before. |

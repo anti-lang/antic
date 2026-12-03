@@ -65,8 +65,7 @@ static uint32_t module_text(struct ir_module *m, const char *module,
 }
 
 /* DESIGN: the registry lists every class that `Object.deserialize` may
-   build. That is each complete class that is not a singleton, with its
-   descriptor, the function that prepares an object and the path of its
+   build. That is each complete class, with its descriptor, the function that prepares an object and the path of its
    module. The runtime reads it as `anti_rt_registry`. A program whose
    entries reach no reader of it gets none, so the classes it never names
    stay out of the link. A library for C with the runtime bundled holds
@@ -93,8 +92,7 @@ static uint32_t write_class_list(struct ir_module *m, bool full,
     for (i = 0; full && i < class_count; i++) {
         const struct ir_class *c = m->classes[i];
         struct ir_const *item;
-        if (c->table == IR_NO_INDEX || c->init == IR_NO_INDEX ||
-            (c->flags & IR_CLASS_SINGLETON) != 0) {
+        if (c->table == IR_NO_INDEX || c->init == IR_NO_INDEX) {
             continue;
         }
         item = ir_const_agg(m, ir_aggregate(class_agg), RT_CLASS_ITEM_COUNT);

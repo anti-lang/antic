@@ -1233,8 +1233,8 @@ struct ir_operand lower_rt_call_as(struct lowerer *l, enum rt_function f,
     return result == IR_VOID ? lower_none() : lower_temp(l, call);
 }
 
-/* The memory of one object of type t of `alloc T { }`, `alloc T(args)`
-   or a singleton, size bytes of malloc. Out of memory is fatal for them,
+/* The memory of one object of type t of `alloc T { }` or `alloc T(args)`,
+   size bytes of malloc. Out of memory is fatal for them,
    so a NULL from malloc ends the program through anti_rt_out_of_memory,
    which never returns, and the code after the branch writes through the
    result. A type that `align(N)` raises above 16 takes its memory from
@@ -1380,8 +1380,7 @@ void lower_module(struct module *module, const char *module_name,
         }
         for (j = 0; j < it->member_count; j++) {
             if (it->members[j]->kind == ITEM_FN &&
-                (it->members[j]->body != NULL ||
-                 it->members[j]->singleton_get)) {
+                it->members[j]->body != NULL) {
                 declare_function(&l, it->members[j]);
             }
         }
@@ -1410,9 +1409,7 @@ void lower_module(struct module *module, const char *module_name,
                     }
                 }
             }
-            if (it->exported || !it->is_singleton) {
-                lower_class_init(&l, it);
-            }
+            lower_class_init(&l, it);
             if (it->exported) {
                 lower_class_construct(&l, it);
             }
@@ -1449,9 +1446,7 @@ void lower_module(struct module *module, const char *module_name,
             lower_static_global(&l, it->symbol);
         }
         for (j = 0; j < it->member_count; j++) {
-            if (it->members[j]->singleton_get) {
-                lower_singleton_get(&l, it->members[j]);
-            } else if (it->members[j]->kind == ITEM_FN &&
+            if (it->members[j]->kind == ITEM_FN &&
                 it->members[j]->body != NULL) {
                 lower_function(&l, it->members[j]);
             } else if (it->members[j]->kind == ITEM_CONST &&

@@ -2,4 +2,3 @@ exit 0
 literal 5 1 9 7
 construct 5 1 12 7
 deserialize 5 1 9 7
-singleton 5 1 9 7

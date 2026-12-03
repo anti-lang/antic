@@ -4,7 +4,7 @@
 //! `extern fn` is taken as a value through the module and its alias as well.
 
 import com.example.items as it;
-import com.example.items.{Counter, IntPair, Key, LIMIT, Level, Named, Pair, Point, Points, Settings, Source, Stack, Tag, Word, abs, pick, snprintf, twice};
+import com.example.items.{Counter, IntPair, Key, LIMIT, Level, Named, Pair, Point, Points, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -101,11 +101,10 @@ fn main() -> int
 	printf("interface %.*s %.*s %.*s %.*s\n".ptr, n1.len as c_int, n1.ptr,
 		n2.len as c_int, n2.ptr, n3.name().len as c_int, n3.name().ptr,
 		n4.len as c_int, n4.ptr);
-	items.Settings.get().last = 1;
-	it.Settings.get().last += 10;
-	Settings.get().last += 100;
-	printf("singleton %lld %lld\n".ptr, Settings.get().base,
-		items.Settings.get().last);
+	items.last = 1;
+	it.last += 10;
+	last += 100;
+	printf("variable %lld %lld\n".ptr, base, items.last);
 	let s1 = items.Stack<int> { top: none };
 	let s2 = it.Stack<str> { top: none };
 	let s3 = Stack<Point> { top: none };

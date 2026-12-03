@@ -138,71 +138,6 @@ static uint64_t alignment(struct checker *c, struct expr *e)
     return v.as.integer;
 }
 
-/* Add the generated `get` to a singleton class. It takes no arguments
-   and gives the one instance. */
-static void declare_get(struct checker *c, struct item *it)
-{
-    static const char get_text[] = "get";
-    struct type *t = it->symbol->type;
-    struct item **members;
-    struct item *m = arena_alloc(c->arena, sizeof *m);
-    struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
-    struct text qualified = {0};
-    struct name name;
-    char *text;
-    size_t i;
-
-    name.text = get_text;
-    name.length = sizeof get_text - 1;
-    /* DESIGN: R112 of "Rules of 2026-10-13". The compiler writes `get`,
-       so the class declares none. A `get` its base declares would stand
-       in place of the one written, and is refused at the class. */
-    for (i = 0; i < it->member_count; i++) {
-        if (types_same_name(&it->members[i]->name, &name)) {
-            sema_error_at(c, it->members[i]->name_pos,
-                          "`%.*s` is a singleton, and the compiler writes "
-                          "its `get`", (int)it->name.length, it->name.text);
-            return;
-        }
-    }
-    if (sema_find_member(t, &name) != NULL) {
-        sema_error_at(c, it->name_pos,
-                      "`%.*s` is a singleton, and the compiler writes "
-                      "its `get`", (int)it->name.length, it->name.text);
-        return;
-    }
-    /* The symbol is `T.get`, as for every function of a body, so the
-       module defines `module.T.get` and another module calls that. */
-    text_appendf(&qualified, "%.*s.%s", (int)it->name.length, it->name.text,
-                 get_text);
-    sym->name.length = qualified.length;
-    text = arena_alloc(c->arena, qualified.length + 1);
-    memcpy(text, qualified.data, qualified.length + 1);
-    text_free(&qualified);
-    m->kind = ITEM_FN;
-    m->pub = true;
-    m->vis = VIS_PUB;
-    m->name = name;
-    m->name_pos = it->name_pos;
-    m->owner = it;
-    m->symbol = sym;
-    m->singleton_get = true;
-    sym->kind = SYMBOL_FN;
-    sym->name.text = text;
-    sym->item = m;
-    sym->type = types_fn(c->types, NULL, 0, types_pointer(c->types, t));
-    members =
-        types_alloc_array(c->arena, it->member_count + 1, sizeof *members);
-    for (i = 0; i < it->member_count; i++) {
-        members[i] = it->members[i];
-    }
-    members[it->member_count] = m;
-    it->members = members;
-    it->member_count++;
-    t->members = members;
-    t->member_count = it->member_count;
-}
-
 /* DESIGN: `Object.deserialize(input: str, from: *Allocator) -> *Object`
    is the static counterpart of `serialize`, with its body in the
    runtime. It is visible everywhere but is not `pub` to the tables, which
@@ -671,7 +606,6 @@ void sema_declare_items(struct checker *c)
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
             it->symbol->type->is_final = it->is_final;
-            it->symbol->type->is_singleton = it->is_singleton;
         } else if (it->kind == ITEM_ENUM) {
             /* DESIGN: the underlying type of an enum is c_int unless the
                declaration names one, as an unfixed C enum is an int. */
@@ -762,15 +696,6 @@ static void resolve_base(struct checker *c, struct item *it)
         sema_error_at(c, it->base_pos,
                       "`%.*s` cannot inherit `final` class `%.*s`",
                       (int)it->name.length, it->name.text,
-                      (int)it->base_name.length, it->base_name.text);
-        return;
-    }
-    /* DESIGN: R111 of "Rules of 2026-10-13". No class inherits a
-       singleton. A class below would make more objects of it, and a
-       singleton below would be a second instance of its base. */
-    if (base_type->is_singleton) {
-        sema_error_at(c, it->base_pos,
-                      "`%.*s` is a singleton, and no class inherits it",
                       (int)it->base_name.length, it->base_name.text);
         return;
     }
@@ -1045,7 +970,6 @@ static void resolve_fields(struct checker *c, struct item *it,
         fields[j].vis = it->params[j].vis;
         fields[j].owned = it->params[j].owned;
         fields[j].atomic = it->params[j].atomic;
-        fields[j].writable = it->params[j].writable;
 
         fields[j].value = it->params[j].value;
         sema_enter_sized(c, &sized);
@@ -1111,15 +1035,6 @@ static void declare_fields(struct checker *c, struct item *it)
     for (j = 0; j < it->param_count; j++) {
         if (fields[j].atomic) {
             sema_refuse_atomic_field(c, fields[j].name_pos, fields[j].type);
-        }
-    }
-    /* `mutable` is a contextual word of a singleton alone, by decision 27
-       of "Decisions of 2026-10-11". */
-    for (j = 0; j < it->param_count; j++) {
-        if (fields[j].writable && !it->is_singleton) {
-            sema_error_at(c, it->params[j].pos, "`mutable` marks a field of "
-                          "a singleton, and `%.*s` is none",
-                          (int)it->name.length, it->name.text);
         }
     }
     types_set_fields(c->types, it->symbol->type, fields - base_fields,
@@ -1423,18 +1338,6 @@ void sema_declare_all_members(struct checker *c)
             (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
              it->kind == ITEM_CLASS || it->kind == ITEM_ENUM)) {
             it->symbol->type->item_exported = it->exported;
-        }
-    }
-    /* DESIGN: a singleton has one instance, which `Config.get()` makes
-       on the first call. The program never allocates one, so the checker
-       declares `get` itself, before any body or constant names it. A
-       constant that calls it is then refused as a call, by T077 of
-       docs/audit/tests-findings.md. */
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        if (it->kind == ITEM_CLASS && it->is_singleton &&
-            it->symbol != NULL && it->symbol->type != NULL) {
-            declare_get(c, it);
         }
     }
     c->fns_typed = true;

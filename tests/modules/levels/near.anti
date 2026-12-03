@@ -57,7 +57,7 @@ fn main() -> int
 	let row: levels.NearRow = [7, 8];
 	printf("alias %lld\n".ptr, row[1]);
 	printf("constraint %d\n".ptr, levels.near_keyed(9) as c_int);
-	printf("singleton %lld\n".ptr, levels.NearSettings.get().base);
+	printf("variable %lld\n".ptr, levels.near_base);
 	let account = levels.Account.make(1);
 	let savings = Savings { id: 2 };
 	printf("members %lld %lld %lld %lld\n".ptr, account.id, account.total(),

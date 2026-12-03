@@ -84,14 +84,14 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
+The keywords are reserved everywhere: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self size_of static struct super switch tests true try type union use while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
 
 ```anti refused
 //! error: expected identifier
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `operator`, `mutable` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `operator` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 
@@ -485,7 +485,6 @@ The whole-program pass uses that view in these steps, which [chapter 9]({{% relr
 
 - A call through a class table becomes a direct call where one function alone can be its target.
 - The class registry that `Object.deserialize` reads is written.
-- The singleton check runs, `check_singletons` of `src/antic/whole.c`.
 
 In dev mode the pass runs for the module that holds `main`, when that module links.
 

@@ -40,7 +40,7 @@ fn trip(b: *text.Builder, c: *text.Builder, f: *Floats)
 	f.serialize(b);
 	let first = b.text();
 	io.println(first);
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(first, &arena);
 	if back == none || !(back is *Floats) {
 		io.println("refused");
@@ -73,7 +73,7 @@ fn single(b: *text.Builder, c: *text.Builder, v: f32)
 /// Read input and print the text of the object it gives.
 fn read(c: *text.Builder, input: str)
 {
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(input, &arena);
 	if back == none {
 		io.println("refused");

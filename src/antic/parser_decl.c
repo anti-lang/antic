@@ -363,6 +363,11 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     /* DESIGN: `static atomic n: T = e;` declares a field of the class,
        not of the object. It is a global with the class's symbol, and it
        must be atomic, since every thread reaches it. */
+    /* DESIGN: answer 8 of the first set of 2026-12-02 in
+       docs/v2-decisions.md drops static fields. A module variable takes
+       the place of every other one, and holds no atomic type before
+       `thread.Atomic<T>` of `K-6`, which step L6 builds. `static atomic`
+       stays until then, with its eight operations, and goes in L6. */
     if (m->contract == FN_PLAIN && parser_accept(p, TOKEN_STATIC)) {
         bool atomic = parser_accept(p, TOKEN_ATOMIC);
         m->kind = ITEM_CONST;
@@ -507,7 +512,6 @@ bool parser_starts_type(const struct parser *p)
         case TOKEN_INTERNAL:
         case TOKEN_PROTECTED:
         case TOKEN_ABSTRACT:
-        case TOKEN_SINGLETON:
             continue;
         default:
             if (!parser_is_word(p, t, "packed") &&
@@ -535,7 +539,6 @@ void parser_refuse_type(struct parser *p, const struct item *body)
            parser_check(p, TOKEN_INTERNAL) ||
            parser_check(p, TOKEN_PROTECTED) ||
            parser_check(p, TOKEN_ABSTRACT) ||
-           parser_check(p, TOKEN_SINGLETON) ||
            parser_is_word(p, parser_peek(p), "packed") ||
            parser_is_word(p, parser_peek(p), "final")) {
         parser_next(p);

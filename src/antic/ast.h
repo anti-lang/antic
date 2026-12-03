@@ -656,7 +656,6 @@ struct param {
     enum visibility vis;            /* fields only */
     bool owned;                     /* `own`: the object frees the memory */
     bool atomic;                    /* `atomic`: read and written by calls */
-    bool writable;                  /* `mutable`: a singleton field to write */
     /* A parameter of function type that stores its argument. */
     bool keep;
 };
@@ -736,8 +735,6 @@ struct item {
     bool is_final;                  /* ITEM_CLASS, ITEM_FN */
     bool is_static;                 /* a static atomic field of a class. */
     bool atomic;                    /* ITEM_CONST with is_static */
-    bool is_singleton;              /* ITEM_CLASS with one instance */
-    bool singleton_get;             /* the generated `get` of a singleton */
     bool is_operator;               /* ITEM_FN that an operator calls */
     /* DESIGN: `operator fn` items of a module may share a name. Their
        first parameters then name different types. Each of them

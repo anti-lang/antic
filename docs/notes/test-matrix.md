@@ -58,7 +58,7 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 86 keywords in `kinds`:
+`src/antic/lexer.c` holds 85 keywords in `kinds`:
 
 `as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
 `import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
@@ -68,7 +68,7 @@ Three limits of this reading matter to a matrix step:
 `c_uint` `c_ulonglong` `c_ushort` `c_long` `c_ulong` `c_wchar` `worker`
 `self` `abstract` `concrete` `enum` `use` `inherits` `class`
 `super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
-`implements` `singleton` `internal` `protected` `catch` `try` `yield` `tests`
+`implements` `internal` `protected` `catch` `try` `yield` `tests`
 `fail` `here` `atomic` `constraint` `type`
 
 It reserves one more word, `thread`, which is no keyword and no name.
@@ -99,7 +99,7 @@ asks for it with `parser_is_word`:
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `final`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
-| `parser_item.c` | `align`, `final`, `may`, `mutable`, `operator`, `own`, `packed` |
+| `parser_item.c` | `align`, `final`, `may`, `operator`, `own`, `packed` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -122,7 +122,7 @@ asks for it with `parser_is_word`:
 | `union U { }` | `ITEM_UNION` | `parser_item.c` |
 | `enum E: u8 { A, B = 4 }` | `ITEM_ENUM` | `parser_item.c` |
 | `class C<T> inherits B { }` | `ITEM_CLASS` | `parser_item.c` |
-| `abstract`, `singleton`, `final` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
+| `abstract`, `final` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
 | `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
 | `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
@@ -136,7 +136,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | field `x: T = e`, with `pub` or `protected` | `FIELD_PLAIN` |
 | field with `use` | `FIELD_USE` |
 | field with `implements` | `FIELD_IMPL` |
-| field marks `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
+| field marks `atomic`, `own`, `static atomic` | marks of a field |
 | bitfield `x: u8 : 3` | a field with bits |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
@@ -416,10 +416,10 @@ column means that no source holds the row at all.
 | Ownership | 17 | 169 | 2 | 104 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
-| Classes | 21 | 45 | 0 | 0 | 0 |
+| Classes | 19 | 42 | 0 | 0 | 0 |
 | Modules | 17 | 29 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 169 | 1384 | 12 | 1174 | 1 |
+| All | 167 | 1381 | 12 | 1174 | 1 |
 
 ### Flow
 
@@ -1190,8 +1190,7 @@ The constructs of the area that have no row of their own:
   `matrix/threads_worker_as_a_value`.
 - More than one thread: `matrix/threads_compare_swap_loop_keeps_the_largest_value`,
   `matrix/threads_static_atomic_counter_of_a_class_bumped_by_threads`,
-  `programs/lock_free_queue`, `programs/workers_share_an_atomic` and
-  `programs/singleton_race_teardown`. Each starts its threads with
+  `programs/lock_free_queue` and `programs/workers_share_an_atomic`. Each starts its threads with
   `anti_rt_thread_start` of the runtime.
 - The pool, the channels and the lock orders of the runtime: the cases of
   `tests/unit/test_threads.c`, `tests/unit/test_channels.c` and
@@ -1233,7 +1232,6 @@ The rules of threads of "Rules of 2026-10-13":
 |---|---|---|
 | `class` | module level `programs/alias_class_pointers`, generic `programs/generic_constants`, library module `modules/access/com/example/ledger` | none |
 | `abstract class` | module level `programs/alias_class_pointers`, generic `programs/generic_copies`, library module `modules/direct/com/example/shapes` | none |
-| `singleton class` | module level `programs/inherits_header`, library module `modules/com/example/board` | none |
 | `final class` | module level `programs/classes`, library module `modules/sealed/com/example/sealed` | none |
 | `inherits` | `programs/alias_class_pointers` | none |
 | function with `self` | class body `programs/alias_class_pointers`, generic `programs/generic_constants`, library module `modules/access/com/example/ledger` | none |
@@ -1247,7 +1245,6 @@ The rules of threads of "Rules of 2026-10-13":
 | constant of a class | class body `programs/alloc_owning`, generic `matrix/classes_constant_of_a_generic_class` T072, library module `modules/class_members/com/example/counter` T076 | none |
 | field with `implements` | `programs/alias_class_pointers` | none |
 | field with `use` | `programs/checked_once` | none |
-| `mutable` field | `programs/inherits_header` | none |
 | `pub` member | `programs/alias_class_pointers` | none |
 | `protected` member | `programs/protected_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
@@ -1265,12 +1262,13 @@ The programs below hold them in the places of "The contexts".
   `matrix/flow_<construct>` does. The first three hold the calls through
   the tables with `self.super.f()` and a bound function, the ways an
   object is made and torn down, and `is`, `as`, `as?` and `==` on pointers
-  of a chain. The other four hold the static members and a singleton, the
+  of a chain. The other four hold the static members and two module
+  variables, the
   operators with the default `==` and the hash, the generics, and the
   functions of the root.
-- A worker deletes no object and reaches no `mutable` field of a
-  singleton. The place "worker" of `classes_objects` therefore holds the
-  values alone, and that of `classes_statics` the field that is fixed.
+- A worker deletes no object and names no module variable. The place
+  "worker" of `classes_objects` therefore holds the values alone, and that
+  of `classes_statics` a value that its caller hands it.
 - `anti-test/com/example/classes` is the module of the test
   `anti_test_classes`. It holds the `tests` block. The block holds
   functions alone, so no row of the table has a cell there.
@@ -1280,7 +1278,7 @@ The programs below hold them in the places of "The contexts".
   interface of it. A static field or a constant of a class in a generic
   function of a library stands in `modules_generic_atomic` and
   `modules_generic_class_constant`, T029.
-- A construct that gives a value is refused in a constant: six refusals
+- A construct that gives a value is refused in a constant: five refusals
   `matrix/classes_*_in_a_constant` and
   `matrix/classes_call_as_the_default_of_a_field`, T028.
 - `matrix/classes_field_kinds` takes a field of each of 27 kinds through
@@ -1301,9 +1299,9 @@ The rules of the area, each in a program of its own:
   and `matrix/classes_equality_of_an_owned_pointer`, T081.
 - The levels of a member: `matrix/classes_visibility`, twelve refusals
   `matrix/classes_private_*`, `_protected_*` and `_internal_*`, and T075.
-- A singleton: `matrix/classes_singletons` and thirteen refusals
-  `matrix/classes_singleton_*`, T079 among them. Six of them hold R109 to
-  R112 of "Rules of 2026-10-13".
+- No singleton and no `mutable` field, by answer 8 of the first set of
+  2026-12-02: `matrix/classes_singleton_is_refused` and
+  `matrix/classes_mutable_field_is_refused`.
 - `dup` and `copy`: `matrix/classes_copies` and
   `matrix/classes_copy_replaced`, T082.
 - An abstract class where a complete value stands: thirteen refusals
@@ -1332,8 +1330,6 @@ Where two rules meet, and where three do:
   `modules_class_members`, T076.
 - A class, `dup` and a replaced `copy`: `matrix/classes_copy_replaced`,
   T082.
-- A singleton, a field that is fixed and its address:
-  `matrix/classes_singleton_field_written_through_its_address`, T079.
 - Two interfaces, a chain and the qualified and unqualified bodies of
   one name: `matrix/classes_tables` and
   `matrix/classes_call_of_two_qualified_bodies`.
@@ -1441,7 +1437,7 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
   `modules_optional_default` holds the optional value, T085.
 - `modules_diamond`: two libraries import a third and the program imports
   the two. It holds one descriptor per class, one static field, one
-  singleton and one copy of a generic per type argument. Three modules
+  module variable and one copy of a generic per type argument. Three modules
   declare a struct and a class of one name.
 - `modules_generic_private`: generics of a library whose bodies reach
   the private items of their module, in copies the client compiles. The
@@ -1462,7 +1458,7 @@ The refusals at the boundary, `error_modules_*`, one message each:
   `extern fn`. A struct as a literal and as a type, a generic struct, a
   union and an enum follow. A class as a literal and as a base,
   an interface, an alias, a constraint and a name of a direct import
-  complete them. An internal singleton makes the thirty-first. Two of
+  complete them. An internal module variable makes the thirty-first. Two of
   them are T087.
 - The members of a class of a library: ten refusals
   `error_modules_member_*`. They hold a private and a protected field and
@@ -1576,7 +1572,7 @@ antic 0.2.0 does otherwise, the test becomes an expected failure by decision
 | 26 | modules | a `str` in the signature of an `extern fn` | T089, the five refusals `matrix/modules_extern_function_takes_a_str`, `_gives_a_str`, `_callback_takes_a_str`, `_takes_a_pointer_to_a_str` and `matrix/modules_variadic_extern_function_takes_a_str` |
 | 27 | classes | a class with an `abstract fn` that is not `abstract` | T064, the refusal `matrix/classes_open_functions_without_abstract` |
 | 27 | classes | a direct call of `destruct` | the refusal `matrix/ownership_destruct_called_directly`, and T068, the refusal `matrix/classes_super_destruct_called_directly` for `self.super.destruct()` |
-| 27 | classes | `mutable` on a field of a plain class | T065, the refusal `matrix/classes_mutable_field_of_a_plain_class` |
+| 27 | classes | `mutable` on a field of a plain class | T065. v2 drops `mutable` with the singletons, and `matrix/classes_mutable_field_is_refused` holds its refusal |
 | 27 | classes | `static atomic` on an `f64` | T059, the refusal `matrix/threads_static_atomic_of_f64`, which the step `threads` wrote with the atomic fields |
 | 27 | classes | `==` on pointers of two unrelated classes | T066, the refusals `matrix/classes_equal_pointers_of_unrelated_classes` and `matrix/classes_unequal_pointers_of_unrelated_classes` |
 | 27 | classes | `equals` replaced without `hash` | T067, the refusals `matrix/classes_equals_replaced_without_hash` and `matrix/classes_hash_replaced_without_equals` |

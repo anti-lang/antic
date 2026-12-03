@@ -1,10 +1,10 @@
-//! A static atomic field, a constant of a class, a static function and `get()`
-//! of a singleton, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, a class at
-//! module level. Each place is a function of its own, and the program prints
-//! one line per place and input. The last line holds what the static field
-//! counted. A worker reaches no `mutable` field of a singleton, so the place
-//! that is a worker reads the field that is fixed after creation alone.
+//! A static atomic field, a constant of a class, a static function and two
+//! module variables, in each of these places: function, method, loop body,
+//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
+//! class at module level. Each place is a function of its own, and the program
+//! prints one line per place and input. The last line holds what the static
+//! field counted. A worker names no module variable, by `K-3`, so the place
+//! that is a worker reads the value of one that its caller hands it.
 
 import anti.lang;
 
@@ -13,6 +13,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 class Task
 {
 	pub n: int = 0,
+	pub base: int = 0,
 	pub env: ?*Env = none,
 }
 
@@ -32,24 +33,15 @@ class Counter
 	}
 }
 
-singleton class Settings
-{
-	pub base: int = 7,
-	mutable last: int = 0,
-
-	fn construct(self)
-	{
-		self.base = 9;
-	}
-}
+let base: int = 9;
+let last: int = 0;
 
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	Counter.total.add(k);
-	let settings = Settings.get();
-	settings.last = k;
-	acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+	last = k;
+	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
 }
 
@@ -61,9 +53,8 @@ class Host
 	{
 		let acc = self.base;
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		return acc;
 	}
 }
@@ -74,9 +65,8 @@ fn in_loop(e: *Env, k: int) -> int
 	for turn in 0..2 {
 		acc += turn;
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	}
 	return acc;
 }
@@ -88,9 +78,8 @@ fn in_arm(e: *Env, k: int) -> int
 		100 => acc = -5,
 		else => {
 			Counter.total.add(k);
-			let settings = Settings.get();
-			settings.last = k;
-			acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+			last = k;
+			acc += Counter.step(k) + Counter.STEP + base + last - k;
 		},
 	}
 	return acc;
@@ -109,9 +98,8 @@ fn in_if_let(e: *Env, start: int) -> int
 	let acc = 0;
 	if let k = hold(start) {
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	} else {
 		acc = -9;
 	}
@@ -124,9 +112,8 @@ fn in_defer(e: *Env, k: int, out: *int)
 	defer *out = acc;
 	defer {
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	}
 	acc = 1;
 }
@@ -141,9 +128,8 @@ fn in_catch(e: *Env, k: int) -> int
 	let acc = 0;
 	always() catch {
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	};
 	return acc;
 }
@@ -158,9 +144,8 @@ fn in_closure(e: *Env, start: int) -> int
 	let acc = 0;
 	apply(start, fn(k) {
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	});
 	return acc;
 }
@@ -173,14 +158,14 @@ worker fn in_worker(t: *Task) -> int
 	let k = t.n;
 	let acc = 0;
 	Counter.total.add(k);
-	let settings = Settings.get();
-	acc += Counter.step(k) + Counter.STEP + settings.base;
+	acc += Counter.step(k) + Counter.STEP + t.base;
 	return acc;
 }
 
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
+	e.task.base = base;
 	let got = in_worker(e.task);
 
 	return got;
@@ -190,9 +175,8 @@ fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
 	Counter.total.add(k);
-	let settings = Settings.get();
-	settings.last = k;
-	acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+	last = k;
+	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
 }
 
@@ -204,9 +188,8 @@ class Inner
 	{
 		let acc = self.base;
 		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+		last = k;
+		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		return acc;
 	}
 }

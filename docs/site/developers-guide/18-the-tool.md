@@ -414,7 +414,7 @@ The interface in the file carries what another module may name, and what the che
 - every `pub` item, and every `internal` one with its mark, with its type as the source spells it, so `anti doc` writes `f64` where the source writes `f64`;
 - the parameter names of each function, its defaults, its `own` parameters and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
-- each class with its `pub` and protected functions, its constants and static fields, the mark of a singleton, and the name alone of each private function;
+- each class with its `pub` and protected functions, its constants and static fields, and the name alone of each private function;
 - the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own is not carried yet;
 - the imports, the `link` lines and the doc text of the module.
 

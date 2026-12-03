@@ -872,28 +872,21 @@ void test_parser(void)
               "    concrete Serializable\n"
               "    self\n"
               "    block\n");
-    /* A singleton has one instance, and `mutable` marks a field the
-       program may write. */
-    parses_to("singleton class Config\n"
-              "{\n"
-              "    path: str = \"c.toml\",\n"
-              "    mutable title: str,\n"
-              "}\n",
-              "class_decl Config\n"
-              "  singleton\n"
-              "  field path\n"
-              "    type str\n"
-              "    default\n"
-              "      string_lit \"c.toml\"\n"
-              "  field title\n"
-              "    type str\n"
-              "    mutable\n");
+    /* A module variable, public or private, by `P-5`. */
+    parses_to("pub let calls: int = 0;\n"
+              "let best: ?*int = none;\n",
+              "pub var_decl calls\n"
+              "  type int\n"
+              "  int_lit 0\n"
+              "var_decl best\n"
+              "  type ?*\n"
+              "    type int\n"
+              "  none\n");
     /* The base follows the name after every modifier, and a base of
        another module is qualified by it. `align` stays next to the
        name. */
     parses_to("abstract class Shape inherits Base {}\n"
               "final class Circle inherits shapes.Shape {}\n"
-              "singleton class Config inherits Base { path: str }\n"
               "pub class Square inherits Shape {}\n"
               "packed class Wide align(16) inherits Base { x: u8 }\n",
               "class_decl Shape\n"
@@ -902,11 +895,6 @@ void test_parser(void)
               "class_decl Circle\n"
               "  final\n"
               "  inherits shapes.Shape\n"
-              "class_decl Config\n"
-              "  singleton\n"
-              "  inherits Base\n"
-              "  field path\n"
-              "    type str\n"
               "pub class_decl Square\n"
               "  inherits Shape\n"
               "class_decl Wide\n"

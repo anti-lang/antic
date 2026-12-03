@@ -26,7 +26,7 @@ pub fn boxed_point(n: int) -> base.Box<base.Point>
 
 pub fn make(n: int) -> *base.Thing
 {
-	base.Settings.get().last += 1;
+	base.last += 1;
 	base.count();
 	return alloc base.Thing { n: n };
 }
@@ -43,5 +43,5 @@ pub fn is_base_thing(o: *Object) -> bool
 
 pub fn state() -> (int, int)
 {
-	return (base.count(), base.Settings.get().last);
+	return (base.count(), base.last);
 }

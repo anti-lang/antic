@@ -20,6 +20,7 @@ import anti.lang;
 
 extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;
 extern fn anti_rt_mem_free(p: ?*byte);
+extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
 
 /// The largest `int`, which the bytes of a block never pass.
@@ -54,9 +55,30 @@ pub abstract class Allocator
 ///
 /// Its memory goes back through its own `free` and never through the
 /// language's, since Windows gives aligned memory back with a function of its
-/// own.
-pub singleton class LibcAllocator inherits Allocator
+/// own. `shared` gives the one a program uses.
+pub class LibcAllocator inherits Allocator
 {
+	static atomic one: ?*LibcAllocator = none;
+
+	/// The allocator of the program, made at the first call and kept until the
+	/// end of the program.
+	pub fn shared() -> *LibcAllocator
+	{
+		let kept = LibcAllocator.one.load();
+		if kept != none {
+			return kept;
+		}
+		let made = alloc LibcAllocator { };
+		if LibcAllocator.one.compare_swap(none, made) {
+			return made;
+		}
+		delete(made);
+		let other = LibcAllocator.one.load() else {
+			anti_rt_out_of_memory(0);
+		};
+		return other;
+	}
+
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
 		return anti_rt_mem_alloc(size, align);

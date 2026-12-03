@@ -1,5 +1,5 @@
-/* The class model, devirtualisation, the merge of copies, the singleton
-   check, the table facts and whole_program, which runs the passes. */
+/* The class model, devirtualisation, the merge of copies, the table
+   facts and whole_program, which runs the passes. */
 
 #include "whole.h"
 
@@ -50,14 +50,6 @@ struct whole {
     size_t table_count;
     uint32_t *entries;              /* the list whole_entries returns */
     size_t entry_count;
-};
-
-/* A walk over functions: each function seen, and the ones still to
-   visit. The singleton check walks with it. */
-struct whole_walk {
-    bool *seen;
-    uint32_t *work;
-    size_t pending;
 };
 
 static bool same_text(const char *a, const char *b)
@@ -556,170 +548,6 @@ static void merge_copies(struct ir_module *m)
     free(rep);
 }
 
-/* Whether the symbolic value sym is, or is built from, the offset of
-   field of aggregate agg. */
-static bool names_field(const struct ir_module *m, uint32_t sym, uint32_t agg,
-                        uint32_t field, int depth)
-{
-    const struct ir_sym *s;
-
-    if (sym >= m->sym_count || depth > 64) {
-        return false;
-    }
-    s = &m->syms[sym];
-    if (s->kind == IR_SYM_OFFSET_OF) {
-        return s->of.type == IR_AGG && s->of.agg == agg && s->field == field;
-    }
-    if (s->kind == IR_SYM_OP) {
-        return names_field(m, s->a, agg, field, depth + 1) ||
-               (s->b != IR_NO_AGG &&
-                names_field(m, s->b, agg, field, depth + 1));
-    }
-    return false;
-}
-
-/* A `mutable` field of a singleton. */
-struct watched {
-    uint32_t record;
-    uint32_t agg;
-    uint32_t field;
-    bool reported;
-};
-
-/* Report every watched field that function f reaches through the offset
-   of an address, once per worker. */
-static void check_accesses(const struct ir_module *m,
-                           const struct ir_function *f,
-                           const struct ir_function *worker,
-                           struct watched *fields, size_t count,
-                           struct text *errors)
-{
-    size_t b;
-    size_t i;
-    size_t k;
-
-    for (b = 0; b < f->block_count; b++) {
-        for (i = 0; i < f->blocks[b]->count; i++) {
-            const struct ir_inst *inst = &f->blocks[b]->insts[i];
-            if (inst->op != IR_PTRADD || inst->b.kind != IR_SYM) {
-                continue;
-            }
-            for (k = 0; k < count; k++) {
-                const struct ir_class *c = m->classes[fields[k].record];
-                if (fields[k].reported ||
-                    !names_field(m, inst->b.as.index, fields[k].agg,
-                                 fields[k].field, 0)) {
-                    continue;
-                }
-                fields[k].reported = true;
-                text_appendf(errors, "`%s` is `mutable` in singleton `%s` "
-                                     "and `worker fn %s` reaches it\n",
-                             m->aggs[fields[k].agg]
-                                 ->fields[fields[k].field].name,
-                             c->name, worker->name);
-            }
-        }
-    }
-}
-
-/* Push every function a call of f reaches that the walk has not seen:
-   the one a direct call names, and each one the class model lists for
-   the slot of a call through a table. */
-static void push_callees(struct whole *w, const struct ir_module *m,
-                         const struct ir_function *f, struct whole_walk *walk)
-{
-    size_t b;
-    size_t k;
-
-    for (b = 0; b < f->block_count; b++) {
-        for (k = 0; k < f->blocks[b]->count; k++) {
-            const struct ir_inst *inst = &f->blocks[b]->insts[k];
-            const uint32_t *entries = NULL;
-            size_t n = 0;
-            size_t e;
-            if (inst->op != IR_CALL) {
-                continue;
-            }
-            if (inst->a.kind == IR_FUNC) {
-                entries = &inst->a.as.index;
-                n = 1;
-            } else if (inst->c.kind == IR_GLOBAL) {
-                n = whole_entries(w, inst->c.as.index, inst->field,
-                                  &entries);
-            }
-            for (e = 0; e < n; e++) {
-                uint32_t g = entries[e];
-                if (g != IR_NO_INDEX && !walk->seen[g] &&
-                    !m->functions[g]->is_extern) {
-                    walk->seen[g] = true;
-                    walk->work[walk->pending++] = g;
-                }
-            }
-        }
-    }
-}
-
-/* DESIGN: the singleton check follows every call a worker makes, direct
-   or through a table, into every module of the program. A call through
-   a table reaches each function that the class model lists for its
-   slot. A call through a function pointer or a bound function names no
-   function the pass can know, and the walk stops there. Each field is
-   reported once per worker, because the IR holds no positions. */
-static bool check_singletons(struct whole *w, const struct ir_module *m,
-                             struct text *errors)
-{
-    size_t count = 0;
-    struct watched *fields;
-    struct whole_walk walk;
-    size_t i;
-    size_t j;
-    bool ok = true;
-
-    for (i = 0; i < m->class_count; i++) {
-        count += m->classes[i]->mutable_count;
-    }
-    if (count == 0) {
-        return true;
-    }
-    fields = alloc_zeroed(count, sizeof *fields);
-    count = 0;
-    for (i = 0; i < m->class_count; i++) {
-        for (j = 0; j < m->classes[i]->mutable_count; j++) {
-            fields[count].record = (uint32_t)i;
-            fields[count].agg = m->classes[i]->agg;
-            fields[count].field = m->classes[i]->mutable_fields[j];
-            count++;
-        }
-    }
-    walk.seen = alloc_zeroed(m->function_count, sizeof *walk.seen);
-    walk.work = alloc_zeroed(m->function_count, sizeof *walk.work);
-    for (i = 0; i < m->function_count; i++) {
-        const struct ir_function *worker = m->functions[i];
-        size_t before = errors->length;
-        if (!worker->worker || worker->is_extern) {
-            continue;
-        }
-        memset(walk.seen, 0, m->function_count * sizeof *walk.seen);
-        for (j = 0; j < count; j++) {
-            fields[j].reported = false;
-        }
-        walk.pending = 0;
-        walk.seen[i] = true;
-        walk.work[walk.pending++] = (uint32_t)i;
-        while (walk.pending > 0) {
-            const struct ir_function *f =
-                m->functions[walk.work[--walk.pending]];
-            check_accesses(m, f, worker, fields, count, errors);
-            push_callees(w, m, f, &walk);
-        }
-        ok = ok && errors->length == before;
-    }
-    free(fields);
-    free(walk.seen);
-    free(walk.work);
-    return ok;
-}
-
 /* Whether the class record lies at or below the class above, which may
    be the root's. */
 static bool at_or_below(const struct whole *w, uint32_t record,
@@ -821,14 +649,13 @@ static bool tables_written_once(const struct whole *w)
     return once;
 }
 
-bool whole_program(struct ir_module *program,
-                   const struct whole_options *options, struct text *errors)
+void whole_program(struct ir_module *program,
+                   const struct whole_options *options)
 {
     struct whole *w = whole_build(program);
     struct ir_reach reach;
     bool backtrace;
     bool partial;
-    bool ok;
 
     /* DESIGN: a dev build links one object per module. An object
        carries every function of its module, reached or not. A table the
@@ -837,7 +664,6 @@ bool whole_program(struct ir_module *program,
        whatever the reach says. A release build sees the whole program
        in one IR. It writes what that program reaches. */
     partial = options->dev;
-    ok = check_singletons(w, program, errors);
     /* What the program reaches, as the optimizer that follows decides
        it. */
     ir_reach(program, options->entry, false, &reach);
@@ -870,5 +696,4 @@ bool whole_program(struct ir_module *program,
         merge_copies(program);
     }
     whole_free(w);
-    return ok;
 }

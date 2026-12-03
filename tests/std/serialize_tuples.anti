@@ -52,7 +52,7 @@ fn main() -> int
 	let out = text.Builder.new();
 	r.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	let back = read(out.text(), &arena) else {
 		return 1;
 	};

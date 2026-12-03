@@ -33,7 +33,7 @@ pub fn boxed_point(n: int) -> base.Box<base.Point>
 
 pub fn make(n: int) -> *Thing
 {
-	base.Settings.get().last += 10;
+	base.last += 10;
 	base.count();
 	return alloc Thing { n: n };
 }
@@ -50,5 +50,5 @@ pub fn is_right_thing(o: *Object) -> bool
 
 pub fn state() -> (int, int)
 {
-	return (base.count(), base.Settings.get().last);
+	return (base.count(), base.last);
 }

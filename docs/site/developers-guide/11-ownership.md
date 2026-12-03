@@ -1360,7 +1360,7 @@ The word before a parameter says who owns the argument after the call. No word m
 
 A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct or class literal, an `own` argument and `return`. The message names the two fixes, `own` on the parameter and `dup(b)`. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
 
-A function deletes or destroys only what it received as `own`. `delete(p)` and `destroy(p)` of a parameter without `own` are refused, and so is `destroy(&b)`, with a message that names `own`. A part of a singleton lives as long as the program, so `delete` and `destroy` refuse it too. `free` stays for memory from C.
+A function deletes or destroys only what it received as `own`. `delete(p)` and `destroy(p)` of a parameter without `own` are refused, and so is `destroy(&b)`, with a message that names `own`. `free` stays for memory from C.
 
 A write to a field of such a parameter changes the bytes the function received. The caller's value keeps its field. What the value owns is shared for the length of the call, so a write through an `own` pointer of the parameter reaches the caller's memory.
 

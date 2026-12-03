@@ -28,7 +28,7 @@ Contents:
 - [Optional values](#optional-values)
 - [Descriptors and JSON](#descriptors-and-json)
 - [Operators on classes](#operators-on-classes)
-- [Static fields and singletons](#static-fields-and-singletons)
+- [Static fields](#static-fields)
 - [Threads](#threads)
 - [Shared state](#shared-state)
 - [Runtime options](#runtime-options)
@@ -817,7 +817,7 @@ c.move(1.0, 1.0);
 - `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final class` and `final fn` forbid inheritance and replacement.
 - `concrete fn` replaces an inherited entry, `concrete fn Base::f` documents which, `concrete fn Iface::f` fills one interface's table only.
 - Fields are private unless `pub` or `protected`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
-- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and `destroy`, so neither is called by name. A singleton is made by its `get` alone, and `alloc` of one and a literal of one outside its class are refused. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
+- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and `destroy`, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
 - `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `destroy(&v)` does the same without the free. `destroy(&v)` of a local moves `v` out, so its block skips its teardown, and `destroy` of a part of a local is refused. `delete(p, from)` and `destroy(p, from)` give every piece of owned memory back to the `anti.mem.Allocator` `from`, and `delete` the object as well. Memory goes back to the allocator it came from. A value is destroyed at the end of its block, and so is each element of a local array of them, last to first.
 - `dup(p)` is a deep copy through ownership. `=` that copies an existing value with owned fields is refused. A fresh value on the right, a literal, `T(args)` or the result of `dup`, moves, and `=` destroys the value it replaces first.
@@ -1004,7 +1004,7 @@ class Buffer
 }
 ```
 
-A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own`, and of a part of a singleton, are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`.
+A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own` are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1127,7 +1127,7 @@ let b = text.Builder.new();
 ```anti
 import anti.mem;
 
-let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
+let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 let back = Object.deserialize(b.text(), &arena);
 destroy(back, &arena);
 arena.free_all();
@@ -1193,9 +1193,9 @@ class Name
 }
 ```
 
-## Static fields and singletons
+## Static fields
 
-A static field belongs to the class and must be atomic. A singleton has one instance.
+A static field belongs to the class and must be atomic. There are no singleton classes, and a module variable holds what a module shares, see [Variables and constants](#variables-and-constants).
 
 ```anti
 class Circle
@@ -1206,20 +1206,10 @@ class Circle
 	fn construct(self) { Circle.count.add(1); }
 }
 
-singleton class Config
-{
-	path: str = "config.toml",
-	atomic requests: int = 0,
-	mutable title: str = "untitled",
-}
-
 let n = Circle.count.load();
-Config.get().requests.add(1);
 ```
 
-A singleton's `construct` takes no parameters, the class declares no `get`, no class inherits it, and `dup` of it and `*` of a pointer to it are refused.
-
-Atomic operations: `load store add sub and or swap compare_swap`, sequentially consistent. `add`, `sub`, `and`, `or` and `swap` give the value the field held before. `add` and `sub` take an integer, and `and` and `or` an integer or a `bool`. In a singleton a plain field is read-only after creation and `atomic` fields are atomic. `mutable` fields may be written anywhere except from a worker, which the compiler checks.
+Atomic operations: `load store add sub and or swap compare_swap`, sequentially consistent. `add`, `sub`, `and`, `or` and `swap` give the value the field held before. `add` and `sub` take an integer, and `and` and `or` an integer or a `bool`.
 
 An atomic field is read with `load()` and written with `store(v)`, and `=` and `+=` on one are refused. It holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
 
@@ -1253,7 +1243,7 @@ worker fn sum(chunk: []int) -> int
 worker fn move(s: *Sprite, by: int, f: fn(int) -> int) { s.x = f(s.x) + by; }
 ```
 
-A worker cannot `delete` an object, which another worker may hold, and reaches no `mutable` field of a singleton. It takes a function that captures nothing. The module `anti.thread` is to start the threads and is not built yet.
+A worker cannot `delete` an object, which another worker may hold, and its body names no module variable. It takes a function that captures nothing. The module `anti.thread` is to start the threads and is not built yet.
 
 ## Shared state
 
@@ -1572,7 +1562,7 @@ The collections of `anti.collection` are generic classes used as values, one mod
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.mem;
-let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 4096);
+let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 ```
 -->
 ```anti
@@ -1759,9 +1749,9 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self size_of static struct super switch tests true try type union use while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own operator mutable keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
+Contextual words: `packed align by in final own operator keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

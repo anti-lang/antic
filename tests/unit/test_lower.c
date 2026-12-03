@@ -356,8 +356,8 @@ static void fills_access_types(void)
     CHECK(body_holds(source, "main.boxed", "!type main.Big.m"));
 }
 
-/* A class record names the tables of a class, its base, its interfaces
-   and the `mutable` fields of a singleton. A `worker fn` keeps its mark.
+/* A class record names the tables of a class, its base and its
+   interfaces. A `worker fn` keeps its mark.
    A call through a table names the class and the slot. */
 /* Lower source and check that every call of the failure routine names
    kind or also, and that one names each. also is kind for a source with
@@ -459,10 +459,10 @@ static void records_classes(void)
             "        return 1;\n"
             "    }\n"
             "}\n"
-            "singleton class Board\n"
+            "class Board\n"
             "{\n"
             "    atomic hits: int = 0,\n"
-            "    mutable score: int = 0,\n"
+            "    score: int = 0,\n"
             "}\n"
             "worker fn tally(part: []int) -> int\n"
             "{\n"
@@ -498,16 +498,9 @@ static void records_classes(void)
             CHECK_STR(global_name(&l.ir, square->subtables[0].table),
                       "Square.n:table:written");
         }
-        CHECK(square->mutable_count == 0);
     }
     if (board != NULL) {
-        CHECK(board->flags == IR_CLASS_SINGLETON);
-        CHECK(board->mutable_count == 1);
-        if (board->mutable_count == 1 && board->agg < l.ir.agg_count) {
-            CHECK_STR(l.ir.aggs[board->agg]
-                          ->fields[board->mutable_fields[0]].name,
-                      "score");
-        }
+        CHECK(board->flags == 0);
     }
     CHECK(function_named(&l.ir, "tally") != NULL &&
           function_named(&l.ir, "tally")->worker);

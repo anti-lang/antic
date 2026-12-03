@@ -8,7 +8,8 @@
 //! `Lender` lends through the sub-object of an interface. Over an
 //! `ArenaAllocator`, `destroy` runs every destruct and `free_all` gives back
 //! every block at once. `Scratch` takes memory of its own in its `construct`
-//! and `Holder` holds a resource, and `Tally` counts that each is given back.
+//! and `Holder` holds a resource, and four module variables count that each is
+//! given back.
 import anti.mem;
 import anti.text;
 
@@ -37,7 +38,7 @@ class Kept inherits mem.Allocator
 		if self.lent == ROOM {
 			return none;
 		}
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		blocks[self.lent] = p;
@@ -54,7 +55,7 @@ class Kept inherits mem.Allocator
 			if p != none && blocks[i] == p {
 				blocks[i] = none;
 				self.live -= 1;
-				mem.LibcAllocator.get().free(p);
+				mem.LibcAllocator.shared().free(p);
 				return;
 			}
 			i += 1;
@@ -120,7 +121,7 @@ class Counting inherits mem.Allocator
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte
 	{
-		let p = mem.LibcAllocator.get().alloc(size, align) else {
+		let p = mem.LibcAllocator.shared().alloc(size, align) else {
 			return none;
 		};
 		self.live += 1;
@@ -133,18 +134,15 @@ class Counting inherits mem.Allocator
 		if p != none {
 			self.live -= 1;
 		}
-		mem.LibcAllocator.get().free(p);
+		mem.LibcAllocator.shared().free(p);
 	}
 }
 
-/// What the classes below take and give back.
-singleton class Tally
-{
-	pub mutable taken: int = 0,
-	pub mutable given: int = 0,
-	pub mutable opened: int = 0,
-	pub mutable closed: int = 0,
-}
+// What the classes below take and give back, four module variables. [P-5]
+let taken: int = 0;
+let given: int = 0;
+let opened: int = 0;
+let closed: int = 0;
 
 /// A class whose `construct` takes memory of its own from the C library, which
 /// its `destruct` gives back there. No text names the field, so the reader
@@ -157,13 +155,13 @@ class Scratch
 	fn construct(self)
 	{
 		self.buffer = alloc(byte, 64);
-		Tally.get().taken += 1;
+		taken += 1;
 	}
 
 	fn destruct(self)
 	{
 		free(self.buffer);
-		Tally.get().given += 1;
+		given += 1;
 	}
 }
 
@@ -174,12 +172,12 @@ class Holder
 
 	fn construct(self)
 	{
-		Tally.get().opened += 1;
+		opened += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.get().closed += 1;
+		closed += 1;
 	}
 }
 
@@ -207,13 +205,11 @@ class Branch
 	pub own left: ?*Leaf = none,
 }
 
-/// Print what `Tally` has counted so far.
+/// Print what the four module variables have counted so far.
 fn tally(when: str)
 {
-	let t = Tally.get();
 	printf("%s: taken %d, given %d, opened %d, closed %d\n".ptr, when.ptr,
-		t.taken as c_int, t.given as c_int, t.opened as c_int,
-		t.closed as c_int);
+		taken as c_int, given as c_int, opened as c_int, closed as c_int);
 }
 
 /// The text that the default `serialize` writes for a tree with a string in

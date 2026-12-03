@@ -47,9 +47,8 @@ struct whole_options {
     bool library;                   /* a library for C */
 };
 
-/* Run the passes over program. Each error goes to errors as one line.
-   Returns true when there is none. */
-bool whole_program(struct ir_module *program,
-                   const struct whole_options *options, struct text *errors);
+/* Run the passes over program. */
+void whole_program(struct ir_module *program,
+                   const struct whole_options *options);
 
 #endif

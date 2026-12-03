@@ -8,9 +8,10 @@ holds what a reader of the language or a user of the tools can observe.
 - `worker` is a keyword and a modifier of an item, beside `pub` and `export`. It
   stands directly before `fn`, and no other item takes it.
 - `sema_walk_worker` of `src/antic/sema_stmt.c` walks every function of the module
-  that a worker reaches by name. The pass over the whole program in
-  `src/antic/whole.c` follows the calls into other modules, for the `mutable`
-  fields of singletons alone.
+  that a worker reaches by name.
+- `sema_refuse_worker_variable` of `src/antic/sema_expr.c` refuses a module variable
+  that the body of a worker names, by `K-3`. A function literal in that body is part of
+  it, and a function the worker calls may name one.
 - `sema_refuse_worker_closure` of `src/antic/sema_closure.c` refuses a closure at
   the call of a worker.
 - A worker is an ordinary function in every other way. Nothing checks its

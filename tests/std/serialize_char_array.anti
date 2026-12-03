@@ -17,7 +17,7 @@ fn main() -> int
 	let out = text.Builder.new();
 	l.serialize(&out);
 	io.println(out.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.get(), 1024);
+	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
 	let back = Object.deserialize(out.text(), &arena);
 	if back != none {
 		let again = text.Builder.new();

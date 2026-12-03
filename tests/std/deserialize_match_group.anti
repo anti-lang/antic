@@ -16,7 +16,7 @@ class Holder
 fn main() -> int
 {
 	let back = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"m\":null}",
-		mem.LibcAllocator.get());
+		mem.LibcAllocator.shared());
 	let h = back as *Holder;
 	io.println(h.m.group(1));
 	return 0;

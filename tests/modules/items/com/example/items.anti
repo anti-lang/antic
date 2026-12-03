@@ -1,11 +1,11 @@
 //! Every kind of item a module may make public, each `pub`: constants of every
 //! type a constant takes, a function, a generic function, an `extern fn` and a
 //! variadic one, a struct, a generic struct, a union, an enum, a variant, a
-//! generic variant, a class, an interface, a class that implements it, a
-//! singleton, a generic class, a generic interface, two aliases, a constraint
-//! and an operator at module level. The client reaches each one by the name of
-//! the module, by an alias of the module and by a direct import. `Labelled`, a
-//! constraint that names an interface, is reached by the refusal
+//! generic variant, a class, an interface, a class that implements it, two
+//! module variables, a generic class, a generic interface, two aliases, a
+//! constraint and an operator at module level. The client reaches each one by
+//! the name of the module, by an alias of the module and by a direct import.
+//! `Labelled`, a constraint that names an interface, is reached by the refusal
 //! `errors/modules_constraint_with_an_interface_not_met.anti` alone.
 
 pub const LIMIT: int = 40;
@@ -86,11 +86,11 @@ pub class Tag
 	}
 }
 
-pub singleton class Settings
-{
-	pub base: int = 7,
-	pub mutable last: int = 0,
-}
+/// A module variable a client reads. [P-5]
+pub let base: int = 7;
+
+/// A module variable a client writes.
+pub let last: int = 0;
 
 pub class Stack<T>
 {
