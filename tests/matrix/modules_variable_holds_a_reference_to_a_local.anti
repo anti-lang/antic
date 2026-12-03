@@ -1,5 +1,5 @@
 //! A reference to a local stored into a module variable is refused, since the
-//! variable outlives the local. [M-12]
+//! variable outlives the local.
 
 let best: ?*int = none;
 
