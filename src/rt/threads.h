@@ -3,10 +3,13 @@
    --anti.threads sets the threads of the pool, the one that waits
    included, and without it the pool takes the processors of the machine.
 
-   DESIGN: no Anti program reaches them yet. `thread.parallel` and
-   `thread.start` stand on them by the rules K-4, K-5 and K-10 of
-   docs/v2-spec.md, and the unit test of tests/unit/test_threads.c runs
-   them until then. */
+   DESIGN: no Anti program reaches them yet. L6 builds `thread.parallel`
+   and `thread.start` of the rules K-4, K-5 and K-10 of docs/v2-spec.md on
+   them, and the unit test of tests/unit/test_threads.c runs them until
+   then. L6 has to change the split first. K-4 cuts chunks of a given size
+   with a shorter last one and traps a size below 1. anti_rt_parallel
+   spreads the elements evenly over a count of chunks and takes a count
+   below 1 as the threads of the pool. */
 
 #ifndef ANTI_RT_THREADS_H
 #define ANTI_RT_THREADS_H
@@ -23,7 +26,7 @@ typedef void anti_rt_job_body(void *context, void *out);
 
 /* Split the count elements at base into chunks, run the function over each
    through the pool, and write the pointer and the count of the results,
-   in the order of the chunks. A count of chunks below 1 takes the threads
+   in the order of the chunks. count is 0 or more. A count of chunks below 1 takes the threads
    of the pool, and no chunk is empty. result_size is above zero. Blocks
    until every chunk is done. The results are malloc memory, which the
    caller frees. */

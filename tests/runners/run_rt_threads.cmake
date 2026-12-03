@@ -1,10 +1,11 @@
 # The worker pool of the runtime, src/rt/threads.c, through the cases of
-# tests/unit/test_threads.c. Each case runs on pools of one, two and four
-# threads where it needs no more, and prints nothing when it ends well. The
-# last case leaves a job running, which the end of the program does not wait
-# for. A case with a fault runs with the variable ANTI_FAULT of
-# src/rt/fault.h, which refuses the memory of the results, of a thread or of
-# a job, or the start of a thread. Run with cmake -P and these values:
+# tests/unit/test_threads.c. Each case runs on the sizes of pool that its
+# call of `runs` names, from one thread to those of the machine, and prints
+# nothing when it ends well. The case ends_with_a_job leaves a job running,
+# which the end of the program does not wait for. A case with a fault runs
+# on four threads with the variable ANTI_FAULT of src/rt/fault.h, which
+# refuses the memory of the results, of a thread or of a job, or the start
+# of a thread. Run with cmake -P and these values:
 #   PROGRAM  rt_threads_tests, built from tests/unit/test_threads.c
 #   WORK     a directory this run writes into
 #

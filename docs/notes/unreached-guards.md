@@ -2048,7 +2048,7 @@ among them.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `antic_is_identifier` of `src/antic/antic.c`, lines 71 and 72 | A list of no tokens, and a list of one token that is an identifier. | `lexer_lex` of `src/antic/lexer.c` ends the list with `TOKEN_EOF` on every return, so a list of one token holds that token alone. |
-| `anti_rt_parallel` of `src/rt/threads.c` | A size of a result below zero, and a size of zero. | `src/rt/threads.h` asks for a size above zero, and the unit test passes one. |
+| `anti_rt_parallel` of `src/rt/threads.c`, lines 214 and 215 | A size of a result below zero, and a size of zero. | No Anti program calls the pool before L6. Its one caller is the unit test, which passes a size above zero, as `src/rt/threads.h` asks. |
 
 ## The sides of batch 3bu
 

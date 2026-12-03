@@ -633,8 +633,6 @@ bool types_is_declared(const struct type *t);
    its kind. */
 bool types_names_declared(const struct name *module, const struct name *name,
                           enum type_kind *kind);
-/* The declared type named name, or NULL for a name the list lacks. */
-struct type *types_make_declared(struct types *types, const struct name *name);
 /* Whether t is the struct `Watch` of `anti.lang`, through which an
    iterator watches the changes of its collection. A NULL t is not. */
 bool types_is_watch(const struct type *t);

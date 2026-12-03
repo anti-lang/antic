@@ -634,7 +634,7 @@ static struct type *read_declared(struct reader *r, uint8_t kind,
         antl_damaged(r);
         return NULL;
     }
-    return types_make_declared(r->types, name);
+    return types_declared(r->types, name, false);
 }
 
 /* The fields of the struct s, whose types are indices into the table,

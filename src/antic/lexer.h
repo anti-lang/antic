@@ -72,9 +72,8 @@ enum token_kind {
     TOKEN_PIPE_ASSIGN, TOKEN_CARET_ASSIGN, TOKEN_SHL_ASSIGN,
     TOKEN_SHR_ASSIGN,
     TOKEN_QUESTION, TOKEN_QUESTION_STAR,
-    /* The keyword `atomic`. It stands among the operators because it was
-       added here, and a library file stores the kind of an operator, so no
-       kind moves. */
+    /* The keyword `atomic`, which stands among the operators where it was
+       added. */
     TOKEN_ATOMIC,
     TOKEN_QUESTION_QUESTION,
     /* The wrapping operators `+% -% *%`. */

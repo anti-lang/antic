@@ -856,13 +856,6 @@ bool types_names_declared(const struct name *module, const struct name *name,
     return true;
 }
 
-struct type *types_make_declared(struct types *types, const struct name *name)
-{
-    const struct lang_declared *d = find_declared(name->text, name->length);
-
-    return d != NULL ? d->make(types) : NULL;
-}
-
 /* DESIGN: the handle of a Regex is `*u8` to the checker, the address of
    the pattern the runtime compiled. A ByteRegex has the same one
    field. */
