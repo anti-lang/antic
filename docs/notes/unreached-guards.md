@@ -146,6 +146,7 @@ which refuses the form first or never builds it.
 | `member_of_receiver`, `own_params_copy` and `callee_copy` | A call that names no copy, which `copy_failed` refuses. | The checker gives every call of a generic its copy. |
 | `callee_copy` | A copy of its class that lacks the member. | A library file carries no function of a class with type parameters of its own, so a client gets `` `Stack<int>` has no function `map` `` first. |
 | `xe` | A generic named as a value. | The checker refuses `let f = id;` with `` `id` is generic, and names a function where it is called ``. |
+| `copy_refused` | A copy without an item that is no error type, which falls back to the message of `copy_failed`. | `type_item` makes an item of every copy of a generic of the program, and `sema_copy_named` gives the error type in place of a copy past a limit alone. |
 | `copy_failed` | A copy that fails, of a generic of the module itself or of another module, and a refusal without a name, which names no generic. | The one form that failed, that of T095, was a type nested in a generic class, which step D9 of v2 deleted, and every clone names the generic it copies. |
 | `type_item` and `member_of_copy` | A type item without its generic, a member without a symbol, a type or a copy, and a member that the generic class lacks. | The checker binds each one before the copies are made, and the member is one of the class of the generic. |
 | `xf` | A field that no level of the chain of its type declares, which it keeps. | The checker took the field from that chain. |

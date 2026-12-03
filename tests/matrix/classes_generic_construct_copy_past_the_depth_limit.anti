@@ -1,0 +1,28 @@
+//! A `construct` of a copy of a generic class five pointers deeper, in a
+//! function that calls itself on that copy. The chain of copies passes 256
+//! levels, and the copy of the `construct` that names the last one gives no
+//! message of its own, so the program gets the one message of the limit.
+
+class Box<T>
+{
+	pub n: int = 0,
+
+	pub fn construct(self, x: int)
+	{
+		self.n = x;
+	}
+
+	pub fn deep(n: int) -> int
+	{
+		if n == 0 {
+			return 0;
+		}
+		let b = Box<*****T>(n);
+		return b.n + Box<*****T>.deep(n - 1);
+	}
+}
+
+fn main() -> int
+{
+	return Box<int>.deep(3);
+}

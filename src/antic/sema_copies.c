@@ -126,11 +126,18 @@ static void copy_failed(struct clone *cl, struct pos pos,
 /* DESIGN: a copy of a class past TYPES_NEST_MAX levels or past
    COPY_COUNT_MAX copies is the error type, whose refusal
    sema_copy_named gave, and type_item makes no item of it. The copy of
-   the call that names it then stops with no message of its own, so the
-   program gets the one message of the limit. */
-static void copy_refused(struct copies *k)
+   the call of name that names it then stops with no message of its own,
+   so the program gets the one message of the limit. A copy that is no
+   error type gets the message of copy_failed, so antic never stops
+   without one. */
+static void copy_refused(struct clone *cl, struct pos pos,
+                         const struct name *name, const struct type *copy)
 {
-    k->failed = true;
+    if (copy != NULL && copy->kind == TYPE_ERROR) {
+        cl->k->failed = true;
+        return;
+    }
+    copy_failed(cl, pos, name, "since its class has no copy");
 }
 
 /* Types */
@@ -635,14 +642,23 @@ static struct symbol *member_of_receiver(struct clone *cl, const struct expr *e,
                                          const struct item *it)
 {
     struct type *g = it->owner->symbol->type;
-    struct type *copy = sema_copy_in_chain(
-        ty(cl, e->as.call.builds, e->pos), g);
+    struct type *built = ty(cl, e->as.call.builds, e->pos);
+    struct type *copy;
     struct item *made;
     size_t i;
 
+    if (built != NULL && built->kind == TYPE_ERROR) {
+        copy_refused(cl, e->pos, &it->name, built);
+        return NULL;
+    }
+    copy = sema_copy_in_chain(built, g);
     if ((copy == NULL || copy == g) && e->as.call.arg_count > 0) {
-        copy = sema_copy_in_chain(ty(cl, e->as.call.args[0]->type, e->pos),
-                                  g);
+        struct type *receiver = ty(cl, e->as.call.args[0]->type, e->pos);
+        if (receiver != NULL && receiver->kind == TYPE_ERROR) {
+            copy_refused(cl, e->pos, &it->name, receiver);
+            return NULL;
+        }
+        copy = sema_copy_in_chain(receiver, g);
     }
     made = copy != NULL && !sema_has_params(copy)
                ? type_item(cl->k, copy)
@@ -701,7 +717,7 @@ static struct symbol *own_params_copy(struct clone *cl, const struct expr *e,
         struct type *copy = sema_copy_named(k->c, g, args, values);
         owner = type_item(k, copy);
         if (owner == NULL) {
-            copy_refused(k);
+            copy_refused(cl, e->pos, &it->name, copy);
             return NULL;
         }
         map.from = g;
@@ -764,7 +780,7 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
         struct type *g = owner->symbol->type;
         struct type *copy = sema_copy_named(k->c, g, args, values);
         if (type_item(k, copy) == NULL) {
-            copy_refused(k);
+            copy_refused(cl, e->pos, &sym->name, copy);
             return NULL;
         }
         for (i = 0; i < g->member_count; i++) {
