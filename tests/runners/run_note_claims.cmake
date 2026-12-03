@@ -45,7 +45,9 @@ else()
     set(gone
         # `snapshot fn` and `own fn`.
         src/antic/sema_expr.c:require_owned
-        src/antic/sema_expr.c:take_owned_part)
+        src/antic/sema_expr.c:take_owned_part
+        # The singletons, which step B2 of v2 deleted.
+        src/antic/lower_class.c:singleton_instance)
 endif()
 
 set(documents "")
