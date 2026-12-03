@@ -444,7 +444,7 @@ sizes: Loose 24, Tight 14, Cell 64, Frame 8, Pair 28
 
 `&t.total` is a `*u64` to byte 6 of the struct, an address that is no multiple of 8. The write through it works on all six targets, whose processors read and write an integer at any address.
 
-`packed` keeps the padding before two kinds of field. One is an `atomic` field of a class. The other is a field that holds a `Mutex`, the hidden lock of [chapter 14]({{% relref "14-concurrent-classes" %}}) included. Each keeps the alignment of its type, and the packed type takes the largest such alignment as its own. An atomic instruction on arm64 refuses an address that crosses a multiple of 16 bytes. The lock word of every system is read by atomic instructions too, so these fields stay where an atomic access reaches them.
+`packed` keeps the padding before two kinds of field. One is an `atomic` field of a class. The other is a field that holds a `Mutex`. Each keeps the alignment of its type, and the packed type takes the largest such alignment as its own. An atomic instruction on arm64 refuses an address that crosses a multiple of 16 bytes. The lock word of every system is read by atomic instructions too, so these fields stay where an atomic access reaches them.
 
 ```anti
 //! name: shared
@@ -507,8 +507,6 @@ struct Cell align(width) { hits: u64 }
 //! error: `packed` stands before `struct`, `union`, `class` or `variant`
 packed enum Mode { Read, Write }
 ```
-
-The same message refuses `packed` before `synchronized class`, which holds the hidden lock that `packed` would move.
 
 An `align(N)` below the alignment that the fields give is refused by the back end, once it has laid the struct out for the target. `struct Low align(2) { a: u64 }` ends the build with this message.
 

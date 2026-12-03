@@ -49,18 +49,7 @@ pub class Counter
 	}
 }
 
-pub synchronized class Safe
-{
-	n: int = 0,
-
-	pub fn add(self, k: int) -> int
-	{
-		self.n += k;
-		return self.n;
-	}
-}
-
-pub concurrent class Tally
+pub class Tally
 {
 	atomic n: int = 0,
 
@@ -350,13 +339,7 @@ pub fn pass_interface(n: *Named) -> *Named
 	return n;
 }
 
-pub fn pass_synchronized(s: *Safe, k: int) -> *Safe
-{
-	s.add(k);
-	return s;
-}
-
-pub fn pass_concurrent(t: *Tally, k: int) -> *Tally
+pub fn pass_atomic(t: *Tally, k: int) -> *Tally
 {
 	t.add(k);
 	return t;

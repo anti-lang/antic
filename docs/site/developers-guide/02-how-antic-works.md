@@ -38,7 +38,6 @@ The checker runs the safety checks and the warning `unused-result` as well. A sa
 |---|---|---|---|
 | `escaping-local` | safety check | a reference to a local or a parameter that would outlive it | `src/antic/sema_escape.c` |
 | `unused-result` | warning | a dropped call of a function that antic knows has no effects | `src/antic/sema_stmt.c` |
-| `unguarded-field` | safety check | a field of a concurrent class that no Mutex guards | `src/antic/sema_safety.c` |
 
 `src/antic/warnings.c` holds the one table of the names. [Chapter 6]({{% relref "06-errors" %}}) describes the clauses, and each chapter the check of its feature.
 
@@ -92,7 +91,7 @@ The keywords are reserved everywhere: `abstract alloc as assert atomic break cat
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `concurrent`, `synchronized` and `allow` are such words. So are `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 

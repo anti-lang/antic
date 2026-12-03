@@ -30,7 +30,7 @@ let union 7 9
 let enum 1 2
 let variant 1 0
 let class 5 6
-let concurrent_class 5 6
+let atomic_class 5 6
 let interface 1 2
 let generic 11 22
 const i8 127 -128
@@ -86,7 +86,7 @@ assign union 7 9
 assign enum 1 2
 assign variant 1 0
 assign class 5 6
-assign concurrent_class 5 6
+assign atomic_class 5 6
 assign interface 1 2
 field i8 127 -128
 field i16 32767 -32768
@@ -119,7 +119,7 @@ field union 7 9
 field enum 1 2
 field variant 1 0
 field class 5 6
-field concurrent_class 5 6
+field atomic_class 5 6
 field interface 1 2
 field generic 11 22
 call i8 127 -128
@@ -153,5 +153,5 @@ call union 7 9
 call enum 1 2
 call variant 1 0
 call class 5 6
-call concurrent_class 5 6
+call atomic_class 5 6
 call interface 1 2

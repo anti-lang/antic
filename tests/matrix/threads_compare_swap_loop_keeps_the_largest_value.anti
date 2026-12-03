@@ -1,30 +1,30 @@
-//! The lock-free maximum: each chunk of a `parallel` reads an atomic field of a
-//! concurrent class and retries `compare_swap` until its value stands or a
-//! larger one does.
+//! The lock-free maximum: each chunk of a `parallel` reads a static atomic
+//! field and retries `compare_swap` until its value stands or a larger one
+//! does.
 
 import anti.io;
 import anti.text;
 
-concurrent class Best
+class Best
 {
-	atomic value: int = -1,
+	static atomic value: int = -1;
 
-	pub fn offer(self, v: int)
+	pub fn offer(v: int)
 	{
 		while true do {
-			let cur = self.value.load();
+			let cur = Best.value.load();
 			if v <= cur {
 				return;
 			}
-			if self.value.compare_swap(cur, v) {
+			if Best.value.compare_swap(cur, v) {
 				return;
 			}
 		}
 	}
 
-	pub fn get(self) -> int
+	pub fn get() -> int
 	{
-		return self.value.load();
+		return Best.value.load();
 	}
 }
 
@@ -34,10 +34,10 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-worker fn scan(chunk: []int, b: *Best) -> int
+worker fn scan(chunk: []int) -> int
 {
 	for x in chunk {
-		b.offer(x);
+		Best.offer(x);
 	}
 	return chunk.len;
 }
@@ -48,10 +48,8 @@ fn main() -> int
 	for i in 0..200 {
 		xs[i] = (i * 37) % 199;
 	}
-	let b = alloc Best { };
-	let parts = parallel xs[0..200] by 6 -> scan(b);
+	let parts = parallel xs[0..200] by 6 -> scan;
 	free(parts.ptr);
-	say(f"{b.get()}");
-	delete(b);
+	say(f"{Best.get()}");
 	return 0;
 }

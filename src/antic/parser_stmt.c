@@ -683,17 +683,11 @@ static struct stmt *statement_level(struct parser *p)
     case TOKEN_SWITCH:
         return switch_statement(p, t);
     /* DESIGN: `sync m { }` holds the mutex m for the block. The operand
-       is read as a condition is, so its `{` opens the block. `sync a, b
-       { }` names two synchronized objects, whose locks the runtime takes
-       in an order of its own. */
+       is read as a condition is, so its `{` opens the block. */
     case TOKEN_SYNC:
         parser_next(p);
         s = new_stmt(p, STMT_SYNC, t);
         if ((s->as.sync.mutex = parser_condition(p)) == NULL) {
-            return NULL;
-        }
-        if (parser_accept(p, TOKEN_COMMA) &&
-            (s->as.sync.second = parser_condition(p)) == NULL) {
             return NULL;
         }
         if ((s->as.sync.body = parser_block(p)) == NULL) {

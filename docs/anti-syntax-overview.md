@@ -31,7 +31,7 @@ Contents:
 - [Operators on classes](#operators-on-classes)
 - [Static fields and singletons](#static-fields-and-singletons)
 - [Threads](#threads)
-- [Concurrent classes](#concurrent-classes)
+- [Shared state](#shared-state)
 - [Runtime options](#runtime-options)
 - [Tests](#tests)
 - [C interop](#c-interop)
@@ -1032,7 +1032,7 @@ fn find<K: eq + hash, V>(m: *Map<K, V>, k: K) -> ?V
 
 Type arguments are inferred from the arguments of a call, and those of a literal of a generic struct from its field values, and written out where nothing gives them. Inference walks up the bases of an argument, and the first base that matches decides. `drain(&c)` with `Countdown inherits Source<int>` gives `T = int` for a parameter `*Source<T>`. In an expression, `<` after a name opens type arguments when a list of types closed by `>` follows and the token after it is `(`, `.` or `{`, so `a < b > c` stays two comparisons. `>>` closes two lists. Every use with concrete arguments gets its own compiled copy, with no boxing, and two uses with the same arguments are one type in every module. A generic that nothing uses compiles to nothing. A dev build marks a copy link-once, and the whole-program pass of a release build merges copies whose code is identical. A method with type parameters of its own is called directly and never stands in the table, so it cannot be `abstract` or replaced. A library file stores a generic as its checked syntax tree with its parameters open, and each use lowers that tree with its arguments. C sees no open generic: `export type PersonList = List<Person>;` writes a copy into the header as an exported class, and a generic `export fn` is refused.
 
-A type nested in a generic class sees the parameters of the class, and each copy of the class has a copy of it. A generic class may be `synchronized` or `concurrent`, and its rules hold in every copy. A generic `worker fn` is checked against the rules of workers in every copy, with the concrete types. A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types, closures and snapshots appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep` and `concurrent`.
+A type nested in a generic class sees the parameters of the class, and each copy of the class has a copy of it. A generic `worker fn` is checked against the rules of workers in every copy, with the concrete types. A generic type declares language hooks, so `for x in list` works for every copy of a `List<T>` with `operator fn iter`. A generic function may be `may fail`. Function types, closures and snapshots appear as type arguments, `List<fn(int) -> int>`, under the rules of `keep`.
 
 ```anti
 class Stack<T>
@@ -1446,55 +1446,22 @@ delete(c);
 
 A `sync` on the mutex of an enclosing `sync` in the same function is refused. `close` stops what a channel takes, and what it holds is still received. A `send` on a closed channel stops the program, and so does a channel made with a capacity below 1. The value `recv` gives, and the value an arm of `select` takes, belongs to the block that holds the `recv` or the `select`, the block of the local a `let` binds it to, and is torn down at its end. `delete(c)` ends a channel and tears down every value it still holds, the oldest first. An arm of a `select` is a call, an assignment or a block, as an arm of a `switch` is, and may leave the binding out. A worker takes a `chan T` beside its values, and a pointer to a `Mutex`, which cannot be copied. Not built yet: the warning on a field written inside `sync` and read outside it.
 
-## Concurrent classes
+## Shared state
 
-Any value may be read from more than one thread at once. Changing one from more than one thread needs a thread-safe type: `Mutex`, `chan T`, the atomics, or a class declared thread-safe, which the compiler checks.
+Any value may be read from more than one thread at once. Changing one from more than one thread needs a `Mutex`, a `chan T` or an atomic. A worker takes no pointer but a `*Mutex`.
 
-<!-- overview: context, docs-style:ignore
 ```anti
-struct Person { age: int, }
-```
--->
-```anti
-pub synchronized class Counter
+class Counter
 {
-	count: int = 0,
+	atomic count: int = 0,
 
-	pub fn add(self, n: int) { self.count += n; }
-}
-
-pub concurrent class PeopleList
-{
-	struct Node
-	{
-		lock: Mutex,
-		person: Person guarded by lock,
-		next: ?*Node guarded by PeopleList.lock,
-	}
-
-	lock: Mutex,
-	head: ?*Node = none guarded by lock,
-	atomic tail: ?*Node = none,
-
-	pub fn reset(self) { self.tail.store(none); }
+	pub fn add(self, n: int) { self.count.add(n); }
 }
 
 let hits: atomic int = 0;
 ```
 
-A `synchronized class` gives each object a hidden lock that every public function runs under, released on every exit, and `sync obj { }` holds it for a block. `sync a, b { }` holds the locks of two synchronized objects, taken in the order of their addresses and once for one object, and the default `==` of a synchronized class runs under it, its default hash under `sync a`. An operator that takes a synchronized class through pointers receives the objects themselves, and one that takes it by value is refused. Either kind inherits `anti.lang.Object`, an abstract class without fields or a class of its own kind. A field of a synchronized class, `pub` or not, is reached by the functions of the class and of the classes below it alone, which run under its lock:
-
-```anti refused
-//! error: `count` is a field of the synchronized class `Counter`, which its own functions reach alone
-synchronized class Counter
-{
-	pub count: int = 0,
-}
-
-fn peek(c: *Counter) -> int { return c.count; }
-```
-
-A `concurrent class` leaves the locking to the programmer, and every field is guarded by a `Mutex`, atomic, or fixed after `construct`. It has no default `==` or hash and declares the ones it needs, and `=` never copies one, also when it holds atomic fields alone. A field that is none of the three fails the safety check `unguarded-field`. A public function of either never gives out a pointer or a slice into the object's fields: not as its result, to a function value, through an out parameter or into another object. A variable that took a pointer to a guarded field inside its `sync` is used in that block alone, and not after it. A worker may take a pointer to a thread-safe object, and `atomic` marks a local as well. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
+`atomic` marks a field of a class and a local, which holds an integer, a `bool`, a `char` or a pointer. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
 
 ## Runtime options
 
@@ -1681,7 +1648,6 @@ Every warning and every safety check has a stable name at the end of its message
 
 | Safety check | Meaning |
 |---|---|
-| `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. |
 | `escaping-local` | A reference to a local or a parameter would outlive it. |
 
 ## Wire formats
@@ -1990,7 +1956,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable snapshot keep synchronized allow lent`, `concurrent` before `class`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
+Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

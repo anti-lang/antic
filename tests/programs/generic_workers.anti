@@ -1,0 +1,78 @@
+//! Generic workers. A worker dispatched on an object of a generic class takes
+//! its type argument from the object, named with its arguments and without any,
+//! and gives a value of it. A worker of `parallel` takes it from the chunk. The
+//! copies of two type arguments run side by side.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Bag<T>
+{
+	atomic added: int = 0,
+	first: T,
+
+	fn construct(self, first: T)
+	{
+		self.first = dup(first);
+	}
+
+	pub fn put(self)
+	{
+		self.added.add(1);
+	}
+
+	pub fn size(self) -> int
+	{
+		return self.added.load();
+	}
+
+	pub fn start(self) -> T
+	{
+		return self.first;
+	}
+}
+
+worker fn stuff<T>(b: *Bag<T>, times: int) -> int
+{
+	for 0..times {
+		b.put();
+	}
+	return b.size();
+}
+
+worker fn peek<T>(b: *Bag<T>) -> T
+{
+	return b.start();
+}
+
+worker fn total<T: add>(chunk: []T, zero: T) -> T
+{
+	let sum = dup(zero);
+	for x in chunk {
+		sum = sum + x;
+	}
+	return sum;
+}
+
+fn main() -> int
+{
+	let numbers = alloc Bag<int>(7);
+	let names = alloc Bag<str>("first");
+	let a = dispatch numbers -> stuff(1000);
+	let b = dispatch names -> stuff(500);
+	printf("%d %d\n".ptr, join(a) as c_int, join(b) as c_int);
+	let c = dispatch numbers -> peek;
+	let d = dispatch names -> peek;
+	let name = join(d);
+	printf("%d %.*s\n".ptr, join(c) as c_int, name.len as c_int, name.ptr);
+	let items: [4]int = [1, 2, 3, 4];
+	let ints = parallel items[0..4] by 2 -> total(0);
+	let halves: [4]f64 = [0.5, 1.5, 2.5, 3.5];
+	let floats = parallel halves[0..4] by 2 -> total(0.0);
+	printf("%d %d %g %g\n".ptr, ints[0] as c_int, ints[1] as c_int, floats[0],
+		floats[1]);
+	free(ints.ptr);
+	free(floats.ptr);
+	delete(numbers);
+	delete(names);
+	return 0;
+}

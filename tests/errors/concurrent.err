@@ -1,4 +1,0 @@
-concurrent.anti:31:10: error: `count` is guarded by `lock`, and no `sync` holds it here [unguarded-field]
-concurrent.anti:37:11: error: `count` is guarded by `lock`, and no `sync` holds it here [unguarded-field]
-concurrent.anti:10:2: error: `hits` is not guarded, atomic or fixed [unguarded-field]
-concurrent.anti:12:2: error: `start` is not guarded, atomic or fixed [unguarded-field]

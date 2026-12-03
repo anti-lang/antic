@@ -628,9 +628,10 @@ The checker refuses the following.
 //! error: `C` has no `eq`, which `Map` needs for `K`
 import anti.collection.map.{Map};
 
-concurrent class C
+union C
 {
-	atomic n: int = 0,
+	n: int,
+	f: f64,
 }
 
 fn make()
@@ -639,7 +640,7 @@ fn make()
 }
 ```
 
-A concurrent class has no default `==` and no default hash, so it is no key.
+A union has no default `==`, so it is no key.
 
 ```anti refused
 //! error: `Map` takes 2 type arguments, found 1

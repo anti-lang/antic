@@ -660,7 +660,6 @@ static void read_fields(struct reader *r, struct field_refs *s)
     for (j = 0; j < s->count && !r->failed; j++) {
         struct name doc;
         uint8_t form;
-        uint8_t hidden;
         s->fields[j].name = antl_get_name(r);
         s->types[j] = antl_get_u32(r);
         s->fields[j].bits = antl_get_u8(r);
@@ -671,11 +670,7 @@ static void read_fields(struct reader *r, struct field_refs *s)
         s->fields[j].writable = (form >> 6 & 1) != 0;
         s->fields[j].transient = (form >> 7 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
-        hidden = antl_get_u8(r);
-        s->fields[j].hidden = hidden != 0;
-        s->fields[j].guard = antl_get_name(r);
-        if ((form & 15) > FIELD_IMPL || s->fields[j].vis > VIS_PUB ||
-            hidden > 1) {
+        if ((form & 15) > FIELD_IMPL || s->fields[j].vis > VIS_PUB) {
             antl_damaged(r);
         }
         doc = antl_get_name(r);
@@ -794,24 +789,16 @@ static void read_members(struct reader *r, struct field_refs *s)
     }
 }
 
-/* The marks of the struct t: its flags, its thread safety and its
-   alignment. */
+/* The marks of the struct t: its flags and its alignment. */
 static void read_struct_marks(struct reader *r, struct type *t)
 {
     uint8_t flags = antl_get_u8(r);
-    uint8_t safety;
 
     t->is_union = (flags & 1) != 0;
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
     t->is_final = (flags & 8) != 0;
     t->is_singleton = (flags & 16) != 0;
-    safety = antl_get_u8(r);
-    if (safety > SAFETY_CONCURRENT) {
-        antl_damaged(r);
-        safety = SAFETY_NONE;
-    }
-    t->safety = (enum thread_safety)safety;
     t->align = antl_get_u64(r);
     if (flags > 31 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);

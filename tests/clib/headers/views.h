@@ -280,19 +280,10 @@ typedef struct Tally_vtable {
     int32_t (*sum)(Tally *self);
 } Tally_vtable;
 
-/** A class whose functions run under its lock. */
+/** A class with a construct and a destruct. */
 struct Tally {
     anti_Object base;
     int32_t total;   /* private */
-    struct {
-#if defined(_WIN32)
-        void *word;
-#else
-        uint32_t word;
-#endif
-        int64_t owner;
-        int64_t depth;
-    } anti_lock;   /* the lock of the object */
 };
 
 extern const anti_descriptor anti_Tally_descriptor;
@@ -316,10 +307,8 @@ void Tally_destruct(Tally *self);
 /** Start at zero. */
 void Tally_construct(Tally *self);
 /** Add to the total. */
-/* Runs under the lock of its object. */
 void Tally_add(Tally *self, int32_t n);
 /** The total. */
-/* Runs under the lock of its object. */
 int32_t Tally_sum(Tally *self);
 
 static inline void anti_Tally_destruct(Tally *self)

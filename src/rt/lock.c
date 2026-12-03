@@ -1,5 +1,5 @@
-/* The lock of a Mutex, the hidden lock of a synchronized object and the
-   record of the orders in which a dev build takes them.
+/* The lock of a Mutex and the record of the orders in which a dev build
+   takes them.
 
    DESIGN: a Mutex is one word of the program's own memory, the word of
    the platform layer, and `Mutex.new()` gives zero, its unlocked state.
@@ -14,15 +14,6 @@
 #include "fault.h"
 #include "platform.h"
 #include "sync.h"
-
-/* A value that differs per thread and is never zero: the address of a
-   variable each thread has its own copy of. */
-static int64_t thread_tag(void)
-{
-    static _Thread_local char tag;
-
-    return (int64_t)(intptr_t)&tag;
-}
 
 /* The order of the locks, taken by a dev build */
 
@@ -257,109 +248,4 @@ void anti_rt_mutex_destroy(void *word)
                             (int64_t)sizeof order_capacity) != 0) {
         order_forget(word);
     }
-}
-
-/* The hidden lock of a synchronized object */
-
-/* DESIGN: a thread that holds the lock of an object takes it again
-   without waiting and counts how deep it is. A public function that
-   calls another on the same object, a closure it runs and `sync obj`
-   around calls of the object all take it that way. The owner is read
-   by other threads, so it is read and written atomically. */
-static int object_enter(struct anti_object_lock *l, int64_t me)
-{
-    if (anti_rt_atomic_load(&l->owner, (int64_t)sizeof l->owner) == me) {
-        l->depth++;
-        return 1;
-    }
-    return 0;
-}
-
-static void object_hold(struct anti_object_lock *l, int64_t me)
-{
-    anti_rt_word_lock(&l->word);
-    anti_rt_atomic_store(&l->owner, (int64_t)sizeof l->owner, me);
-    l->depth = 1;
-}
-
-static int object_leave(struct anti_object_lock *l)
-{
-    if (--l->depth > 0) {
-        return 0;
-    }
-    anti_rt_atomic_store(&l->owner, (int64_t)sizeof l->owner, 0);
-    anti_rt_word_unlock(&l->word);
-    return 1;
-}
-
-void anti_rt_object_lock(void *lock)
-{
-    int64_t me = thread_tag();
-
-    if (!object_enter(lock, me)) {
-        object_hold(lock, me);
-    }
-}
-
-void anti_rt_object_unlock(void *lock) { object_leave(lock); }
-
-void anti_rt_object_lock_at(void *lock, const char *site)
-{
-    int64_t me = thread_tag();
-
-    if (!object_enter(lock, me)) {
-        order_take(lock, site);
-        object_hold(lock, me);
-    }
-}
-
-void anti_rt_object_unlock_at(void *lock)
-{
-    if (object_leave(lock)) {
-        order_give(lock);
-    }
-}
-
-/* DESIGN: `sync a, b { }` takes the hidden locks of two objects in the
-   order of their addresses, so two threads that name the same two objects
-   in opposite orders take them in one order and never wait for each other
-   in a cycle. The same object twice is one lock, taken once. A dev build
-   records the order it takes them in, which is the same for every pair of
-   the two, so the check of the orders accepts it. */
-void anti_rt_object_lock_pair(void *a, void *b)
-{
-    void *first = (uintptr_t)a <= (uintptr_t)b ? a : b;
-    void *second = first == a ? b : a;
-
-    anti_rt_object_lock(first);
-    if (second != first) {
-        anti_rt_object_lock(second);
-    }
-}
-
-void anti_rt_object_unlock_pair(void *a, void *b)
-{
-    if (a != b) {
-        anti_rt_object_unlock(b);
-    }
-    anti_rt_object_unlock(a);
-}
-
-void anti_rt_object_lock_pair_at(void *a, void *b, const char *site)
-{
-    void *first = (uintptr_t)a <= (uintptr_t)b ? a : b;
-    void *second = first == a ? b : a;
-
-    anti_rt_object_lock_at(first, site);
-    if (second != first) {
-        anti_rt_object_lock_at(second, site);
-    }
-}
-
-void anti_rt_object_unlock_pair_at(void *a, void *b)
-{
-    if (a != b) {
-        anti_rt_object_unlock_at(b);
-    }
-    anti_rt_object_unlock_at(a);
 }

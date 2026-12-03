@@ -1,9 +1,8 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
    their constraints, `inherits` in a body, the
-   members and nested types of a body, and the guard, the refused clause
-   and the struct-only refusal of a field. parser_item.c reads the
-   fields. */
+   members and nested types of a body, and the refused clause and the
+   struct-only refusal of a field. parser_item.c reads the fields. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -527,9 +526,7 @@ bool parser_starts_nested(const struct parser *p)
             continue;
         default:
             if (!parser_is_word(p, t, "packed") &&
-                !parser_is_word(p, t, "final") &&
-                !parser_is_word(p, t, "synchronized") &&
-                !parser_is_word(p, t, "concurrent")) {
+                !parser_is_word(p, t, "final")) {
                 return false;
             }
         }
@@ -669,32 +666,6 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
                       "a %s holds fields alone, and %s belongs to a class",
                       it->kind == ITEM_UNION ? "union" : "struct", what);
     return false;
-}
-
-/* DESIGN: `guarded by lock` after a field's type or its default names
-   the Mutex that a `sync` holds wherever the field is reached, and
-   `guarded by PeopleList.lock` names the lock of an enclosing object by
-   its class. `guarded` and `by` are contextual words. */
-bool parser_guard_clause(struct parser *p, struct param *field)
-{
-    if (field->guard.length > 0 ||
-        !parser_is_word(p, parser_peek(p), "guarded") ||
-        !parser_is_word(p, parser_peek_at(p, 1), "by")) {
-        return true;
-    }
-    field->guard_pos = parser_pos_of(parser_peek(p));
-    parser_next(p);
-    parser_next(p);
-    if (!parser_expect_name(p, &field->guard)) {
-        return false;
-    }
-    if (parser_accept(p, TOKEN_DOT)) {
-        field->guard_class = field->guard;
-        if (!parser_expect_name(p, &field->guard)) {
-            return false;
-        }
-    }
-    return true;
 }
 
 /* Refuse a clause after the type of a field. A warning of a field is one

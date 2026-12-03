@@ -94,8 +94,8 @@ export class LongTag inherits Tag
 	}
 }
 
-/// A class whose functions run under its lock.
-export synchronized class Tally
+/// A class with a construct and a destruct.
+export class Tally
 {
 	total: i32 = 0,
 

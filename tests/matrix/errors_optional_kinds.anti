@@ -38,17 +38,7 @@ variant Shape
 	Empty,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
+class Gauge
 {
 	pub atomic n: int = 0,
 }
@@ -1024,10 +1014,10 @@ fn seen_class(k: int, a: Plain, b: Plain)
 		second as c_int);
 }
 
-fn opt_synchronized(k: int, v: *Counter) -> ?*Counter may fail
+fn opt_atomic(k: int, v: *Gauge) -> ?*Gauge may fail
 {
 	if k == 0 {
-		fail "no synchronized class";
+		fail "no class with an atomic field";
 	}
 	if k == 1 {
 		return none;
@@ -1035,40 +1025,9 @@ fn opt_synchronized(k: int, v: *Counter) -> ?*Counter may fail
 	return v;
 }
 
-fn seen_synchronized(k: int, a: *Counter, b: *Counter)
+fn seen_atomic(k: int, a: *Gauge, b: *Gauge)
 {
-	let o = opt_synchronized(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = (v.get() as c_int) as int;
-	}
-	let second = -99;
-	let p = opt_synchronized(k, a) catch none;
-	let w = p else {
-		printf("synchronized class %d: %d none\n".ptr, k as c_int, first as c_int);
-		return;
-	};
-	second = (w.get() as c_int) as int;
-	printf("synchronized class %d: %d %d\n".ptr, k as c_int, first as c_int,
-		second as c_int);
-}
-
-fn opt_concurrent(k: int, v: *Gauge) -> ?*Gauge may fail
-{
-	if k == 0 {
-		fail "no concurrent class";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_concurrent(k: int, a: *Gauge, b: *Gauge)
-{
-	let o = opt_concurrent(k, a) catch {
+	let o = opt_atomic(k, a) catch {
 		yield b;
 	};
 	let first = -99;
@@ -1076,13 +1035,13 @@ fn seen_concurrent(k: int, a: *Gauge, b: *Gauge)
 		first = (v.n.load() as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_concurrent(k, a) catch none;
+	let p = opt_atomic(k, a) catch none;
 	let w = p else {
-		printf("concurrent class %d: %d none\n".ptr, k as c_int, first as c_int);
+		printf("class with an atomic field %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
 	};
 	second = (w.n.load() as c_int) as int;
-	printf("concurrent class %d: %d %d\n".ptr, k as c_int, first as c_int,
+	printf("class with an atomic field %d: %d %d\n".ptr, k as c_int, first as c_int,
 		second as c_int);
 }
 
@@ -1126,8 +1085,6 @@ fn main() -> int
 	let c2 = chan int(1);
 	send(c1, 31);
 	send(c2, 32);
-	let counter_a = alloc Counter { n: 3 };
-	let counter_b = alloc Counter { n: 4 };
 	let gauge_a = alloc Gauge { };
 	let gauge_b = alloc Gauge { };
 	gauge_a.n.store(5);
@@ -1221,12 +1178,9 @@ fn main() -> int
 	seen_class(0, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(1, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(2, Plain { n: 11 }, Plain { n: 12 });
-	seen_synchronized(0, counter_a, counter_b);
-	seen_synchronized(1, counter_a, counter_b);
-	seen_synchronized(2, counter_a, counter_b);
-	seen_concurrent(0, gauge_a, gauge_b);
-	seen_concurrent(1, gauge_a, gauge_b);
-	seen_concurrent(2, gauge_a, gauge_b);
+	seen_atomic(0, gauge_a, gauge_b);
+	seen_atomic(1, gauge_a, gauge_b);
+	seen_atomic(2, gauge_a, gauge_b);
 	seen_interface(0, tag_a, tag_b);
 	seen_interface(1, tag_a, tag_b);
 	seen_interface(2, tag_a, tag_b);
@@ -1234,8 +1188,6 @@ fn main() -> int
 	delete(tag_a);
 	delete(gauge_b);
 	delete(gauge_a);
-	delete(counter_b);
-	delete(counter_a);
 	delete(c2);
 	delete(c1);
 	return 0;

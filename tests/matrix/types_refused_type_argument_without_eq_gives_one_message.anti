@@ -1,0 +1,24 @@
+//! A type argument that lacks `eq` is one mistake, so the second use of the
+//! copy gets no message.
+
+union Word
+{
+	n: int,
+	f: f64,
+}
+
+fn same<T: eq>(a: T, b: T) -> bool
+{
+	return a == b;
+}
+
+fn main() -> int
+{
+	let w = Word { n: 1 };
+	let first = same(w, w);
+	let second = same(w, w);
+	if first == second {
+		return 0;
+	}
+	return 1;
+}

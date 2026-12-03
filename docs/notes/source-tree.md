@@ -80,7 +80,6 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`, and the default `equals` and `hash` of each class. |
 | `src/antic/sema_operator.c` | Checks the binary operators, `in` and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
-| `src/antic/sema_safety.c` | The checks of the thread-safe classes: the kind of a class, its base, the hidden lock, the guards and the reach of a field. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations, `Mutex.new` and `destroy`, the channel operations, and the workers of `parallel` and `dispatch` with `join`. |
 | `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
@@ -318,7 +317,7 @@ reads as well says so in its row.
 | `src/rt/license.c` | The licence text and the runtime version, read from the notice of the program. |
 | `src/rt/license.h` | The markers of the notice and its build id line, shared with antic and `anti`. |
 | `src/rt/license_stub.c` | The empty licence text and version of a bundled static library. |
-| `src/rt/lock.c` | The Mutex, the hidden lock of a synchronized object and the lock orders of a dev build. |
+| `src/rt/lock.c` | The Mutex and the lock orders of a dev build. |
 | `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end and `anti_rt_grow`. |
 | `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and delete, destroy, dup and give. |
 | `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c` and `snapshot.c`. |
@@ -523,6 +522,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_llvm_emit.c` | `llvm_emit_module`, by the sections of the work order of the LLVM back end. |
 | `tests/unit/test_llvm_run.c` | The run of opt and llc of the runtime archive by `llvm_run.c`, in dev and release mode and on text they refuse. |
 | `tests/unit/test_llvm_target.c` | The triple, the relocation model and the function attributes per target and level. |
+| `tests/unit/test_lock.c` | A program that runs the record of the lock orders of a dev build, one case per run, for `run_rt_lock.cmake`. |
 | `tests/unit/test_lower.c` | The IR that lowering writes for a source, and the table of the runtime functions against the prototypes of `src/rt/`. |
 | `tests/unit/test_main.c` | The table of the entry functions of the unit tests by file, and the `main` that runs the files one argument names. |
 | `tests/unit/test_memcheck.c` | The checks of AddressSanitizer that `--memory-checks` puts before a load and a store, and the declarations they need. |
@@ -691,7 +691,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_llvm_tools_root.cmake` | Checks that the root `CMakeLists.txt` alone builds `bin/` of the runtime archive. |
 | `tests/runners/run_llvm_verify.cmake` | Runs the verifier of opt over the LLVM text of every program. |
 | `tests/runners/run_llvm_verify_self.cmake` | Tests that `run_llvm_verify.cmake` fails for an antic that a signal ends and for a refused file it does not name. |
-| `tests/runners/run_lock_order.cmake` | Requires the lock-order reports of a dev build. |
 | `tests/runners/run_lto_default.cmake` | Checks which link takes bitcode and which objects. |
 | `tests/runners/run_macos_sdk.cmake` | Checks that the SDK script finds the pinned SDK and refuses a changed one. |
 | `tests/runners/run_macos_sdk_self.cmake` | Tests that `run_macos_sdk.cmake` skips without the pinned SDK and fails for one that changed. |
@@ -774,6 +773,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_rt_extensions.cmake` | Refuses a compiler extension in the runtime outside the files that exist to hold one. |
 | `tests/runners/run_rt_format.cmake` | Compiles every file of the runtime with the warning of a missing format attribute and refuses a warning. |
 | `tests/runners/run_rt_headers.cmake` | Checks that each header of the runtime with one interface opens with its purpose and alone declares what its file defines. |
+| `tests/runners/run_rt_lock.cmake` | Runs each case of `test_lock.c` and compares the whole report. |
 | `tests/runners/run_rt_names.cmake` | Refuses an exported name of the runtime outside its prefixes. |
 | `tests/runners/run_rt_names_self.cmake` | Tests `run_rt_names.cmake` on made-up runtime archives. |
 | `tests/runners/run_rt_oom.cmake` | Runs each case of `test_rt_oom.c` and expects the stop through `anti_rt_out_of_memory`. |

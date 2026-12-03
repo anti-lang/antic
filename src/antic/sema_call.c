@@ -631,15 +631,14 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
 }
 
 /* DESIGN: a Mutex field without a default starts free, as `Mutex.new()`
-   gives it, so a literal and `construct` may leave it out. So does the
-   hidden lock of a synchronized class. */
+   gives it, so a literal and `construct` may leave it out. */
 static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered)
 {
     return f->value == NULL && f->constant == NULL &&
            (f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
            (literal_complete(f->type, answered) ||
-            types_is_mutex(f->type) || types_is_object_lock(f->type));
+            types_is_mutex(f->type));
 }
 
 bool sema_field_takes_literal(const struct struct_field *f)
@@ -2298,7 +2297,6 @@ static struct type *check_call(struct checker *c, struct expr *e,
             if (!sema_moves_local(sym, i, arg)) {
                 sema_refuse_lock_copy(c, arg, fn->params[i]);
             }
-            sema_check_leak_arg(c, e->as.call.callee, arg, fn->params[i]);
             if (sym != NULL && sym->worker) {
                 sema_refuse_worker_closure(c, arg, fn->params[i]);
             }
@@ -2726,9 +2724,6 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
         sema_refuse_atomic(c, e->pos, name);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (!sema_check_reach(c, e, f)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
     return f->type;
 }
 
@@ -2808,7 +2803,7 @@ size_t sema_chain_fields(const struct type *t, struct struct_field *out)
     }
     for (i = 0; i < t->field_count; i++) {
         if (t->fields[i].form == FIELD_BASE ||
-            t->fields[i].form == FIELD_TABLE || t->fields[i].hidden) {
+            t->fields[i].form == FIELD_TABLE) {
             continue;
         }
         if (out != NULL) {

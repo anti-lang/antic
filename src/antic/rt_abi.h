@@ -23,8 +23,7 @@
    order of sema_root_fns is that of enum anti_entry, which
    records_root_entries holds. whole_tables.c takes the flags of a class
    from src/rt/registry.h itself, so those numbers stand once. antic
-   declares anti.lang.Match and the hidden lock of a synchronized class,
-   which match_layout and object_lock_layout compare with their structs.
+   declares anti.lang.Match, which match_layout compares with its struct.
    The modules of the standard library declare the frames of anti.lang,
    the walk, the growing bytes and the codes of anti.regex, and
    tests/unit/test_contract.c compares each with src/rt/. */
@@ -200,25 +199,8 @@
       (VOID, void), (PTR, void *))                                         \
     X(RT_FN_MUTEX_UNLOCK_AT, anti_rt_mutex_unlock_at, RETURNS, RT_ANY,     \
       (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_OBJECT_LOCK, anti_rt_object_lock, RETURNS, RT_ANY,             \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_OBJECT_LOCK_AT, anti_rt_object_lock_at, RETURNS, RT_ANY,       \
-      (VOID, void), (PTR, void *), (PTR, const char *))                    \
-    X(RT_FN_OBJECT_LOCK_PAIR, anti_rt_object_lock_pair, RETURNS, RT_ANY,   \
-      (VOID, void), (PTR, void *), (PTR, void *))                          \
-    X(RT_FN_OBJECT_LOCK_PAIR_AT, anti_rt_object_lock_pair_at, RETURNS,     \
-      RT_ANY, (VOID, void), (PTR, void *), (PTR, void *),                  \
-      (PTR, const char *))                                                 \
     X(RT_FN_OBJECT_OF, anti_rt_object_of, RETURNS, RT_ANY, (PTR, void *),  \
       (PTR, void *))                                                       \
-    X(RT_FN_OBJECT_UNLOCK, anti_rt_object_unlock, RETURNS, RT_ANY,         \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_OBJECT_UNLOCK_AT, anti_rt_object_unlock_at, RETURNS, RT_ANY,   \
-      (VOID, void), (PTR, void *))                                         \
-    X(RT_FN_OBJECT_UNLOCK_PAIR, anti_rt_object_unlock_pair, RETURNS,       \
-      RT_ANY, (VOID, void), (PTR, void *), (PTR, void *))                  \
-    X(RT_FN_OBJECT_UNLOCK_PAIR_AT, anti_rt_object_unlock_pair_at, RETURNS, \
-      RT_ANY, (VOID, void), (PTR, void *), (PTR, void *))                  \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \
       (VOID, void), (I64, int64_t))                                        \
     X(RT_FN_PARALLEL, anti_rt_parallel, RETURNS, RT_ANY, (VOID, void),     \

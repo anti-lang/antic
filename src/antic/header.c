@@ -880,22 +880,6 @@ static void class_fields(struct text *out, const struct type *t)
             text_append(out, " base;\n");
             continue;
         }
-        /* DESIGN: the hidden lock of a synchronized class is a field
-           of the layout that no program names. C sees its bytes, a
-           Mutex word of the width of the system and two `int64_t`, and
-           takes it through the functions of the class alone. */
-        if (f->hidden) {
-            text_append(out, "    struct {\n"
-                             "#if defined(_WIN32)\n"
-                             "        void *word;\n"
-                             "#else\n"
-                             "        uint32_t word;\n"
-                             "#endif\n"
-                             "        int64_t owner;\n"
-                             "        int64_t depth;\n"
-                             "    } anti_lock;   /* the lock of the object */\n");
-            continue;
-        }
         c_name(&buffer, &f->name);
         doc_comment(out, &f->doc, "    ");
         text_append(out, "    ");
@@ -979,7 +963,7 @@ static void nested_views(struct text *out, const struct type *t,
     for (i = 0; i < order.count; i++) {
         const struct type *n = order.items[i];
         for (j = 0; j < n->field_count; j++) {
-            if (n->fields[j].form != FIELD_TABLE && !n->fields[j].hidden) {
+            if (n->fields[j].form != FIELD_TABLE) {
                 emit_uses(out, n->fields[j].type, ifaces, iface_count, done);
             }
         }
@@ -1258,19 +1242,6 @@ static const struct item *construct_with_arguments(const struct type *t)
    also becomes an extern table and descriptor, one prototype per public
    function, and the helpers under the `anti_` prefix. An abstract class
    has no complete value, so it gets no table symbol and no `init`. */
-/* DESIGN: a function of a synchronized class that code outside the
-   class calls runs under the lock of its object. The header says so
-   where it declares the function. */
-static void locked_note(struct text *out, const struct type *t,
-                        const struct item *fn)
-{
-    if (t->safety == SAFETY_SYNCHRONIZED && fn->vis != VIS_PRIVATE &&
-        !(fn->name.length == 9 && memcmp(fn->name.text, "construct", 9) == 0) &&
-        !(fn->name.length == 8 && memcmp(fn->name.text, "destruct", 8) == 0)) {
-        text_append(out, "/* Runs under the lock of its object. */\n");
-    }
-}
-
 /* What the parameters and the result of the function type t hold by
    value. */
 static void signature_uses(struct text *out, const struct type *t,
@@ -1297,7 +1268,7 @@ static void class_uses(struct text *out, const struct type *t,
     size_t i;
 
     for (i = 0; i < t->field_count; i++) {
-        if (t->fields[i].form != FIELD_TABLE && !t->fields[i].hidden) {
+        if (t->fields[i].form != FIELD_TABLE) {
             emit_uses(out, t->fields[i].type, ifaces, iface_count, done);
         }
     }
@@ -1472,7 +1443,6 @@ static void class_prototypes(struct text *out, const struct class_parts *p)
             continue;
         }
         may_fail_note(out, fn->symbol, "");
-        locked_note(out, t, fn);
         member_signature(out, t, fn, text_cstr(&callee));
         text_append(out, ";\n");
         text_free(&callee);

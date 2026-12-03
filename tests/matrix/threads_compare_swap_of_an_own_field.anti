@@ -6,7 +6,7 @@ class Node
 	pub n: int = 0,
 }
 
-concurrent class Slot
+class Slot
 {
 	pub own top: ?*Node = none,
 }

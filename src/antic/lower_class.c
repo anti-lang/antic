@@ -79,9 +79,9 @@ static struct ir_operand default_scalar(struct lowerer *l,
 static void store_default(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand address)
 {
-    /* A Mutex, and the hidden lock of a synchronized class, start free. */
-    if (types_is_mutex(field->type) || types_is_object_lock(field->type)) {
-        lower_zero_lock(l, field->type, address);
+    /* A Mutex starts free. */
+    if (types_is_mutex(field->type)) {
+        lower_zero_lock(l, address);
         return;
     }
     /* An inline class field without a default is written as `T { }`

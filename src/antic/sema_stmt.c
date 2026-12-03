@@ -859,13 +859,8 @@ static void check_assign(struct checker *c, struct stmt *s)
     if (target->kind == EXPR_INDEX && sema_set_index(c, s)) {
         return;
     }
-    /* A `=` to a name gives it a new value and reads none, so it is no
-       use of a pointer to a guarded field that the name held. */
-    c->assigned = op == TOKEN_ASSIGN && target->kind == EXPR_NAME ? target
-                                                                  : NULL;
     t = target->kind == EXPR_INDEX ? check_index_target(c, target)
                                    : sema_check_expr(c, target, NULL);
-    c->assigned = NULL;
     if (sema_is_error(t)) {
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
@@ -952,12 +947,6 @@ static void check_assign(struct checker *c, struct stmt *s)
                 s->as.assign.value, target);
         }
         sema_check_closure_lifetime(c, target, s->as.assign.value);
-        sema_check_leak_store(c, target, s->as.assign.value, t);
-        if (target->kind == EXPR_NAME && target->symbol != NULL &&
-            (target->symbol->kind == SYMBOL_LOCAL ||
-             target->symbol->kind == SYMBOL_PARAM)) {
-            sema_note_guarded_pointer(c, target->symbol, s->as.assign.value);
-        }
         return;
     }
     if ((op == TOKEN_PLUS_ASSIGN || op == TOKEN_MINUS_ASSIGN ||
@@ -1437,7 +1426,6 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
         t = sema_builtin(c, TYPE_ERROR);
     } else {
         sema_refuse_owned_copy(c, s->as.let.value, t);
-        sema_refuse_concurrent_copy(c, s->as.let.value, t);
     }
     value = arena_alloc(c->arena, sizeof *value);
     value->kind = SYMBOL_LOCAL;
@@ -1470,53 +1458,9 @@ static void spell_mutex(struct text *out, const struct expr *e)
     sema_spell(out, e);
 }
 
-/* The class of the object a `sync` names, through a pointer, or t when
-   it is none. */
-static struct type *sync_target(struct checker *c, struct expr *e,
-                                struct type *t)
-{
-    if (!sema_is_error(t) && t->kind == TYPE_POINTER) {
-        return sema_usable_pointer(c, e, t)->element;
-    }
-    return t;
-}
-
-static bool is_synchronized(const struct type *t)
-{
-    return !sema_is_error(t) && t->kind == TYPE_CLASS &&
-           t->safety == SAFETY_SYNCHRONIZED;
-}
-
-/* DESIGN: `sync a, b { }` holds the hidden locks of two synchronized
-   objects. The runtime takes them in the order of their addresses, and
-   once when both are the same object, so two threads that name the same
-   two objects in opposite orders never wait for each other. A Mutex has
-   no pair form: it is not taken again by the thread that holds it, and a
-   program orders two of them itself. */
-static void check_sync_pair(struct checker *c, struct stmt *s)
-{
-    struct expr *operands[2];
-    size_t i;
-
-    operands[0] = s->as.sync.mutex;
-    operands[1] = s->as.sync.second;
-    for (i = 0; i < 2; i++) {
-        struct type *t = sema_check_expr(c, operands[i], NULL);
-        t = sync_target(c, operands[i], t);
-        if (!sema_is_error(t) && !is_synchronized(t)) {
-            sema_error_at(c, operands[i]->pos,
-                          "`sync a, b` takes two synchronized objects or "
-                          "pointers to them, found `%s`", sema_tn(t));
-        }
-    }
-    s->as.sync.object = true;
-    sema_check_block(c, s->as.sync.body);
-}
-
 /* `sync m { }` holds m, a Mutex or a pointer to one, for the block. A
    `sync` on the mutex that an enclosing one of the function holds would
-   wait for itself. `sync obj { }` holds the hidden lock of a
-   synchronized object, which its thread takes again without waiting. */
+   wait for itself. */
 static void check_sync(struct checker *c, struct stmt *s)
 {
     struct type *t;
@@ -1524,27 +1468,20 @@ static void check_sync(struct checker *c, struct stmt *s)
     struct held_mutex here;
     bool pointer;
 
-    if (s->as.sync.second != NULL) {
-        check_sync_pair(c, s);
-        return;
-    }
     t = sema_check_expr(c, s->as.sync.mutex, NULL);
     pointer = !sema_is_error(t) && t->kind == TYPE_POINTER;
     if (pointer) {
         t = sema_usable_pointer(c, s->as.sync.mutex, t)->element;
     }
-    if (is_synchronized(t)) {
-        s->as.sync.object = true;
-    } else if (!sema_is_error(t) && !types_is_mutex(t)) {
+    if (!sema_is_error(t) && !types_is_mutex(t)) {
         sema_error_at(c, s->as.sync.mutex->pos, "`sync` takes a `" LANG_MUTEX
-                      "`, a synchronized object or a pointer to either, "
-                      "found `%s`", sema_tn(t));
+                      "` or a pointer to one, found `%s`", sema_tn(t));
     } else if (!sema_is_error(t) && !pointer &&
                !sema_reads_existing(s->as.sync.mutex)) {
         sema_error_at(c, s->as.sync.mutex->pos, "`sync` takes a `" LANG_MUTEX
                       "` that lives in a place, or a pointer to one");
     }
-    for (h = c->held; h != NULL && !s->as.sync.object; h = h->outer) {
+    for (h = c->held; h != NULL; h = h->outer) {
         /* DESIGN: two `sync` blocks hold one mutex when their operands
            name one place: the same variable, or the same path of fields
            from it. That is what one function can prove. Two places that
@@ -1828,9 +1765,6 @@ static void mark_let_symbol(struct checker *c, struct stmt *s,
     sym->type = t;
     s->as.let.symbol = sym;
     sym->holds = sema_held_deepest(s->as.let.value);
-    sym->into_fields = sema_points_into_fields(s->as.let.value,
-                                               c->ctx.function, t);
-    sema_note_guarded_pointer(c, sym, s->as.let.value);
     /* DESIGN: an atomic local lives in memory, where the atomic
        operations reach it through its address. It holds what
        one operation of the runtime moves: an integer, a `bool`,
@@ -2175,14 +2109,7 @@ static void check_for(struct checker *c, struct stmt *s)
             mark_walked(s, loop_var);
         }
     }
-    /* DESIGN: the variable of a range is a new integer on every turn,
-       so it moves as a local of the body does. The copy a walk gives
-       stays with its collection and keeps the rule of the loop. */
-    if (s->as.for_loop.over == NULL && names == 1 &&
-        s->as.for_loop.names[0].symbol != NULL) {
-        s->as.for_loop.names[0].symbol->loops = c->loop_depth + 1;
-    }
-    sema_loop_opens(c, s);
+    c->loop_depth++;
     sema_check_block(c, s->as.for_loop.body);
     c->loop_depth--;
     sema_leave_scope(c, &for_scope);
@@ -2434,7 +2361,7 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
     }
     case STMT_WHILE:
     case STMT_DO_WHILE:
-        sema_loop_opens(c, s);
+        c->loop_depth++;
         if (s->kind == STMT_WHILE) {
             struct proved proved = {0};
             check_condition(c, s->as.loop.cond);
@@ -2645,9 +2572,6 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
                 sema_refuse_lock_copy(c, s->as.return_value, result);
             } else if (held) {
                 sema_refuse_owned_copy(c, s->as.return_value, result);
-            }
-            if (held) {
-                sema_check_leak_return(c, s->as.return_value, result);
             }
         }
         return;

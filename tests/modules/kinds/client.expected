@@ -44,8 +44,7 @@ variant 10 1
 class 6 1
 class value 13 6
 interface mine
-synchronized class 5
-concurrent class 7
+class with an atomic field 7
 channel 8
 Mutex 11
 owning value 12

@@ -1,1 +1,0 @@
-values_let_copies_a_concurrent_class.anti:14:15: error: `Hits` is a concurrent class and is not copied by `=`, pass a pointer to it

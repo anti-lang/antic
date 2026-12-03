@@ -995,7 +995,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         break;
     case STMT_SYNC:
         join(&r, walk_expr(v, s->as.sync.mutex, d));
-        join(&r, walk_expr(v, s->as.sync.second, d));
         join(&r, walk_block(v, s->as.sync.body, d));
         break;
     case STMT_SELECT:

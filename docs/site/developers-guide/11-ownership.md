@@ -2193,7 +2193,7 @@ A handle is a class value that owns something. Every rule of the chapter holds f
 
 No pointer to the object leaves a handle. `read` and `modify` lend it for one call, so the pointer cannot be stored. The two functions differ in name alone, and both lend a pointer that may change the object.
 
-The count is atomic. The handles of one object may be made, used and torn down on more than one thread at once. The object itself is not locked: `T` must be a thread-safe type of [chapter 14]({{% relref "14-concurrent-classes" %}}) for more than one thread to change it.
+The count is atomic. The handles of one object may be made, used and torn down on more than one thread at once. The object itself is not locked, so no two threads may change it at once.
 
 Two objects that each hold a handle of the other are never freed. Each keeps the count of the other at 1 or above. The fix is a plain pointer for one of the two links.
 
@@ -2473,4 +2473,4 @@ For a C++ programmer:
 
 - No weak handle exists. A back link is a plain pointer, and the program keeps it valid.
 - Every change of the count stands in the source as `share()` or `dup`. Passing a handle to an `own` parameter moves it and changes no count.
-- The atomic count makes the handles safe to share between threads. The object is as thread-safe as its type, as with `shared_ptr`.
+- The atomic count makes the handles safe to share between threads. Nothing guards the object, as with `shared_ptr`.

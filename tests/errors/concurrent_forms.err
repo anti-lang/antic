@@ -1,4 +1,0 @@
-concurrent_forms.anti:6:9: error: `guarded by` marks a field of a concurrent class or of a type nested in one
-concurrent_forms.anti:13:17: error: `start` is no `Mutex` field of `Counter`
-concurrent_forms.anti:14:16: error: `nothing` is no `Mutex` field of `Counter`
-concurrent_forms.anti:23:13: error: `Nowhere` is no class around `link`

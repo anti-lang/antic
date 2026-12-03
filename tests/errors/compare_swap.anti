@@ -6,20 +6,11 @@ struct Point
 	x: int,
 }
 
-concurrent class Counter
+class Counter
 {
-	lock: Mutex,
-	n: int = 0 guarded by lock,
 	plain: int = 0,
 
 	pub fn bump(self)
-	{
-		sync self.lock {
-			self.n.compare_swap(0, 1);
-		}
-	}
-
-	fn construct(self)
 	{
 		self.plain.compare_swap(0, 1);
 	}

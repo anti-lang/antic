@@ -1,6 +1,5 @@
-/* Locks and channels in lowering. The lock word of a Mutex and the
-   hidden lock of a synchronized class, the calls that take and give them,
-   `sync` and `select`, and the operations that make, use and end a
+/* Locks and channels in lowering. The lock word of a Mutex, the calls
+   that take and give it, `sync` and `select`, and the operations that make, use and end a
    channel or a Mutex. */
 
 #include <stdio.h>
@@ -13,39 +12,10 @@
 #include "types.h"
 #include "lower_lowerer.h"
 
-/* Write a free lock at at. It is the zero word of a Mutex, or the hidden
-   lock of a synchronized object that no thread holds. */
-void lower_zero_lock(struct lowerer *l, const struct type *t,
-                     struct ir_operand at)
+/* Write the zero word of a free Mutex at at. */
+void lower_zero_lock(struct lowerer *l, struct ir_operand at)
 {
-    size_t i;
-
-    if (types_is_mutex(t)) {
-        ir_store(l->f, l->b, IR_LOCK, ir_int_op(IR_LOCK, 0), at);
-        return;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        struct ir_operand into = lower_offset_address(
-            l, at, lower_field_offset(l, t, &t->fields[i].name));
-        if (types_is_mutex(t->fields[i].type)) {
-            lower_zero_lock(l, t->fields[i].type, into);
-        } else {
-            ir_store(l->f, l->b, IR_I64, ir_int_op(IR_I64, 0), into);
-        }
-    }
-}
-
-/* The address of the hidden lock of the synchronized object at object,
-   whose class is t or inherits the class that declares the lock. */
-struct ir_operand lower_object_lock_address(struct lowerer *l,
-                                            const struct type *t,
-                                            struct ir_operand object)
-{
-    static const struct name lock = {HIDDEN_LOCK, sizeof HIDDEN_LOCK - 1};
-    const struct type *owner = lower_field_owner(t, &lock);
-
-    return lower_offset_address(l, object,
-                                lower_field_offset(l, owner, &lock));
+    ir_store(l->f, l->b, IR_LOCK, ir_int_op(IR_LOCK, 0), at);
 }
 
 /* DESIGN: `delete(c)` of a channel whose values own something tears
@@ -110,8 +80,7 @@ struct ir_operand lower_sync_op(struct lowerer *l,
        system. */
     case SYNC_MUTEX_NEW:
         slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-        ir_store(l->f, l->b, IR_LOCK, ir_int_op(IR_LOCK, 0),
-                 lower_temp(l, slot));
+        lower_zero_lock(l, lower_temp(l, slot));
         return lower_temp(l, slot);
     case SYNC_CHAN_NEW:
         args[0] = lower_size_operand(l, e->type->element);
@@ -187,15 +156,12 @@ static struct ir_operand lock_site(struct lowerer *l, int line)
     return at;
 }
 
-/* DESIGN: a lock is taken by its address, the word of a Mutex or the
-   hidden lock of a synchronized object. A thread that holds the hidden
-   lock takes it again without waiting. A dev build passes the site of
-   each lock as well, `file:line`. The runtime then records the order in
-   which each thread takes its locks and reports two orders that
-   conflict. The
-   unlock is an exit action of the scope that l->defers holds. */
-void lower_hold_lock(struct lowerer *l, struct ir_operand at, bool object,
-                     int line)
+/* DESIGN: a Mutex is taken by the address of its word. A dev build
+   passes the site of the `sync` as well, `file:line`. The runtime then
+   records the order in which each thread takes its locks and reports two
+   orders that conflict. The unlock is an exit action of the scope that
+   l->defers holds. */
+static void hold_lock(struct lowerer *l, struct ir_operand at, int line)
 {
     struct ir_operand args[2];
     uint32_t lock = ir_unary(l->f, l->b, IR_COPY, IR_PTR, at);
@@ -203,109 +169,12 @@ void lower_hold_lock(struct lowerer *l, struct ir_operand at, bool object,
     args[0] = lower_temp(l, lock);
     if (l->dev) {
         args[1] = lock_site(l, line);
-        lower_rt_call(l, object ? RT_FN_OBJECT_LOCK_AT : RT_FN_MUTEX_LOCK_AT,
-                      args);
-        lower_push_unlock_action(l, lock,
-                                 object ? RT_FN_OBJECT_UNLOCK_AT
-                                        : RT_FN_MUTEX_UNLOCK_AT);
+        lower_rt_call(l, RT_FN_MUTEX_LOCK_AT, args);
+        lower_push_unlock_action(l, lock, RT_FN_MUTEX_UNLOCK_AT);
         return;
     }
-    lower_rt_call(l, object ? RT_FN_OBJECT_LOCK : RT_FN_MUTEX_LOCK, args);
-    lower_push_unlock_action(l, lock,
-                             object ? RT_FN_OBJECT_UNLOCK
-                                    : RT_FN_MUTEX_UNLOCK);
-}
-
-/* Take the hidden lock at `at`, with its site in a dev build. The caller
-   gives it back on every path with lower_object_unlock_call. */
-void lower_object_lock_call(struct lowerer *l, struct ir_operand at, int line)
-{
-    struct ir_operand args[2];
-
-    args[0] = at;
-    if (l->dev) {
-        args[1] = lock_site(l, line);
-        lower_rt_call(l, RT_FN_OBJECT_LOCK_AT, args);
-        return;
-    }
-    lower_rt_call(l, RT_FN_OBJECT_LOCK, args);
-}
-
-void lower_object_unlock_call(struct lowerer *l, struct ir_operand at)
-{
-    lower_rt_call(l, l->dev ? RT_FN_OBJECT_UNLOCK_AT : RT_FN_OBJECT_UNLOCK,
-                  &at);
-}
-
-/* The runtime function that gives back the two locks of `sync a, b`. */
-static enum rt_function unlock_pair(const struct lowerer *l)
-{
-    return l->dev ? RT_FN_OBJECT_UNLOCK_PAIR_AT : RT_FN_OBJECT_UNLOCK_PAIR;
-}
-
-/* DESIGN: the runtime takes the two hidden locks of `sync a, b` in the
-   order of their addresses, and one alone when a and b are the same
-   lock, so the order the program names them in never matters. */
-void lower_lock_pair_call(struct lowerer *l, struct ir_operand a,
-                          struct ir_operand b, int line)
-{
-    struct ir_operand args[3];
-
-    args[0] = a;
-    args[1] = b;
-    if (l->dev) {
-        args[2] = lock_site(l, line);
-        lower_rt_call(l, RT_FN_OBJECT_LOCK_PAIR_AT, args);
-        return;
-    }
-    lower_rt_call(l, RT_FN_OBJECT_LOCK_PAIR, args);
-}
-
-void lower_unlock_pair_call(struct lowerer *l, struct ir_operand a,
-                            struct ir_operand b)
-{
-    struct ir_operand args[2];
-
-    args[0] = a;
-    args[1] = b;
-    lower_rt_call(l, unlock_pair(l), args);
-}
-
-/* The address of the hidden lock of the synchronized object that e
-   names, in place or through a pointer, in a temporary of its own. */
-static uint32_t object_lock_of(struct lowerer *l, const struct expr *e)
-{
-    const struct type *t = e->type->kind == TYPE_POINTER ? e->type->element
-                                                          : e->type;
-    struct ir_operand at = e->type->kind == TYPE_POINTER ? lower_expr(l, e)
-                                                          : lower_address(l, e);
-
-    return ir_unary(l->f, l->b, IR_COPY, IR_PTR,
-                    lower_object_lock_address(l, t, at));
-}
-
-/* `sync a, b { }` takes both locks, and an exit action of its scope
-   gives both back on every exit of the block. */
-static void lower_sync_pair(struct lowerer *l, const struct stmt *s)
-{
-    uint32_t first = object_lock_of(l, s->as.sync.mutex);
-    uint32_t second = object_lock_of(l, s->as.sync.second);
-    struct exit_action *action;
-    struct defers scope;
-
-    memset(&scope, 0, sizeof scope);
-    scope.outer = l->defers;
-    l->defers = &scope;
-    lower_lock_pair_call(l, lower_temp(l, first), lower_temp(l, second),
-                         s->pos.line);
-    lower_push_unlock_action(l, first, unlock_pair(l));
-    action = &l->defers->items[l->defers->count - 1];
-    action->pair = true;
-    action->second = second;
-    lower_block(l, s->as.sync.body);
-    lower_run_defers(l, &scope, false);
-    l->defers = scope.outer;
-    free(scope.items);
+    lower_rt_call(l, RT_FN_MUTEX_LOCK, args);
+    lower_push_unlock_action(l, lock, RT_FN_MUTEX_UNLOCK);
 }
 
 /* DESIGN: `sync m { }` takes the address of m once, locks it, and
@@ -313,31 +182,19 @@ static void lower_sync_pair(struct lowerer *l, const struct stmt *s)
    block. Every exit of the block runs the actions of the scopes it
    leaves, `return`, `break`, `continue` and the error forms among them,
    so each unlocks after the statements of the block's own `defer` have
-   run. `sync obj { }` on a synchronized object takes its hidden lock. */
+   run. */
 void lower_sync(struct lowerer *l, const struct stmt *s)
 {
     const struct expr *m = s->as.sync.mutex;
     struct ir_operand at;
     struct defers scope;
 
-    if (s->as.sync.second != NULL) {
-        lower_sync_pair(l, s);
-        return;
-    }
     at = m->type->kind == TYPE_POINTER ? lower_expr(l, m)
                                        : lower_address(l, m);
     memset(&scope, 0, sizeof scope);
     scope.outer = l->defers;
     l->defers = &scope;
-    if (s->as.sync.object) {
-        const struct type *t = m->type->kind == TYPE_POINTER
-                                   ? m->type->element
-                                   : m->type;
-        lower_hold_lock(l, lower_object_lock_address(l, t, at), true,
-                        s->pos.line);
-    } else {
-        lower_hold_lock(l, at, false, s->pos.line);
-    }
+    hold_lock(l, at, s->pos.line);
     lower_block(l, s->as.sync.body);
     lower_run_defers(l, &scope, false);
     l->defers = scope.outer;

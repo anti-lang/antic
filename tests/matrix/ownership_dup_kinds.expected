@@ -10,10 +10,8 @@ owning struct: 20 2, own leaf 1
 owning tuple: 30 3, own leaf 1
 owning variant: 1
 alive before the end of the block: 8
-synchronized class value: 30 3
-synchronized class pointer: 31 3
-concurrent class value: 40 4
-concurrent class pointer: 41 4
+class with an atomic field value: 40 4
+class with an atomic field pointer: 41 4
 interface: 5, a tag 1
 interface: 50 5, own leaf 1
 number in a generic: 77 7

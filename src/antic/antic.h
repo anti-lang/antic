@@ -130,9 +130,6 @@ struct doc_entry {
     struct doc_entry *members;      /* the functions of a class body */
     size_t member_count;
     size_t member_capacity;
-    /* A function of a synchronized class that runs under the lock of its
-       object, which the page says at the function. */
-    bool locked;
     /* A name that `type` gives a copy of a generic: the module and the
        name of that generic, which the page links to. Empty otherwise. */
     struct text copy_of_module;

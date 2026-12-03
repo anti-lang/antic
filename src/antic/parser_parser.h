@@ -6,9 +6,8 @@
    module and the lines that stand at module level. parser_type.c reads
    types, parser_expr.c expressions and parser_stmt.c statements and
    blocks. parser_clause.c reads the clause `allow`. parser_decl.c reads
-   the parts of a declaration: its signature, its type parameters, the
-   members of a body and the guard of a field. parser_item.c reads the
-   items and the fields of a body. A function the files share takes the
+   the parts of a declaration: its signature, its type parameters and
+   the members of a body. parser_item.c reads the items and the fields of a body. A function the files share takes the
    prefix `parser_`, and one used in a single file stays `static`. */
 
 #include <stdbool.h>
@@ -163,7 +162,6 @@ struct item *parser_member(struct parser *p, const struct item *owner);
 bool parser_members_of(struct parser *p, struct item *it,
                        struct list *nested);
 bool parser_struct_field_only(struct parser *p, const struct item *it);
-bool parser_guard_clause(struct parser *p, struct param *field);
 bool parser_no_field_clause(struct parser *p);
 
 /* parser_item.c */

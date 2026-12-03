@@ -1190,7 +1190,6 @@ The generic forms combine with the other features of the language.
 
 - A function of a class takes type parameters of its own, `pub fn top<U>(self, fallback: T, f: fn(T) -> U) -> U`. It is called directly and has no entry in the table, so it cannot be `abstract` and cannot be replaced.
 - A type nested in a generic class sees the parameters of the class. Each copy of the class has a copy of the nested type.
-- A generic class may be `synchronized` or `concurrent`, and the rules of [chapter 14]({{% relref "14-concurrent-classes" %}}) hold in every copy.
 - A generic `worker fn` is checked against the rules of workers of [chapter 13]({{% relref "13-threads" %}}) in every copy, with the concrete types.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
@@ -1236,7 +1235,7 @@ class Stack<T>
 	}
 }
 
-synchronized class Tally<T: add>
+class Tally<T: add>
 {
 	total: T,
 
@@ -1353,7 +1352,7 @@ Each form is a copy as the earlier sections describe, named by every argument th
 ```ir excerpt=forms target=linux-x86_64 mode=release
 type forms.Stack<int> = struct { super: anti.lang.Object, head: ptr, count: i64 }
 ...
-type forms.Tally<int> = struct { super: anti.lang.Object, total: i64, (lock): anti.lang.Object lock }
+type forms.Tally<int> = struct { super: anti.lang.Object, total: i64 }
 ...
 type forms.Stack<int>.Node = struct { value: i64, next: ptr }
 ...
@@ -1371,7 +1370,6 @@ fn forms.Stack<int>.top<bool>(%0: ptr nonnull deref(size_of forms.Stack<int>), %
 ```
 
 - `forms.Stack<int>.Node` is the nested struct of the copy `Stack<int>`, with `value` an `i64`. A `Stack<str>` would have a `Node` of its own with a `str`.
-- `forms.Tally<int>` carries the hidden lock of a synchronized class after its field, in the copy as in a class written without parameters.
 - `top` has two copies under the one copy of its class, `Stack<int>.top<float>` and `Stack<int>.top<bool>`. Both calls are direct, and neither function stands in the table of `Stack<int>`.
 - A `may fail` copy has the signature of any failing function: the result goes through the out pointer `%2`, and the function returns the error or null.
 
@@ -1383,7 +1381,6 @@ Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the cop
 |---|---|---|
 | A function with type parameters of its own | one copy per set of class arguments and function arguments used, called directly | the same, less merged copies |
 | A nested type of a generic class | one copy per copy of the class | the same |
-| A generic synchronized class | the hidden lock in each object of each copy | the same |
 | A generic worker | one copy per type argument, started as any worker | the same |
 | A generic `may fail` function | the out pointer and the error result of [chapter 6]({{% relref "06-errors" %}}) | the same |
 | Table entries | none for a function with type parameters of its own | none |

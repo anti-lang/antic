@@ -224,9 +224,8 @@ static inline void anti_rt_lock_release(enum anti_rt_lock which)
     anti_rt_monitor_release(anti_rt_monitor_of(which));
 }
 
-/* DESIGN: the word of a Mutex and of the hidden lock of a synchronized
-   object is one word of the program's own memory, and the system keeps
-   nothing for it until a thread has to wait: a futex word on Linux,
+/* DESIGN: the word of a Mutex is one word of the program's own memory,
+   and the system keeps nothing for it until a thread has to wait: a futex word on Linux,
    os_unfair_lock on macOS and SRWLOCK on Windows. Zero is the unlocked
    state of all three, so memory that nothing wrote holds an unlocked
    word. The word is four bytes on Linux and macOS and eight on Windows,

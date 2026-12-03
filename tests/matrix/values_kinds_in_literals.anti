@@ -78,17 +78,7 @@ class Counter
 	pub n: int = 0,
 }
 
-synchronized class Tally
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Hits
+class Hits
 {
 	pub atomic n: int = 0,
 }
@@ -314,16 +304,10 @@ fn array_on_class()
 	printf("array class %lld %lld\n".ptr, xs[0].n, xs[1].n);
 }
 
-fn array_on_synchronized_class()
-{
-	let xs: [2]Tally = [Tally { n: 5 }, Tally { n: 6 }];
-	printf("array synchronized_class %lld %lld\n".ptr, xs[0].get(), xs[1].get());
-}
-
-fn array_on_concurrent_class()
+fn array_on_atomic_class()
 {
 	let xs: [2]Hits = [Hits { n: 5 }, Hits { n: 6 }];
-	printf("array concurrent_class %lld %lld\n".ptr, xs[0].n.load(), xs[1].n.load());
+	printf("array atomic_class %lld %lld\n".ptr, xs[0].n.load(), xs[1].n.load());
 }
 
 fn array_on_interface()
@@ -570,18 +554,11 @@ fn array_repeat_on_class()
 	printf("array_repeat class %lld %lld\n".ptr, xs[2].n, ys[0].n);
 }
 
-fn array_repeat_on_synchronized_class()
-{
-	let xs: [3]Tally = [Tally { n: 5 }; 3];
-	let ys: [2]Tally = [Tally { n: 6 }; 2];
-	printf("array_repeat synchronized_class %lld %lld\n".ptr, xs[2].get(), ys[0].get());
-}
-
-fn array_repeat_on_concurrent_class()
+fn array_repeat_on_atomic_class()
 {
 	let xs: [3]Hits = [Hits { n: 5 }; 3];
 	let ys: [2]Hits = [Hits { n: 6 }; 2];
-	printf("array_repeat concurrent_class %lld %lld\n".ptr, xs[2].n.load(), ys[0].n.load());
+	printf("array_repeat atomic_class %lld %lld\n".ptr, xs[2].n.load(), ys[0].n.load());
 }
 
 fn array_repeat_on_interface()
@@ -828,18 +805,11 @@ fn slice_literal_on_class()
 	printf("slice_literal class %lld %lld\n".ptr, s[0].n, s[1].n);
 }
 
-fn slice_literal_on_synchronized_class()
-{
-	let xs: [2]Tally = [Tally { n: 5 }, Tally { n: 6 }];
-	let s = []Tally { ptr: &xs[0], len: 2 };
-	printf("slice_literal synchronized_class %lld %lld\n".ptr, s[0].get(), s[1].get());
-}
-
-fn slice_literal_on_concurrent_class()
+fn slice_literal_on_atomic_class()
 {
 	let xs: [2]Hits = [Hits { n: 5 }, Hits { n: 6 }];
 	let s = []Hits { ptr: &xs[0], len: 2 };
-	printf("slice_literal concurrent_class %lld %lld\n".ptr, s[0].n.load(), s[1].n.load());
+	printf("slice_literal atomic_class %lld %lld\n".ptr, s[0].n.load(), s[1].n.load());
 }
 
 fn slice_literal_on_interface()
@@ -1084,18 +1054,11 @@ fn tuple_element_on_class()
 	printf("tuple_element class %lld %lld\n".ptr, t.0.n, u.1.n);
 }
 
-fn tuple_element_on_synchronized_class()
-{
-	let t: (Tally, int) = (Tally { n: 5 }, 7);
-	let u: (int, Tally) = (7, Tally { n: 6 });
-	printf("tuple_element synchronized_class %lld %lld\n".ptr, t.0.get(), u.1.get());
-}
-
-fn tuple_element_on_concurrent_class()
+fn tuple_element_on_atomic_class()
 {
 	let t: (Hits, int) = (Hits { n: 5 }, 7);
 	let u: (int, Hits) = (7, Hits { n: 6 });
-	printf("tuple_element concurrent_class %lld %lld\n".ptr, t.0.n.load(), u.1.n.load());
+	printf("tuple_element atomic_class %lld %lld\n".ptr, t.0.n.load(), u.1.n.load());
 }
 
 fn tuple_element_on_interface()
@@ -1147,8 +1110,7 @@ fn main() -> int
 	array_on_enum();
 	array_on_variant();
 	array_on_class();
-	array_on_synchronized_class();
-	array_on_concurrent_class();
+	array_on_atomic_class();
 	array_on_interface();
 	array_on_generic<int>(11, 22, same);
 	array_repeat_on_i8();
@@ -1182,8 +1144,7 @@ fn main() -> int
 	array_repeat_on_enum();
 	array_repeat_on_variant();
 	array_repeat_on_class();
-	array_repeat_on_synchronized_class();
-	array_repeat_on_concurrent_class();
+	array_repeat_on_atomic_class();
 	array_repeat_on_interface();
 	array_repeat_on_generic<int>(11, 22, same);
 	slice_literal_on_i8();
@@ -1217,8 +1178,7 @@ fn main() -> int
 	slice_literal_on_enum();
 	slice_literal_on_variant();
 	slice_literal_on_class();
-	slice_literal_on_synchronized_class();
-	slice_literal_on_concurrent_class();
+	slice_literal_on_atomic_class();
 	slice_literal_on_interface();
 	slice_literal_on_generic<int>(11, 22, same);
 	tuple_element_on_i8();
@@ -1252,8 +1212,7 @@ fn main() -> int
 	tuple_element_on_enum();
 	tuple_element_on_variant();
 	tuple_element_on_class();
-	tuple_element_on_synchronized_class();
-	tuple_element_on_concurrent_class();
+	tuple_element_on_atomic_class();
 	tuple_element_on_interface();
 	tuple_element_on_generic<int>(11, 22, same);
 	return 0;

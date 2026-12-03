@@ -1,12 +1,12 @@
 //! A queue without a lock on its links. `head`, `tail` and the `next` of each
-//! node are atomic fields, which `compare_swap` swaps. The chunks of a
-//! `parallel` push their values and then pop as many, so each value crosses to
-//! whichever thread takes it. A popped node stays linked from `first` until
-//! `destruct`, so no thread reads a node another freed.
+//! node are atomic fields, which `compare_swap` swaps. Eight workers push their
+//! values and then pop as many, so each value crosses to whichever thread takes
+//! it. A popped node stays linked from `first` until `destruct`, so no thread
+//! reads a node another freed.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-concurrent class Queue
+class Queue
 {
 	class Node
 	{
@@ -16,8 +16,7 @@ concurrent class Queue
 
 	atomic head: ?*Node = none,
 	atomic tail: ?*Node = none,
-	lock: Mutex,
-	count: int = 0 guarded by lock,
+	atomic count: int = 0,
 	first: ?*Node = none,
 
 	fn construct(self)
@@ -53,9 +52,7 @@ concurrent class Queue
 				self.tail.compare_swap(t, next);
 			}
 		}
-		sync self.lock {
-			self.count += 1;
-		}
+		self.count.add(1);
 	}
 
 	/// The oldest value, or -1 when the queue is empty.
@@ -76,22 +73,27 @@ concurrent class Queue
 
 	pub fn pushed(self) -> int
 	{
-		sync self.lock {
-			return self.count;
-		}
+		return self.count.load();
 	}
 }
 
-worker fn trade(chunk: []int, queue: *Queue) -> int
+/// What one worker pushes: the thousand values from `from` on.
+class Trader
 {
-	for v in chunk {
-		queue.push(v);
+	pub queue: *Queue,
+	pub from: int,
+}
+
+worker fn trade(t: *Trader) -> int
+{
+	for v in t.from..t.from + 1000 {
+		t.queue.push(v);
 	}
 	let sum = 0;
-	for i in 0..chunk.len {
-		let v = queue.pop();
+	for i in 0..1000 {
+		let v = t.queue.pop();
 		while v < 0 do {
-			v = queue.pop();
+			v = t.queue.pop();
 		}
 		sum += v;
 	}
@@ -101,19 +103,18 @@ worker fn trade(chunk: []int, queue: *Queue) -> int
 fn main() -> int
 {
 	let queue = alloc Queue { };
-	let values = alloc([8000]int, 1) else { return 1; };
-	for i in 0..8000 {
-		(*values)[i] = i + 1;
-	}
-	let parts = parallel (*values)[0..8000] by 8 -> trade(queue);
-	let sum = 0;
-	for s in parts {
-		sum += s;
-	}
-	free(parts.ptr);
+	let traders = [Trader { queue: queue, from: 1 }, Trader { queue: queue, from: 1001 }, Trader { queue: queue, from: 2001 }, Trader { queue: queue, from: 3001 }, Trader { queue: queue, from: 4001 }, Trader { queue: queue, from: 5001 }, Trader { queue: queue, from: 6001 }, Trader { queue: queue, from: 7001 }];
+	let a = dispatch &traders[0] -> trade;
+	let b = dispatch &traders[1] -> trade;
+	let c = dispatch &traders[2] -> trade;
+	let d = dispatch &traders[3] -> trade;
+	let e = dispatch &traders[4] -> trade;
+	let f = dispatch &traders[5] -> trade;
+	let g = dispatch &traders[6] -> trade;
+	let h = dispatch &traders[7] -> trade;
+	let sum = join(a) + join(b) + join(c) + join(d) + join(e) + join(f) + join(g) + join(h);
 	printf("%d %d %d\n".ptr, queue.pushed() as c_int, sum as c_int,
 		queue.pop() as c_int);
-	free(values);
 	delete(queue);
 	return 0;
 }

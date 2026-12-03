@@ -68,10 +68,6 @@ struct exit_action {
     const struct type *error_type;
     bool unlock;                /* `sync`: unlock the mutex in mutex. */
     uint32_t mutex;             /* the address of the lock. */
-    /* `sync a, b`: the address of the second lock. Both go back
-       through lower_unlock_pair_call. */
-    bool pair;
-    uint32_t second;
     /* The function of the runtime that unlocks, and RT_FUNCTION_COUNT
        where the action unlocks nothing. */
     enum rt_function unlock_fn;
@@ -640,19 +636,7 @@ struct ir_operand lower_parallel(struct lowerer *l,
 
 /* lower_sync.c */
 
-void lower_zero_lock(struct lowerer *l, const struct type *t,
-                     struct ir_operand at);
-struct ir_operand lower_object_lock_address(struct lowerer *l,
-                                            const struct type *t,
-                                            struct ir_operand object);
-void lower_hold_lock(struct lowerer *l, struct ir_operand at, bool object,
-                     int line);
-void lower_object_lock_call(struct lowerer *l, struct ir_operand at, int line);
-void lower_object_unlock_call(struct lowerer *l, struct ir_operand at);
-void lower_lock_pair_call(struct lowerer *l, struct ir_operand a,
-                          struct ir_operand b, int line);
-void lower_unlock_pair_call(struct lowerer *l, struct ir_operand a,
-                            struct ir_operand b);
+void lower_zero_lock(struct lowerer *l, struct ir_operand at);
 struct ir_operand lower_sync_op(struct lowerer *l,
                                 const struct expr *e);
 void lower_sync(struct lowerer *l, const struct stmt *s);

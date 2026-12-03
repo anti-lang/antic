@@ -132,7 +132,7 @@ class BagWalk<T>
 }
 
 /// A counter that threads change at once, through its atomic field.
-concurrent class Hits
+class Hits
 {
 	atomic n: int = 0,
 

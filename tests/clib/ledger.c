@@ -1,6 +1,5 @@
-/* A C program that calls a synchronized class of a library from two
-   threads. Each call runs under the lock of the object, so no addition is
-   lost. */
+/* A C program that calls a class of a library from two threads. The
+   class adds to an atomic field, so no addition is lost. */
 #include "../binary_stdio.h"
 #include <pthread.h>
 #include <stdint.h>

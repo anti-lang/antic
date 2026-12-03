@@ -1,0 +1,1 @@
+types_refused_type_argument_without_eq_gives_one_message.anti:18:14: error: `Word` has no `eq`, which `same` needs for `T`

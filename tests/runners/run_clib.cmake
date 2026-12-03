@@ -343,8 +343,8 @@ elseif(CASE STREQUAL "views")
     # optional result, types that name themselves, a field named as a
     # macro of <stdint.h>, a lent parameter, the error in a signature, an
     # interface of a base class, a protected field, a packed type of a
-    # class and a synchronized class with a construct and a destruct, which
-    # run without the lock note. The header compiles as C++17 as well.
+    # class and a class with a construct and a destruct. The header compiles
+    # as C++17 as well.
     library(views static "${dir}")
     expect_header("${dir}/views.h" views.h)
     string(STRIP "${tool_stdout}" line)
@@ -416,8 +416,8 @@ elseif(CASE STREQUAL "levels")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/levels${EXE}" "${SOURCES}/levels.expected")
 elseif(CASE STREQUAL "ledger")
-    # A synchronized class crosses with the bytes of its hidden lock, and
-    # two threads of C call it without losing an addition.
+    # A class with an atomic field, which two threads of C add to without
+    # losing an addition.
     library(ledger static "${dir}")
     expect_header("${dir}/ledger.h" ledger.h)
     string(STRIP "${tool_stdout}" line)

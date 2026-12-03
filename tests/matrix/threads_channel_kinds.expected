@@ -23,6 +23,5 @@ union 5 6
 enum 1 0
 variant 6 -1
 class 3 4
-synchronized_class 5 6
-concurrent_class 7 8
+atomic_class 7 8
 generic_parameter 2 second 4

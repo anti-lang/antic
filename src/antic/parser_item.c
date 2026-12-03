@@ -98,14 +98,14 @@ static void field_marks(struct parser *p, struct param *field)
     }
 }
 
-/* The name, the type, the guard and the width of a field of a struct, a
+/* The name, the type and the width of a field of a struct, a
    union or a class. Returns false after an error. */
 static bool field_declaration(struct parser *p, struct param *field)
 {
     return parser_expect_name(p, &field->name) &&
            parser_expect(p, TOKEN_COLON) &&
            (field->type = parser_type(p)) != NULL &&
-           parser_guard_clause(p, field) && parser_no_field_clause(p) &&
+           parser_no_field_clause(p) &&
            (!parser_accept(p, TOKEN_COLON) ||
             (field->bits = parser_expression(p)) != NULL);
 }
@@ -163,7 +163,7 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
         if (!field_declaration(p, &field) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
              (field.value = parser_expression(p)) == NULL) ||
-            !parser_guard_clause(p, &field) || !parser_no_field_clause(p)) {
+            !parser_no_field_clause(p)) {
             return false;
         }
         parser_list_push(fields, &field);
@@ -430,18 +430,6 @@ static struct item *enum_item(struct parser *p, struct item *it)
     return it;
 }
 
-/* Whether `class` stands at the token ahead, or `synchronized class` or
-   `concurrent class` does. */
-static bool class_ahead(const struct parser *p, size_t ahead)
-{
-    const struct token *t = parser_peek_at(p, ahead);
-
-    return t->kind == TOKEN_CLASS ||
-           ((parser_is_word(p, t, "synchronized") ||
-             parser_is_word(p, t, "concurrent")) &&
-            parser_peek_at(p, ahead + 1)->kind == TOKEN_CLASS);
-}
-
 static struct item *item_level(struct parser *p)
 {
     const struct token *start = parser_peek(p);
@@ -473,28 +461,18 @@ static struct item *item_level(struct parser *p)
        contextual `final` forbids inheritance. Both stand before `class`,
        after `pub`, so the header of a class says all it is before its
        name, as `pub` does for its reach. */
-    if (parser_peek(p)->kind == TOKEN_ABSTRACT && class_ahead(p, 1)) {
+    if (parser_peek(p)->kind == TOKEN_ABSTRACT &&
+        parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
         parser_next(p);
         it->is_abstract = true;
     } else if (parser_is_word(p, parser_peek(p), "final") &&
-               class_ahead(p, 1)) {
-        parser_next(p);
-        it->is_final = true;
-    } else if (parser_peek(p)->kind == TOKEN_SINGLETON && class_ahead(p, 1)) {
-        parser_next(p);
-        it->is_singleton = true;
-    }
-    /* DESIGN: `synchronized` and `concurrent` are contextual words
-       directly before `class`, so a parameter or a field may still carry
-       either name. */
-    if (parser_is_word(p, parser_peek(p), "synchronized") &&
-        parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
-        parser_next(p);
-        it->synchronized = true;
-    } else if (parser_is_word(p, parser_peek(p), "concurrent") &&
                parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
         parser_next(p);
-        it->concurrent = true;
+        it->is_final = true;
+    } else if (parser_peek(p)->kind == TOKEN_SINGLETON &&
+               parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
+        parser_next(p);
+        it->is_singleton = true;
     }
     /* `operator fn` at module level gives a struct its operators, since
        a struct holds no functions of its own. */
@@ -525,7 +503,7 @@ static struct item *item_level(struct parser *p)
     } else if (parser_is_word(p, parser_peek(p), "packed")) {
         /* No item starts with a name, so the word is meant as the
            modifier, and R060 of "Rules of 2026-10-13" names what takes
-           it. An enum and a synchronized class take none. */
+           it. An enum takes none. */
         parser_error_here(p, "`packed` stands before `struct`, `union`, "
                              "`class` or `variant`");
         return NULL;

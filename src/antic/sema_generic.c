@@ -714,17 +714,6 @@ static bool meets_hook(struct checker *c, struct type *t, const char *hook)
     if (t->kind == TYPE_ARRAY && strcmp(hook, LANG_HOOK_EQ) == 0) {
         return sema_default_eq(c, t);
     }
-    /* `x.hash()` on a `*C` that cannot be `none` calls the hash of the
-       class, as sema_hash_call takes it, so the pointer meets `hash` where
-       the class does, by T421 of docs/audit/tests-findings.md. */
-    if (strcmp(hook, LANG_HOOK_HASH) == 0 &&
-        sema_concurrent_lacks(c,
-                              t->kind == TYPE_POINTER && !t->nullable
-                                  ? t->element
-                                  : t,
-                              hook)) {
-        return false;
-    }
     if (types_has_fields(t) && strcmp(hook, LANG_HOOK_HASH) != 0) {
         return sema_operator_symbol(c, t, hook) != NULL ||
                (strcmp(hook, LANG_HOOK_EQ) == 0 && sema_default_eq(c, t));
@@ -1483,7 +1472,6 @@ static void fill_copy(struct checker *c, struct type *copy)
     copy->has_abstract = g->has_abstract;
     copy->is_final = g->is_final;
     copy->is_singleton = g->is_singleton;
-    copy->safety = g->safety;
     if (g->kind == TYPE_VARIANT) {
         struct type **payloads =
             types_alloc_array(c->arena, g->param_count + 1, sizeof *payloads);

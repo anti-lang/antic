@@ -368,13 +368,10 @@ static void type_signature(struct text *out, const struct name *name,
     case TYPE_CLASS:
         /* `singleton` stands where the header writes it, as `abstract`
            and `final` do, by T411 of docs/audit/tests-findings.md. */
-        text_appendf(out, "pub %s%s%s%sclass %.*s",
+        text_appendf(out, "pub %s%s%sclass %.*s",
                      t->has_abstract ? "abstract " : "",
                      t->is_final ? "final " : "",
                      t->is_singleton ? "singleton " : "",
-                     t->safety == SAFETY_SYNCHRONIZED ? "synchronized "
-                     : t->safety == SAFETY_CONCURRENT ? "concurrent "
-                                                      : "",
                      (int)name->length, name->text);
         type_params(out, t);
         /* DESIGN: `anti.lang.Object` is the root of every class chain,
@@ -588,9 +585,6 @@ static void body_entries(struct doc_entry *item, const struct type *t)
         one = entry_add(&item->members, &item->member_count,
                         &item->member_capacity);
         text_append_bytes(&one->name, m->name.text, m->name.length);
-        one->locked = t->safety == SAFETY_SYNCHRONIZED && self &&
-                      !name_is(&m->name, "construct") &&
-                      !name_is(&m->name, "destruct");
         text_append(&one->signature, "pub ");
         if (m->contract == FN_ABSTRACT) {
             text_append(&one->signature, "abstract ");

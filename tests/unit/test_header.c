@@ -126,16 +126,15 @@ static void optional_lengths(void)
     text_free(&out);
 }
 
-/* The header says of every public function of a synchronized class that
-   it runs under the lock, whatever the length of its name. An abstract
-   class has no complete value, so its construct with arguments gets no
+/* Every public function of a class has its prototype. An abstract class
+   has no complete value, so its construct with arguments gets no
    function of C, which a class that is not abstract gets. */
 static void class_functions(void)
 {
     struct text out = {0};
 
     if (header_text("com.example.geo",
-                    "export synchronized class Account { pub total: i64,"
+                    "export class Account { pub total: i64,"
                     " pub fn deposits(self, n: i64) { self.total += n; }"
                     " pub fn withdraws(self, n: i64) { self.total -= n; } }\n"
                     "export abstract class Base { pub n: i64,"
@@ -145,11 +144,9 @@ static void class_functions(void)
                     " fn construct(self, n: i64) { self.n = n; } }\n",
                     false, &out)) {
         CHECK(strstr(text_cstr(&out),
-                     "/* Runs under the lock of its object. */\n"
                      "void Account_deposits(Account *self, int64_t n);\n") !=
               NULL);
         CHECK(strstr(text_cstr(&out),
-                     "/* Runs under the lock of its object. */\n"
                      "void Account_withdraws(Account *self, int64_t n);\n") !=
               NULL);
         CHECK(strstr(text_cstr(&out), "anti_Base_construct") == NULL);

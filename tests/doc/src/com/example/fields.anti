@@ -1,7 +1,7 @@
 //! The marks of the fields of a class.
 
 /// Hold a count.
-pub concurrent class Counted
+pub class Counted
 {
 	/// A count that more than one thread adds to.
 	pub atomic count: int = 0,

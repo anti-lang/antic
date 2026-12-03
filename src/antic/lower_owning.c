@@ -803,8 +803,8 @@ static void copy_field(struct lowerer *l, const struct type *up,
     }
     /* A lock of the object is its own, and the copy gets one that is
        free, whatever the lock of the original held. */
-    if (types_is_mutex(f->type) || types_is_object_lock(f->type)) {
-        lower_zero_lock(l, f->type, field_at(l, up, f, to));
+    if (types_is_mutex(f->type)) {
+        lower_zero_lock(l, field_at(l, up, f, to));
         return;
     }
     /* A `transient` field is derived state, and the copy derives its

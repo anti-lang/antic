@@ -785,7 +785,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->may_fail);
     io_bool(io, &s->caught);
     io_bool(io, &s->atomic);
-    io_bool(io, &s->into_fields);
     io_bool(io, &s->holds_view);
     io_int(io, &s->caught_loops);
     io_csym(io, &s->moved_into);
@@ -793,7 +792,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->snapshot_moved);
     io_pos(io, &s->moved_at);
     io_bool(io, &s->moved);
-    io_int(io, &s->loops);
     io_bool(io, &s->captured);
     io_bool(io, &s->own_param);
     io_citem(io, &s->frame);
@@ -1212,9 +1210,7 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         break;
     case STMT_SYNC:
         io_expr(io, &s->as.sync.mutex);
-        io_expr(io, &s->as.sync.second);
         io_block(io, &s->as.sync.body);
-        io_bool(io, &s->as.sync.object);
         break;
     case STMT_SELECT:
         io_arms(io, &s->as.select.arms, &s->as.select.count);
@@ -1635,9 +1631,7 @@ static void put_declaration(struct writer *w, const struct item *it)
         antl_put_u8(w, (uint8_t)((unsigned)it->is_abstract |
                                  (unsigned)it->is_final << 1 |
                                  (unsigned)it->is_singleton << 2 |
-                                 (unsigned)it->synchronized << 3 |
-                                 (unsigned)it->concurrent << 4 |
-                                 (unsigned)it->packed << 5));
+                                 (unsigned)it->packed << 3));
     }
     antl_put_bytes(w, it->doc.text, w->strip_docs ? 0 : it->doc.length);
 }
@@ -1785,10 +1779,8 @@ static bool read_type_declaration(struct reader *r, struct item *it,
     it->is_abstract = (marks & 1) != 0;
     it->is_final = (marks >> 1 & 1) != 0;
     it->is_singleton = (marks >> 2 & 1) != 0;
-    it->synchronized = (marks >> 3 & 1) != 0;
-    it->concurrent = (marks >> 4 & 1) != 0;
-    it->packed = (marks >> 5 & 1) != 0;
-    if (type->type_param_count == 0 || (int)type->kind !=
+    it->packed = (marks >> 3 & 1) != 0;
+    if (marks > 15 || type->type_param_count == 0 || (int)type->kind !=
         (it->kind == ITEM_STRUCT ? TYPE_STRUCT
          : it->kind == ITEM_CLASS ? TYPE_CLASS
                                   : TYPE_VARIANT)) {

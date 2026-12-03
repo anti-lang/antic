@@ -1,10 +1,10 @@
 //! `dup` of each kind it copies: a struct, a packed struct, a tuple, a variant,
-//! a value of a class, of a synchronized class and of a concurrent class, a
-//! pointer to each and a pointer to an interface. A copy is changed after
-//! `dup`, and each line prints the copy and the value it came from. Inside a
-//! generic function `dup` copies a value of any type, a number and an array
-//! among them. A `Key` owns a `Leaf` and counts itself alive, so the last line
-//! holds the keys alive at the end.
+//! a value of a class and of a class with an atomic field, a pointer to each
+//! and a pointer to an interface. A copy is changed after `dup`, and each line
+//! prints the copy and the value it came from. Inside a generic function `dup`
+//! copies a value of any type, a number and an array among them. A `Key` owns a
+//! `Leaf` and counts itself alive, so the last line holds the keys alive at the
+//! end.
 
 import anti.lang;
 
@@ -58,22 +58,7 @@ variant Shape
 	Empty,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-
-	pub fn set(self, n: int)
-	{
-		self.n = n;
-	}
-}
-
-concurrent class Gauge
+class Gauge
 {
 	pub atomic n: int = 0,
 }
@@ -183,22 +168,14 @@ fn owning()
 
 fn thread_safe()
 {
-	let c = Counter { n: 3 };
-	let c2 = dup(c);
-	c2.set(30);
-	printf("synchronized class value: %d %d\n".ptr, c2.get() as c_int, c.get() as c_int);
-	let cp = dup(&c);
-	cp.set(31);
-	printf("synchronized class pointer: %d %d\n".ptr, cp.get() as c_int, c.get() as c_int);
-	delete(cp);
 	let g = Gauge { };
 	g.n.store(4);
 	let g2 = dup(g);
 	g2.n.store(40);
-	printf("concurrent class value: %d %d\n".ptr, g2.n.load() as c_int, g.n.load() as c_int);
+	printf("class with an atomic field value: %d %d\n".ptr, g2.n.load() as c_int, g.n.load() as c_int);
 	let gp = dup(&g);
 	gp.n.store(41);
-	printf("concurrent class pointer: %d %d\n".ptr, gp.n.load() as c_int, g.n.load() as c_int);
+	printf("class with an atomic field pointer: %d %d\n".ptr, gp.n.load() as c_int, g.n.load() as c_int);
 	delete(gp);
 }
 

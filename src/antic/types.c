@@ -783,9 +783,9 @@ static bool is_plain_match(const struct type *t)
    kind is the kind of the type and is says whether a type is it. make
    gives the one type of the name. A channel and a Job are one type per
    element and per result, which with gives, and a library file writes
-   that part after the name. named marks the types a program names,
-   which a channel, a Job and the hidden lock of a synchronized class
-   are not, and literal those a struct literal builds. */
+   that part after the name. named marks the types a program names, which
+   a channel and a Job are not, and literal those a struct literal
+   builds. */
 static const struct lang_declared {
     const char *name;
     enum type_kind kind;
@@ -806,8 +806,6 @@ static const struct lang_declared {
     {LANG_MATCH, TYPE_STRUCT, is_plain_match, lang_match, NULL, true, false},
     {LANG_BYTE_MATCH, TYPE_STRUCT, types_is_byte_match, lang_byte_match,
      NULL, true, false},
-    {LANG_OBJECT_LOCK, TYPE_STRUCT, types_is_object_lock, types_object_lock,
-     NULL, false, false},
 };
 
 static const struct lang_declared *find_declared(const char *name,
@@ -979,48 +977,6 @@ struct type *types_mutex(struct types *types)
     return types->mutex;
 }
 
-/* DESIGN: the hidden lock of a synchronized class is a struct of
-   `anti.lang` that the compiler declares. It holds a Mutex, the thread
-   that holds it and how often, in the order of `struct anti_object_lock`
-   of `src/rt/sync.h`, which the unit test object_lock_layout pins. A
-   thread that holds it takes it again without waiting, so a function of
-   the object that calls another does not wait for itself. */
-struct type *types_object_lock(struct types *types)
-{
-    static const char module_text[] = LANG_MODULE;
-    static const char name_text[] = LANG_OBJECT_LOCK;
-    static const char *const names[] = {"word", "owner", "depth"};
-    struct struct_field fields[3];
-    struct name module;
-    struct name name;
-    size_t i;
-
-    if (types->object_lock != NULL) {
-        return types->object_lock;
-    }
-    module.text = module_text;
-    module.length = sizeof module_text - 1;
-    name.text = name_text;
-    name.length = sizeof name_text - 1;
-    types->object_lock = types_struct(types, module, name);
-    memset(fields, 0, sizeof fields);
-    for (i = 0; i < 3; i++) {
-        fields[i].name.text = names[i];
-        fields[i].name.length = strlen(names[i]);
-        fields[i].type = types_builtin(types, TYPE_I64);
-    }
-    fields[0].type = types_mutex(types);
-    types_set_fields(types, types->object_lock, fields, 3);
-    types->object_lock->layout = LAYOUT_DONE;
-    types->object_lock->nest = 2;
-    return types->object_lock;
-}
-
-bool types_is_object_lock(const struct type *t)
-{
-    return lang_item(t, TYPE_STRUCT, LANG_OBJECT_LOCK);
-}
-
 struct type *types_chan(struct types *types, struct type *element)
 {
     static const char name_text[] = LANG_CHAN;
@@ -1159,7 +1115,6 @@ static struct type *match_form(struct types *types,
         fields[i].name.text = names[i];
         fields[i].name.length = strlen(names[i]);
         fields[i].vis = VIS_PUB;
-        fields[i].hidden = names[i][0] == '(';
         fields[i].type = text;
     }
     fields[0].type =

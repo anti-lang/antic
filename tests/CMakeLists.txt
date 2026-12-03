@@ -647,6 +647,23 @@ add_test(NAME unit_rt_oom_fs
         "-DCASES=fs_list"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom-fs"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
+# The record of the lock orders of a dev build. lock.c builds with calloc
+# named after the stand-in of the test, which refuses on request.
+antic_rt_sources(lock_sources lock)
+antic_rt_sources(lock_platform_sources assert atomic utf platform_posix
+    platform_windows)
+add_library(rt_lock_runtime OBJECT ${lock_sources})
+target_compile_definitions(rt_lock_runtime PRIVATE calloc=refused_calloc)
+add_executable(rt_lock_tests unit/test_lock.c
+    $<TARGET_OBJECTS:rt_lock_runtime> ${lock_platform_sources})
+target_include_directories(rt_lock_tests PRIVATE ../src/rt)
+target_link_libraries(rt_lock_tests PRIVATE Threads::Threads
+    ${CMAKE_DL_LIBS})
+add_test(NAME unit_lock
+    COMMAND "${CMAKE_COMMAND}"
+        "-DPROGRAM=$<TARGET_FILE:rt_lock_tests>"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-lock"
+        -P "${ANTIC_RUNNERS}/run_rt_lock.cmake")
 # The seed of the hashes when the system gives no random bytes. hash.c
 # builds with anti_rt_entropy named after the stand-in of the test, which
 # gives none.
@@ -665,7 +682,8 @@ add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
 antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
-    rt_platform_tests rt_oom_runtime rt_oom_tests
+    rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
+    rt_lock_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
@@ -780,7 +798,7 @@ endforeach()
 # The copies of generics in dev mode, which compiles each module apart and
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_constants generic_methods
-        generic_nested generic_sync generic_hooks generic_may_fail
+        generic_nested generic_workers generic_hooks generic_may_fail
         generic_fn_args generic_variants construct_keep_own walk_generic
         hash_generic generic_static walk_owned_parts dropped_failing
         handler_exit_temps)
@@ -802,8 +820,7 @@ endforeach()
 # anti.lang, so its dev link names the object of anti.lang. sync_deep
 # holds more locks than the order of a dev build records.
 foreach(name IN ITEMS sync_exits sync_workers channels select_two
-        channel_workers synchronized concurrent sync_pairs sync_operators
-        lock_free_queue sync_deep)
+        channel_workers pointer_operators lock_free_queue sync_deep)
     set(dev "")
     if(name STREQUAL "sync_exits")
         set(dev lang)
@@ -997,8 +1014,7 @@ if(ANTIC_EMULATED_TARGET)
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
     foreach(name IN ITEMS sync_exits sync_workers channels select_two
-            channel_workers parallel_join synchronized concurrent sync_pairs
-        lock_free_queue)
+            channel_workers parallel_join generic_workers lock_free_queue)
         set_tests_properties(program_${name}_${emulated} PROPERTIES
             TIMEOUT 120)
     endforeach()
@@ -1055,8 +1071,7 @@ endif()
 # timeout reports it. tests/programs/parallel_join.anti passes
 # --anti.threads=6 for the joiner, the job it waits for and a chunk.
 foreach(name IN ITEMS sync_exits sync_workers channels select_two
-        channel_workers parallel_join synchronized concurrent sync_pairs
-        lock_free_queue)
+        channel_workers parallel_join generic_workers lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
 endforeach()
 
@@ -1956,27 +1971,15 @@ add_test(NAME mutex_size
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/mutex_size"
         -P "${ANTIC_RUNNERS}/run_mutex_size.cmake")
 
-# Two threads that take two locks in opposite orders: a dev build reports
-# the conflict with its four sites, and a release build says nothing.
-add_test(NAME lock_order
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/lock_order.anti"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-        -P "${ANTIC_RUNNERS}/run_lock_order.cmake")
-set_tests_properties(lock_order PROPERTIES TIMEOUT 120)
-
-# The lock orders of one thread: lock_orders holds a pair in opposite
-# orders, a ring of three locks, a lock that `destroy` ended and the hidden
-# lock of an object that its thread takes again. lock_order_once holds the
-# two orders of a pair more than once, which a dev build reports once.
+# lock_order_once holds the two orders of a pair of locks more than once,
+# which a dev build reports once.
 # check_join_twice: a second `join` of one job that the checker cannot see
 # traps in a dev build, by decision 23 of "Decisions of 2026-10-11".
 # DESIGN: run_dev_report.cmake stops a program after ANTIC_REPORT_SECONDS,
 # so a program that hangs fails its test as an ordinary failure, which
 # WILL_FAIL of tests/known-failures.txt expects.
 set(ANTIC_REPORT_SECONDS 20)
-foreach(name IN ITEMS lock_orders lock_order_once)
+foreach(name IN ITEMS lock_order_once)
     add_test(NAME ${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -3176,9 +3179,8 @@ antic_modules_test(iteration
     WORK "${CMAKE_CURRENT_BINARY_DIR}/iteration")
 
 # Closures and functions passed to the parameters of a library.
-# The library file carries each parameter in its form. A `concurrent` one
-# reaches the workers of `parallel`, and a `keep` one stores a C function
-# pointer.
+# The library file carries each parameter in its form. A `keep` one stores
+# a C function pointer, which reaches the workers of `parallel`.
 antic_modules_test(closures
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/closures"
     LIBRARIES walk
@@ -3197,8 +3199,8 @@ antic_modules_test(flow
 
 # The types of the area types in a library module: a packed struct, an
 # aligned one, bitfields, a union, an enum over a base, two variants, two
-# aliases, a generic packed struct and the marks `keep` and `concurrent`
-# of a parameter. The client reads, writes and measures each across the
+# aliases, a generic packed struct and the mark `keep` of a
+# parameter. The client reads, writes and measures each across the
 # module boundary. docs/notes/test-matrix.md names the cells.
 antic_modules_test(types
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/types"
@@ -4210,8 +4212,8 @@ set_tests_properties(error_worker_reach_dump_opt PROPERTIES
     FIXTURES_REQUIRED board_antl)
 
 # The forms of the parameters of a library reach its importer.
-# A closure never reaches a `keep` parameter of the library. A function
-# that is not `concurrent` never reaches a `concurrent` one.
+# A closure never reaches a `keep` parameter of the library, and neither
+# does a parameter that is not marked `keep`.
 file(MAKE_DIRECTORY "${LIBS}/closures/com/example")
 add_test(NAME antl_walk
     COMMAND antic -c -I "${MODULES}/closures"
@@ -4267,22 +4269,6 @@ add_expect_test(error_modules_own_parameter_function_value STATUS 1
             modules_own_parameter_function_value.anti)
 set_tests_properties(error_modules_own_parameter_function_value PROPERTIES
     FIXTURES_REQUIRED parts_antl)
-
-# The kinds of the fields of a concurrent class and the fields of a
-# synchronized class reach the importer through the library file.
-file(MAKE_DIRECTORY "${LIBS}/sync/com/example")
-add_test(NAME antl_queue
-    COMMAND antic -c -I "${MODULES}/sync"
-            -o "${LIBS}/sync/com/example/queue.antl"
-            "${MODULES}/sync/com/example/queue.anti")
-set_tests_properties(antl_queue PROPERTIES FIXTURES_SETUP queue_antl)
-add_expect_test(error_concurrent_modules STATUS 1
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/concurrent_modules.err"
-    COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/sync"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/concurrent_modules.s" concurrent_modules.anti)
-set_tests_properties(error_concurrent_modules PROPERTIES
-    FIXTURES_REQUIRED queue_antl)
 
 # The private fields and functions of a library's classes stay closed to
 # the operators and functions of the importer.
@@ -4925,12 +4911,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
         "snapshots|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/snapshots.s,snapshots.anti"
-        "synchronized|-S,-o,${LISTINGS}/synchronized.s,synchronized.anti"
-        "sync_pairs|-S,-o,${LISTINGS}/sync_pairs.s,sync_pairs.anti"
         "operator_access|-S,-o,${LISTINGS}/operator_access.s,operator_access.anti"
-        "concurrent|-S,-o,${LISTINGS}/concurrent.s,concurrent.anti"
-        "concurrent_forms|-S,-o,${LISTINGS}/concurrent_forms.s,concurrent_forms.anti"
-        "pointer_leak|-S,-o,${LISTINGS}/pointer_leak.s,pointer_leak.anti"
         "mutex_copy|-S,-o,${LISTINGS}/mutex_copy.s,mutex_copy.anti"
         "compare_swap|-S,-o,${LISTINGS}/compare_swap.s,compare_swap.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"
@@ -4974,7 +4955,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "expression_forms|--front-end,--runtime,${ANTIC_RUNTIME_DIR},expression_forms.anti"
         "construct_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},construct_paths.anti"
         "class_members|--front-end,--runtime,${ANTIC_RUNTIME_DIR},class_members.anti"
-        "thread_safe_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},thread_safe_paths.anti"
         "call_forms|--front-end,--runtime,${ANTIC_RUNTIME_DIR},call_forms.anti"
         "generic_forms|--front-end,--runtime,${ANTIC_RUNTIME_DIR},generic_forms.anti"
         "to_slice_may_be_none|--front-end,to_slice_may_be_none.anti"
@@ -7207,9 +7187,8 @@ endforeach()
 # answers of 2026-11-23. sides holds the forms that no other page holds: a
 # name of a type that is no copy, a function that may fail and gives
 # nothing, a function of C that takes a function, the float constants of
-# the forms of float_literal, a base of `anti.lang` other than the root,
-# and the functions of a synchronized class that run under its lock and
-# those that do not. fields holds the four marks of a field that a page
+# the forms of float_literal and a base of `anti.lang` other than the
+# root. fields holds the four marks of a field that a page
 # writes, by 2 of the answers of 2026-11-23.
 foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "prose_markdown|--markdown|prose|com.example.prose.md|prose.expected.md"

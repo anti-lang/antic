@@ -46,15 +46,6 @@ typedef struct Ledger_vtable {
 struct Ledger {
     anti_Object base;
     int64_t sum;   /* private */
-    struct {
-#if defined(_WIN32)
-        void *word;
-#else
-        uint32_t word;
-#endif
-        int64_t owner;
-        int64_t depth;
-    } anti_lock;   /* the lock of the object */
 };
 
 extern const anti_descriptor anti_Ledger_descriptor;
@@ -74,10 +65,8 @@ static inline Ledger *anti_Ledger_dup(Ledger *self)
 }
 
 /** Add n to the sum. */
-/* Runs under the lock of its object. */
 void Ledger_add(Ledger *self, int64_t n);
 /** The sum so far. */
-/* Runs under the lock of its object. */
 int64_t Ledger_total(Ledger *self);
 
 static inline void anti_Ledger_add(Ledger *self, int64_t n)

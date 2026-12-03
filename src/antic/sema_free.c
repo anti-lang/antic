@@ -724,7 +724,6 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         return;
     case STMT_SYNC:
         walk_expr(w, s->as.sync.mutex);
-        walk_expr(w, s->as.sync.second);
         walk_block(w, s->as.sync.body);
         return;
     case STMT_BREAK:

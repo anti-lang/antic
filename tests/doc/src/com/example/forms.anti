@@ -110,8 +110,8 @@ pub final class Leaf inherits Base
 	}
 }
 
-/// Holds a number under the lock of the object.
-pub synchronized class Locked
+/// Holds a number.
+pub class Locked
 {
 	n: int = 0,
 
@@ -123,7 +123,7 @@ pub synchronized class Locked
 }
 
 /// A class of atomic fields.
-pub concurrent class Counted
+pub class Counted
 {
 	atomic n: int = 0,
 }

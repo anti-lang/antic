@@ -99,7 +99,6 @@ set(ANTIC_CORE_SOURCES
     src/antic/sema_expr.c
     src/antic/sema_operator.c
     src/antic/sema_pattern.c
-    src/antic/sema_safety.c
     src/antic/sema_stmt.c
     src/antic/sema_thread.c
     src/antic/sema_value.c

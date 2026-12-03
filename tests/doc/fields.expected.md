@@ -5,7 +5,7 @@ The marks of the fields of a class.
 ## Counted
 
 ```anti
-pub concurrent class Counted
+pub class Counted
 ```
 
 Hold a count.

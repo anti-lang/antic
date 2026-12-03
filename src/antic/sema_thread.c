@@ -765,12 +765,10 @@ static bool worker_args(struct checker *c, struct expr *call,
         if (job && ok) {
             sema_note_move(c, callee->symbol, i + 1, args[i]);
         }
-        /* DESIGN: a worker may take a pointer to a thread-safe object,
-           the one exception to the rule that its parameters hold no
-           pointer. A Mutex counts, since a worker cannot take a copy of
-           one. */
-        if (param->kind == TYPE_POINTER && sema_thread_safe(param->element) &&
-            !types_is_chan(param->element)) {
+        /* DESIGN: a worker may take a pointer to a Mutex, the one
+           exception to the rule that its parameters hold no pointer,
+           since a worker cannot take a copy of one. */
+        if (param->kind == TYPE_POINTER && types_is_mutex(param->element)) {
             continue;
         }
         if (param->kind != TYPE_FN || param->bound) {

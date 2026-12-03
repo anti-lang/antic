@@ -2178,7 +2178,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
         sema_refuse_atomic(c, e->pos, &e->as.name);
         return sema_builtin(c, TYPE_ERROR);
     }
-    sema_check_guarded_pointer(c, e, sym);
     if (sym->snapshot_moved) {
         sema_error_at(c, e->pos, "`%.*s` has moved into an owner on line "
                       "%u and is not named after it",
@@ -2523,7 +2522,7 @@ static struct type *check_object(struct checker *c, struct expr *e)
          t->kind == TYPE_VARIANT ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
         !t->is_union && !types_is_chan(t) && !types_is_mutex(t) &&
-        !types_is_object_lock(t) && !types_is_job(t)) {
+        !types_is_job(t)) {
         return t;
     }
     if (e->as.object.op == TOKEN_DESTROY &&

@@ -36,17 +36,7 @@ variant Shape
 	Empty,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
+class Gauge
 {
 	pub atomic n: int = 0,
 }
@@ -587,33 +577,17 @@ fn kind_class(ok: bool, a: Plain, b: Plain) -> int
 	return (got.n as c_int) as int;
 }
 
-fn give_synchronized(ok: bool, v: *Counter) -> *Counter may fail
+fn give_atomic(ok: bool, v: *Gauge) -> *Gauge may fail
 {
 	if !ok {
-		fail "no synchronized class";
+		fail "no class with an atomic field";
 	}
 	return v;
 }
 
-fn kind_synchronized(ok: bool, a: *Counter, b: *Counter) -> int
+fn kind_atomic(ok: bool, a: *Gauge, b: *Gauge) -> int
 {
-	let got = give_synchronized(ok, a) catch {
-		yield b;
-	};
-	return (got.get() as c_int) as int;
-}
-
-fn give_concurrent(ok: bool, v: *Gauge) -> *Gauge may fail
-{
-	if !ok {
-		fail "no concurrent class";
-	}
-	return v;
-}
-
-fn kind_concurrent(ok: bool, a: *Gauge, b: *Gauge) -> int
-{
-	let got = give_concurrent(ok, a) catch {
+	let got = give_atomic(ok, a) catch {
 		yield b;
 	};
 	return (got.n.load() as c_int) as int;
@@ -676,8 +650,6 @@ fn main() -> int
 	let c2 = chan int(1);
 	send(c1, 31);
 	send(c2, 32);
-	let counter_a = alloc Counter { n: 3 };
-	let counter_b = alloc Counter { n: 4 };
 	let gauge_a = alloc Gauge { };
 	let gauge_b = alloc Gauge { };
 	gauge_a.n.store(5);
@@ -742,10 +714,8 @@ fn main() -> int
 		kind_channel(false, c1, c2) as c_int);
 	printf("class: %d %d\n".ptr, kind_class(true, Plain { n: 11 }, Plain { n: 12 }) as c_int,
 		kind_class(false, Plain { n: 11 }, Plain { n: 12 }) as c_int);
-	printf("synchronized class: %d %d\n".ptr, kind_synchronized(true, counter_a, counter_b) as c_int,
-		kind_synchronized(false, counter_a, counter_b) as c_int);
-	printf("concurrent class: %d %d\n".ptr, kind_concurrent(true, gauge_a, gauge_b) as c_int,
-		kind_concurrent(false, gauge_a, gauge_b) as c_int);
+	printf("class with an atomic field: %d %d\n".ptr, kind_atomic(true, gauge_a, gauge_b) as c_int,
+		kind_atomic(false, gauge_a, gauge_b) as c_int);
 	printf("interface: %d %d\n".ptr, kind_interface(true, tag_a, tag_b) as c_int,
 		kind_interface(false, tag_a, tag_b) as c_int);
 	printf("nullable pointer: %d %d\n".ptr, kind_nullable(true, &one, none) as c_int,
@@ -756,8 +726,6 @@ fn main() -> int
 	delete(tag_a);
 	delete(gauge_b);
 	delete(gauge_a);
-	delete(counter_b);
-	delete(counter_a);
 	delete(c2);
 	delete(c1);
 	return 0;

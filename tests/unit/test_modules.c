@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 113, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 114, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 114;
+    copy[4] = 115;
     refuses_file(copy, sizeof copy,
-                 "has format version 114, and antic reads version 113");
+                 "has format version 115, and antic reads version 114");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2044,12 +2044,10 @@ static bool verifies_file(const uint8_t *data, size_t size)
 }
 
 /* The flags of the struct whose first field is field, in the type table.
-   Between them stand the byte of its thread safety, its alignment and the
-   count of its fields. */
+   Between them stand its alignment and the count of its fields. */
 static size_t type_flags(const struct text *bytes, const char *field)
 {
-    return name_end(bytes, field, false) - strlen(field) - 4 - 4 - 8 - 1 -
-           1;
+    return name_end(bytes, field, false) - strlen(field) - 4 - 4 - 8 - 1;
 }
 
 /* The flags of the aggregate of the IR whose first field is field.
@@ -2506,20 +2504,11 @@ static void wide_addresses(void)
 }
 
 /* M336: every type of `anti.lang` that the compiler declares, in the
-   signature of a function, in the hidden lock of a synchronized class
-   and in the Job of a generic. */
+   signature of a function and in the Job of a generic. */
 static const char declared_source[] =
     "pub class Task { pub n: int = 0, }\n"
     "pub worker fn add(t: *Task, k: int) -> int {\n"
     "    return t.n + k;\n"
-    "}\n"
-    "pub synchronized class Guarded\n"
-    "{\n"
-    "    pub n: int = 0,\n"
-    "    pub fn get(self) -> int\n"
-    "    {\n"
-    "        return self.n;\n"
-    "    }\n"
     "}\n"
     "pub fn every(o: *Object, m: *Mutex, r: *Regex,"
     " br: *ByteRegex, mt: *Match, bm: *ByteMatch, c: *chan int) -> int {\n"
@@ -2560,7 +2549,6 @@ static void declared_types(void)
     struct ir_module program;
     const struct interface *read;
     const struct symbol *every;
-    const struct symbol *guarded;
     char error[160] = "";
 
     compilation_open(&a);
@@ -2574,7 +2562,6 @@ static void declared_types(void)
                             &program, error, sizeof error);
     CHECK_STR(error, "");
     every = item_of(read, "every");
-    guarded = item_of(read, "Guarded");
     CHECK(every != NULL && every->type->param_count == 7);
     if (every != NULL && every->type->param_count == 7) {
         struct type *const *p = every->type->params;
@@ -2586,16 +2573,6 @@ static void declared_types(void)
         CHECK(p[5]->element == types_match_of(&b.types, true));
         CHECK(p[6]->element ==
               types_chan(&b.types, types_builtin(&b.types, TYPE_I64)));
-    }
-    CHECK(guarded != NULL && guarded->type->field_count > 0);
-    if (guarded != NULL) {
-        size_t i;
-        size_t locks = 0;
-        for (i = 0; i < guarded->type->field_count; i++) {
-            locks += guarded->type->fields[i].type ==
-                     types_object_lock(&b.types);
-        }
-        CHECK(locks == 1);
     }
     if (read != NULL) {
         antl_write(&again, read, &program, false);
@@ -2921,7 +2898,6 @@ static void struct_chain(struct text *b, uint32_t n, bool forward)
         put_str(b, name);
         put_u8(b, 0);                   /* a plain struct */
         put_u8(b, 0);
-        put_u8(b, 0);
         put_u64(b, 0);
         put_u32(b, 1);
         put_str(b, "f");
@@ -2929,8 +2905,6 @@ static void struct_chain(struct text *b, uint32_t n, bool forward)
         put_u8(b, 0);
         put_u8(b, FIELD_PLAIN);
         put_u8(b, VIS_PUB);
-        put_u8(b, 0);
-        put_str(b, "");
         put_str(b, "");
         put_u32(b, 0);                  /* no functions */
         put_u32(b, 0);                  /* no private functions */
@@ -3159,7 +3133,6 @@ static void field_of_kind(struct text *b, uint8_t kind, uint8_t holder,
     put_str(b, "s0");
     put_u8(b, 0);                       /* a plain struct */
     put_u8(b, 0);
-    put_u8(b, 0);
     put_u64(b, 0);
     put_u32(b, 1);
     put_str(b, "f");
@@ -3167,8 +3140,6 @@ static void field_of_kind(struct text *b, uint8_t kind, uint8_t holder,
     put_u8(b, 0);
     put_u8(b, form);
     put_u8(b, VIS_PUB);
-    put_u8(b, 0);
-    put_str(b, "");
     put_str(b, "");
     put_u32(b, 0);                      /* no functions */
     put_u32(b, 0);                      /* no private functions */
@@ -3715,11 +3686,33 @@ static void struct_as_class(struct damaged *s)
     }
 }
 
+/* Where the marks of the generic of kind with a name of two letters stand,
+   which line declares: after its kind, its name, its line, its column, its
+   visibility and its type. */
+static size_t marks_of(const struct text *bytes, uint8_t kind,
+                       const char *name, uint32_t line)
+{
+    size_t found = SIZE_MAX;
+    size_t at;
+
+    for (at = 0; at + 24 <= bytes->length; at++) {
+        const uint8_t *p = (const uint8_t *)bytes->data + at;
+        if (p[0] == kind && u32_at(bytes, at + 1) == 2 &&
+            memcmp(p + 5, name, 2) == 0 && u32_at(bytes, at + 7) == line) {
+            found = at + 1 + 4 + 2 + 4 + 4 + 1 + 4;
+            break;
+        }
+    }
+    CHECK(found != SIZE_MAX);
+    return found;
+}
+
 /* The declaration of a generic carries the marks of its kind, and each
-   tree names the generic it belongs to. The reader refuses a function
-   whose byte of marks holds more than its four marks or that names more
-   parameters than its type has, a tree of no kind or of a function the
-   generic lacks, and a struct that the declaration calls a class. */
+   tree names the generic it belongs to. The reader refuses a function or
+   a struct whose byte of marks holds more than its four marks, a function
+   that names more parameters than its type has, a tree of no kind or of a
+   function the generic lacks, and a struct that the declaration calls a
+   class. */
 static void damaged_declarations(void)
 {
     static const uint8_t marks = 16;
@@ -3735,18 +3728,9 @@ static void damaged_declarations(void)
     compilation_open(&s);
     if (build_library(&s, "gd", generic_decls, &bytes)) {
         CHECK(reads_file(&bytes));
-        /* The declaration of `gp`: its kind, its name, line 2, its column,
-           its visibility and its type, before the marks. */
-        for (at = 0; at + 24 <= bytes.length; at++) {
-            const uint8_t *p = (const uint8_t *)bytes.data + at;
-            if (p[0] == ITEM_FN && u32_at(&bytes, at + 1) == 2 &&
-                memcmp(p + 5, "gp", 2) == 0 && u32_at(&bytes, at + 7) == 2) {
-                found = at + 1 + 4 + 2 + 4 + 4 + 1 + 4;
-                break;
-            }
-        }
-        CHECK(found != SIZE_MAX);
-        refuses_poke(&bytes, found, &marks, 1);
+        refuses_poke(&bytes, marks_of(&bytes, ITEM_FN, "gp", 2), &marks, 1);
+        refuses_poke(&bytes, marks_of(&bytes, ITEM_STRUCT, "GP", 1), &marks,
+                     1);
         /* The one tree, of `gp`: its kind 0, the generic 1 and the
            function 0 of the generic, after the count of the trees. A kind
            past 1 is refused, and so is a function past the functions of
@@ -4883,8 +4867,6 @@ static bool scale_reads(uint32_t count, const struct text *extra,
 /* The marks of the struct `s0` that struct_entry writes. */
 struct scale_struct {
     uint8_t flags;
-    uint8_t safety;
-    uint8_t hidden;                     /* the mark of its field */
     bool value;                         /* a constant `K` of its body */
     uint32_t value_type;
     uint8_t value_static;               /* 1 for a static field */
@@ -4899,7 +4881,6 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_str(e, "s0");
     put_u8(e, 0);                       /* a plain struct */
     put_u8(e, s->flags);
-    put_u8(e, s->safety);
     put_u64(e, 0);
     put_u32(e, 1);
     put_str(e, "f");
@@ -4907,8 +4888,6 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_u8(e, 0);
     put_u8(e, FIELD_PLAIN);
     put_u8(e, VIS_PUB);
-    put_u8(e, s->hidden);
-    put_str(e, "");
     put_str(e, "");
     put_u32(e, 0);                      /* no functions */
     put_u32(e, 0);                      /* no private functions */
@@ -4936,30 +4915,19 @@ static bool struct_reads(const struct scale_struct *s,
     return ok;
 }
 
-/* The marks of a struct of the type table: a thread safety of three
-   values, flags of five bits and the one mark of a field, its hidden lock.
-   A constant of the body has a type of the table and a value of that
-   type, and a field that takes a function by default names one. */
+/* The marks of a struct of the type table, flags of five bits. A constant
+   of the body has a type of the table and a value of that type, and a
+   field that takes a function by default names one. */
 static void damaged_struct_entries(void)
 {
-    struct scale_struct plain = {0, 0, 0, false, 0, 0, VIS_PUB};
+    struct scale_struct plain = {0, false, 0, 0, VIS_PUB};
     struct scale_struct s = plain;
     struct text d = {0};
 
     put_u8(&d, 0);                      /* the field takes no default */
     CHECK(struct_reads(&s, &d));
-    s.safety = SAFETY_CONCURRENT;
+    s.flags = 31;
     CHECK(struct_reads(&s, &d));
-    s.safety = SAFETY_CONCURRENT + 1;
-    CHECK(!struct_reads(&s, &d));
-    s.safety = SAFETY_CONCURRENT | 4;
-    CHECK(!struct_reads(&s, &d));
-    s = plain;
-    s.hidden = 1;
-    CHECK(struct_reads(&s, &d));
-    s.hidden = 2;
-    CHECK(!struct_reads(&s, &d));
-    s = plain;
     s.flags = 32;
     CHECK(!struct_reads(&s, &d));
     /* The constant `K: uint = 7`, then one of a type past the table, and

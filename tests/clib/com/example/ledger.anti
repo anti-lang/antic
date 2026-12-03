@@ -1,20 +1,19 @@
-//! A synchronized class for C. Its header lays out the hidden lock of the
-//! object and marks each function that runs under it.
+//! A class for C with an atomic field, which its header writes as a plain one.
 
 /// A sum that threads add to.
-export synchronized class Ledger
+export class Ledger
 {
-	sum: i64 = 0,
+	atomic sum: i64 = 0,
 
 	/// Add n to the sum.
 	pub fn add(self, n: i64)
 	{
-		self.sum += n;
+		self.sum.add(n);
 	}
 
 	/// The sum so far.
 	pub fn total(self) -> i64
 	{
-		return self.sum;
+		return self.sum.load();
 	}
 }

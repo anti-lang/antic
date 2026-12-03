@@ -1866,7 +1866,6 @@ The choice among the forms of state that outlives a call:
 - A static atomic field is one word of the program, reached from any thread without a lock. Each access is an atomic instruction, `lock xaddq` for `add` on x86-64. It suits a counter or a flag.
 - A singleton holds a group of fields behind one pointer, made at the first `get()`. Its plain fields are read-only after `construct`, an `atomic` field takes the operations above, and a `mutable` field is a plain store that no worker reaches.
 - An object that the program makes and passes by pointer costs no atomic instruction and no global. State that one part of the program owns is such an object, and a test makes a fresh one per case.
-- State that more than one thread changes as a group is a concurrent class of [chapter 14]({{% relref "14-concurrent-classes" %}}), whose lock covers more than one word.
 
 ### Pitfalls
 

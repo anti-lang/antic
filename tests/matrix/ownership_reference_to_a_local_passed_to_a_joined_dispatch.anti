@@ -1,7 +1,7 @@
 //! A job of `dispatch` that its block joins on every path while the local lives
-//! may take the address of the local, as its object and as an argument of its
-//! worker. A loop with a `break` of its own, a handler that yields and a
-//! closure that returns stand between the two, and none leaves the block.
+//! may take the address of the local as its object. A loop with a `break` of
+//! its own, a handler that yields and a closure that returns stand between the
+//! two, and none leaves the block.
 
 import anti.io;
 import anti.text;
@@ -20,22 +20,6 @@ class Counter
 worker fn bump(c: *Counter, by: int) -> int
 {
 	c.n += by;
-	return c.n;
-}
-
-synchronized class Step
-{
-	n: int = 3,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-worker fn add(c: *Counter, step: *Step) -> int
-{
-	c.n += step.get();
 	return c.n;
 }
 
@@ -66,8 +50,7 @@ fn main() -> int
 	let r = join(job);
 	say(f"the object, joined by a let: {r}");
 	say(f"the object, joined by a return: {returned()}");
-	let d = Step { };
-	let both = dispatch &c -> add(&d);
+	let later = dispatch &c -> bump(3);
 	let steps = 0;
 	for i in 0..10 {
 		if i == 3 {
@@ -81,6 +64,6 @@ fn main() -> int
 	let m = twice(fn(x) {
 		return x + 1;
 	}, k);
-	say(f"an argument, joined after a loop, a handler and a closure: {join(both)} {steps} {m}");
+	say(f"the object, joined after a loop, a handler and a closure: {join(later)} {steps} {m}");
 	return 0;
 }

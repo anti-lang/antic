@@ -5,7 +5,7 @@
 import anti.lang;
 
 allow(type-mismatch, "an error is never silenced");
-allow(unguarded-field, "a safety check is an error");
+allow(escaping-local, "a safety check is an error");
 allow(no-such-name, "no warning has this name");
 allow(never-fails, "");
 

@@ -4,8 +4,7 @@
 //! classes are those of the functions without, and a replaced function of a
 //! base still dispatches through them. The program calls one on a generic class
 //! and on a class that is not generic, from outside the class and from inside
-//! it, with its arguments written and inferred. A function of a synchronized
-//! class takes the hidden lock as any public one does.
+//! it, with its arguments written and inferred.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -79,7 +78,7 @@ class Square inherits Shape
 	}
 }
 
-synchronized class Store
+class Store
 {
 	total: int = 0,
 

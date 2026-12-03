@@ -1,8 +1,8 @@
 //! `p ?? q` on a `?T` of each kind of value: the left side when it holds a
 //! value, and the right side when it is `none`. Each line prints both. The last
-//! lines hold `??` on a pointer to a synchronized class, to a concurrent class
-//! and to an interface, on a function type that may fail and on a channel, and
-//! the right side that runs only when the left is `none`.
+//! lines hold `??` on a pointer to a class with an atomic field and to an
+//! interface, on a function type that may fail and on a channel, and the right
+//! side that runs only when the left is `none`.
 
 import anti.lang;
 
@@ -38,17 +38,7 @@ variant Shape
 	Empty,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
+class Gauge
 {
 	pub atomic n: int = 0,
 }
@@ -239,19 +229,13 @@ fn kinds()
 
 fn handles()
 {
-	let c = Counter { n: 3 };
-	let d = Counter { n: 4 };
-	let full_c: ?*Counter = &c;
-	let empty_c: ?*Counter = none;
-	printf("synchronized class: %d %d\n".ptr, (full_c ?? &d).get() as c_int,
-		(empty_c ?? &d).get() as c_int);
 	let g = Gauge { };
 	let h = Gauge { };
 	g.n.store(5);
 	h.n.store(6);
 	let full_g: ?*Gauge = &g;
 	let empty_g: ?*Gauge = none;
-	printf("concurrent class: %d %d\n".ptr, (full_g ?? &h).n.load() as c_int,
+	printf("class with an atomic field: %d %d\n".ptr, (full_g ?? &h).n.load() as c_int,
 		(empty_g ?? &h).n.load() as c_int);
 	let t = Tag { n: 7 };
 	let u = Tag { n: 8 };

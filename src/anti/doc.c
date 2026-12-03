@@ -39,10 +39,6 @@
 #define DOC_CLASS_MEMBERS "members"
 #define DOC_CLASS_CODE "code"
 
-/* The sentence at each function of a synchronized class that runs under
-   the lock of its object. */
-#define DOC_LOCKED "Runs under the lock of its object."
-
 /* The name of the index page, before the suffix of its form. */
 #define DOC_INDEX_NAME "index"
 
@@ -556,15 +552,9 @@ static void entry_list(struct text *out, const struct doc_entry *list,
                         list[i].signature.length);
             text_append(out, "</code>\n");
             doc_body(out, &list[i].doc, page, form);
-            if (list[i].locked) {
-                text_append(out, "<p>" DOC_LOCKED "</p>\n");
-            }
             text_append(out, "</li>\n");
         } else {
             text_appendf(out, "- `%s`\n", text_cstr(&list[i].signature));
-            if (list[i].locked) {
-                text_append(out, "  " DOC_LOCKED "\n");
-            }
             if (list[i].doc.length > 0) {
                 size_t at = 0;
                 while (at < list[i].doc.length) {

@@ -171,19 +171,18 @@ A class with every kind of field.
 ## Locked
 
 ```anti
-pub synchronized class Locked
+pub class Locked
 ```
 
-Holds a number under the lock of the object.
+Holds a number.
 
 - `pub fn get(self) -> int`
-  Runs under the lock of its object.
   The number.
 
 ## Counted
 
 ```anti
-pub concurrent class Counted
+pub class Counted
 ```
 
 A class of atomic fields.

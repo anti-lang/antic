@@ -193,18 +193,6 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
         *result = e->type;
         return true;
     }
-    if (t->kind == TYPE_POINTER && !t->nullable &&
-        sema_concurrent_lacks(c, t->element, LANG_HOOK_HASH)) {
-        hashed = t->element;
-    }
-    if (sema_concurrent_lacks(c, hashed, LANG_HOOK_HASH)) {
-        sema_error_at(c, e->pos, "`hash` is not defined on `%s`. A concurrent "
-                      "class has no default hash and declares `concrete fn "
-                      "hash` or `operator fn hash` of its own",
-                      sema_tn(hashed));
-        *result = sema_builtin(c, TYPE_ERROR);
-        return true;
-    }
     if (has_own_hash(c, t)) {
         return false;
     }
@@ -442,8 +430,7 @@ const struct struct_field *sema_eq_gap(struct checker *c, struct type *t)
 
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if (types_field_is_unit_break(f) || types_is_mutex(f->type) ||
-            types_is_object_lock(f->type)) {
+        if (types_field_is_unit_break(f) || types_is_mutex(f->type)) {
             continue;
         }
         if (!part_has_eq(c, f->type)) {
@@ -470,89 +457,11 @@ static bool declares(const struct type *t, const char *name)
     return false;
 }
 
-/* Whether a class of the chain of t below the root replaces `equals`. */
-static bool own_equals(const struct type *t)
-{
-    return declares(t, "equals");
-}
-
-/* DESIGN: a concurrent class guards its fields with locks, atomics and
-   fixed values of its own choosing, and the compiler cannot know which
-   lock guards what. It therefore writes no `==` and no hash that read
-   them. The class declares `concrete fn equals` and `concrete fn hash`,
-   or its module gives it `operator fn eq` and `operator fn hash`. */
-bool sema_concurrent_lacks(struct checker *c, struct type *t,
-                           const char *hook)
-{
-    bool eq = strcmp(hook, LANG_HOOK_EQ) == 0;
-
-    if (t->kind != TYPE_CLASS || t->safety != SAFETY_CONCURRENT) {
-        return false;
-    }
-    if (declares(t, eq ? "equals" : LANG_HOOK_HASH)) {
-        return false;
-    }
-    return !sema_module_operator(c, t, hook);
-}
-
-/* Whether a value of type t holds in place a concurrent class without
-   `==`, directly or in a struct, an array, a `?T` or a case of a
-   variant. A struct with `operator fn eq` compares by that alone.
-   answered holds the variants and the structs met in this walk, none of
-   which holds such a class. */
-static bool concurrent_in(struct checker *c, struct type *t,
-                          struct ptr_set *answered)
+const struct struct_field *sema_class_gap(struct type *t)
 {
     size_t i;
 
-    while (t->kind == TYPE_ARRAY || t->kind == TYPE_OPTIONAL) {
-        t = t->element;
-    }
-    if ((t->kind == TYPE_VARIANT || t->kind == TYPE_STRUCT) &&
-        !ptr_set_add(answered, t)) {
-        return false;
-    }
-    if (t->kind == TYPE_CLASS) {
-        return sema_concurrent_lacks(c, t, LANG_HOOK_EQ);
-    }
-    if (t->kind == TYPE_VARIANT) {
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL &&
-                concurrent_in(c, t->params[i], answered)) {
-                return true;
-            }
-        }
-        return false;
-    }
-    if (t->kind != TYPE_STRUCT ||
-        sema_operator_symbol(c, t, LANG_HOOK_EQ) != NULL) {
-        return false;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        if (!types_field_is_unit_break(&t->fields[i]) &&
-            concurrent_in(c, t->fields[i].type, answered)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-static bool holds_concurrent(struct checker *c, struct type *t)
-{
-    struct ptr_set answered;
-    bool holds;
-
-    memset(&answered, 0, sizeof answered);
-    holds = concurrent_in(c, t, &answered);
-    ptr_set_free(&answered);
-    return holds;
-}
-
-const struct struct_field *sema_class_gap(struct checker *c, struct type *t)
-{
-    size_t i;
-
-    if (own_equals(t)) {
+    if (declares(t, "equals")) {
         return NULL;
     }
     for (; t != NULL; t = t->base) {
@@ -569,7 +478,7 @@ const struct struct_field *sema_class_gap(struct checker *c, struct type *t)
                                     ? f->type->element
                                     : f->type;
             if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
-                (types_holds_union(part) || holds_concurrent(c, part))) {
+                types_holds_union(part)) {
                 return f;
             }
         }
@@ -598,8 +507,7 @@ static bool default_eq(struct checker *c, struct type *t)
 
     switch (t->kind) {
     case TYPE_CLASS:
-        return sema_class_gap(c, t) == NULL &&
-               !sema_concurrent_lacks(c, t, LANG_HOOK_EQ);
+        return sema_class_gap(t) == NULL;
     case TYPE_STRUCT:
         return !t->is_union && !types_is_mutex(t) && !types_is_match(t) &&
                sema_eq_gap(c, t) == NULL;

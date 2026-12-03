@@ -15,7 +15,7 @@ reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `sema_call.c`, `sema_value.c`, `registry.c`, `header.c`,
 `parser_decl.c`, `lexer.c`, `antl_read_ir.c`, `sema_free.c`,
 `sema_hash.c`, `pattern.c`, `optimize.c`, `bindwrite.c`,
-`sema_safety.c`, `layout.c`, `lower_hash.c`, `check.c`,
+`layout.c`, `lower_hash.c`, `check.c`,
 `cache.c`, `sema_thread.c` and the files of batches 3l, 3m, 3n, 3o, 3p, 3q, 3r, 3s, 3t, 3u, 3v, 3w, 3x and 3y stay by them. A guard stays in the code as it is. A later
 coverage step that finds one unreached reads its row here before it asks
 again.
@@ -459,7 +459,7 @@ phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `owning_field` and `owns_reason` | A class that owns memory without an `own` field, a `destruct` or a field whose value owns. | `sema_needs_teardown` holds the same rule, and only a class it answers reaches the phrase. |
-| `concurrent_in` and `declared_align` | A type that is NULL. | Every caller passes the type of a value or of a field. |
+| `declared_align` | A type that is NULL. | Every caller passes the type of a value or of a field. |
 | `field_up` | A name that no level of the chain declares. | The caller found the field on the same chain. |
 
 ## `src/rt/registry.c`
@@ -572,16 +572,6 @@ The writer of a binding, sorted by batch 3i of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `declare` | A parameter of an array type in the shim. | clang gives every array parameter as the pointer C passes, and a description in the format of rlparser has no shim. |
-
-## `src/antic/sema_safety.c`
-
-The checks of thread-safe classes, sorted by batch 3i of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `sema_note_guarded_pointer` | A local without a symbol. | Both callers pass the symbol of a local or a parameter that the checker declared. |
-| `sema_check_reach` | A field without a home, and the hidden lock. | Every field of a type has the type as its home, and no program names the lock of a synchronized class. |
-| `written_field` | A base without a type, and a field that a base class declares and `types_find_field` does not find. | The checker typed the base and found the field of every place it typed, so the first look finds it. |
 
 ## `src/antic/layout.c`
 
@@ -879,7 +869,7 @@ third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `order_take` | A lock that the thread holds already. | A dev build stops at a Mutex its thread holds in `held_already` before the order is taken, and the hidden lock of an object that its thread holds is entered again without one. |
+| `order_take` | A lock that the thread holds already. | A dev build stops at a Mutex its thread holds in `held_already` before the order is taken. |
 | `order_take` | Both orders of a pair recorded, the first not reported. | The second order of a pair is recorded where the first is found, and that marks the pair reported. |
 | `order_give` | A release without a take. | Every `sync` releases what it took. |
 | `deliver` | A signal outside the table, and one without a function. | The runtime catches a signal that `on_signal` registered alone, inside the table and with the function it takes, which is no `?fn`. |
@@ -944,14 +934,13 @@ above.
 | `sema_null_pointer_maker`, `sema_error_maker`, `sema_error_text_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
 | `write_interfaces` | A source that does not parse, in the loop that compiles the interface files. | The first loop returns for one, by T123. |
 
-## `src/antic/sema_class.c`, `src/anti/fmt.c` and `src/antic/sema_safety.c`
+## `src/antic/sema_class.c` and `src/anti/fmt.c`
 
 Batch 3q of the third phase sorted the sides of the conditions of the
-rules of classes, the formatter and the checks of thread-safe classes,
-which no batch had chosen by their branches. The sides of
-`check_replacement`, `angle_list`, `space_before`, `flush_doc_line`,
-`emit_comment`, `sema_note_guarded_pointer`, `sema_check_reach` and
-`written_field` that the suite misses are the guards of their rows above.
+rules of classes and the formatter, which no batch had chosen by their
+branches. The sides of `check_replacement`, `angle_list`, `space_before`,
+`flush_doc_line` and `emit_comment` that the suite misses are the guards
+of their rows above.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -1310,10 +1299,6 @@ in `src/antic/abi.c` against clang, the members of a layout in
 | `load_handle` and `received_element` of `src/antic/lower_sync.c` | A channel that an operation or an arm of `select` reaches through a pointer. | `channel_of` of `src/antic/sema_thread.c` and `check_select` of `src/antic/sema_stmt.c` take a channel alone, and `types_is_chan` refuses a pointer to one. |
 | `lower_select` of `src/antic/lower_sync.c` | An arm that the comparisons reach after the block ended. | Each arm before the last branches to the next block, so the block of every arm exists when the loop reaches it. |
 
-The side left unsorted, which a test can reach: `object_lock_of` of
-`src/antic/lower_sync.c` for `sync a, b` of two synchronized objects
-that are locals and not pointers.
-
 ## The sides of batch 3ak
 
 Batch 3ak of the third phase read the clause `allow` in
@@ -1423,7 +1408,7 @@ headings above stand as they were.
 | `same_arm_value` of `src/antic/sema_stmt.c` | Two arms of which one alone is a text. | The checker takes the value of every arm as the type of the `switch`, so the arms of a `switch` on a `str` are texts alone. |
 | `name_function` of `src/antic/sema_stmt.c` | A function of a module or a class body without a name. | The parser gives each of them its name. |
 | `check_destructuring_let` of `src/antic/sema_stmt.c` | A name of a `let` without its symbol. | The checker declares every name of a `let` it checks. |
-| `spell_mutex` of `src/antic/sema_stmt.c` | A unary operator other than `&` and `*` before the Mutex of a `sync`. | The checker refuses a `sync` on anything but a Mutex or a synchronized object, which no other operator gives. |
+| `spell_mutex` of `src/antic/sema_stmt.c` | A unary operator other than `&` and `*` before the Mutex of a `sync`. | The checker refuses a `sync` on anything but a Mutex, which no other operator gives. |
 | `check_switch` of `src/antic/sema_stmt.c` | An arm of a `switch` on a value whose type is an error, at the test of its value. | Such an arm takes the branch before, which checks its body alone, by the DESIGN of T024 there. |
 | `mark_let_symbol` and `sema_value_view` of `src/antic/sema_stmt.c` | A value of a `let` or a conversion without a type. | The checker gives every expression it checked its type. |
 | `check_let` of `src/antic/sema_stmt.c` | A value of the form `?.` before the check, and a written type of a function in the form of two words. | The parser writes `?.` as a field or a call, and the check of the value writes the node of `?.`, where `sema_expr.c` hands the guard on. A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
@@ -1629,7 +1614,7 @@ the batch, at `0ff649a3`.
 | `foreign_class`, `note_table_write`, `lower_class_depth` and `lower_declared_copy` of `src/antic/lower_desc.c`, lines 100, 134, 236 and 1849 | No type, and a type that is no class. | Each walks the chain of a class up to the root, whose base ends it. |
 | `note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
 | `lower_class_global` of `src/antic/lower_desc.c`, lines 286 and 291 | An export item that is no class. | Every caller passes a class. |
-| `type_id_of` and `lower_struct_descriptor` of `src/antic/lower_desc.c`, lines 418, 1682 and 1684 | A field of a `Job` and of the lock of an object. | No declaration names either type. A `Job` stands in a local that `dispatch` gives, and the lock of a synchronized class is a `transient` field, which no field list holds. |
+| `type_id_of` and `lower_struct_descriptor` of `src/antic/lower_desc.c`, lines 418, 1682 and 1684 | A field of a `Job`. | No declaration names the type. A `Job` stands in a local that `dispatch` gives. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `variant_descriptor` of `src/antic/lower_desc.c`, line 739 | A field list of a variant without its descriptor. | The module writes the descriptor and its list together, and it finds the descriptor first. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
@@ -1695,7 +1680,6 @@ The line numbers are those of the coverage run after the batch.
 | `sema_is_hash_call` of `src/antic/sema_hash.c`, lines 236, 240 and 241 | A node that is no call, a receiver without a type, and a callee `x.hash` without arguments that neither hashes nor stands on a value of a type parameter. | `open_node` of `src/antic/sema_copies.c` and `callee_read` of `src/antic/antl_verify.c` pass a call. The checker types every receiver, and `method_call` of `src/antic/sema_call.c` writes `x.hash()` of a class or of a type with the hook as a call by name, with the receiver as its first argument. |
 | `sema_hash_without_effects` of `src/antic/sema_hash.c`, line 306 | A node that is no call. | `warn_unused_result` of `src/antic/sema_stmt.c` asks about a call alone. |
 | `nested_eq` of `src/antic/sema_hash.c`, line 343 | A checked `==` of the stand-ins that stays a binary node. | `walk_eq` asks for it where `sema_operator_symbol` found an `operator fn eq` of the type, and the checker writes `==` as the call of that operator or refuses it. |
-| `sema_eq_gap` of `src/antic/sema_hash.c`, line 446 | An object lock in a struct, a tuple or a case. | The hidden lock is a field of a synchronized class alone, whose fields `sema_class_gap` reads. |
 | `declares` of `src/antic/sema_hash.c`, line 462 | A chain that ends before the root. | Every chain ends at `Object`, whose base is none, and the test of the base leaves the loop there. |
 | `sema_class_defaults` of `src/antic/sema_hash.c`, lines 688 and 689 | A class without its symbol or its type, and an item of kind class whose type is no class. | The pass runs once the checker passed, over items that each have their symbol and their type, and a class item has a class type. |
 
@@ -1948,7 +1932,6 @@ it. The line numbers are those of the sources after the batch.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `class_equals` of `src/antic/lower_eq.c`, line 65 | A base of a class that is no class. | The checker refuses an `inherits` that names anything but a class, so every level of the chain is a class. |
-| `is_lock` of `src/antic/lower_eq.c`, line 93 | A part whose type is the hidden lock of a synchronized class. | The hidden lock stands in the fields of a synchronized class alone, as a `transient` field that `lower_member_of` passes over before it asks, and no source names its type. |
 | `lower_part_of` of `src/antic/lower_eq.c`, line 141 | A part of a kind the switch does not name. | The checker gives the default `==` and the default hash to no part of another kind. |
 | `lower_member_of` of `src/antic/lower_eq.c`, line 178 | An `own` field that is no pointer, slice or function. | `check_own_field` of `src/antic/sema_declare.c` refuses `own` on any other type. |
 | `lower_root_fn` of `src/antic/lower_eq.c`, lines 192 to 196 | A name that the root class lacks, a member of the root that is no function of the runtime, and a function before the one asked for whose name has its length. | The callers ask for `equals` and `hash`, which `sema_declare_root` of `src/antic/sema_declare.c` declares among the seven functions of `sema_root_fns`, each with its C symbol, and no function before either has a name of its length. |
@@ -2197,9 +2180,8 @@ neither file. Each file misses two sides, and each side is a guard.
   anonymous function that captures nothing where a function is kept. The
   unification of the parameters of a generic operator of a class is
   another.
-- The sides of a condition in `sema_class.c`, `fmt.c` and
-  `sema_safety.c` that batch 3q did not sort: 70, 72 and 84 after its
-  tests. Most take a member without a symbol, a piece that is no token or
+- The sides of a condition in `sema_class.c` and `fmt.c` that batch 3q
+  did not sort: 70 and 72 after its tests. Most take a member without a symbol, a piece that is no token or
   a field without a home, or are a short circuit whose other operand
   decides. A source that lexes and does not parse reaches some sides of
   `fmt.c`, such as an `if (` that no `)` closes. The files that batch 3q

@@ -570,9 +570,8 @@ static struct item *copy_function(struct copies *k, const struct item *generic,
     n->exported = false;
     n->body = NULL;
     if (owner != NULL) {
-        /* A function of a class keeps its visibility, which decides the
-           hidden lock of a synchronized class. It stands in no table and
-           in no interface. */
+        /* A function of a class keeps its visibility. It stands in no
+           table and in no interface. */
         n->owner = owner;
         n->home_module = owner->home_module;
     } else {
@@ -1506,7 +1505,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         break;
     case STMT_SYNC:
         n->as.sync.mutex = xe(cl, s->as.sync.mutex);
-        n->as.sync.second = xe(cl, s->as.sync.second);
         n->as.sync.body = xb(cl, s->as.sync.body);
         break;
     case STMT_SELECT:

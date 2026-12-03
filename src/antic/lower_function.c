@@ -1,5 +1,5 @@
-/* Function bodies in lowering. A function of the module, its parameters
-   and its lock, an anonymous function, and the context of a
+/* Function bodies in lowering. A function of the module and its
+   parameters, an anonymous function, and the context of a
    closure with the snapshot of a `snapshot fn`. */
 
 #include <stdlib.h>
@@ -15,18 +15,6 @@
 
 static void snapshot_entry(struct lowerer *l, const struct item *it,
                            struct ir_block *entry);
-
-/* Whether it is a function of a synchronized class that takes the hidden
-   lock of its object. */
-static bool synchronized_function(const struct item *it)
-{
-    return it->owner != NULL && it->owner->symbol != NULL &&
-           it->owner->symbol->type->kind == TYPE_CLASS &&
-           it->owner->symbol->type->safety == SAFETY_SYNCHRONIZED &&
-           it->has_self && it->vis != VIS_PRIVATE &&
-           !lower_name_is(&it->name, "construct") &&
-           !lower_name_is(&it->name, "destruct");
-}
 
 /* DESIGN: the source of the copy of a generic of another module, or of
    an anonymous function of one, which its lines and its positions name.
@@ -195,8 +183,7 @@ static void bind_captures(struct lowerer *l, const struct item *it,
 }
 
 /* The exit actions of the scope around the body of it: the owned
-   parameters and the hidden lock, which is taken here, before the first
-   statement. */
+   parameters. */
 static void open_body_scope(struct lowerer *l, const struct item *it)
 {
     size_t i;
@@ -207,19 +194,6 @@ static void open_body_scope(struct lowerer *l, const struct item *it)
             (sym->type->kind == TYPE_FN && sym->type->owned)) {
             lower_push_own_action(l, sym);
         }
-    }
-    /* DESIGN: code outside a synchronized class calls a function of it,
-       which takes the hidden lock of its object when it starts. Every
-       exit gives it back, as the unlock of `sync` does. A
-       private function runs inside the lock of the one that called it,
-       and `construct` and `destruct` run where no other thread sees the
-       object. */
-    if (synchronized_function(it)) {
-        lower_hold_lock(l,
-                        lower_object_lock_address(
-                            l, it->owner->symbol->type,
-                            lower_temp(l, l->f->params[0].temp)),
-                        true, it->pos.line);
     }
 }
 

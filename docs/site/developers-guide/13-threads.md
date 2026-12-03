@@ -43,7 +43,7 @@ Every other argument and the result hold no pointer. The checker reads that off 
 - A class value holds none when its fields hold none. The table pointer and the `own` fields do not count.
 - A pointer, a slice and a function value hold one, and are refused.
 - A `chan T` passes by value, since a copy names the same channel.
-- A pointer to a thread-safe object passes: a `*Mutex` and a pointer to a `synchronized class` or a `concurrent class` of [chapter 14]({{% relref "14-concurrent-classes" %}}).
+- A `*Mutex` passes, since a worker takes no copy of a `Mutex`.
 - A parameter of function type takes a function that captures nothing. It takes no closure, which would share its variables with the thread that made it.
 
 A job has no type a program can write. A `let` infers it from a `dispatch`, an array literal and a tuple literal of jobs hold it as an element, and a closure that captures a job may join it. `job.handle` reads its one field, a `?*byte`. A job therefore never stands in a field, a parameter or a result.
@@ -1655,7 +1655,7 @@ The costs are the same in dev and in release.
 
 A dev build adds its overflow check to a plain `+` and none to `add` of an atomic.
 
-An atomic is the cheapest shared state for one word that each operation changes alone. A counter, a flag and a pointer published once are such words. Two words that must change together need one lock around both: a `Mutex` field with a `sync` of the next section costs two calls of the runtime, and a free lock on Linux one compare-and-swap and one exchange inside them. A run of `load` and `store` is two operations, and another thread may run between them. A `compare_swap` loop in a `concurrent class` of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the form for a change that reads the value first.
+An atomic is the cheapest shared state for one word that each operation changes alone. A counter, a flag and a pointer published once are such words. Two words that must change together need one lock around both: a `Mutex` field with a `sync` of the next section costs two calls of the runtime, and a free lock on Linux one compare-and-swap and one exchange inside them. A run of `load` and `store` is two operations, and another thread may run between them. A `compare_swap` loop is the form for a change that reads the value first.
 
 ### Pitfalls
 
@@ -1700,11 +1700,9 @@ A `Mutex` cannot be copied. `let k = m;`, a `Mutex` argument by value and an ass
 
 A `Mutex` is not taken twice by one thread. A `sync` inside a `sync` on the same place in one function is refused, and so is one in an anonymous function inside the block. The checker calls two operands the same place when they name the same variable or the same path of fields, with `&` and `*` taken off. It does not follow a pointer that was copied into another local. A dev build stops such a `sync` at run time, with the lines of both.
 
-`sync a, b { }` holds two locks, and takes two synchronized objects of [chapter 14]({{% relref "14-concurrent-classes" %}}). Two `Mutex` values are refused there.
-
 Memory that holds zero bytes is an unlocked `Mutex`, so a field of an object from `alloc T { }` with no value is ready to use.
 
-The checker does not tie a field to its `Mutex` in a plain class. The `guarded by` of a concurrent class in [chapter 14]({{% relref "14-concurrent-classes" %}}) is that check.
+The checker does not tie a field to its `Mutex`.
 
 ```anti
 //! name: locks
@@ -1858,23 +1856,13 @@ fn run(a: *Ledger, b: *Ledger)
 ```
 
 ```anti refused
-//! error: `sync` takes a `Mutex`, a synchronized object or a pointer to either, found `int`
+//! error: `sync` takes a `Mutex` or a pointer to one, found `int`
 fn run()
 {
 	let n = 0;
 	sync n {
 		n += 1;
 	}
-}
-```
-
-```anti refused
-//! error: `sync a, b` takes two synchronized objects or pointers to them, found `Mutex`
-fn run()
-{
-	let m = Mutex.new();
-	let n = Mutex.new();
-	sync m, n { }
 }
 ```
 
@@ -1974,13 +1962,13 @@ define hidden void @locks.count(ptr noundef nonnull dereferenceable(16) %p0, ptr
   call void (ptr) @anti_rt_mutex_unlock_at(ptr %v23)
 ```
 
-The runtime records there the order in which each thread takes its locks. [Chapter 14]({{% relref "14-concurrent-classes" %}}) describes that record and its report.
+The runtime records there the order in which each thread takes its locks. Two locks taken in opposite orders are reported once on standard error, with the four places, and the program goes on.
 
 The lock itself is in the platform layer. On Linux a free lock is taken by one compare-and-swap of the word from 0 to 1 and given back by one exchange to 0. The word is 2 while a thread waits, and only then does either side call `futex`. On macOS the two calls are `os_unfair_lock_lock` and `os_unfair_lock_unlock`, and on Windows `AcquireSRWLockExclusive` and `ReleaseSRWLockExclusive`.
 
 `m.destroy()` is one call of `anti_rt_mutex_destroy`. The word holds nothing of the system, so the call frees nothing. It makes a dev build forget the orders it recorded for the address.
 
-Where it lives: `sema_check_mutex_new` and `sema_check_mutex_destroy` of `src/antic/sema_thread.c`, the check of `sync` in `src/antic/sema_stmt.c`, `lower_sync` and `lower_hold_lock` of `src/antic/lower_sync.c`, `anti_rt_mutex_lock` of `src/rt/lock.c`, and `anti_rt_word_lock` of `src/rt/platform_posix.c` and `src/rt/platform_windows.c`.
+Where it lives: `sema_check_mutex_new` and `sema_check_mutex_destroy` of `src/antic/sema_thread.c`, the check of `sync` in `src/antic/sema_stmt.c`, `lower_sync` and `hold_lock` of `src/antic/lower_sync.c`, `anti_rt_mutex_lock` of `src/rt/lock.c`, and `anti_rt_word_lock` of `src/rt/platform_posix.c` and `src/rt/platform_windows.c`.
 
 ### What it costs
 
@@ -2001,22 +1989,14 @@ The copies of code are the unlock calls: one per exit of the block in the source
 
 The record of the order belongs to dev mode. No flag of antic turns it on in a release build or off in a dev build.
 
-A `Mutex` field leaves the pairing of the lock with its fields to the program, and the checker holds no field to it. Two forms of [chapter 14]({{% relref "14-concurrent-classes" %}}) put the pairing under the checker.
-
-| Form | Bytes of the lock | Taken | What the checker holds |
-|---|---|---|---|
-| A `Mutex` field and `sync` | 4, or 8 on Windows | by each `sync` the program writes | the `sync` of one place inside another, the copies |
-| `synchronized class` | 24, hidden | at the entry of every function that is not private, again by its own thread | every field reached from the functions of the class alone |
-| `concurrent class` with `guarded by` | 4, or 8 on Windows, per `Mutex` it names | by each `sync` the program writes | every read and write of a guarded field inside a `sync` on its lock |
-
-The `Mutex` field is the smallest and the least checked. A class whose every function changes its state is a synchronized class. A class with more than one lock, atomic counters and fields fixed at `construct` is a concurrent class.
+A `Mutex` field leaves the pairing of the lock with its fields to the program, and the checker holds no field to it.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A `Mutex` is not taken again by the thread that holds it. A function that calls another function with a `sync` on the same `Mutex` waits for itself in a release build, and a dev build stops it.
-- No lock belongs to every object. A plain class has one only as a field, and the hidden lock of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the other form.
+- No lock belongs to every object. A class has one only as a field.
 
 For a C programmer:
 
@@ -2027,4 +2007,4 @@ For a C++ programmer:
 
 - `sync m` through a copied pointer inside `sync m` compiles. The checker compares places as written and does not follow the pointer. A dev build stops the thread there, and in a release build it waits for itself.
 - No `try_lock`, no timed lock and no shared lock exist. `Mutex` is exclusive and blocks.
-- A `Mutex` field does not make its class thread-safe for the checker. A worker takes a pointer to the `Mutex` itself, or to a class declared `synchronized` or `concurrent`.
+- A `Mutex` field changes nothing for the checker. A worker takes a pointer to the `Mutex` itself, and no pointer to an object that holds one.

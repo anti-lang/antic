@@ -38,21 +38,6 @@ variant Shape
 	Empty,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
-{
-	pub atomic n: int = 0,
-}
-
 abstract class Named
 {
 	pub abstract fn id(self) -> int;

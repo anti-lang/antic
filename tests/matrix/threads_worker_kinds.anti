@@ -2,9 +2,8 @@
 //! `parallel`, with each kind of value that holds no pointer: the numbers,
 //! `bool`, `char`, `str`, a fixed array, an optional value, a tuple, a struct,
 //! a packed struct, a union, an enum, a variant and a class value. A worker
-//! takes a pointer to a synchronized object, to a concurrent object and to a
-//! Mutex as well. Each kind is a worker of its own, which gives its argument
-//! back.
+//! takes a pointer to a Mutex as well. Each kind is a worker of its own, which
+//! gives its argument back.
 
 import anti.lang;
 
@@ -43,21 +42,6 @@ variant Shape
 class Plain
 {
 	pub n: int = 0,
-}
-
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
-{
-	pub atomic n: int = 0,
 }
 
 fn area(s: Shape) -> int
@@ -699,25 +683,20 @@ fn of_class(t: *Task)
 	free(parts.ptr);
 }
 
-worker fn touch(t: *Task, c: *Counter, g: *Gauge, m: *Mutex) -> int
+worker fn touch(t: *Task, m: *Mutex) -> int
 {
 	sync *m {
 		t.n += 1;
 	}
-	g.n.add(c.get());
-	return g.n.load();
+	return 12;
 }
 
-fn of_thread_safe(t: *Task)
+fn of_mutex(t: *Task)
 {
-	let c = alloc Counter { n: 5 };
-	let g = alloc Gauge { n: 7 };
 	let m = Mutex.new();
-	let job = dispatch t -> touch(c, g, &m);
-	printf("thread_safe %d\n".ptr, join(job) as c_int);
+	let job = dispatch t -> touch(&m);
+	printf("mutex %d\n".ptr, join(job) as c_int);
 	m.destroy();
-	delete(c);
-	delete(g);
 }
 
 fn main() -> int
@@ -747,7 +726,7 @@ fn main() -> int
 	of_enum(t);
 	of_variant(t);
 	of_class(t);
-	of_thread_safe(t);
+	of_mutex(t);
 	printf("jobs %d\n".ptr, t.n as c_int);
 	delete(t);
 	return 0;

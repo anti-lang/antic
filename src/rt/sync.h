@@ -1,8 +1,8 @@
-/* The calls of locking and channels that generated code makes: the
-   Mutex of anti.lang, the hidden lock of a synchronized class, channels
-   and `select`. src/rt/lock.c holds the locks and src/rt/sync.c the
-   channels. RT_FUNCTIONS of src/antic/rt_abi.h lists the same functions,
-   and the unit test runtime_functions compares the two. */
+/* The calls of locking and channels that generated code makes: the Mutex
+   of anti.lang, channels and `select`. src/rt/lock.c holds the Mutex and
+   src/rt/sync.c the channels. RT_FUNCTIONS of src/antic/rt_abi.h lists
+   the same functions, and the unit test runtime_functions compares the
+   two. */
 
 #ifndef ANTI_RT_SYNC_H
 #define ANTI_RT_SYNC_H
@@ -64,48 +64,5 @@ void anti_rt_mutex_unlock_at(void *word);
 /* `m.destroy()`. The word holds nothing of the system, so only the
    orders of a dev build are forgotten. */
 void anti_rt_mutex_destroy(void *word);
-
-/* The hidden lock of a synchronized object, which the compiler lays out
-   as a Mutex and two `int` fields, the thread that holds it and how
-   often. The unit test object_lock_layout compares the two. */
-struct anti_object_lock {
-    struct anti_rt_word word;
-    int64_t owner;
-    int64_t depth;
-};
-
-/* Take the hidden lock of a synchronized class at lock, and wait while
-   another thread holds it. The thread that holds it takes it again
-   without waiting and counts how deep. */
-void anti_rt_object_lock(void *lock);
-
-/* Give back one take of the hidden lock at lock, and free it for other
-   threads after the last. */
-void anti_rt_object_unlock(void *lock);
-
-/* anti_rt_object_lock of a dev build, which records the order at the
-   first take of the thread alone. */
-void anti_rt_object_lock_at(void *lock, const char *site);
-
-/* anti_rt_object_unlock of a dev build, which takes the lock off the
-   record of the thread at the last give. */
-void anti_rt_object_unlock_at(void *lock);
-
-/* `sync a, b { }`: take the hidden locks of the objects a and b in the
-   order of their addresses. The same object twice is one lock, taken
-   once. */
-void anti_rt_object_lock_pair(void *a, void *b);
-
-/* Give back the two hidden locks that anti_rt_object_lock_pair took
-   for a and b, or the one for the same object twice. */
-void anti_rt_object_unlock_pair(void *a, void *b);
-
-/* anti_rt_object_lock_pair of a dev build, through
-   anti_rt_object_lock_at. */
-void anti_rt_object_lock_pair_at(void *a, void *b, const char *site);
-
-/* anti_rt_object_unlock_pair of a dev build, through
-   anti_rt_object_unlock_at. */
-void anti_rt_object_unlock_pair_at(void *a, void *b);
 
 #endif

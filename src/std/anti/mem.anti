@@ -224,8 +224,8 @@ class Cell<T>
 /// handle is freed.
 ///
 /// The count is atomic, so the handles of one object may be used and freed on
-/// more than one thread at once. The object must be of a thread-safe type for
-/// more than one thread to change it.
+/// more than one thread at once. Nothing guards the object itself, so no two
+/// threads may change it at once.
 ///
 /// `read(f)` and `modify(f)` lend the object to `f` for the call. No other
 /// pointer to it leaves the handle.

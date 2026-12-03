@@ -30,8 +30,7 @@ array union 7 9
 array enum 1 2
 array variant 1 0
 array class 5 6
-array synchronized_class 5 6
-array concurrent_class 5 6
+array atomic_class 5 6
 array interface 1 2
 array generic 11 22
 array_repeat i8 127 -128
@@ -65,8 +64,7 @@ array_repeat union 7 9
 array_repeat enum 1 2
 array_repeat variant 1 0
 array_repeat class 5 6
-array_repeat synchronized_class 5 6
-array_repeat concurrent_class 5 6
+array_repeat atomic_class 5 6
 array_repeat interface 1 2
 array_repeat generic 11 22
 slice_literal i8 127 -128
@@ -100,8 +98,7 @@ slice_literal union 7 9
 slice_literal enum 1 2
 slice_literal variant 1 0
 slice_literal class 5 6
-slice_literal synchronized_class 5 6
-slice_literal concurrent_class 5 6
+slice_literal atomic_class 5 6
 slice_literal interface 1 2
 slice_literal generic 11 22
 tuple_element i8 127 -128
@@ -135,7 +132,6 @@ tuple_element union 7 9
 tuple_element enum 1 2
 tuple_element variant 1 0
 tuple_element class 5 6
-tuple_element synchronized_class 5 6
-tuple_element concurrent_class 5 6
+tuple_element atomic_class 5 6
 tuple_element interface 1 2
 tuple_element generic 11 22

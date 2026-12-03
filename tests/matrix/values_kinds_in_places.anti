@@ -79,7 +79,7 @@ class Counter
 	pub n: int = 0,
 }
 
-concurrent class Hits
+class Hits
 {
 	pub atomic n: int = 0,
 }
@@ -296,7 +296,7 @@ struct Hold_class
 	tag: int,
 }
 
-struct Hold_concurrent_class
+struct Hold_atomic_class
 {
 	f: Hits,
 	tag: int,
@@ -469,7 +469,7 @@ fn pass_class(v: Counter) -> Counter
 	return v;
 }
 
-fn pass_concurrent_class(v: Hits) -> Hits
+fn pass_atomic_class(v: Hits) -> Hits
 {
 	return v;
 }
@@ -736,13 +736,11 @@ fn let_on_class()
 	printf("let class %lld %lld\n".ptr, second.n, third.n);
 }
 
-// R039 of "Rules of 2026-10-13": `=` and `let` copy no concurrent class, so each
-// place takes a fresh value.
-fn let_on_concurrent_class()
+fn let_on_atomic_class()
 {
 	let second = Hits { n: 5 };
 	let third: Hits = Hits { n: 6 };
-	printf("let concurrent_class %lld %lld\n".ptr, second.n.load(), third.n.load());
+	printf("let atomic_class %lld %lld\n".ptr, second.n.load(), third.n.load());
 }
 
 fn let_on_interface()
@@ -1269,14 +1267,14 @@ fn assign_on_class()
 	printf("assign class %lld %lld\n".ptr, second.n, first.n);
 }
 
-fn assign_on_concurrent_class()
+fn assign_on_atomic_class()
 {
 	let first: Hits = Hits { n: 0 };
 	let second: Hits = Hits { n: 0 };
 	first = Hits { n: 6 };
 	let p = &second;
 	*p = Hits { n: 5 };
-	printf("assign concurrent_class %lld %lld\n".ptr, second.n.load(), first.n.load());
+	printf("assign atomic_class %lld %lld\n".ptr, second.n.load(), first.n.load());
 }
 
 fn assign_on_interface()
@@ -1549,12 +1547,12 @@ fn field_on_class()
 	printf("field class %lld %lld\n".ptr, h.f.n, i.f.n);
 }
 
-fn field_on_concurrent_class()
+fn field_on_atomic_class()
 {
-	let h = Hold_concurrent_class { f: Hits { n: 5 }, tag: 1 };
-	let i = Hold_concurrent_class { tag: 2, f: Hits { n: 5 } };
+	let h = Hold_atomic_class { f: Hits { n: 5 }, tag: 1 };
+	let i = Hold_atomic_class { tag: 2, f: Hits { n: 5 } };
 	i.f = Hits { n: 6 };
-	printf("field concurrent_class %lld %lld\n".ptr, h.f.n.load(), i.f.n.load());
+	printf("field atomic_class %lld %lld\n".ptr, h.f.n.load(), i.f.n.load());
 }
 
 fn field_on_interface()
@@ -1770,10 +1768,10 @@ fn call_on_class()
 	printf("call class %lld %lld\n".ptr, first.n, pass_class(Counter { n: 6 }).n);
 }
 
-fn call_on_concurrent_class()
+fn call_on_atomic_class()
 {
-	let first = pass_concurrent_class(Hits { n: 5 });
-	printf("call concurrent_class %lld %lld\n".ptr, first.n.load(), pass_concurrent_class(Hits { n: 6 }).n.load());
+	let first = pass_atomic_class(Hits { n: 5 });
+	printf("call atomic_class %lld %lld\n".ptr, first.n.load(), pass_atomic_class(Hits { n: 6 }).n.load());
 }
 
 fn call_on_interface()
@@ -1817,7 +1815,7 @@ fn main() -> int
 	let_on_enum();
 	let_on_variant();
 	let_on_class();
-	let_on_concurrent_class();
+	let_on_atomic_class();
 	let_on_interface();
 	let_on_generic<int>(11, 22, same);
 	const_on_i8();
@@ -1873,7 +1871,7 @@ fn main() -> int
 	assign_on_enum();
 	assign_on_variant();
 	assign_on_class();
-	assign_on_concurrent_class();
+	assign_on_atomic_class();
 	assign_on_interface();
 	field_on_i8();
 	field_on_i16();
@@ -1906,7 +1904,7 @@ fn main() -> int
 	field_on_enum();
 	field_on_variant();
 	field_on_class();
-	field_on_concurrent_class();
+	field_on_atomic_class();
 	field_on_interface();
 	field_on_generic<int>(11, 22, same);
 	call_on_i8();
@@ -1940,7 +1938,7 @@ fn main() -> int
 	call_on_enum();
 	call_on_variant();
 	call_on_class();
-	call_on_concurrent_class();
+	call_on_atomic_class();
 	call_on_interface();
 	return 0;
 }

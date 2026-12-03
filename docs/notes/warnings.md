@@ -47,14 +47,12 @@ silence it.
 ## Safety checks
 
 A safety check is an error with a name, and nothing silences it.
-`sema_safety.c` holds `unguarded-field`, which reads the fields of a
-concurrent class. `sema_escape.c` holds `escaping-local`, a walk of every
+`sema_escape.c` holds the one there is, `escaping-local`, a walk of every
 function body after the checker. `tests/errors/escaping_local.anti` holds its
 refusal in a dev build.
 
 | Name | Meaning | Fix |
 |---|---|---|
-| `unguarded-field` | A field of a concurrent class is not guarded, atomic or fixed. | Guard the field with `guarded by`, make it `atomic`, or fix it at construction. |
 | `escaping-local` | A reference to a local or a parameter, or to a part of one, would outlive it: returned, yielded, stored outside its block, sent, passed to a `dispatch` its block does not join or captured by a closure that leaves. | Give the value its own memory with `alloc` or `dup`, or keep the reference inside the block of its local. |
 
 ## Levels and cover

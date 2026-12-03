@@ -102,7 +102,6 @@ void sema_note_write(struct checker *c, const struct expr *e)
     struct symbol *sym = captured_root(c, e);
     struct item *it;
 
-    sema_note_field_write(c, e);
     for (it = c->ctx.function; sym != NULL && it != NULL && it != sym->frame;
          it = it->enclosing) {
         struct capture *cap = capture_in(c, it, sym);
@@ -238,8 +237,6 @@ struct body_state {
     int deferring;
     const struct stmt *deferred;
     int deferred_loops;
-    const struct held_mutex *held_outside;
-    const struct stmt *loops_open[LOOPS_OPEN_MAX];
 };
 
 static void set_aside(struct checker *c, struct body_state *s)
@@ -252,8 +249,6 @@ static void set_aside(struct checker *c, struct body_state *s)
     s->deferring = c->deferring;
     s->deferred = c->deferred;
     s->deferred_loops = c->deferred_loops;
-    s->held_outside = c->held_outside;
-    memcpy(s->loops_open, c->loops_open, sizeof s->loops_open);
     c->loop_depth = 0;
     c->fallthrough = NULL;
     memset(&c->handler, 0, sizeof c->handler);
@@ -261,12 +256,8 @@ static void set_aside(struct checker *c, struct body_state *s)
     c->deferred = NULL;
     c->deferred_loops = 0;
     /* DESIGN: the `sync` blocks around an anonymous function stay on the
-       chain, and held_outside marks where they begin. A guarded field
-       reads the blocks of its own function alone, since the anonymous
-       function may run after the block around it. A `sync` reads the
-       whole chain, by R093 of "Rules of 2026-10-13": a thread that runs
-       the function inside the block takes the Mutex it holds. */
-    c->held_outside = c->held;
+       chain, by R093 of "Rules of 2026-10-13": a thread that runs the
+       function inside the block takes the Mutex it holds. */
 }
 
 static void take_back(struct checker *c, const struct body_state *s)
@@ -279,8 +270,6 @@ static void take_back(struct checker *c, const struct body_state *s)
     c->deferring = s->deferring;
     c->deferred = s->deferred;
     c->deferred_loops = s->deferred_loops;
-    c->held_outside = s->held_outside;
-    memcpy(c->loops_open, s->loops_open, sizeof c->loops_open);
 }
 
 /* The type of the anonymous function it, from the types it writes and

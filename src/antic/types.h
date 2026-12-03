@@ -94,14 +94,6 @@ struct struct_field {
     bool transient;                 /* `transient`: derived state */
     bool atomic;                    /* `atomic`: read and written by calls */
     bool writable;                  /* `mutable`: a singleton field to write. */
-    /* DESIGN: `guarded by lock` names the Mutex field that a `sync`
-       holds wherever the field is reached. guard_class is NULL for a
-       lock of the same object, and the enclosing class for
-       `guarded by PeopleList.lock`. hidden marks the lock of a
-       synchronized class, which no program names. */
-    struct name guard;
-    const struct type *guard_class;
-    bool hidden;
     const struct expr *value;       /* a field default or an enum value */
     /* DESIGN: the value of a field default, which the checker evaluates.
        A library file carries it, so a module that builds a class of
@@ -113,8 +105,6 @@ struct struct_field {
 /* LAYOUT_OPEN marks a type measured in one walk of types_nest that holds
    a copy not filled yet, whose height that walk alone keeps. */
 enum layout_state { LAYOUT_NONE, LAYOUT_BUSY, LAYOUT_DONE, LAYOUT_OPEN };
-
-enum thread_safety { SAFETY_NONE, SAFETY_SYNCHRONIZED, SAFETY_CONCURRENT };
 
 enum symbolic_kind {
     SYMBOLIC_INT,
@@ -221,11 +211,6 @@ struct type {
     bool is_final;                  /* TYPE_CLASS: no class inherits it */
     bool is_singleton;              /* TYPE_CLASS: one instance, which
                                        the generated `get` makes */
-    /* DESIGN: a thread-safe class. A synchronized class runs every
-       function that is not private under one hidden lock. A concurrent
-       class has every field guarded, atomic or fixed. A type nested in
-       one carries the mark, so its fields are checked the same way. */
-    enum thread_safety safety;      /* TYPE_CLASS, TYPE_STRUCT */
     /* The TYPE_U32 that is the word of a Mutex, which lowering gives the
        IR type of the lock word of each target. */
     bool lock_word;
@@ -326,7 +311,6 @@ struct types {
     struct type *match;             /* anti.lang.Match without a literal */
     struct type *byte_regex;        /* anti.lang.ByteRegex */
     struct type *byte_match;        /* anti.lang.ByteMatch without one */
-    struct type *object_lock;       /* the hidden lock of a class */
 };
 
 /* Make types empty, with its built-in types in place, taking every later
@@ -444,9 +428,9 @@ struct type *types_object(struct types *types);
    `capture` a `fail` calls. It declares the others of the module itself,
    as the list lang_declared of types.c names them: `Object`, the root of
    every class chain, `Job`, which `dispatch` gives, the channel, `Mutex`,
-   `Regex` and `ByteRegex`, `Match` and `ByteMatch` and the hidden lock of a
-   synchronized class. The names are defined here and nowhere else, and so
-   are the fields of them that the compiler writes. */
+   `Regex` and `ByteRegex`, and `Match` and `ByteMatch`. The names are
+   defined here and nowhere else, and so are the fields of them that the
+   compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
@@ -477,11 +461,6 @@ struct type *types_object(struct types *types);
 #define LANG_CHAN "chan"
 #define SYNC_HANDLE "handle"
 #define MUTEX_WORD "word"
-/* The struct of the hidden lock of a synchronized class, and the name of
-   its field. Neither is a name the lexer reads, so no program spells
-   them. */
-#define LANG_OBJECT_LOCK "Object lock"
-#define HIDDEN_LOCK "(lock)"
 /* DESIGN: `Regex` is the built-in struct of a pattern of text, which the
    compiler declares in `anti.lang` as it does `Mutex`. It holds one field,
    the handle of the pattern that the runtime compiled, so a copy names the
@@ -697,13 +676,6 @@ bool types_is_job(const struct type *t);
 bool types_is_watch(const struct type *t);
 /* The struct `anti.lang.Mutex`, one for the compilation. */
 struct type *types_mutex(struct types *types);
-/* The struct of the hidden lock of a synchronized class, one for the
-   compilation: a Mutex, the thread that holds it and how often, in the
-   order of `struct anti_object_lock` of src/rt/sync.h. */
-struct type *types_object_lock(struct types *types);
-/* Whether t is the struct that types_object_lock made. A NULL t is
-   not. */
-bool types_is_object_lock(const struct type *t);
 /* Whether t is the struct that types_mutex made. */
 bool types_is_mutex(const struct type *t);
 /* The struct `anti.lang.Regex`, one for the compilation. */

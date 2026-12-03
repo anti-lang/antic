@@ -155,8 +155,7 @@ void lower_push_error_action(struct lowerer *l, const struct symbol *sym,
 }
 
 /* Record the unlock of the lock whose address is in mutex, which a
-   `sync` holds until its block ends and a synchronized function until
-   it returns. unlock_fn names the function of the runtime. */
+   `sync` holds until its block ends. unlock_fn names the function of the runtime. */
 void lower_push_unlock_action(struct lowerer *l, uint32_t mutex,
                               enum rt_function unlock_fn)
 {
@@ -1838,11 +1837,8 @@ void lower_run_defers(struct lowerer *l, const struct defers *scope,
                 lower_unbuild(l);
             }
         } else if (action->unlock) {
-            struct ir_operand locks[2];
-            locks[0] = lower_temp(l, action->mutex);
-            locks[1] = action->pair ? lower_temp(l, action->second)
-                                    : lower_none();
-            lower_rt_call(l, action->unlock_fn, locks);
+            struct ir_operand lock = lower_temp(l, action->mutex);
+            lower_rt_call(l, action->unlock_fn, &lock);
         } else if (action->error) {
             if (action->local == NULL || action->local != l->moved) {
                 lower_object_call(l, RT_FN_DELETE,

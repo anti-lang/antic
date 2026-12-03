@@ -400,9 +400,7 @@ static struct type *check_operator(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: an operator that takes a pointer takes the address of
-       either operand, as a function with `self` takes its receiver. A
-       synchronized class hands its objects themselves to its operators
-       that way, which lock them, since a copy would copy the lock. */
+       either operand, as a function with `self` takes its receiver. */
     if (sig->params[1]->kind == TYPE_POINTER &&
         right == sig->params[1]->element) {
         b = operator_receiver(c, b, sig->params[1]);
@@ -723,14 +721,9 @@ static struct type *default_equality(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_BOOL);
     }
     gap = left->kind == TYPE_STRUCT && !left->is_union ? sema_eq_gap(c, left)
-          : left->kind == TYPE_CLASS                   ? sema_class_gap(c, left)
+          : left->kind == TYPE_CLASS                   ? sema_class_gap(left)
                                                        : NULL;
-    if (sema_concurrent_lacks(c, left, LANG_HOOK_EQ)) {
-        sema_error_at(c, e->pos, "`%s` is not defined on `%s`. "
-                      "A concurrent class has no default `==` "
-                      "and declares `concrete fn equals` or "
-                      "`operator fn eq` of its own", o, sema_tn(left));
-    } else if (gap != NULL) {
+    if (gap != NULL) {
         sema_error_at(c, e->pos, "`%s` is not defined on `%s`, "
                       "whose field `%.*s` has no `eq`", o, sema_tn(left),
                       (int)gap->name.length, gap->name.text);

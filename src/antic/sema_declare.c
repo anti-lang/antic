@@ -756,14 +756,12 @@ void sema_declare_items(struct checker *c)
         if (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->is_union = it->kind == ITEM_UNION;
-            sema_safety_declare(it);
         } else if (it->kind == ITEM_CLASS) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
             it->symbol->type->is_final = it->is_final;
             it->symbol->type->is_singleton = it->is_singleton;
-            sema_safety_declare(it);
         } else if (it->kind == ITEM_VARIANT) {
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_VARIANT;
@@ -880,7 +878,6 @@ static void resolve_base(struct checker *c, struct item *it)
         return;
     }
     it->symbol->type->base = base_type;
-    sema_safety_base(c, it, base_type);
 }
 
 void sema_resolve_bases(struct checker *c)
@@ -1220,7 +1217,6 @@ static void declare_fields(struct checker *c, struct item *it)
 {
     struct struct_field *fields;
     size_t base_fields;
-    size_t hidden;
     size_t j;
 
     /* DESIGN: a class carries its base as field 0, named `super`.
@@ -1229,9 +1225,7 @@ static void declare_fields(struct checker *c, struct item *it)
        nested whole, so the C rules of struct layout place it at
        offset 0 and the class's own fields after it. */
     base_fields = it->kind == ITEM_CLASS ? 1 : 0;
-    hidden = it->kind == ITEM_CLASS && sema_needs_hidden_lock(it) ? 1 : 0;
-    fields = types_alloc_array(c->arena,
-                               it->param_count + base_fields + hidden,
+    fields = types_alloc_array(c->arena, it->param_count + base_fields,
                                sizeof *fields);
     if (base_fields != 0) {
         static const char super_text[] = "super";
@@ -1268,13 +1262,8 @@ static void declare_fields(struct checker *c, struct item *it)
                           (int)it->name.length, it->name.text);
         }
     }
-    /* The hidden lock of a synchronized class follows the fields the
-       class declares. */
-    if (hidden != 0) {
-        sema_hidden_lock(c, it, &fields[it->param_count]);
-    }
     types_set_fields(c->types, it->symbol->type, fields - base_fields,
-                     it->param_count + base_fields + hidden);
+                     it->param_count + base_fields);
     it->symbol->type->packed = it->packed;
     if (it->align != NULL) {
         it->symbol->type->align = alignment(c, it->align);

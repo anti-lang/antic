@@ -297,7 +297,7 @@ function(spec_program out module exe wanted run)
     set(${out} "" PARENT_SCOPE)
 endfunction()
 
-set(item_start "^(import|pub|internal|const|fn|extern|export|struct|packed|union|enum|variant|class|abstract|final|singleton|worker|link|tests|constraint|type|operator|synchronized|concurrent)( |$)")
+set(item_start "^(import|pub|internal|const|fn|extern|export|struct|packed|union|enum|variant|class|abstract|final|singleton|worker|link|tests|constraint|type|operator)( |$)")
 set(checked 0)
 set(skipped 0)
 set(programs 0)

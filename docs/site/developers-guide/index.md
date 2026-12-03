@@ -39,7 +39,6 @@ Every feature section has five parts, in this order.
 11. [Ownership]({{% relref "11-ownership" %}}): `own`, `lent`, `for x in &e`, `dup`, moves, `take(x.f)`, teardown, temporaries and the rules at a call. `Shared<T>` and its counts, the safety check `escaping-local`, and what the checker refuses.
 12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `anti.mem`, `Allocator` and `ArenaAllocator`, `alloc` and `free`, and `--memory-checks`.
 13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `dispatch` and `join`, `parallel`, channels and `select`, atomics, `Mutex` and `sync`, and what the checker refuses.
-14. [Concurrent classes]({{% relref "14-concurrent-classes" %}}): Synchronized and concurrent classes, the hidden lock, guarded fields and `sync` blocks. The lock order check of the checker and that of dev mode.
 15. [Runtime options]({{% relref "15-runtime-options" %}}): The three options that the runtime of a program takes from its command line.
 16. [Collections]({{% relref "16-collections" %}}): `List`, `Map` and `Set`. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
 17. [C interop]({{% relref "17-c-interop" %}}): `extern fn`, the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib` and `--bundle-runtime`.

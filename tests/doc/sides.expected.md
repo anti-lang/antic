@@ -69,17 +69,16 @@ An error of the module.
 ## Store
 
 ```anti
-pub synchronized class Store
+pub class Store
 ```
 
-A store under the lock of the object.
+A store.
 
 - `pub fn construct(self)`
   Makes the store.
 - `pub fn destruct(self)`
   Ends the store.
 - `pub fn describe(self) -> int`
-  Runs under the lock of its object.
   Describes the store.
 - `pub fn zero() -> int`
   Makes a count without a store.

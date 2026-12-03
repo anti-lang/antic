@@ -90,7 +90,7 @@ static bool is_lock(const struct type *t)
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
     }
-    return types_is_mutex(t) || types_is_object_lock(t);
+    return types_is_mutex(t);
 }
 
 enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
@@ -607,62 +607,6 @@ static void compare_members(struct lowerer *l, const struct expr *e,
     }
 }
 
-/* The fields of two objects of the synchronized class of it, with both
-   hidden locks held. Both ends of the comparison give the locks back
-   before they reach done, and a difference found before the locks were
-   taken goes on to cmp->differ as before. */
-static void compare_locked(struct lowerer *l, const struct item *it,
-                           struct comparison *cmp, struct ir_operand self,
-                           struct ir_operand other, struct ir_block *done)
-{
-    const struct type *t = it->symbol->type;
-    struct ir_operand ours = lower_object_lock_address(l, t, self);
-    struct ir_operand theirs = lower_object_lock_address(l, t, other);
-    struct ir_block *before = cmp->differ;
-    struct ir_block *release = lower_new_block(l);
-    struct ir_block *differ = lower_new_block(l);
-
-    lower_lock_pair_call(l, ours, theirs, it->pos.line);
-    cmp->differ = differ;
-    compare_members(l, it->default_eq, cmp, t, self, other);
-    ir_jump(l->f, l->b, release);
-    l->b = differ;
-    ir_assign(l->f, l->b, cmp->result, ir_int_op(IR_I8, 0));
-    ir_jump(l->f, l->b, release);
-    l->b = release;
-    lower_unlock_pair_call(l, ours, theirs);
-    ir_jump(l->f, l->b, done);
-    cmp->differ = before;
-}
-
-/* Two objects of the class of it through the `operator fn eq` of its
-   module, under both hidden locks for a synchronized class. */
-static void compare_by_operator(struct lowerer *l, const struct item *it,
-                                struct comparison *cmp,
-                                struct ir_operand self,
-                                struct ir_operand other,
-                                struct ir_block *done)
-{
-    const struct type *t = it->symbol->type;
-    const struct symbol *op = it->operator_eq->as.call.callee->symbol;
-    bool locked = t->safety == SAFETY_SYNCHRONIZED;
-    struct ir_operand ours = lower_none();
-    struct ir_operand theirs = lower_none();
-    struct ir_operand same;
-
-    if (locked) {
-        ours = lower_object_lock_address(l, t, self);
-        theirs = lower_object_lock_address(l, t, other);
-        lower_lock_pair_call(l, ours, theirs, it->pos.line);
-    }
-    same = call_eq(l, lower_callee_function(l, op), self, other);
-    ir_assign(l->f, l->b, cmp->result, same);
-    if (locked) {
-        lower_unlock_pair_call(l, ours, theirs);
-    }
-    ir_jump(l->f, l->b, done);
-}
-
 /* DESIGN: the default `equals` of a class is code the compiler writes,
    `C.equals`, so it reads no field list. The same object is equal to
    itself. Two objects of different classes are never equal, which their
@@ -672,11 +616,7 @@ static void compare_by_operator(struct lowerer *l, const struct item *it,
    fn` by its code and its snapshot. A lock, a `transient` field, the
    sub-object of an interface and a field that holds a union or a Match
    are passed over.
-   A class whose module gives it `operator fn eq` compares through it.
-   A synchronized class compares under `sync self, other`, which takes
-   both locks in the runtime's order. A concurrent class has no default
-   `==`, and the entry of its table compares identity unless its module
-   gives it an operator. */
+   A class whose module gives it `operator fn eq` compares through it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)
 {
     const struct type *t = it->symbol->type;
@@ -702,25 +642,20 @@ void lower_class_equals(struct lowerer *l, const struct item *it)
               lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, self, other)),
               done, next);
     l->b = next;
-    if (t->safety == SAFETY_CONCURRENT && it->operator_eq == NULL) {
-        ir_jump(l->f, l->b, cmp.differ);
+    require(l, &cmp, lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, other,
+                                             ir_int_op(IR_PTR, 0))));
+    ours = lower_rt_call(l, RT_FN_DESCRIPTOR, &self);
+    theirs = lower_rt_call(l, RT_FN_DESCRIPTOR, &other);
+    require(l, &cmp, lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, ours,
+                                             theirs)));
+    if (it->operator_eq != NULL) {
+        const struct symbol *op = it->operator_eq->as.call.callee->symbol;
+        ir_assign(l->f, l->b, cmp.result,
+                  call_eq(l, lower_callee_function(l, op), self, other));
     } else {
-        require(l, &cmp, lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8,
-                                                 other,
-                                                 ir_int_op(IR_PTR, 0))));
-        ours = lower_rt_call(l, RT_FN_DESCRIPTOR, &self);
-        theirs = lower_rt_call(l, RT_FN_DESCRIPTOR, &other);
-        require(l, &cmp, lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8,
-                                                 ours, theirs)));
-        if (it->operator_eq != NULL) {
-            compare_by_operator(l, it, &cmp, self, other, done);
-        } else if (t->safety == SAFETY_SYNCHRONIZED) {
-            compare_locked(l, it, &cmp, self, other, done);
-        } else {
-            compare_members(l, e, &cmp, t, self, other);
-            ir_jump(l->f, l->b, done);
-        }
+        compare_members(l, e, &cmp, t, self, other);
     }
+    ir_jump(l->f, l->b, done);
     l->b = cmp.differ;
     ir_assign(l->f, l->b, cmp.result, ir_int_op(IR_I8, 0));
     ir_jump(l->f, l->b, done);

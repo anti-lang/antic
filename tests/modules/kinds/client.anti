@@ -122,10 +122,8 @@ fn main() -> int
 	let named = kinds.pass_interface(&mine.named);
 	let name = named.name();
 	printf("interface %.*s\n".ptr, name.len as c_int, name.ptr);
-	let safe = kinds.Safe { };
-	printf("synchronized class %lld\n".ptr, kinds.pass_synchronized(&safe, 4).add(1));
 	let tally = kinds.Tally { };
-	printf("concurrent class %lld\n".ptr, kinds.pass_concurrent(&tally, 6).add(1));
+	printf("class with an atomic field %lld\n".ptr, kinds.pass_atomic(&tally, 6).add(1));
 	let gate = chan int(2);
 	let back = kinds.pass_channel(gate);
 	let got = recv(back);

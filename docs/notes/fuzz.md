@@ -41,8 +41,8 @@ A program imports `anti.lang` alone and declares the same frame each time:
 a class `Sink` with a static atomic total, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, the variant `Token`, an
 abstract class `Shape` with a chain of classes below it, the interface
-`Scaled`, resources whose `destruct` adds to the sink, a synchronized class
-`Tally` and the workers of `parallel` and `dispatch`. Then come the
+`Scaled`, resources whose `destruct` adds to the sink, a class `Tally` with an
+atomic field and the workers of `parallel` and `dispatch`. Then come the
 functions `f0` to `fN`, and `main` calls each with literal arguments and
 prints a checksum after each call and the total of the sink last.
 
@@ -71,8 +71,8 @@ A function body draws its statements from the constructs of
   exit of its block
 - closures that read and change the locals they capture, and `snapshot fn`
 - `defer` at the end of a block
-- `parallel` over an array, `dispatch` with `join`, a synchronized class
-  that the chunks of a `parallel` add to, and a channel with `select`
+- `parallel` over an array, `dispatch` with `join`, an atomic field that two
+  dispatched workers add to, and a channel with `select`
 
 ## The rules that keep a program defined
 

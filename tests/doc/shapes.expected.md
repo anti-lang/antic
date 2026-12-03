@@ -140,13 +140,12 @@ Measure `c` on a worker.
 ## Tray
 
 ```anti
-pub synchronized class Tray
+pub class Tray
 ```
 
-Circles that threads add to under the lock of the object.
+Circles that a tray holds.
 
 - `pub fn add(self, c: Circle)`
-  Runs under the lock of its object.
   Add one circle.
 
 ## Ordered

@@ -17,12 +17,11 @@
    reaches. sema_closure.c checks the anonymous functions and what they
    capture. sema_value.c holds the value rules: what a value owns, and
    when it moves, when it is copied and when a copy is refused.
-   sema_safety.c checks the thread-safe classes and says which types are
-   thread-safe. sema_escape.c refuses a reference to a local that would
-   outlive the local. sema_free.c finds the `=` into an `own` field of
-   `self` that `delete`, `destroy` or a move left dead, which tears
-   nothing down. sema_generic.c checks generics, and sema_copies.c
-   compiles their copies. sema_hash.c checks hashing and the default `==`, and
+   sema_escape.c refuses a reference to a local that would outlive the
+   local. sema_free.c finds the `=` into an `own` field of `self` that
+   `delete`, `destroy` or a move left dead, which tears nothing down.
+   sema_generic.c checks generics, and sema_copies.c compiles their
+   copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
    checks what crosses to C and writes the interface of a module.
 
@@ -111,15 +110,6 @@ struct scope {
     struct context outer;       /* the context sema_leave_scope puts back */
 };
 
-/* A field of a concurrent class of the module that a write outside
-   `construct` made none of guarded, atomic or fixed. */
-struct written_field {
-    const struct struct_field *field;
-};
-
-/* The loops inside each other that the checker names, see loops_open. */
-#define LOOPS_OPEN_MAX 16
-
 /* One `sync` that the statement being checked stands in, innermost
    first. */
 struct held_mutex {
@@ -157,9 +147,6 @@ struct checker {
     struct ptr_set enums_declared;
     bool enums_ready;           /* every enum of the module has its values */
     int loop_depth;
-    /* The loops around the statement checked now, outermost first, as
-       far as LOOPS_OPEN_MAX. */
-    const struct stmt *loops_open[LOOPS_OPEN_MAX];
     struct stmt *fallthrough;   /* the one that ends the arm checked now */
     /* The enum whose value checked now is enum_value, so a name of a
        later value of it gets a message of its own. */
@@ -198,9 +185,6 @@ struct checker {
     const struct stmt *deferred;    /* the innermost of them, or NULL */
     int deferred_loops;         /* loop_depth where deferred began */
     const struct held_mutex *held; /* the `sync` blocks around it */
-    /* The innermost `sync` around the anonymous function checked now,
-       where the blocks of its own body end, or NULL. */
-    const struct held_mutex *held_outside;
     int const_depth;            /* constants evaluated inside each other */
     int alias_depth;            /* `type` lines resolved inside each other */
     int set_depth;              /* `constraint` sets resolved likewise */
@@ -210,9 +194,6 @@ struct checker {
     /* The callee of the call checked now, which may name a generic
        function without its arguments. */
     const struct expr *callee;
-    /* The name that the `=` checked now gives a new value, which is no
-       use of the value it held. */
-    const struct expr *assigned;
     /* The copies named before the functions had their types, whose
        constraints are checked once they do. */
     struct pending_check *pending;
@@ -241,20 +222,6 @@ struct checker {
     /* The answers of the question of a default `==` being asked, which
        sema_default_eq keeps while its parts ask again. */
     struct eq_answers *eq_answers;
-    /* The fields of concurrent classes that the module writes after
-       `construct`, reported at their declarations at the end. */
-    struct written_field *written;
-    size_t written_count;
-    size_t written_capacity;
-    /* The functions of thread-safe classes that return a pointer into
-       the fields, and the returns of a call of one on self, which the
-       end of the module reports from a public function. */
-    const struct item **leaking;
-    size_t leaking_count;
-    size_t leaking_capacity;
-    struct leak_call *leak_calls;
-    size_t leak_call_count;
-    size_t leak_call_capacity;
     /* The functions and the functions of class bodies have their types,
        so a call in a constant finds its callee. */
     bool fns_typed;
@@ -822,10 +789,6 @@ bool sema_refuse_caller_value(struct checker *c, const struct expr *value);
 bool sema_holds_mutex(const struct type *t);
 void sema_refuse_lock_copy(struct checker *c, const struct expr *value,
                            const struct type *t);
-/* Refuse value where `=` or `let` would copy a concurrent class out of
-   the place it lives in. */
-void sema_refuse_concurrent_copy(struct checker *c, const struct expr *value,
-                                 const struct type *t);
 struct type *sema_check_kept(struct checker *c, struct expr *e,
                              struct type *expected, bool kept);
 bool sema_owned_param(const struct symbol *callee, size_t index);
@@ -858,38 +821,6 @@ void sema_check_escapes(struct checker *c, const struct item *it,
    an error of the checker. */
 void sema_mark_dead_fields(struct checker *c, const struct item *it,
                            size_t first);
-
-/* sema_safety.c */
-
-void sema_safety_declare(struct item *it);
-void sema_safety_base(struct checker *c, const struct item *it,
-                      const struct type *base);
-bool sema_needs_hidden_lock(const struct item *it);
-void sema_hidden_lock(struct checker *c, const struct item *it,
-                      struct struct_field *f);
-void sema_check_guards(struct checker *c);
-bool sema_check_reach(struct checker *c, const struct expr *e,
-                      const struct struct_field *f);
-void sema_note_field_write(struct checker *c, const struct expr *e);
-void sema_report_unfixed(struct checker *c);
-/* Report each public function of a thread-safe class that returns what
-   a function of the class gave, when that is a pointer into the fields,
-   and free the record. */
-void sema_report_leak_calls(struct checker *c);
-bool sema_points_into_fields(const struct expr *e, const struct item *fn,
-                             const struct type *to);
-void sema_check_leak_return(struct checker *c, const struct expr *value,
-                            const struct type *result);
-void sema_check_leak_arg(struct checker *c, const struct expr *callee,
-                         const struct expr *arg, const struct type *param);
-void sema_check_leak_store(struct checker *c, const struct expr *target,
-                           const struct expr *value, const struct type *to);
-void sema_loop_opens(struct checker *c, const struct stmt *loop);
-void sema_note_guarded_pointer(struct checker *c, struct symbol *sym,
-                               const struct expr *value);
-void sema_check_guarded_pointer(struct checker *c, const struct expr *e,
-                                struct symbol *sym);
-bool sema_thread_safe(const struct type *t);
 
 /* sema_generic.c */
 bool sema_generic_open(struct checker *c, const struct expr *e,
@@ -1022,9 +953,7 @@ bool sema_equals(struct checker *c, struct expr *e, struct type *t);
 /* The first field of the chain of the class t that holds a union in
    place, which the `equals` of `Object` cannot compare, or NULL. A class
    that replaces `equals` has none. */
-const struct struct_field *sema_class_gap(struct checker *c, struct type *t);
-bool sema_concurrent_lacks(struct checker *c, struct type *t,
-                           const char *hook);
+const struct struct_field *sema_class_gap(struct type *t);
 /* Give the class it the checked `==` and `x.hash()` of the default
    `equals` and `hash` the compiler writes for it, where its chain declares
    neither. */

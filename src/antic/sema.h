@@ -111,18 +111,6 @@ struct symbol {
     bool internal;                  /* `internal`: the package alone sees it */
     bool caught;                    /* the error a `catch` binds */
     bool atomic;                    /* a local declared `atomic T` */
-    /* A local whose `let` took a pointer or a slice into the fields of
-       the object of a thread-safe class. */
-    bool into_fields;
-    /* A local or a parameter that holds a pointer to a guarded field:
-       the operand of the `sync` whose block took it, and the field. NULL
-       when it holds none. free_use is its first use outside every
-       `sync` in the loop free_loop, which began after its declaration,
-       while it held none. */
-    const struct expr *guarded_sync;
-    const struct struct_field *guarded_field;
-    const struct stmt *free_loop;
-    struct pos free_use;
     /* A local that a `let` or a `=` gave an address that a view by `as`
        made, or that was made from one, see sema_value_view. */
     bool holds_view;
@@ -143,9 +131,6 @@ struct symbol {
        Lowering tears such a local down only when its table is not zero,
        since the move clears it and a move may stand on one path alone. */
     bool moved;
-    /* The loops around the declaration of a local, which the checks of
-       the next turn of a loop read. */
-    int loops;
     /* A local or a parameter that a closure captures. */
     bool captured;
     /* The name of an `if let` on a `?T` that its block never assigns, so

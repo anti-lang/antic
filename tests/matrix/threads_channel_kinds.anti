@@ -1,9 +1,9 @@
 //! `chan T(n)`, `send` and `recv` with each kind of value a channel carries:
 //! the numbers, `bool`, `char`, `str`, a fixed array, an optional value, a
 //! tuple, a struct, a packed struct, a union, an enum, a variant, a class
-//! value, a synchronized and a concurrent class value and a generic parameter.
-//! Each kind is a function of its own, which sends two values and prints what
-//! `recv` gives for each.
+//! value, a value of a class with an atomic field and a generic parameter. Each
+//! kind is a function of its own, which sends two values and prints what `recv`
+//! gives for each.
 
 import anti.lang;
 
@@ -44,17 +44,7 @@ class Plain
 	pub n: int = 0,
 }
 
-synchronized class Counter
-{
-	pub n: int = 0,
-
-	pub fn get(self) -> int
-	{
-		return self.n;
-	}
-}
-
-concurrent class Gauge
+class Gauge
 {
 	pub atomic n: int = 0,
 }
@@ -445,22 +435,7 @@ fn of_class()
 	delete(c);
 }
 
-fn of_synchronized_class()
-{
-	let c = chan Counter(2);
-	send(c, Counter { n: 5 });
-	send(c, Counter { n: 6 });
-	let a = recv(c) else {
-		return;
-	};
-	let b = recv(c) else {
-		return;
-	};
-	printf("synchronized_class %d %d\n".ptr, a.get() as c_int, b.get() as c_int);
-	delete(c);
-}
-
-fn of_concurrent_class()
+fn of_atomic_class()
 {
 	let c = chan Gauge(2);
 	send(c, Gauge { n: 7 });
@@ -471,7 +446,7 @@ fn of_concurrent_class()
 	let b = recv(c) else {
 		return;
 	};
-	printf("concurrent_class %d %d\n".ptr, a.n.load() as c_int, b.n.load() as c_int);
+	printf("atomic_class %d %d\n".ptr, a.n.load() as c_int, b.n.load() as c_int);
 	delete(c);
 }
 
@@ -501,8 +476,7 @@ fn main() -> int
 	of_enum();
 	of_variant();
 	of_class();
-	of_synchronized_class();
-	of_concurrent_class();
+	of_atomic_class();
 	printf("generic_parameter %d %s %d\n".ptr, through<int>(1, 2) as c_int,
 		through<str>("first", "second").ptr,
 		through<Point>(Point { x: 1, y: 2 }, Point { x: 3, y: 4 }).y as c_int);

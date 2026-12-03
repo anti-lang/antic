@@ -713,15 +713,10 @@ struct stmt {
         struct expr *return_value;  /* STMT_RETURN, NULL for return; */
         struct block *block;        /* STMT_BLOCK */
         /* `sync m { }`: the mutex, a `Mutex` or a pointer to one, and the
-           block that holds it. object marks a synchronized object in
-           place of the mutex, whose hidden lock the block holds.
-           `sync a, b { }` names a second synchronized object in second,
-           NULL otherwise. */
+           block that holds it. */
         struct {
             struct expr *mutex;
-            struct expr *second;
             struct block *body;
-            bool object;
         } sync;                     /* STMT_SYNC */
         /* `select { a x => stmt, b => stmt }`. The value of an arm is its
            channel, and binds names what the channel gives, a `?*T`. */
@@ -802,12 +797,6 @@ struct param {
     /* `lent` before a pointer parameter: the pointer is valid only during
        the call. */
     bool lent;
-    /* `guarded by lock` or `guarded by PeopleList.lock` after a field's
-       type: the Mutex field, and the enclosing class that holds it or
-       an empty name. */
-    struct name guard;
-    struct name guard_class;
-    struct pos guard_pos;
 };
 
 /* DESIGN: a variable of an enclosing function that an anonymous function
@@ -932,12 +921,6 @@ struct item {
        `equals` of the class calls after the test of the descriptors, or
        NULL. Set by the checker. */
     struct expr *operator_eq;
-    /* DESIGN: `synchronized class` runs every function that is not
-       private under a hidden lock of the object, and `concurrent class`
-       has the checker prove every field guarded, atomic or fixed. Both
-       are contextual words before `class`. */
-    bool synchronized;              /* ITEM_CLASS */
-    bool concurrent;                /* ITEM_CLASS */
     enum visibility vis;
     struct name qualifier;          /* `concrete fn X::f`, the X */
     struct pos qualifier_pos;

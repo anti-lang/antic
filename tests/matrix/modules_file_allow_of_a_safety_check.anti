@@ -1,11 +1,6 @@
 //! `allow` silences a warning, and nothing silences a safety check.
 
-allow(unguarded-field, "a safety check is an error");
-
-concurrent class Tally
-{
-	plain: int = 0,
-}
+allow(escaping-local, "a safety check is an error");
 
 fn main() -> int
 {

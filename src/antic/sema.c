@@ -315,7 +315,6 @@ struct symbol *sema_declare(struct checker *c, enum symbol_kind kind,
     sym->pos = pos;
     sym->frame = c->ctx.function;
     sym->depth = s->depth;
-    sym->loops = c->loop_depth;
     sym->deferring = c->deferring;
     sema_scope_put(s, name, sym);
     return sym;
@@ -1419,7 +1418,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     sema_declare_body_constants(&c);
     sema_declare_enums_and_variants(&c);
     sema_declare_all_fields(&c);
-    sema_check_guards(&c);
     sema_declare_function_types(&c);
     sema_declare_all_members(&c);
     sema_check_signatures(&c);
@@ -1429,8 +1427,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     check_member_functions(&c);
     report_program(&c);
     check_boundary(&c);
-    sema_report_unfixed(&c);
-    sema_report_leak_calls(&c);
     /* The defaults come before the copies, whose pass makes the copies
        their calls name and gives each class copy it makes its own. */
     if (c.ok) {
