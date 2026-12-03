@@ -1,1 +1,1 @@
-classes_generic_static_call_copy_past_the_depth_limit.anti:8:11: error: a copy of `Box` nests deeper than 256 levels
+classes_generic_static_call_copy_past_the_depth_limit.anti:6:11: error: a copy of `Box` nests deeper than 256 levels

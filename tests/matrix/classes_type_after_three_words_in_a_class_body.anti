@@ -1,8 +1,6 @@
 //! A class declared in a class body after three words. The parser walks past
 //! the words to the type, and the mistake gives one message at its name.
 
-// [C-1]
-
 class Outer
 {
 	pub n: int = 0,

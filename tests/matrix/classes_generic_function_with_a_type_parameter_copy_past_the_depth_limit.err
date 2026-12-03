@@ -1,1 +1,1 @@
-classes_generic_function_with_a_type_parameter_copy_past_the_depth_limit.anti:8:11: error: a copy of `Box` nests deeper than 256 levels
+classes_generic_function_with_a_type_parameter_copy_past_the_depth_limit.anti:6:11: error: a copy of `Box` nests deeper than 256 levels

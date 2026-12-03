@@ -3,8 +3,6 @@
 //! passes 256 levels, and the copy of the call that names the last one gives no
 //! message of its own, so the program gets the one message of the limit.
 
-// [G-8]
-
 class Box<T>
 {
 	pub fn deep<U>(n: int) -> int

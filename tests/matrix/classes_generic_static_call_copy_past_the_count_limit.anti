@@ -4,8 +4,6 @@
 //! gives no message of its own, so the program gets the one message of the
 //! limit.
 
-// [G-8]
-
 class Box<T>
 {
 	pub fn many(n: int) -> int
