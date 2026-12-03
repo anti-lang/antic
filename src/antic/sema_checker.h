@@ -22,11 +22,11 @@
    outlive the local. sema_free.c finds the `=` into an `own` field of
    `self` that `delete`, `destroy` or a move left dead, which tears
    nothing down. sema_lock.c refuses a cycle in the graph of lock orders.
-   sema_generic.c checks generics, and sema_copies.c compiles their copies. sema_hash.c
-   checks hashing and the default `==`, and sema_pattern.c the pattern
-   literals and their calls. sema_export.c checks what crosses to C and
-   writes the interface of a module, and sema_doc.c the doc warnings,
-   which read the module alone.
+   sema_generic.c checks generics, and sema_copies.c compiles their
+   copies. sema_hash.c checks hashing and the default `==`, and
+   sema_pattern.c the pattern literals and their calls. sema_export.c
+   checks what crosses to C and writes the interface of a module, and
+   sema_doc.c the doc warnings, which read the module alone.
 
    DESIGN: every node, type, name and list a function of the checker
    makes lies in the arena of the checker, c->arena, which the pool of

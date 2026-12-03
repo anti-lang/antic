@@ -793,7 +793,9 @@ static struct node *parse_repeat(struct reader *r, struct node *atom)
     }
     n = new_node(r, NODE_REPEAT);
     n->min = min;
-    /* A possessive or a lazy repeat takes as little text. */
+    /* A possessive or a lazy repeat takes as little text. PCRE2 takes its
+       `+` or `?` past what matches nothing as well, `a+(?#c)?`. */
+    skip_nothing(r);
     if (peek(r, 0) == '+' || peek(r, 0) == '?') {
         r->pos++;
     }

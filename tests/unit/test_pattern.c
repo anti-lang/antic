@@ -111,6 +111,9 @@ static void least_of_each_form(void)
         {"a\\Q\\E?", 0},
         {"(?x)a (?#c) #d\n{0,2}", 0},
         {"a(?#c)b\\Q\\Ec", 3},
+        {"a+(?#c)?", 1},
+        {"(?x)a+ ?", 1},
+        {"(b+\\E?c)", 2},
     };
     size_t i;
 
