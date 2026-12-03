@@ -1036,8 +1036,7 @@ if(ANTIC_EMULATED_TARGET)
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
-    foreach(name IN ITEMS workers_share_an_atomic generic_workers
-            lock_free_queue)
+    foreach(name IN ITEMS workers_share_an_atomic lock_free_queue)
         set_tests_properties(program_${name}_${emulated} PROPERTIES
             TIMEOUT 120)
     endforeach()
@@ -1089,8 +1088,7 @@ endif()
 
 # A program whose threads do not end waits for good, and the timeout reports
 # it.
-foreach(name IN ITEMS workers_share_an_atomic generic_workers
-        lock_free_queue)
+foreach(name IN ITEMS workers_share_an_atomic lock_free_queue)
     set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
 endforeach()
 

@@ -1,5 +1,5 @@
 //! `catch fatal` on another thread ends the whole program with the code of the
-//! error, while the thread of `main` waits.
+//! error, while the thread of `main` waits. [K-10]
 
 import anti.lang;
 

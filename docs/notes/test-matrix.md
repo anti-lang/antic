@@ -1018,9 +1018,9 @@ Where two rules meet, and where three do:
 - A `may fail` function, a variant with an owning case and a release build:
   `matrix/ownership_failing_function_gives_an_owning_variant`, T042.
 - A worker, an `own` parameter and a local that owns memory:
-  `matrix/ownership_own_parameter_of_a_worker`, T040.
+  `matrix/ownership_own_parameter_of_a_worker`.
 - A worker, a parameter that is not `own` and a fresh owning value:
-  `matrix/ownership_fresh_value_at_a_worker`, T039.
+  `matrix/ownership_fresh_value_at_a_worker`.
 - A `catch` handler, `yield` and an existing owning value: the seven
   refusals `matrix/ownership_yield_copies_*`, T038.
 - A temporary, an owning value and a read by `is`, by a test for `none`
