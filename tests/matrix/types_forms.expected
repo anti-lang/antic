@@ -8,16 +8,6 @@ function alias 42
 tuple alias 5 4
 type arguments alias 9
 constant argument alias 4 32
-case named 11
-case pointer 2
-case nullable pointer -1 1
-case optional -2 8
-case slice 25
-case array 6
-case function 42
-case tuple 7
-case type arguments 8
-case constant argument 9
 size_of pointer 8
 size_of slice 16
 size_of function 8

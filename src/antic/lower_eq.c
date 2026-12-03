@@ -1,5 +1,5 @@
-/* The default `==` of a struct, a class value, a tuple, a variant and a
-   `?T`, which `a == b` gives on a type without `operator fn eq`. */
+/* The default `==` of a struct, a class value, a tuple and a `?T`, which
+   `a == b` gives on a type without `operator fn eq`. */
 
 #include <string.h>
 
@@ -98,8 +98,7 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
     }
     /* An operator goes before the rule of the kind, so a union with
        `operator fn eq` compares through it. */
-    if (t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS ||
-        t->kind == TYPE_VARIANT) {
+    if (t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS) {
         for (i = 0; i < count; i++) {
             if (types_hash_call_type(calls[i]) == t) {
                 *own = calls[i];
@@ -122,8 +121,6 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
         return LOWER_PART_FIELDS;
     case TYPE_ARRAY:
         return LOWER_PART_ARRAY;
-    case TYPE_VARIANT:
-        return LOWER_PART_CASES;
     case TYPE_OPTIONAL:
         return LOWER_PART_OPTIONAL;
     default:
@@ -232,45 +229,6 @@ static void compare_fields(struct lowerer *l, const struct expr *e,
             compare_at(l, e, cmp, x, y, f->type);
         }
     }
-}
-
-/* Two variants of type t at a and b: the same case, and then the fields
-   of that case. A case without fields has nothing more to compare. */
-static void compare_cases(struct lowerer *l, const struct expr *e,
-                          struct comparison *cmp, struct ir_operand a,
-                          struct ir_operand b, const struct type *t)
-{
-    enum ir_type tag_type = lower_ir_type_of(t->base);
-    struct ir_operand x = lower_load_tag(l, t, a);
-    struct ir_operand y = lower_load_tag(l, t, b);
-    struct ir_block *join = lower_new_block(l);
-    size_t i;
-
-    require(l, cmp, lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, x, y)));
-    for (i = 0; i < t->param_count; i++) {
-        struct ir_block *yes;
-        struct ir_block *no;
-        struct ir_operand is_case;
-        if (t->params[i] == NULL) {
-            continue;
-        }
-        yes = lower_new_block(l);
-        no = lower_new_block(l);
-        is_case = lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, x,
-                                          ir_int_op(tag_type,
-                                                    t->base->fields[i].number)));
-        ir_branch(l->f, l->b, is_case, yes, no);
-        l->b = yes;
-        {
-            struct ir_operand at_a = lower_case_address(l, t, a);
-            struct ir_operand at_b = lower_case_address(l, t, b);
-            compare_fields(l, e, cmp, at_a, at_b, t->params[i]);
-        }
-        ir_jump(l->f, l->b, join);
-        l->b = no;
-    }
-    ir_jump(l->f, l->b, join);
-    l->b = join;
 }
 
 /* Two values of the `?T` t at a and b: both empty, or both holding equal
@@ -392,9 +350,6 @@ static void compare_at(struct lowerer *l, const struct expr *e,
         return;
     case LOWER_PART_ARRAY:
         compare_array(l, e, cmp, a, b, t);
-        return;
-    case LOWER_PART_CASES:
-        compare_cases(l, e, cmp, a, b, t);
         return;
     case LOWER_PART_OPTIONAL:
         compare_optional(l, e, cmp, a, b, t);

@@ -84,7 +84,7 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use variant while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
+The keywords are reserved everywhere: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
 
 ```anti refused
 //! error: expected identifier

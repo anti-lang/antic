@@ -572,7 +572,7 @@ fn read(p: *int) -> int
 ```
 
 ```anti refused
-//! error: `if let` takes a variant or a value that may be `none`, found `*int`
+//! error: `if let` takes a value that may be `none`, found `*int`
 fn read(p: *int) -> int
 {
 	if let q = p {

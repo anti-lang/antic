@@ -185,7 +185,7 @@ static void fn_params(struct text *out, const struct item *it)
     text_append(out, ">");
 }
 
-/* The parameters of a generic struct, class or variant. */
+/* The parameters of a generic struct or class. */
 static void type_params(struct text *out, const struct type *t)
 {
     size_t i;
@@ -349,7 +349,7 @@ static void const_value(struct text *out, const struct const_value *v)
     }
 }
 
-/* The declaration of a struct, a union, a class, an enum or a variant. */
+/* The declaration of a struct, a union, a class or an enum. */
 static void type_signature(struct text *out, const struct name *name,
                            const struct type *t)
 {
@@ -360,10 +360,6 @@ static void type_signature(struct text *out, const struct name *name,
             text_append(out, ": ");
             doc_type_name(out, t->base);
         }
-        break;
-    case TYPE_VARIANT:
-        text_appendf(out, "pub variant %.*s", (int)name->length, name->text);
-        type_params(out, t);
         break;
     case TYPE_CLASS:
         /* `singleton` stands where the header writes it, as `abstract`
@@ -430,39 +426,6 @@ static bool field_signature(struct text *out, const struct struct_field *f)
         text_appendf(out, " : %u", (unsigned)f->bits);
     }
     return true;
-}
-
-/* The cases of a variant, each with the fields it holds. The tag enum
-   names them in the order of the declaration. */
-static void variant_cases(struct doc_entry *item, const struct type *t)
-{
-    size_t i;
-    size_t j;
-
-    if (t->base == NULL) {
-        return;
-    }
-    for (i = 0; i < t->base->field_count && i < t->param_count; i++) {
-        struct doc_entry *one = entry_add(&item->fields, &item->field_count,
-                                      &item->field_capacity);
-        const struct type *body = t->params[i];
-        text_append_bytes(&one->name, t->base->fields[i].name.text,
-                          t->base->fields[i].name.length);
-        text_appendf(&one->signature, "%.*s",
-                     (int)t->base->fields[i].name.length,
-                     t->base->fields[i].name.text);
-        if (body == NULL || body->field_count == 0) {
-            continue;
-        }
-        text_append(&one->signature, " { ");
-        for (j = 0; j < body->field_count; j++) {
-            text_appendf(&one->signature, "%s%.*s: ", j > 0 ? ", " : "",
-                         (int)body->fields[j].name.length,
-                         body->fields[j].name.text);
-            doc_type_name(&one->signature, body->fields[j].type);
-        }
-        text_append(&one->signature, " }");
-    }
 }
 
 /* The values of an enum, each with the number it stands for. */
@@ -533,10 +496,6 @@ static void body_entries(struct doc_entry *item, const struct type *t)
 
     if (t->kind == TYPE_ENUM) {
         enum_values(item, t);
-        return;
-    }
-    if (t->kind == TYPE_VARIANT) {
-        variant_cases(item, t);
         return;
     }
     /* DESIGN: a struct body carries no visibility marker, and every

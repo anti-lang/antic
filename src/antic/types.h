@@ -52,17 +52,6 @@ enum type_kind {
        same elements in the same order are one type, so the elements
        intern it. */
     TYPE_TUPLE,
-    /* DESIGN: a variant is a struct of a tag and a union of its cases,
-       with C layout. Its fields are the ones C sees. `tag` has the enum
-       of its cases, and `u` is a union with one struct per case that has
-       fields, named by the case. A variant whose cases have no fields
-       has no `u`. base is the enum of the tags. Its values number the
-       cases from 0 in the order of the declaration. params holds the
-       struct of each case in that order, NULL for a case without fields,
-       and param_count is the number of cases. Every rule of layout,
-       passing and returning is the struct's, so the passes after the
-       checker see a struct. */
-    TYPE_VARIANT,
     /* DESIGN: a type parameter, `T` inside the generic that declares it.
        Each parameter is a type of its own, so two parameters are never
        the same type. It meets the hooks and the interfaces of its
@@ -219,7 +208,7 @@ struct type {
        form, since all of them have one layout. */
     const struct expr *pattern;     /* Match: the literal, or NULL */
 
-    /* DESIGN: generics. A generic struct, class or variant holds its
+    /* DESIGN: generics. A generic struct or class holds its
        type parameters. A copy of it names the generic and holds the
        arguments, a type per parameter or a constant in values for an
        `N: int`. Two copies with the same arguments are one type, so the
@@ -233,12 +222,6 @@ struct type {
     const struct symbolic **values; /* a copy: the constants, or NULL */
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
-    /* DESIGN: the struct of the fields of a case belongs to its variant,
-       and a copy of a generic variant has a struct of its own per case.
-       case_of names the variant, so a copy of a generic function that
-       binds a case finds the struct of the variant's copy, as T183
-       showed. NULL for every other type. */
-    struct type *case_of;
     /* DESIGN: a copy that `export type Name = G<Args>;` offers to C is
        an export class to C under the name the `type` gives it. Its
        table, its descriptor, its init and its functions carry that name
@@ -649,7 +632,7 @@ bool types_is_maybe_match(const struct type *t);
 /* Whether t is a `ByteMatch` of any literal. */
 bool types_is_byte_match(const struct type *t);
 /* Whether a value of type t holds a union or a Match in place, directly or
-   in a struct, an array, a `?T` or a case of a variant. No default `==`
+   in a struct, an array or a `?T`. No default `==`
    reads either, and the default of a class passes over a field that holds
    one. */
 bool types_holds_union(const struct type *t);
@@ -671,25 +654,6 @@ struct type *types_tuple(struct types *types, struct type *const *elements,
    and must outlive the type. */
 struct type *types_struct(struct types *types, struct name module,
                           struct name name);
-/* The name of the field of a variant that holds its tag, and of the one
-   that holds the union of its cases. */
-#define VARIANT_TAG "tag"
-#define VARIANT_UNION "u"
-
-/* Give the variant v its tag of type tag and the union of the structs
-   of its cases. payloads[i] is the struct of case i, or NULL for a case
-   without fields. */
-void types_set_cases(struct types *types, struct type *v, struct type *tag,
-                     struct type *const *payloads, size_t count);
-/* Read base and params of the variant v back from its fields, as a
-   library file carries them. False when the fields are not those of a
-   variant. */
-bool types_cases_from_fields(struct types *types, struct type *v);
-/* Whether the variant v has the case name. If so, index receives the
-   index of the case. */
-bool types_case_index(const struct type *v, const struct name *name,
-                      size_t *index);
-
 /* A named integer type over base. Each call returns a distinct type. */
 struct type *types_enum(struct types *types, struct name module,
                         struct name name, struct type *base);
@@ -703,7 +667,7 @@ void types_set_fields(struct types *types, struct type *s,
    types for its target. It checks that no struct contains itself by
    value, directly or through size_of in an array length, and that the
    values of a struct nest at most TYPES_NEST_MAX levels deep. A level is
-   each struct, class, union, tuple, variant, `?T` and array a value holds
+   each struct, class, union, tuple, `?T` and array a value holds
    inside another. The checker, the layout and the passes walk the
    nesting by recursion, and a library file is held to the same limit.
    See docs/decisions.md. */
@@ -781,7 +745,7 @@ struct type_spelling {
    types_item_spelled reads, and the base of a class. */
 size_t types_item_qualifiers(const struct item *it, const struct type *type,
                              struct type_spelling **out);
-/* types_name_spelled, where a struct, a class, an enum or a variant that
+/* types_name_spelled, where a struct, a class or an enum that
    a record of quals names stands with the qualifier of the record. */
 void types_name_doc(struct text *out, const struct type *t, unsigned spelled,
                     const struct type_spelling *quals, size_t qual_count);
@@ -796,7 +760,7 @@ void types_name_qualified(struct text *out, const struct type *t);
    parameter stays out, since a function of a table and the one that
    replaces it in a class below differ in the type of `self` alone. */
 void types_signature(struct text *out, const struct type *fn, bool self);
-/* DESIGN: the name of a struct, a class or a variant in a symbol of its
+/* DESIGN: the name of a struct or a class in a symbol of its
    module. It is the name of t, and for a copy of a generic the name of
    the generic with the arguments qualified by their modules,
    `List<geo.Point>`. Two copies whose arguments share a name in two
@@ -851,8 +815,8 @@ const struct type *types_level_named(const struct type *t,
                                      const struct name *q);
 /* Whether the names a and b spell the same bytes. */
 bool types_same_name(const struct name *a, const struct name *b);
-/* Whether t has fields: a struct, a union, a class, a tuple, a variant
-   and a `?T`, whose parts the walks over fields reach as fields. */
+/* Whether t has fields: a struct, a union, a class, a tuple and a
+   `?T`, whose parts the walks over fields reach as fields. */
 bool types_has_fields(const struct type *t);
 /* Whether a value of t holds a class: t itself, the element of an array or
    a field, at any depth, of a type with fields. A pointer holds nothing.

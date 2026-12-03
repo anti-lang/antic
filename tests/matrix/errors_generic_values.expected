@@ -7,7 +7,6 @@ struct: 2 4, 4 4 2
 packed struct: 2 4, 4 4 2
 union: 7 8, 8 8 7
 enum: 1 0, 0 0 1
-variant: 1 0, 0 0 1
 function value: 10 15, 15 15 10
 may-fail function value: 100 200, 200 200 100
 class: 11 12, 12 12 11

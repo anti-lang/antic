@@ -1,12 +1,6 @@
-module_doc "The sides of the dump of the tree that no other dump reaches: a `\\` in a doc\ncomment, the wrapping forms of `+`, `-` and `*`, an anonymous function\nwithout a result, a byte string, a variant in the tree without its types and\nan enum without a base."
-variant_decl Shape
-  doc "The cases of a value, with a `\\` in their comment."
-  case Dot
-    field r
-      type int
-  case Empty
+module_doc "The sides of the dump of the tree that no other dump reaches: a `\\` in a doc\ncomment, the wrapping forms of `+`, `-` and `*`, an anonymous function\nwithout a result, a byte string and an enum without a base."
 enum_decl Mode
-  doc "An enum that names no base."
+  doc "An enum that names no base, with a `\\` in its comment."
   value Off
   value On
 function main

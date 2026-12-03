@@ -1,7 +1,7 @@
 ---
 title: "Flow"
 description: "if and while, for over ranges and collections, switch on values and on str, break and continue, defer, and the paths that end a function."
-summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and a variant, `break` and `continue`, `defer`, and the paths that end a function, each with how antic builds it and what it costs."
+summary: "`if` and `while`, `for` over a range and over a collection, `switch` on an integer, a `char`, a `str` and an enum, `break` and `continue`, `defer`, and the paths that end a function, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -614,15 +614,13 @@ For a C++ programmer:
 
 ### The feature
 
-`switch` takes a value of an integer type, an enum, a `char`, a `str` or a variant. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
+`switch` takes a value of an integer type, an enum, a `char` or a `str`. Each arm names one value, then `=>`, then a body. A comma separates the arms. One arm runs, and none falls into the next.
 
 The body of an arm is a call, an assignment or a block. A call is any call that stands as a statement: `1 => free(p)`, and a call that may fail with its handler, `1 => save(n) catch { }`. Anything else, such as a `return`, stands in a block.
 
 The value of an arm is a constant expression of the type of the `switch`, and an enum value is written with its type, `Kind.Circle`. Each value has one arm. The checker compares the values, not their spelling, so an arm `size_of(i64)` and an arm `8` name one value. Two values of an enum may share a number, and a `switch` names at most one of them. That arm covers both. `else` takes every value that no arm names, and a `switch` has at most one.
 
-A `switch` on an enum without `else` names every value of the enum. A `switch` on a variant without `else` names every case. A `switch` on an integer, a `char` or a `str` without `else` does nothing when no arm matches. A `switch` on a `char` takes `char` literals as its arms, `'a' =>` or `'\n' =>`, and compares the scalar values as integers. A `bool` and a value of a type parameter are refused.
-
-An arm of a `switch` on a variant names a case. `Circle c =>` binds `c` to a copy of the fields of the case, and `Empty =>` binds nothing. [Chapter 8]({{% relref "08-structs-enums" %}}) describes variants.
+A `switch` on an enum without `else` names every value of the enum. A `switch` on an integer, a `char` or a `str` without `else` does nothing when no arm matches. A `switch` on a `char` takes `char` literals as its arms, `'a' =>` or `'\n' =>`, and compares the scalar values as integers. A `bool` and a value of a type parameter are refused.
 
 ```anti
 //! name: arms
@@ -630,8 +628,6 @@ import anti.io;
 import anti.text;
 
 enum Kind { Circle, Square, Rect }
-
-variant Shape { Circle { r: int }, Box { w: int, h: int }, Empty }
 
 export fn days(month: int) -> int
 {
@@ -661,17 +657,6 @@ fn level(name: str) -> int
 	return -1;
 }
 
-fn area(s: Shape) -> int
-{
-	let a = 0;
-	switch s {
-		Circle c => a = 3 * c.r * c.r,
-		Box b => a = b.w * b.h,
-		Empty => { },
-	}
-	return a;
-}
-
 fn corners(k: Kind) -> int
 {
 	let n = 0;
@@ -696,7 +681,6 @@ fn main() -> int
 	let info = level("info");
 	let trace = level("trace");
 	say(f"level {info} {trace}");
-	say(f"area {area(Shape.Circle { r: 2 })} {area(Shape.Box { w: 2, h: 5 })} {area(Shape.Empty)}");
 	say(f"corners {corners(Kind.Circle)} {corners(Kind.Square)} {corners(Kind.Rect)}");
 	return 0;
 }
@@ -706,7 +690,6 @@ fn main() -> int
 days 28 30 31
 in_month true false
 level 1 -1
-area 12 10 0
 corners 0 4 4
 ```
 
@@ -715,7 +698,7 @@ An arm names no range of values. `x >= lo && x < hi` tests one, and an `if` chai
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `switch` takes an enum, an integer, a `char`, a `str` or a variant, found `float`
+//! error: `switch` takes an enum, an integer, a `char` or a `str`, found `float`
 let x = 1.5;
 switch x {
 	1.5 => x = 0.0,
@@ -723,7 +706,7 @@ switch x {
 ```
 
 ```anti refused
-//! error: `switch` takes an enum, an integer, a `char`, a `str` or a variant, found `bool`
+//! error: `switch` takes an enum, an integer, a `char` or a `str`, found `bool`
 let b = true;
 let n = 0;
 switch b {
@@ -896,8 +879,6 @@ b0:
 
 `add` moves the range 1 to 12 down to 0 to 11, and the one unsigned compare `ult` with 12 tests both ends: a value below 1 becomes a large unsigned number. The object holds `decq`, `cmpq $12` and `setb`, with no branch.
 
-A `switch` on a variant loads the tag once and compares it with the number of each arm's case. An arm that binds copies the fields of its case into a slot of the frame first. "Pattern matching" of [chapter 8]({{% relref "08-structs-enums" %}}) shows that code.
-
 Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/antic/parser_stmt.c`. `check_switch`, `check_switch_covers` and `refuse_same_value` of `src/antic/sema_stmt.c`. `lower_switch`, `arm_test` and `bind_case_fields` of `src/antic/lower_stmt.c`. `equal` is in `src/std/anti/text.anti`.
 
 ### What it costs
@@ -906,13 +887,12 @@ Where it lives: the `TOKEN_SWITCH` case of `statement` and `arm_body` of `src/an
 |---|---|---|
 | An integer, `char` or enum `switch` of n arms | up to n compares and n branches, in the order of the arms | what `opt` chooses: a lookup table, a jump table or a shorter chain |
 | A `str` `switch` of n arms | up to n calls of `anti.text.equal`, and two stores per call | the same calls, inlined where `opt` chooses |
-| A variant `switch` of n arms | one load of the tag, up to n compares | one load, and what `opt` chooses |
 | An arm that binds | one copy of the fields of the case | the copy, where `opt` cannot remove it |
 | Heap allocations | 0 | 0 |
 | Calls into the runtime | 0 | 0 |
 | Checks inserted | none | none |
 
-The completeness of a `switch` on an enum or a variant is a rule of the checker. No arm for an impossible value and no trap is added at run time.
+The completeness of a `switch` on an enum is a rule of the checker. No arm for an impossible value and no trap is added at run time.
 
 The order of the arms is the order of the tests in a dev build. In a release build the order does not decide the code of an integer `switch`.
 
@@ -924,7 +904,7 @@ The order of the arms is the order of the tests in a dev build. In a release bui
 The choice among the forms that pick one path:
 
 - A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
-- A `switch` on an enum or a variant without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value or case has no arm.
+- A `switch` on an enum without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value has no arm.
 - A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
 - A test of a range of values is a condition in an `if` chain, since an arm holds one value.
 
@@ -945,9 +925,9 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A `return` in every arm ends the function for the checker when the `switch` has an `else`, or names every value of an enum or a variant. A `switch` on an integer without `else` goes on for the other values, so a `return` after it is required.
+- A `return` in every arm ends the function for the checker when the `switch` has an `else`, or names every value of an enum. A `switch` on an integer without `else` goes on for the other values, so a `return` after it is required.
 - `Circle c =>` copies the fields. Writing `c.r` changes the copy.
-- A new case of a variant, or a new value of an enum, breaks every `switch` without `else` at compile time.
+- A new value of an enum breaks every `switch` without `else` at compile time.
 
 ## break and continue
 
@@ -1435,7 +1415,7 @@ The checker reads the form of the last statement of a block, never the values. T
 - `return`, `fail`, and a call of a function that returns `never`, which [chapter 5]({{% relref "05-functions" %}}) describes.
 - A block and the block of a `let` that ends a handler, through their last statement.
 - An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
-- A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value.
+- A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
 
 A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
@@ -1717,7 +1697,7 @@ The check of `as` on an enum is the one that keeps the fact true. `--no-checks` 
 
 The forms that end a path without a `return`:
 
-- A `switch` on an enum or a variant without `else` ends the path and lets a release build drop the test of the last arm. A `switch` with an `else` that returns ends it too and keeps a path for every value.
+- A `switch` on an enum without `else` ends the path and lets a release build drop the test of the last arm. A `switch` with an `else` that returns ends it too and keeps a path for every value.
 - `while true` ends the path where the loop leaves by `return` alone. A `while` with a condition needs a `return` after it, which costs nothing when no path reaches it.
 - A call of a `never` function ends a path that stops the program, as `io.exit`, `Error.fatal` or a function of the program that calls one of them.
 

@@ -68,12 +68,6 @@ enum Color
 	Blue,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Counter
 {
 	pub n: int = 0,
@@ -278,12 +272,6 @@ struct Hold_enum
 	tag: int,
 }
 
-struct Hold_variant
-{
-	f: Shape,
-	tag: int,
-}
-
 struct Hold_class
 {
 	f: Counter,
@@ -444,11 +432,6 @@ fn pass_union(v: Bits) -> Bits
 }
 
 fn pass_enum(v: Color) -> Color
-{
-	return v;
-}
-
-fn pass_variant(v: Shape) -> Shape
 {
 	return v;
 }
@@ -695,14 +678,6 @@ fn let_on_enum()
 	let second = first;
 	let third: Color = Color.Blue;
 	printf("let enum %lld %lld\n".ptr, second as int, third as int);
-}
-
-fn let_on_variant()
-{
-	let first: Shape = Shape.Circle { r: 2 };
-	let second = first;
-	let third: Shape = Shape.Empty;
-	printf("let variant %d %d\n".ptr, (second is Shape.Circle) as c_int, (third is Shape.Circle) as c_int);
 }
 
 fn let_on_class()
@@ -1207,17 +1182,6 @@ fn assign_on_enum()
 	printf("assign enum %lld %lld\n".ptr, second as int, first as int);
 }
 
-fn assign_on_variant()
-{
-	let first: Shape = Shape.Circle { r: 2 };
-	let second: Shape = Shape.Empty;
-	let kept = first;
-	first = second;
-	let p = &second;
-	*p = kept;
-	printf("assign variant %d %d\n".ptr, (second is Shape.Circle) as c_int, (first is Shape.Circle) as c_int);
-}
-
 fn assign_on_class()
 {
 	let first: Counter = Counter { n: 5 };
@@ -1481,14 +1445,6 @@ fn field_on_enum()
 	printf("field enum %lld %lld\n".ptr, h.f as int, i.f as int);
 }
 
-fn field_on_variant()
-{
-	let h = Hold_variant { f: Shape.Circle { r: 2 }, tag: 1 };
-	let i = Hold_variant { tag: 2, f: Shape.Circle { r: 2 } };
-	i.f = Shape.Empty;
-	printf("field variant %d %d\n".ptr, (h.f is Shape.Circle) as c_int, (i.f is Shape.Circle) as c_int);
-}
-
 fn field_on_class()
 {
 	let h = Hold_class { f: Counter { n: 5 }, tag: 1 };
@@ -1696,12 +1652,6 @@ fn call_on_enum()
 	printf("call enum %lld %lld\n".ptr, first as int, pass_enum(Color.Blue) as int);
 }
 
-fn call_on_variant()
-{
-	let first = pass_variant(Shape.Circle { r: 2 });
-	printf("call variant %d %d\n".ptr, (first is Shape.Circle) as c_int, (pass_variant(Shape.Empty) is Shape.Circle) as c_int);
-}
-
 fn call_on_class()
 {
 	let first = pass_class(Counter { n: 5 });
@@ -1752,7 +1702,6 @@ fn main() -> int
 	let_on_packed_struct();
 	let_on_union();
 	let_on_enum();
-	let_on_variant();
 	let_on_class();
 	let_on_atomic_class();
 	let_on_interface();
@@ -1807,7 +1756,6 @@ fn main() -> int
 	assign_on_packed_struct();
 	assign_on_union();
 	assign_on_enum();
-	assign_on_variant();
 	assign_on_class();
 	assign_on_atomic_class();
 	assign_on_interface();
@@ -1839,7 +1787,6 @@ fn main() -> int
 	field_on_packed_struct();
 	field_on_union();
 	field_on_enum();
-	field_on_variant();
 	field_on_class();
 	field_on_atomic_class();
 	field_on_interface();
@@ -1872,7 +1819,6 @@ fn main() -> int
 	call_on_packed_struct();
 	call_on_union();
 	call_on_enum();
-	call_on_variant();
 	call_on_class();
 	call_on_atomic_class();
 	call_on_interface();

@@ -207,12 +207,6 @@ enum Mode: u8
 	Write = 2,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 fn size<T>() -> int
 {
 	return size_of(T);
@@ -238,8 +232,7 @@ fn sizes_part() -> int
 	printf("tuple %lld %lld\n".ptr, size_of((u8, u8)), size_of((u8, int)));
 	printf("struct %lld %lld %lld\n".ptr, size_of(Mixed), size_of(Tight),
 		size_of(Bits));
-	printf("enum variant %lld %lld %lld\n".ptr, size_of(Color),
-		size_of(Mode), size_of(Shape));
+	printf("enum %lld %lld\n".ptr, size_of(Color), size_of(Mode));
 	printf("parameter %lld %lld\n".ptr, size<u16>(), size<Mixed>());
 	return 0;
 }

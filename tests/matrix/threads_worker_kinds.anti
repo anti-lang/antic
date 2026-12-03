@@ -1,8 +1,8 @@
 //! An argument, a result and an element of the chunk of a worker, with each
 //! kind of value that holds no pointer: the numbers, `bool`, `char`, `str`, a
 //! fixed array, an optional value, a tuple, a struct, a packed struct, a union,
-//! an enum, a variant and a class value. Each kind is a worker of its own,
-//! which gives its argument back.
+//! an enum and a class value. Each kind is a worker of its own, which gives its
+//! argument back.
 
 import anti.lang;
 
@@ -32,25 +32,9 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Plain
 {
 	pub n: int = 0,
-}
-
-fn area(s: Shape) -> int
-{
-	let size = -1;
-	switch s {
-		Circle c => size = c.r * 3,
-		Empty => size = -1,
-	}
-	return size;
 }
 
 class Task
@@ -586,30 +570,6 @@ fn of_enum(t: *Task)
 	printf("enum %d %d\n".ptr, *pa as c_int, *pb as c_int);
 }
 
-worker fn pass_variant(t: *Task, v: Shape) -> Shape
-{
-	t.n += 1;
-	return v;
-}
-
-worker fn last_variant(chunk: []Shape, v: Shape) -> Shape
-{
-	if chunk.len == 2 {
-		return chunk[1];
-	}
-	return v;
-}
-
-fn of_variant(t: *Task)
-{
-	let a = pass_variant(t, Shape.Circle { r: 2 });
-	let pa = &a;
-	let items: [2]Shape = [Shape.Circle { r: 2 }, Shape.Empty];
-	let b = last_variant(items[0..2], Shape.Circle { r: 2 });
-	let pb = &b;
-	printf("variant %d %d\n".ptr, area(*pa) as c_int, area(*pb) as c_int);
-}
-
 worker fn pass_class(t: *Task, v: Plain) -> Plain
 {
 	t.n += 1;
@@ -659,7 +619,6 @@ fn main() -> int
 	of_packed_struct(t);
 	of_union(t);
 	of_enum(t);
-	of_variant(t);
 	of_class(t);
 	printf("calls %d\n".ptr, t.n as c_int);
 	delete(t);

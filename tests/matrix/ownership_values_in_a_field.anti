@@ -53,12 +53,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -77,11 +71,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -203,30 +192,6 @@ fn in_tuple()
 	printf("field of an owning tuple after delete: alive %d\n".ptr, alive());
 }
 
-class Holder_shape
-{
-	pub held: Shape,
-}
-
-struct Wrap_shape
-{
-	held: Shape,
-}
-
-fn in_shape()
-{
-	let a = shape(1);
-	let h = Holder_shape { held: a };
-	printf("field of an owning variant: %d, alive %d\n".ptr, (h.held is Shape.Keyed) as int as c_int, alive());
-	h.held = shape(2);
-	let s = Wrap_shape { held: shape(3) };
-	let p = alloc Holder_shape { held: shape(4) };
-	printf("field of an owning variant assigned: %d %d %d, alive %d\n".ptr, (h.held is Shape.Keyed) as int as c_int,
-		(s.held is Shape.Keyed) as int as c_int, (p.held is Shape.Keyed) as int as c_int, alive());
-	delete(p);
-	printf("field of an owning variant after delete: alive %d\n".ptr, alive());
-}
-
 class Holder_maybe
 {
 	pub held: ?Key,
@@ -281,7 +246,6 @@ fn main() -> int
 	in_key();
 	in_pair();
 	in_tuple();
-	in_shape();
 	in_maybe();
 	in_row();
 	printf("at the end: alive %d\n".ptr, alive());

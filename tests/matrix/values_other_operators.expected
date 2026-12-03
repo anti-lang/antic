@@ -15,8 +15,6 @@ struct 1 0
 struct of another field 0 1
 packed struct 1 0
 tuple 1 0
-variant 1 0
-variant of another case 0 1
 fixed array 1 0
 class 1 0
 char 1 1 0 1

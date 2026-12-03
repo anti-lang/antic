@@ -30,12 +30,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Gauge
 {
 	pub atomic n: int = 0,
@@ -487,22 +481,6 @@ fn kind_enum(ok: bool, a: Level, b: Level) -> int
 	return (got as c_int) as int;
 }
 
-fn give_variant(ok: bool, v: Shape) -> Shape may fail
-{
-	if !ok {
-		fail "no variant";
-	}
-	return v;
-}
-
-fn kind_variant(ok: bool, a: Shape, b: Shape) -> int
-{
-	let got = give_variant(ok, a) catch {
-		yield b;
-	};
-	return ((got is Shape.Circle) as c_int) as int;
-}
-
 fn give_function(ok: bool, keep v: Op) -> Op may fail
 {
 	if !ok {
@@ -674,8 +652,6 @@ fn main() -> int
 		kind_union(false, Word { n: 7 }, Word { n: 8 }) as c_int);
 	printf("enum: %d %d\n".ptr, kind_enum(true, Level.High, Level.Low) as c_int,
 		kind_enum(false, Level.High, Level.Low) as c_int);
-	printf("variant: %d %d\n".ptr, kind_variant(true, Shape.Circle { r: 3 }, Shape.Empty) as c_int,
-		kind_variant(false, Shape.Circle { r: 3 }, Shape.Empty) as c_int);
 	printf("function value: %d %d\n".ptr, kind_function(true, twice, thrice) as c_int,
 		kind_function(false, twice, thrice) as c_int);
 	printf("may-fail function value: %d %d\n".ptr, kind_failing(true, failing, passing) as c_int,

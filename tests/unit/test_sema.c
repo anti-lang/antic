@@ -690,11 +690,6 @@ void test_sema_cycles(void)
     rejects("struct T { s: S }\nstruct S { t: T }\n"
             "class C { s: S }\nfn f() { let x = C { }; }", 1, 8,
             "struct `T` contains itself");
-    rejects("variant V { A { v: V }, Empty }\n"
-            "fn g(a: V.A) -> int { return 1; }\n"
-            "fn f(x: V) -> int { switch x { A a => g(a), Empty => g(x) } "
-            "return 0; }", 1, 9,
-            "variant `V` contains itself");
     rejects("struct S { a: S }\n"
             "fn f(v: *S) -> int { let s = *v; return 0; }", 1, 8,
             "struct `S` contains itself");
@@ -781,10 +776,6 @@ void test_sema_constants(void)
             "an array of more than 1048576 elements is not a constant "
             "expression");
     accepts("const A: [1024][1024]u8 = [[0; 1024]; 1024];\n");
-
-    /* A variant without cases has no case to name as the example. */
-    rejects_also("variant V { }\nfn f(v: V) -> bool { return v is X; }\n",
-                 2, 29, "`is` on `V` names one of its cases");
 }
 
 /* The copies of generics are checked as the types a program writes, and

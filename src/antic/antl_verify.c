@@ -33,23 +33,21 @@
    - A reference stands where the checker always sets one: the symbol of
      a name and of a `let`, the operands of an operator, the body of a
      loop, the type of an expression that lowering evaluates.
-   - A number that indexes a type stays inside it: the case of a variant,
-     the value of an enum and the place of `else` among the arms of a
-     `switch`.
+   - A number that indexes a type stays inside it: the value of an enum
+     and the place of `else` among the arms of a `switch`.
    - A name that lowering looks up names a field of its type: the field
-     a field expression reads and the names of a struct literal, of the
-     case of a variant literal and of a slice literal.
+     a field expression reads and the names of a struct literal and of a
+     slice literal.
    - A count matches what it counts: the parameters of a function against
      its type, the arguments of the copy of a generic against its type
      parameters, and the names of a pattern against its tuple.
    - `break` and `continue` stand inside a loop of their own function.
    - A name of a local or a parameter of the tree stands after a binding
      of it in the walk: a parameter, `self`, a `let` and its names, a
-     loop and its names, the error of a handler, the case of an arm, or a
-     hidden local that the checker writes on the expression or statement
-     that reads it. A name of none is refused, by item 1 of "Answers of
-     2026-11-19" in docs/decisions.md and T350 of
-     docs/audit/tests-findings.md.
+     loop and its names, the error of a handler, or a hidden local that
+     the checker writes on the expression or statement that reads it. A
+     name of none is refused, by item 1 of "Answers of 2026-11-19" in
+     docs/decisions.md and T350 of docs/audit/tests-findings.md.
 
    The symbols of other items that the trees name are held to the rules
    of the tables as well: a function has the type of a function, a
@@ -58,10 +56,8 @@
    A scalar constant of the IR has a scalar type, so the back end lays it
    out as the value it writes. */
 
-/* A record not reached yet, one the walk is inside, one walked, and the
-   name of a case in an arm of a `switch`, which stands in that place
-   alone. */
-enum { MARK_NEW, MARK_BUSY, MARK_DONE, MARK_CASE };
+/* A record not reached yet, one the walk is inside and one walked. */
+enum { MARK_NEW, MARK_BUSY, MARK_DONE };
 
 /* Where an expression stands. Every expression has a type, and a name
    its symbol, but for three places. The callee of a call may lack a
@@ -178,7 +174,7 @@ static bool enter(struct verify *v, struct mark *m, uint32_t depth,
     if (v->failed) {
         return false;
     }
-    if (m == NULL || m->state == MARK_BUSY || m->state == MARK_CASE ||
+    if (m == NULL || m->state == MARK_BUSY ||
         depth >= ANTL_TREE_DEPTH_MAX ||
         (m->state == MARK_DONE &&
          (!shared || m->height > ANTL_TREE_DEPTH_MAX - depth))) {
@@ -210,15 +206,6 @@ static void join(struct seen *s, struct seen part)
         s->height = part.height;
     }
     s->loose = s->loose || part.loose;
-}
-
-/* Whether number, a case of the variant t plus 1, names one of its
-   cases. */
-static bool case_of(const struct type *t, uint32_t number)
-{
-    return t != NULL && t->kind == TYPE_VARIANT && t->base != NULL &&
-           number >= 1 && number <= t->base->field_count &&
-           number <= t->param_count;
 }
 
 /* The type arguments of the copy that a call of callee reaches: those of
@@ -307,27 +294,14 @@ static bool field_found(const struct expr *e)
            names_field(t, &e->as.field.name);
 }
 
-/* Whether every name of the struct literal e is a field of its type, or
-   of the case it builds. A literal of a variant builds a case. */
+/* Whether every name of the struct literal e is a field of its type. */
 static bool inits_found(const struct expr *e)
 {
     const struct type *t = e->type;
-    uint32_t number = e->as.struct_lit.variant_case;
     size_t i;
 
-    if (t == NULL) {
+    if (t == NULL || !types_has_fields(t)) {
         return true;
-    }
-    if (t->kind == TYPE_VARIANT) {
-        if (!case_of(t, number)) {
-            return false;
-        }
-        t = t->params[number - 1];
-        if (t == NULL) {
-            return e->as.struct_lit.field_count == 0;
-        }
-    } else if (number != 0 || !types_has_fields(t)) {
-        return number == 0;
     }
     for (i = 0; i < e->as.struct_lit.field_count; i++) {
         if (!names_field(t, &e->as.struct_lit.fields[i].name)) {
@@ -392,10 +366,7 @@ static void check_expr(struct verify *v, const struct expr *e)
                     all_set(e->as.binary.eq_calls, e->as.binary.eq_count));
         break;
     case EXPR_CAST:
-        need(v, e->as.cast.operand != NULL &&
-                    (e->as.cast.variant_case == 0 ||
-                     case_of(e->as.cast.operand->type,
-                             e->as.cast.variant_case)));
+        need(v, e->as.cast.operand != NULL);
         break;
     case EXPR_CALL:
         need(v, e->as.call.callee != NULL &&
@@ -420,8 +391,6 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_STRUCT_LIT:
         need(v, inits_set(e->as.struct_lit.fields,
                           e->as.struct_lit.field_count));
-        need(v, e->as.struct_lit.variant_case == 0 ||
-                    case_of(e->type, e->as.struct_lit.variant_case));
         need(v, inits_found(e));
         break;
     case EXPR_TUPLE:
@@ -569,13 +538,7 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         need(v, s->as.switch_stmt.value != NULL);
         for (i = 0; !v->failed && i < count; i++) {
             const struct switch_arm *a = &s->as.switch_stmt.arms[i];
-            need(v, a->body != NULL &&
-                        (a->test != NULL || a->variant_case != 0 ||
-                         a->value != NULL));
-            need(v, a->variant_case == 0 ||
-                        case_of(s->as.switch_stmt.value->type,
-                                a->variant_case));
-            need(v, a->bound == NULL || a->variant_case != 0);
+            need(v, a->body != NULL && (a->test != NULL || a->value != NULL));
         }
         break;
     case STMT_ASSERT:
@@ -627,24 +590,6 @@ static struct seen walk_expr(struct verify *v, const struct expr *e,
     return walk_at(v, e, depth, AS_VALUE);
 }
 
-/* The name of the case an arm of a `switch` on a variant takes, which
-   lowering reads by its number and never evaluates. */
-static struct seen walk_case(struct verify *v, const struct expr *e,
-                             uint32_t depth)
-{
-    struct seen s = {1, false};
-    struct mark *m = e != NULL ? mark_in(v->exprs, v->t->exprs,
-                                         v->t->expr_count, sizeof *e, e)
-                               : NULL;
-
-    need(v, m != NULL && m->state == MARK_NEW && e->kind == EXPR_NAME &&
-                depth < ANTL_TREE_DEPTH_MAX);
-    if (!v->failed) {
-        m->state = MARK_CASE;
-    }
-    return s;
-}
-
 static struct seen walk_list(struct verify *v, struct expr *const *list,
                              size_t count, uint32_t depth)
 {
@@ -692,11 +637,8 @@ static struct seen walk_arms(struct verify *v, const struct switch_arm *arms,
     size_t i;
 
     for (i = 0; i < count; i++) {
-        join(&s, arms[i].variant_case != 0
-                     ? walk_case(v, arms[i].value, depth)
-                     : walk_expr(v, arms[i].value, depth));
+        join(&s, walk_expr(v, arms[i].value, depth));
         join(&s, walk_expr(v, arms[i].test, depth));
-        bind(v, arms[i].bound);
         join(&s, walk_stmt(v, arms[i].body, depth));
     }
     return s;

@@ -32,12 +32,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 abstract class Named
 {
 	pub abstract fn id(self) -> int;

@@ -1,7 +1,7 @@
 /* The passes that declare the items of a module, which sema_check of
    sema.c runs in order: the root, the imports and the direct imports,
-   the items under their names, the bases, the values of the enums and
-   the cases of the variants, the constants of the bodies, the fields,
+   the items under their names, the bases, the values of the enums, the
+   constants of the bodies, the fields,
    the types of the functions, the members of every body, and the
    defaults and the `own` parameters of the signatures. It checks the
    `link` lines, which stand at module level beside the items. */
@@ -282,96 +282,6 @@ void sema_declare_root(struct checker *c)
     declare_deserialize(c, object);
 }
 
-/* DESIGN: the tag of a variant is an enum named `T.tag` over the
-   smallest unsigned integer that holds the number of its cases. Its
-   values number the cases from 0 in the order of the declaration. Each
-   case with fields is a struct named `T.Case` with C layout, which the
-   union of the variant holds. No program names either, and a message
-   does. packed applies to the structs of the cases as it does to the
-   variant, as `#pragma pack` in C covers the definitions inside. */
-static void declare_cases(struct checker *c, struct item *it)
-{
-    static const struct name tag_word = {VARIANT_TAG, sizeof VARIANT_TAG - 1};
-    struct type *v = it->symbol->type;
-    size_t count = it->case_count;
-    struct struct_field *values =
-        types_alloc_array(c->arena, count + 1, sizeof *values);
-    struct type **payloads =
-        types_alloc_array(c->arena, count + 1, sizeof *payloads);
-    struct type *tag;
-    struct context sized;
-    size_t i;
-    size_t j;
-    size_t k;
-
-    if (count == 0) {
-        sema_error_at(c, it->name_pos, "variant `%.*s` has no case",
-                      (int)it->name.length, it->name.text);
-    }
-    tag = types_enum(c->types, c->module_name,
-                     sema_dotted(c, &it->name, &tag_word),
-                     sema_builtin(c, count <= UINT8_MAX    ? TYPE_U8
-                                     : count <= UINT16_MAX ? TYPE_U16
-                                                           : TYPE_U32));
-    for (i = 0; i < count; i++) {
-        const struct variant_case *one = &it->cases[i];
-        values[i].name = one->name;
-        values[i].pos = one->pos;
-        values[i].doc = one->doc;
-        values[i].type = tag;
-        values[i].number = i;
-        for (k = 0; k < i; k++) {
-            if (types_same_name(&values[k].name, &one->name)) {
-                sema_error_at(c, one->pos, "variant `%.*s` has two cases named "
-                              "`%.*s`", (int)it->name.length, it->name.text,
-                              (int)one->name.length, one->name.text);
-                break;
-            }
-        }
-    }
-    types_set_fields(c->types, tag, values, count);
-    v->packed = it->packed;
-    if (it->align != NULL) {
-        v->align = alignment(c, it->align);
-    }
-    for (i = 0; i < count; i++) {
-        const struct variant_case *one = &it->cases[i];
-        struct struct_field *fields;
-        payloads[i] = NULL;
-        if (one->field_count == 0) {
-            continue;
-        }
-        fields = types_alloc_array(c->arena, one->field_count,
-                                   sizeof *fields);
-        for (j = 0; j < one->field_count; j++) {
-            fields[j].name = one->fields[j].name;
-            fields[j].pos = one->fields[j].pos;
-            fields[j].doc = one->fields[j].doc;
-            fields[j].vis = VIS_PUB;
-            sema_enter_sized(c, &sized);
-            fields[j].type = sema_resolve_type(c, one->fields[j].type);
-            sema_leave(c, &sized);
-            for (k = 0; k < j; k++) {
-                if (types_same_name(&fields[k].name, &fields[j].name)) {
-                    sema_error_at(c, fields[j].pos,
-                                  "case `%.*s` of `%.*s` has two "
-                                  "fields named `%.*s`", (int)one->name.length,
-                                  one->name.text, (int)it->name.length,
-                                  it->name.text, (int)fields[j].name.length,
-                                  fields[j].name.text);
-                    break;
-                }
-            }
-        }
-        payloads[i] = types_struct(c->types, c->module_name,
-                                   sema_dotted(c, &it->name, &one->name));
-        payloads[i]->packed = it->packed;
-        types_set_fields(c->types, payloads[i], fields, one->field_count);
-    }
-    types_set_cases(c->types, v, tag, payloads, count);
-    sema_generic_ready(c, v);
-}
-
 /* DESIGN: the default of a parameter is a constant expression, which the
    checker evaluates once, or `here`, which each call fills with its own
    position. The parameters with a default end the list, because a call
@@ -475,7 +385,6 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     case ITEM_UNION:
     case ITEM_ENUM:
     case ITEM_CLASS:
-    case ITEM_VARIANT:
     case ITEM_TYPE: return SYMBOL_STRUCT;
     case ITEM_CONSTRAINT: return SYMBOL_CONSTRAINT;
     default: return SYMBOL_CONST;
@@ -762,9 +671,6 @@ void sema_declare_items(struct checker *c)
             it->symbol->type->has_abstract = it->is_abstract;
             it->symbol->type->is_final = it->is_final;
             it->symbol->type->is_singleton = it->is_singleton;
-        } else if (it->kind == ITEM_VARIANT) {
-            it->symbol->type = types_struct(c->types, c->module_name, it->name);
-            it->symbol->type->kind = TYPE_VARIANT;
         } else if (it->kind == ITEM_ENUM) {
             /* DESIGN: the underlying type of an enum is c_int unless the
                declaration names one, as an unfixed C enum is an int. */
@@ -1085,7 +991,7 @@ bool sema_enum_values_ready(struct checker *c, const struct type *t,
     return true;
 }
 
-void sema_declare_enums_and_variants(struct checker *c)
+void sema_declare_enums(struct checker *c)
 {
     const struct module *module = c->module;
     size_t i;
@@ -1098,15 +1004,6 @@ void sema_declare_enums_and_variants(struct checker *c)
         }
     }
     c->enums_ready = true;
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        if (it->symbol != NULL && it->kind == ITEM_VARIANT) {
-            struct context outer;
-            sema_enter_within(c, it, &outer);
-            declare_cases(c, it);
-            sema_leave(c, &outer);
-        }
-    }
 }
 
 /* DESIGN: `own` says the object frees the memory behind the field, so
@@ -1342,13 +1239,12 @@ static void check_function_defaults(struct checker *c, struct item *it)
     }
 }
 
-/* Refuse a struct, a union, a class or a variant t that contains
+/* Refuse a struct, a union or a class t that contains
    itself or nests deeper than TYPES_NEST_MAX levels, at pos. The field
    that closes it takes the type error. */
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos)
 {
-    const char *kind = t->kind == TYPE_VARIANT ? "variant"
-                       : t->kind == TYPE_CLASS ? "class"
+    const char *kind = t->kind == TYPE_CLASS ? "class"
                        : t->is_union           ? "union"
                                                : "struct";
     enum nest_result nest = types_nest(t, sema_builtin(c, TYPE_ERROR));
@@ -1401,7 +1297,7 @@ void sema_declare_all_fields(struct checker *c)
         struct item *it = module->items[i];
         if (it->symbol != NULL &&
             (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS || it->kind == ITEM_VARIANT)) {
+             it->kind == ITEM_CLASS)) {
             sema_check_nesting(c, it->symbol->type, it->name_pos);
         }
     }
@@ -1562,8 +1458,7 @@ void sema_declare_all_members(struct checker *c)
         struct item *it = module->items[i];
         if (it->symbol != NULL &&
             (it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ||
-             it->kind == ITEM_CLASS || it->kind == ITEM_ENUM ||
-             it->kind == ITEM_VARIANT)) {
+             it->kind == ITEM_CLASS || it->kind == ITEM_ENUM)) {
             it->symbol->type->item_exported = it->exported;
         }
     }

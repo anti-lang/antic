@@ -2,14 +2,12 @@ exit 0
 struct: 20 2
 packed struct: 30 2
 tuple: 50 2
-variant: 3
 optional after its test: 60 6
 class value: 10 1, leaf 2, own leaf 1
 class pointer: 11 1, leaf 2, own leaf 1
 owning struct: 20 2, own leaf 1
 owning tuple: 30 3, own leaf 1
-owning variant: 1
-alive before the end of the block: 8
+alive before the end of the block: 6
 class with an atomic field value: 40 4
 class with an atomic field pointer: 41 4
 interface: 5, a tag 1

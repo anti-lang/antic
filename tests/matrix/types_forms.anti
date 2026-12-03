@@ -1,8 +1,8 @@
 //! Each form of type in the places of the area types that no test held: a
-//! `type` alias of the form, a case of a variant that holds it, `size_of`, a
-//! slice literal of it, a call that names it as a type argument, `alloc`, a
-//! `const` and a result. A line names the form and the place. `keep` marks a
-//! parameter and a parameter of a function type.
+//! `type` alias of the form, `size_of`, a slice literal of it, a call that
+//! names it as a type argument, `alloc`, a `const` and a result. A line names
+//! the form and the place. `keep` marks a parameter and a parameter of a
+//! function type.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -111,82 +111,6 @@ fn alias_of_constant_argument()
 {
 	let b: Buf4 = Buf4 { xs: [1, 2, 3, 4] };
 	printf("constant argument alias %lld %lld\n".ptr, b.xs[3], size_of(Buf4));
-}
-
-// A case of a variant that holds each form.
-
-variant Held
-{
-	Named { p: Point, k: int },
-	Pointer { p: *Point },
-	Nullable { p: ?*Point },
-	Optional { v: ?int },
-	Slice { s: []int },
-	Array { a: [3]int },
-	Function { f: fn(int) -> int },
-	Tuple { t: (int, str) },
-	Arguments { b: Box<int> },
-	Constant { b: Buf<2> },
-}
-
-fn read(h: Held) -> int
-{
-	switch h {
-		Named n => {
-			return n.p.x + n.k;
-		},
-		Pointer p => {
-			return p.p.y;
-		},
-		Nullable m => {
-			if let q = m.p {
-				return q.x;
-			}
-			return -1;
-		},
-		Optional o => {
-			return o.v ?? -2;
-		},
-		Slice s => {
-			return s.s.len * 10 + s.s[1];
-		},
-		Array a => {
-			return a.a[2];
-		},
-		Function f => {
-			return f.f(21);
-		},
-		Tuple t => {
-			return t.t.0 + t.t.1.len;
-		},
-		Arguments g => {
-			return g.b.v;
-		},
-		Constant c => {
-			return c.b.xs[1];
-		},
-	}
-	return -9;
-}
-
-fn cases_of_a_variant()
-{
-	let p = Point { x: 1, y: 2 };
-	let xs = [4, 5, 6];
-	printf("case named %lld\n".ptr, read(Held.Named { p: p, k: 10 }));
-	printf("case pointer %lld\n".ptr, read(Held.Pointer { p: &p }));
-	printf("case nullable pointer %lld %lld\n".ptr,
-		read(Held.Nullable { p: none }), read(Held.Nullable { p: &p }));
-	printf("case optional %lld %lld\n".ptr, read(Held.Optional { v: none }),
-		read(Held.Optional { v: 8 }));
-	printf("case slice %lld\n".ptr, read(Held.Slice { s: xs[0..2] }));
-	printf("case array %lld\n".ptr, read(Held.Array { a: xs }));
-	printf("case function %lld\n".ptr, read(Held.Function { f: twice }));
-	printf("case tuple %lld\n".ptr, read(Held.Tuple { t: (3, "abcd") }));
-	printf("case type arguments %lld\n".ptr,
-		read(Held.Arguments { b: Box<int> { v: 8 } }));
-	printf("case constant argument %lld\n".ptr,
-		read(Held.Constant { b: Buf<2> { xs: [1, 9] } }));
 }
 
 // `size_of` of a pointer, a slice and a function, which are a word, two
@@ -344,7 +268,6 @@ fn main() -> int
 	alias_of_tuple();
 	alias_of_type_arguments();
 	alias_of_constant_argument();
-	cases_of_a_variant();
 	sizes();
 	slice_literals();
 	calls();

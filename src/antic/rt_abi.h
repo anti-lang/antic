@@ -228,7 +228,7 @@ bool rt_without_effects(const char *name, size_t length);
    of the members of its C struct. */
 
 /* struct anti_descriptor of src/rt/object.h, the record at entry 0 of the
-   table of a class. A struct, a variant and a `?T` have one as well. */
+   table of a class. A struct and a `?T` have one as well. */
 #define RT_DESCRIPTOR_RECORD(F)                                            \
     F(RT_DESCRIPTOR_NAME, name, PTR)                                       \
     F(RT_DESCRIPTOR_NAME_LENGTH, name_length, I64)                         \

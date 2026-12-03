@@ -24,30 +24,6 @@ static void named(const struct type *t, const char *expected)
     text_free(&out);
 }
 
-/* A variant of a library file whose tag has no value is damage, since a
-   variant has a case. An enum of a program may have none. */
-static void variant_without_a_case(struct types *types)
-{
-    struct type *tag = types_enum(types, name_of("m"), name_of("Tag"),
-                                  types_builtin(types, TYPE_U8));
-    struct type *v = types_struct(types, name_of("m"), name_of("V"));
-    struct struct_field value;
-    struct struct_field field;
-
-    v->kind = TYPE_VARIANT;
-    memset(&field, 0, sizeof field);
-    field.name = name_of(VARIANT_TAG);
-    field.type = tag;
-    types_set_fields(types, v, &field, 1);
-    CHECK(!types_cases_from_fields(types, v));
-    memset(&value, 0, sizeof value);
-    value.name = name_of("A");
-    value.type = tag;
-    types_set_fields(types, tag, &value, 1);
-    CHECK(types_cases_from_fields(types, v));
-    CHECK(v->param_count == 1);
-}
-
 void test_types(void)
 {
     struct arena arena = {0};
@@ -198,7 +174,6 @@ void test_types(void)
     CHECK(types_is_float(f32) && !types_is_integer(f32));
     CHECK(!types_is_numeric(boolean) && !types_is_numeric(character));
     CHECK(types_bits(types_builtin(&types, TYPE_U16)) == 16);
-    variant_without_a_case(&types);
 
     arena_free(&arena);
 }

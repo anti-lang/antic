@@ -67,8 +67,7 @@ enum ir_agg_form {
     IR_FORM_NONE,       /* a str, a slice, an array, a tuple, a ?T, a pair */
     IR_FORM_STRUCT,
     IR_FORM_UNION,
-    IR_FORM_CLASS,
-    IR_FORM_VARIANT
+    IR_FORM_CLASS
 };
 
 /* An aggregate type. A struct or union lists its fields, and an array has
@@ -76,8 +75,8 @@ enum ir_agg_form {
 struct ir_aggtype {
     enum ir_agg_kind kind;
     const char *name;               /* main.Vec2, str, []i32 or [4]i32 */
-    /* DESIGN: the module that declares a struct, a union, a class or a
-       variant, and the form of that type, NULL and IR_FORM_NONE for any
+    /* DESIGN: the module that declares a struct, a union or a class, and
+       the form of that type, NULL and IR_FORM_NONE for any
        other aggregate. See add_agg in ir.c. */
     const char *module;
     enum ir_agg_form form;

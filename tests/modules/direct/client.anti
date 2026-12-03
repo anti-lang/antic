@@ -3,7 +3,7 @@
 
 import com.example.frame.{corner, twice};
 import com.example.shapes.{Color, Counter, Holder, Measured, ORIGIN_X, Ordered,
-	Pair, Point, Row, Shape, area, larger};
+	Pair, Point, Row, area, larger};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -25,16 +25,6 @@ fn least<T: Ordered>(own a: T, own b: T) -> T
 	return b;
 }
 
-fn radius(s: Shape) -> int
-{
-	let r = 0;
-	switch s {
-		Circle c => r = c.r,
-		Empty => r = 0,
-	}
-	return r;
-}
-
 fn main() -> int
 {
 	let p = Point { x: ORIGIN_X, y: 2 };
@@ -44,8 +34,6 @@ fn main() -> int
 		shapes.area(2, 5) as c_int);
 	let c = Color.Green;
 	printf("color %d %d\n".ptr, c as c_int, (c == shapes.Color.Green) as c_int);
-	printf("radius %d %d\n".ptr, radius(Shape.Circle { r: 6 }) as c_int,
-		radius(Shape.Empty) as c_int);
 	let counter = Counter.from(4);
 	counter.bump();
 	printf("counter %d\n".ptr, counter.bump() as c_int);

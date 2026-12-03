@@ -10,8 +10,6 @@ struct and operator 111 222
 generic struct 1 1 2 2.5 three 3
 union 1234 7 1
 enum 1 2 3
-variant 12 12 0
-generic variant 5 1 1
 class 1 11 101
 interface tag second third mine
 singleton 7 111

@@ -54,12 +54,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -78,11 +72,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -268,46 +257,6 @@ fn in_tuple()
 		n7 as c_int, alive());
 }
 
-fn take_shape(own x: Shape) -> int
-{
-	return (x is Shape.Keyed) as int;
-}
-
-fn peek_shape(x: Shape) -> int
-{
-	return (x is Shape.Keyed) as int;
-}
-
-fn look_shape(p: *Shape) -> int
-{
-	return ((*p) is Shape.Keyed) as int;
-}
-
-fn lend_shape(lent p: *Shape) -> int
-{
-	return ((*p) is Shape.Keyed) as int;
-}
-
-fn in_shape()
-{
-	let a = shape(1);
-	let n1 = peek_shape(a);
-	let n2 = look_shape(&a);
-	let n3 = lend_shape(&a);
-	let before = alive();
-	let n4 = take_shape(a);
-	printf("argument of an owning variant: %d %d %d %d, alive %d then %d\n".ptr, n1 as c_int, n2 as c_int,
-		n3 as c_int, n4 as c_int, before, alive());
-	let n5 = take_shape(shape(2));
-	let n6 = peek_shape(shape(3));
-	let b = shape(4);
-	let c = dup(b);
-	copies(1);
-	let n7 = take_shape(c);
-	printf("fresh argument of an owning variant: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
-		n7 as c_int, alive());
-}
-
 fn take_maybe(own x: ?Key) -> int
 {
 	return (x != none) as int;
@@ -392,7 +341,6 @@ fn main() -> int
 	in_key();
 	in_pair();
 	in_tuple();
-	in_shape();
 	in_maybe();
 	in_row();
 	printf("at the end: alive %d\n".ptr, alive());

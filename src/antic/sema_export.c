@@ -54,7 +54,6 @@ static bool c_representable(const struct type *t, bool field,
                c_representable(t->result, false, hidden);
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         if (t->item_exported || types_is_lang_error(t)) {
             return true;
         }
@@ -348,7 +347,7 @@ static const char *c_library_header(const struct name *name)
 
 /* What an export item whose C name is a tag, a macro or the prefix of
    helpers is called in a message, as `struct`, `union`, `class`, `enum`,
-   `variant`, `type` or `const`, or NULL for any other export symbol. */
+   `type` or `const`, or NULL for any other export symbol. */
 static const char *c_name_kind(const struct symbol *sym)
 {
     if (sym->kind == SYMBOL_CONST) {
@@ -367,16 +366,14 @@ static const char *c_name_kind(const struct symbol *sym)
         return "class";
     case TYPE_ENUM:
         return "enum";
-    case TYPE_VARIANT:
-        return "variant";
     default:
         return NULL;
     }
 }
 
-/* DESIGN: an export struct, union, class, enum, variant, `type` or
+/* DESIGN: an export struct, union, class, enum, `type` or
    constant is a name of the C header: a tag, the prefix of the helpers
-   of a class or a variant, or a macro. One header holds the interfaces
+   of a class, or a macro. One header holds the interfaces
    of every library a module imports. Another module that exports any of
    these kinds under the same name gives the header two definitions of a
    tag or of a helper, or a macro that replaces the tag. The item is
@@ -569,26 +566,6 @@ void sema_check_export(struct checker *c, struct item *it)
                           it->kind == ITEM_UNION ? "union" : "struct");
         }
         return;
-    /* A variant crosses as the struct of its tag and the union of its
-       cases, so the fields of every case follow the export rule. */
-    case ITEM_VARIANT:
-        check_c_name_once(c, it, "variant");
-        for (i = 0; i < t->param_count; i++) {
-            const struct type *payload = t->params[i];
-            for (j = 0; payload != NULL && j < payload->field_count; j++) {
-                text_format(what, sizeof what,
-                            "the field `%.*s` of case `%.*s` "
-                            "of export variant `%.*s`",
-                            (int)payload->fields[j].name.length,
-                            payload->fields[j].name.text,
-                            (int)t->base->fields[i].name.length,
-                            t->base->fields[i].name.text,
-                            (int)it->name.length, it->name.text);
-                check_c_type(c, payload->fields[j].pos, what,
-                             payload->fields[j].type, true);
-            }
-        }
-        return;
     case ITEM_ENUM:
         check_c_name_once(c, it, "enum");
         return;
@@ -659,7 +636,7 @@ void sema_interface(const struct module *module, const char *module_name,
         struct item *it = module->stripped[i];
         if (it->type_param_count > 0 && it->symbol != NULL &&
             (it->kind == ITEM_FN || it->kind == ITEM_STRUCT ||
-             it->kind == ITEM_CLASS || it->kind == ITEM_VARIANT)) {
+             it->kind == ITEM_CLASS)) {
             out->generics[out->generic_count++] = it;
         }
     }

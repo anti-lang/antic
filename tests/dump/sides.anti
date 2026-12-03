@@ -1,16 +1,8 @@
 //! The sides of the dump of the tree that no other dump reaches: a `\` in a doc
 //! comment, the wrapping forms of `+`, `-` and `*`, an anonymous function
-//! without a result, a byte string, a variant in the tree without its types and
-//! an enum without a base.
+//! without a result, a byte string and an enum without a base.
 
-/// The cases of a value, with a `\` in their comment.
-variant Shape
-{
-	Dot { r: int },
-	Empty,
-}
-
-/// An enum that names no base.
+/// An enum that names no base, with a `\` in its comment.
 enum Mode
 {
 	Off,

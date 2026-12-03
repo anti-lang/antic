@@ -54,12 +54,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -78,11 +72,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -189,25 +178,6 @@ fn in_tuple()
 	printf("element of an owning tuple after destroy: alive %d\n".ptr, alive());
 }
 
-fn in_shape()
-{
-	let xs = [shape(1), shape(2)];
-	xs[0] = shape(3);
-	let i = one();
-	xs[i] = shape(4);
-	printf("element of an owning variant: %d %d, alive %d\n".ptr, (xs[0] is Shape.Keyed) as int as c_int, (xs[i] is Shape.Keyed) as int as c_int,
-		alive());
-	let q = alloc(Shape, 2) else {
-		return;
-	};
-	q[i] = shape(5);
-	q[i] = shape(6);
-	printf("element of alloc of an owning variant: %d, alive %d\n".ptr, (q[i] is Shape.Keyed) as int as c_int, alive());
-	destroy(&q[i]);
-	free(q);
-	printf("element of an owning variant after destroy: alive %d\n".ptr, alive());
-}
-
 fn in_maybe()
 {
 	let xs = [maybe(1), maybe(2)];
@@ -252,7 +222,6 @@ fn main() -> int
 	in_key();
 	in_pair();
 	in_tuple();
-	in_shape();
 	in_maybe();
 	in_row();
 	printf("at the end: alive %d\n".ptr, alive());

@@ -4,7 +4,7 @@
 //! `extern fn` is taken as a value through the module and its alias as well.
 
 import com.example.items as it;
-import com.example.items.{Counter, IntPair, Key, LIMIT, Level, Maybe, Named, Pair, Point, Points, Settings, Shape, Source, Stack, Tag, Word, abs, pick, snprintf, twice};
+import com.example.items.{Counter, IntPair, Key, LIMIT, Level, Named, Pair, Point, Points, Settings, Source, Stack, Tag, Word, abs, pick, snprintf, twice};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -86,19 +86,6 @@ fn main() -> int
 	printf("union %x %d %d\n".ptr, w.whole, w2.low as c_int, w3.low as c_int);
 	printf("enum %lld %lld %lld\n".ptr, level_number(items.Level.Low),
 		level_number(it.Level.Mid), level_number(Level.High));
-	printf("variant %lld %lld %lld\n".ptr, items.area(items.Shape.Circle { r: 2 }),
-		it.area(it.Shape.Rect { w: 3, h: 4 }), items.area(Shape.Empty));
-	let some = Maybe<int>.Some { value: 5 };
-	let nothing = it.Maybe<int>.Nothing;
-	let direct = Maybe<str>.Some { value: "six" };
-	let got = 0;
-	if let Some s = some {
-		got = s.value;
-	}
-	printf("generic variant %lld %d %d\n".ptr, got,
-		(nothing is items.Maybe.Nothing) as c_int,
-		(direct is Maybe.Some) as c_int);
-
 	let k1 = items.Counter { };
 	let k2 = it.Counter { n: 10 };
 	let k3 = Counter { n: 100 };

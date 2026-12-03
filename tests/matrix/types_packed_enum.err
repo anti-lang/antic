@@ -1,1 +1,1 @@
-types_packed_enum.anti:4:1: error: `packed` stands before `struct`, `union`, `class` or `variant`
+types_packed_enum.anti:3:1: error: `packed` stands before `struct`, `union` or `class`

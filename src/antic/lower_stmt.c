@@ -810,7 +810,7 @@ static void drop_result(struct lowerer *l, const struct expr *e,
 
 /* DESIGN: a local whose type owns something is torn down at the end of
    its block, as if the program had written `defer destroy(&c)` after the
-   `let`: a class value, a struct, a tuple or a variant part by part, an
+   `let`: a class value, a struct or a tuple part by part, an
    array element by element and a `?T` when its flag is set, at any depth.
    sema_needs_teardown says which, and lower_destroy_owned is the one
    teardown. A local that may have moved, and an `own` parameter, are torn
@@ -1266,11 +1266,9 @@ static void lower_stmt(struct lowerer *l, const struct stmt *s)
 }
 
 /* The test of the arm at of a switch on the value over: the call of
-   `text.equal` of a `str`, the tag of a variant against the number of the
-   arm's case, or the value against the arm's. */
+   `text.equal` of a `str`, or the value against the arm's. */
 static struct ir_operand arm_test(struct lowerer *l,
                                   const struct switch_arm *at,
-                                  const struct type *variant,
                                   struct ir_operand over)
 {
     struct ir_operand value;
@@ -1278,36 +1276,8 @@ static struct ir_operand arm_test(struct lowerer *l,
     if (at->test != NULL) {
         return lower_expr(l, at->test);
     }
-    if (at->variant_case != 0) {
-        const struct struct_field *number =
-            &variant->base->fields[at->variant_case - 1];
-        return lower_temp(
-            l, ir_binary(l->f, l->b, IR_EQ, IR_I8, over,
-                         ir_int_op(lower_ir_type_of(variant->base),
-                                   number->number)));
-    }
     value = lower_expr(l, at->value);
     return lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, over, value));
-}
-
-/* DESIGN: an arm that binds gets a copy of the fields of its case. What
-   they own is copied as `dup` copies it, and the arm tears the copy down
-   on every exit, so the variant keeps its own. */
-static void bind_case_fields(struct lowerer *l, const struct switch_arm *at,
-                             const struct type *variant,
-                             struct ir_operand address)
-{
-    /* The address and the type are bound first, since C leaves the order
-       of two calls with effects in one argument list open. */
-    struct ir_operand fields = lower_case_address(l, variant, address);
-    struct ir_vtype bound = lower_vtype_of(l, at->bound->type);
-
-    ir_memcopy(l->f, l->b, lower_temp(l, at->bound->ir), fields, bound);
-    if (sema_needs_teardown(at->bound->type)) {
-        lower_copy_owned(l, at->bound->type, fields,
-                         lower_temp(l, at->bound->ir));
-        push_exit_action(l, NULL, at->bound);
-    }
 }
 
 /* DESIGN: a switch lowers to a chain of comparisons, one block per
@@ -1319,19 +1289,10 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
     struct ir_operand over;
     enum ir_type type;
     size_t i;
-    const struct type *variant = s->as.switch_stmt.value->type;
-    struct ir_operand address = lower_none();
     struct defers arm_scope;
 
     over = lower_expr(l, s->as.switch_stmt.value);
-    /* DESIGN: a switch on a variant reads the tag once and compares it
-       with the number of each arm's case. The value stays where it
-       is. An arm that binds the fields copies them before its body
-       runs, so the body may replace the value. */
-    if (variant->kind == TYPE_VARIANT) {
-        address = over;
-        over = lower_load_tag(l, variant, address);
-    } else if (s->as.switch_stmt.bound != NULL) {
+    if (s->as.switch_stmt.bound != NULL) {
         /* A `str` is bound by its address, which each arm's call of
            `text.equal` reads. */
         lower_bind_value(l, s->as.switch_stmt.bound, over);
@@ -1343,15 +1304,12 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
         struct ir_block *arm = lower_new_block(l);
         struct ir_block *next_test = lower_new_block(l);
         const struct switch_arm *at = &s->as.switch_stmt.arms[i];
-        struct ir_operand test = arm_test(l, at, variant, over);
+        struct ir_operand test = arm_test(l, at, over);
         ir_branch(l->f, l->b, test, arm, next_test);
         l->b = arm;
         memset(&arm_scope, 0, sizeof arm_scope);
         arm_scope.outer = l->defers;
         l->defers = &arm_scope;
-        if (at->bound != NULL) {
-            bind_case_fields(l, at, variant, address);
-        }
         lower_stmt(l, at->body);
         if (l->b != NULL) {
             lower_run_defers(l, &arm_scope, false);
@@ -1782,12 +1740,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         break;
     case STMT_SWITCH:
         for (j = 0; j < s->as.switch_stmt.count; j++) {
-            /* The name an arm binds holds a copy of the fields of its
-               case, a struct in a place of its own. */
-            sym = s->as.switch_stmt.arms[j].bound;
-            if (sym != NULL) {
-                sym->ir = ir_slot(l->f, entry, lower_vtype_of(l, sym->type));
-            }
             reserve_stmt(l, entry, s->as.switch_stmt.arms[j].body);
         }
         if (s->as.switch_stmt.otherwise != NULL) {

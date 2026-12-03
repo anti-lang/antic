@@ -23,6 +23,5 @@ tuple: 1 0 1 1
 struct: 1 0 1 1
 packed struct: 1 0 1 1
 enum: 1 0 1 1
-variant: 1 0 1 1
 class: 1 0 1 1
 function value: 1 0 1 1

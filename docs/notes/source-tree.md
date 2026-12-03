@@ -56,7 +56,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/parser_clause.c` | Reads `allow` and records the source it covers. |
 | `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members and the refusal of a type in a body. |
 | `src/antic/parser_expr.c` | Expressions, from the primary forms through postfix, unary, casts and precedence climbing, with `f"..."` and anonymous functions. |
-| `src/antic/parser_item.c` | The items of a module, a class and a variant with their bodies and header clauses. |
+| `src/antic/parser_item.c` | The items of a module, a class with its body and the header clauses. |
 | `src/antic/parser_parser.h` | The state of the parser and the functions its files share, each under the file that defines it. |
 | `src/antic/parser_stmt.c` | Statements and blocks, the handlers of `catch` included. |
 | `src/antic/parser_type.c` | Types, and the scan that tells type arguments after `<` from a comparison. |
@@ -109,7 +109,7 @@ and the pass over the whole program.
 | `src/antic/lower.h` | The entry of lowering, a checked module into a module of the IR, and its options. |
 | `src/antic/lower_check.c` | The text of a failed check, the checks of the integer operators and the check of an index against its length. |
 | `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C, the `get` of a singleton, the thunks and the tables of a new object. |
-| `src/antic/lower_desc.c` | The descriptors, field and function records, tables and class records of classes, structs, variants, tuples, arrays and `?T`. |
+| `src/antic/lower_desc.c` | The descriptors, field and function records, tables and class records of classes, structs, tuples, arrays and `?T`. |
 | `src/antic/lower_eq.c` | The default `==` of a value and the `equals` of a class. |
 | `src/antic/lower_error.c` | The error channel: a handled call, its handler and `fail`. |
 | `src/antic/lower_expr.c` | Expressions: a literal built in place, the operators, the conversions with their checks, and calls with their targets. |
@@ -551,7 +551,6 @@ Each holds one case per message of a command, which
 | `tests/unit/test_units.c` | The modules of a run of `src/anti/units.c`: the options, the file of a module, one module read and the order of the imports. |
 | `tests/unit/test_userdirs.c` | The three user directories under an environment the test gives. |
 | `tests/unit/test_utf.c` | The UTF-8 of `src/rt/utf.c`: the repair of bytes, the conversion from UTF-16, a Windows file name, the split of a command line and a scalar value encoded and decoded. |
-| `tests/unit/test_variant.c` | The rules of sum types in the checker. |
 | `tests/unit/test_whole.c` | The pass over the whole program. |
 | `tests/unit/test_zip.c` | The zip reader of `anti symbols` on damaged archives. |
 | `tests/unit/zip.err` | The standard error that the group `zip` of `test_zip.c` writes, which `unit_zip_messages` compares. |
@@ -814,7 +813,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_unwind.cmake` | Compares the Windows unwind data of a program with an expected file. |
 | `tests/runners/run_upstream_sources.cmake` | Checks `licenses/sources.txt` against the pins and the licence texts. |
 | `tests/runners/run_usage.cmake` | Checks the usage of a tool: the option that asks for it, and a command line the tool refuses with it. |
-| `tests/runners/run_variant_wide_tag.cmake` | Compiles and runs a program whose variant has 65536 cases, so that its tag is a `u32`. |
 | `tests/runners/run_warning_names.cmake` | Holds the warning table of antic equal to the note. |
 | `tests/runners/run_warning_set.cmake` | Refuses a warning flag outside the two warning files. |
 | `tests/runners/run_warning_set_self.cmake` | Tests `run_warning_set.cmake` on made-up trees. |

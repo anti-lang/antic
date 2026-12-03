@@ -1,5 +1,5 @@
-//! `dup` of an `i32`. `dup` copies a class, a struct, a tuple and a variant,
-//! and a value of any other kind is copied by `=`.
+//! `dup` of an `i32`. `dup` copies a class, a struct and a tuple, and a value
+//! of any other kind is copied by `=`.
 
 fn main() -> int
 {

@@ -1,0 +1,38 @@
+//! The `else` of a `let` leaves. An `if let` whose block and whose `else` both
+//! return is a statement that leaves.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn half(n: int) -> ?int
+{
+	if n % 2 == 0 {
+		return n / 2;
+	}
+	return none;
+}
+
+fn sevens(n: int) -> ?int
+{
+	if n % 7 == 0 {
+		return n;
+	}
+	return none;
+}
+
+fn pick(n: int) -> int
+{
+	let h = half(n) else {
+		if let s = sevens(n) {
+			return s + 100;
+		} else {
+			return -1;
+		}
+	};
+	return h;
+}
+
+fn main() -> int
+{
+	printf("%d %d %d\n".ptr, pick(7) as c_int, pick(6) as c_int, pick(5) as c_int);
+	return 0;
+}

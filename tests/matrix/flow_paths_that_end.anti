@@ -11,24 +11,6 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 extern fn exit(status: c_int) -> never;
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
-fn in_variant(s: Shape) -> int
-{
-	switch s {
-		Circle c => {
-			return c.r;
-		},
-		Empty => {
-			return -1;
-		},
-	}
-}
-
 fn with_fail(n: int) -> int may fail
 {
 	switch n {
@@ -126,8 +108,6 @@ fn spin(n: int) -> never
 
 fn main() -> int
 {
-	printf("variant %d %d\n".ptr, in_variant(Shape.Circle { r: 4 }) as c_int,
-		in_variant(Shape.Empty) as c_int);
 	let failed = with_fail(2) catch {
 		yield -10;
 	};

@@ -113,14 +113,6 @@ fn main() -> int
 		flow.gen_narrowed_before_an_arm<int>(&seven, 1) as c_int,
 		flow.gen_narrowed_before_an_arm<int>(&seven, 2) as c_int,
 		flow.gen_narrowed_before_an_arm<int>(none, 2) as c_int);
-	printf("arm_binds %d %d\n".ptr, flow.run_arm_binds(1) as c_int,
-		flow.gen_arm_binds<str>(1) as c_int);
-	printf("arm_binds %d %d\n".ptr, flow.run_arm_binds(2) as c_int,
-		flow.gen_arm_binds<str>(2) as c_int);
-	printf("arm_binds %d %d\n".ptr, flow.run_arm_binds(3) as c_int,
-		flow.gen_arm_binds<str>(3) as c_int);
-	printf("arm_binds %d %d\n".ptr, flow.run_arm_binds(4) as c_int,
-		flow.gen_arm_binds<str>(4) as c_int);
 	printf("arm_call %d %d\n".ptr, flow.run_arm_call(1) as c_int,
 		flow.gen_arm_call<str>(1) as c_int);
 	printf("arm_call %d %d\n".ptr, flow.run_arm_call(2) as c_int,

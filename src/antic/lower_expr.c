@@ -128,39 +128,7 @@ static void build_slice(struct lowerer *l, const struct expr *e,
     ir_store(l->f, l->b, IR_I64, length, at);
 }
 
-static const struct name tag_name = {VARIANT_TAG, sizeof VARIANT_TAG - 1};
-
-static const struct name union_name = {VARIANT_UNION,
-                                       sizeof VARIANT_UNION - 1};
-
-/* The tag of the variant v at address, read as its integer. */
-struct ir_operand lower_load_tag(struct lowerer *l, const struct type *v,
-                                 struct ir_operand address)
-{
-    return lower_load_value(
-        l, v->base,
-        lower_offset_address(l, address, lower_field_offset(l, v, &tag_name)));
-}
-
-void lower_store_tag(struct lowerer *l, const struct type *v,
-                     struct ir_operand address, size_t index)
-{
-    ir_store(l->f, l->b, lower_ir_type_of(v->base),
-             ir_int_op(lower_ir_type_of(v->base), v->base->fields[index].number),
-             lower_offset_address(l, address,
-                                  lower_field_offset(l, v, &tag_name)));
-}
-
-/* The address of the fields of case index of the variant v at address.
-   Every member of the union starts at its offset 0. */
-struct ir_operand lower_case_address(struct lowerer *l, const struct type *v,
-                                     struct ir_operand address)
-{
-    return lower_offset_address(l, address,
-                                lower_field_offset(l, v, &union_name));
-}
-
-/* DESIGN: a local that a struct, class or variant literal names moved into
+/* DESIGN: a local that a struct or class literal names moved into
    it, and its tables are cleared once every part is stored, so the
    teardown of its block passes over it. A part after it may read it
    before. */
@@ -171,40 +139,6 @@ static void clear_moved_inits(struct lowerer *l, const struct expr *e)
     for (i = 0; i < e->as.struct_lit.field_count; i++) {
         lower_clear_moved(l, e->as.struct_lit.fields[i].value);
     }
-}
-
-/* DESIGN: a literal of a variant writes the tag of its case and the
-   fields of that case, and nothing else. The bytes of the union that
-   the case leaves are never read, since `switch` reads the fields of the
-   case the tag names alone. */
-static void build_variant(struct lowerer *l, const struct expr *e,
-                          struct ir_operand dest)
-{
-    const struct type *v = e->type;
-    uint32_t index = e->as.struct_lit.variant_case - 1;
-    const struct type *payload = v->params[index];
-    struct ir_operand fields;
-    size_t i;
-
-    ir_store(l->f, l->b, lower_ir_type_of(v->base),
-             ir_int_op(lower_ir_type_of(v->base),
-                       v->base->fields[index].number),
-             lower_offset_address(l, dest,
-                                  lower_field_offset(l, v, &tag_name)));
-    if (payload == NULL) {
-        return;
-    }
-    fields = lower_case_address(l, v, dest);
-    for (i = 0; i < e->as.struct_lit.field_count; i++) {
-        const struct field_init *init = &e->as.struct_lit.fields[i];
-        const struct struct_field *field =
-            types_find_field(payload, &init->name);
-        lower_store_value(
-            l, field->type, init->value,
-            lower_offset_address(l, fields,
-                                 lower_field_offset(l, payload, &field->name)));
-    }
-    clear_moved_inits(l, e);
 }
 
 static void build_value_into(struct lowerer *l, const struct expr *e,
@@ -333,10 +267,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
         ir_memcopy(l->f, l->b, dest, src, lower_vtype_of(l, t));
         break;
     case EXPR_STRUCT_LIT:
-        if (t->kind == TYPE_VARIANT) {
-            build_variant(l, e, dest);
-            break;
-        }
         lower_prepare_object(l, t, e, dest);
         clear_moved_inits(l, e);
         lower_run_construct(l, t, dest);
@@ -673,12 +603,12 @@ struct ir_operand lower_address(struct lowerer *l,
     case EXPR_FN:
         return lower_closure(l, e);
     /* `dup` of an `own fn` copies the snapshot into a new pair. `dup` of
-       a struct, a tuple, a variant, an array or a class value copies its
+       a struct, a tuple, an array or a class value copies its
        bytes, then what its parts own. */
     case EXPR_OBJECT:
         slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
         if (e->type->kind == TYPE_STRUCT || e->type->kind == TYPE_TUPLE ||
-            e->type->kind == TYPE_VARIANT || e->type->kind == TYPE_ARRAY ||
+            e->type->kind == TYPE_ARRAY ||
             e->as.object.value) {
             struct ir_operand from = lower_expr(l, e->as.object.operand);
             ir_memcopy(l->f, l->b, lower_temp(l, slot), from,
@@ -1279,22 +1209,10 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
        "Rules of 2026-10-13": a number as it is, and an aggregate at its
        address. A class pointer keeps the path below, whose `is` gives a
        bool. */
-    if (from == to && !e->as.cast.test && e->as.cast.variant_case == 0 &&
-        e->as.cast.target == NULL) {
+    if (from == to && !e->as.cast.test && e->as.cast.target == NULL) {
         return v;
     }
 
-    /* `v is Shape.Circle` compares the tag with the number of the case.
-       The operand is a variant, so v is its address. A fresh variant
-       lives to the end of the statement, which tears it down. */
-    if (e->as.cast.variant_case != 0) {
-        uint32_t index = e->as.cast.variant_case - 1;
-        enum ir_type tag = lower_ir_type_of(from->base);
-        lower_keep_temp(l, e->as.cast.operand, v);
-        return lower_temp(
-            l, ir_binary(l->f, l->b, IR_EQ, IR_I8, lower_load_tag(l, from, v),
-                         ir_int_op(tag, from->base->fields[index].number)));
-    }
     /* A class test, and a conversion down a chain, which needs a check.
        A conversion up a chain is the same address and needs none. */
     if (e->as.cast.test) {

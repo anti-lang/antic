@@ -202,8 +202,8 @@ static bool loops_forever(const struct stmt *s)
 
 /* DESIGN: R003 of "Rules of 2026-10-13". A `switch` ends the path when
    every arm and the `else` end it, by the rule ends. Without an `else`
-   it must run an arm for every value, which a `switch` on an enum or on
-   a variant does, since the checker refuses one that misses a value. A
+   it must run an arm for every value, which a `switch` on an enum
+   does, since the checker refuses one that misses a value. A
    `switch` on an integer or a `str` without `else` runs no arm for the
    other values and goes on. */
 static bool switch_ends(const struct stmt *s,
@@ -213,9 +213,7 @@ static bool switch_ends(const struct stmt *s,
     const struct stmt *otherwise = s->as.switch_stmt.otherwise;
     size_t i;
 
-    if (otherwise == NULL &&
-        (over == NULL ||
-         (over->kind != TYPE_ENUM && over->kind != TYPE_VARIANT))) {
+    if (otherwise == NULL && (over == NULL || over->kind != TYPE_ENUM)) {
         return false;
     }
     for (i = 0; i < s->as.switch_stmt.count; i++) {
@@ -230,8 +228,7 @@ bool sema_switch_runs_an_arm(const struct stmt *s)
 {
     const struct type *over = s->as.switch_stmt.value->type;
 
-    return over != NULL &&
-           (over->kind == TYPE_ENUM || over->kind == TYPE_VARIANT);
+    return over != NULL && over->kind == TYPE_ENUM;
 }
 
 static bool stmt_returns(const struct stmt *s);
@@ -743,12 +740,6 @@ static void check_assign(struct checker *c, struct stmt *s)
         sema_check_expr(c, s->as.assign.value, NULL);
         return;
     }
-    if (target->kind == EXPR_FIELD &&
-        sema_struct_of(target->as.field.base->type) != NULL &&
-        sema_struct_of(target->as.field.base->type)->kind == TYPE_VARIANT) {
-        sema_error_at(c, target->pos, "the `tag` of a variant is read-only");
-        return;
-    }
     if (!sema_is_place(target) ||
         (target->kind == EXPR_INDEX &&
          target->as.index.base->type->kind == TYPE_STR)) {
@@ -822,83 +813,6 @@ static void check_switch_covers(struct checker *c, const struct stmt *s,
         text_appendf(&missing, "%s`%.*s`", found++ > 0 ? ", " : "",
                      (int)over->fields[i].name.length,
                      over->fields[i].name.text);
-    }
-    if (found > 0) {
-        sema_error_at(c, s->pos, "this `switch` on `%s` has no arm for %s",
-                      sema_tn(over), text_cstr(&missing));
-    }
-    text_free(&missing);
-}
-
-/* DESIGN: an arm of a `switch` on a variant names one of its cases. It
-   may bind the fields of that case to a name, which holds a copy of them
-   in the arm alone. Returns whether the arm opened the scope of that
-   name, which the caller closes after the body. */
-static bool check_variant_arm(struct checker *c, struct stmt *s, size_t index,
-                              const struct type *over, struct scope *scope)
-{
-    struct switch_arm *arm = &s->as.switch_stmt.arms[index];
-    size_t found;
-    size_t j;
-
-    if (arm->value->kind != EXPR_NAME) {
-        sema_error_at(c, arm->pos, "an arm of a `switch` on `%s` names one of "
-                      "its cases", sema_tn(over));
-        return false;
-    }
-    if (!types_case_index(over, &arm->value->as.name, &found)) {
-        sema_error_at(c, arm->pos, "`%s` has no case `%.*s`", sema_tn(over),
-                      (int)arm->value->as.name.length,
-                      arm->value->as.name.text);
-        return false;
-    }
-    for (j = 0; j < index; j++) {
-        if ((size_t)s->as.switch_stmt.arms[j].variant_case == found + 1) {
-            sema_error_at(c, arm->pos, "this case already has an arm");
-            break;
-        }
-    }
-    arm->variant_case = (uint32_t)(found + 1);
-    arm->value->type = over->base;
-    if (arm->binds.length == 0) {
-        return false;
-    }
-    if (over->params[found] == NULL) {
-        sema_error_at(c, arm->binds_pos, "case `%.*s` of `%s` has no fields to "
-                      "bind", (int)arm->value->as.name.length,
-                      arm->value->as.name.text, sema_tn(over));
-        return false;
-    }
-    sema_enter_scope(c, scope);
-    arm->bound = sema_declare(c, SYMBOL_LOCAL, &arm->binds, arm->binds_pos,
-                              "`%.*s` is already declared in this block");
-    if (arm->bound != NULL) {
-        arm->bound->type = over->params[found];
-    }
-    return true;
-}
-
-/* A switch on a variant without `else` names every case, and the message
-   names the ones it misses in the order of the declaration. */
-static void check_cases_covered(struct checker *c, const struct stmt *s,
-                                const struct type *over)
-{
-    struct text missing = {0};
-    size_t found = 0;
-    size_t i;
-    size_t j;
-
-    for (i = 0; i < over->param_count; i++) {
-        for (j = 0; j < s->as.switch_stmt.count &&
-                    (size_t)s->as.switch_stmt.arms[j].variant_case != i + 1;
-             j++) {
-        }
-        if (j < s->as.switch_stmt.count) {
-            continue;
-        }
-        text_appendf(&missing, "%s`%.*s`", found++ > 0 ? ", " : "",
-                     (int)sema_case_name(over, i)->length,
-                     sema_case_name(over, i)->text);
     }
     if (found > 0) {
         sema_error_at(c, s->pos, "this `switch` on `%s` has no arm for %s",
@@ -1249,35 +1163,17 @@ static void check_switch(struct checker *c, struct stmt *s)
     bool *folded = types_alloc_array(c->arena,
                                      s->as.switch_stmt.count + 1,
                                      sizeof *folded);
-    bool variant;
     size_t i;
     size_t k;
 
     if (s->as.switch_stmt.if_let && !sema_is_error(over) &&
-        types_is_nullable(over) &&
-        s->as.switch_stmt.arms[0].binds.length == 0) {
+        types_is_nullable(over)) {
         sema_if_let_none(c, s, over);
         return;
     }
-    /* A case that binds its fields needs a variant, by Q11 of "Answers
-       of 2026-11-10" in docs/decisions.md, so its message names the case
-       and no `none`. A bare name binds a value that may be `none` or
-       names a case of a variant. */
-    if (s->as.switch_stmt.if_let && !sema_is_error(over) &&
-        over->kind != TYPE_VARIANT &&
-        s->as.switch_stmt.arms[0].binds.length > 0) {
-        const struct switch_arm *arm = &s->as.switch_stmt.arms[0];
-        sema_error_at(c, s->as.switch_stmt.value->pos,
-                      "`if let %.*s %.*s` takes a variant, found `%s`",
-                      (int)arm->value->as.name.length,
-                      arm->value->as.name.text, (int)arm->binds.length,
-                      arm->binds.text, sema_tn(over));
-        over = sema_builtin(c, TYPE_ERROR);
-    } else if (s->as.switch_stmt.if_let && !sema_is_error(over) &&
-               over->kind != TYPE_VARIANT) {
+    if (s->as.switch_stmt.if_let && !sema_is_error(over)) {
         sema_error_at(c, s->as.switch_stmt.value->pos, "`if let` takes a "
-                      "variant or a value that may be `none`, found `%s`",
-                      sema_tn(over));
+                      "value that may be `none`, found `%s`", sema_tn(over));
         over = sema_builtin(c, TYPE_ERROR);
     }
     if (!sema_is_error(over) && over->kind == TYPE_STR) {
@@ -1294,17 +1190,15 @@ static void check_switch(struct checker *c, struct stmt *s)
             s->as.switch_stmt.bound = bound;
         }
     } else if (!sema_is_error(over) && !types_is_integer(over) &&
-               over->kind != TYPE_CHAR && over->kind != TYPE_ENUM &&
-               over->kind != TYPE_VARIANT) {
+               over->kind != TYPE_CHAR && over->kind != TYPE_ENUM) {
         /* R009 of "Answers of 2026-10-18": a `char` is switched as the
            integer of its scalar value. A `bool` and a value of a type
            parameter stay refused. */
         sema_error_at(c, s->as.switch_stmt.value->pos,
-                      "`switch` takes an enum, an integer, a `char`, a "
-                      "`str` or a variant, found `%s`", sema_tn(over));
+                      "`switch` takes an enum, an integer, a `char` or a "
+                      "`str`, found `%s`", sema_tn(over));
         over = sema_builtin(c, TYPE_ERROR);
     }
-    variant = !sema_is_error(over) && over->kind == TYPE_VARIANT;
     for (k = 0, i = 0; k < arms; k++) {
         struct stmt *body;
         struct scope arm_scope;
@@ -1312,30 +1206,24 @@ static void check_switch(struct checker *c, struct stmt *s)
         if (s->as.switch_stmt.otherwise != NULL &&
             k == s->as.switch_stmt.otherwise_at) {
             body = s->as.switch_stmt.otherwise;
-        } else if (variant) {
-            body = s->as.switch_stmt.arms[i].body;
-            scoped = check_variant_arm(c, s, i, over, &arm_scope);
-            i++;
         } else if (sema_is_error(over)) {
             /* DESIGN: a value that the switch refused, or that has an
                error of its own, has no type an arm compares with. The
-               arm is checked for its body alone, and the name it binds
-               is a local of the error type, so one mistake gets one
+               arm is checked for its body alone, and the name an `if let`
+               binds is a local of the error type, so one mistake gets one
                message, by T024 of docs/audit/tests-findings.md. */
             struct switch_arm *arm = &s->as.switch_stmt.arms[i];
             /* The bare name of an `if let` is the name it binds, by
                T391 of docs/audit/tests-findings.md. */
-            bool bare = s->as.switch_stmt.if_let && arm->binds.length == 0 &&
+            bool bare = s->as.switch_stmt.if_let &&
                         arm->value->kind == EXPR_NAME;
             body = arm->body;
-            if (arm->binds.length > 0 || bare) {
+            if (bare) {
                 struct symbol *bound;
                 sema_enter_scope(c, &arm_scope);
                 scoped = true;
-                bound = sema_declare(c, SYMBOL_LOCAL,
-                                     bare ? &arm->value->as.name
-                                          : &arm->binds,
-                                     bare ? arm->pos : arm->binds_pos,
+                bound = sema_declare(c, SYMBOL_LOCAL, &arm->value->as.name,
+                                     arm->pos,
                                      "`%.*s` is already declared in this "
                                      "block");
                 if (bound != NULL) {
@@ -1346,11 +1234,6 @@ static void check_switch(struct checker *c, struct stmt *s)
         } else {
             struct switch_arm *arm = &s->as.switch_stmt.arms[i];
             body = arm->body;
-            if (arm->binds.length > 0) {
-                sema_error_at(c, arm->binds_pos,
-                              "an arm binds the fields of "
-                              "a case in a `switch` on a variant alone");
-            }
             folded[i] = sema_require(c, arm->value,
                                      sema_check_expr(c, arm->value, over),
                                      over) &&
@@ -1374,9 +1257,6 @@ static void check_switch(struct checker *c, struct stmt *s)
     if (s->as.switch_stmt.otherwise == NULL && !sema_is_error(over) &&
         over->kind == TYPE_ENUM) {
         check_switch_covers(c, s, over, values, folded);
-    }
-    if (s->as.switch_stmt.otherwise == NULL && variant) {
-        check_cases_covered(c, s, over);
     }
 }
 

@@ -108,34 +108,6 @@ pub fn make<A, B>(own a: A, own b: B) -> Pair<A, B>
 	return Pair<A, B> { first: a, second: b };
 }
 
-/// A value or none.
-pub variant Maybe<T>
-{
-	Some { value: T },
-	Nothing,
-}
-
-/// A value of `T`.
-pub fn some<T>(own v: T) -> Maybe<T>
-{
-	return Maybe<T>.Some { value: v };
-}
-
-/// No value of the type of `v`.
-pub fn nothing_like<T>(v: T) -> Maybe<T>
-{
-	return Maybe<T>.Nothing;
-}
-
-/// The value of `m`, or `d` without one.
-pub fn value_or<T>(m: Maybe<T>, own d: T) -> T
-{
-	if let Some s = m {
-		return s.value;
-	}
-	return d;
-}
-
 /// `f` applied twice through a closure.
 pub fn apply<T>(v: T, f: fn(T) -> T) -> T
 {

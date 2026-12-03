@@ -32,12 +32,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Gauge
 {
 	pub atomic n: int = 0,
@@ -215,11 +209,6 @@ fn kinds()
 	let a24 = full24 ?? Level.Low;
 	let b24 = empty24 ?? Level.Low;
 	printf("enum: %d %d\n".ptr, a24 as c_int, b24 as c_int);
-	let full25: ?Shape = Shape.Circle { r: 3 };
-	let empty25: ?Shape = none;
-	let a25 = full25 ?? Shape.Empty;
-	let b25 = empty25 ?? Shape.Empty;
-	printf("variant: %d %d\n".ptr, (a25 is Shape.Circle) as c_int, (b25 is Shape.Circle) as c_int);
 	let full26: ?fn(int) -> int = twice;
 	let empty26: ?fn(int) -> int = none;
 	let a26 = full26 ?? thrice;

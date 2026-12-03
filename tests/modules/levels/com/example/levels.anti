@@ -100,18 +100,6 @@ enum HiddenLevel
 	High,
 }
 
-internal variant NearShape
-{
-	Dot { r: int },
-	Empty,
-}
-
-variant HiddenShape
-{
-	Dot { r: int },
-	Empty,
-}
-
 internal class NearCounter
 {
 	pub n: int = 0,

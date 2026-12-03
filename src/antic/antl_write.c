@@ -50,7 +50,7 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
    `construct` and `destruct` whatever their level. A class of another
    module that inherits it runs them, and a private function it cannot
    name. */
-/* DESIGN: a generic struct, class or variant carries every function of
+/* DESIGN: a generic struct or class carries every function of
    its body, private ones among them. A module that makes a copy of it
    compiles the body of each. A function with type parameters of
    its own stays behind, as no copy compiles one yet. A copy carries no
@@ -282,7 +282,6 @@ void antl_visit_type(struct writer *w, const struct type *t)
         break;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         /* The parameters of a generic come first, and so do the generic
            and the arguments of a copy. */
         for (i = 0; i < t->type_param_count; i++) {
@@ -526,13 +525,9 @@ static void put_type(struct writer *w, const struct type *t)
         break;
     /* DESIGN: a class is written like a struct, with the form and the
        own bit of each field. Its base is the type of field 0, so the
-       chain follows the ordinary type references. A variant is written
-       as the struct C sees. Its tag is the enum of field 0, which names
-       the cases. The union of field 1 holds the struct of each case that
-       has fields, so the reader finds both again. */
+       chain follows the ordinary type references. */
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         antl_put_bytes(w, t->module.text, t->module.length);
         antl_put_bytes(w, t->name.text, t->name.length);
         /* DESIGN: a form byte follows the name. A generic carries its

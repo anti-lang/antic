@@ -2,24 +2,6 @@
 //! module. The client calls each across the module boundary, and the library
 //! file carries the checked tree of every generic one.
 
-variant Shape
-{
-	Circle { r: int },
-	Square { side: int },
-	Empty,
-}
-
-fn shape_of(n: int) -> Shape
-{
-	if n == 1 {
-		return Shape.Circle { r: n };
-	}
-	if n == 2 {
-		return Shape.Square { side: n };
-	}
-	return Shape.Empty;
-}
-
 fn add_to(total: *int, by: int)
 {
 	*total += by;
@@ -349,36 +331,6 @@ pub fn gen_narrowed_before_an_arm<T>(cell: ?*int, n: int) -> int
 		1 => p = none,
 	}
 	return 0;
-}
-
-/// A `switch` whose arms bind the fields of a case.
-pub fn run_arm_binds(n: int) -> int
-{
-	let acc = 0;
-	let shape = shape_of(n);
-	switch shape {
-		Circle c => acc += c.r,
-		Square s => {
-			acc += s.side * 2;
-		},
-		Empty => acc += 1,
-	}
-	return acc;
-}
-
-/// A `switch` whose arms bind the fields of a case, in a generic function.
-pub fn gen_arm_binds<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let shape = shape_of(n);
-	switch shape {
-		Circle c => acc += c.r,
-		Square s => {
-			acc += s.side * 2;
-		},
-		Empty => acc += 1,
-	}
-	return acc;
 }
 
 /// A `switch` with an arm that is a call and one that is an assignment.

@@ -146,9 +146,6 @@ fn main() -> int
 
 	let p = gen.make(3, 2.5);
 	printf("%d %d\n".ptr, p.first as c_int, p.second as c_int);
-	let m: gen.Maybe<int> = gen.some(9);
-	printf("%d %d\n".ptr, gen.value_or(m, 1) as c_int,
-		gen.value_or(gen.nothing_like(0), 1) as c_int);
 	printf("%d\n".ptr, gen.apply(5, fn(x: int) -> int { return x * 2; }) as c_int);
 
 	let a = mid.boxed(4);

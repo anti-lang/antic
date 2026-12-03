@@ -53,12 +53,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -77,11 +71,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -223,35 +212,6 @@ fn in_tuple()
 		d.0.n as c_int, alive());
 }
 
-fn local_shape(n: int) -> Shape
-{
-	let a = shape(n);
-	let other = shape(n + 50);
-	return a;
-}
-
-fn own_shape(own x: Shape) -> Shape
-{
-	return x;
-}
-
-fn copy_shape(p: *Shape) -> Shape
-{
-	let c = dup(*p);
-	copies(1);
-	return c;
-}
-
-fn in_shape()
-{
-	let a = local_shape(1);
-	let b = own_shape(shape(2));
-	let c = own_shape(a);
-	let d = copy_shape(&b);
-	printf("return of an owning variant: %d %d %d, alive %d\n".ptr, (b is Shape.Keyed) as int as c_int, (c is Shape.Keyed) as int as c_int,
-		(d is Shape.Keyed) as int as c_int, alive());
-}
-
 fn local_maybe(n: int) -> ?Key
 {
 	let a = maybe(n);
@@ -314,7 +274,6 @@ fn main() -> int
 	in_key();
 	in_pair();
 	in_tuple();
-	in_shape();
 	in_maybe();
 	in_row();
 	printf("at the end: alive %d\n".ptr, alive());

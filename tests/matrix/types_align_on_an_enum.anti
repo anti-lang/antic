@@ -1,5 +1,5 @@
-//! `align(N)` follows the name of a struct, a union, a class or a variant, and
-//! an enum takes none.
+//! `align(N)` follows the name of a struct, a union or a class, and an enum
+//! takes none.
 
 enum Level align(4)
 {

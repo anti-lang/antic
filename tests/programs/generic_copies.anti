@@ -1,10 +1,10 @@
 //! Every use of a generic with concrete arguments gets a compiled copy. The
-//! program takes copies of a function, a struct, a class and a variant, and a
-//! copy that calls another. It reads `size_of(T)` per copy and the descriptor
-//! of each copy of a class, and has a class inherit a copy. An operator of a
-//! struct runs its `operator fn`, a walk and `e[i]` run the hooks, and a call
-//! reaches an interface of the constraints. The dev build of the same program
-//! prints the same.
+//! program takes copies of a function, a struct and a class, and a copy that
+//! calls another. It reads `size_of(T)` per copy and the descriptor of each
+//! copy of a class, and has a class inherit a copy. An operator of a struct
+//! runs its `operator fn`, a walk and `e[i]` run the hooks, and a call reaches
+//! an interface of the constraints. The dev build of the same program prints
+//! the same.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -85,17 +85,6 @@ struct Pair<A, B>
 fn make<A, B>(own a: A, own b: B) -> Pair<A, B>
 {
 	return Pair<A, B> { first: a, second: b };
-}
-
-variant Maybe<T>
-{
-	Some { value: T },
-	Nothing,
-}
-
-fn wrap<T>(own v: T) -> Maybe<T>
-{
-	return Maybe<T>.Some { value: v };
 }
 
 fn apply<T>(v: T, f: fn(T) -> T) -> T
@@ -266,10 +255,6 @@ fn main() -> int
 
 	let p = make(3, 2.5);
 	printf("%d %d\n".ptr, p.first as c_int, p.second as c_int);
-	switch wrap(9) {
-		Some s => printf("some %d\n".ptr, s.value as c_int),
-		Nothing => printf("nothing\n".ptr),
-	}
 	printf("%d\n".ptr, apply(5, fn(x: int) -> int { return x * 2; }) as c_int);
 
 	{

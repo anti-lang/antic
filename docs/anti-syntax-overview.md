@@ -20,7 +20,6 @@ Contents:
 - [Errors](#errors)
 - [Structs](#structs)
 - [Enums](#enums)
-- [Variants](#variants)
 - [Classes](#classes)
 - [Interfaces](#interfaces)
 - [Generics](#generics)
@@ -140,7 +139,7 @@ Two other lines stand at module level. `link framework "CoreAudio";` names a fra
 
 ## Types
 
-Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `uint` for `u64`, `float` for `f64`, `byte` for `u8`. `bool`. `char`, a 32-bit Unicode scalar. `str`, immutable UTF-8, pointer plus length, NUL-terminated outside its length. A file name the system gives keeps its bytes where they are no UTF-8, so it still opens the file. `==` compares the text of two `str` values, `<` compares their bytes, which for UTF-8 is the order of the code points, and a `str` meets `eq`, `Ordered` and `hash`. Fixed arrays `[N]T`. Slices `[]T`, pointer plus length. Pointers `*T` and nullable pointers `?*T`. Optional values `?T` of any type, and `??T` is a `?T` whose value is a `?T`. Function pointers `fn(i32) -> i32` and nullable ones `?fn(i32) -> i32`. Tuples `(int, str)`, anonymous structs with C layout. Structs, enums, variants, classes. No implicit conversions between numbers.
+Sized numbers `i8 i16 i32 i64 u8 u16 u32 u64 f32 f64`, with `int` for `i64`, `uint` for `u64`, `float` for `f64`, `byte` for `u8`. `bool`. `char`, a 32-bit Unicode scalar. `str`, immutable UTF-8, pointer plus length, NUL-terminated outside its length. A file name the system gives keeps its bytes where they are no UTF-8, so it still opens the file. `==` compares the text of two `str` values, `<` compares their bytes, which for UTF-8 is the order of the code points, and a `str` meets `eq`, `Ordered` and `hash`. Fixed arrays `[N]T`. Slices `[]T`, pointer plus length. Pointers `*T` and nullable pointers `?*T`. Optional values `?T` of any type, and `??T` is a `?T` whose value is a `?T`. Function pointers `fn(i32) -> i32` and nullable ones `?fn(i32) -> i32`. Tuples `(int, str)`, anonymous structs with C layout. Structs, enums, classes. No implicit conversions between numbers.
 
 A slice and a `str` have `.len`, an `int`, and `.ptr`, a `?*T` or a `?*byte`, both read-only. An array has `.len` alone. The length `N` of `[N]T` is a constant `int` of at least 1. A length computed from `size_of` stands in the type of a field or a local alone, and the `.len` of such an array is no constant. `s[i]` on a `str` is a `byte`, and `s[lo..hi]` is a `[]byte`. `a[lo..hi]` on an array or a slice is a `[]T`, and both bounds are required.
 
@@ -252,7 +251,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -275,13 +274,11 @@ C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `==
 <!-- overview: context, docs-style:ignore
 ```anti
 struct Node { value: int, next: ?*Node }
-variant Shape { Circle { r: f32 }, Empty }
 let a = 7;
 let b = 2;
 let c = 'q';
 let fallback = Node { value: 0, next: none };
 let maybe: ?*Node = none;
-let shape = Shape.Empty;
 ```
 -->
 ```anti
@@ -292,7 +289,6 @@ let p = maybe ?? &fallback;
 let addr = &a;
 let back = *addr;
 if c >= 'a' && c < 'z' { }
-let round = shape is Shape.Circle;
 ```
 
 `/` on integers truncates toward zero, `%` takes the sign of the dividend, and `>>` is arithmetic on a signed type and logical on an unsigned one. `b as int` of a `bool` gives 1 or 0, and no number converts to `bool`, so a test writes `n != 0`. The operands of an operator and the arguments of a call run from left to right, and an assignment computes its place before its value.
@@ -330,22 +326,21 @@ value
 
 ## Statements
 
-`if`, `else if`, `else`. `if let x = e { }` binds the value of a `?T`, or the fields of a variant case as `if let Circle c = s { }`, and `else if let` continues a chain. `switch` names one value per arm, and an enum value with its type, `Kind.Circle`. Two arms of one value are refused, also where one is written as `size_of(i64)` and the other as `8`. An arm is a call, an assignment or a block, and one `else` takes the rest. No arm goes on into the next one. Assignment is a statement, and `*p = f() catch e { }` handles the error of the call that fills a place. `(r, f) = e;` assigns both parts of the flags form of [Operators](#operators) to two variables, where `e` is a `+`, `-`, `*`, `<<`, `>>` or unary `-`. Blocks `{ }` are statements. `defer` holds one statement. A `defer` whose statement is another `defer` is refused. `assert(cond)` and `assert(cond, "message")`, whose message is a string literal. `yield v;` and `yield;` end the handler of a `catch`, see [Errors](#errors).
+`if`, `else if`, `else`. `if let x = e { }` binds the value of a `?T`, and `else if let` continues a chain. `switch` names one value per arm, and an enum value with its type, `Kind.Circle`. Two arms of one value are refused, also where one is written as `size_of(i64)` and the other as `8`. An arm is a call, an assignment or a block, and one `else` takes the rest. No arm goes on into the next one. Assignment is a statement, and `*p = f() catch e { }` handles the error of the call that fills a place. `(r, f) = e;` assigns both parts of the flags form of [Operators](#operators) to two variables, where `e` is a `+`, `-`, `*`, `<<`, `>>` or unary `-`. Blocks `{ }` are statements. `defer` holds one statement. A `defer` whose statement is another `defer` is refused. `assert(cond)` and `assert(cond, "message")`, whose message is a string literal. `yield v;` and `yield;` end the handler of a `catch`, see [Errors](#errors).
 
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.fs;
 import anti.text;
 enum Kind { Circle, Square, Rect }
-variant Shape { Circle { r: f32 }, Empty }
 fn draw_circle() { }
 fn draw_box() { }
 let x = 3;
 let y = 0;
 let n = 1;
 let kind = Kind.Square;
-let shape = Shape.Empty;
 let maybe: ?int = none;
+let other: ?int = none;
 let slot = &y;
 let path = "out.txt";
 let f = try fs.open(path, fs.Mode.Write);
@@ -362,8 +357,8 @@ if x > 0 {
 
 if let v = maybe {
 	y = v;
-} else if let Circle c = shape {
-	y = 2;
+} else if let w = other {
+	y = w;
 }
 
 switch kind {
@@ -387,7 +382,7 @@ let v = show(compute(x));
 if x < 0 { unreachable; }
 ```
 
-`switch` takes an enum, an integer, a `char`, a `str` or a variant, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum or a variant, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
+`switch` takes an enum, an integer, a `char` or a `str`, and a `bool` or a value of a type parameter is refused. A `switch` on a `char` takes `char` literals as its arms and compares them as integers. `switch` on an enum without `else` must cover every value. `switch` on a `str` is a comparison chain. A `switch` whose every arm and `else` end the path ends the path of its function. An arm ends it with `return`, `fail`, a call that never returns, or a `break` or `continue` of an outer loop. Without an `else` the `switch` is on an enum, where it names every value. A `while true` without a `break` of its own ends the path as well. The `else` of a `let` may end with any of them. `defer` runs at every exit of the block. `return`, `break`, `continue`, `fail` and `try` inside a `defer` are refused, apart from a `break` or a `continue` of a loop inside the same statement. A `yield` inside a `defer` of its handler is refused. `assert` and `show` vanish in release, and a call in the condition of an `assert` is the warning `assert-call`. `unreachable` traps in dev and is undefined in release. Not built yet: `show`, `unreachable` and labels on blocks.
 
 ## Loops
 
@@ -739,7 +734,7 @@ let p = Point { x: 1 };
 
 `r.f()` on a struct with a field `f` of function type calls the field, and a free function `f` of the module stands back. Method-call sugar does not reach a union, whose functions are called as `f(&u)`.
 
-`packed` before `struct`, `union`, `class` or `variant` removes padding, apart from the padding before an atomic field, and `align(N)` after the name of any of the four raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
+`packed` before `struct`, `union` or `class` removes padding, apart from the padding before an atomic field, and `align(N)` after the name of any of the three raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
 ## Enums
 
@@ -788,44 +783,6 @@ fn main() -> int
 
 ```text
 4 true 2 3
-```
-
-## Variants
-
-A tagged union with C layout: a tag and a union of the cases. `switch` binds the case's fields and must cover every case.
-
-<!-- overview: context, docs-style:ignore
-```anti
-let area: f32 = 0.0;
-```
--->
-```anti
-variant Shape
-{
-	Circle { r: f32 },
-	Square { side: f32 },
-	Empty,
-}
-
-let s = Shape.Circle { r: 2.0 };
-switch s {
-	Circle c => area = 3.14 * c.r * c.r,
-	Square q => area = q.side * q.side,
-	Empty => area = 0.0,
-}
-
-if let Circle c = s { }
-let round = s is Shape.Circle;
-let n = s.tag as int;
-```
-
-A declaration takes `packed` and `align(N)`. A literal of a variant of another module is `geo.Shape.Circle { r: 2.0 }`, and the test of its case `v is geo.Shape.Circle`. A `switch` names every case or has `else`. The C header writes the enum of the tags. A variant with an owning case is torn down by its tag and follows the value rules of an owning struct, and an arm that binds such a case gets a copy that the arm tears down. A variant literal is no constant expression, so a constant, the default of a field and the default of a parameter never have a variant type:
-
-```anti refused
-//! error: a variant is not a constant expression
-variant Shape { Circle { r: f32 }, Empty }
-
-const NOTHING: Shape = Shape.Empty;
 ```
 
 ## Classes
@@ -935,7 +892,7 @@ s.serialize(&b);
 
 ## Generics
 
-Functions, structs, classes, variants and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, an interface, or a set named with `constraint`, combined with `+`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. `N: int` takes an integer constant instead of a type, such as the length of a fixed array, and reads as a value in the body. The compiler declares `constraint Number = add + sub + mul + div + neg + lt;` in `anti.lang`, and the source of `anti.lang` declares `constraint Ordered = eq + lt;`. The compiler declares `Float` as well, which `f32` and `f64` meet and no other type. It gives the hooks of `Number` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
+Functions, structs, classes and interfaces take type parameters between `<` and `>`. A constraint after `:` states what the generic needs from a type: a hook of the operator table such as `lt`, `add`, `iter` or `hash`, an interface, or a set named with `constraint`, combined with `+`. The compiler checks the body against the constraints where the generic is written and every use where it is used, so an error lands in the code that made it. A parameter without constraints can be stored, copied, moved, passed on and measured with `size_of`, which is what a container needs. `N: int` takes an integer constant instead of a type, such as the length of a fixed array, and reads as a value in the body. The compiler declares `constraint Number = add + sub + mul + div + neg + lt;` in `anti.lang`, and the source of `anti.lang` declares `constraint Ordered = eq + lt;`. The compiler declares `Float` as well, which `f32` and `f64` meet and no other type. It gives the hooks of `Number` and `eq`, and a value of its parameter converts with `as` as an `f32` or an `f64` does. `hash` is the constraint that `x.hash()` on a value of `T` needs.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -958,13 +915,11 @@ fn max<T: lt>(own a: T, own b: T) -> T
 
 struct Pair<A, B> { first: A, second: B, }
 struct Ring<T, N: int> { items: [N]T, head: int, }
-variant Result<T, E> { Ok { value: T }, Err { error: E }, }
 abstract class Source<T> { abstract fn next(self) -> ?T; }
 constraint Key = eq + hash;
 
 let p: Pair<int, str> = Pair { first: 1, second: "one" };
 let q = Pair<int, str> { first: 2, second: "two" };
-let ok = Result<int, str>.Ok { value: 3 };
 let m = max(3, 7);                     // max<int>
 let people = List<Person>.new();
 
@@ -1065,7 +1020,7 @@ class Buffer
 }
 ```
 
-A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. A variant with a case that owns something follows the same rules and is torn down by its tag, the fields of the case it holds. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own`, and of a part of a singleton, are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`. `lent` before a pointer parameter says the pointer is valid only during the call. The function may read and change through it and pass it on to another `lent` parameter, and may not store it, return it, capture it in a closure that outlives the call or pass it to a `keep` or `own` place. `lent` before a slice parameter, `fn(lent []T)`, follows the same rules. A pointer or a slice derived from a lent one, `s.ptr`, `&p.field`, `&s[i]` or a part of a slice, is lent as well, and its one exit is an argument of an `extern fn`, whose contract decides whether C keeps it. `anti.mem.Shared<T>` gives an object more than one owner through an atomic count: `share()` gives another handle and counts it, `=` stays refused, `read(f)` and `modify(f)` lend the object, and the object is destroyed when its last handle is freed. Two shared objects that hold each other are never freed.
+A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own`, and of a part of a singleton, are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`. `lent` before a pointer parameter says the pointer is valid only during the call. The function may read and change through it and pass it on to another `lent` parameter, and may not store it, return it, capture it in a closure that outlives the call or pass it to a `keep` or `own` place. `lent` before a slice parameter, `fn(lent []T)`, follows the same rules. A pointer or a slice derived from a lent one, `s.ptr`, `&p.field`, `&s[i]` or a part of a slice, is lent as well, and its one exit is an argument of an `extern fn`, whose contract decides whether C keeps it. `anti.mem.Shared<T>` gives an object more than one owner through an atomic count: `share()` gives another handle and counts it, `=` stays refused, `read(f)` and `modify(f)` lend the object, and the object is destroyed when its last handle is freed. Two shared objects that hold each other are never freed.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1195,7 +1150,7 @@ let first = queue.first() else { return 1; };
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `is`, `as`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that `dup` has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A variant, a tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that `dup` has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1250,7 +1205,7 @@ let more = Money { cents: 50 };
 total += more;
 ```
 
-The same table holds the language hooks: `iter`, `next` and `value` for `for x in e`, `index` and `set_index` for `e[i]` and `e[i] = v`, and `hash` for a key of a hashing collection. `index` and `set_index` take any number of indices, each with its own type, so `g[x, y]` reads and `g[x, y] = v` writes. A name outside the table is an error that lists the valid names, and a hook with the wrong signature is an error that states the right one. An `operator fn` is also an ordinary method, so `a.add(b)` is `a + b`. `f"..."` writes a class through `to_text`. `operator fn hash(self) -> u64` is the hook of a key of a hashing collection, and the built-in types have it. `x.hash()` gives a `u64` on every type: a scalar through the finalizer of MurmurHash3 with zero of either sign as one value, a `str` by its bytes, a pointer by its address, and a struct, a tuple, a variant, a `?T`, an array and a slice through the default over their parts in order. A struct or class gets a default that hashes its fields in order, and two values equal by `eq` have the same `hash`. A struct or class also gets a default `==` that compares its fields in order, and a class value compares through `equals`. Both defaults take each field by its kind: a `str` by its bytes, an `own` slice element by element, a plain slice or a pointer by address, and an inline struct, class or array field by these rules again, so a class and a struct with the same fields compare alike. A class with a union or a `Match` field has no default `==`. A lock is left out of `==` and `hash`, a channel and an `own fn` compare by identity, and a `Regex` by its pattern text. The compiler writes the default `==` and `hash` of each class as code, so both work under `--no-reflect`, which refuses a call of the default `serialize`, of `deserialize` and of `anti.reflect`. A tuple, a variant and a `?T` get the default `==` when every part has one, so a tuple can be the key of a map. Two arrays of one type compare element by element. Neither gets a default `<`, since what order means is the type's own choice, so a type used where `Ordered` is needed declares `operator fn lt`. A class replaces the default with `concrete fn hash(self) -> u64`, as it replaces every function of `Object`, and replaces `equals` beside it, since a class that replaces one of the two alone is refused.
+The same table holds the language hooks: `iter`, `next` and `value` for `for x in e`, `index` and `set_index` for `e[i]` and `e[i] = v`, and `hash` for a key of a hashing collection. `index` and `set_index` take any number of indices, each with its own type, so `g[x, y]` reads and `g[x, y] = v` writes. A name outside the table is an error that lists the valid names, and a hook with the wrong signature is an error that states the right one. An `operator fn` is also an ordinary method, so `a.add(b)` is `a + b`. `f"..."` writes a class through `to_text`. `operator fn hash(self) -> u64` is the hook of a key of a hashing collection, and the built-in types have it. `x.hash()` gives a `u64` on every type: a scalar through the finalizer of MurmurHash3 with zero of either sign as one value, a `str` by its bytes, a pointer by its address, and a struct, a tuple, a `?T`, an array and a slice through the default over their parts in order. A struct or class gets a default that hashes its fields in order, and two values equal by `eq` have the same `hash`. A struct or class also gets a default `==` that compares its fields in order, and a class value compares through `equals`. Both defaults take each field by its kind: a `str` by its bytes, an `own` slice element by element, a plain slice or a pointer by address, and an inline struct, class or array field by these rules again, so a class and a struct with the same fields compare alike. A class with a union or a `Match` field has no default `==`. A lock is left out of `==` and `hash`, a channel and an `own fn` compare by identity, and a `Regex` by its pattern text. The compiler writes the default `==` and `hash` of each class as code, so both work under `--no-reflect`, which refuses a call of the default `serialize`, of `deserialize` and of `anti.reflect`. A tuple and a `?T` get the default `==` when every part has one, so a tuple can be the key of a map. Two arrays of one type compare element by element. Neither gets a default `<`, since what order means is the type's own choice, so a type used where `Ordered` is needed declares `operator fn lt`. A class replaces the default with `concrete fn hash(self) -> u64`, as it replaces every function of `Object`, and replaces `equals` beside it, since a class that replaces one of the two alone is refused.
 
 ```anti
 class Name
@@ -1417,7 +1372,6 @@ export struct Vec2 { x: c_int, y: c_int }
 export union Bits { whole: u32, parts: [4]u8 }
 export const LIMIT: c_int = 8;
 export enum Mode: u8 { Read, Write }
-export variant Reply { Number { n: c_int }, Nothing }
 
 export class Counter
 {
@@ -1430,7 +1384,7 @@ link framework "CoreAudio";
 link linux "X11";
 ```
 
-`extern fn` declares a C function. Every pointer of one is `?*T`, `...` declares a variadic one, whose arguments are integers of 32 or 64 bits, `c_long` and `c_ulong` among them, `f64` or pointers, and `may fail` and `export` are refused on it. Its signature takes C types alone: a `str`, a slice, a tuple, an optional value and an `own` parameter are refused, and a `char` passes as a 32-bit integer. A `lent` parameter is refused, since C may keep the pointer, and so is `keep own`, since C takes a plain function pointer. One C function has one signature in a program, and a second `extern fn` of its name with another one is refused. `export` on `fn`, `struct`, `union`, `class`, `enum`, `variant`, `const` and `type` implies `pub` and puts the item into the C header, a function under its unmangled name, an enum as a C enum and a variant as its struct with the enum of its tags. The signature of an `export fn` and the fields of an `export struct` or `export union` use sized integers, `int`, `uint`, `float`, `bool`, the C types, pointers to such types, exported structs and unions, and function pointers of such signatures. `char`, `str`, slices, arrays by value and non-exported structs are refused, and a field may be a fixed array of an allowed type. An `export const` has a numeric type, `bool` or `str`. An exported name that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, is refused. An `export fn` of a class body is `pub` as well, `export` before an `operator fn` is refused, since C has no operators, and `export type` writes a copy of a generic, see [Generics](#generics). `link framework "Name";` links a macOS program against a framework of Apple's SDK, and `link linux "Name";` a Linux program against a library of the glibc sysroot. A Linux program that reaches a `link linux` line links dynamically against glibc 2.35, and every other one statically against musl.
+`extern fn` declares a C function. Every pointer of one is `?*T`, `...` declares a variadic one, whose arguments are integers of 32 or 64 bits, `c_long` and `c_ulong` among them, `f64` or pointers, and `may fail` and `export` are refused on it. Its signature takes C types alone: a `str`, a slice, a tuple, an optional value and an `own` parameter are refused, and a `char` passes as a 32-bit integer. A `lent` parameter is refused, since C may keep the pointer, and so is `keep own`, since C takes a plain function pointer. One C function has one signature in a program, and a second `extern fn` of its name with another one is refused. `export` on `fn`, `struct`, `union`, `class`, `enum`, `const` and `type` implies `pub` and puts the item into the C header, a function under its unmangled name and an enum as a C enum. The signature of an `export fn` and the fields of an `export struct` or `export union` use sized integers, `int`, `uint`, `float`, `bool`, the C types, pointers to such types, exported structs and unions, and function pointers of such signatures. `char`, `str`, slices, arrays by value and non-exported structs are refused, and a field may be a fixed array of an allowed type. An `export const` has a numeric type, `bool` or `str`. An exported name that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, is refused. An `export fn` of a class body is `pub` as well, `export` before an `operator fn` is refused, since C has no operators, and `export type` writes a copy of a generic, see [Generics](#generics). `link framework "Name";` links a macOS program against a framework of Apple's SDK, and `link linux "Name";` a Linux program against a library of the glibc sysroot. A Linux program that reaches a `link linux` line links dynamically against glibc 2.35, and every other one statically against musl.
 
 `anti bind raylib_api.json` and `anti bind --clang header.h` generate bindings. `anti build --lib static|shared` builds a library with a header. A name of the header that C or C++ reserves gets a trailing `_`, and an `export fn` with such a name is refused. A tuple of the header writes the length before each user type name, `anti_tuple_int_7my_type`. A class is exported with its layout, tables, `anti_<Class>_init`, `anti_<Class>_construct` for a `construct` with arguments, and the dispatch wrappers. `embed("file")` puts a file's bytes in the binary. Not built yet: `embed`.
 
@@ -1839,7 +1793,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits internal is let none protected pub return self singleton size_of static struct super switch tests true try type union use while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
 Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 

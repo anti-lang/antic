@@ -1,16 +1,16 @@
 ---
 title: "Structs and enums"
-description: "Structs and their layout, packed and align, unions and bitfields, enums, variants with their tag and payload, and pattern matching."
-summary: "Structs with C layout, `packed` and `align`, unions and bitfields, enums, variants as a tag and a union of their cases, and the `switch` that takes a variant apart, each with how antic builds it and what it costs."
+description: "Structs and their layout, packed and align, unions and bitfields, and enums."
+summary: "Structs with C layout, `packed` and `align`, unions and bitfields and enums, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 80
 tags: [compilers, programming-languages]
-keywords: [structs, memory layout, packed, alignment, unions, bitfields, enums, variants, pattern matching]
+keywords: [structs, memory layout, packed, alignment, unions, bitfields, enums]
 ---
 
-A struct is the bytes C declares, in the order written, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C. An enum is one integer, and a variant a tag and a union of its cases. None of them has a header, a table pointer or a hidden field.
+A struct is the bytes C declares, in the order written, on every target. `packed`, `align(N)`, unions and bitfields change the layout as they do in C. An enum is one integer. None of them has a header, a table pointer or a hidden field.
 
 ## Structs
 
@@ -381,7 +381,7 @@ C and C++ change a layout with `#pragma pack` or `__attribute__((packed))`, and 
 
 ### The feature
 
-`packed` before `struct`, `union`, `class` or `variant` removes the padding. Every field then starts at the byte after the one before it, and the type has alignment 1.
+`packed` before `struct`, `union` or `class` removes the padding. Every field then starts at the byte after the one before it, and the type has alignment 1.
 
 `align(N)` after the name raises the alignment of the type to `N` bytes, and its size becomes a multiple of `N`. `N` is a constant power of two up to 4096, the size of a page, and a larger `N` is refused. On a class, `align(N)` stands before `inherits`.
 
@@ -485,7 +485,7 @@ struct Cell align(width) { hits: u64 }
 ```
 
 ```anti refused
-//! error: `packed` stands before `struct`, `union`, `class` or `variant`
+//! error: `packed` stands before `struct`, `union` or `class`
 packed enum Mode { Read, Write }
 ```
 
@@ -544,7 +544,7 @@ retq
 
 Both reads are one `movq`. On arm64 the aligned read is `ldr x0, [x0, #0x10]` and the packed one is `ldur x0, [x0, #0x6]`. The second is the form of the load that takes an offset that is no multiple of 8.
 
-Where it lives: `item_level`, `struct_item`, `class_item` and `variant_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct, a union or a variant that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type, and of every class, stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
+Where it lives: `item_level`, `struct_item` and `class_item` of `src/antic/parser_item.c` read the two words. `compute` of `src/antic/layout.c` applies `t->packed` and `t->align`. `src/antic/header.c` writes `#pragma pack(push, 1)` around a packed type in the C header. The `align(N)` of a struct or a union that is not packed is `ANTI_ALIGNAS(N)` on its first field, a macro that the header defines as `_Alignas(n)` for C and `alignas(n)` for C++. A `#pragma pack` caps such an `_Alignas`, so the `align(N)` of a packed type, and of every class, stands on the type itself as `ANTI_ALIGNED(N)`, which is `__attribute__((aligned(n)))`, or `__declspec(align(n))` for MSVC. `aligned_on_type` of the same file decides between the two.
 
 ### What it costs
 
@@ -850,7 +850,6 @@ Where it lives: `compute` and `bit_unit` of `src/antic/layout.c`. `lower_place` 
 The choice among the forms that share or pack bytes:
 
 - A union reads the same bytes as another type and costs nothing beyond the access. It suits a C layout and the reinterpretation of bytes, as `Word` shows.
-- A value that holds one of a fixed set of kinds of data is a variant of this chapter. It costs the tag, one byte padded to the alignment of the cases. In return the checker refuses a read of the wrong case.
 - A bitfield saves bytes and costs three instructions per read and five per write in place of one. Its write is a load and a store of the whole unit, so two threads cannot write two bitfields of one unit. A field written often, or by more than one thread, is a plain field of its own width.
 - A set of flags whose count is known at run time alone is a `Set<int>` of [chapter 16]({{% relref "16-collections" %}}).
 
@@ -858,7 +857,7 @@ The choice among the forms that share or pack bytes:
 
 For a Java programmer:
 
-- A union does not know which field it holds. A variant of this chapter does.
+- A union does not know which field it holds.
 - A write to a bitfield of a value that does not fit stops a dev build. A release build drops the bits that do not fit and reports nothing.
 
 For a C programmer:
@@ -1160,7 +1159,7 @@ b0:
 - `deref(size_of i32)` is the size of `c_int`, the underlying type of `Speed`. The load carries the range of the two values.
 - `Speed.rank(&s)` takes the address of the function and calls it with `&s`. The address is a constant, so `opt` turns the call into a direct one or inlines it, and the constant `LIMIT` is a number in place.
 
-Where it lives: `sema_declare_enums_and_variants` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
+Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
 
 ### What it costs
 
@@ -1181,14 +1180,13 @@ A release build trusts a number converted to an enum. A value outside the declar
 The choice among the forms that name a set of values:
 
 - An enum is its underlying integer: one byte for `Mode`, a compare for `==`, and a `switch` that the checker holds complete. It is the form for a closed set of states without data.
-- A variant of the next section carries data per case. A variant whose cases all lack fields, as `Signal` of that section, has the size of its tag, one byte. Its tag converts to a number with `as`, so it does the work of an enum that may grow data later.
 - A `const` of an integer type names a number without a type of its own. It suits flags that the program combines with `|`, where an enum value of a combination would be a value of its own.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- An enum is an integer. It has no fields, no functions and no `values()`. A variant holds data per case.
+- An enum is an integer. It has no fields, no functions and no `values()`.
 - `switch` over an enum writes `Kind.Circle` in its arms, with the type.
 
 For a C programmer:
@@ -1201,585 +1199,3 @@ For a C++ programmer:
 
 - Every enum is scoped, as `enum class` is.
 - A dev build checks `n as Mode`. A release build checks nothing, as a `static_cast` to an enum checks nothing.
-
-## Variants
-
-### What you know
-
-C writes a sum type by hand: a struct with a tag and a union, and a `switch` on the tag that nothing checks. C++ has `std::variant`, a class template that stores an index and the largest alternative, read through `std::visit` or `std::get`. Java has sealed interfaces with record classes, each value an object on the heap, and `switch` patterns over them.
-
-### The feature
-
-`variant` declares a type that holds exactly one of its cases. A case is a name, and optionally fields in braces.
-
-- A literal names the variant and the case, `Shape.Circle { r: 2.0 }`, and names every field of the case. A case without fields is written `Shape.Empty`.
-- `v.tag` reads the tag. The tag numbers the cases from 0 in the order of the declaration, converts to a number with `as` and is read-only.
-- `v is Shape.Circle` tests the case and gives a `bool`.
-- The fields of a case are reached only through `switch` and `if let` of the next section. `v.r` is refused.
-- A variant is a value. `=` copies it, and `==` compares two of them: equal tags, and equal fields of that case. `v.hash()` follows the same parts.
-- A field of a case has a name and a type, with no default and no bitfield width.
-- A variant has one case or more, and a variant that holds itself is refused.
-- A declaration takes `packed` and `align(N)`. `packed` reaches the fields of the cases as well.
-- Another module names a case as `geo.Shape.Circle { r: 2.0 }` and tests it as `v is geo.Shape.Circle`.
-- A variant with a case that owns something follows the value rules of [chapter 11]({{% relref "11-ownership" %}}). It is torn down by its tag, and `=` of an existing one is refused.
-- A case declared with empty braces, `Blank { }`, is a case without fields, and its literal is `Shape.Blank` or `Shape.Blank { }`.
-- No arm of a `switch` names the number of a tag. `switch v.tag` takes the values of its tag type alone, and `v.tag as int` gives the number.
-- A variant is not a constant expression. No `const` has a variant type, and no default of a parameter is a case.
-- A case of a generic variant names its arguments, `v is Maybe<int>.Some`, as its literal does. [Chapter 10]({{% relref "10-generics" %}}) covers generics.
-
-```anti
-//! name: cases
-import anti.io;
-import anti.text;
-
-variant Shape { Circle { r: f32 }, Empty, Blank { } }
-
-variant Maybe<T> { Some { value: T }, Nothing }
-
-fn main() -> int
-{
-	let e = Shape.Empty { };
-	let b = Shape.Blank { };
-	let m = Maybe<int>.Some { value: 3 };
-	let line = f"empty {e is Shape.Empty}, blank {b.tag as int}, some {m is Maybe<int>.Some}, nothing {m is Maybe<int>.Nothing}, sizes {size_of(Shape)} {size_of(Maybe<int>)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-empty true, blank 2, some true, nothing false, sizes 8 16
-```
-
-```anti
-//! name: shapes
-import anti.io;
-import anti.text;
-
-export variant Shape
-{
-	Circle { r: f32 },
-	Box { w: f32, h: f32 },
-	Empty,
-}
-
-variant Token
-{
-	Number { value: f64 },
-	Word { text: str },
-	End,
-}
-
-variant Signal { Red, Amber, Green }
-
-packed variant Tight { Wide { n: u64 }, Nothing }
-
-struct Drawing { shape: Shape, layer: int }
-
-export fn unit() -> Shape
-{
-	return Shape.Box { w: 1.0, h: 1.0 };
-}
-
-export fn round(s: *Shape) -> bool
-{
-	return *s is Shape.Circle;
-}
-
-export fn tag_of(s: *Shape) -> int
-{
-	return s.tag as int;
-}
-
-fn main() -> int
-{
-	let c = Shape.Circle { r: 2.0 };
-	let b = unit();
-	let e = Shape.Empty;
-	let copy = c;
-	let d = Drawing { shape: b, layer: 1 };
-	let t = Token.Word { text: "let" };
-	let line = f"round {round(&c)} {round(&b)}, tag {tag_of(&c)} {tag_of(&b)} {tag_of(&e)}, equal {c == copy} {c == b} {d.shape == b}, hash {c.hash() == copy.hash()}, word {t is Token.Word}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Shape {size_of(Shape)}, Token {size_of(Token)}, Signal {size_of(Signal)}, Tight {size_of(Tight)}, Drawing {size_of(Drawing)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-```text output
-round true false, tag 0 1 2, equal true false true, hash true, word true
-sizes: Shape 12, Token 24, Signal 1, Tight 9, Drawing 24
-```
-
-`Shape` is one byte of tag, three of padding and the 8 bytes of `Box`, its largest case. `Token` holds a `str` of 16 bytes behind a tag that is padded to 8. `Signal` has no case with fields and is its tag alone. `Tight` is packed, so its `u64` follows the tag at offset 1.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: a variant has the field `tag` alone, and `switch` reads the fields of its cases
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	return s.r;
-}
-```
-
-```anti refused
-//! error: the literal of `Shape.Circle` misses the field `r`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn dot() -> Shape
-{
-	return Shape.Circle { };
-}
-```
-
-```anti refused
-//! error: `Shape` has no case `Square`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn square() -> Shape
-{
-	return Shape.Square;
-}
-```
-
-```anti refused
-//! error: the `tag` of a variant is read-only
-variant Shape { Circle { r: f32 }, Empty }
-
-fn clear(s: *Shape)
-{
-	s.tag = 1;
-}
-```
-
-```anti refused
-//! error: `is` on `Shape` names one of its cases, as `Shape.Circle`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn round(s: Shape) -> bool
-{
-	return s is Circle;
-}
-```
-
-```anti refused
-//! error: variant `Shape` has no case
-variant Shape { }
-```
-
-```anti refused
-//! error: variant `Tree` contains itself
-variant Tree { Leaf { value: int }, Pair { left: Tree, right: Tree } }
-```
-
-```anti refused
-//! error: a variant is not a constant expression
-variant Shape { Circle { r: f32 }, Empty }
-
-fn draw(s: Shape = Shape.Empty) -> int
-{
-	return 0;
-}
-```
-
-```anti refused
-//! error: expected `Shape.tag`, found an integer literal
-variant Shape { Circle { r: f32 }, Empty }
-
-fn round(s: Shape) -> bool
-{
-	switch s.tag {
-		0 => { return true; },
-		else => { return false; },
-	}
-}
-```
-
-### How antic builds it
-
-The checker builds four kinds of types for a variant. Each case with fields is a struct, and a union holds those structs. The tags are an enum. The variant is a struct of the tag and the union.
-
-```ir excerpt=shapes target=linux-x86_64 mode=release
-type shapes.Shape.Circle = struct { r: f32 }
-type shapes.Shape.Box = struct { w: f32, h: f32 }
-type shapes.Shape.union = union { Circle: shapes.Shape.Circle, Box: shapes.Shape.Box }
-type shapes.Shape = struct { tag: i8, u: shapes.Shape.union }
-...
-type shapes.Signal = struct { tag: i8 }
-...
-type shapes.Tight = packed struct { tag: i8, u: shapes.Tight.union }
-...
-export fn shapes.unit() -> agg shapes.Shape {
-b0:
-    %0 = slot shapes.Shape
-    store i8 1, %0
-    %1 = ptradd %0, offset_of shapes.Shape.u
-    store f32 1, %1
-    %2 = ptradd %1, offset_of shapes.Shape.Box.h
-    store f32 1, %2
-```
-
-- `Shape` is a struct of two fields, `tag` and `u`. The tag is a `u8` up to 255 cases, a `u16` up to 65535 and a `u32` above.
-- `Empty` has no fields and no member in the union. `Signal`, whose cases all lack fields, has no `u`.
-- The literal `Shape.Box { w: 1.0, h: 1.0 }` in `unit` is a store of the tag 1, and one store per field at the offset of `u`.
-
-From here a variant is a struct, and the layout of the first section applies. The union aligns to 4 for its `f32` fields, so `u` stands at offset 4.
-
-```llvm excerpt=shapes target=linux-x86_64 mode=dev
-define internal { i64, float } @unit() #0 {
-b0:
-...
-  %s0 = alloca [12 x i8], align 4
-...
-  store i8 1, ptr %v0, align 1
-...
-  %v2 = getelementptr i8, ptr %v1, i64 4
-...
-  store float 0x3FF0000000000000, ptr %v3, align 4
-...
-define internal noundef zeroext range(i8 0, 2) i8 @round(ptr noundef nonnull dereferenceable(12) %p0) #0 {
-...
-  %v1 = load i8, ptr %v0, align 1, !range
-...
-  %v3 = icmp eq i8 %v2, 0
-```
-
-- The slot of a `Shape` is `[12 x i8]` aligned to 4, the type the LLVM module gives it.
-- `unit` returns the 12 bytes as `{ i64, float }`, the two registers the System V convention gives a struct of an integer part and a float part.
-- `round` is `*s is Shape.Circle`: one load of the tag and one compare with 0, the number of `Circle`. The load carries `!range`, here 0 to 3, so the optimizer knows the tag names a case.
-
-```asm excerpt=shapes target=linux-x86_64 mode=release
-<unit>:
-movabsq $0x3f80000000000001, %rax
-vmovss (%rip), %xmm0
-retq
-...
-<round>:
-cmpb $0x0, (%rdi)
-sete %al
-retq
-...
-<tag_of>:
-movzbl (%rdi), %eax
-retq
-```
-
-`unit` builds its result in registers. The register `rax` holds the tag 1 in its low byte and the bits of `1.0` for `w` in its high half, and `xmm0` holds `h`. `round` is one compare of a byte in memory, and `tag_of` one load.
-
-The C header of a library writes `enum Shape_tag` with `Shape_Circle = 0` and the following values, and then the struct with the tag and the union.
-
-Where it lives: `declare_cases` of `src/antic/sema_declare.c` and `types_set_cases` of `src/antic/types.c` build the parts. `build_variant`, `lower_load_tag` and `lower_case_address` of `src/antic/lower_expr.c`. `each_case` of `src/antic/lower_owning.c` tears down, copies and clears a variant by its tag. `variant_view` of `src/antic/header.c` writes the header.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| Bytes of a variant | the tag, the padding to the alignment of the union, the largest case: `Shape` 12, `Token` 24 | the same |
-| Bytes of a variant without fields | the tag: `Signal` 1 | the same |
-| A literal | one store of the tag, one store per field | the same, or constants in registers |
-| `v is Case`, `v.tag` | one load, one compare | one or two instructions |
-| A copy | one `memcpy` of the size | moves through registers |
-| `a == b` | a compare of the tags, then of the fields of the case | the same |
-| Heap allocations | 0 | 0 |
-| Calls into the runtime | 0 | 0 |
-| Checks inserted | none | none |
-
-Every value of a variant has the size of its largest case. A variant with one large case and many small ones pays for the large one in each value. A pointer in that case moves the large part elsewhere.
-
-The choice among the forms that hold one of a set of kinds:
-
-- A variant is a value of the size of its largest case and its tag. It lives in the frame, in an array or inline in its owner. A `switch` is one load of the tag and a compare per arm, and the checker holds it complete. The set of cases is closed: a new case is a change of the declaration and of every `switch` without `else`.
-- An abstract class of [chapter 9]({{% relref "09-classes" %}}) with one class per kind is open. Another module adds a kind without a change of the base. Each object costs its table pointer, and an allocation when it lives on the heap behind a pointer. Each use is a call through the table, two loads and an indirect call.
-- A struct with a union and a tag field written by hand costs the same bytes as a variant and has none of its checks. It suits a layout that C fixes.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A variant is a value in place, with no object per case. Assigning it copies it.
-- A case is no type. `Shape.Circle` cannot be the type of a parameter or a variable.
-
-For a C programmer:
-
-- The union inside a variant cannot be read past its tag. `v.u` and `v.r` are refused, and the tag cannot be written.
-- A literal sets the tag and every field of the case at once, so a variant never holds a tag without its fields.
-
-For a C++ programmer:
-
-- A variant always holds one of its declared cases. It has no state like `valueless_by_exception`.
-- The cases are named, so two cases may hold the same types. `std::variant<float, float>` needs an index for that.
-- The tag is one byte for up to 255 cases and stands first in the value.
-
-## Pattern matching
-
-### What you know
-
-C takes a tagged union apart with a `switch` on the tag and reads the member the programmer believes is there. C++ uses `std::visit` with an overload set, or `std::get_if`, and `std::get` throws on the wrong alternative. Java matches a sealed interface with `switch` and type patterns, and the compiler checks that the patterns cover every permitted class.
-
-### The feature
-
-`switch` on a variant value has one arm per case. An arm names the case alone, without the variant, also for a variant of another module.
-
-- `Circle c => ...` binds `c` to a copy of the fields of the case. `c.r` reads a field. The name lives in that arm alone.
-- A change of `c` changes the copy and leaves the variant as it was.
-- `Circle => ...` names the case and binds nothing. A case without fields takes only this form.
-- A `switch` without `else` has an arm for every case, and the message names the missing ones. A case has one arm at most.
-- An arm is one statement or a block, followed by a comma. `switch` is a statement and gives no value.
-
-`if let Circle c = v { ... }` is a `switch` of one arm. It takes an `else`, and `else if let` continues the chain. `if let Empty = v` tests a case without binding.
-
-`switch`, `if let` and `is` take a variant value. A pointer `p` to a variant is written `*p`, which reads through the pointer and copies only the case an arm binds.
-
-An arm that binds a case with an owning field gets a copy of what the field owns. The arm tears the copy down at its end. [Chapter 11]({{% relref "11-ownership" %}}) covers that copy.
-
-```anti
-//! name: match
-import anti.io;
-import anti.text;
-
-export variant Shape
-{
-	Circle { r: f32 },
-	Box { w: f32, h: f32 },
-	Empty,
-}
-
-export fn area(s: *Shape) -> f32
-{
-	let a: f32 = 0.0;
-	switch *s {
-		Circle c => a = 3.0 * c.r * c.r,
-		Box b => a = b.w * b.h,
-		Empty => { },
-	}
-	return a;
-}
-
-export fn width(s: *Shape) -> f32
-{
-	if let Box b = *s {
-		return b.w;
-	} else if let Circle c = *s {
-		return 2.0 * c.r;
-	}
-	return 0.0;
-}
-
-fn doubled(s: Shape) -> f32
-{
-	switch s {
-		Circle c => {
-			c.r = c.r * 2.0;
-			return c.r;
-		},
-		else => { },
-	}
-	return 0.0;
-}
-
-fn flat(s: Shape) -> bool
-{
-	let empty = false;
-	switch s {
-		Empty => empty = true,
-		Circle => { },
-		Box => { },
-	}
-	return empty;
-}
-
-fn main() -> int
-{
-	let c = Shape.Circle { r: 2.0 };
-	let b = Shape.Box { w: 3.0, h: 4.0 };
-	let e = Shape.Empty;
-	let twice = doubled(c);
-	let still = 0.0 as f32;
-	if let Circle same = c {
-		still = same.r;
-	}
-	let line = f"area {area(&c)} {area(&b)} {area(&e)}, width {width(&c)} {width(&b)} {width(&e)}, doubled {twice}, still {still}, flat {flat(e)} {flat(b)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-```text output
-area 12 12 0, width 4 3 0, doubled 4, still 2, flat true false
-```
-
-`doubled` writes to `c.r` and returns 4. The `Shape` that `main` passed still holds 2, which `still` shows.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: this `switch` on `Shape` has no arm for `Box`, `Empty`
-variant Shape { Circle { r: f32 }, Box { w: f32, h: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	let r: f32 = 0.0;
-	switch s {
-		Circle c => r = c.r,
-	}
-	return r;
-}
-```
-
-```anti refused
-//! error: case `Empty` of `Shape` has no fields to bind
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	let r: f32 = 0.0;
-	switch s {
-		Circle c => r = c.r,
-		Empty e => { },
-	}
-	return r;
-}
-```
-
-```anti refused
-//! error: this case already has an arm
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	let r: f32 = 0.0;
-	switch s {
-		Circle c => r = c.r,
-		Circle d => r = d.r,
-		Empty => { },
-	}
-	return r;
-}
-```
-
-```anti refused
-//! error: `switch` takes an enum, an integer, a `char`, a `str` or a variant, found `*Shape`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: *Shape) -> f32
-{
-	let r: f32 = 0.0;
-	switch s {
-		Circle c => r = c.r,
-		Empty => { },
-	}
-	return r;
-}
-```
-
-```anti refused
-//! error: unknown name `c`
-variant Shape { Circle { r: f32 }, Empty }
-
-fn radius(s: Shape) -> f32
-{
-	if let Circle c = s {
-		return c.r;
-	}
-	return c.r;
-}
-```
-
-### How antic builds it
-
-A `switch` on a variant loads the tag once and compares it with the number of each arm's case, in the order of the arms. An arm that binds copies the struct of its case into a local of the arm before its body runs.
-
-```ir excerpt=match target=linux-x86_64 mode=release
-export fn match.area(%0: ptr nonnull deref(size_of match.Shape)) -> f32 {
-b0:
-    %1 = slot match.Shape.Circle
-    %2 = slot match.Shape.Box
-    %3 = copy f32 0
-    %4 = load i8 %0 range 0, 3
-    %5 = eq i8 %4, 0
-    branch %5, b1, b2
-b1:
-    %6 = ptradd %0, offset_of match.Shape.u
-    memcopy %1, %6, match.Shape.Circle
-    %7 = load f32 %1 !type match.Shape.Circle.r
-...
-b2:
-    %11 = eq i8 %4, 1
-    branch %11, b4, b5
-```
-
-- `%1` and `%2` are the locals `c` and `b`, one slot per binding arm, each as large as its case.
-- `load i8 %0 range 0, 3` reads the tag once. `eq i8 %4, 0` tests for `Circle`, and `b2` goes on to test for `Box`.
-- In `b1` the address of `u` is the address of the fields. `memcopy` copies the 4 bytes of `Circle` into `c`, and `c.r` reads from the copy.
-- The arm `Empty => { }` has no code of its own.
-
-The switch has no test for a tag outside the cases. The `range` on the load says there is none.
-
-```asm excerpt=match target=linux-x86_64 mode=release
-<area>:
-movzbl (%rdi), %eax
-cmpl $0x1, %eax
-je 0x23 <area+0x23>
-vxorps %xmm0, %xmm0, %xmm0
-testl %eax, %eax
-jne 0x2d <area+0x2d>
-vmovss 0x4(%rdi), %xmm0
-vmulss (%rip), %xmm0, %xmm1
-vmulss %xmm1, %xmm0, %xmm0
-jmp 0x2d <area+0x2d>
-vmovss 0x4(%rdi), %xmm0
-vmulss 0x8(%rdi), %xmm0, %xmm0
-vcmpunordss %xmm0, %xmm0, %xmm1
-vbroadcastss (%rip), %xmm2
-vblendvps %xmm1, %xmm2, %xmm0, %xmm0
-retq
-```
-
-A release build keeps the one load of the tag and two compares. The three arms meet at the end, where the result of the exported function takes the canonical NaN. The copies are gone: `vmovss 0x4(%rdi)` reads `r` and `w` from the variant itself, and `vmulss 0x8(%rdi)` reads `h`. `opt` removes a copy that is only read.
-
-Where it lives: `check_variant_arm` of `src/antic/sema_stmt.c` checks an arm and the coverage. `lower_switch`, `arm_test` and `bind_case_fields` of `src/antic/lower_stmt.c` write the tests and the copies. `if_let` of `src/antic/parser_stmt.c` turns `if let` into a `switch` of one arm.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| The tag | one load per `switch` | one load |
-| An arm | one compare and one branch, in the order written | a compare tree or a table, as `opt` chooses |
-| A binding | one `memcpy` of the fields of the case | nothing when the arm only reads |
-| Frame bytes | one slot per binding arm, as large as its case | none when the copy is removed |
-| `if let` | a `switch` of one arm: one load, one compare | the same |
-| Heap allocations | 0 for a case that owns nothing | 0 |
-| Calls into the runtime | 0 for a case that owns nothing | 0 |
-| Checks inserted | none, coverage is a rule of the checker | none |
-
-The choice among the forms that read a variant:
-
-- `switch` reads the tag once and tests the arms in order. Without `else` it is complete, and a new case breaks the build where an arm is missing. It is the form for code that handles every case.
-- `if let` is a `switch` of one arm with the same load and compare. It suits code that handles one case and passes over the rest, and each link of an `else if let` chain is a `switch` of its own, which loads the tag again in the IR of antic, where one `switch` loads it once.
-- `v is Shape.Circle` is the load and the compare without a binding. It suits a condition, a filter or an assertion.
-- A binding that is only read costs nothing in a release build. A binding that is written is a copy, and a change that must reach the variant goes through a new literal assigned to it.
-
-### Pitfalls
-
-For a Java programmer:
-
-- The bound name is a copy. Writing to it does not change the variant, where a pattern variable of Java refers to the object itself.
-- `switch` is a statement. It assigns to a variable declared before it and gives no value of its own.
-- A missing case is an error at compile time, as for a sealed interface. An `else` arm takes the cases that have no arm.
-
-For a C programmer:
-
-- No arm can read the fields of another case. The binding is the only way to the fields.
-- An arm does not fall into the next one.
-
-For a C++ programmer:
-
-- No form reads a case without testing the tag, so nothing throws as `std::get` does.
-- `if let Circle c = v` is the counterpart of `std::get_if`, with a copy of the alternative where C++ gives a pointer.
-- Adding a case to a variant breaks every `switch` without `else` at compile time. `std::visit` with a generic lambda keeps compiling.

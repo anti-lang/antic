@@ -2,7 +2,7 @@
 //! message: a constraint that names a module, a function or a struct of another
 //! module, `for` over a parameter that `value` alone constrains, a type without
 //! `lt` where `Ordered` stands, a type, a field and a struct where a constant
-//! stands, and `export type` of a copy of a variant.
+//! stands, and `export type` of a tuple.
 
 import anti.lang;
 import anti.text;
@@ -20,12 +20,6 @@ class Box<T>
 class Count<N: int>
 {
 	pub n: int = N,
-}
-
-variant Result<T>
-{
-	Ok { v: T },
-	Bad,
 }
 
 fn less<T: Ordered>(a: T, b: T) -> bool
@@ -51,7 +45,7 @@ fn walk<T: value>(x: T)
 	}
 }
 
-export type V = Result<int>;
+export type V = (int, int);
 
 fn main() -> int
 {

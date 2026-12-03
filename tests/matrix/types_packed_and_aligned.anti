@@ -1,8 +1,8 @@
-//! `packed` and `align(N)` on a struct, a union, a variant, a class and a
-//! generic struct. A packed struct puts a field of every kind at an odd offset,
-//! and each is read, written, passed and addressed there. An aligned type is
-//! checked by its size and by the address of a local, of an element, of a field
-//! and of memory from `alloc`. A line names its subject.
+//! `packed` and `align(N)` on a struct, a union, a class and a generic struct.
+//! A packed struct puts a field of every kind at an odd offset, and each is
+//! read, written, passed and addressed there. An aligned type is checked by its
+//! size and by the address of a local, of an element, of a field and of memory
+//! from `alloc`. A line names its subject.
 
 import anti.lang;
 
@@ -195,12 +195,6 @@ enum Level: u32
 	High = 70000,
 }
 
-variant Shape
-{
-	Round { r: u64 },
-	Flat,
-}
-
 union Word
 {
 	whole: u32,
@@ -220,7 +214,6 @@ packed struct Kinds
 	o: ?int,
 	t: (u8, int),
 	e: Level,
-	v: Shape,
 	w: Word,
 	b: bool,
 	ch: char,
@@ -234,7 +227,7 @@ fn kinds_at_odd_offsets()
 	let data = [1, 2, 3];
 	let k = Kinds {
 		tag: 1, xs: data[0..3], f: twice, o: 5,
-		t: (1, 2), e: Level.High, v: Shape.Round { r: 9 }, w: Word { whole: 0x1FF },
+		t: (1, 2), e: Level.High, w: Word { whole: 0x1FF },
 		b: true, ch: 'z', i: -300, h: 1500, pt: Point { x: 3, y: 4 }
 	};
 	printf("slice and function %lld %lld\n".ptr, k.xs[2], k.f(8));
@@ -249,12 +242,6 @@ fn kinds_at_odd_offsets()
 		Level.High => n = 2,
 	}
 	printf("enum %lld %u\n".ptr, n, k.e as u32);
-	switch k.v {
-		Round r => n = r.r as int,
-		Flat => n = 0,
-	}
-	k.v = Shape.Flat;
-	printf("variant %lld %d\n".ptr, n, (k.v is Shape.Flat) as c_int);
 	k.w.low = 0;
 	printf("union %x\n".ptr, k.w.whole);
 	k.i -= 1;
@@ -352,7 +339,7 @@ fn aligned_in_packed()
 	printf("sizes %lld %lld %lld\n".ptr, size_of(In), size_of(Out), size_of(Norm));
 }
 
-// A class, a union and a variant take both words.
+// A class and a union take both words.
 
 packed class Tight
 {
@@ -379,26 +366,6 @@ union Sixteen align(16)
 	b: u32,
 }
 
-packed variant Dense
-{
-	A { x: u64 },
-	B { y: u16, z: u32 },
-	C,
-}
-
-variant Loose align(16)
-{
-	A { x: u8 },
-	B,
-}
-
-struct HoldsDense
-{
-	lead: u8,
-	v: Dense,
-	w: Dense,
-}
-
 fn other_types()
 {
 	let t = Tight { a: 1, b: 2, c: 3 };
@@ -416,26 +383,6 @@ fn other_types()
 	let x = Sixteen { b: 0x0506 };
 	printf("aligned union %d %lld %lld\n".ptr, x.a as c_int,
 		at(&x as *byte) % 16, size_of(Sixteen));
-	let h = HoldsDense {
-		lead: 1, v: Dense.A { x: 0x1122334455667788 },
-		w: Dense.B { y: 7, z: 9 }
-	};
-	let n = 0;
-	switch h.v {
-		A a => n = (a.x & 0xFF) as int,
-		B b => n = 1,
-		C => n = 2,
-	}
-	switch h.w {
-		A a => n += 100,
-		B b => n += b.z as int * 1000 + b.y as int * 100000,
-		C => n += 2,
-	}
-	printf("packed variant %lld %lld %lld\n".ptr, n, size_of(Dense),
-		size_of(HoldsDense));
-	let l = Loose.A { x: 3 };
-	printf("aligned variant %d %lld %lld\n".ptr, (l is Loose.A) as c_int,
-		at(&l as *byte) % 16, size_of(Loose));
 }
 
 // A generic struct, an alignment the fields give already, one below a field

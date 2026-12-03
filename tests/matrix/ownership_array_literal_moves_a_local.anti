@@ -1,11 +1,11 @@
 //! An owning local named in an array literal moves into it, as into a tuple, a
 //! struct and a class literal: a class with a `destruct`, a class with an `own`
-//! field, an owning struct, tuple, variant, optional and array. So does an
-//! `own` parameter, and a local of a type parameter in a generic. A later
-//! element still reads the local, since it moves once the literal has read
-//! every element. A local that owns nothing is copied and stays. Each line
-//! prints the values alive with the array and after its block, so a teardown
-//! that is missed or runs twice shows.
+//! field, an owning struct, tuple, optional and array. So does an `own`
+//! parameter, and a local of a type parameter in a generic. A later element
+//! still reads the local, since it moves once the literal has read every
+//! element. A local that owns nothing is copied and stays. Each line prints the
+//! values alive with the array and after its block, so a teardown that is
+//! missed or runs twice shows.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -55,12 +55,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -79,11 +73,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -130,15 +119,6 @@ fn of_tuples()
 	let a = tuple(1);
 	let xs = [a, tuple(2)];
 	printf("an owning tuple: %d %d, alive %d\n".ptr, xs[0].0.n as c_int, xs[1].0.n as c_int, alive());
-}
-
-fn of_shapes()
-{
-	let a = shape(1);
-	let b = Shape.Empty;
-	let xs = [a, b];
-	printf("an owning variant: %d %d, alive %d\n".ptr, (xs[0] is Shape.Keyed) as c_int,
-		(xs[1] is Shape.Empty) as c_int, alive());
 }
 
 fn of_optionals()
@@ -208,7 +188,6 @@ fn main() -> int
 	of_keys();
 	of_pairs();
 	of_tuples();
-	of_shapes();
 	of_optionals();
 	of_rows();
 	printf("after the blocks: alive %d\n".ptr, alive());

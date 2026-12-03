@@ -125,52 +125,6 @@ static void each_array_element(struct lowerer *l, const struct type *t,
 
 static bool lower_copies_parts(const struct type *t);
 
-/* DESIGN: a variant tears down, copies or clears the fields of the case
-   its tag names, and nothing else, since the bytes of the other cases are
-   never written. The tag is read once, and each case whose struct owns
-   something is one branch. A variant at into of a copy holds the same tag
-   and bytes already. */
-static void each_case(struct lowerer *l, const struct type *t,
-                      struct ir_operand at, struct ir_operand into,
-                      struct owned_work w)
-{
-    struct ir_block *after = lower_new_block(l);
-    struct ir_operand tag = lower_load_tag(l, t, at);
-    enum ir_type tag_type = lower_ir_type_of(t->base);
-    size_t i;
-
-    for (i = 0; i < t->param_count; i++) {
-        const struct type *payload = t->params[i];
-        struct ir_block *held;
-        struct ir_block *next;
-        struct ir_operand fields;
-        struct ir_operand copy = lower_none();
-        if (payload == NULL ||
-            (w.what == WORK_COPY ? !lower_copies_parts(payload)
-                               : !sema_needs_teardown(payload))) {
-            continue;
-        }
-        held = lower_new_block(l);
-        next = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, tag,
-                                          ir_int_op(tag_type,
-                                                    t->base->fields[i]
-                                                        .number))),
-                  held, next);
-        l->b = held;
-        fields = lower_case_address(l, t, at);
-        if (w.what == WORK_COPY) {
-            copy = lower_case_address(l, t, into);
-        }
-        work_on(l, payload, fields, copy, w);
-        ir_jump(l->f, l->b, after);
-        l->b = next;
-    }
-    ir_jump(l->f, l->b, after);
-    l->b = after;
-}
-
 /* Branch to a new block when the flag of the `?T` at at is set, and give
    the block after it, where both paths meet. */
 static struct ir_block *when_held(struct lowerer *l, const struct type *t,
@@ -265,9 +219,6 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
             }
         }
         return;
-    case TYPE_VARIANT:
-        each_case(l, t, at, lower_none(), w);
-        return;
     default:
         return;
     }
@@ -307,20 +258,14 @@ void lower_clear_owned(struct lowerer *l, const struct type *t,
             }
         }
         return;
-    case TYPE_VARIANT:
-        each_case(l, t, at, lower_none(), plain_work(WORK_CLEAR));
-        return;
     default:
         return;
     }
 }
 
-/* DESIGN: a clear reads the tag of a variant to find the case whose
-   tables it zeroes. Memory that holds no value yet holds no tag, and a
-   release build takes the load of a tag outside its range as a path that
-   never runs. Such memory takes the tag of the first case instead, whose
-   fields are then made ready the same way, so a teardown of it passes
-   over every part. */
+/* Make memory that holds no value yet ready, part by part through the
+   structs, the tuples and the arrays, so a teardown of it passes over
+   every part. */
 void lower_init_owned(struct lowerer *l, const struct type *t,
                       struct ir_operand at)
 {
@@ -341,13 +286,6 @@ void lower_init_owned(struct lowerer *l, const struct type *t,
                     lower_offset_address(l, at,
                                          lower_field_offset(l, t, &f->name)));
             }
-        }
-        return;
-    case TYPE_VARIANT:
-        lower_store_tag(l, t, at, 0);
-        if (t->param_count > 0 && t->params[0] != NULL &&
-            sema_needs_teardown(t->params[0])) {
-            lower_init_owned(l, t->params[0], lower_case_address(l, t, at));
         }
         return;
     default:
@@ -410,9 +348,6 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
             lower_copy_owned(l, f->type, part, copy);
         }
         return;
-    case TYPE_VARIANT:
-        each_case(l, t, from, into, plain_work(WORK_COPY));
-        return;
     default:
         return;
     }
@@ -422,8 +357,8 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
    copied by the copy of its class wherever it stands, whether or not it
    owns something, since its chain may declare `copy` and the copy gives
    a `transient` field a fresh value. An `own fn` copies its snapshot.
-   Every other part follows sema_needs_teardown: a struct, a tuple, a
-   variant, an array or a `?T` copies what its parts copy, and a union
+   Every other part follows sema_needs_teardown: a struct, a tuple, an
+   array or a `?T` copies what its parts copy, and a union
    copies its bytes alone. */
 static bool lower_copies_parts(const struct type *t)
 {
@@ -437,14 +372,6 @@ static bool lower_copies_parts(const struct type *t)
     }
     if (t->kind == TYPE_FN) {
         return t->owned;
-    }
-    if (t->kind == TYPE_VARIANT) {
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL && lower_copies_parts(t->params[i])) {
-                return true;
-            }
-        }
-        return false;
     }
     if ((t->kind != TYPE_STRUCT && t->kind != TYPE_TUPLE) || t->is_union) {
         return false;

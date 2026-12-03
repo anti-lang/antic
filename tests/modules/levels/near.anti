@@ -48,12 +48,6 @@ fn main() -> int
 	let w = levels.NearWord { whole: 0x0102 };
 	printf("union %d\n".ptr, w.low as c_int);
 	printf("enum %lld\n".ptr, level_number(levels.NearLevel.High));
-	let s = levels.NearShape.Dot { r: 8 };
-	let r = 0;
-	if let Dot d = s {
-		r = d.r;
-	}
-	printf("variant %lld %d\n".ptr, r, (s is levels.NearShape.Empty) as c_int);
 	let c = levels.NearCounter { };
 	let c2 = NearCounter { n: 10 };
 	printf("class %lld %lld %lld\n".ptr, c.bump(), c2.bump(), levels.open_count(3));

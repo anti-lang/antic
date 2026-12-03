@@ -2,24 +2,6 @@
 //! private function the tests call, a helper. `anti test` compiles both, and
 //! each test asserts what its construct computes.
 
-variant Shape
-{
-	Circle { r: int },
-	Square { side: int },
-	Empty,
-}
-
-fn shape_of(n: int) -> Shape
-{
-	if n == 1 {
-		return Shape.Circle { r: n };
-	}
-	if n == 2 {
-		return Shape.Square { side: n };
-	}
-	return Shape.Empty;
-}
-
 fn add_to(total: *int, by: int)
 {
 	*total += by;
@@ -170,20 +152,6 @@ fn helper_switch_else(n: int) -> int
 	switch n {
 		1 => acc += 10,
 		else => acc += 7,
-	}
-	return acc;
-}
-
-fn helper_arm_binds(n: int) -> int
-{
-	let acc = 0;
-	let shape = shape_of(n);
-	switch shape {
-		Circle c => acc += c.r,
-		Square s => {
-			acc += s.side * 2;
-		},
-		Empty => acc += 1,
 	}
 	return acc;
 }
@@ -573,33 +541,6 @@ tests
 			else => acc += 7,
 		}
 		assert(acc == 7);
-	}
-
-	fn arm_binds_in_a_helper()
-	{
-		let got0 = helper_arm_binds(1);
-		assert(got0 == 1);
-		let got1 = helper_arm_binds(2);
-		assert(got1 == 4);
-		let got2 = helper_arm_binds(3);
-		assert(got2 == 1);
-		let got3 = helper_arm_binds(4);
-		assert(got3 == 1);
-	}
-
-	fn arm_binds_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let shape = shape_of(n);
-		switch shape {
-			Circle c => acc += c.r,
-			Square s => {
-				acc += s.side * 2;
-			},
-			Empty => acc += 1,
-		}
-		assert(acc == 1);
 	}
 
 	fn arm_call_in_a_helper()

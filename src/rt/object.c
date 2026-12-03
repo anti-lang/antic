@@ -223,26 +223,6 @@ uint64_t anti_rt_pattern_hash(const void *p)
     return anti_rt_hash_mix(h ^ anti_rt_hash_bytes(x->text, x->length));
 }
 
-/* The record of the case that the tag of the variant at bytes names,
-   among the records of its descriptor d, or NULL. */
-static const struct anti_field *variant_case(const unsigned char *bytes,
-                                             const struct anti_descriptor *d)
-{
-    uint64_t tag;
-    int64_t i;
-
-    if (d == NULL || d->field_count < 1) {
-        return NULL;
-    }
-    tag = load_integer(bytes + d->fields[0].offset, d->fields[0].type);
-    for (i = 1; i < d->field_count; i++) {
-        if ((uint64_t)d->fields[i].owned == tag) {
-            return &d->fields[i];
-        }
-    }
-    return NULL;
-}
-
 /* Whether the `?T` of descriptor d at bytes holds a value. A descriptor
    without its list gives 0. */
 static int optional_has(const unsigned char *bytes,
@@ -275,8 +255,7 @@ static size_t element_size(int64_t type, const struct anti_descriptor *d)
     d = element_descriptor(type, d);
 
     if (inner == ANTI_TYPE_STRUCT || inner == ANTI_TYPE_CLASS ||
-        inner == ANTI_TYPE_VARIANT || inner == ANTI_TYPE_OPTIONAL ||
-        inner == ANTI_TYPE_TUPLE) {
+        inner == ANTI_TYPE_OPTIONAL || inner == ANTI_TYPE_TUPLE) {
         return d != NULL ? (size_t)d->size : 0;
     }
     return anti_rt_type_size(inner);
@@ -449,8 +428,7 @@ size_t anti_rt_element_size(int64_t type, const struct anti_descriptor *d)
     int64_t element = ANTI_TYPE_ELEMENT(type);
 
     if (element == ANTI_TYPE_STRUCT || element == ANTI_TYPE_CLASS ||
-        element == ANTI_TYPE_VARIANT || element == ANTI_TYPE_OPTIONAL ||
-        element == ANTI_TYPE_TUPLE) {
+        element == ANTI_TYPE_OPTIONAL || element == ANTI_TYPE_TUPLE) {
         return d != NULL ? (size_t)d->size : 0;
     }
     return anti_rt_type_size(element);
@@ -683,25 +661,6 @@ static void put_value(struct anti_builder *b, const void *bytes,
     case ANTI_TYPE_CLASS:
         serialize_object(b, bytes);
         return;
-    /* A variant is an object whose one member names the case and holds
-       its fields, `{"Circle":{"r":2}}`, and a `?T` is its value or null. */
-    case ANTI_TYPE_VARIANT: {
-        const struct anti_field *c = variant_case(bytes, d);
-        if (c == NULL) {
-            put(b, "null");
-            return;
-        }
-        put(b, "{");
-        anti_rt_json_write_text(b, c->name, c->name_length);
-        put(b, ":");
-        if (c->descriptor != NULL) {
-            put_struct(b, (const char *)bytes + c->offset, c->descriptor);
-        } else {
-            put(b, "{}");
-        }
-        put(b, "}");
-        return;
-    }
     /* A tuple is a JSON array of its parts, and an array one of its
        elements through every level of it, in order. */
     case ANTI_TYPE_TUPLE: {

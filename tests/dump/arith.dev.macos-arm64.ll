@@ -266,25 +266,6 @@ b0:
   ret i8 %v4
 }
 
-define hidden noundef zeroext range(i8 0, 2) i8 @arith.round([2 x i64] %p0.0) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca i8, align 1
-  %t2 = alloca i8, align 1
-  %a0 = alloca [16 x i8], align 8
-  store [2 x i64] %p0.0, ptr %a0, align 8
-  store ptr %a0, ptr %t0, align 8
-  %v0 = load ptr, ptr %t0, align 8
-  %v1 = load i8, ptr %v0, align 1, !range !6
-  store i8 %v1, ptr %t1, align 1
-  %v2 = load i8, ptr %t1, align 1
-  %v3 = icmp eq i8 %v2, 0
-  %v4 = zext i1 %v3 to i8
-  store i8 %v4, ptr %t2, align 1
-  %v5 = load i8, ptr %t2, align 1
-  ret i8 %v5
-}
-
 define hidden noundef zeroext range(i8 0, 2) i8 @arith.is_line(ptr noundef nonnull dereferenceable(8) %p0) #0 {
 b0:
   %t0 = alloca ptr, align 8
@@ -383,7 +364,7 @@ b3:
 @arith.enum.arith.Kind.fields = hidden constant <{ ptr, [40 x i8], ptr, [40 x i8], ptr, [40 x i8] }> <{ ptr @arith.10, [40 x i8] c"\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @arith.11, [40 x i8] c"\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @arith.12, [40 x i8] c"\04\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\05\00\00\00\00\00\00\00\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
 @arith.14 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"on\00" }>, align 1
 @arith.Holder.fields = hidden constant <{ ptr, [32 x i8], ptr, ptr, [40 x i8] }> <{ ptr @arith.7, [32 x i8] c"\04\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\17\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00", ptr @arith.enum.arith.Kind.descriptor, ptr @arith.14, [40 x i8] c"\02\00\00\00\00\00\00\00\04\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@arith.16 = hidden constant <{ [29 x i8] }> <{ [29 x i8] c"arith.anti:38: overflow in +\00" }>, align 1
+@arith.16 = hidden constant <{ [29 x i8] }> <{ [29 x i8] c"arith.anti:31: overflow in +\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)

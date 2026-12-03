@@ -2,8 +2,8 @@
 //! its union reads the bytes as that field, whichever field wrote them. An
 //! access whose path names the union may refer to every field of it at any
 //! depth below the field, and a store through a pointer to one field is read
-//! through the union. A variant holds the union of its cases. The test runs in
-//! release mode, where the loads and stores carry !tbaa.
+//! through the union. The test runs in release mode, where the loads and stores
+//! carry !tbaa.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 extern fn getenv(name: ?*byte) -> ?*byte;
@@ -30,12 +30,6 @@ union Deep
 {
 	left: Left,
 	right: Right,
-}
-
-variant Shape
-{
-	Circle { r: int },
-	Square { side: int },
 }
 
 /// p, or other where ANTI_ALIAS_OTHER is set, which no test sets, so the
@@ -69,23 +63,6 @@ fn field(w: *Word, p: *int) -> int
 	return w.i;
 }
 
-fn size(s: Shape) -> int
-{
-	let n = 0;
-	switch s {
-		Circle c => n = c.r,
-		Square q => n = q.side * 10,
-	}
-	return n;
-}
-
-fn shapes(s: *Shape, t: *Shape) -> int
-{
-	*s = Shape.Circle { r: 6 };
-	*t = Shape.Square { side: 7 };
-	return size(*s);
-}
-
 fn main() -> int
 {
 	let w = alloc Word { i: 0 };
@@ -98,9 +75,5 @@ fn main() -> int
 		deep(u, either(u as *byte, other as *byte) as *Deep));
 	printf("field %lld\n".ptr,
 		field(w, either(&w.i as *byte, &spare.i as *byte) as *int));
-	let s = alloc Shape.Circle { r: 0 };
-	let t = alloc Shape.Circle { r: 0 };
-	printf("variant %lld\n".ptr,
-		shapes(s, either(s as *byte, t as *byte) as *Shape));
 	return 0;
 }

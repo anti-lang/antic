@@ -138,7 +138,7 @@ which runs no `v3` code on this Mac. `p` is `0x7fc00001` and `n` is
   every float an exported function returns. `printf` of C prints `-nan` on
   x86_64.
 - `==` does not see them. It compares a float by value, the default `==` of
-  a struct, a tuple, a variant and an array too, and a NaN equals nothing
+  a struct, a tuple and an array too, and a NaN equals nothing
   on every target. `serialize`, `f"..."` and `text.Builder` write every NaN
   as `nan`, so they do not see them either.
 

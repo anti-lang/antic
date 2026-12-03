@@ -1,0 +1,264 @@
+//! Enums with and without values, over every base. An enum is read by `as`,
+//! compared, taken by `switch` and held by every type that can hold one. A line
+//! names its subject.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+enum Plain
+{
+	A,
+	B,
+	C,
+}
+
+enum Small: u8
+{
+	Lo = 1,
+	Mid,
+	Hi = 255,
+}
+
+enum Signed: i8
+{
+	Neg = -128,
+	Next,
+	Zero = 0,
+	Max = 127,
+}
+
+enum Big: u64
+{
+	One = 1,
+	Top = 0xFFFFFFFFFFFFFFFF,
+}
+
+enum Long: i64
+{
+	Least = -9223372036854775807,
+	Most = 9223372036854775807,
+}
+
+enum Dup
+{
+	X = 3,
+	Y = 3,
+	Z,
+}
+
+enum Back
+{
+	P = 5,
+	Q = 2,
+	R,
+}
+
+const BASE: u16 = 10;
+
+enum Calc: u16
+{
+	First = BASE * 2,
+	Second = BASE << 4 | 1,
+	Third,
+}
+
+type Base = u16;
+
+enum Aliased: Base
+{
+	A,
+	B = 300,
+}
+
+enum CLong: c_long
+{
+	A,
+	B,
+}
+
+enum Later
+{
+	A = LATER,
+	B,
+}
+
+const LATER: i32 = 7;
+
+enum Derived
+{
+	Y = Back.P as i32 + 1,
+	Z,
+}
+
+enum Nothing
+{
+}
+
+struct Hold
+{
+	a: Small,
+	b: Plain,
+	c: Big,
+	d: Signed,
+}
+
+fn values_and_bases()
+{
+	printf("no values %d %d %d\n".ptr, Plain.A as c_int, Plain.B as c_int,
+		Plain.C as c_int);
+	printf("u8 %d %d %d\n".ptr, Small.Lo as c_int, Small.Mid as c_int,
+		Small.Hi as c_int);
+	printf("i8 %d %d %d %d\n".ptr, Signed.Neg as i8 as c_int,
+		Signed.Next as i8 as c_int, Signed.Zero as i8 as c_int,
+		Signed.Max as i8 as c_int);
+	printf("u64 %llu %llu\n".ptr, Big.One as u64, Big.Top as u64);
+	printf("i64 %lld %lld\n".ptr, Long.Least as i64, Long.Most as i64);
+	printf("one number twice %d %d %d %d\n".ptr, Dup.X as c_int,
+		Dup.Y as c_int, Dup.Z as c_int, (Dup.X == Dup.Y) as c_int);
+	printf("a value below the one before %d %d %d\n".ptr, Back.P as c_int,
+		Back.Q as c_int, Back.R as c_int);
+	printf("constant expressions %d %d %d\n".ptr, Calc.First as c_int,
+		Calc.Second as c_int, Calc.Third as c_int);
+	printf("base by an alias %d %lld\n".ptr, Aliased.B as c_int,
+		size_of(Aliased));
+	printf("base c_long %d\n".ptr, CLong.B as c_int);
+	printf("constant declared later %d %d\n".ptr, Later.A as c_int,
+		Later.B as c_int);
+	printf("value of another enum %d %d\n".ptr, Derived.Y as c_int,
+		Derived.Z as c_int);
+	printf("sizes %lld %lld %lld %lld %lld %lld %lld %lld\n".ptr,
+		size_of(Plain), size_of(Small), size_of(Signed), size_of(Big),
+		size_of(Long), size_of(Calc), size_of(Hold), size_of(Nothing));
+}
+
+fn name_of(p: Plain) -> int
+{
+	switch p {
+		Plain.A => {
+			return 10;
+		},
+		Plain.B => {
+			return 20;
+		},
+		Plain.C => {
+			return 30;
+		},
+	}
+	return -1;
+}
+
+fn name_or_else(s: Small) -> int
+{
+	let n = 0;
+	switch s {
+		Small.Hi => n = 1,
+		else => n = 2,
+	}
+	return n;
+}
+
+// One arm takes both names of the number 3.
+
+fn name_of_dup(d: Dup) -> int
+{
+	switch d {
+		Dup.X => {
+			return 1;
+		},
+		Dup.Z => {
+			return 3;
+		},
+	}
+	return 0;
+}
+
+fn same<T: eq>(a: T, b: T) -> bool
+{
+	return a == b;
+}
+
+class Config
+{
+	pub level: Small = Small.Mid,
+}
+
+fn picked(p: Plain = Plain.B) -> int
+{
+	return p as int;
+}
+
+const CHOSEN: Small = Small.Mid;
+const COUNT: int = Plain.C as int;
+
+struct Sized
+{
+	s: Small,
+	xs: [COUNT]int,
+}
+
+fn enums_in_use()
+{
+	printf("switch %lld %lld %lld\n".ptr, name_of(Plain.A), name_of(Plain.B),
+		name_of(Plain.C));
+	printf("switch with else %lld %lld\n".ptr, name_or_else(Small.Hi),
+		name_or_else(Small.Lo));
+	printf("switch on one number twice %lld %lld %lld\n".ptr,
+		name_of_dup(Dup.X), name_of_dup(Dup.Y), name_of_dup(Dup.Z));
+	let names: [3]int = [10, 20, 30];
+	let ps: [3]Plain = [Plain.C, Plain.A, Plain.B];
+	let i = 2;
+	printf("as an index %lld %lld\n".ptr, names[ps[i] as int],
+		names[Plain.C as int]);
+	ps[i] = Plain.C;
+	printf("elements %d %d\n".ptr, (ps[0] == ps[2]) as c_int,
+		(ps[1] != ps[2]) as c_int);
+	let o: ?Plain = ps[1];
+	let none_yet: ?Plain = none;
+	let n = 0;
+	if let p = o {
+		n = p as int + 5;
+	}
+	if none_yet == none {
+		n += 100;
+	}
+	printf("optional %lld\n".ptr, n);
+	let t = (Plain.B, 5);
+	printf("tuple %d\n".ptr, (t.0 == Plain.B) as c_int);
+	printf("hash %d %d\n".ptr, (ps[0].hash() == Plain.C.hash()) as c_int,
+		(Plain.A.hash() == Plain.B.hash()) as c_int);
+	printf("type argument %d %d\n".ptr, same<Plain>(Plain.A, Plain.A) as c_int,
+		same(Plain.B, Plain.C) as c_int);
+	let h = Hold { a: Small.Hi, b: Plain.B, c: Big.Top, d: Signed.Neg };
+	h.a = Small.Lo;
+	let field = &h.b;
+	*field = Plain.C;
+	printf("fields %d %d %llu %d\n".ptr, h.a as c_int, h.b as c_int,
+		h.c as u64, h.d as i8 as c_int);
+	let c = Config { };
+	printf("defaults %lld %d\n".ptr, picked(), c.level as c_int);
+	let s = Sized { s: CHOSEN, xs: [1, 2] };
+	printf("constants %d %lld\n".ptr, (s.s == Small.Mid) as c_int, s.xs.len);
+}
+
+fn conversions()
+{
+	let n = 2;
+	let from_int = n as Plain;
+	let x = 1.7;
+	let from_float = x as int as Plain;
+	let from_small = Small.Mid as u8 as Plain;
+	let wide = 255 as u8;
+	let hi = wide as Small;
+	printf("to an enum %d %d %d %d\n".ptr, (from_int == Plain.C) as c_int,
+		(from_float == Plain.B) as c_int, (from_small == Plain.C) as c_int,
+		(hi == Small.Hi) as c_int);
+	printf("from an enum %g %d %u %lld\n".ptr, Plain.C as f64,
+		Small.Hi as u8 as c_int, Small.Hi as u32, Plain.B as int);
+}
+
+fn main() -> int
+{
+	values_and_bases();
+	enums_in_use();
+	conversions();
+	return 0;
+}

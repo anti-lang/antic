@@ -448,7 +448,6 @@ add_executable(antic_unit_tests
     unit/test_types.c
     unit/test_sema.c
     unit/test_nullable.c
-    unit/test_variant.c
     unit/test_ir.c
     unit/test_layout.c
     unit/test_lower.c
@@ -802,8 +801,8 @@ antic_program_test(program_arith_facts_checks
     OPTIONS "--checks"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-checks")
 # The wrapping operators in dev mode, whose checks trap on the plain
-# operators and on none of these, and variants.
-foreach(name IN ITEMS wrapping compound_wrapping variants)
+# operators and on none of these.
+foreach(name IN ITEMS wrapping compound_wrapping)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
         OPTIONS "--dev"
@@ -819,7 +818,7 @@ antic_program_test(program_walk_forms_dev
 # the patterns of `for`.
 foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_derived
         lent_tuples owning_values destroy_locals temporaries owning_destruct
-        statement_temps literal_moves variant_owning generic_moves caller_params
+        statement_temps literal_moves generic_moves caller_params
         owning_locals owned_buffers)
     antic_program_test(program_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
@@ -830,7 +829,7 @@ endforeach()
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_constants generic_methods
         generic_workers generic_hooks generic_may_fail
-        generic_fn_args generic_variants construct_keep_own walk_generic
+        generic_fn_args construct_keep_own walk_generic
         hash_generic generic_static walk_owned_parts dropped_failing
         handler_exit_temps)
     set(dev "")
@@ -2166,8 +2165,8 @@ endif()
 
 # The same probe over the types of the area types of
 # docs/notes/test-matrix.md: packed and aligned types with fields at odd
-# offsets, unions, the tag and the union of a variant, an enum, an array
-# of arrays, an optional value, a tuple and a slice.
+# offsets, unions, an enum, an array of arrays, an optional value, a
+# tuple and a slice.
 if(NOT ANTIC_HOST_OS STREQUAL "windows")
     add_test(NAME abi_probe_types
         COMMAND "${CMAKE_COMMAND}"
@@ -2453,7 +2452,7 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
-        failing tuples variants names handlers ledger
+        failing tuples names handlers ledger
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
@@ -3074,23 +3073,6 @@ antic_modules_test(tuple
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/tuples")
 
-# A variant of a library, which another module builds and switches on
-# with every case named. It tests one with `is` and `if let` and passes
-# it back inside a struct of the library.
-antic_modules_test(variant
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/variants"
-    LIBRARIES geo
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/variants")
-
-# A variant of a library whose cases hold no fields, so its library file
-# carries the tag alone and no union.
-antic_modules_test(variant_without_fields
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/variant_without_fields"
-    LIBRARIES modes
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/variant_without_fields")
-
 # The hash of the types of a library and its generics that hash and order,
 # which another module uses and hashes inside a struct of its own.
 antic_modules_test(hashing
@@ -3148,7 +3130,7 @@ antic_modules_test(flow
     WORK "${CMAKE_CURRENT_BINARY_DIR}/flow")
 
 # The types of the area types in a library module: a packed struct, an
-# aligned one, bitfields, a union, an enum over a base, two variants, two
+# aligned one, bitfields, a union, an enum over a base, two
 # aliases, a generic packed struct and the mark `keep` of a
 # parameter. The client reads, writes and measures each across the
 # module boundary. docs/notes/test-matrix.md names the cells.
@@ -3493,15 +3475,6 @@ antic_modules_test(optional_default
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/optional-default-modules")
 
-# A literal of a case of a generic variant of a library, written under the
-# name of the module with its type arguments. T091 of
-# docs/audit/tests-findings.md.
-antic_modules_test(generic_variant
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_variant"
-    LIBRARIES maybe
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-variant-modules")
-
 # A diamond of four modules: two libraries import a third, and the program
 # imports the two. The program holds one descriptor per class, one static
 # field, one singleton and one copy of a generic per type argument, and
@@ -3628,13 +3601,10 @@ foreach(case
         "modules_export_struct_under_a_type|exports|"
         "modules_export_symbol_twice|exports|"
         "modules_export_union_twice|exports|"
-        "modules_export_variant_under_a_union|exports|"
         "modules_function_as_a_type|items|"
         "modules_generic_class_built_without_its_argument|items|"
         "modules_generic_function_of_a_class|generic_limits|"
         "modules_generic_function_of_a_generic_class|generic_limits|"
-        "modules_generic_variant_case_with_two_arguments|items|"
-        "modules_generic_variant_literal_with_two_arguments|items|"
         "modules_generic_without_its_two_arguments|items|"
         "modules_internal_alias|levels|org.other"
         "modules_internal_class|levels|org.other"
@@ -3652,7 +3622,6 @@ foreach(case
         "modules_internal_struct|levels|org.other"
         "modules_internal_struct_as_a_type|levels|org.other"
         "modules_internal_union|levels|org.other"
-        "modules_internal_variant|levels|org.other"
         "modules_member_private_field|levels|"
         "modules_member_private_field_from_a_class_below|levels|"
         "modules_member_private_field_in_a_literal|levels|"
@@ -3680,7 +3649,6 @@ foreach(case
         "modules_private_struct|levels|"
         "modules_private_struct_as_a_type|levels|"
         "modules_private_union|levels|"
-        "modules_private_variant|levels|"
         "modules_singleton_as_a_base|items|"
         "modules_singleton_copied_by_dup|items|"
         "modules_type_called|items|"
@@ -4753,7 +4721,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "if_let_moves|-S,-o,${LISTINGS}/if_let_moves.s,if_let_moves.anti"
         "owning_destruct|-S,-o,${LISTINGS}/owning_destruct.s,owning_destruct.anti"
         "literal_moves|-S,-o,${LISTINGS}/literal_moves.s,literal_moves.anti"
-        "variant_owning|-S,-o,${LISTINGS}/variant_owning.s,variant_owning.anti"
         "caller_params|-S,-o,${LISTINGS}/caller_params.s,caller_params.anti"
         "deref_new|-S,-o,${LISTINGS}/deref_new.s,deref_new.anti"
         "collection_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_copy.s,collection_copy.anti"
@@ -4787,7 +4754,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "fail_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fail_no_import.s,fail_no_import.anti"
         "defaults|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/defaults.s,defaults.anti"
         "tuples|-S,-o,${LISTINGS}/tuples.s,tuples.anti"
-        "variant_cover|-S,-o,${LISTINGS}/variant_cover.s,variant_cover.anti"
         "switch_str|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str.s,switch_str.anti"
         "switch_str_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/switch_str_no_import.s,switch_str_no_import.anti"
         "hex_bytes|-S,-o,${LISTINGS}/hex_bytes.s,hex_bytes.anti"
@@ -5178,14 +5144,6 @@ foreach(target windows-x86_64 windows-arm64)
             -P "${ANTIC_RUNNERS}/run_codeview_empty.cmake")
 endforeach()
 
-# A variant of 65536 cases takes a tag of 32 bits. The runner writes the
-# source and runs the program.
-add_test(NAME variant_wide_tag
-    COMMAND "${CMAKE_COMMAND}"
-        ${ANTIC_AND_RUNTIME}
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/variant-wide-tag"
-        -P "${ANTIC_RUNNERS}/run_variant_wide_tag.cmake")
-
 # lld links a program for every target on this host. The test of a
 # target without a sysroot in the runtime archive is skipped. The second
 # program holds an aggregate constant with an address in it, which lands
@@ -5530,14 +5488,13 @@ antic_dump_test(ast nodes
 
 # The sides of the tree that no other dump reaches: a `\` in a doc
 # comment, `+%`, `-%` and `*%`, an anonymous function without a result, a
-# byte string, a variant without its types and an enum without a base.
+# byte string and an enum without a base.
 antic_dump_test(ast sides
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.ast"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
 # The nodes the checker writes into the tree: an atomic read and write,
-# `to_slice`, the bound names of the arms of a `switch` and `take` of an
-# `own` field.
+# `to_slice` and `take` of an `own` field.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"

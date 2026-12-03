@@ -6,7 +6,7 @@ Every length is a whole number of `UNIT`, so a measurement never carries a
 fraction. The module holds:
 
 - `Circle`, the one shape with a body
-- `Figure`, the variant a drawing stores
+- `Canvas`, the drawing that counts the shapes put on it
 
 ```anti
 let c = shapes.Circle { radius: 2, stroke: shapes.Stroke.Solid };
@@ -54,17 +54,6 @@ A circle, named by its radius.
   The radius, in whole units of `UNIT`.
 - `stroke: Stroke`
   How the outline is drawn.
-
-## Figure
-
-```anti
-pub variant Figure
-```
-
-Either of the two figures a drawing stores.
-
-- `Round { radius: int }`
-- `Empty`
 
 ## Canvas
 

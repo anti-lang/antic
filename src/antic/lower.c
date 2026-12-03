@@ -62,7 +62,6 @@ enum ir_type lower_ir_type_of(const struct type *t)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_TUPLE:
-    case TYPE_VARIANT:
     case TYPE_OPTIONAL:
     case TYPE_ARRAY:
     case TYPE_STR:
@@ -159,8 +158,8 @@ static char *pair_name(void)
     return copy;
 }
 
-/* The form of the aggregate of t: a struct, a union, a class or a variant
-   that a module declares, or none. */
+/* The form of the aggregate of t: a struct, a union or a class that a
+   module declares, or none. */
 static enum ir_agg_form form_of(const struct type *t)
 {
     if (t->module.length == 0) {
@@ -171,8 +170,6 @@ static enum ir_agg_form form_of(const struct type *t)
         return t->is_union ? IR_FORM_UNION : IR_FORM_STRUCT;
     case TYPE_CLASS:
         return IR_FORM_CLASS;
-    case TYPE_VARIANT:
-        return IR_FORM_VARIANT;
     default:
         return IR_FORM_NONE;
     }

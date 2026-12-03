@@ -7,8 +7,6 @@ argument of an owning struct: 1 1 1 1, alive 1 then 0
 fresh argument of an owning struct: 2 3 4, alive 1
 argument of an owning tuple: 1 1 1 1, alive 1 then 0
 fresh argument of an owning tuple: 2 3 4, alive 1
-argument of an owning variant: 1 1 1 1, alive 1 then 0
-fresh argument of an owning variant: 1 1 1, alive 1
 argument of an owning optional: 1 1 1 1, alive 1 then 0
 fresh argument of an owning optional: 1 1 1, alive 1
 argument of an owning array: 1 1 1 1, alive 2 then 0

@@ -280,47 +280,6 @@ static struct ir_operand hash_optional(struct lowerer *l,
     return lower_temp(l, h);
 }
 
-/* A variant takes its tag, then the fields of the case the tag names. */
-static struct ir_operand hash_variant(struct lowerer *l,
-                                      const struct expr *call,
-                                      struct ir_operand at,
-                                      const struct type *t)
-{
-    enum ir_type tag_type = lower_ir_type_of(t->base);
-    struct ir_operand tag = lower_load_tag(l, t, at);
-    struct ir_operand first = hash_value(l, tag, t->base);
-    struct ir_operand start = combine(l, i64(ANTI_HASH_START), first);
-    uint32_t h = ir_unary(l->f, l->b, IR_COPY, IR_I64, start);
-    struct ir_block *done = lower_new_block(l);
-    size_t i;
-
-    for (i = 0; i < t->param_count; i++) {
-        struct ir_block *yes;
-        struct ir_block *no;
-        struct ir_operand is_case;
-        struct ir_operand fields;
-        struct ir_operand part;
-        if (t->params[i] == NULL) {
-            continue;
-        }
-        yes = lower_new_block(l);
-        no = lower_new_block(l);
-        is_case = lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, tag,
-                                          ir_int_op(tag_type,
-                                                    t->base->fields[i].number)));
-        ir_branch(l->f, l->b, is_case, yes, no);
-        l->b = yes;
-        fields = lower_case_address(l, t, at);
-        part = hash_fields(l, call, fields, t->params[i], lower_temp(l, h));
-        ir_assign(l->f, l->b, h, part);
-        ir_jump(l->f, l->b, done);
-        l->b = no;
-    }
-    ir_jump(l->f, l->b, done);
-    l->b = done;
-    return lower_temp(l, h);
-}
-
 /* The hash of the elements of the slice of type t at at, in order. */
 static struct ir_operand hash_elements(struct lowerer *l,
                                        const struct expr *call,
@@ -384,8 +343,6 @@ static struct ir_operand hash_at(struct lowerer *l, const struct expr *call,
         }
         return hash_run(l, call, at, lower_array_count(l, t), element);
     }
-    case LOWER_PART_CASES:
-        return hash_variant(l, call, at, t);
     case LOWER_PART_OPTIONAL:
         return hash_optional(l, call, at, t);
     }

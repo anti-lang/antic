@@ -1,5 +1,4 @@
 exit 0
-variant 4 -1
 fail 10 -10
 never 20
 loop 2 3

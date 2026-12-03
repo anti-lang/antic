@@ -24,7 +24,7 @@
    precedence climbing for the binary operators. After an error the parser
    is in panic mode and reports nothing more. It skips to the start of a
    statement or an item, and past the closing brace of a body of a class,
-   a struct, a union, an enum or a variant that failed, so one mistake
+   a struct, a union or an enum that failed, so one mistake
    produces one message, by T101 and T295 of docs/audit/tests-findings.md. */
 
 struct parser {

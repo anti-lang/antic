@@ -1,9 +1,9 @@
 //! Each kind of owning value as a temporary: a call result that a statement
 //! drops, one that the statement reads a field of, and one passed to a
 //! parameter that is not `own`. Each is torn down where its statement ends.
-//! Each line prints the numbers and the values alive. A variant, an optional
-//! and an array are passed twice, since `is`, a test for `none` and an index on
-//! such a temporary have programs of their own.
+//! Each line prints the numbers and the values alive. An optional and an array
+//! are passed twice, since a test for `none` and an index on such a temporary
+//! have programs of their own.
 
 import anti.lang;
 
@@ -55,12 +55,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -79,11 +73,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key
@@ -169,21 +158,6 @@ fn in_tuple()
 		alive());
 }
 
-fn peek_shape(x: Shape) -> int
-{
-	return (x is Shape.Keyed) as int;
-}
-
-fn in_shape()
-{
-	shape(1);
-	let before = alive();
-	let n = peek_shape(shape(2));
-	let m = peek_shape(shape(3));
-	printf("temporary of an owning variant: %d %d, alive %d then %d\n".ptr, n as c_int, m as c_int, before,
-		alive());
-}
-
 fn peek_maybe(x: ?Key) -> int
 {
 	return (x != none) as int;
@@ -220,7 +194,6 @@ fn main() -> int
 	in_key();
 	in_pair();
 	in_tuple();
-	in_shape();
 	in_maybe();
 	in_row();
 	printf("at the end: alive %d\n".ptr, alive());

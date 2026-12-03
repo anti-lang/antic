@@ -13,8 +13,8 @@
    of its constraints. The body is checked once, against the parameters,
    so an operation the constraints do not give is an error where the
    generic is written. A use names a copy, whose arguments are checked
-   against the constraints where it stands. A copy of a struct, a class
-   or a variant is a type the checker builds by putting the arguments in
+   against the constraints where it stands. A copy of a struct or a class
+   is a type the checker builds by putting the arguments in
    place of the parameters. A call of a generic function puts them into
    its signature, from the written arguments or from the types of the
    values it is given. `sema_compile_copies` of `sema_copies.c` compiles
@@ -995,10 +995,6 @@ static bool has_params(const struct type *t, struct ptr_set *answered)
         return t->kind == TYPE_FN && has_params(t->result, answered);
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
-        if (t->case_of != NULL) {
-            return has_params(t->case_of, answered);
-        }
         if (t->generic != NULL && !ptr_set_add(answered, t)) {
             return false;
         }
@@ -1090,25 +1086,6 @@ static const struct symbolic *param_value(const struct type *p)
     return sym != NULL && sym->value != NULL ? sym->value->as.symbolic : NULL;
 }
 
-/* The struct of a case of a variant, t, in the copy of the variant with
-   the arguments of map in place. */
-static struct type *subst_case(struct checker *c, struct type *t,
-                               const struct generic_map *map)
-{
-    struct type *v = subst(c, t->case_of, map);
-    size_t i;
-
-    if (v == t->case_of || v->kind != TYPE_VARIANT) {
-        return t;
-    }
-    for (i = 0; i < t->case_of->param_count && i < v->param_count; i++) {
-        if (t->case_of->params[i] == t) {
-            return v->params[i];
-        }
-    }
-    return t;
-}
-
 static struct type *subst(struct checker *c, struct type *t,
                           const struct generic_map *map)
 {
@@ -1195,10 +1172,6 @@ static struct type *subst(struct checker *c, struct type *t,
         return changed ? types_tuple(c->types, params, t->param_count) : t;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
-        if (t->case_of != NULL) {
-            return subst_case(c, t, map);
-        }
         if (t->generic == NULL) {
             return t;
         }
@@ -1281,42 +1254,6 @@ struct generic_map sema_copy_map(const struct type *copy)
     return map;
 }
 
-/* The struct of a case of a variant copy, its fields with the arguments
-   in place. */
-static struct type *copy_payload(struct checker *c, struct type *payload,
-                                 const struct type *copy,
-                                 const struct generic_map *map)
-{
-    struct struct_field *fields;
-    struct type *s;
-    const char *dot;
-    struct name name;
-    size_t i;
-
-    if (payload == NULL) {
-        return NULL;
-    }
-    fields = types_alloc_array(c->arena, payload->field_count + 1,
-                               sizeof *fields);
-    for (i = 0; i < payload->field_count; i++) {
-        fields[i] = payload->fields[i];
-        fields[i].type = subst(c, payload->fields[i].type, map);
-    }
-    dot = memchr(payload->name.text, '.', payload->name.length);
-    name = payload->name;
-    if (dot != NULL) {
-        struct name case_name;
-        case_name.text = dot + 1;
-        case_name.length =
-            payload->name.length - (size_t)(dot + 1 - payload->name.text);
-        name = sema_dotted(c, &copy->name, &case_name);
-    }
-    s = types_struct(c->types, payload->module, name);
-    s->packed = payload->packed;
-    types_set_fields(c->types, s, fields, payload->field_count);
-    return s;
-}
-
 /* DESIGN: the default of a field of a generic may name a constant
    parameter, as `N + 1` and `[N; N]` do in `class Row<N: int>`. A copy
    takes the value with its arguments in place, as it takes the types of
@@ -1379,8 +1316,8 @@ const struct const_value *sema_subst_const(struct checker *c,
     return out;
 }
 
-/* Give the copy the fields, the base and the cases of its generic with
-   the arguments in place. */
+/* Give the copy the fields and the base of its generic with the
+   arguments in place. */
 static void fill_copy(struct checker *c, struct type *copy)
 {
     const struct type *g = copy->generic;
@@ -1394,15 +1331,6 @@ static void fill_copy(struct checker *c, struct type *copy)
     copy->has_abstract = g->has_abstract;
     copy->is_final = g->is_final;
     copy->is_singleton = g->is_singleton;
-    if (g->kind == TYPE_VARIANT) {
-        struct type **payloads =
-            types_alloc_array(c->arena, g->param_count + 1, sizeof *payloads);
-        for (i = 0; i < g->param_count; i++) {
-            payloads[i] = copy_payload(c, g->params[i], copy, &map);
-        }
-        types_set_cases(c->types, copy, g->base, payloads, g->param_count);
-        return;
-    }
     fields = types_alloc_array(c->arena, g->field_count + 1, sizeof *fields);
     for (i = 0; i < g->field_count; i++) {
         fields[i] = g->fields[i];
@@ -1525,8 +1453,7 @@ void sema_generic_defaults(struct checker *c, struct type *generic)
     struct type *copy;
     size_t i;
 
-    if (generic == NULL || generic->type_param_count == 0 ||
-        generic->kind == TYPE_VARIANT) {
+    if (generic == NULL || generic->type_param_count == 0) {
         return;
     }
     for (copy = generic->copies; copy != NULL; copy = copy->next_copy) {
@@ -1842,7 +1769,7 @@ void sema_refuse_type_args(struct checker *c, const struct expr *e,
                   "comparison in parentheses", (int)name->length, name->text);
 }
 
-/* The type a name of a struct, class or variant stands for at e, with
+/* The type a name of a struct or a class stands for at e, with
    the arguments e writes after it. A generic without them takes the
    copy the context expects. */
 struct type *sema_generic_named(struct checker *c, struct expr *e,
@@ -2093,10 +2020,6 @@ static bool names_param(const struct type *t, const struct type *param,
         return t->kind == TYPE_FN && names_param(t->result, param, answered);
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
-        if (t->case_of != NULL) {
-            return names_param(t->case_of, param, answered);
-        }
         if (t->generic != NULL && !ptr_set_add(answered, t)) {
             return false;
         }
@@ -2819,7 +2742,6 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
                       "Export a named copy with `export type`",
                       it->kind == ITEM_FN ? "fn"
                       : it->kind == ITEM_STRUCT ? "struct"
-                      : it->kind == ITEM_VARIANT ? "variant"
                                                  : "class");
     }
     for (j = 0; j < it->member_count; j++) {

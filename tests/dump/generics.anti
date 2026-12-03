@@ -1,6 +1,6 @@
-// Generics through the checker: type parameters on a function, a struct,
-// a class, a variant and an interface, copies named with their type
-// arguments, the arguments a call infers, a `constraint` and a `type`.
+// Generics through the checker: type parameters on a function, a struct, a
+// class and an interface, copies named with their type arguments, the arguments
+// a call infers, a `constraint` and a `type`.
 
 constraint Ordered = eq + lt;
 
@@ -83,13 +83,6 @@ fn ring_length<T, N: int>(r: *Ring<T, N>) -> int
 	return N;
 }
 
-variant Result<T, E>
-{
-	Ok { value: T },
-	Err { error: E },
-	Missing,
-}
-
 class Box<T>
 {
 	value: T,
@@ -128,9 +121,6 @@ fn uses(squares: []*Square, bytes: []u8)
 	let nested: Box<Box<int>> = Box<Box<int>>.make(boxed);
 	let got = boxed.get();
 	let paired = boxed.pair("five");
-	let ok: Result<int, str> = Result.Ok { value: 3 };
-	let failed = Result<int, str>.Err { error: "no" };
-	let missing = Result<int, str>.Missing;
 	let getter = boxed.get;
 	let area = area_of(squares);
 	let n: Count = width<Pair<int, u8>>();

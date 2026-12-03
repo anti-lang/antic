@@ -1028,7 +1028,7 @@ bool types_is_byte_match(const struct type *t)
     return lang_item(t, TYPE_STRUCT, LANG_BYTE_MATCH);
 }
 
-/* types_holds_union. answered holds the variants and the structs met in
+/* types_holds_union. answered holds the structs and the tuples met in
    this walk, none of which holds a union. */
 static bool union_in(const struct type *t, struct ptr_set *answered)
 {
@@ -1039,17 +1039,9 @@ static bool union_in(const struct type *t, struct ptr_set *answered)
     }
     /* A tuple holds its parts in place as a struct does, by T105 of
        docs/audit/tests-findings.md. */
-    if ((t->kind == TYPE_VARIANT || t->kind == TYPE_STRUCT ||
+    if ((t->kind == TYPE_STRUCT ||
          t->kind == TYPE_TUPLE) &&
         !ptr_set_add(answered, t)) {
-        return false;
-    }
-    if (t->kind == TYPE_VARIANT) {
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL && union_in(t->params[i], answered)) {
-                return true;
-            }
-        }
         return false;
     }
     if (t->kind != TYPE_STRUCT && t->kind != TYPE_TUPLE) {
@@ -1177,122 +1169,6 @@ struct type *types_struct(struct types *types, struct name module,
     t->module = module;
     t->name = name;
     return t;
-}
-
-static struct name name_of(const char *text)
-{
-    struct name n;
-
-    n.text = text;
-    n.length = strlen(text);
-    return n;
-}
-
-void types_set_cases(struct types *types, struct type *v, struct type *tag,
-                     struct type *const *payloads, size_t count)
-{
-    struct struct_field fields[2];
-    struct struct_field *members;
-    struct type *u;
-    size_t used = 0;
-    size_t i;
-
-    memset(fields, 0, sizeof fields);
-    v->base = tag;
-    v->params = types_alloc_array(types->arena, count + 1, sizeof *v->params);
-    memcpy(v->params, payloads, count * sizeof *v->params);
-    v->param_count = count;
-    for (i = 0; i < count; i++) {
-        if (payloads[i] != NULL) {
-            payloads[i]->case_of = v;
-        }
-    }
-    fields[0].name = name_of(VARIANT_TAG);
-    fields[0].type = tag;
-    fields[0].vis = VIS_PUB;
-    members = types_alloc_array(types->arena, count + 1, sizeof *members);
-    for (i = 0; i < count; i++) {
-        if (payloads[i] == NULL) {
-            continue;
-        }
-        memset(&members[used], 0, sizeof members[used]);
-        members[used].name = tag->fields[i].name;
-        members[used].type = payloads[i];
-        members[used].vis = VIS_PUB;
-        used++;
-    }
-    if (used == 0) {
-        types_set_fields(types, v, fields, 1);
-        return;
-    }
-    /* DESIGN: the union is named `T.union`, which no case can be, since
-       `union` is a keyword. Its IR aggregate is then distinct from the
-       struct of every case. */
-    {
-        char *text = arena_alloc(types->arena, v->name.length + 7);
-        memcpy(text, v->name.text, v->name.length);
-        memcpy(text + v->name.length, ".union", 7);
-        u = types_struct(types, v->module, name_of(text));
-    }
-    u->is_union = true;
-    u->packed = v->packed;
-    types_set_fields(types, u, members, used);
-    fields[1].name = name_of(VARIANT_UNION);
-    fields[1].type = u;
-    fields[1].vis = VIS_PUB;
-    types_set_fields(types, v, fields, 2);
-}
-
-bool types_cases_from_fields(struct types *types, struct type *v)
-{
-    const struct type *tag;
-    const struct type *u;
-    size_t i;
-    size_t j;
-
-    if (v->field_count < 1 || v->field_count > 2 ||
-        v->fields[0].type->kind != TYPE_ENUM) {
-        return false;
-    }
-    tag = v->fields[0].type;
-    /* A variant has a case, and an enum of a program may have no value. */
-    if (tag->field_count == 0) {
-        return false;
-    }
-    u = v->field_count == 2 ? v->fields[1].type : NULL;
-    if (u != NULL && (u->kind != TYPE_STRUCT || !u->is_union)) {
-        return false;
-    }
-    v->base = v->fields[0].type;
-    v->param_count = tag->field_count;
-    v->params = types_alloc_array(types->arena, tag->field_count + 1,
-                                  sizeof *v->params);
-    for (i = 0; i < tag->field_count; i++) {
-        if (tag->fields[i].number != i) {
-            return false;
-        }
-        for (j = 0; u != NULL && j < u->field_count; j++) {
-            if (types_same_name(&u->fields[j].name, &tag->fields[i].name)) {
-                v->params[i] = u->fields[j].type;
-                v->params[i]->case_of = v;
-            }
-        }
-    }
-    return true;
-}
-
-bool types_case_index(const struct type *v, const struct name *name,
-                      size_t *index)
-{
-    size_t i;
-
-    for (i = 0; v->base != NULL && i < v->base->field_count; i++) {
-        if (types_same_name(&v->base->fields[i].name, name)) {
-            *index = i;
-            return true;
-        }
-    }
-    return false;
 }
 
 /* A named integer type. Its values live in its fields, each with its
@@ -1571,10 +1447,6 @@ unsigned types_item_spelled(const struct item *it)
     for (i = 0; i < it->base_arg_count; i++) {
         spelled |= type_expr_spelled(it->base_args[i]);
     }
-    for (i = 0; i < it->case_count; i++) {
-        spelled |= params_spelled(it->cases[i].fields,
-                                  it->cases[i].field_count);
-    }
     for (i = 0; i < it->member_count; i++) {
         spelled |= types_item_spelled(it->members[i]);
     }
@@ -1606,7 +1478,7 @@ static void qualifier_add(struct qualifiers *q, const struct type *type,
        record names the type that the name names alone. */
     if (qualifier.length == 0 || type == NULL ||
         (type->kind != TYPE_STRUCT && type->kind != TYPE_CLASS &&
-         type->kind != TYPE_ENUM && type->kind != TYPE_VARIANT)) {
+         type->kind != TYPE_ENUM)) {
         return;
     }
     named = type->generic != NULL ? type->generic : type;
@@ -1653,7 +1525,6 @@ static void item_qualifiers(struct qualifiers *q, const struct item *it,
                             const struct type *type)
 {
     size_t i;
-    size_t j;
 
     if (it == NULL) {
         return;
@@ -1672,11 +1543,6 @@ static void item_qualifiers(struct qualifiers *q, const struct item *it,
     }
     for (i = 0; i < it->base_arg_count; i++) {
         type_expr_qualifiers(q, it->base_args[i]);
-    }
-    for (i = 0; i < it->case_count; i++) {
-        for (j = 0; j < it->cases[i].field_count; j++) {
-            type_expr_qualifiers(q, it->cases[i].fields[j].type);
-        }
     }
     for (i = 0; i < it->member_count; i++) {
         item_qualifiers(q, it->members[i], NULL);
@@ -1870,7 +1736,6 @@ static void print_type(struct text *out, const struct type *t, bool qualified)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_ENUM:
-    case TYPE_VARIANT:
         if (qualified) {
             text_appendf(out, "%.*s.", (int)t->module.length, t->module.text);
             types_symbol_name(out, t);
@@ -1949,8 +1814,7 @@ bool types_is_integer(const struct type *t)
 bool types_has_fields(const struct type *t)
 {
     return t != NULL && (t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS ||
-                         t->kind == TYPE_TUPLE || t->kind == TYPE_VARIANT ||
-                         t->kind == TYPE_OPTIONAL);
+                         t->kind == TYPE_TUPLE || t->kind == TYPE_OPTIONAL);
 }
 
 /* The walk of types_holds_class. answered holds the types with fields met
@@ -2064,8 +1928,8 @@ int types_bits(const struct type *t)
     }
 }
 
-/* answered holds the structs, the classes, the tuples and the variants
-   met in this walk. Each of them is pointer-free, since the walk ends at
+/* answered holds the structs, the classes and the tuples met in this
+   walk. Each of them is pointer-free, since the walk ends at
    the first that is not, and a type that holds another twice is walked
    once. */
 static bool pointer_free(const struct type *t, struct ptr_set *answered)
@@ -2083,7 +1947,6 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_STRUCT:
     case TYPE_CLASS:
     case TYPE_TUPLE:
-    case TYPE_VARIANT:
         /* DESIGN: a Regex never changes after it is compiled, so it counts
            as a `str` does. */
         if (types_is_regex(t) || !ptr_set_add(answered, t)) {

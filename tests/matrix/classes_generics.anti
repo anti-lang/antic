@@ -1,10 +1,9 @@
 //! A generic function with a hook as its constraint, one with a named
-//! constraint and one that may fail, a generic class with `N: int` and a
-//! generic struct, a generic variant and a generic interface, in each of these
-//! places: function, method, loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, generic body, inner class. Each place is a
-//! function of its own, and the program prints one line per place and input.
-//! Every copy is one of `int`.
+//! constraint and one that may fail, a generic class with `N: int` and two
+//! generic structs and a generic interface, in each of these places: function,
+//! method, loop body, switch arm, if let, defer, catch handler, closure,
+//! worker, generic body, inner class. Each place is a function of its own, and
+//! the program prints one line per place and input. Every copy is one of `int`.
 
 import anti.lang;
 
@@ -86,10 +85,9 @@ class Stack<T, N: int>
 	}
 }
 
-variant Maybe<T>
+struct Wrap<T>
 {
-	Some { value: T },
-	Nothing,
+	value: T,
 }
 
 abstract class Source<T>
@@ -132,12 +130,8 @@ fn in_function(e: *Env, k: int) -> int
 	let stack = Stack<int, 4>(0);
 	stack.push(k);
 	stack.push(k + 1);
-	let maybe = Maybe<int>.Some { value: k };
-	let got = 0;
-	switch maybe {
-		Some s => got = s.value,
-		Nothing => got = 0 - 1,
-	}
+	let maybe = Wrap<int> { value: k };
+	let got = maybe.value;
 	let steps = Steps { };
 	let drained = drain<int>(&steps, 3, 0);
 	acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -163,12 +157,8 @@ class Host
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -193,12 +183,8 @@ fn in_loop(e: *Env, k: int) -> int
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -224,12 +210,8 @@ fn in_arm(e: *Env, k: int) -> int
 			let stack = Stack<int, 4>(0);
 			stack.push(k);
 			stack.push(k + 1);
-			let maybe = Maybe<int>.Some { value: k };
-			let got = 0;
-			switch maybe {
-				Some s => got = s.value,
-				Nothing => got = 0 - 1,
-			}
+			let maybe = Wrap<int> { value: k };
+			let got = maybe.value;
 			let steps = Steps { };
 			let drained = drain<int>(&steps, 3, 0);
 			acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -262,12 +244,8 @@ fn in_if_let(e: *Env, start: int) -> int
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -294,12 +272,8 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -328,12 +302,8 @@ fn in_catch(e: *Env, k: int) -> int
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -362,12 +332,8 @@ fn in_closure(e: *Env, start: int) -> int
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -394,12 +360,8 @@ worker fn in_worker(t: *Task) -> int
 	let stack = Stack<int, 4>(0);
 	stack.push(k);
 	stack.push(k + 1);
-	let maybe = Maybe<int>.Some { value: k };
-	let got = 0;
-	switch maybe {
-		Some s => got = s.value,
-		Nothing => got = 0 - 1,
-	}
+	let maybe = Wrap<int> { value: k };
+	let got = maybe.value;
 	let steps = Steps { };
 	let drained = drain<int>(&steps, 3, 0);
 	acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -429,12 +391,8 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let stack = Stack<int, 4>(0);
 	stack.push(k);
 	stack.push(k + 1);
-	let maybe = Maybe<int>.Some { value: k };
-	let got = 0;
-	switch maybe {
-		Some s => got = s.value,
-		Nothing => got = 0 - 1,
-	}
+	let maybe = Wrap<int> { value: k };
+	let got = maybe.value;
 	let steps = Steps { };
 	let drained = drain<int>(&steps, 3, 0);
 	acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -460,12 +418,8 @@ class Inner
 		let stack = Stack<int, 4>(0);
 		stack.push(k);
 		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
+		let maybe = Wrap<int> { value: k };
+		let got = maybe.value;
 		let steps = Steps { };
 		let drained = drain<int>(&steps, 3, 0);
 		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;

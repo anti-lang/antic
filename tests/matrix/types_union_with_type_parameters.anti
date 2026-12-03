@@ -1,5 +1,5 @@
-//! A function, a struct, a class, a variant and an interface take type
-//! parameters, and a union takes none.
+//! A function, a struct, a class and an interface take type parameters, and a
+//! union takes none.
 
 union Either<T>
 {

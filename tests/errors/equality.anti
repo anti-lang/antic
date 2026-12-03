@@ -4,7 +4,7 @@
 //! field that has no `==` gets no default and the refusal names the field. A
 //! union gets none, and neither does a Match. A class that holds either gets
 //! none unless it replaces `equals`, and the refusal names the field. A tuple,
-//! a variant, a `?T` or an array with a part that has no `==` gets none either.
+//! a `?T` or an array with a part that has no `==` gets none either.
 
 struct Point
 {
@@ -20,12 +20,6 @@ union Word
 {
 	whole: u32,
 	half: u16,
-}
-
-variant Held
-{
-	Some { data: [2]Word },
-	Nothing,
 }
 
 class Circle
@@ -117,11 +111,6 @@ fn tuples(a: ([2]Word, int), b: ([2]Word, int)) -> bool
 }
 
 fn word_pairs(a: [2]Word, b: [2]Word) -> bool
-{
-	return a == b;
-}
-
-fn helds(a: Held, b: Held) -> bool
 {
 	return a == b;
 }

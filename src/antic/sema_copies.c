@@ -29,7 +29,7 @@
    of that copy on the call, and the copy puts its own arguments into
    them.
 
-   A copy of a generic struct, class or variant is a type the checker
+   A copy of a generic struct or class is a type the checker
    built already. Here it gets an item of its own, whose functions are
    copies of those of the generic. It replaces the members of the type.
    The table, the descriptor and every call lowering writes from the type
@@ -430,7 +430,7 @@ static struct item *member_const_copy(struct copies *k, struct item *owner,
     return n;
 }
 
-/* The item of the concrete copy of a generic struct, class or variant,
+/* The item of the concrete copy of a generic struct or class,
    made on its first use. */
 static struct item *type_item(struct copies *k, struct type *copy)
 {
@@ -1372,7 +1372,6 @@ static struct switch_arm *xarms(struct clone *cl, struct switch_arm *list,
     for (i = 0; i < count; i++) {
         const struct switch_arm *a = &list[i];
         n[i].value = xe(cl, a->value);
-        n[i].bound = xsym(cl, a->bound);
         n[i].test = xe(cl, a->test);
         n[i].body = xs(cl, a->body);
     }
@@ -1650,8 +1649,7 @@ static bool generic_type_item(const struct item *it)
 {
     return it->type_param_count > 0 && it->symbol != NULL &&
            it->symbol->type != NULL &&
-           (it->kind == ITEM_STRUCT || it->kind == ITEM_CLASS ||
-            it->kind == ITEM_VARIANT);
+           (it->kind == ITEM_STRUCT || it->kind == ITEM_CLASS);
 }
 
 /* Make the items of the concrete copies of the generic type item that

@@ -655,7 +655,7 @@ Every Anti function uses the C convention of its target, exported or not, and no
 | Value | How it travels |
 |---|---|
 | An integer, a `bool`, a `char`, a float, a pointer | one register |
-| A struct, a tuple, a variant, a `?T` | as the C struct of the same layout |
+| A struct, a tuple, a `?T` | as the C struct of the same layout |
 | A slice, a `str` | as a struct of a pointer and a length |
 | A class value | as the C struct of its layout, table pointer included |
 | `self` | a pointer, as the first argument |

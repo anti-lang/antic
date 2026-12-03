@@ -1,7 +1,7 @@
 //! Calls of generics whose arguments leave a type parameter unbound, one per
 //! line. An operator of a module and an operator of a class take an `int` where
-//! `[2]T` stands. A call walks a tuple that names one copy twice, and a variant
-//! of a type parameter, before the argument that misses its shape.
+//! `[2]T` stands. A call walks a tuple that names one copy twice, and a generic
+//! struct of a type parameter, before the argument that misses its shape.
 
 struct Box
 {
@@ -29,10 +29,9 @@ struct Pair<A, B>
 	b: B,
 }
 
-variant Shape<T>
+struct Holder<T>
 {
-	Circle { r: T },
-	Empty,
+	r: T,
 }
 
 fn pick<T, U>(both: (Pair < int, int >, Pair < int, int >, U), cells: [2]T) -> int
@@ -40,7 +39,7 @@ fn pick<T, U>(both: (Pair < int, int >, Pair < int, int >, U), cells: [2]T) -> i
 	return 0;
 }
 
-fn choose<T, U>(c: Shape<U>, cells: [2]T) -> int
+fn choose<T, U>(c: Holder<U>, cells: [2]T) -> int
 {
 	return 0;
 }
@@ -54,7 +53,7 @@ fn main() -> int
 	let w = v + k;
 	let p = Pair<int, int> { a: 1, b: 2 };
 	let x = pick((p, p, 1), 5);
-	let s = Shape<int>.Circle { r: 1 };
+	let s = Holder<int> { r: 1 };
 	let y = choose(s, 5);
 	return 0;
 }

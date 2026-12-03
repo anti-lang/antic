@@ -2,15 +2,13 @@
 //! alike: an integer of each width, `bool`, `char`, an enum, a float of each
 //! width with zero of either sign, a pointer and a `?*T` to the same place, a
 //! function value, and a `str` whose bytes stand at two addresses. A value made
-//! of parts takes them in order: a `?T`, an array, a slice, a tuple and a
-//! variant. The hash of a scalar and of a text is the same on every target, so
-//! the first lines pin the values themselves.
+//! of parts takes them in order: a `?T`, an array, a slice and a tuple. The
+//! hash of a scalar and of a text is the same on every target, so the first
+//! lines pin the values themselves.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 enum Color { Red, Green, Blue }
-
-variant Shape { Circle { r: f32 }, Rect { w: int, h: int }, Empty }
 
 fn same(a: u64, b: u64) -> c_int
 {
@@ -91,11 +89,5 @@ fn main() -> int
 	printf("tuple %d %d\n".ptr, same(t.hash(), u.hash()), same(t.0.hash(),
 		v.1.hash()));
 
-	let r = Shape.Rect { w: 2, h: 3 };
-	let s = Shape.Rect { w: 2, h: 3 };
-	let flipped = Shape.Rect { w: 3, h: 2 };
-	let empty = Shape.Empty;
-	printf("variant %d %d %d\n".ptr, same(r.hash(), s.hash()), same(r.hash(),
-		flipped.hash()), same(empty.hash(), Shape.Empty.hash()));
 	return 0;
 }

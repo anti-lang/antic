@@ -6,7 +6,6 @@ struct and operator 11 22 7
 generic struct 6 1
 union 2
 enum 2
-variant 8 0
 class 2 12 9
 interface mine
 alias 8

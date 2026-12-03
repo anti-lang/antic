@@ -3,22 +3,15 @@
 //! `nsw`. The step of a range is `nuw nsw` from a low bound of 0, `nsw` alone
 //! from another and `nuw` alone on an unsigned type. The field of a `*T` is a
 //! `getelementptr inbounds`, and the field of a view by `as` is not. A bool and
-//! an enum load with `!range` and return with `range()`, as the tag of a
-//! variant loads, and a call of such a function carries the range. A local
-//! struct whose address a call takes lives between two lifetime markers in the
-//! body of a loop.
+//! an enum load with `!range` and return with `range()`, and a call of such a
+//! function carries the range. A local struct whose address a call takes lives
+//! between two lifetime markers in the body of a loop.
 
 enum Kind
 {
 	Circle,
 	Square,
 	Line,
-}
-
-variant Shape
-{
-	Round { r: int },
-	Empty,
 }
 
 struct Point
@@ -84,11 +77,6 @@ fn kind(h: *Holder) -> Kind
 fn on(h: *Holder) -> bool
 {
 	return h.on;
-}
-
-fn round(s: Shape) -> bool
-{
-	return s is Shape.Round;
 }
 
 fn is_line(h: *Holder) -> bool

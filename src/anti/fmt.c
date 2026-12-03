@@ -693,7 +693,7 @@ static void mark_angles(struct piece_list *l, const char *src)
         }
         before = i >= 2 ? angle_kind(&a, i - 2) : TOKEN_EOF;
         declaration = before == TOKEN_FN || before == TOKEN_STRUCT ||
-                      before == TOKEN_CLASS || before == TOKEN_VARIANT;
+                      before == TOKEN_CLASS;
         a.half = false;
         a.mark_count = 0;
         if (!angle_list(&a, &end, declaration) || a.half) {
@@ -1159,7 +1159,6 @@ static bool item_word(enum token_kind kind)
     case TOKEN_STRUCT:
     case TOKEN_TESTS:
     case TOKEN_UNION:
-    case TOKEN_VARIANT:
         return true;
     default:
         return false;

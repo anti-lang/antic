@@ -340,7 +340,7 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 
 ### The feature
 
-`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum`, `variant`, `class`, `const` and `type`, and it implies `pub`.
+`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum`, `class`, `const` and `type`, and it implies `pub`.
 
 | Item | What C sees |
 |---|---|
@@ -348,7 +348,6 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 | `export struct Vec2 { x: c_int, y: c_int }` | a `typedef struct Vec2` with the same fields |
 | `export union Bits { whole: u32, parts: [4]u8 }` | a `typedef union Bits` |
 | `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green` |
-| `export variant Shape { Circle { r: f32 }, Empty }` | an `enum Shape_tag` and a `typedef struct Shape` of the tag and a union of the cases |
 | `export class Counter { ... }` | a `struct Counter` behind its table pointer, the struct of its table, its descriptor and the helpers `anti_Counter_init`, `anti_Counter_delete` and the others of [chapter 9]({{% relref "09-classes" %}}) |
 | `export const LIMIT: c_int = 8;` | a `#define`, or a `static const` for a `str` |
 | `export type IntList = List<int>;` | one copy of a generic struct or class, under the name `IntList` |
@@ -1104,7 +1103,7 @@ The header writes a C type for each Anti type.
 | `*byte`, `?*byte` | `uint8_t *` |
 | `*T` | `T * /* non-null */` |
 | a `packed` struct | `#pragma pack(push, 1)` and `#pragma pack(pop)` around it |
-| `align(N)` of a struct, a union or a variant that is not packed | `ANTI_ALIGNAS(N)` on its first field, `_Alignas` in C and `alignas` in C++ |
+| `align(N)` of a struct or a union that is not packed | `ANTI_ALIGNAS(N)` on its first field, `_Alignas` in C and `alignas` in C++ |
 | `align(N)` of a packed type and of a class | `ANTI_ALIGNED(N)` on the type, `__attribute__((aligned(n)))` or `__declspec(align(n))` of MSVC, which no `#pragma pack` caps |
 
 Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_library.c` the archive and its bundle, and `src/antic/linker.c` the link of a shared library. `src/antic/llvm_emit.c` writes the constructor of a library, and `anti_rt_init` of `src/rt/init.c` is the start it runs.

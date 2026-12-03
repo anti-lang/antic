@@ -195,17 +195,6 @@ pub extern fn printf(format: ?*byte, ...) -> c_int
 
 A function of C with any number of arguments.
 
-## Span
-
-```anti
-pub variant Span
-```
-
-A span of two ends, or none.
-
-- `Range { low: int, high: int }`
-- `Nothing`
-
 ## stop
 
 ```anti

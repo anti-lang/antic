@@ -1,18 +1,10 @@
-//! A tuple, a variant and a `?T` get the default `==` when every part has one,
-//! and it agrees with their default hash. A tuple compares part by part, a
-//! variant by its case and then the fields of that case, and a `?T` is equal
-//! when both are `none` or both hold equal values. A part with `operator fn eq`
-//! goes through it. A key of a hashing collection may then be a tuple, which
-//! `keys` checks with the two hooks a map asks of its key type.
+//! A tuple and a `?T` get the default `==` when every part has one, and it
+//! agrees with their default hash. A tuple compares part by part, and a `?T` is
+//! equal when both are `none` or both hold equal values. A part with `operator
+//! fn eq` goes through it. A key of a hashing collection may then be a tuple,
+//! which `keys` checks with the two hooks a map asks of its key type.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
-
-variant Shape
-{
-	Circle { r: int },
-	Rect { w: int, h: int },
-	Empty,
-}
 
 struct Point
 {
@@ -65,16 +57,6 @@ fn main() -> int
 	let m = (Name { text: "cd" }, 1);
 	printf("own %d %d\n".ptr, b(n == m), b(n.hash() == m.hash()));
 
-	let c = Shape.Circle { r: 1 };
-	let d = Shape.Circle { r: 1 };
-	let e = Shape.Circle { r: 2 };
-	let r = Shape.Rect { w: 1, h: 1 };
-	let x = Shape.Empty;
-	let y = Shape.Empty;
-	printf("variant %d %d %d %d %d\n".ptr, b(c == d), b(c == e), b(c == r),
-		b(x == y), b(same(c, r)));
-	printf("hashed %d\n".ptr, b(keys(c, d)));
-
 	let some: ?int = 3;
 	let same_value: ?int = 3;
 	let other: ?int = 4;
@@ -85,8 +67,8 @@ fn main() -> int
 	let p: ?Point = Point { x: 1, y: 2 };
 	let q: ?Point = Point { x: 1, y: 2 };
 	printf("point %d %d\n".ptr, b(p == q), b(keys(p, q)));
-	let mixed = (some, c, p);
-	let again = (same_value, d, q);
+	let mixed = (some, 3, p);
+	let again = (same_value, 3, q);
 	printf("mixed %d\n".ptr, b(mixed == again));
 	return 0;
 }

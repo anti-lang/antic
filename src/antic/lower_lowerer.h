@@ -497,13 +497,6 @@ void lower_class_record(struct lowerer *l, const struct item *it);
 
 void lower_store_value(struct lowerer *l, const struct type *t,
                        const struct expr *e, struct ir_operand address);
-struct ir_operand lower_load_tag(struct lowerer *l, const struct type *v,
-                                 struct ir_operand address);
-/* Write the number of case index of the variant v as the tag at address. */
-void lower_store_tag(struct lowerer *l, const struct type *v,
-                     struct ir_operand address, size_t index);
-struct ir_operand lower_case_address(struct lowerer *l, const struct type *v,
-                                     struct ir_operand address);
 void lower_build_into(struct lowerer *l, const struct expr *e,
                       struct ir_operand dest);
 void lower_bind_value(struct lowerer *l, struct symbol *sym,
@@ -624,7 +617,6 @@ enum lower_part {
     LOWER_PART_UNION,    /* a union without an operator: its bytes */
     LOWER_PART_FIELDS,   /* a struct or a tuple: its fields in order */
     LOWER_PART_ARRAY,    /* an array: its elements through every level */
-    LOWER_PART_CASES,    /* a variant: its tag, then the fields of its case */
     LOWER_PART_OPTIONAL  /* a `?T`: its flag, then the value it holds */
 };
 

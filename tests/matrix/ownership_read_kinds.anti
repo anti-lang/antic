@@ -32,12 +32,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Counter
 {
 	pub n: int = 0,
@@ -214,11 +208,6 @@ fn kinds()
 	let r24 = *p24;
 	*p24 = Level.Low;
 	printf("enum: %d %d\n".ptr, r24 as c_int, x24 as c_int);
-	let x25: Shape = Shape.Circle { r: 3 };
-	let p25 = &x25;
-	let r25 = *p25;
-	*p25 = Shape.Empty;
-	printf("variant: %d %d\n".ptr, (r25 is Shape.Circle) as c_int, (x25 is Shape.Circle) as c_int);
 	let x26: fn(int) -> int = twice;
 	let p26 = &x26;
 	let r26 = *p26;

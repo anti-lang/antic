@@ -1,8 +1,7 @@
 //! `yield` of each kind of owning value: the handler of a call that failed
 //! gives a fresh value, the call that did not fail gives its own, and a
 //! statement that drops the result tears down what the handler gave. Each line
-//! prints the values and the values alive. A failing function that gives an
-//! owning variant has a program of its own.
+//! prints the values and the values alive.
 
 import anti.lang;
 
@@ -54,12 +53,6 @@ struct Pair
 	n: int,
 }
 
-variant Shape
-{
-	Keyed { k: Key },
-	Empty,
-}
-
 fn counted(n: int) -> Counted
 {
 	return Counted { n: n };
@@ -78,11 +71,6 @@ fn pair(n: int) -> Pair
 fn tuple(n: int) -> (Key, int)
 {
 	return (key(n), n);
-}
-
-fn shape(n: int) -> Shape
-{
-	return Shape.Keyed { k: key(n) };
 }
 
 fn maybe(n: int) -> ?Key

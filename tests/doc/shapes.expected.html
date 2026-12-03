@@ -7,7 +7,7 @@
 <p>Every length is a whole number of <a href="#UNIT"><code>UNIT</code></a>, so a measurement never carries a fraction. The module holds:</p>
 <ul>
 <li><a href="#Circle"><code>Circle</code></a>, the one shape with a body</li>
-<li><a href="#Figure"><code>Figure</code></a>, the variant a drawing stores</li>
+<li><a href="#Canvas"><code>Canvas</code></a>, the drawing that counts the shapes put on it</li>
 </ul>
 <pre class="code">let c = shapes.Circle { radius: 2, stroke: shapes.Stroke.Solid };
 let a = shapes.area(c);
@@ -42,17 +42,6 @@ let a = shapes.area(c);
 </li>
 <li><code>stroke: Stroke</code>
 <p>How the outline is drawn.</p>
-</li>
-</ul>
-</section>
-<section class="item" id="Figure">
-<h2>Figure</h2>
-<pre class="signature">pub variant Figure</pre>
-<p>Either of the two figures a drawing stores.</p>
-<ul class="fields">
-<li><code>Round { radius: int }</code>
-</li>
-<li><code>Empty</code>
 </li>
 </ul>
 </section>

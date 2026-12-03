@@ -544,7 +544,7 @@ For a C++ programmer:
 
 ### The feature
 
-A value **owns something** when its teardown has work to do. That holds for a class value whose chain declares `destruct` or an `own` field, and for a collection. It holds for a struct, a tuple, an array and a `?T` with such a part, and for a variant with such a case. An `int`, a `str`, a pointer and a struct of those own nothing.
+A value **owns something** when its teardown has work to do. That holds for a class value whose chain declares `destruct` or an `own` field, and for a collection. It holds for a struct, a tuple, an array and a `?T` with such a part. An `int`, a `str`, a pointer and a struct of those own nothing.
 
 A value that owns nothing is copied by `=` and `let`, byte for byte. A value that owns something has three operations.
 
@@ -555,7 +555,7 @@ A value that owns nothing is copied by `=` and `let`, byte for byte. A value tha
 A local moves in these places.
 
 - As an argument of an `own` parameter.
-- As a part of a tuple, struct, class, variant or array literal. The literal reads every part first and moves the local after, so a later part still reads it. `[k, k]` moves `k` twice, and both elements hold its memory.
+- As a part of a tuple, struct, class or array literal. The literal reads every part first and moves the local after, so a later part still reads it. `[k, k]` moves `k` twice, and both elements hold its memory.
 - By `return`, and by `destroy(&x)`.
 - Into an `own` pointer or slice field, by `=` or as a field of a literal. After `s.top = p` the program reaches the object through its owner, `s.top`.
 
@@ -1107,7 +1107,7 @@ The teardown of a value goes part by part.
 
 - A class value runs the `destruct` of every class of its chain, the concrete class first. Then its fields go, last to first.
 - A struct and a tuple tear down their parts last to first, and an array its elements last to first.
-- A `?T` is torn down when it holds a value, and a variant by the case its tag names.
+- A `?T` is torn down when it holds a value.
 - A part that owns nothing costs nothing.
 
 An object on the heap is never torn down by itself. `delete(p)` runs the teardown and frees the memory. `destroy(p)` runs the teardown and keeps the memory, which `free(p)` then gives back. `delete` takes a pointer to a class. A struct on the heap that owns something ends with `destroy(p)` and `free(p)`.
@@ -1506,7 +1506,7 @@ The word before a parameter says who owns the argument after the call. No word m
 | `own b: Box` | the value itself, by a move | the function, at every exit | everything a local allows: bind it, store it, return it, pass it on |
 | `own p: *Box` | the address, and the caller uses its name no more | no one by itself | everything, and `delete(p)` is the function's to write |
 
-A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct, class or variant literal, an `own` argument and `return`. The message names the two fixes, `own` on the parameter and `dup(b)`. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
+A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct or class literal, an `own` argument and `return`. The message names the two fixes, `own` on the parameter and `dup(b)`. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
 
 A function deletes or destroys only what it received as `own`. `delete(p)` and `destroy(p)` of a parameter without `own` are refused, and so is `destroy(&b)`, with a message that names `own`. A part of a singleton lives as long as the program, so `delete` and `destroy` refuse it too. `free` stays for memory from C.
 

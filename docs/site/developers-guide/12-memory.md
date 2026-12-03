@@ -377,7 +377,7 @@ Rules say which two accesses may refer to the same memory once a view exists. A 
 - Two accesses of the same type may meet. An integer meets the integer of the same width and the other sign.
 - An access as `u8` or `i8` may meet any memory. A view as `*byte` reads and writes the bytes of any value.
 - Every pointer is one type for these rules, a `str` and the `ptr` of a slice included.
-- A struct, a class, a tuple, a variant and a `?T` meet each part they hold. An array meets its elements.
+- A struct, a class, a tuple and a `?T` meet each part they hold. An array meets its elements.
 - Two structs of which neither holds the other are kept apart, and so are an `int` and an `f64`.
 - A view used where it stands, through a local, a field or an element along one path, reaches any memory. The first example reads an `f32` as a `u32` this way.
 - A view passed on, as an argument, a result or a stored pointer, is a pointer of its own type. Its accesses follow the rules above.

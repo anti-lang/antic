@@ -4,7 +4,7 @@
 //! fraction. The module holds:
 //!
 //! - `Circle`, the one shape with a body
-//! - `Figure`, the variant a drawing stores
+//! - `Canvas`, the drawing that counts the shapes put on it
 //!
 //! ```anti
 //! let c = shapes.Circle { radius: 2, stroke: shapes.Stroke.Solid };
@@ -43,13 +43,6 @@ pub struct Circle
 	radius: int,
 	/// How the outline is drawn.
 	stroke: Stroke,
-}
-
-/// Either of the two figures a drawing stores.
-pub variant Figure
-{
-	Round { radius: int },
-	Empty,
 }
 
 /// A drawing that counts the shapes put on it.

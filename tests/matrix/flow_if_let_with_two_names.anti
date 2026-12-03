@@ -1,0 +1,19 @@
+//! `if let` with a name before the name it binds, the form of a case of a
+//! variant. Variants are on the later list, so `if let` binds one name, and the
+//! statement gives one message.
+
+fn half(n: int) -> ?int
+{
+	if n % 2 == 0 {
+		return n / 2;
+	}
+	return none;
+}
+
+fn main() -> int
+{
+	if let Some h = half(4) {
+		return h;
+	}
+	return 0;
+}

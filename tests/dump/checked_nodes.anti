@@ -1,15 +1,8 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
 //! tree cannot hold: the read and the write of an atomic field, `to_slice` of
-//! an iterator, the bound names of a `switch` on a variant and `take` of an
-//! `own` field.
+//! an iterator and `take` of an `own` field.
 
 import anti.lang;
-
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
 
 struct Node
 {
@@ -64,16 +57,6 @@ fn collected(it: *CountIter) -> int
 		free(items.ptr);
 	}
 	return items.len;
-}
-
-fn bound(s: Shape) -> int
-{
-	let acc = 0;
-	switch s {
-		Circle circle => acc = circle.r,
-		Empty => acc = 0,
-	}
-	return acc;
 }
 
 abstract class Named

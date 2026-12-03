@@ -104,15 +104,6 @@ fn main() -> int
 	printf("union %x %d\n".ptr, w.whole, w.low as c_int);
 	printf("enum %d %d\n".ptr, (kinds.pass_enum(kinds.Level.Low) == kinds.Level.High) as c_int,
 		(kinds.pass_enum(kinds.Level.High) == kinds.Level.Low) as c_int);
-	let r1 = 0;
-	if let Dot dot = kinds.pass_variant(kinds.Shape.Dot { r: 5 }) {
-		r1 = dot.r;
-	}
-	let r2 = 0;
-	if let Dot dot = kinds.pass_variant(kinds.Shape.Empty) {
-		r2 = dot.r;
-	}
-	printf("variant %lld %lld\n".ptr, r1, r2);
 	let counter = kinds.Counter { n: 5 };
 	let same = kinds.pass_class(&counter);
 	printf("class %lld %d\n".ptr, same.n, (same == &counter) as c_int);

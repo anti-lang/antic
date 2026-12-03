@@ -266,7 +266,6 @@ static bool carries(const struct type *t)
     case TYPE_OPTIONAL:
         return carries(t->element);
     case TYPE_TUPLE:
-    case TYPE_VARIANT:
         for (i = 0; i < t->param_count; i++) {
             if (carries(t->params[i])) {
                 return true;
@@ -1005,29 +1004,16 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
     }
 }
 
-/* The arms of a `switch`, each with the name it binds declared for its
-   body. The name is a part of value, the value switched on, and holds
-   what value holds, as the name of `let ... else` does. */
+/* The arms of a `switch`. */
 static void walk_arms(struct escape_walk *w, const struct switch_arm *arms,
-                      size_t count, const struct expr *value)
+                      size_t count)
 {
     size_t i;
-    size_t at;
 
     for (i = 0; arms != NULL && i < count; i++) {
-        const struct stmt *body = arms[i].body;
         walk_expr(w, arms[i].test != NULL ? arms[i].test : arms[i].value);
-        if (arms[i].bound != NULL && body != NULL) {
-            at = declare(w, arms[i].bound, w->depth + 1,
-                         body->kind == STMT_BLOCK ? body->as.block->end.line
-                                                  : body->pos.line);
-            if (carries(arms[i].bound->type)) {
-                w->locals[at].refers = index_of(w, root_of(w, value));
-                w->locals[at].reaches = index_of(w, reached_param(w, value));
-            }
-        }
         w->depth++;
-        walk_stmt(w, body);
+        walk_stmt(w, arms[i].body);
         w->depth--;
     }
 }
@@ -1126,8 +1112,7 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         return;
     case STMT_SWITCH:
         walk_expr(w, s->as.switch_stmt.value);
-        walk_arms(w, s->as.switch_stmt.arms, s->as.switch_stmt.count,
-                  s->as.switch_stmt.value);
+        walk_arms(w, s->as.switch_stmt.arms, s->as.switch_stmt.count);
         w->depth++;
         walk_stmt(w, s->as.switch_stmt.otherwise);
         w->depth--;

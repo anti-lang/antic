@@ -26,13 +26,6 @@ pub enum Color
 	Green,
 }
 
-/// A shape of the plane.
-pub variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 /// A counter that counts up from where it starts.
 pub class Counter
 {

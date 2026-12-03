@@ -1,7 +1,7 @@
-//! A generic class, a generic function, a generic variant and a generic
+//! A generic class, a generic function, a generic struct and a generic
 //! interface, each in a copy for every kind of value. A line holds the value of
 //! one kind after it went through a field and `dup`, through an `own` parameter
-//! and a result, through a case of the variant and through the table of the
+//! and a result, through a field of the struct and through the table of the
 //! interface.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -22,12 +22,6 @@ enum Color
 {
 	Red,
 	Green,
-}
-
-variant Shape
-{
-	Circle { r: int },
-	Empty,
 }
 
 class Point
@@ -70,16 +64,6 @@ fn again(n: *Named) -> *Named
 	return n;
 }
 
-fn radius(s: Shape) -> int
-{
-	let r = 0;
-	switch s {
-		Circle c => r = c.r,
-		Empty => r = 0,
-	}
-	return r;
-}
-
 class Box<T>
 {
 	pub v: T,
@@ -90,10 +74,9 @@ class Box<T>
 	}
 }
 
-variant Maybe<T>
+struct Wrap<T>
 {
-	Some { value: T },
-	Nothing,
+	value: T,
 }
 
 abstract class Source<T>
@@ -123,11 +106,8 @@ fn kind_00(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<i8>(0 - 3);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<i8>.Some { value: 0 - 3 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<i8> { value: 0 - 3 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<i8> { v: 0 - 3 };
 	let source: *Source<i8> = &fixed;
 	let next = source.next();
@@ -141,11 +121,8 @@ fn kind_01(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<i16>(300);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<i16>.Some { value: 300 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<i16> { value: 300 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<i16> { v: 300 };
 	let source: *Source<i16> = &fixed;
 	let next = source.next();
@@ -159,11 +136,8 @@ fn kind_02(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<i32>(70000);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<i32>.Some { value: 70000 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<i32> { value: 70000 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<i32> { v: 70000 };
 	let source: *Source<i32> = &fixed;
 	let next = source.next();
@@ -177,11 +151,8 @@ fn kind_03(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<i64>(5);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<i64>.Some { value: 5 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<i64> { value: 5 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<i64> { v: 5 };
 	let source: *Source<i64> = &fixed;
 	let next = source.next();
@@ -195,11 +166,8 @@ fn kind_04(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<int>(6);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<int>.Some { value: 6 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<int> { value: 6 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<int> { v: 6 };
 	let source: *Source<int> = &fixed;
 	let next = source.next();
@@ -213,11 +181,8 @@ fn kind_05(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<u8>(200);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<u8>.Some { value: 200 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<u8> { value: 200 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<u8> { v: 200 };
 	let source: *Source<u8> = &fixed;
 	let next = source.next();
@@ -231,11 +196,8 @@ fn kind_06(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<u16>(60000);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<u16>.Some { value: 60000 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<u16> { value: 60000 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<u16> { v: 60000 };
 	let source: *Source<u16> = &fixed;
 	let next = source.next();
@@ -249,11 +211,8 @@ fn kind_07(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<u32>(7);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<u32>.Some { value: 7 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<u32> { value: 7 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<u32> { v: 7 };
 	let source: *Source<u32> = &fixed;
 	let next = source.next();
@@ -267,11 +226,8 @@ fn kind_08(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<u64>(8);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<u64>.Some { value: 8 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<u64> { value: 8 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<u64> { v: 8 };
 	let source: *Source<u64> = &fixed;
 	let next = source.next();
@@ -285,11 +241,8 @@ fn kind_09(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<uint>(9);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<uint>.Some { value: 9 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<uint> { value: 9 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<uint> { v: 9 };
 	let source: *Source<uint> = &fixed;
 	let next = source.next();
@@ -303,11 +256,8 @@ fn kind_10(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<byte>(10);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<byte>.Some { value: 10 };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<byte> { value: 10 };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<byte> { v: 10 };
 	let source: *Source<byte> = &fixed;
 	let next = source.next();
@@ -321,11 +271,8 @@ fn kind_11(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<f32>(1.5);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<f32>.Some { value: 1.5 };
-	switch wrapped {
-		Some s => inside = (s.value * 2.0) as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<f32> { value: 1.5 };
+	inside = (wrapped.value * 2.0) as c_int;
 	let fixed = Fixed<f32> { v: 1.5 };
 	let source: *Source<f32> = &fixed;
 	let next = source.next();
@@ -339,11 +286,8 @@ fn kind_12(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<f64>(2.5);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<f64>.Some { value: 2.5 };
-	switch wrapped {
-		Some s => inside = (s.value * 2.0) as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<f64> { value: 2.5 };
+	inside = (wrapped.value * 2.0) as c_int;
 	let fixed = Fixed<f64> { v: 2.5 };
 	let source: *Source<f64> = &fixed;
 	let next = source.next();
@@ -357,11 +301,8 @@ fn kind_13(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<bool>(true);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<bool>.Some { value: true };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<bool> { value: true };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<bool> { v: true };
 	let source: *Source<bool> = &fixed;
 	let next = source.next();
@@ -375,11 +316,8 @@ fn kind_14(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<char>('a');
 	let inside = 0 as c_int;
-	let wrapped = Maybe<char>.Some { value: 'a' };
-	switch wrapped {
-		Some s => inside = (s.value == 'a') as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<char> { value: 'a' };
+	inside = (wrapped.value == 'a') as c_int;
 	let fixed = Fixed<char> { v: 'a' };
 	let source: *Source<char> = &fixed;
 	let next = source.next();
@@ -393,11 +331,8 @@ fn kind_15(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<str>("four");
 	let inside = 0 as c_int;
-	let wrapped = Maybe<str>.Some { value: "four" };
-	switch wrapped {
-		Some s => inside = s.value.len as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<str> { value: "four" };
+	inside = wrapped.value.len as c_int;
 	let fixed = Fixed<str> { v: "four" };
 	let source: *Source<str> = &fixed;
 	let next = source.next();
@@ -411,11 +346,8 @@ fn kind_16(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<[]int>(numbers[0..3]);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<[]int>.Some { value: numbers[0..3] };
-	switch wrapped {
-		Some s => inside = s.value.len as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<[]int> { value: numbers[0..3] };
+	inside = wrapped.value.len as c_int;
 	let fixed = Fixed<[]int> { v: numbers[0..3] };
 	let source: *Source<[]int> = &fixed;
 	let next = source.next();
@@ -429,11 +361,8 @@ fn kind_17(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<[2]int>([11, 12]);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<[2]int>.Some { value: [11, 12] };
-	switch wrapped {
-		Some s => inside = s.value[1] as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<[2]int> { value: [11, 12] };
+	inside = wrapped.value[1] as c_int;
 	let fixed = Fixed<[2]int> { v: [11, 12] };
 	let source: *Source<[2]int> = &fixed;
 	let next = source.next();
@@ -447,11 +376,8 @@ fn kind_18(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<*int>(&x);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<*int>.Some { value: &x };
-	switch wrapped {
-		Some s => inside = *s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<*int> { value: &x };
+	inside = *wrapped.value as c_int;
 	let fixed = Fixed<*int> { v: &x };
 	let source: *Source<*int> = &fixed;
 	let next = source.next();
@@ -465,11 +391,8 @@ fn kind_19(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<?*int>(pass(&x));
 	let inside = 0 as c_int;
-	let wrapped = Maybe<?*int>.Some { value: pass(&x) };
-	switch wrapped {
-		Some s => inside = (s.value != none) as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<?*int> { value: pass(&x) };
+	inside = (wrapped.value != none) as c_int;
 	let fixed = Fixed<?*int> { v: pass(&x) };
 	let source: *Source<?*int> = &fixed;
 	let next = source.next();
@@ -483,11 +406,8 @@ fn kind_20(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<?int>(some);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<?int>.Some { value: some };
-	switch wrapped {
-		Some s => inside = (s.value ?? 0) as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<?int> { value: some };
+	inside = (wrapped.value ?? 0) as c_int;
 	let fixed = Fixed<?int> { v: some };
 	let source: *Source<?int> = &fixed;
 	let next = source.next();
@@ -501,11 +421,8 @@ fn kind_21(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<(int, bool)>((14, true));
 	let inside = 0 as c_int;
-	let wrapped = Maybe<(int, bool)>.Some { value: (14, true) };
-	switch wrapped {
-		Some s => inside = s.value.0 as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<(int, bool)> { value: (14, true) };
+	inside = wrapped.value.0 as c_int;
 	let fixed = Fixed<(int, bool)> { v: (14, true) };
 	let source: *Source<(int, bool)> = &fixed;
 	let next = source.next();
@@ -519,11 +436,8 @@ fn kind_22(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<Pair>(Pair { a: 1, b: 15 });
 	let inside = 0 as c_int;
-	let wrapped = Maybe<Pair>.Some { value: Pair { a: 1, b: 15 } };
-	switch wrapped {
-		Some s => inside = s.value.b as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<Pair> { value: Pair { a: 1, b: 15 } };
+	inside = wrapped.value.b as c_int;
 	let fixed = Fixed<Pair> { v: Pair { a: 1, b: 15 } };
 	let source: *Source<Pair> = &fixed;
 	let next = source.next();
@@ -537,11 +451,8 @@ fn kind_23(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<Packed>(Packed { tag: 1, wide: 16 });
 	let inside = 0 as c_int;
-	let wrapped = Maybe<Packed>.Some { value: Packed { tag: 1, wide: 16 } };
-	switch wrapped {
-		Some s => inside = s.value.wide as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<Packed> { value: Packed { tag: 1, wide: 16 } };
+	inside = wrapped.value.wide as c_int;
 	let fixed = Fixed<Packed> { v: Packed { tag: 1, wide: 16 } };
 	let source: *Source<Packed> = &fixed;
 	let next = source.next();
@@ -555,33 +466,12 @@ fn kind_24(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<Color>(Color.Green);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<Color>.Some { value: Color.Green };
-	switch wrapped {
-		Some s => inside = s.value as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<Color> { value: Color.Green };
+	inside = wrapped.value as c_int;
 	let fixed = Fixed<Color> { v: Color.Green };
 	let source: *Source<Color> = &fixed;
 	let next = source.next();
 	printf("enum: %d %d %d %d\n".ptr, got as c_int, through as c_int, inside, next as c_int);
-}
-
-fn kind_25(x: int, numbers: []int, point: *Point, named: *Named)
-{
-	let some: ?int = 13;
-	let box = Box<Shape> { v: Shape.Circle { r: 17 } };
-	let got = box.get();
-	let through = same<Shape>(Shape.Circle { r: 17 });
-	let inside = 0 as c_int;
-	let wrapped = Maybe<Shape>.Some { value: Shape.Circle { r: 17 } };
-	switch wrapped {
-		Some s => inside = radius(s.value) as c_int,
-		Nothing => inside = 0 - 1,
-	}
-	let fixed = Fixed<Shape> { v: Shape.Circle { r: 17 } };
-	let source: *Source<Shape> = &fixed;
-	let next = source.next();
-	printf("variant: %d %d %d %d\n".ptr, radius(got) as c_int, radius(through) as c_int, inside, radius(next) as c_int);
 }
 
 fn kind_26(x: int, numbers: []int, point: *Point, named: *Named)
@@ -591,11 +481,8 @@ fn kind_26(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<Point>(Point { x: 18 });
 	let inside = 0 as c_int;
-	let wrapped = Maybe<Point>.Some { value: Point { x: 18 } };
-	switch wrapped {
-		Some s => inside = s.value.x as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<Point> { value: Point { x: 18 } };
+	inside = wrapped.value.x as c_int;
 	let fixed = Fixed<Point> { v: Point { x: 18 } };
 	let source: *Source<Point> = &fixed;
 	let next = source.next();
@@ -609,11 +496,8 @@ fn kind_27(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<*Point>(keep(point));
 	let inside = 0 as c_int;
-	let wrapped = Maybe<*Point>.Some { value: keep(point) };
-	switch wrapped {
-		Some s => inside = s.value.x as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<*Point> { value: keep(point) };
+	inside = wrapped.value.x as c_int;
 	let fixed = Fixed<*Point> { v: keep(point) };
 	let source: *Source<*Point> = &fixed;
 	let next = source.next();
@@ -627,11 +511,8 @@ fn kind_28(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<*Named>(again(named));
 	let inside = 0 as c_int;
-	let wrapped = Maybe<*Named>.Some { value: again(named) };
-	switch wrapped {
-		Some s => inside = s.value.name() as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<*Named> { value: again(named) };
+	inside = wrapped.value.name() as c_int;
 	let fixed = Fixed<*Named> { v: again(named) };
 	let source: *Source<*Named> = &fixed;
 	let next = source.next();
@@ -645,11 +526,8 @@ fn kind_29(x: int, numbers: []int, point: *Point, named: *Named)
 	let got = box.get();
 	let through = same<fn(int) -> int>(twice);
 	let inside = 0 as c_int;
-	let wrapped = Maybe<fn(int) -> int>.Some { value: twice };
-	switch wrapped {
-		Some s => inside = s.value(21) as c_int,
-		Nothing => inside = 0 - 1,
-	}
+	let wrapped = Wrap<fn(int) -> int> { value: twice };
+	inside = wrapped.value(21) as c_int;
 	let fixed = Fixed<fn(int) -> int> { v: twice };
 	let source: *Source<fn(int) -> int> = &fixed;
 	let next = source.next();
@@ -686,7 +564,6 @@ fn main() -> int
 	kind_22(7, numbers[0..3], &point, &twenty);
 	kind_23(7, numbers[0..3], &point, &twenty);
 	kind_24(7, numbers[0..3], &point, &twenty);
-	kind_25(7, numbers[0..3], &point, &twenty);
 	kind_26(7, numbers[0..3], &point, &twenty);
 	kind_27(7, numbers[0..3], &point, &twenty);
 	kind_28(7, numbers[0..3], &point, &twenty);

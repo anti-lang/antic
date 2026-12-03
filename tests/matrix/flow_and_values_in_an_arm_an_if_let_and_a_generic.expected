@@ -1,0 +1,17 @@
+exit 0
+if in an arm -1 4
+return in an if let 102 0
+switch in a generic 20 0
+arm call in a generic 2 5
+if let in a function 3 -1
+if let in an if let 2 -1
+if let in a generic 5 -1
+else in a function 1 -2
+else in an if let 1 -3
+else in a generic 2 -4
+literals in an if let 14
+literals in an arm 13
+struct literal in an if let 5
+let and compare in an arm 3 7
+operators in an if let 21
+dup in an arm 15

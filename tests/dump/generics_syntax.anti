@@ -10,7 +10,6 @@ fn read<K: eq + hash, V>(m: Map<K, List<V>>, k: K) -> ?*List<V>
 	let generic = max<int>(a, b);
 	let literal = Pair<int, str> { first: 1, second: "one" };
 	let qualified = geo.Pair<int, str> { first: 1, second: "one" };
-	let case_of = Result<int, str>.Ok { value: 1 };
 	let compared = a < b > c;
 	let called = f(g<a, b>(c));
 	let less = x < y;

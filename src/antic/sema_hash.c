@@ -1,5 +1,5 @@
 /* The checker's part of hashing: `x.hash()` on every type. A class and a
-   struct or variant with `operator fn hash` have a function of their
+   struct with `operator fn hash` have a function of their
    own, which the call of a method reaches. Every other type has the
    default hash, which lowering writes from the type. A value of a type
    parameter has the hook when its constraints name `hash`. The default
@@ -113,15 +113,15 @@ static void add_call(struct checker *c, struct expr *e, struct type *t)
 }
 
 /* Walk the value of type t that the default hash of the call e reaches.
-   Give e the call of every function of a struct or a variant inside it.
+   Give e the call of every function of a struct inside it.
    A class value calls the `hash` of its chain, which lowering finds in
    its members. A pointer is hashed by its address and reaches
    nothing. A slice part hashes as its view, its address and its length,
    and reaches nothing either, by T423 of docs/audit/tests-findings.md:
    the slice that is the value hashed, and an `own` slice of a class, are
    walked through their elements by the callers. A value of a type
-   parameter needs the hook. walked holds the structs, the tuples and the
-   variants walked for e, whose calls e holds already. */
+   parameter needs the hook. walked holds the structs and the tuples
+   walked for e, whose calls e holds already. */
 static void walk(struct checker *c, struct expr *e, struct type *t,
                  struct ptr_set *walked)
 {
@@ -136,20 +136,6 @@ static void walk(struct checker *c, struct expr *e, struct type *t,
         return;
     case TYPE_OPTIONAL:
         walk(c, e, t->element, walked);
-        return;
-    case TYPE_VARIANT:
-        if (sema_hook(c, t, LANG_HOOK_HASH) != NULL) {
-            add_call(c, e, t);
-            return;
-        }
-        if (!ptr_set_add(walked, t)) {
-            return;
-        }
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL) {
-                walk(c, e, t->params[i], walked);
-            }
-        }
         return;
     case TYPE_STRUCT:
     case TYPE_TUPLE:
@@ -256,8 +242,6 @@ static bool fields_without_effects(const struct type *t)
 
 static bool part_without_effects(const struct type *t)
 {
-    size_t i;
-
     switch (t->kind) {
     case TYPE_CLASS:
     case TYPE_PARAM:
@@ -265,13 +249,6 @@ static bool part_without_effects(const struct type *t)
     case TYPE_ARRAY:
     case TYPE_OPTIONAL:
         return part_without_effects(t->element);
-    case TYPE_VARIANT:
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL && !part_without_effects(t->params[i])) {
-                return false;
-            }
-        }
-        return true;
     case TYPE_STRUCT:
         if (types_is_regex(t)) {
             return false;
@@ -355,15 +332,13 @@ static void walk_parts(struct checker *c, struct expr *e, struct type *t,
 }
 
 /* Walk what the default `==` of a value of type t compares. That is the
-   parts of a struct or a tuple and the fields of each case of a variant.
+   parts of a struct or a tuple.
    It is also the value a `?T` holds and the elements of an array. A class
    value calls the `equals` of its chain, which lowering finds in its
    members. */
 static void walk_inside(struct checker *c, struct expr *e, struct type *t,
                         struct ptr_set *walked)
 {
-    size_t i;
-
     switch (t->kind) {
     case TYPE_STRUCT:
         if (!t->is_union) {
@@ -372,13 +347,6 @@ static void walk_inside(struct checker *c, struct expr *e, struct type *t,
         return;
     case TYPE_TUPLE:
         walk_parts(c, e, t, walked);
-        return;
-    case TYPE_VARIANT:
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL) {
-                walk_parts(c, e, t->params[i], walked);
-            }
-        }
         return;
     case TYPE_OPTIONAL:
     case TYPE_ARRAY:
@@ -397,8 +365,7 @@ static void walk_eq(struct checker *c, struct expr *e, struct type *t,
 {
     struct expr *call;
 
-    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS ||
-         t->kind == TYPE_VARIANT) &&
+    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_CLASS) &&
         sema_operator_symbol(c, t, LANG_HOOK_EQ) != NULL) {
         if (listed(e->as.binary.eq_calls, e->as.binary.eq_count, t)) {
             return;
@@ -412,7 +379,7 @@ static void walk_eq(struct checker *c, struct expr *e, struct type *t,
     walk_inside(c, e, t, walked);
 }
 
-/* Whether a part of type t of a struct, a tuple or a variant has `==`. A
+/* Whether a part of type t of a struct or a tuple has `==`. A
    slice part has it and compares as the view it is, by its address and
    its length. An array part has it when its elements have it, and
    compares element by element. */
@@ -495,15 +462,12 @@ const struct struct_field *sema_class_gap(struct type *t)
    field and says not which, and a Match holds slices of a searched text,
    so neither has the default. A class that holds a union or a Match in
    place has none either, since the `equals` of `Object` walks every
-   other field as this default does. A tuple, a variant and a `?T` have
-   it when every part has `==`: a tuple part by part, a variant by its
-   case and then the fields of that case, a `?T` by its flag and then the
-   value it holds. An array compares element by element through every
+   other field as this default does. A tuple and a `?T` have it when
+   every part has `==`: a tuple part by part, a `?T` by its flag and then
+   the value it holds. An array compares element by element through every
    level of it, alone as well as as a part. */
 static bool default_eq(struct checker *c, struct type *t)
 {
-    size_t i;
-
     switch (t->kind) {
     case TYPE_CLASS:
         return sema_class_gap(t) == NULL;
@@ -512,13 +476,6 @@ static bool default_eq(struct checker *c, struct type *t)
                sema_eq_gap(c, t) == NULL;
     case TYPE_TUPLE:
         return sema_eq_gap(c, t) == NULL;
-    case TYPE_VARIANT:
-        for (i = 0; i < t->param_count; i++) {
-            if (t->params[i] != NULL && sema_eq_gap(c, t->params[i]) != NULL) {
-                return false;
-            }
-        }
-        return true;
     case TYPE_OPTIONAL:
         return sema_meets_hook(c, t->element, LANG_HOOK_EQ);
     case TYPE_ARRAY:

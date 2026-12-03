@@ -117,8 +117,8 @@ static void depth_limit(void)
             parsed_release(&d);
             free(source);
         }
-        depth(nested("fn f(s: S) { if let A a = s { } ",
-                     "else if let A a = s { } ", n, "", "", "}\n"),
+        depth(nested("fn f(s: ?int) { if let a = s { } ",
+                     "else if let a = s { } ", n, "", "", "}\n"),
               deep);
         depth(nested("fn f() -> int { return f\"{", "(", n, "1", ")",
                      "}\"; }\n"),
@@ -756,8 +756,7 @@ void test_parser(void)
     }
     {
         static const struct expected_error e[] = {
-            {1, 1, "`packed` stands before `struct`, `union`, `class` or "
-                   "`variant`"}};
+            {1, 1, "`packed` stands before `struct`, `union` or `class`"}};
         errors("packed fn g() {}\n", e, 1);
     }
     {

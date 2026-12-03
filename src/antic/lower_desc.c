@@ -1,5 +1,5 @@
 /* The descriptors, field and function records, tables and class records of
-   classes, structs, variants, tuples, arrays and `?T`. */
+   classes, structs, tuples, arrays and `?T`. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -372,7 +372,7 @@ enum type_id {
     TYPE_ID_U32, TYPE_ID_U64, TYPE_ID_CULONG, TYPE_ID_CWCHAR, TYPE_ID_F32,
     TYPE_ID_F64, TYPE_ID_STR, TYPE_ID_PTR, TYPE_ID_FN, TYPE_ID_SLICE,
     TYPE_ID_ARRAY, TYPE_ID_STRUCT, TYPE_ID_UNION, TYPE_ID_ENUM,
-    TYPE_ID_CLASS, TYPE_ID_VARIANT, TYPE_ID_OPTIONAL, TYPE_ID_HANDLE,
+    TYPE_ID_CLASS, TYPE_ID_OPTIONAL, TYPE_ID_HANDLE,
     TYPE_ID_REGEX, TYPE_ID_TUPLE
 };
 
@@ -405,11 +405,8 @@ static uint64_t type_id_of(const struct type *t)
     if (types_is_regex(t)) {
         return TYPE_ID_REGEX;
     }
-    /* A variant and a `?T` of a value carry descriptors of their own,
-       which a walk reads. */
-    if (t->kind == TYPE_VARIANT) {
-        return TYPE_ID_VARIANT;
-    }
+    /* A `?T` of a value carries a descriptor of its own, which a walk
+       reads. */
     if (t->kind == TYPE_OPTIONAL) {
         return TYPE_ID_OPTIONAL;
     }
@@ -474,8 +471,6 @@ static uint64_t type_id(const struct type *t)
     return id;
 }
 
-static const struct ir_global *variant_descriptor(struct lowerer *l,
-                                                  const struct type *t);
 static const struct ir_global *optional_descriptor(struct lowerer *l,
                                                    const struct type *t);
 static const struct ir_global *tuple_descriptor(struct lowerer *l,
@@ -516,9 +511,6 @@ static const struct ir_global *field_descriptor(struct lowerer *l,
     }
     if (t->kind == TYPE_CLASS) {
         return lower_class_descriptor(l, t);
-    }
-    if (t->kind == TYPE_VARIANT) {
-        return variant_descriptor(l, t);
     }
     if (t->kind == TYPE_OPTIONAL) {
         return optional_descriptor(l, t);
@@ -575,7 +567,7 @@ static struct ir_global *class_fields(struct lowerer *l,
 
 /* One field record. It holds the name, the offset of field index of the
    aggregate agg, or 0 for IR_NO_AGG, the type id and a word. The word is the `own` bit of a
-   field and the tag of the case of a variant. The record carries the
+   field. The record carries the
    descriptor that a field of type reach carries, and none for NULL. */
 static struct ir_const *field_record(struct lowerer *l, const struct name *name,
                                      uint32_t agg, uint32_t index,
@@ -622,7 +614,7 @@ static struct ir_const *field_record(struct lowerer *l, const struct name *name,
     return item;
 }
 
-/* Add the descriptor of the variant or `?T` t named name of module, with
+/* Add the descriptor of the value type t named name of module, with
    the text written in it. Its field list comes after, from fill, so a
    field that reaches t again finds the descriptor. */
 static struct ir_global *value_descriptor(struct lowerer *l,
@@ -660,64 +652,6 @@ static void give_fields(struct lowerer *l, struct ir_global *g,
     value->items[RT_DESCRIPTOR_FIELD_COUNT].integer = count;
     value->items[RT_DESCRIPTOR_FIELDS].kind = IR_CONST_ADDR;
     value->items[RT_DESCRIPTOR_FIELDS].global = ir_global_add_value(l->m, module, name, list)->index;
-}
-
-/* DESIGN: a variant has a descriptor of its own, written by the module
-   that declares it, as a struct has. Its field list holds the tag first
-   and then one record per case, in the order of the cases. A case record
-   names the case and holds the offset of the union. The tag of the case
-   stands in the word of `own`, and the record carries the descriptor of
-   the fields of the case. A case without fields has type id none. A walk reads the tag and
-   then the fields of the case it names. A variant whose cases have no
-   fields is its tag alone and has no union, so its case records hold
-   the offset 0, by T023 of docs/audit/tests-findings.md. */
-static const struct ir_global *variant_descriptor(struct lowerer *l,
-                                                  const struct type *t)
-{
-    static const struct name tag = {VARIANT_TAG, sizeof VARIANT_TAG - 1};
-    static const struct name part = {VARIANT_UNION, sizeof VARIANT_UNION - 1};
-    uint32_t agg = lower_agg_of(l, t);
-    const struct struct_field *union_field = types_find_field(t, &part);
-    uint32_t cases = union_field != NULL ? agg : IR_NO_AGG;
-    uint32_t u = union_field != NULL
-                     ? (uint32_t)(union_field - t->fields)
-                     : 0;
-    size_t count = t->param_count + 1;
-    struct token_text text;
-    struct ir_global *g;
-    struct ir_const *list;
-    char *module;
-    char *name;
-    char *list_module;
-    char *list_name;
-    size_t k;
-
-    g = struct_global(l, t, "descriptor", &module, &name);
-    if (g != NULL) {
-        return g;
-    }
-    text.bytes = t->name.text;
-    text.length = t->name.length;
-    g = value_descriptor(l, t, module, name, &text);
-    free(module);
-    free(name);
-    list = ir_const_agg(l->m, ir_aggregate(lower_fields_agg(l, count)), count);
-    list->items[0] = *field_record(
-        l, &tag, agg, (uint32_t)(types_find_field(t, &tag) - t->fields),
-        type_id(t->base), 0, NULL);
-    for (k = 0; k < t->param_count; k++) {
-        const struct type *payload = t->params[k];
-        list->items[k + 1] = *field_record(
-            l, &t->base->fields[k].name, cases, u,
-            payload != NULL ? TYPE_ID_STRUCT : TYPE_ID_NONE,
-            (uint64_t)t->base->fields[k].number, payload);
-    }
-    if (struct_global(l, t, "fields", &list_module, &list_name) == NULL) {
-        give_fields(l, g, list_module, list_name, list, count);
-        free(list_module);
-        free(list_name);
-    }
-    return g;
 }
 
 /* DESIGN: a `?T` of a value has a descriptor of its own, with two

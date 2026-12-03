@@ -785,8 +785,8 @@ static uint32_t allocator_class(const struct ir_module *m)
    another class later. A whole program in release mode holds every class
    and every write, and it holds unless:
    - a function writes tables, see writes_tables of struct ir_function;
-   - a union holds a class value, a variant's union of its cases among
-     them, since its memory holds objects of several classes in turn;
+   - a union holds a class value, since its memory holds objects of
+     several classes in turn;
    - a class outside the standard library inherits anti.mem.Allocator, which
      may hand out memory that held an object of another class again.
    A dev object and a library for C share their objects with code the pass

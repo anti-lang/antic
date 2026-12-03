@@ -2,8 +2,8 @@
 //! and with an index the program computes, and changed by a compound assignment
 //! through both. Then arrays of arrays, arrays as arguments, as results and as
 //! fields, and the lengths the checker takes. A line names its element or its
-//! subject. The arrays of packed structs, of unions, of enums and of variants
-//! stand in the programs of those types.
+//! subject. The arrays of packed structs, of unions and of enums stand in the
+//! programs of those types.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

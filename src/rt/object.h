@@ -47,7 +47,6 @@ enum anti_type {
     ANTI_TYPE_UNION,
     ANTI_TYPE_ENUM,
     ANTI_TYPE_CLASS,
-    ANTI_TYPE_VARIANT,  /* carries its descriptor: the tag, then the cases. */
     ANTI_TYPE_OPTIONAL, /* a `?T` of a value: the value, then the flag. */
     ANTI_TYPE_HANDLE,   /* compared by identity, of the words above. */
     ANTI_TYPE_REGEX,    /* the handle of a compiled pattern. */
@@ -183,7 +182,7 @@ struct anti_descriptor {
     int64_t type_arg_count;
     const struct anti_field *type_args;
     /* The descriptor of the module that declares the class. NULL for a
-       struct, a variant, a tuple and a `?T`. */
+       struct, a tuple and a `?T`. */
     const struct anti_module *module;
 };
 

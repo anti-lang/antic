@@ -40,7 +40,6 @@ struct 2 1
 packed struct 2 42
 union 303 3
 enum 1 1
-variant 10 1
 class 6 1
 class value 13 6
 interface mine

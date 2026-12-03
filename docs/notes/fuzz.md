@@ -39,8 +39,8 @@ seed.
 
 A program imports `anti.lang` alone and declares the same frame each time:
 a class `Sink` with a static atomic total, one to three structs of scalar
-fields and an array, the generic `Cell<T>`, the variant `Token`, an
-abstract class `Shape` with a chain of classes below it, the interface
+fields and an array, the generic `Cell<T>`, an abstract
+class `Shape` with a chain of classes below it, the interface
 `Scaled`, resources whose `destruct` adds to the sink, a class `Tally` with an
 atomic field and the workers. Then come the functions `f0` to `fN`, and `main`
 calls each with literal arguments and prints a checksum after each call and the

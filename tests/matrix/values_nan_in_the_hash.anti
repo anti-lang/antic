@@ -63,12 +63,6 @@ struct Pair
 	y: f32,
 }
 
-variant Shape
-{
-	Circle { r: f32 },
-	Empty,
-}
-
 fn hash_in_function(z: f32, kind: int) -> int
 {
 	let x = make(z, kind);
@@ -156,8 +150,8 @@ fn apply(z: f32, f: fn(f32) -> int) -> int
 fn hash_in_closure(z: f32, kind: int) -> int
 {
 	return apply(z, fn(v) {
-		let s = Shape.Circle { r: make(v, kind) };
-		let c = Shape.Circle { r: canonical() };
+		let s = (make(v, kind), 1);
+		let c = (canonical(), 1);
 		return (s.hash() == c.hash()) as int;
 	});
 }

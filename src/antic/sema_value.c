@@ -69,16 +69,12 @@ static bool field_needs_teardown(const struct type *t,
    array of an owning type, and an owning struct or tuple. An owning one
    follows the value rules of a class value, and one that owns nothing
    stays plain data. A union owns nothing, since no teardown knows which
-   of its fields it holds. A variant is owning when the struct of any of
-   its cases is, since its tag names the case it holds, and its teardown
-   tears down the fields of that case. answered holds the structs, the
-   tuples, the variants and the classes met in this walk. None of them
+   of its fields it holds. answered holds the structs, the tuples and the
+   classes met in this walk. None of them
    needs a teardown, since the walk ends at the first that does, and a
    type that holds another twice is walked once. */
 static bool needs_teardown(const struct type *t, struct ptr_set *answered)
 {
-    size_t i;
-
     if (t == NULL) {
         return false;
     }
@@ -92,16 +88,6 @@ static bool needs_teardown(const struct type *t, struct ptr_set *answered)
     case TYPE_TUPLE:
         return !t->is_union && ptr_set_add(answered, t) &&
                field_needs_teardown(t, answered);
-    case TYPE_VARIANT:
-        if (!ptr_set_add(answered, t)) {
-            return false;
-        }
-        for (i = 0; i < t->param_count; i++) {
-            if (needs_teardown(t->params[i], answered)) {
-                return true;
-            }
-        }
-        return false;
     case TYPE_CLASS:
         /* The root's `destruct` is empty and never asks for one, which
            destruct_in_chain keeps out. */
@@ -163,10 +149,6 @@ static void owns_reason(char *out, size_t size, const struct type *t)
         text_format(out, size, "has a `destruct`");
         return;
     }
-    if (t->kind == TYPE_VARIANT) {
-        text_format(out, size, "owns what its parts own");
-        return;
-    }
     f = owning_field(t);
     inner = f != NULL ? f->type : NULL;
     while (inner != NULL &&
@@ -175,8 +157,7 @@ static void owns_reason(char *out, size_t size, const struct type *t)
     }
     if (inner == NULL || (inner->kind != TYPE_CLASS &&
                           inner->kind != TYPE_STRUCT &&
-                          inner->kind != TYPE_TUPLE &&
-                          inner->kind != TYPE_VARIANT)) {
+                          inner->kind != TYPE_TUPLE)) {
         text_format(out, size, "%s", own_fields_phrase);
         return;
     }
@@ -538,7 +519,7 @@ static uint64_t declared_align(const struct type *t, struct ptr_set *answered)
         return declared_align(t->element, answered);
     }
     if ((t->kind != TYPE_STRUCT && t->kind != TYPE_CLASS &&
-         t->kind != TYPE_TUPLE && t->kind != TYPE_VARIANT) ||
+         t->kind != TYPE_TUPLE) ||
         !ptr_set_add(answered, t)) {
         return 0;
     }
@@ -587,7 +568,6 @@ static bool holds_param(const struct type *t)
         return false;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         return sema_has_params(t);
     default:
         return false;
@@ -597,7 +577,7 @@ static bool holds_param(const struct type *t)
 /* DESIGN: a parameter that is not `own` belongs to the caller, so a copy
    of its bytes would give what it owns two owners, the caller and the
    place. It leaves the function in no way that gives it one: not by `let`
-   or `=`, not in a tuple, struct, class or variant literal, not as an
+   or `=`, not in a tuple, struct or class literal, not as an
    `own` argument and not by `return`. That holds for a parameter whose
    value owns something and, in generic code, for one whose type holds a
    type parameter, since the `T` of a copy may own something, whatever `T`
@@ -622,7 +602,7 @@ bool sema_refuse_caller_value(struct checker *c, const struct expr *value)
 }
 
 /* DESIGN: an owning local named in a tuple literal, an array literal, a
-   struct literal, a class literal or the literal of a variant case moves
+   struct literal or a class literal moves
    into it, as into an `own` parameter. A copy would give what it owns two owners, the
    local and the literal, and both would tear it down. So does an `own`
    parameter, and a local of a type parameter, which may own something in

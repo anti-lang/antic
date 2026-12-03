@@ -32,12 +32,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Gauge
 {
 	pub atomic n: int = 0,
@@ -897,39 +891,6 @@ fn seen_enum(k: int, a: Level, b: Level)
 		second as c_int);
 }
 
-fn opt_variant(k: int, v: Shape) -> ?Shape may fail
-{
-	if k == 0 {
-		fail "no variant";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_variant(k: int, a: Shape, b: Shape)
-{
-	let o = opt_variant(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = ((v is Shape.Circle) as c_int) as int;
-	}
-	let second = -99;
-	let p = opt_variant(k, a) catch {
-		yield none;
-	};
-	let w = p else {
-		printf("variant %d: %d none\n".ptr, k as c_int, first as c_int);
-		return;
-	};
-	second = ((w is Shape.Circle) as c_int) as int;
-	printf("variant %d: %d %d\n".ptr, k as c_int, first as c_int,
-		second as c_int);
-}
-
 fn opt_function(k: int, keep v: Op) -> ?Op may fail
 {
 	if k == 0 {
@@ -1178,9 +1139,6 @@ fn main() -> int
 	seen_enum(0, Level.High, Level.Low);
 	seen_enum(1, Level.High, Level.Low);
 	seen_enum(2, Level.High, Level.Low);
-	seen_variant(0, Shape.Circle { r: 3 }, Shape.Empty);
-	seen_variant(1, Shape.Circle { r: 3 }, Shape.Empty);
-	seen_variant(2, Shape.Circle { r: 3 }, Shape.Empty);
 	seen_function(0, twice, thrice);
 	seen_function(1, twice, thrice);
 	seen_function(2, twice, thrice);

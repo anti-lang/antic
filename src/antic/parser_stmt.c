@@ -163,7 +163,7 @@ static struct block *block_of(struct parser *p, struct stmt *s)
     return b;
 }
 
-/* `if let Circle c = s { } else { }`, after `if`. The `else` is empty
+/* `if let v = e { } else { }`, after `if`. The `else` is empty
    when the text writes none, and `else if` holds the rest of the chain
    as one statement. */
 static struct stmt *if_let(struct parser *p, const struct token *t)
@@ -179,10 +179,6 @@ static struct stmt *if_let(struct parser *p, const struct token *t)
     arm->value = parser_new_expr(p, EXPR_NAME, parser_peek(p));
     if (!parser_expect_name(p, &arm->value->as.name)) {
         return NULL;
-    }
-    if (parser_check(p, TOKEN_IDENT)) {
-        arm->binds_pos = parser_pos_of(parser_peek(p));
-        parser_expect_name(p, &arm->binds);
     }
     if (!parser_expect(p, TOKEN_ASSIGN)) {
         return NULL;
@@ -444,18 +440,7 @@ static struct stmt *switch_statement(struct parser *p, const struct token *t)
                 return NULL;
             }
         } else {
-            /* `Circle c =>` binds the fields of a case of a variant
-               to c. The case is a name, which the checker reads. */
-            if (parser_check(p, TOKEN_IDENT) &&
-                parser_peek_at(p, 1)->kind == TOKEN_IDENT &&
-                parser_peek_at(p, 2)->kind == TOKEN_FAT_ARROW) {
-                arm.value = parser_new_expr(p, EXPR_NAME, parser_peek(p));
-                parser_expect_name(p, &arm.value->as.name);
-                arm.binds_pos = parser_pos_of(parser_peek(p));
-                parser_expect_name(p, &arm.binds);
-            }
-            if ((arm.value == NULL &&
-                 (arm.value = parser_expression(p)) == NULL) ||
+            if ((arm.value = parser_expression(p)) == NULL ||
                 !parser_expect(p, TOKEN_FAT_ARROW) ||
                 (arm.body = arm_body(p)) == NULL) {
                 free(arms.data);

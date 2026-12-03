@@ -672,8 +672,7 @@ static struct symbol *shared_operator(const struct checker *c,
     const struct interface *lib;
     struct name shared;
 
-    if (s->kind != TYPE_STRUCT && s->kind != TYPE_CLASS &&
-        s->kind != TYPE_VARIANT) {
+    if (s->kind != TYPE_STRUCT && s->kind != TYPE_CLASS) {
         return NULL;
     }
     shared = sema_shared_name(c->arena, name, &g->name);
@@ -2219,83 +2218,6 @@ struct item *sema_find_member(const struct type *t, const struct name *name)
     return NULL;
 }
 
-/* The text `a.b`, for the names the checker gives the parts of a
-   variant. */
-struct name sema_dotted(struct checker *c, const struct name *a,
-                        const struct name *b)
-{
-    char *text = arena_alloc(c->arena, a->length + b->length + 2);
-    struct name out;
-
-    memcpy(text, a->text, a->length);
-    text[a->length] = '.';
-    memcpy(text + a->length + 1, b->text, b->length);
-    out.text = text;
-    out.length = a->length + b->length + 1;
-    return out;
-}
-
-/* The name of case index of the variant v. */
-const struct name *sema_case_name(const struct type *v, size_t index)
-{
-    return &v->base->fields[index].name;
-}
-
-/* DESIGN: `Shape.Empty` is the literal of a case without fields, and the
-   checker writes it as the literal `Shape.Empty { }`, so lowering reads
-   one form. A case with fields names them in braces. */
-static struct type *variant_case_value(struct checker *c, struct expr *e,
-                                       struct type *t)
-{
-    struct name name = e->as.field.name;
-    size_t index;
-
-    if (!types_case_index(t, &name, &index)) {
-        sema_error_at(c, e->pos, "`%s` has no case `%.*s`", sema_tn(t),
-                      (int)name.length, name.text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (t->params[index] != NULL) {
-        sema_error_at(c, e->pos,
-                      "`%s.%.*s` has fields, which its literal names "
-                      "in braces", sema_tn(t), (int)name.length, name.text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    e->kind = EXPR_STRUCT_LIT;
-    memset(&e->as.struct_lit, 0, sizeof e->as.struct_lit);
-    e->as.struct_lit.module = t->name;
-    e->as.struct_lit.name = name;
-    e->as.struct_lit.variant_case = (uint32_t)(index + 1);
-    return t;
-}
-
-/* `Shape.Circle { r: 2.0 }`: the fields of the case against its struct,
-   which a case without fields does not have. */
-struct type *sema_variant_literal(struct checker *c, struct expr *e,
-                                  struct type *v, const struct name *name)
-{
-    size_t index;
-    const struct type *payload;
-    char written[160];
-
-    if (!types_case_index(v, name, &index)) {
-        sema_error_at(c, e->pos, "`%s` has no case `%.*s`", sema_tn(v),
-                      (int)name->length, name->text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    payload = v->params[index];
-    e->as.struct_lit.variant_case = (uint32_t)(index + 1);
-    text_format(written, sizeof written, "%s.%.*s", sema_tn(v),
-                (int)name->length,
-                name->text);
-    return sema_check_field_inits(c, e,
-                                  payload != NULL ? payload->fields : NULL,
-                                  payload != NULL ? payload->field_count : 0,
-                                  written, false)
-               ? v
-               : sema_builtin(c, TYPE_ERROR);
-}
-
 static struct type *check_type_member(struct checker *c, struct expr *e,
                                       struct type *t)
 {
@@ -2310,9 +2232,6 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
        type is no place. An untyped base was read through NULL by `&E.A`
        and `E.A = 1` (S09 of the audit). */
     base->type = t;
-    if (t->kind == TYPE_VARIANT) {
-        return variant_case_value(c, e, t);
-    }
     if (t->kind == TYPE_ENUM && !sema_enum_values_ready(c, t, e->pos)) {
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -2546,7 +2465,7 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
     return sema_builtin(c, TYPE_ERROR);
 }
 
-/* A name on a value of the struct, class, tuple or variant s. base is
+/* A name on a value of the struct, class or tuple s. base is
    the type of the value, s itself or a pointer to it. */
 static struct type *check_struct_field(struct checker *c, struct expr *e,
                                        struct type *base, struct type *s)
@@ -2554,14 +2473,6 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
     struct name *name = &e->as.field.name;
     const struct struct_field *f;
 
-    /* DESIGN: a variant gives its tag as a field, and `switch` alone
-       reads the fields of its cases. The union `u` is the header's,
-       and no program names it. */
-    if (s->kind == TYPE_VARIANT && !sema_name_is(name, VARIANT_TAG)) {
-        sema_error_at(c, e->pos, "a variant has the field `tag` alone, and "
-                      "`switch` reads the fields of its cases");
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (types_is_match(s) && types_find_field(s, name) == NULL) {
         return sema_match_field(c, e, s);
     }

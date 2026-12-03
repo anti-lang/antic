@@ -4,10 +4,8 @@
 
    A packed struct holds a field of each width at an odd offset. An
    aligned struct stands inside a packed one, and that one inside a plain
-   one. A union is packed, and one is aligned. Shape and Dense are what
-   the header writes for a variant: the tag and the union of the cases,
-   plain and packed. OptInt, OptByte, Pair and Slice are the structs of
-   `?int`, `?u8`, `(u8, int)` and `[]int`. */
+   one. A union is packed, and one is aligned. OptInt, OptByte, Pair and
+   Slice are the structs of `?int`, `?u8`, `(u8, int)` and `[]int`. */
 #include "../binary_stdio.h"
 #include <stdbool.h>
 #include <stddef.h>
@@ -62,43 +60,6 @@ union Sixteen
     _Alignas(16) uint8_t a;
     uint32_t b;
 };
-
-struct Shape
-{
-    uint8_t tag;
-    union
-    {
-        struct
-        {
-            int64_t r;
-        } Circle;
-        struct
-        {
-            int32_t w;
-            int32_t h;
-            uint8_t on;
-        } Rect;
-    } u;
-};
-
-#pragma pack(push, 1)
-struct Dense
-{
-    uint8_t tag;
-    union
-    {
-        struct
-        {
-            uint64_t x;
-        } A;
-        struct
-        {
-            uint16_t y;
-            uint32_t z;
-        } B;
-    } u;
-};
-#pragma pack(pop)
 
 enum Plain
 {
@@ -190,32 +151,10 @@ int main(void)
     FIELD(struct Rows, "Rows", lead);
     FIELD(struct Rows, "Rows", g[1][2]);
     FIELD(struct Rows, "Rows", tail);
-    TYPE(struct Shape, "Shape");
-    TYPE(struct Dense, "Dense");
     TYPE(enum Plain, "Plain");
     TYPE(struct OptInt, "OptInt");
     TYPE(struct OptByte, "OptByte");
     TYPE(struct Pair, "Pair");
     TYPE(struct Slice, "Slice");
-    {
-        /* A case of each variant, by its tag and the bytes of its fields.
-           The bytes between them are padding and are not printed. */
-        struct Shape s;
-        struct Dense d;
-
-        memset(&s, 0, sizeof s);
-        s.tag = 1;
-        s.u.Rect.w = 0x01020304;
-        s.u.Rect.h = 0x05060708;
-        s.u.Rect.on = 9;
-        dump("Shape.Rect.tag", &s, 1);
-        dump("Shape.Rect.u", (const char *)&s + offsetof(struct Shape, u), 9);
-        memset(&d, 0, sizeof d);
-        d.tag = 1;
-        d.u.B.y = 7;
-        d.u.B.z = 9;
-        dump("Dense.B.tag", &d, 1);
-        dump("Dense.B.u", (const char *)&d + offsetof(struct Dense, u), 6);
-    }
     return 0;
 }

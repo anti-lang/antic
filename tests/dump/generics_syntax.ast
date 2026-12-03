@@ -56,13 +56,6 @@ function read
           int_lit 1
         field_init second
           string_lit "one"
-    let_stmt case_of
-      struct_lit Result.Ok
-        type_args
-          type int
-          type str
-        field_init value
-          int_lit 1
     let_stmt compared
       relation >
         relation <

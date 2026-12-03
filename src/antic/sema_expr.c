@@ -37,11 +37,6 @@ bool sema_is_place(const struct expr *e)
             return false;
         }
         base = e->as.field.base->type;
-        /* The tag of a variant changes with the whole value alone. */
-        if ((base->kind == TYPE_POINTER ? base->element : base)->kind ==
-            TYPE_VARIANT) {
-            return false;
-        }
         return base->kind == TYPE_POINTER ||
                (types_has_fields(base) && sema_is_place(e->as.field.base));
     default:
@@ -1492,127 +1487,12 @@ static struct type *check_class_cast(struct checker *c, struct expr *e,
     return e->as.cast.test ? sema_builtin(c, TYPE_BOOL) : to;
 }
 
-/* DESIGN: `v is Shape.Circle` tests the tag of v. The case is named by
-   its variant, which is the type of v, as a literal names it. A copy of
-   a generic variant takes the name of the generic, `r is Result.Ok`,
-   since the type of v gives the arguments. It may write them as well,
-   `r is Result<int, str>.Ok`, and then they name the type of v. */
-static struct type *check_variant_test(struct checker *c, struct expr *e,
-                                       struct type *from)
-{
-    const struct type_expr *target = e->as.cast.type;
-    const struct type *named = NULL;
-    const struct name *which;
-    size_t index;
-    bool bare = target->kind != TYPEX_NAMED ||
-                (target->module.length == 0 && target->member.length == 0);
-
-    /* A variant without cases has had its message and has no case to
-       give as the example. */
-    if (bare && from->base->field_count == 0) {
-        sema_error_at(c, e->pos, "`is` on `%s` names one of its cases",
-                      sema_tn(from));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (bare) {
-        sema_error_at(c, e->pos, "`is` on `%s` names one of its cases, as "
-                      "`%s.%.*s`", sema_tn(from), sema_tn(from),
-                      (int)sema_case_name(from, 0)->length,
-                      sema_case_name(from, 0)->text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (target->arg_count > 0) {
-        struct type_expr variant = *target;
-
-        variant.member.text = NULL;
-        variant.member.length = 0;
-        named = sema_resolve_type(c, &variant);
-        if (sema_is_error(named)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        if (named != from) {
-            sema_error_at(c, e->pos, "`%s.%.*s` is not a case of `%s`",
-                          sema_tn(named), (int)target->member.length,
-                          target->member.text, sema_tn(from));
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        which = &target->member;
-    } else if (target->member.length > 0) {
-        named = sema_imported_struct(c, &target->module, &target->name,
-                                     target->pos);
-        if (sema_is_error(named)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        which = &target->member;
-    } else {
-        const struct symbol *sym = sema_lookup(c, &target->module);
-        named = sym != NULL && sym->kind == SYMBOL_STRUCT ? sym->type : NULL;
-        which = &target->name;
-    }
-    if (named != from && (from->generic == NULL || named != from->generic)) {
-        sema_error_at(c, e->pos, "`%.*s.%.*s` is not a case of `%s`",
-                      (int)target->module.length, target->module.text,
-                      (int)target->name.length, target->name.text,
-                      sema_tn(from));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (!types_case_index(from, which, &index)) {
-        sema_error_at(c, e->pos, "`%s` has no case `%.*s`", sema_tn(from),
-                      (int)which->length, which->text);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    e->as.cast.variant_case = (uint32_t)(index + 1);
-    e->as.cast.target = from;
-    return sema_builtin(c, TYPE_BOOL);
-}
-
 static struct type *check_cast(struct checker *c, struct expr *e)
 {
-    const struct type_expr *target = e->as.cast.type;
     struct expr *operand = e->as.cast.operand;
     struct type *from = sema_check_expr(c, operand, NULL);
     struct type *to;
 
-    if (e->as.cast.test && !sema_is_error(from) && from->kind == TYPE_VARIANT) {
-        return check_variant_test(c, e, from);
-    }
-    if (e->as.cast.test && !sema_is_error(from) && from->kind == TYPE_POINTER &&
-        from->element->kind == TYPE_VARIANT) {
-        sema_error_at(c, e->pos, "`is` takes a variant as a value, found the "
-                      "pointer `%s`", sema_tn(from));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (target->kind == TYPEX_NAMED && target->member.length > 0) {
-        if (!sema_is_error(from)) {
-            sema_error_at(c, e->pos, "`is` names a case on a variant alone, "
-                          "found `%s`", sema_tn(from));
-        }
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* `v is Shape.Circle` on a value that had its message names a case
-       of a variant of the module, and no module `Shape`, by T015 of
-       docs/audit/tests-findings.md. */
-    if (e->as.cast.test && sema_is_error(from) &&
-        target->kind == TYPEX_NAMED && target->module.length > 0) {
-        const struct symbol *sym = sema_lookup(c, &target->module);
-        if (sym != NULL && sym->kind == SYMBOL_STRUCT && sym->type != NULL &&
-            sym->type->kind == TYPE_VARIANT) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-    }
-    /* `n is Shape.Circle` on a value that is no variant names the case
-       of a variant of the module, and gets the message of the qualified
-       form, by T026 of docs/audit/tests-findings.md. */
-    if (e->as.cast.test && !sema_is_error(from) &&
-        target->kind == TYPEX_NAMED && target->module.length > 0) {
-        const struct symbol *sym = sema_lookup(c, &target->module);
-        if (sym != NULL && sym->kind == SYMBOL_STRUCT && sym->type != NULL &&
-            sym->type->kind == TYPE_VARIANT) {
-            sema_error_at(c, e->pos, "`is` names a case on a variant alone, "
-                          "found `%s`", sema_tn(from));
-            return sema_builtin(c, TYPE_ERROR);
-        }
-    }
     to = sema_resolve_type(c, e->as.cast.type);
     if (sema_is_error(from) || sema_is_error(to)) {
         return sema_builtin(c, TYPE_ERROR);
@@ -2151,48 +2031,15 @@ static struct type *check_index(struct checker *c, struct expr *e,
     }
 }
 
-/* `T { ... }`, of a struct, a union, a class or a case of a variant. */
+/* `T { ... }`, of a struct, a union or a class. */
 static struct type *check_struct_lit(struct checker *c, struct expr *e,
                                     struct type *expected)
 {
     struct type *t;
     struct symbol *sym;
     struct name *name = &e->as.struct_lit.name;
-    const struct symbol *named;
     struct type **given = NULL;
-    /* A literal the checker wrote from `Shape.Empty` is complete. */
-    if (e->as.struct_lit.variant_case != 0 && e->type != NULL) {
-        return e->type;
-    }
-    /* `geo.Shape.Circle { }` and `Shape.Circle { }` name a case. */
-    if (e->as.struct_lit.member.length > 0) {
-        t = sema_imported_struct(c, &e->as.struct_lit.module, name, e->pos);
-        if (sema_is_error(t)) {
-            return t;
-        }
-        if (t->kind != TYPE_VARIANT) {
-            sema_error_at(c, e->pos, "`%s` is not a variant", sema_tn(t));
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        /* A generic variant of another module takes its arguments as
-           one of the module does, `geo.Result<int, str>.Ok { }`. */
-        t = sema_generic_named(c, e, t, name, expected);
-        if (sema_is_error(t)) {
-            return t;
-        }
-        return sema_variant_literal(c, e, t, &e->as.struct_lit.member);
-    }
-    if (e->as.struct_lit.module.length > 0 &&
-        (named = sema_lookup(c, &e->as.struct_lit.module)) != NULL &&
-        named->kind == SYMBOL_STRUCT && named->type != NULL &&
-        named->type->kind == TYPE_VARIANT) {
-        t = sema_generic_named(c, e, named->type,
-                               &e->as.struct_lit.module, expected);
-        if (sema_is_error(t)) {
-            return t;
-        }
-        return sema_variant_literal(c, e, t, name);
-    }
+
     if (e->as.struct_lit.module.length > 0) {
         t = sema_imported_struct(c, &e->as.struct_lit.module, name, e->pos);
         if (sema_is_error(t)) {
@@ -2232,12 +2079,6 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
     if (t->kind == TYPE_PARAM) {
         sema_error_at(c, e->pos, "`%s` is a type parameter, and a "
                       "literal names a type the body knows", sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (t->kind == TYPE_VARIANT) {
-        sema_error_at(c, e->pos,
-                      "a literal of variant `%s` names one of its "
-                      "cases", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
     if (sema_singleton_type(t) && sema_checking_class(c) != t) {
@@ -2329,7 +2170,7 @@ static bool refuse_ending(struct checker *c, const struct expr *e,
    the object. `destroy` runs the chain without the free, for an
    object that is not on a heap of its own. The other operands each
    of them takes have a DESIGN of their own below: a value of a type
-   parameter, a class value, a struct, a tuple and a variant for
+   parameter, a class value, a struct and a tuple for
    `dup`, and a pointer to any type for `destroy`. */
 /* The place a `delete` of the error a handler binds moves it into, which
    the messages of sema_move_caught name. */
@@ -2386,16 +2227,13 @@ static struct type *check_object(struct checker *c, struct expr *e)
         e->as.object.value = true;
         return t;
     }
-    /* DESIGN: `dup` of a struct, a tuple, a variant or a fixed array
-       value gives a copy of it, in which every part that owns
-       something is copied as `dup` copies it. A variant copies the
-       fields of the case its tag names, and an array each element.
-       A struct, a tuple or a variant that owns nothing gives its
-       bytes. An array that owns nothing is copied by `=`, and R070
+    /* DESIGN: `dup` of a struct, a tuple or a fixed array value gives
+       a copy of it, in which every part that owns something is copied
+       as `dup` copies it. An array copies each element. A struct or a
+       tuple that owns nothing gives its bytes. An array that owns nothing is copied by `=`, and R070
        of "Rules of 2026-10-13" refuses its `dup`. */
     if (e->as.object.op == TOKEN_DUP &&
         (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
-         t->kind == TYPE_VARIANT ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
         !t->is_union) {
         return t;

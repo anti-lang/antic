@@ -1535,7 +1535,6 @@ The choice among the forms that call one of a set of implementations:
 - A pointer to the interface, `*Shape`, is two loads and an indirect call per use. Code that holds objects of more than one class in one list takes this form. A release build binds the call when one class of the program fills the entry.
 - A generic with an interface constraint, `area_of<S: Shape>`, makes one copy per class and still dispatches, as `by_copy` shows. It earns its copies when the result or another parameter has the type `S`, which a `*Shape` loses.
 - A call on the class itself, or through a `final` class, is direct and may be inlined. Code that knows the class takes this form.
-- A variant of [chapter 8]({{% relref "08-structs-enums" %}}) and a `switch` replace the table by a load of the tag and a compare per case. They suit a closed set of kinds that live as values.
 
 ### Pitfalls
 

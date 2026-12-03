@@ -29,8 +29,8 @@ refused
 refused
 refused
 refused
-{"type":"deserialize_input.Drawing","shape":{"Rect":{"w":2,"h":0}},"at":null,"size":null,"label":""}
-{"type":"deserialize_input.Drawing","shape":{"Circle":{"r":0}},"at":null,"size":null,"label":""}
+{"type":"deserialize_input.Drawing","at":{"x":1,"y":0},"size":4,"label":""}
+{"type":"deserialize_input.Drawing","at":null,"size":null,"label":""}
 refused
 refused
 refused
@@ -38,16 +38,5 @@ refused
 refused
 refused
 refused
-refused
-refused
-{"type":"deserialize_input.Drawing","shape":{"Circle":{"r":0}},"at":{"x":1,"y":0},"size":4,"label":""}
-{"type":"deserialize_input.Drawing","shape":{"Circle":{"r":0}},"at":null,"size":null,"label":""}
-refused
-refused
-refused
-refused
-refused
-refused
-refused
-{"type":"deserialize_input.Drawing","shape":{"Rect":{"w":2,"h":3}},"at":{"x":1,"y":2},"size":42,"label":"aé\"b"}
-cut 113 accepted 0
+{"type":"deserialize_input.Drawing","at":{"x":1,"y":2},"size":42,"label":"aé\"b"}
+cut 82 accepted 0

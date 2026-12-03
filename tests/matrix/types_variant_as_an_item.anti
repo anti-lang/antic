@@ -1,0 +1,14 @@
+//! A variant at module level. Variants are on the later list, `variant` is a
+//! name, and a name starts no item, so the declaration gives one message and
+//! the function after it parses.
+
+variant Shape
+{
+	Circle { r: int },
+	Empty,
+}
+
+fn main() -> int
+{
+	return 0;
+}

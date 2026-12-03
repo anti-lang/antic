@@ -1,5 +1,5 @@
-/* The items of a module: a class with its body, a variant with its
-   cases and every other item, each with the clauses of its header. */
+/* The items of a module: a class with its body and every other item,
+   each with the clauses of its header. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -26,7 +26,7 @@ static size_t closing_brace(const struct parser *p)
     return p->last;
 }
 
-/* DESIGN: a body of a struct, a union, an enum or a variant that fails to
+/* DESIGN: a body of a struct, a union or an enum that fails to
    parse is left past its closing brace at close, so the rest of it never
    reads as items of the module, as a class body is. One mistake in a body
    gives one message, by T295 of docs/audit/tests-findings.md. A body that
@@ -43,8 +43,8 @@ static void leave_body(struct parser *p, size_t close)
     }
 }
 
-/* `align(N)` after the name of a struct, a union, a class or a variant,
-   when it stands there. Returns false after an error. */
+/* `align(N)` after the name of a struct, a union or a class, when it
+   stands there. Returns false after an error. */
 static bool align_clause(struct parser *p, struct item *it)
 {
     if (!parser_is_word(p, parser_peek(p), "align")) {
@@ -240,83 +240,6 @@ static struct item *class_item(struct parser *p, struct item *it)
     return it;
 }
 
-/* One case of a variant into one: its comments, its name and, in
-   braces, its fields. Returns false after an error, and keeps no memory
-   then. */
-static bool variant_case(struct parser *p, struct variant_case *one)
-{
-    struct list fields = {NULL, 0, 0, sizeof(struct param)};
-
-    memset(one, 0, sizeof *one);
-    one->doc = parser_doc_before(p, TOKEN_DOC);
-    one->pos = parser_pos_of(parser_peek(p));
-    if (!parser_expect_name(p, &one->name)) {
-        return false;
-    }
-    if (!parser_accept(p, TOKEN_LBRACE)) {
-        return true;
-    }
-    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
-        struct param field;
-        memset(&field, 0, sizeof field);
-        field.doc = parser_doc_before(p, TOKEN_DOC);
-        field.pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_name(p, &field.name) ||
-            !parser_expect(p, TOKEN_COLON) ||
-            (field.type = parser_type(p)) == NULL) {
-            free(fields.data);
-            return false;
-        }
-        parser_list_push(&fields, &field);
-        if (!parser_accept(p, TOKEN_COMMA)) {
-            break;
-        }
-    }
-    one->fields = parser_list_finish(p, &fields, &one->field_count);
-    return parser_expect(p, TOKEN_RBRACE);
-}
-
-/* DESIGN: a variant body holds its cases and nothing else. A case is a
-   name and, in braces, the fields it carries, each a name and a type. A
-   variant is a struct, so no function, constant, default or bitfield
-   stands in it. */
-static struct item *variant_item(struct parser *p, struct item *it)
-{
-    struct list cases = {NULL, 0, 0, sizeof(struct variant_case)};
-    size_t close;
-
-    parser_next(p);
-    it->kind = ITEM_VARIANT;
-    if (!parser_expect_name(p, &it->name) || !parser_type_params(p, it)) {
-        return NULL;
-    }
-    if (!align_clause(p, it)) {
-        return NULL;
-    }
-    if (!parser_expect(p, TOKEN_LBRACE)) {
-        return NULL;
-    }
-    close = closing_brace(p);
-    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
-        struct variant_case one;
-        if (!variant_case(p, &one)) {
-            free(cases.data);
-            leave_body(p, close);
-            return NULL;
-        }
-        parser_list_push(&cases, &one);
-        if (!parser_accept(p, TOKEN_COMMA)) {
-            break;
-        }
-    }
-    it->cases = parser_list_finish(p, &cases, &it->case_count);
-    if (!parser_expect(p, TOKEN_RBRACE)) {
-        leave_body(p, close);
-        return NULL;
-    }
-    return it;
-}
-
 /* `struct Point { x: f32, y: f32 }` and `union`, with their fields.
    DESIGN: a struct body holds fields and nothing else. It is exactly the
    bytes C declares, so a function, a constant, a default or a base
@@ -487,21 +410,20 @@ static struct item *item_level(struct parser *p)
         return NULL;
     }
     /* DESIGN: packed and align are contextual words. packed is one only
-       directly before struct, union, class or variant, and align only
+       directly before struct, union or class, and align only
        between the name of one of them and its opening brace. */
     if (parser_is_word(p, parser_peek(p), "packed") &&
         (parser_peek_at(p, 1)->kind == TOKEN_STRUCT ||
          parser_peek_at(p, 1)->kind == TOKEN_UNION ||
-         parser_peek_at(p, 1)->kind == TOKEN_CLASS ||
-         parser_peek_at(p, 1)->kind == TOKEN_VARIANT)) {
+         parser_peek_at(p, 1)->kind == TOKEN_CLASS)) {
         parser_next(p);
         it->packed = true;
     } else if (parser_is_word(p, parser_peek(p), "packed")) {
         /* No item starts with a name, so the word is meant as the
            modifier, and R060 of "Rules of 2026-10-13" names what takes
            it. An enum takes none. */
-        parser_error_here(p, "`packed` stands before `struct`, `union`, "
-                             "`class` or `variant`");
+        parser_error_here(p, "`packed` stands before `struct`, `union` "
+                             "or `class`");
         return NULL;
     }
     it->name_pos = parser_pos_of(parser_peek_at(p, 1));
@@ -563,8 +485,6 @@ static struct item *item_level(struct parser *p)
         return struct_item(p, it);
     case TOKEN_CLASS:
         return class_item(p, it);
-    case TOKEN_VARIANT:
-        return variant_item(p, it);
     case TOKEN_ENUM:
         return enum_item(p, it);
     case TOKEN_CONSTRAINT:

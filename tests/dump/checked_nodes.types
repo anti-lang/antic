@@ -1,10 +1,5 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `to_slice` of\nan iterator, the bound names of a `switch` on a variant and `take` of an\n`own` field."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `to_slice` of\nan iterator and `take` of an `own` field."
 import anti.lang
-variant_decl Shape         Shape
-  case Circle
-    field r                int
-      type int
-  case Empty
 struct_decl Node
   field n                  int
     type int
@@ -116,30 +111,6 @@ function collected         fn(*CountIter) -> int
     return_stmt
       field len            int
         ident items        []int
-function bound             fn(Shape) -> int
-  param s                  Shape
-    type Shape
-  result
-    type int
-  block
-    let_stmt acc           int
-      int_lit 0            int
-    switch_stmt
-      ident s              Shape
-      arm
-        ident Circle       Shape.tag
-        binds circle       Shape.Circle
-        simple_stmt =
-          ident acc        int
-          field r          int
-            ident circle   Shape.Circle
-      arm
-        ident Empty        Shape.tag
-        simple_stmt =
-          ident acc        int
-          int_lit 0        int
-    return_stmt
-      ident acc            int
 class_decl Named           Named
   abstract
   pub function name        fn(*Named) -> int

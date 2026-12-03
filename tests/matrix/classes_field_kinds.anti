@@ -26,12 +26,6 @@ enum Color
 	Green,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Point
 {
 	pub x: int = 0,
@@ -68,7 +62,6 @@ class Kinds
 	pub k22: Pair,
 	pub k23: Packed,
 	pub k24: Color,
-	pub k25: Shape,
 	pub k26: Point,
 	pub k27: ?fn(int) -> int,
 }
@@ -100,7 +93,6 @@ fn fresh(x: *int) -> Kinds
 		k22: Pair { a: 1, b: 2 },
 		k23: Packed { tag: 1, wide: 2 },
 		k24: Color.Red,
-		k25: Shape.Empty,
 		k26: Point { x: 1 },
 		k27: none,
 	};
@@ -289,13 +281,6 @@ fn main() -> int
 		let hashed = a.hash() == o.hash();
 		o.k24 = Color.Green;
 		report("enum", &a, &o, before, hashed);
-	}
-	{
-		let o = fresh(x);
-		let before = a.equals(&o);
-		let hashed = a.hash() == o.hash();
-		o.k25 = Shape.Circle { r: 2 };
-		report("variant", &a, &o, before, hashed);
 	}
 	{
 		let o = fresh(x);

@@ -6,8 +6,8 @@ import anti.lang;
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 // `==` and `!=` on the kinds of value that are no numbers, and `<` to `>=` on
-// the ones that have an order. A struct, a packed struct, a tuple, a variant,
-// a fixed array and a class compare part by part. A pointer and a function
+// the ones that have an order. A struct, a packed struct, a tuple, a fixed
+// array and a class compare part by part. A pointer and a function
 // value compare by identity. A `char` orders by its code point and a `str` by
 // its bytes. A struct with `operator fn lt` takes `>`, `<=` and `>=` from it.
 
@@ -28,12 +28,6 @@ enum Color
 	Red,
 	Green,
 	Blue,
-}
-
-variant Shape
-{
-	Circle { r: int },
-	Empty,
 }
 
 class Counter
@@ -99,10 +93,6 @@ fn equality(zero: int)
 	show("packed struct", Pk { a: 1, b: -2 } == Pk { a: 1, b: -2 },
 		Pk { a: 1, b: -2 } != Pk { a: 1, b: -2 });
 	show("tuple", (a, true) == (1, true), (a, true) != (1, true));
-	show("variant", Shape.Circle { r: a } == Shape.Circle { r: 1 },
-		Shape.Circle { r: a } != Shape.Circle { r: 1 });
-	show("variant of another case", Shape.Circle { r: a } == Shape.Empty,
-		Shape.Circle { r: a } != Shape.Empty);
 	show("fixed array", row == [1, 2, 3], row != [1, 2, 3]);
 	show("class", counter == Counter { n: 1 }, counter != Counter { n: 1 });
 }

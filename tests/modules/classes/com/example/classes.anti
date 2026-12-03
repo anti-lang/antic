@@ -234,10 +234,9 @@ pub class Stack<T, N: int>
 	}
 }
 
-pub variant Maybe<T>
+pub struct Wrap<T>
 {
-	Some { value: T },
-	Nothing,
+	value: T,
 }
 
 pub abstract class Source<T>
@@ -586,12 +585,8 @@ pub fn lib_generics(k: int) -> int
 	let stack = Stack<int, 4>(0);
 	stack.push(k);
 	stack.push(k + 1);
-	let maybe = Maybe<int>.Some { value: k };
-	let got = 0;
-	switch maybe {
-		Some s => got = s.value,
-		Nothing => got = 0 - 1,
-	}
+	let maybe = Wrap<int> { value: k };
+	let got = maybe.value;
 	let steps = Steps { };
 	let drained = drain<int>(&steps, 3, 0);
 	acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
@@ -611,12 +606,8 @@ pub fn generic_generics<T>(k: int, extra: T) -> int
 	let low = checked<int>(k, 100) catch {
 		yield 0 - 1;
 	};
-	let maybe = Maybe<int>.Some { value: k };
-	let got = 0;
-	switch maybe {
-		Some s => got = s.value,
-		Nothing => got = 0 - 1,
-	}
+	let maybe = Wrap<int> { value: k };
+	let got = maybe.value;
 	let steps = Steps { };
 	let drained = drain<int>(&steps, 3, 0);
 	acc += big + sum + fits + low + got + drained;

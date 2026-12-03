@@ -7,8 +7,6 @@ exit 0
 = of a copy of an owning struct: 3 3, alive 2
 = of an owning tuple: 2, alive 1
 = of a copy of an owning tuple: 3 3, alive 2
-= of an owning variant: 1, alive 1
-= of a copy of an owning variant: 1 1, alive 2
 = of an owning optional: 1, alive 1
 = of a copy of an owning optional: 1 1, alive 2
 = of an owning array: 2, alive 2

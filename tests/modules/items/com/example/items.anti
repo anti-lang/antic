@@ -59,19 +59,6 @@ pub enum Level
 	High,
 }
 
-pub variant Shape
-{
-	Circle { r: int },
-	Rect { w: int, h: int },
-	Empty,
-}
-
-pub variant Maybe<T>
-{
-	Some { value: T },
-	Nothing,
-}
-
 pub class Counter
 {
 	pub n: int = 0,
@@ -133,17 +120,6 @@ pub constraint Labelled = Named + eq;
 pub operator fn add(a: Point, b: Point) -> Point
 {
 	return Point { x: a.x + b.x, y: a.y + b.y };
-}
-
-pub fn area(s: Shape) -> int
-{
-	let n = 0;
-	switch s {
-		Circle c => n = 3 * c.r * c.r,
-		Rect r => n = r.w * r.h,
-		Empty => n = 0,
-	}
-	return n;
 }
 
 pub fn name_of(n: *Named) -> str

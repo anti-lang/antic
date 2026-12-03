@@ -84,7 +84,7 @@ static void owning_structs(void)
 }
 
 /* A tuple and a `?T` of an exported signature are named by their
-   elements, and an enum, a variant and a class among them by their C
+   elements, and an enum, a struct and a class among them by their C
    names. */
 static void element_names(void)
 {
@@ -92,7 +92,7 @@ static void element_names(void)
 
     if (header_text("com.example.geo",
                     "export enum Color { Red, Blue }\n"
-                    "export variant Shape { Dot, Square { side: i32 } }\n"
+                    "export struct Shape { side: i32 }\n"
                     "export class Box { pub n: i64 }\n"
                     "export fn pair(c: (Color, i64), s: ?Shape,"
                     " b: (*Box, i64)) -> i64 { return c.1 + b.1; }\n",

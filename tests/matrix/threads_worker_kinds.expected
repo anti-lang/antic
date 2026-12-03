@@ -21,6 +21,5 @@ struct 12 34
 packed_struct 21 43
 union 5 6
 enum 1 0
-variant 6 -1
 class 3 4
-calls 24
+calls 23

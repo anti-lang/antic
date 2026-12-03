@@ -48,10 +48,6 @@ switch_else 7 23
 switch_else 7 23
 else_between_arms 17 116 26
 narrowed_before_an_arm 0 15 -1
-arm_binds 1 17
-arm_binds 4 20
-arm_binds 1 17
-arm_binds 1 17
 arm_call 10 26
 arm_call 3 19
 arm_call 3 19

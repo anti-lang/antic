@@ -317,7 +317,7 @@ static void read_tables(struct reader *r, struct ir_module *program,
         }
         form = antl_get_u8(r);
         t->form = (enum ir_agg_form)form;
-        if (form > IR_FORM_VARIANT ||
+        if (form > IR_FORM_CLASS ||
             (form == IR_FORM_NONE) != (t->module == NULL) ||
             (kind == IR_AGG_ARRAY && form != IR_FORM_NONE) ||
             (form != IR_FORM_NONE &&

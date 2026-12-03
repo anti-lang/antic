@@ -1,0 +1,24 @@
+//! An arm of a `switch` that binds a name after its value, the form of a case
+//! of a variant. Variants are on the later list, so an arm names its values
+//! alone, and the arm gives one message.
+
+// [S-15]
+
+enum Dir { Left, Right }
+
+fn pick(d: Dir) -> int
+{
+	switch d {
+		Left l => {
+			return 1;
+		},
+		else => {
+			return 2;
+		},
+	}
+}
+
+fn main() -> int
+{
+	return pick(Dir.Left);
+}

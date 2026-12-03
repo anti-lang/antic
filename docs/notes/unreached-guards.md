@@ -101,7 +101,7 @@ Q5 of the report of the second batch, and Q1 of
 |---|---|---|
 | `sema_proved_names`, `sema_value_view` and `sema_place_view` | A condition that is NULL and an expression that is NULL. | Every caller passes a condition and an expression. |
 | `visit_worker_expr`, `sema_calls_never`, `walked_copy`, `check_assign`, `mark_let_symbol`, `check_for`, `warn_unused_result` and `sema_refuse_count_write` | A base, a callee, a type, a symbol or a field that is NULL, tested again after a check that succeeded. | The check before gave each one its value, or refused the statement. |
-| `sema_check_function`, `check_for`, `check_select`, `check_switch` and `check_variant_arm` | `sema_declare` giving NULL for `self`, a loop variable or a name an arm binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
+| `sema_check_function`, `check_for` and `check_switch` | `sema_declare` giving NULL for `self`, a loop variable or the name an `if let` binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
 | `fills` and `sema_filled_somewhere` | A type that is no class or is the abstract class itself, an `impl` field that fills the abstract class, and a class of a library that fills a class of the module being compiled. | The callers pass a concrete class other than the abstract one, and `sema_implemented_in` finds the `impl` field first. A library file cannot name a class of a module that imports it, since two modules that import each other are refused. |
 | `sema_check_function` | An anonymous function that reaches its end without `return`. | Its two callers pass the functions of a module and of a class body. `sema_closure.c` checks an anonymous function and gives the same message. |
 | `visit_call` | `take` inside an `assert`. | The check of `take` gives the node the kind `EXPR_TAKE` after its last refusal, and it refuses a `take` whose object the expression drops, as a condition does. The walk then meets a call. |
@@ -209,9 +209,8 @@ The checker of generics, sorted by batch 3a of the third phase.
 | `hook_result` and `walks_as` | A type without `iter`, and an `iter` that gives no type. | `check_meets` and `sema_meets_param` test the hooks of `Iterable` and `Iterator` before the interface, so a type without them is refused first. |
 | `check_meets` | A type argument of the error type. | A type argument that does not resolve stops the use before its constraints are read. |
 | `has_params` and `names_param` | A type that is NULL. | Every caller passes a type, and every part they walk has one. |
-| `subst_case` | A case that the copy of its variant lacks. | The copy of a variant holds every case of its generic, in order. |
 | `sema_subst_const` | A constant that is NULL. | Every caller passes the value of a constant that has one. |
-| `names_param` | A case of a variant as the type of a parameter, and the generic itself, whose own parameters it names. | No type expression names a case. The generic itself stands as a type in its own body alone, where its parameters are bound to themselves. |
+| `names_param` | The generic itself, whose own parameters it names. | The generic itself stands as a type in its own body alone, where its parameters are bound to themselves. |
 | `sema_generic_call` | A parameter of the class left open where the receiver is the generic itself. | `class_args` binds each parameter of the class to itself there, and a constant one to its value. |
 
 ## `src/antic/antl_tree.c`
@@ -619,7 +618,7 @@ of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_destroy_owned`, `lower_clear_owned` | A kind of type the switch does not name. | Every caller asks `sema_needs_teardown` first, which answers `true` for the kinds the switch names alone. |
-| `lower_clear_owned` | A function value without `own` in a part that a clear reaches. | The clear of a struct, a tuple, an array or a variant enters a part that needs a teardown alone, and a function needs one when it is an `own fn`. |
+| `lower_clear_owned` | A function value without `own` in a part that a clear reaches. | The clear of a struct, a tuple or an array enters a part that needs a teardown alone, and a function needs one when it is an `own fn`. |
 | `lower_take` | A `take` whose field is no place. | The checker refuses `take` of anything but a field of a place, so `lower_place` takes every field it gives. |
 | `lower_unbuild` | The end of a block before a field or the base is torn down. | Each teardown of a field continues the block it was given, and no field of a class ends a path. |
 
@@ -737,7 +736,6 @@ The pages of `anti doc`, sorted by batch 3l of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `const_value` | A constant without a value. | The check gives every constant a value or refuses the module, and the reader reads one for every constant the file carries. |
-| `variant_cases` | A variant without the enum of its tags. | The checker gives every variant that enum as its base, and the reader reads it with the variant. |
 
 ## `src/antic/ir.c`
 
@@ -947,7 +945,6 @@ hold the probes that reached no side.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `check_handled` | A call that may fail whose result has no type, in an expression statement. | A result type that had its message stops the check before the call: the type of a signature ends the check of the bodies, and a local of that type gives no call. |
-| `names_param` | A parameter whose type is a case of a variant. | A case of a generic variant has no type syntax, `Maybe<T>.Some` does not parse, and a case of a variant that is not generic names no parameter. |
 | `float_as_literal` | A float below 1 in magnitude, and a last digit 0. | A float that `as` converts to an integer type has a magnitude of 1 or more, since `trunc` gives 0 for a smaller one, which fits every type. The fewest digits that read back as the float end in no 0, or fewer would. |
 | `xfor` | A slice or an array in the place of a parameter that a loop walks. | A slice and an array meet no `iter`, so no copy holds one there. |
 | `refuse_tried` | A name whose type is not nullable and whose narrowed type is. | Narrowing takes `none` away and never adds it. |
@@ -1000,7 +997,6 @@ file. The rows of the section of `antl_verify.c` above keep theirs.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `enter` | A record that is none of the records of its table. | `mark_in` gives the mark of every record the reader built, as its row above says. |
-| `case_of` | A variant without its union, and a case past the cases the union gives. | The reader builds the cases of every variant from the fields of its union with `types_cases_from_fields`. |
 | `field_found`, `walks_param` | A pointer without the type it points at. | `read_pointer` makes a pointer of an element it found alone. |
 | `bindings_set`, `check_for` | A name that the tree binds to a local without a type. | `antl_verify_tree` refuses a local or a parameter without a type before the walk starts. |
 | `check_expr` | The value of an enum without a type. | `stands_as` refuses it where it stands as a value, and `callee_read` where it is the callee of a call, before the walk reaches it. |
@@ -1406,7 +1402,6 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `types_symbolic_print` of `src/antic/types.c` | A unary minus before an integer that is unsigned or below 2 to the 63. | The checker folds a unary minus of an integer, and a symbolic value stays one where `size_of` stands below it. |
 | `types_symbolic_print` and `types_primary_member` and `types_interface_member` of `src/antic/types.c`, `resolve_type_inner` of `src/antic/sema.c` | A value of an enum that the switch does not name. | Each switch names every value of its enum. |
 | `same_literal` of `src/antic/types.c` | A match of a literal met before the plain match, when the plain one is asked for. | The checker declares the plain `Match` and `ByteMatch` of `anti.lang` before it checks any literal. |
-| `types_cases_from_fields` and `types_case_index` of `src/antic/types.c` | A variant of a library file with no field or more than two, and a variant without its tag. | The writer of a library file writes every variant as its tag and, when a case holds fields, its union, so only a damaged file holds another. Every variant the checker declares has its tag. |
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `pointer_free` of `src/antic/types.c` | A field without a type. | The checker gives every field its type, the type of an error among them. |
 | `sema_is_error`, `sema_has_body`, `sema_within` and `sema_std_item` of `src/antic/sema.c` | A type that is NULL, a function without a symbol, an item without an owner, and an item of the standard library without a type. | The checker gives every value a type and every item it declared a symbol before these tests. |
@@ -1434,7 +1429,6 @@ fixes of T394 and T395 add the sides of the last four rows.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_destroy_owned`, `lower_clear_owned`, `lower_init_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a `use` field, a base, a table or an interface. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
-| `lower_init_owned` of `src/antic/lower_owning.c` | A variant without a case. | The checker refuses a variant without a case, with `variant ... has no case`. |
 | `lower_copy_owned` of `src/antic/lower_owning.c` | A function value without `own` in a part that a copy reaches. | `lower_copies_parts` enters a function value when it is an `own fn` alone. |
 | `lower_own_field` of `src/antic/lower_owning.c` | An `=` to a field that names an item, and a field that the chain of its class does not hold. | A constant takes no `=`, and a static field is atomic and takes no `=` either. The checker resolved every field of a class through its chain. |
 | `lower_chain_unbuilds` and `unbuild_base` of `src/antic/lower_owning.c` | A level of the chain that is no class, and a chain without its root. | The base of a class is a class, and every chain ends at `anti.lang.Object`, whose base is none, where both loops stop. |
@@ -1530,12 +1524,12 @@ they were. The line numbers are those of the coverage run of
 |---|---|---|
 | `c_representable` of `src/antic/sema_export.c`, line 57 | A field, a parameter or a result of the type of `none`. | `none` names no type, so only the literal has that type, and no declaration writes it. |
 | `sema_check_export` of `src/antic/sema_export.c` | The table pointer among the fields of an export class. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. No class of a program is `Object`. |
-| `c_name_kind` of `src/antic/sema_export.c`, line 432 | A struct symbol without its type. | The checker declares every struct, class, enum and variant with its type, and a library file carries the type of each. |
+| `c_name_kind` of `src/antic/sema_export.c`, line 432 | A struct symbol without its type. | The checker declares every struct, class and enum with its type, and a library file carries the type of each. |
 | `sema_check_export` of `src/antic/sema_export.c`, line 625 | An export struct or union with `align(N)` and no field. | The parser refuses the empty body with `expected identifier`. |
 | `sema_check_export` of `src/antic/sema_export.c`, lines 581 and 584 | A function of an export class without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |
 | `sema_check_extern_fn` and `check_c_nullable` of `src/antic/sema_export.c`, lines 174, 248, 251 and 272 | An `extern fn` without its type, a type with fewer parameters than the declaration, a written result of type `void`, and a part of the error type. | The checker gives every `extern fn` its type, with one parameter per parameter of the declaration, since an `extern fn` takes no `self` and `may fail` is refused there. `void` names no type, so antic says `` unknown type `void` ``. A parameter or a result of the error type makes the whole function the error type, and the check returns at line 248 for it. |
 | `before` of `src/antic/sema_export.c`, line 676 | Two items that start on one line, a generic and a kept item. | Every source of a test stands in the canonical form, which `fmt_canonical` checks, and that form starts each item on a line of its own. A source in another form reaches the side. |
-| `sema_interface` of `src/antic/sema_export.c`, lines 724, 726, 741, 742, 748, 760, 761 and 768 | An item without its symbol or of the error type, a generic other than a function, a struct, a class and a variant, and a function without its function type or whose type has fewer parameters than its declaration. | The driver writes an interface after a check without an error, where every item has its symbol and its type. The parser takes type parameters on those four kinds of item alone, and the type of a function holds every parameter of its declaration, with the out pointer after them. |
+| `sema_interface` of `src/antic/sema_export.c`, lines 724, 726, 741, 742, 748, 760, 761 and 768 | An item without its symbol or of the error type, a generic other than a function, a struct and a class, and a function without its function type or whose type has fewer parameters than its declaration. | The driver writes an interface after a check without an error, where every item has its symbol and its type. The parser takes type parameters on those three kinds of item alone, and the type of a function holds every parameter of its declaration, with the out pointer after them. |
 
 ## The sides of batch 3au
 
@@ -1551,7 +1545,7 @@ the batch, at `0ff649a3`.
 | `doc_type_name` of `src/antic/docpage.c`, line 35 | No type. | Every caller passes the type of a field, a parameter, a result, a constant or a base, which the checker gives each. |
 | `declared_result` and `declared_params` of `src/antic/docpage.c`, lines 130 and 144 | A function with the out pointer and no parameter. | The out pointer is itself a parameter of the type. |
 | `declared_result` of `src/antic/docpage.c`, line 134 | A function type without a result. | Every function type carries one, `void` where the declaration writes none. |
-| `type_params` of `src/antic/docpage.c`, line 214 | A type parameter without its record. | The checker gives every type parameter of a struct, a class and a variant its record, and the library file carries it. |
+| `type_params` of `src/antic/docpage.c`, line 214 | A type parameter without its record. | The checker gives every type parameter of a struct and a class its record, and the library file carries it. |
 | `fn_signature` of `src/antic/docpage.c`, line 256 | More names than the type has parameters. | The count the declaration wrote never exceeds the parameters of its type, which hold `self` and the out pointer besides. |
 | `fn_signature` of `src/antic/docpage.c`, line 261 | A parameter of a bound function. | No declaration writes the type of a bound function. `let f = c.area;` gives it to a local alone. |
 | `fn_signature` of `src/antic/docpage.c`, lines 268, 269 and 277 | No list of names, and a parameter without its name. | Every caller passes one name per parameter. The parser gives each parameter its name, and the library file carries them. |
@@ -1560,7 +1554,6 @@ the batch, at `0ff649a3`.
 | `type_signature` and `enum_values` of `src/antic/docpage.c`, lines 376 and 497 | An enum without its base. | The checker gives every enum a base, `c_int` where it names none, and the library file carries it. |
 | `type_signature` of `src/antic/docpage.c`, line 402 | A class without a base. | `anti.lang.Object` alone has none, which the compiler declares and which stands on no page. |
 | `field_signature` of `src/antic/docpage.c`, line 429 | The table pointer among the fields of a class. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. |
-| `variant_cases` of `src/antic/docpage.c`, lines 461 and 470 | A tag with more values than the variant has cases, and a payload without fields. | The checker gives a variant one case per value of its tag enum, and a case without fields no payload. |
 | `body_values` and `body_entries` of `src/antic/docpage.c`, lines 528, 529, 594 and 595 | A member without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |
 | `constraint_signature` of `src/antic/docpage.c`, lines 648 and 652 | A constraint without its set, and a set without its declaration. | The checker gives every constraint its set, which names the item that declares it, and the reader of a library file does the same. |
 | `interface_item` of `src/antic/docpage.c`, line 684 | An item of the interface without its type. | The interface of a module is written after a check without an error, where every item has its type. |
@@ -1572,7 +1565,6 @@ the batch, at `0ff649a3`.
 | `note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
 | `lower_class_global` of `src/antic/lower_desc.c`, lines 286 and 291 | An export item that is no class. | Every caller passes a class. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
-| `variant_descriptor` of `src/antic/lower_desc.c`, line 739 | A field list of a variant without its descriptor. | The module writes the descriptor and its list together, and it finds the descriptor first. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
 | `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`, and `transient` stands in a class body alone. |
@@ -1595,7 +1587,7 @@ batch.
 | `xf` of `src/antic/sema_copies.c`, line 222 | A level of the chain without its copy, and a copy with fewer fields than its generic. | `ty` gives a copy of every level, and a copy has the fields of its generic in their order. |
 | `symbol_open` and `xsym` of `src/antic/sema_copies.c`, lines 234, 235, 262 and 269 | A symbol that is no constant, a constant without its value or without its symbolic value, and a substitution that gives none. | `xsym` asks about a constant alone, the checker gives every constant its value before the copies are made, a symbolic value holds its expression, and `sema_subst_symbolic` gives NULL for NULL alone. |
 | `xsym` of `src/antic/sema_copies.c`, line 259 | The frame of a local that the clone has not mapped. | The frame is the function or the anonymous function that declares the local, and the clone maps each before it walks its body: `make_body` maps the function, and `xi` maps the anonymous function first. |
-| `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions, its constants and its static fields, each declared with its symbol. A field stands in the type and a nested type among the nested items. |
+| `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions, its constants and its static fields, each declared with its symbol. A field stands in the type. |
 | `copy_function` of `src/antic/sema_copies.c`, line 541 | Two copies of one generic with counts of arguments that differ. | A generic has one count: the parameters of its class and its own. |
 | `member_of_receiver` of `src/antic/sema_copies.c`, lines 639, 643 and 646 | A `construct` whose copy no type gives, a literal of the generic class itself without an argument, a copy that keeps a parameter, and a class that lacks the member. | The checker gives every literal the copy it builds, the call reaches `member_of_receiver` from a copy of the class alone, and the copy has the members of its generic. |
 | `callee_copy` of `src/antic/sema_copies.c`, lines 722 and 760 | A call without a symbol, and a class without type parameters after the test that let a function of one through. | `direct_callee` passes a callee with a symbol, and the test at the start returns for a function of a class without type parameters that has none of its own. |
@@ -1623,7 +1615,7 @@ The line numbers are those of the coverage run after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `is_local_struct` of `src/antic/antl_write.c`, line 44 | A type without fields. | `antl_visit_type` and `put_type` ask about a struct, a class or a variant alone, and `put_defaults` asks after `types_has_fields`. |
+| `is_local_struct` of `src/antic/antl_write.c`, line 44 | A type without fields. | `antl_visit_type` and `put_type` ask about a struct or a class alone, and `put_defaults` asks after `types_has_fields`. |
 | `carried_member` of `src/antic/antl_write.c`, line 60 | A function of a body without its symbol. | The checker declares every function of a body with its symbol, and a module is written once its check passed. |
 | `default_fn` of `src/antic/antl_write.c`, lines 93 to 96 | A name without its symbol, a function without its item, one of a body named alone, a generic function, a function of another module and one without its type. | The checker gives every name its symbol and every function its item and its type. A function of a body named alone is `` unknown name `get` ``, a generic one is `` `pick` is generic, and names a function where it is called ``, and since T426 a function of another module is `a function is not a constant expression`. |
 | `carried_value` of `src/antic/antl_write.c`, lines 115 and 116 | A constant without its symbol or its type, a constant of a copy, and one without its value. | The checker declares each constant and static field of a body with its symbol, its type and its value, and a copy of a generic holds no constant of its own. |
@@ -1709,7 +1701,6 @@ batch.
 | `dump_type`, `dump_expr`, `dump_handler`, `dump_stmt` and `dump_module` of `src/antic/ast_dump.c`, lines 147, 279, 602, 668 and 1057 | A kind outside the `switch`. | Each `switch` names every kind. |
 | `dump_params` of `src/antic/ast_dump.c`, line 857 | A field past the fields of its struct. | The type of a struct holds one field per field of its item. |
 | `dump_module` of `src/antic/ast_dump.c`, lines 1060, 1062 and 1065 | A function at module level that is `abstract` or `concrete`, or takes `self`. | The parser takes the three in a class body alone. At module level it refuses them with `expected an item` and `expected identifier`. |
-| `dump_module` of `src/antic/ast_dump.c`, line 1114 | A case past the cases of the type of a variant. | The type of a variant holds one case per case of its item. |
 
 ## The sides of batch 3bb
 

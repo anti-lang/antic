@@ -67,12 +67,6 @@ enum Color
 	Blue,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 class Counter
 {
 	pub n: int = 0,
@@ -280,12 +274,6 @@ fn array_on_enum()
 {
 	let xs: [2]Color = [Color.Green, Color.Blue];
 	printf("array enum %lld %lld\n".ptr, xs[0] as int, xs[1] as int);
-}
-
-fn array_on_variant()
-{
-	let xs: [2]Shape = [Shape.Circle { r: 2 }, Shape.Empty];
-	printf("array variant %d %d\n".ptr, (xs[0] is Shape.Circle) as c_int, (xs[1] is Shape.Circle) as c_int);
 }
 
 fn array_on_class()
@@ -517,13 +505,6 @@ fn array_repeat_on_enum()
 	let xs: [3]Color = [Color.Green; 3];
 	let ys: [2]Color = [Color.Blue; 2];
 	printf("array_repeat enum %lld %lld\n".ptr, xs[2] as int, ys[0] as int);
-}
-
-fn array_repeat_on_variant()
-{
-	let xs: [3]Shape = [Shape.Circle { r: 2 }; 3];
-	let ys: [2]Shape = [Shape.Empty; 2];
-	printf("array_repeat variant %d %d\n".ptr, (xs[2] is Shape.Circle) as c_int, (ys[0] is Shape.Circle) as c_int);
 }
 
 fn array_repeat_on_class()
@@ -759,13 +740,6 @@ fn slice_literal_on_enum()
 	printf("slice_literal enum %lld %lld\n".ptr, s[0] as int, s[1] as int);
 }
 
-fn slice_literal_on_variant()
-{
-	let xs: [2]Shape = [Shape.Circle { r: 2 }, Shape.Empty];
-	let s = []Shape { ptr: &xs[0], len: 2 };
-	printf("slice_literal variant %d %d\n".ptr, (s[0] is Shape.Circle) as c_int, (s[1] is Shape.Circle) as c_int);
-}
-
 fn slice_literal_on_class()
 {
 	let xs: [2]Counter = [Counter { n: 5 }, Counter { n: 6 }];
@@ -997,13 +971,6 @@ fn tuple_element_on_enum()
 	printf("tuple_element enum %lld %lld\n".ptr, t.0 as int, u.1 as int);
 }
 
-fn tuple_element_on_variant()
-{
-	let t: (Shape, int) = (Shape.Circle { r: 2 }, 7);
-	let u: (int, Shape) = (7, Shape.Empty);
-	printf("tuple_element variant %d %d\n".ptr, (t.0 is Shape.Circle) as c_int, (u.1 is Shape.Circle) as c_int);
-}
-
 fn tuple_element_on_class()
 {
 	let t: (Counter, int) = (Counter { n: 5 }, 7);
@@ -1064,7 +1031,6 @@ fn main() -> int
 	array_on_packed_struct();
 	array_on_union();
 	array_on_enum();
-	array_on_variant();
 	array_on_class();
 	array_on_atomic_class();
 	array_on_interface();
@@ -1097,7 +1063,6 @@ fn main() -> int
 	array_repeat_on_packed_struct();
 	array_repeat_on_union();
 	array_repeat_on_enum();
-	array_repeat_on_variant();
 	array_repeat_on_class();
 	array_repeat_on_atomic_class();
 	array_repeat_on_interface();
@@ -1130,7 +1095,6 @@ fn main() -> int
 	slice_literal_on_packed_struct();
 	slice_literal_on_union();
 	slice_literal_on_enum();
-	slice_literal_on_variant();
 	slice_literal_on_class();
 	slice_literal_on_atomic_class();
 	slice_literal_on_interface();
@@ -1163,7 +1127,6 @@ fn main() -> int
 	tuple_element_on_packed_struct();
 	tuple_element_on_union();
 	tuple_element_on_enum();
-	tuple_element_on_variant();
 	tuple_element_on_class();
 	tuple_element_on_atomic_class();
 	tuple_element_on_interface();

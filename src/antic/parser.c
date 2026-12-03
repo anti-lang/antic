@@ -417,7 +417,6 @@ static void sync_item(struct parser *p)
         case TOKEN_FN:
         case TOKEN_STRUCT:
         case TOKEN_UNION:
-        case TOKEN_VARIANT:
         case TOKEN_EXTERN:
         case TOKEN_CONST:
         case TOKEN_CONSTRAINT:

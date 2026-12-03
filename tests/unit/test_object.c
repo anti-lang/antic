@@ -1,8 +1,8 @@
 /* The walks of src/rt/object.c over records that antic does not write: a
-   descriptor without its list, a variant whose tag names no case, an
-   array of arrays without the descriptor of its levels, a table without
-   the entry a walk calls, and the arguments of the entries of a generic
-   collection outside what anti.collection passes. Each walk gives the
+   descriptor without its list, an array of arrays without the descriptor
+   of its levels, a table without the entry a walk calls, and the
+   arguments of the entries of a generic collection outside what
+   anti.collection passes. Each walk gives the
    text of a value no walk reads, `null`, `?` or `none`, and no copy, and
    reads nothing outside the record. */
 
@@ -164,31 +164,18 @@ static void elements(struct anti_builder *b)
 static void fields(struct anti_builder *b)
 {
     static struct one_field o;
-    static struct anti_field cases[2];
-    static struct anti_descriptor variant;
+    static struct anti_field parts[1];
+    static struct anti_descriptor optional;
     static struct anti_field levels[ANTI_ARRAY_LEVELS + 1];
     static struct anti_descriptor deep;
     int64_t i;
 
-    CHECK_STR(serialized(&o, ANTI_TYPE_VARIANT, 0, NULL, b),
-              "{\"type\":\"Holder\",\"f\":null}");
-    CHECK_STR(serialized(&o, ANTI_TYPE_VARIANT, 0, &variant, b),
-              "{\"type\":\"Holder\",\"f\":null}");
-    /* The tag 7 names neither case. */
-    cases[0].type = ANTI_TYPE_U8;
-    cases[1].name = name("Empty");
-    cases[1].name_length = 5;
-    cases[1].owned = 0;
-    variant.field_count = 2;
-    variant.fields = cases;
-    o.bytes[0] = 7;
-    CHECK_STR(serialized(&o, ANTI_TYPE_VARIANT, 0, &variant, b),
-              "{\"type\":\"Holder\",\"f\":null}");
-    o.bytes[0] = 0;
     CHECK_STR(serialized(&o, ANTI_TYPE_OPTIONAL, 0, NULL, b),
               "{\"type\":\"Holder\",\"f\":null}");
-    variant.field_count = 1;
-    CHECK_STR(serialized(&o, ANTI_TYPE_OPTIONAL, 0, &variant, b),
+    parts[0].type = ANTI_TYPE_U8;
+    optional.field_count = 1;
+    optional.fields = parts;
+    CHECK_STR(serialized(&o, ANTI_TYPE_OPTIONAL, 0, &optional, b),
               "{\"type\":\"Holder\",\"f\":null}");
     CHECK_STR(serialized(&o, ANTI_TYPE_TUPLE, 0, NULL, b),
               "{\"type\":\"Holder\",\"f\":null}");

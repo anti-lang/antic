@@ -29,7 +29,6 @@ void test_sema_copy_bounds(void);
 void test_sema_shared_parts(void);
 void test_sema_members(void);
 void test_nullable(void);
-void test_variant(void);
 void test_ir(void);
 void test_layout(void);
 void test_lower(void);
@@ -97,7 +96,6 @@ static const struct group groups[] = {
     {"sema", test_sema_shared_parts},
     {"sema", test_sema_members},
     {"nullable", test_nullable},
-    {"variant", test_variant},
     {"ir", test_ir},
     {"layout", test_layout},
     {"lower", test_lower},

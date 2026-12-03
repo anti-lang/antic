@@ -34,12 +34,6 @@ union Half align(32)
 	b: i64,
 }
 
-variant Loose align(128)
-{
-	A { x: int },
-	B,
-}
-
 fn off(p: *byte, align: u64) -> int
 {
 	let a = Address { p: p };
@@ -110,7 +104,6 @@ fn main() -> int
 	printf("struct that holds one %lld\n".ptr, misaligned<Inside>(64));
 	printf("class %lld\n".ptr, misaligned<Spread>(32));
 	printf("union %lld\n".ptr, misaligned<Half>(32));
-	printf("variant %lld\n".ptr, misaligned<Loose>(128));
 	printf("array %lld\n".ptr, misaligned<[2]Wide>(64));
 	printf("tuple %lld\n".ptr, misaligned<(u8, Wide)>(64));
 	printf("optional %lld\n".ptr, misaligned<?Half>(32));

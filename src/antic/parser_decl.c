@@ -514,7 +514,6 @@ bool parser_starts_type(const struct parser *p)
         case TOKEN_UNION:
         case TOKEN_ENUM:
         case TOKEN_CLASS:
-        case TOKEN_VARIANT:
             return true;
         case TOKEN_PUB:
         case TOKEN_EXPORT:

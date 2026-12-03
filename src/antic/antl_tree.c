@@ -34,7 +34,7 @@
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_TAKE == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
-_Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_TYPE == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
@@ -695,17 +695,13 @@ static void io_arms(struct io *io, struct switch_arm **list, size_t *count)
     size_t i;
 
     io_count(io, &array, count, sizeof **list,
-             4 * W_REF + 2 * W_POS + W_NAME + W_U32);
+             3 * W_REF + W_POS);
     *list = array;
     for (i = 0; i < *count && !failed(io); i++) {
         struct switch_arm *a = &(*list)[i];
         io_expr(io, &a->value);
         io_pos(io, &a->pos);
         io_stmt(io, &a->body);
-        io_name(io, &a->binds);
-        io_pos(io, &a->binds_pos);
-        io_sym(io, &a->bound);
-        io_u32(io, &a->variant_case);
         io_expr(io, &a->test);
     }
 }
@@ -745,7 +741,6 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_token(io, &x->builtin);
     io_name(io, &x->module);
     io_name(io, &x->name);
-    io_name(io, &x->member);
     io_typex(io, &x->element);
     io_bool(io, &x->nullable);
     io_expr(io, &x->length);
@@ -986,7 +981,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_bool(io, &e->as.cast.test);
         io_bool(io, &e->as.cast.from_sub);
         io_type(io, &e->as.cast.target);
-        io_u32(io, &e->as.cast.variant_case);
         break;
     case EXPR_CALL:
         io_call(io, e);
@@ -1014,9 +1008,7 @@ static void io_expr_body(struct io *io, struct expr *e)
     case EXPR_STRUCT_LIT:
         io_name(io, &e->as.struct_lit.module);
         io_name(io, &e->as.struct_lit.name);
-        io_name(io, &e->as.struct_lit.member);
         io_inits(io, &e->as.struct_lit.fields, &e->as.struct_lit.field_count);
-        io_u32(io, &e->as.struct_lit.variant_case);
         break;
     case EXPR_TUPLE:
         io_exprs(io, &e->as.tuple.elements, &e->as.tuple.count);
@@ -1538,7 +1530,7 @@ static struct symbol *read_extern(struct reader *r)
    marks: `may fail`, `worker` and `operator`. The checker reads them
    from the declaration when it looks for the hook of a type. The names
    and defaults of its parameters and its type parameters follow. A
-   struct, a class or a variant carries its type and the marks of its
+   struct or a class carries its type and the marks of its
    declaration. The entry of the type holds its fields, its functions and
    its parameters. A `pub` generic stands among the items as well, and
    the reader gives that symbol the declaration. */
@@ -1711,8 +1703,8 @@ static bool read_fn_declaration(struct reader *r, struct item *it,
     return true;
 }
 
-/* The type half of a declaration: the marks of a struct, a class or a
-   variant, which takes the parameters and the members of type. False
+/* The type half of a declaration: the marks of a struct or a class,
+   which takes the parameters and the members of type. False
    when type is no generic of that kind. */
 static bool read_type_declaration(struct reader *r, struct item *it,
                                   struct type *type)
@@ -1725,9 +1717,7 @@ static bool read_type_declaration(struct reader *r, struct item *it,
     it->is_singleton = (marks >> 2 & 1) != 0;
     it->packed = (marks >> 3 & 1) != 0;
     if (marks > 15 || type->type_param_count == 0 || (int)type->kind !=
-        (it->kind == ITEM_STRUCT ? TYPE_STRUCT
-         : it->kind == ITEM_CLASS ? TYPE_CLASS
-                                  : TYPE_VARIANT)) {
+        (it->kind == ITEM_STRUCT ? TYPE_STRUCT : TYPE_CLASS)) {
         antl_damaged(r);
         return false;
     }
@@ -1755,8 +1745,7 @@ static struct item *read_declaration(struct reader *r)
     it->vis = (enum visibility)antl_get_u8(r);
     type = antl_type_ref(r, r->table_count);
     if (r->failed || it->vis > VIS_PUB ||
-        (kind != ITEM_FN && kind != ITEM_STRUCT && kind != ITEM_CLASS &&
-         kind != ITEM_VARIANT)) {
+        (kind != ITEM_FN && kind != ITEM_STRUCT && kind != ITEM_CLASS)) {
         antl_damaged(r);
         return NULL;
     }

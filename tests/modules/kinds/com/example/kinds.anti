@@ -32,12 +32,6 @@ pub enum Level
 	High,
 }
 
-pub variant Shape
-{
-	Dot { r: int },
-	Empty,
-}
-
 pub class Counter
 {
 	pub n: int = 0,
@@ -313,14 +307,6 @@ pub fn pass_enum(l: Level) -> Level
 		return Level.High;
 	}
 	return Level.Low;
-}
-
-pub fn pass_variant(s: Shape) -> Shape
-{
-	if let Dot d = s {
-		return Shape.Dot { r: d.r * 2 };
-	}
-	return Shape.Dot { r: 1 };
 }
 
 pub fn pass_class(c: *Counter) -> *Counter

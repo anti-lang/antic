@@ -11,9 +11,6 @@ element of an owning struct after destroy: alive 2
 element of an owning tuple: 3 4, alive 2
 element of alloc of an owning tuple: 6, alive 3
 element of an owning tuple after destroy: alive 2
-element of an owning variant: 1 1, alive 2
-element of alloc of an owning variant: 1, alive 3
-element of an owning variant after destroy: alive 2
 element of an owning optional: 1 1, alive 2
 element of alloc of an owning optional: 1, alive 3
 element of an owning optional after destroy: alive 2

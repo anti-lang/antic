@@ -1138,9 +1138,6 @@ static bool const_struct(struct checker *c, struct expr *e,
     if (s->is_union) {
         return fail_const(c, e, "a union");
     }
-    if (s->kind == TYPE_VARIANT) {
-        return fail_const(c, e, "a variant");
-    }
     if (s->kind == TYPE_CLASS) {
         return class_value(c, e, s, out);
     }

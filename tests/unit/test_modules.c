@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 126, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 127, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 127;
+    copy[4] = 128;
     refuses_file(copy, sizeof copy,
-                 "has format version 127, and antic reads version 126");
+                 "has format version 128, and antic reads version 127");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3229,7 +3229,6 @@ static void flags_refused(const char *name, const char *source)
    carries. Each test below writes the tree of `tree` with one relation the
    checker never leaves, and the reader refuses the file. */
 static const char tree_source[] =
-    "pub variant TShape { Circle { r: int }, Empty }\n"
     "pub enum TColor: u8 { Red, Green }\n"
     "pub struct TPoint { x: int, y: int }\n"
     "pub fn tpair<T, U>(own x: T, y: U) -> T {\n"
@@ -3239,15 +3238,14 @@ static const char tree_source[] =
     "    return k;\n"
     "}\n"
     "const TLIMIT: int = 5;\n"
-    "pub fn tree<T>(own x: T, n: int, s: TShape, pairs: [](int, int),"
+    "pub fn tree<T>(own x: T, n: int, s: TColor, pairs: [](int, int),"
     " xs: []int) -> int {\n"
     "    let total = 0;\n"
     "    switch s {\n"
-    "        Circle c => total = total + c.r,\n"
+    "        TColor.Red => total = total + 2,\n"
     "        else => total = total + 1,\n"
     "    }\n"
-    "    let tested = s is TShape.Circle;\n"
-    "    let made = TShape.Circle { r: n };\n"
+    "    let tested = n as i32;\n"
     "    let color = TColor.Green;\n"
     "    let pt = TPoint { x: n, y: 1 };\n"
     "    let px = pt.x;\n"
@@ -3327,22 +3325,6 @@ static struct expr *tree_let(struct damaged *s, const char *name)
     check_failures++;
     fprintf(stderr, "no `let %s`\n", name);
     return NULL;
-}
-
-static void arm_case_past_cases(struct damaged *s)
-{
-    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].variant_case =
-        65536;
-}
-
-static void cast_case_past_cases(struct damaged *s)
-{
-    tree_let(s, "tested")->as.cast.variant_case = 3;
-}
-
-static void literal_case_past_cases(struct damaged *s)
-{
-    tree_let(s, "made")->as.struct_lit.variant_case = 7;
 }
 
 static void enum_value_past_values(struct damaged *s)
@@ -3458,19 +3440,6 @@ static void field_past_struct(struct damaged *s)
 static void init_past_struct(struct damaged *s)
 {
     tree_let(s, "pt")->as.struct_lit.fields[0].name = no_field;
-}
-
-/* `TShape.Circle { zz: n }`, a name the fields of the case lack. */
-static void init_past_case(struct damaged *s)
-{
-    tree_let(s, "made")->as.struct_lit.fields[0].name = no_field;
-}
-
-/* A literal of the variant that names no case, whose case lowering
-   counts from 1. */
-static void variant_without_case(struct damaged *s)
-{
-    tree_let(s, "made")->as.struct_lit.variant_case = 0;
 }
 
 /* `[]int { zz: none, len: 0 }`. */
@@ -4046,13 +4015,12 @@ static void signed_numbers(void)
 
 /* A library of the records the sweep below damages: a constraint, a
    generic that names it, a struct of a constant parameter,
-   a variant, an enum, a class with defaults, a `?T`, a tuple, a length of
+   an enum, a class with defaults, a `?T`, a tuple, a length of
    `size_of` and a hook, and a default of a parameter. */
 static const char sweep_source[] =
     "pub constraint Small = eq + lt;\n"
     "pub struct Pair<T, N: int> { v: [N]T, n: int }\n"
     "pub struct Reals { x: f32, y: f32, z: f32, w: f32 }\n"
-    "pub variant Shape { Circle { r: int }, Empty }\n"
     "pub enum Color: u8 { Red, Green }\n"
     "pub class Box\n"
     "{\n"
@@ -4074,7 +4042,7 @@ static const char sweep_source[] =
     "pub fn first<T, N: int>(p: Pair<T, N>) -> T {\n"
     "    return p.v[0];\n"
     "}\n"
-    "pub fn half(x: int, s: Shape, c: Color = Color.Green) -> ?int {\n"
+    "pub fn half(x: int, c: Color = Color.Green) -> ?int {\n"
     "    if x < 0 {\n"
     "        return none;\n"
     "    }\n"
@@ -4141,8 +4109,6 @@ static void damaged_bytes(void)
 static void damaged_trees(void)
 {
     void (*const damages[])(struct damaged *) = {
-        arm_case_past_cases,
-        cast_case_past_cases,    literal_case_past_cases,
         enum_value_past_values,  name_without_symbol,
         operand_without_type,    pattern_without_element,
         pattern_past_parts,      walk_without_name,
@@ -4152,8 +4118,7 @@ static void damaged_trees(void)
         stmt_twice,              deep_chain,
         extern_fn_not_fn,        extern_const_without_value,
         line_negative,           field_past_struct,
-        init_past_struct,        init_past_case,
-        variant_without_case,    init_past_slice,
+        init_past_struct,        init_past_slice,
         callee_literal_without_type, callee_field_without_type,
         copy_without_generic,    fn_twice,
         extern_fn_past_contract, extern_fn_past_visibility,
@@ -4218,15 +4183,6 @@ static void name_target_without_type(struct damaged *s)
     tree_stmt(s, STMT_ASSIGN, 0)->as.assign.target->type = NULL;
 }
 
-/* The name `Circle` of the arm of the `switch` as the base of
-   `TColor.Green` too, which names a type there. The name of a case
-   stands in its arm alone. */
-static void case_in_two_places(struct damaged *s)
-{
-    tree_let(s, "color")->as.field.base =
-        tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].value;
-}
-
 /* A chain of `-` of length under `-n`, which the anonymous function `f`
    then holds as well, as the right operand of `k + 1`. */
 static size_t chain_length;
@@ -4248,7 +4204,7 @@ static void long_chain(struct damaged *s)
     unary_chain(s, chain_length);
 }
 
-/* `s is TShape.Circle` on a value without a type. */
+/* `n as i32` on a value without a type. */
 static void cast_operand_without_type(struct damaged *s)
 {
     tree_let(s, "tested")->as.cast.operand->type = NULL;
@@ -4329,23 +4285,10 @@ static void walk_over_without_type(struct damaged *s)
     tree_stmt(s, STMT_FOR, 1)->as.for_loop.over->type = NULL;
 }
 
-/* The arm `Circle c =>` with no value, no case and no test. */
+/* The arm `TColor.Red =>` with no value and no test. */
 static void arm_without_value(struct damaged *s)
 {
-    struct switch_arm *arm =
-        &tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0];
-
-    arm->variant_case = 0;
-    arm->bound = NULL;
-    arm->value = NULL;
-}
-
-/* The arm `Circle c =>` with the expression `-n` in place of the name of
-   its case. */
-static void arm_case_not_a_name(struct damaged *s)
-{
-    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].value =
-        tree_let(s, "neg");
+    tree_stmt(s, STMT_SWITCH, 0)->as.switch_stmt.arms[0].value = NULL;
 }
 
 /* The local `sum` without a type. */
@@ -4617,12 +4560,12 @@ static void extern_kind_bytes(void)
 static void damaged_forms(void)
 {
     void (*const trees[])(struct damaged *) = {
-        name_target_without_type, case_in_two_places,
-        cast_operand_without_type, copy_callee_not_a_name,
+        name_target_without_type, cast_operand_without_type,
+        copy_callee_not_a_name,
         callee_field_without_base, range_with_two_names,
         walk_with_three_names,     range_with_element,
         walk_over_without_type,    arm_without_value,
-        arm_case_not_a_name,       local_without_type};
+        local_without_type};
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
         repeat_without_count,

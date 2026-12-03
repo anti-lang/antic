@@ -174,16 +174,6 @@ function ring_length       fn(*Ring<T, N>) -> int
   block
     return_stmt
       ident N              int
-variant_decl Result        Result
-  type_param T
-  type_param E
-  case Ok
-    field value            T
-      type T
-  case Err
-    field error            E
-      type E
-  case Missing
 class_decl Box             Box
   type_param T
   field value
@@ -351,23 +341,6 @@ function uses              fn([]*Square, []byte)
         unary &            *Box<int>
           ident boxed      Box<int>
         string_lit "five"  str
-    let_stmt ok            Result<int, str>
-      type Result
-        type_args
-          type int
-          type str
-      struct_lit Result.Ok Result<int, str>
-        field_init value
-          int_lit 3        int
-    let_stmt failed        Result<int, str>
-      struct_lit Result.Err Result<int, str>
-        type_args
-          type int
-          type str
-        field_init error
-          string_lit "no"  str
-    let_stmt missing       Result<int, str>
-      struct_lit Result<int, str>.Missing Result<int, str>
     let_stmt getter        bound fn() -> int
       field get            bound fn() -> int
         ident boxed        Box<int>

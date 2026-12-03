@@ -1,6 +1,5 @@
-//! A `defer` reads the name an arm of a `switch` binds, the name an `if let`
-//! binds and the error a `catch` binds, each at the end of the block that binds
-//! it.
+//! A `defer` reads the name an `if let` binds and the error a `catch` binds,
+//! each at the end of the block that binds it.
 
 import anti.lang;
 
@@ -22,23 +21,9 @@ fn risky(n: int) -> int may fail
 	return n * 10;
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 fn run(n: int) -> int
 {
 	let acc = 0;
-	let shape = Shape.Circle { r: n };
-	switch shape {
-		Circle c => {
-			defer acc += c.r;
-			acc += 100;
-		},
-		Empty => acc = -1,
-	}
 	if let h = half(n) {
 		defer acc += h * 1000;
 		acc *= 2;

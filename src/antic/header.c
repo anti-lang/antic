@@ -318,7 +318,6 @@ static void element_c_name(struct text *out, const struct type *t,
         return;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
     case TYPE_ENUM: {
         struct text named = {0};
         c_type_name(&named, t);
@@ -444,7 +443,6 @@ static void declaration(struct text *out, const struct type *t,
         break;
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         if (types_is_lang_error(t)) {
             text_append(out, "struct anti_Error");
         } else if (t == owner) {
@@ -571,8 +569,7 @@ static void emit_uses(struct text *out, const struct type *t,
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
     }
-    if ((t->kind != TYPE_STRUCT && t->kind != TYPE_VARIANT &&
-         t->kind != TYPE_CLASS) ||
+    if ((t->kind != TYPE_STRUCT && t->kind != TYPE_CLASS) ||
         was_emitted(done, t)) {
         return;
     }
@@ -590,14 +587,13 @@ static void emit_uses(struct text *out, const struct type *t,
    translation units agree on. A `?T` of a value is the struct of the
    value and a `bool`, `value` and `has`, one per T. What an element holds
    by value is written before it, so the definition stands complete. */
-/* DESIGN: an owning struct, tuple or variant keeps its layout in the
+/* DESIGN: an owning struct or tuple keeps its layout in the
    header, and a comment says it owns what its parts own. Anti tears it
    down once and copies it with `dup`, so C code that copies it by value
    and keeps both copies frees what they own twice. */
 static void owning_note(struct text *out, const struct type *t)
 {
-    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
-         t->kind == TYPE_VARIANT) &&
+    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE) &&
         sema_needs_teardown(t)) {
         text_append(out, "/* owning: it owns what its parts own. Copy it "
                          "by value only to move it. */\n");
@@ -697,85 +693,6 @@ static void open_aggregate(struct text *out, const char *keyword,
     }
 }
 
-/* DESIGN: an export variant writes the enum of its tags, then the
-   typedef of the struct C sees. The field `tag` holds the integer of
-   the tag, since an enum of C has the width of an int, and the enum names
-   its values as `T_Case`. The union `u` holds one anonymous struct per
-   case that has fields, named by the case. packed and align(N) follow
-   the struct rules, and `#pragma pack` covers the structs inside. */
-static void variant_view(struct text *out, const struct symbol *sym,
-                         const struct interface *const *ifaces, size_t count,
-                         struct emitted *done)
-{
-    const struct type *t = sym->type;
-    const struct type *tag = t->base;
-    const struct type *u = t->field_count > 1 ? t->fields[1].type : NULL;
-    struct text name = {0};
-    size_t i;
-    size_t j;
-
-    for (i = 0; u != NULL && i < u->field_count; i++) {
-        const struct type *payload = u->fields[i].type;
-        for (j = 0; j < payload->field_count; j++) {
-            emit_uses(out, payload->fields[j].type, ifaces, count, done);
-        }
-    }
-    c_type_name(&name, t);
-    text_appendf(out, "/* The tags of %s. */\nenum %s_tag {\n",
-                 text_cstr(&name), text_cstr(&name));
-    for (i = 0; i < tag->field_count; i++) {
-        struct text buffer = {0};
-        c_name(&buffer, &tag->fields[i].name);
-        doc_comment(out, &tag->fields[i].doc, "    ");
-        text_appendf(out, "    %s_%s = %" PRIu64 "%s\n", text_cstr(&name),
-                     text_cstr(&buffer), tag->fields[i].number,
-                     i + 1 < tag->field_count ? "," : "");
-        text_free(&buffer);
-    }
-    text_append(out, "};\n\n");
-    doc_comment(out, &sym->doc, "");
-    owning_note(out, t);
-    if (t->packed) {
-        text_append(out, "#pragma pack(push, 1)\n");
-    }
-    text_append(out, "typedef ");
-    open_aggregate(out, "struct", t);
-    text_appendf(out, "%s {\n    ", text_cstr(&name));
-    if (t->align != 0 && !aligned_on_type(t)) {
-        text_appendf(out, "ANTI_ALIGNAS(%" PRIu64 ") ", t->align);
-    }
-    text_appendf(out, "%s " VARIANT_TAG ";\n", scalar_name(tag->base));
-    if (u != NULL) {
-        text_append(out, "    union {\n");
-        for (i = 0; i < u->field_count; i++) {
-            const struct type *payload = u->fields[i].type;
-            struct text buffer = {0};
-            text_append(out, "        struct {\n");
-            for (j = 0; j < payload->field_count; j++) {
-                struct text field = {0};
-                struct text member = {0};
-                c_name(&member, &payload->fields[j].name);
-                doc_comment(out, &payload->fields[j].doc, "            ");
-                declaration(&field, payload->fields[j].type,
-                            text_cstr(&member), NULL);
-                text_appendf(out, "            %s;\n", text_cstr(&field));
-                text_free(&field);
-                text_free(&member);
-            }
-            c_name(&buffer, &u->fields[i].name);
-            text_appendf(out, "        } %s;\n", text_cstr(&buffer));
-            text_free(&buffer);
-        }
-        text_append(out, "    } " VARIANT_UNION ";\n");
-    }
-    text_appendf(out, "} %s;\n", text_cstr(&name));
-    if (t->packed) {
-        text_append(out, "#pragma pack(pop)\n");
-    }
-    text_append(out, "\n");
-    text_free(&name);
-}
-
 /* An integer as a C literal that fits its type. The least int64_t has
    no literal of its own, since C reads -9223372036854775808 as the
    negation of a literal past INT64_MAX, so it is written as a sum. An
@@ -793,7 +710,7 @@ static void integer_literal(struct text *out, uint64_t value, bool is_signed)
 }
 
 /* DESIGN: an enum becomes the C enum of its values, named as the type,
-   and each value `T_Value`, as the tags of a variant are named. A field
+   and each value `T_Value`. A field
    or a parameter of the type is its underlying integer, which
    declaration writes, because a C enum has the width of an int. */
 static void enum_view(struct text *out, const struct type *t,
@@ -915,10 +832,6 @@ static void aggregate(struct text *out, const struct symbol *sym,
     mark_emitted(done, t);
     if (t->kind == TYPE_CLASS) {
         class_view(out, sym, ifaces, count, done);
-        return;
-    }
-    if (t->kind == TYPE_VARIANT) {
-        variant_view(out, sym, ifaces, count, done);
         return;
     }
     if (t->kind == TYPE_ENUM) {

@@ -152,10 +152,6 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         break;
     case TYPEX_NAMED:
         label_name(d, "type", &t->module, &t->name);
-        if (t->member.length > 0) {
-            text_appendf(d->out, ".%.*s", (int)t->member.length,
-                         t->member.text);
-        }
         end(d, start, NULL);
         dump_type_args(d, depth + 1, t->args, t->arg_count);
         break;
@@ -620,11 +616,6 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
             const struct switch_arm *arm = &s->as.switch_stmt.arms[i];
             simple(d, depth + 1, "arm", NULL);
             dump_expr(d, depth + 2, arm->value);
-            if (arm->binds.length > 0) {
-                size_t at = begin(d, depth + 2);
-                label_name(d, "binds", NULL, &arm->binds);
-                end(d, at, arm->bound != NULL ? arm->bound->type : NULL);
-            }
             dump_stmt(d, depth + 2, arm->body);
         }
         if (s->as.switch_stmt.otherwise != NULL) {
@@ -865,7 +856,6 @@ static void dump_module(struct dumper *d, const struct module *module)
                             : it->kind == ITEM_UNION     ? "union_decl"
                             : it->kind == ITEM_ENUM      ? "enum_decl"
                             : it->kind == ITEM_CLASS     ? "class_decl"
-                            : it->kind == ITEM_VARIANT   ? "variant_decl"
                             : it->kind == ITEM_CONSTRAINT ? "constraint_decl"
                             : it->kind == ITEM_TYPE      ? "type_decl"
                                                          : "const_decl";
@@ -942,20 +932,6 @@ static void dump_module(struct dumper *d, const struct module *module)
             }
             dump_params(d, 1, "field", it->params, it->param_count, type);
             dump_members(d, it);
-            break;
-        case ITEM_VARIANT:
-            for (j = 0; j < it->case_count; j++) {
-                const struct variant_case *one = &it->cases[j];
-                size_t at = begin(d, 1);
-                const struct type *payload =
-                    type != NULL && j < type->param_count ? type->params[j]
-                                                          : NULL;
-                label_name(d, "case", NULL, &one->name);
-                end(d, at, NULL);
-                dump_doc(d, 2, "doc", &one->doc);
-                dump_params(d, 2, "field", one->fields, one->field_count,
-                            payload);
-            }
             break;
         case ITEM_ENUM:
             if (it->base != NULL) {

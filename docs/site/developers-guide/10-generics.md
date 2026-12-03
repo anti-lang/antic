@@ -20,12 +20,12 @@ Java checks a generic against its bounds and erases the type parameters. One cla
 
 ### The feature
 
-A function, a struct, a class, a variant and an abstract class take type parameters between `<` and `>` after the name.
+A function, a struct, a class and an abstract class take type parameters between `<` and `>` after the name.
 
 - `fn largest<T: lt>(own a: T, own b: T) -> T` has one type parameter with a constraint, which the next section covers.
 - `struct Pair<A, B> { first: A, second: B }` has two.
 - `struct Ring<T, N: int>` takes a constant beside a type. `N` reads as a value in the body, here the length of an array.
-- `variant Maybe<T>`, `class Cell<T>` and `abstract class Source<T>` follow the same form, and a class implements a generic interface as `implements src: Source<int>`.
+- `class Cell<T>` and `abstract class Source<T>` follow the same form, and a class implements a generic interface as `implements src: Source<int>`.
 - `type Point = Pair<int, int>;` gives a use a name.
 
 A use names its arguments, or the compiler infers them.
@@ -33,7 +33,7 @@ A use names its arguments, or the compiler infers them.
 - A call infers the type arguments from its arguments: `largest(3, 7)` is `largest<int>`.
 - A class argument gives them through its bases. With `class Countdown inherits Source<int>`, `drain(&c)` for a parameter `*Source<T>` is `drain<int>`. The walk follows `inherits` up the chain, which has one path, and the first copy of `Source` decides. A class that names `Source<int>` in an `implements` line gives no type argument and writes it out, `drain<int>(&c)`.
 - A call writes them out where nothing gives them, `largest<f64>(2.5, 1.5)`.
-- A type always writes them: `Pair<int, str>`, `Maybe<int>.Some { value: 6 }`, `Cell<f64> { value: 2.5 }`.
+- A type always writes them: `Pair<int, str>`, `Cell<f64> { value: 2.5 }`.
 - A literal takes them from the type the context expects: `let p: Pair<int, str> = Pair { first: 1, second: "one" };`.
 - A literal of a generic struct infers them from its field values where the context gives none, as a call infers them from its arguments. `Pair { first: 1, second: "one" }` is a `Pair<int, str>`. Where the fields do not settle every argument, the literal writes them out. A field given `none` settles nothing.
 
@@ -75,7 +75,6 @@ struct Pair<A, B> { first: A, second: B }
 
 struct Ring<T, N: int> { items: [N]T, head: int }
 
-variant Maybe<T> { Some { value: T }, Nothing }
 
 class Cell<T>
 {
@@ -123,38 +122,29 @@ fn drain(s: *Source<int>) -> int
 	return total;
 }
 
-fn or_zero(m: Maybe<int>) -> int
-{
-	if let Some s = m {
-		return s.value;
-	}
-	return 0;
-}
-
 fn main() -> int
 {
 	let p: Pair<int, str> = Pair { first: 1, second: "one" };
 	let q = Pair<f32, f32> { first: 2.0, second: 3.0 };
 	let at = Point { first: 4, second: 5 };
 	let r = Ring<u8, 4> { items: [1, 2, 3, 4], head: 0 };
-	let some = Maybe<int>.Some { value: 6 };
 	let c = Cell<f64> { value: 2.5 };
 	let down = Countdown { };
 	let m = largest(3, 7);
 	let f = largest<f64>(2.5, 1.5);
 	let less = m < 9 && 2 > 1;
-	let line = f"largest {m} {f} {largest_int(3, 7)}, first {first(r.items[0..4])}, pair {p.first} {p.second} {q.second} {at.second}, maybe {or_zero(some)} {or_zero(Maybe<int>.Nothing)}, cell {c.get()}, drain {drain(&down)}, less {less}";
+	let line = f"largest {m} {f} {largest_int(3, 7)}, first {first(r.items[0..4])}, pair {p.first} {p.second} {q.second} {at.second}, cell {c.get()}, drain {drain(&down)}, less {less}";
 	io.println(line);
 	free(line.ptr);
-	line = f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8, 4> {size_of(Ring<u8, 4>)}, Ring<int, 8> {size_of(Ring<int, 8>)}, Maybe<int> {size_of(Maybe<int>)}, Maybe<u8> {size_of(Maybe<u8>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}";
+	line = f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8, 4> {size_of(Ring<u8, 4>)}, Ring<int, 8> {size_of(Ring<int, 8>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
 }
 ```
 ```text output
-largest 7 2.5 7, first 1, pair 1 one 3 5, maybe 6 0, cell 2.5, drain 3, less true
-sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8, 4> 16, Ring<int, 8> 72, Maybe<int> 16, Maybe<u8> 2, Cell<f64> 24, Cell<u8> 24
+largest 7 2.5 7, first 1, pair 1 one 3 5, cell 2.5, drain 3, less true
+sizes: Pair<int, str> 24, Pair<f32, f32> 8, Pair<u8, bool> 2, Ring<u8, 4> 16, Ring<int, 8> 72, Cell<f64> 24, Cell<u8> 24
 ```
 
 Each copy of a type has the layout of its arguments. `Pair<u8, bool>` is 2 bytes and `Pair<int, str>` is 24. `Ring<u8, 4>` holds four bytes inline, and `Ring<int, 8>` holds 64.
@@ -406,14 +396,14 @@ b0:
 ```
 
 - A copy is named after its generic and its arguments, `gen.Pair<int, str>`. The name spells an argument by its plain name, so `f64` reads `float` and `u8` reads `byte`.
-- Each copy of a type is an ordinary struct, class or variant of the IR. `Cell<float>` has a table pointer and its own table, as any class has.
+- Each copy of a type is an ordinary struct or class of the IR. `Cell<float>` has a table pointer and its own table, as any class has.
 - `largest_int` is the function written by hand, and `largest<int>` is the copy. Their bodies are the same two instructions: `slt`, a signed compare of two `i64`, and the branch.
 - `largest<float>` is a second function. Its compare is `flt`, on two `f64` that travel in float registers.
 
 The LLVM text writes the brackets of a name as escapes, since a symbol of an object file takes neither `<` nor `>`.
 
 ```llvm excerpt=gen target=linux-x86_64 mode=dev
-  %v42 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
+  %v38 = call i64 (i64, i64) @gen.largest$3cint$3e(i64 3, i64 7)
 ...
 define weak_odr hidden noundef i64 @gen.largest$3cint$3e(i64 noundef %p0, i64 noundef %p1) #0 {
 ```
@@ -1402,7 +1392,7 @@ A C++ template ships as source in a header, and every translation unit that incl
 
 ### The feature
 
-`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct, a class, a variant, a `constraint` or a `type`, it carries the checked syntax tree with the type parameters open. It carries no source text.
+`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct, a class, a `constraint` or a `type`, it carries the checked syntax tree with the type parameters open. It carries no source text.
 
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.

@@ -794,7 +794,7 @@ static void read_struct_marks(struct reader *r, struct type *t)
     }
 }
 
-/* A struct, a class or a variant of kind. One the module declares takes
+/* A struct or a class of kind. One the module declares takes
    the next of structs, whose fields and functions the reader binds once
    the table is whole. A copy the program has already stands for the one
    read. */
@@ -928,7 +928,6 @@ static struct type *read_type(struct reader *r, uint32_t at,
         return read_tuple(r, at);
     case TYPE_STRUCT:
     case TYPE_CLASS:
-    case TYPE_VARIANT:
         return read_struct(r, at, kind, structs, struct_count);
     case TYPE_PARAM:
         return read_param_type(r, at, params, param_count);
@@ -1141,14 +1140,6 @@ void antl_read_types(struct reader *r)
         if (t->generic != NULL) {
             t->members = t->generic->members;
             t->member_count = t->generic->member_count;
-        }
-    }
-    /* The cases of a variant come from its union, whose fields are in
-       place once every struct of the table has them. */
-    for (i = 0; i < struct_count && !r->failed; i++) {
-        if (structs[i].s->kind == TYPE_VARIANT &&
-            !types_cases_from_fields(r->types, structs[i].s)) {
-            antl_damaged(r);
         }
     }
     for (i = 0; i < struct_count && !r->failed; i++) {
@@ -1406,7 +1397,7 @@ void antl_read_items(struct reader *r)
             ok = ok && !r->failed;
             break;
         case SYMBOL_STRUCT:
-            /* A struct, a class, a variant and an enum share this
+            /* A struct, a class and an enum share this
                symbol kind. The name a `type` declares may stand for
                any type. */
             ok = sym->alias ||

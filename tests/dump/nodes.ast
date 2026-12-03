@@ -1,4 +1,4 @@
-module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete` and `destroy` with an\nallocator. Then the marks the parser reads that a later stage decides on: an\n`own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep\nown` of a function type, the note of a variant case, the case after `is`,\n`as?` against `as` and the pattern of a `for`. The parser takes the file and\nthe checker would refuse it, so `--dump-ast` is its one use."
+module_doc "The nodes of the parsed tree that no other dump of it holds: the marks of a\nparameter and of a function type, the handlers of a failing call, `yield`,\n`try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous\nfunction with a result, a pattern and `delete` and `destroy` with an\nallocator. Then the marks the parser reads that a later stage decides on: an\n`own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep\nown` of a function type, `as?` against `as` and the pattern of a `for`. The\nparser takes the file and the checker would refuse it, so `--dump-ast` is\nits one use."
 import anti.lang
 type_decl Keeper
   type fn
@@ -270,15 +270,7 @@ type_decl Owner
       type int
       result
         type int
-variant_decl Shape
-  case Circle
-    doc "The doc of a case."
-    field r
-      type int
-  case Empty
 function casts
-  param s
-    type Shape
   param t
     type *
       type Named
@@ -291,13 +283,7 @@ function casts
     type int
   block
     let_stmt a
-      is_test
-        ident s
-        type Shape.Circle
-    let_stmt b
-      is_test
-        ident s
-        type lang.Shape.Circle
+      false
     let_stmt c
       checked_cast
         ident t

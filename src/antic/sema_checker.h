@@ -385,7 +385,7 @@ void sema_declare_import(struct checker *c, const struct import *imp);
 void sema_declare_items(struct checker *c);
 void sema_declare_direct_names(struct checker *c, const struct import *imp);
 void sema_resolve_bases(struct checker *c);
-void sema_declare_enums_and_variants(struct checker *c);
+void sema_declare_enums(struct checker *c);
 bool sema_enum_values_ready(struct checker *c, const struct type *t,
                             struct pos use);
 void sema_declare_body_constants(struct checker *c);
@@ -505,11 +505,6 @@ struct type *sema_interface_named(struct checker *c,
 struct type *sema_check_call(struct checker *c, struct expr *e,
                              struct type *expected);
 struct item *sema_find_member(const struct type *t, const struct name *name);
-struct name sema_dotted(struct checker *c, const struct name *a,
-                        const struct name *b);
-const struct name *sema_case_name(const struct type *v, size_t index);
-struct type *sema_variant_literal(struct checker *c, struct expr *e,
-                                  struct type *v, const struct name *name);
 struct type *sema_check_field(struct checker *c, struct expr *e);
 size_t sema_chain_fields(const struct type *t, struct struct_field *out);
 bool sema_check_field_inits(struct checker *c, struct expr *e,
@@ -648,8 +643,8 @@ bool sema_block_returns(const struct block *b);
 /* Whether s is a call of a function that returns `never`. */
 bool sema_calls_never(const struct stmt *s);
 /* Whether the `switch` s without `else` runs one of its arms for every
-   value, as switch_ends reads it: one on an enum or a variant, whose
-   every value the checker makes an arm name. T288 and T405 of
+   value, as switch_ends reads it: one on an enum, whose every value the
+   checker makes an arm name. T288 and T405 of
    docs/audit/tests-findings.md. */
 bool sema_switch_runs_an_arm(const struct stmt *s);
 struct type *sema_declared_result(struct checker *c);
@@ -693,7 +688,7 @@ void sema_refuse_own_field_copy(struct checker *c,
                                 const struct struct_field *into,
                                 const struct expr *value,
                                 const struct expr *target);
-/* Whether value, a part of a tuple, struct or variant literal, moves into
+/* Whether value, a part of a tuple or struct literal, moves into
    it, and the move of such a part once the literal has read every part.
    literal names the type of the literal. */
 bool sema_literal_moves(const struct expr *value);
@@ -840,7 +835,7 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
    has effects, so that the call has none. */
 bool sema_hash_without_effects(const struct expr *e);
 /* Whether a value of type t has the default `==`. A class value has it,
-   and so has a struct, a tuple, a variant or a `?T` whose every part has
+   and so has a struct, a tuple or a `?T` whose every part has
    `==`, its own or the default. */
 bool sema_default_eq(struct checker *c, struct type *t);
 /* The first field of the struct, tuple or case t without `==`, or

@@ -284,13 +284,11 @@ static struct expr *literal_fields(struct parser *p, struct expr *e)
 }
 
 /* A name, or the literal or the generic it opens, at the token t:
-   `p { }`, `geo.Pair { }`, `geo.Shape.Circle { }` and the forms
-   with type arguments. */
+   `p { }`, `geo.Pair { }` and the forms with type arguments. */
 static struct expr *name_or_literal(struct parser *p, const struct token *t)
 {
     struct expr *e;
     bool qualified;
-    bool member;
     size_t end;
 
     /* `snapshot fn(...) { }` is an anonymous function that copies
@@ -306,26 +304,15 @@ static struct expr *name_or_literal(struct parser *p, const struct token *t)
         return e;
     }
     /* `Pair<int, str> { }`, `max<int>(a, b)` and `List<int>.new()`
-       name a generic with its type arguments, by the rule of C#. A
-       variant's case follows its arguments,
-       `Result<int, str>.Ok { }`. */
+       name a generic with its type arguments, by the rule of C#. */
     end = parser_generic_end(p, 1);
     if (end > 0) {
         if (!p->no_struct_literal &&
-            (parser_peek_at(p, end)->kind == TOKEN_LBRACE ||
-             (parser_peek_at(p, end)->kind == TOKEN_DOT &&
-              parser_peek_at(p, end + 1)->kind == TOKEN_IDENT &&
-              parser_peek_at(p, end + 2)->kind == TOKEN_LBRACE))) {
-            bool case_of = parser_peek_at(p, end)->kind == TOKEN_DOT;
+            parser_peek_at(p, end)->kind == TOKEN_LBRACE) {
             e = parser_new_expr(p, EXPR_STRUCT_LIT, t);
             parser_expect_name(p, &e->as.struct_lit.name);
             if (!literal_type_args(p, e)) {
                 return NULL;
-            }
-            if (case_of) {
-                e->as.struct_lit.module = e->as.struct_lit.name;
-                parser_next(p);
-                parser_expect_name(p, &e->as.struct_lit.name);
             }
             return literal_fields(p, e);
         }
@@ -335,16 +322,11 @@ static struct expr *name_or_literal(struct parser *p, const struct token *t)
         e->type_args = parser_type_args(p, &e->type_arg_count);
         return e->type_args == NULL ? NULL : e;
     }
-    /* `geo.Pair<int, str> { }` names a generic of another module,
-       and `geo.Result<int, str>.Ok { }` the case of one. */
+    /* `geo.Pair<int, str> { }` names a generic of another module. */
     if (!p->no_struct_literal && parser_peek_at(p, 1)->kind == TOKEN_DOT &&
         parser_peek_at(p, 2)->kind == TOKEN_IDENT &&
         (end = parser_generic_end(p, 3)) > 0 &&
-        (parser_peek_at(p, end)->kind == TOKEN_LBRACE ||
-         (parser_peek_at(p, end)->kind == TOKEN_DOT &&
-          parser_peek_at(p, end + 1)->kind == TOKEN_IDENT &&
-          parser_peek_at(p, end + 2)->kind == TOKEN_LBRACE))) {
-        bool case_of = parser_peek_at(p, end)->kind == TOKEN_DOT;
+        parser_peek_at(p, end)->kind == TOKEN_LBRACE) {
         e = parser_new_expr(p, EXPR_STRUCT_LIT, t);
         parser_expect_name(p, &e->as.struct_lit.module);
         parser_next(p);
@@ -352,35 +334,19 @@ static struct expr *name_or_literal(struct parser *p, const struct token *t)
         if (!literal_type_args(p, e)) {
             return NULL;
         }
-        if (case_of) {
-            parser_next(p);
-            parser_expect_name(p, &e->as.struct_lit.member);
-        }
         return literal_fields(p, e);
     }
     qualified = parser_peek_at(p, 1)->kind == TOKEN_DOT &&
                 parser_peek_at(p, 2)->kind == TOKEN_IDENT &&
                 parser_peek_at(p, 3)->kind == TOKEN_LBRACE;
-    /* `geo.Shape.Circle { }` names the case of a variant of another
-       module. */
-    member = parser_peek_at(p, 1)->kind == TOKEN_DOT &&
-             parser_peek_at(p, 2)->kind == TOKEN_IDENT &&
-             parser_peek_at(p, 3)->kind == TOKEN_DOT &&
-             parser_peek_at(p, 4)->kind == TOKEN_IDENT &&
-             parser_peek_at(p, 5)->kind == TOKEN_LBRACE;
     if (!p->no_struct_literal &&
-        (qualified || member ||
-         parser_peek_at(p, 1)->kind == TOKEN_LBRACE)) {
+        (qualified || parser_peek_at(p, 1)->kind == TOKEN_LBRACE)) {
         e = parser_new_expr(p, EXPR_STRUCT_LIT, t);
         parser_expect_name(p, &e->as.struct_lit.name);
-        if (qualified || member) {
+        if (qualified) {
             e->as.struct_lit.module = e->as.struct_lit.name;
             parser_next(p);
             parser_expect_name(p, &e->as.struct_lit.name);
-        }
-        if (member) {
-            parser_next(p);
-            parser_expect_name(p, &e->as.struct_lit.member);
         }
         return literal_fields(p, e);
     }
@@ -861,18 +827,6 @@ static struct expr *cast_links(struct parser *p)
                              parser_accept(p, TOKEN_QUESTION);
         if ((c->as.cast.type = parser_type(p)) == NULL) {
             return NULL;
-        }
-        /* `v is geo.Shape.Circle` names the case of a variant of another
-           module, one name more than a type has, and so does
-           `v is Maybe<int>.Some`, which names the case after the type
-           arguments of the variant. */
-        if (test && c->as.cast.type->kind == TYPEX_NAMED &&
-            (c->as.cast.type->module.length > 0 ||
-             c->as.cast.type->arg_count > 0) &&
-            parser_check(p, TOKEN_DOT) &&
-            parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-            parser_next(p);
-            parser_expect_name(p, &c->as.cast.type->member);
         }
         if (!parser_chain_link(p)) {
             return NULL;

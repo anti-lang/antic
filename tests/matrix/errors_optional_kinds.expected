@@ -71,9 +71,6 @@ union 2: 7 7
 enum 0: 0 none
 enum 1: -99 none
 enum 2: 1 1
-variant 0: 0 none
-variant 1: -99 none
-variant 2: 1 1
 function value 0: 15 none
 function value 1: -99 none
 function value 2: 10 10

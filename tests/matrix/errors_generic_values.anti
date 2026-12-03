@@ -32,12 +32,6 @@ enum Level
 	High,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 abstract class Named
 {
 	pub abstract fn id(self) -> int;
@@ -220,16 +214,6 @@ fn main() -> int
 		r43 as c_int,
 		r44 as c_int,
 		r45 as c_int);
-	let r46 = settle<Shape>(true, Shape.Circle { r: 3 }, Shape.Empty);
-	let r47 = settle<Shape>(false, Shape.Circle { r: 3 }, Shape.Empty);
-	let r48 = chosen<Shape>(0, Shape.Circle { r: 3 }, Shape.Empty);
-	let r49 = chosen<Shape>(1, Shape.Circle { r: 3 }, Shape.Empty);
-	let r50 = chosen<Shape>(2, Shape.Circle { r: 3 }, Shape.Empty);
-	printf("variant: %d %d, %d %d %d\n".ptr, (r46 is Shape.Circle) as c_int,
-		(r47 is Shape.Circle) as c_int,
-		(r48 is Shape.Circle) as c_int,
-		(r49 is Shape.Circle) as c_int,
-		(r50 is Shape.Circle) as c_int);
 	let r51 = settle<Op>(true, twice, thrice);
 	let r52 = settle<Op>(false, twice, thrice);
 	let r53 = chosen<Op>(0, twice, thrice);

@@ -4,7 +4,6 @@ after the block: alive 0
 a class with an own field: 2 1, alive 2
 an owning struct: 1 2, alive 2
 an owning tuple: 1 2, alive 2
-an owning variant: 1 1, alive 1
 an owning optional: 1 1, alive 2
 an owning array: 101 2, alive 4
 after the blocks: alive 0

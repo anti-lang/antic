@@ -183,7 +183,7 @@ struct interface {
     size_t import_count;
     struct symbol **items;          /* pub fn, extern fn, struct and const */
     size_t item_count;
-    /* Every generic function, struct, class and variant of the module,
+    /* Every generic function, struct and class of the module,
        private ones among them, with the checked tree of each body. A
        module that uses one makes its copies from these. */
     struct item **generics;

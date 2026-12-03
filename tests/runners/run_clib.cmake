@@ -8,8 +8,8 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             classes, failing, tuples, ledger, variants,
-#             names, handlers, generics, optional, forms, views,
+#             classes, failing, tuples, ledger, names, handlers, generics,
+#             optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
@@ -492,21 +492,6 @@ elseif(CASE STREQUAL "names")
             SOURCES "${SOURCES}/names.c"
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/names${EXE}" "${SOURCES}/names.expected")
-elseif(CASE STREQUAL "variants")
-    # An export variant crosses as the enum of its tags and the struct of
-    # its tag and the union of its cases. C sets and reads both, by value
-    # as a parameter, a result and a field. The header compiles as C++17
-    # as well.
-    library(variants static "${dir}")
-    expect_header("${dir}/variants.h" variants.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/variants${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/variants.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/variants${EXE}" "${SOURCES}/variants.expected")
-    tool_run("" ${CXX} -std=c++17 -I "${dir}" -fsyntax-only
-                "${SOURCES}/variants.cpp")
 elseif(CASE MATCHES "^ctypes")
     # Every C type Anti names, in a library built three ways: as an
     # archive beside the runtime, as a shared library and as an archive

@@ -1,0 +1,33 @@
+//! `variant` is no reserved word of v2, so it names a function, a parameter, a
+//! local and a field.
+
+// [L-10]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Box
+{
+	variant: int,
+}
+
+fn variant() -> int
+{
+	return 2;
+}
+
+fn twice(variant: int) -> int
+{
+	return variant * 2;
+}
+
+fn main() -> int
+{
+	let b = Box { variant: twice(variant()) };
+	let n = 0;
+	{
+		let variant = b.variant + 1;
+		n = variant;
+	}
+	printf("%d %d\n".ptr, b.variant as c_int, n as c_int);
+	return 0;
+}

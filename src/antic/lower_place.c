@@ -161,7 +161,7 @@ static bool typed_scalar(enum ir_type type)
            type == IR_CLONG || type == IR_CWCHAR;
 }
 
-/* Whether the path of the place e names a union or a variant, as u.f or
+/* Whether the path of the place e names a union, as u.f or
    p.f for a pointer p to one, at any depth below the field. The path
    ends at a pointer, so q.x for q = &u.f names no union. */
 static bool names_union(const struct expr *e)
@@ -181,7 +181,7 @@ static bool names_union(const struct expr *e)
         t = base->type;
         pointer = t->kind == TYPE_POINTER;
         t = pointer ? t->element : t;
-        if (t->kind == TYPE_VARIANT || (t->kind == TYPE_STRUCT && t->is_union)) {
+        if (t->kind == TYPE_STRUCT && t->is_union) {
             return true;
         }
         if (pointer || (e->kind == EXPR_INDEX && t->kind != TYPE_ARRAY)) {

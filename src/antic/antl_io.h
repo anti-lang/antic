@@ -106,7 +106,7 @@ void antl_read_fn_defaults(struct reader *r);
    generics. The type table itself never names one. */
 #define ANTL_NO_TYPE UINT32_MAX
 
-/* The form of a struct, a class or a variant in the type table. */
+/* The form of a struct or a class in the type table. */
 enum { ANTL_FORM_PLAIN, ANTL_FORM_GENERIC, ANTL_FORM_COPY };
 
 /* antl_io.c */

@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [types, literals, integer overflow, wrapping arithmetic, strings, tuples, type inference]
 ---
 
-A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs, enums and variants, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
+A scalar value of Anti has a size that is the same on all six targets, and no number converts to another type without `as`. Signed arithmetic is checked in a dev build and wraps in a release build. The wrapping operators state the intent of a line in both. This chapter covers the scalar types, text and bytes, and tuples. [Chapter 8]({{% relref "08-structs-enums" %}}) covers structs and enums, and [chapter 12]({{% relref "12-memory" %}}) covers arrays and slices.
 
 Some examples mark a function `export fn`. An exported function keeps its plain name and stays in the release module, so a release excerpt can show it. [Chapter 17]({{% relref "17-c-interop" %}}) describes `export fn`.
 

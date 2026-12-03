@@ -1215,7 +1215,7 @@ Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()`
 | An integer, a `bool`, a `char`, a float, a pointer | the 64 bits of the value through one mixing function |
 | A `str` and a slice of bytes | the bytes, eight at a time |
 | A struct, a tuple, an array, a slice | the parts in order, each mixed into the hash so far |
-| A `?T` and a variant | the flag or the tag, then the value or the fields of the case |
+| A `?T` | the flag, then the value |
 | A class value | the fields of its chain, unless the class declares `concrete fn hash(self) -> u64` |
 | A collection | the elements: in order for a sequence, whatever the order for a map and a set |
 
@@ -1432,7 +1432,7 @@ Java compares references with `==` and values with `equals`, and orders with `Co
 
 ### The feature
 
-`==` compares values. It has a default on a struct, a class value, a tuple, a variant, a `?T` and an array. The default compares part by part, each part by its own `==`. `!=` is its negation. A struct replaces the default with `operator fn eq(a: S, b: S) -> bool` at module level.
+`==` compares values. It has a default on a struct, a class value, a tuple, a `?T` and an array. The default compares part by part, each part by its own `==`. `!=` is its negation. A struct replaces the default with `operator fn eq(a: S, b: S) -> bool` at module level.
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(a: S, b: S) -> bool` at module level gives a type `<`, and `>`, `<=` and `>=` follow from it.
 

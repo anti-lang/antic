@@ -15,12 +15,6 @@ enum Kind
 	B = 2,
 }
 
-variant Shape
-{
-	Circle { r: int },
-	Empty,
-}
-
 union Word
 {
 	whole: u32,
@@ -50,8 +44,6 @@ fn main() -> int
 	printf("struct %lld\n".ptr, (p as Point).y);
 	let k = Kind.B as Kind;
 	printf("enum %d\n".ptr, k as c_int);
-	let v = Shape.Circle { r: 4 } as Shape;
-	printf("variant %d\n".ptr, (v is Shape.Circle) as c_int);
 	let w = Word { whole: 258 } as Word;
 	printf("union %d\n".ptr, w.low as c_int);
 	let o: ?int = 6;

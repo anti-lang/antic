@@ -93,23 +93,6 @@ struct point {
     int64_t y;
 };
 
-struct circle {
-    int64_t r;
-};
-
-struct rect {
-    int64_t w;
-    int64_t h;
-};
-
-struct shape {
-    int64_t tag;
-    union {
-        struct circle circle;
-        struct rect rect;
-    } u;
-};
-
 struct opt_point {
     struct point value;
     uint8_t has;
@@ -144,7 +127,6 @@ struct named {
 
 struct drawing {
     struct anti_object base;
-    struct shape shape;
     struct opt_point at;
     struct opt_int size;
     struct anti_text label;
@@ -184,7 +166,7 @@ struct node {
 #define ARRAY(e, inner, count)                                   \
     ((int64_t)ANTI_TYPE_ARRAY | (int64_t)(e) << 8 |              \
      (int64_t)(inner) << 16 | (int64_t)(count) << 24)
-/* A struct, a variant, a `?T`, a tuple or the levels of an array. */
+/* A struct, a `?T`, a tuple or the levels of an array. */
 #define VALUE(name, size, fields)                                         \
     {TEXT(name), NULL, (int64_t)(size), 0, NULL,                          \
      (int64_t)(sizeof(fields) / sizeof(fields)[0]), fields, 0, 0, NULL,   \
@@ -200,29 +182,6 @@ static const struct anti_field point_fields[] = {
 };
 static const struct anti_descriptor point_d =
     VALUE("Point", sizeof(struct point), point_fields);
-
-static const struct anti_field circle_fields[] = {
-    FIELD("r", struct circle, r, ANTI_TYPE_I64, 0, NULL),
-};
-static const struct anti_descriptor circle_d =
-    VALUE("Circle", sizeof(struct circle), circle_fields);
-
-static const struct anti_field rect_fields[] = {
-    FIELD("w", struct rect, w, ANTI_TYPE_I64, 0, NULL),
-    FIELD("h", struct rect, h, ANTI_TYPE_I64, 0, NULL),
-};
-static const struct anti_descriptor rect_d =
-    VALUE("Rect", sizeof(struct rect), rect_fields);
-
-/* The tag, then one record per case, whose `owned` is its tag. */
-static const struct anti_field shape_fields[] = {
-    FIELD("tag", struct shape, tag, ANTI_TYPE_I64, 0, NULL),
-    FIELD("Circle", struct shape, u, ANTI_TYPE_STRUCT, 0, &circle_d),
-    FIELD("Rect", struct shape, u, ANTI_TYPE_STRUCT, 1, &rect_d),
-    FIELD("Empty", struct shape, u, ANTI_TYPE_STRUCT, 2, NULL),
-};
-static const struct anti_descriptor shape_d =
-    VALUE("Shape", sizeof(struct shape), shape_fields);
 
 static const struct anti_field opt_point_fields[] = {
     FIELD("value", struct opt_point, value, ANTI_TYPE_STRUCT, 0, &point_d),
@@ -269,7 +228,6 @@ static const struct anti_field named_fields[] = {
 };
 
 static const struct anti_field drawing_fields[] = {
-    FIELD("shape", struct drawing, shape, ANTI_TYPE_VARIANT, 0, &shape_d),
     FIELD("at", struct drawing, at, ANTI_TYPE_OPTIONAL, 0, &opt_point_d),
     FIELD("size", struct drawing, size, ANTI_TYPE_OPTIONAL, 0, &opt_int_d),
     FIELD("label", struct drawing, label, ANTI_TYPE_STR, 0, NULL),
@@ -346,7 +304,7 @@ static const struct anti_descriptor numbers_d =
 static const struct anti_descriptor named_d =
     CLASS("Named", sizeof(struct named), named_up, named_fields, 1);
 static const struct anti_descriptor drawing_d =
-    CLASS("Drawing", sizeof(struct drawing), drawing_up, drawing_fields, 7);
+    CLASS("Drawing", sizeof(struct drawing), drawing_up, drawing_fields, 6);
 static const struct anti_descriptor node_d =
     CLASS("Node", sizeof(struct node), node_up, node_fields, 6);
 /* Two modules declare a class of one name. */
@@ -611,29 +569,12 @@ static void texts(void)
                    "\xc3\xa9\"}");
 }
 
-static void variants(void)
-{
-    reads_as("{\"type\":\"Drawing\",\"shape\":{\"Rect\":{\"w\":2}}}",
-             "{\"type\":\"Drawing\",\"shape\":{\"Rect\":{\"w\":2,\"h\":0}},"
-             "\"at\":null,\"size\":null,\"label\":\"\",\"pair\":[0,\"\"],"
-             "\"grid\":[[0,0,0],[0,0,0]],\"row\":[0,0,0]}");
-    CHECK(reads("{\"type\":\"Drawing\",\"shape\":null}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Square\":{}}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":\"Circle\"}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Circle\":1}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Circle\":{\"r\":\"x\"}}}"));
-    CHECK(!reads(
-        "{\"type\":\"Drawing\",\"shape\":{\"Circle\":{\"r\":1,\"r\":2}}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Circle\":{\"r\":1},"
-                 "\"Empty\":{}}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Empty\":{\"r\":1}}}"));
-    CHECK(!reads("{\"type\":\"Drawing\",\"shape\":{\"Empty\":[]}}"));
-    CHECK(reads("{\"type\":\"Drawing\",\"shape\":{\"Empty\":{}}}"));
-}
-
 static void optionals_tuples_arrays(void)
 {
+    reads_as("{\"type\":\"Drawing\",\"size\":4}",
+             "{\"type\":\"Drawing\",\"at\":null,\"size\":4,"
+             "\"label\":\"\",\"pair\":[0,\"\"],"
+             "\"grid\":[[0,0,0],[0,0,0]],\"row\":[0,0,0]}");
     CHECK(reads("{\"type\":\"Drawing\",\"at\":{\"x\":1},\"size\":4}"));
     CHECK(reads("{\"type\":\"Drawing\",\"at\":null,\"size\":null}"));
     CHECK(!reads("{\"type\":\"Drawing\",\"size\":\"4\"}"));
@@ -653,8 +594,7 @@ static void optionals_tuples_arrays(void)
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[[1,2,3]]}"));
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[[1,2,3],[4,5]]}"));
     CHECK(!reads("{\"type\":\"Drawing\",\"grid\":[1,2,3,4,5,6]}"));
-    cut_everywhere("{\"type\":\"Drawing\",\"shape\":{\"Rect\":{\"w\":2,"
-                   "\"h\":3}},\"at\":{\"x\":1,\"y\":2},\"size\":42,"
+    cut_everywhere("{\"type\":\"Drawing\",\"at\":{\"x\":1,\"y\":2},\"size\":42,"
                    "\"label\":\"a\xc3\xa9\\\"b\",\"pair\":[7,\"seven\"],"
                    "\"grid\":[[1,2,3],[4,5,6]],\"row\":[-1,0,1]}");
 }
@@ -774,7 +714,6 @@ int main(void)
     make_tables();
     numbers();
     texts();
-    variants();
     optionals_tuples_arrays();
     owned();
     classes_and_depth();

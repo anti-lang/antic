@@ -570,45 +570,6 @@ static bool read_array(struct reader *r, unsigned char *bytes, int64_t type,
     return read_level(r, bytes, &shape, 0, depth);
 }
 
-/* DESIGN: a variant reads as the object serialize writes, one member
-   that names the case and holds its fields. The tag of that case is
-   written first. The bytes of its fields are cleared and then filled
-   from the text, so a field the text leaves out is zero. A name that is
-   no case fails the text. */
-static bool read_variant(struct reader *r, unsigned char *bytes,
-                         const struct anti_descriptor *d, int depth)
-{
-    const unsigned char *name;
-    const struct anti_field *c = NULL;
-    size_t length;
-    int64_t i;
-
-    if (!take(r, '{') || !read_name(r, &length) || !take(r, ':')) {
-        return false;
-    }
-    name = r->names->bytes;
-    for (i = 1; i < d->field_count && c == NULL; i++) {
-        if ((size_t)d->fields[i].name_length == length &&
-            memcmp(d->fields[i].name, name, length) == 0) {
-            c = &d->fields[i];
-        }
-    }
-    if (c == NULL) {
-        return false;
-    }
-    anti_rt_store_integer(bytes + d->fields[0].offset, d->fields[0].type,
-                          (uint64_t)c->owned);
-    if (c->descriptor != NULL) {
-        memset(bytes + c->offset, 0, (size_t)c->descriptor->size);
-        if (!fill(r, bytes + c->offset, c->descriptor, false, depth)) {
-            return false;
-        }
-    } else if (!take(r, '{') || !take(r, '}')) {
-        return false;
-    }
-    return take(r, '}');
-}
-
 /* Read one value of the type id into bytes, as serialize writes it. A
    value the type cannot hold fails the whole text. d and owned are the
    descriptor and the `own` bit of the field, as in put_value of
@@ -732,12 +693,6 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
         return read_parts(r, bytes, d, depth + 1);
     case ANTI_TYPE_ARRAY:
         return read_array(r, bytes, type, d, depth + 1);
-    case ANTI_TYPE_VARIANT:
-        if (d == NULL || d->field_count < 1 || take_word(r, "null")) {
-            return d == NULL || d->field_count < 1 ? skip_value(r, depth + 1)
-                                                  : true;
-        }
-        return read_variant(r, bytes, d, depth + 1);
     case ANTI_TYPE_OPTIONAL: {
         unsigned char *at = bytes;
         /* A `?T` of a union is a field that serialize cannot write, as a

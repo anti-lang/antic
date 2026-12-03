@@ -1,6 +1,6 @@
 //! `inject`, `provides` and `compatible` are ordinary names: of a constant, a
 //! type, an import, a type parameter, a parameter, a local, a field, a
-//! function, a value of an enum, a case of a variant and an interface field.
+//! function, a value of an enum and an interface field.
 import anti.io;
 import anti.lang;
 import anti.text as provides;
@@ -33,13 +33,6 @@ enum Values
 	inject,
 	provides = 5,
 	compatible,
-}
-
-variant Cases
-{
-	inject,
-	provides { n: int },
-	compatible { provides: int },
 }
 
 constraint Adds = add;
@@ -116,31 +109,6 @@ fn values()
 	line(f"enum {Values.inject as int} {Values.provides as int} {v as int}");
 }
 
-fn case_of(c: Cases) -> int
-{
-	let n = 0;
-	switch c {
-		inject => {
-			n = 7;
-		},
-		provides inject => {
-			n = inject.n;
-		},
-		compatible compatible => {
-			n = compatible.provides;
-		},
-	}
-	return n;
-}
-
-fn cases()
-{
-	let first = case_of(Cases.inject);
-	let second = case_of(Cases.provides { n: 8 });
-	let third = case_of(Cases.compatible { provides: 9 });
-	line(f"case {first} {second} {third}");
-}
-
 fn locals()
 {
 	let inject = 16;
@@ -188,7 +156,6 @@ fn main() -> int
 	types();
 	fields();
 	values();
-	cases();
 	locals();
 	caught();
 	members();

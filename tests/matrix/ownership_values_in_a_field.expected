@@ -11,9 +11,6 @@ field of an owning struct after delete: alive 2
 field of an owning tuple: 1, alive 1
 field of an owning tuple assigned: 2 3 4, alive 3
 field of an owning tuple after delete: alive 2
-field of an owning variant: 1, alive 1
-field of an owning variant assigned: 1 1 1, alive 3
-field of an owning variant after delete: alive 2
 field of an owning optional: 1, alive 1
 field of an owning optional assigned: 1 1 1, alive 3
 field of an owning optional after delete: alive 2

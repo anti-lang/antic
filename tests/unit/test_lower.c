@@ -268,7 +268,7 @@ static size_t body_count(const char *source, const char *name,
    operation, the wrap facts of the step of a range by its sign and its
    low bound, no nsw on a step of half the range of the type, inbounds on
    a field that a reference reaches and on no field of a view, the range
-   of a bool, an enum and a tag, read or returned, and the lifetime of an
+   of a bool and an enum, read or returned, and the lifetime of an
    aggregate local. */
 static void fills_arith_facts(void)
 {
@@ -276,14 +276,12 @@ static void fills_arith_facts(void)
         "enum Kind { A, B, C }\n"
         "enum Sparse: i8 { Low = -3, High = 5 }\n"
         "enum Wide: u8 { Zero = 0, Top = 255 }\n"
-        "variant Shape { Circle { r: int }, Empty }\n"
         "struct Point { x: int, y: int }\n"
         "struct Holder { k: Kind, on: bool }\n"
         "fn kind(h: *Holder) -> Kind { return h.k; }\n"
         "fn on(h: *Holder) -> bool { return h.on; }\n"
         "fn sparse(p: *Sparse) -> Sparse { return *p; }\n"
         "fn wide(p: *Wide) -> Wide { return *p; }\n"
-        "fn circle(s: Shape) -> bool { return s is Shape.Circle; }\n"
         "fn get(p: *Point) -> int { return p.y; }\n"
         "fn view(p: *Point) -> int {"
         " let q = p as *Point; return q.y + (p as *Point).x; }\n"
@@ -316,7 +314,6 @@ static void fills_arith_facts(void)
     CHECK(body_holds(source, "main.on", "load i8 %1 range 0, 2"));
     CHECK(body_holds(source, "main.sparse", "load i8 %0 range -3, 6"));
     CHECK(body_count(source, "main.wide", "range") == 0);
-    CHECK(body_holds(source, "main.circle", " range 0, 2"));
     CHECK(body_count(source, "main.scoped", "lifestart") == 1);
     CHECK(body_count(source, "main.scoped", "lifeend") == 1);
 }
@@ -681,8 +678,7 @@ static void records_type_ids(void)
         {ANTI_TYPE_ARRAY | ANTI_TYPE_STRUCT << 8 | ANTI_TYPE_STRUCT << 16 |
              (uint64_t)2 << 24,
          "Size.descriptor"},
-        /* A variant and a `?T` carry descriptors of their own. */
-        {ANTI_TYPE_VARIANT, "Pick.descriptor"},
+        /* A `?T` carries a descriptor of its own. */
         {ANTI_TYPE_OPTIONAL | ANTI_TYPE_I32 << 8, "optional.?i32.descriptor"},
         /* An `own fn` is two words, compared by identity. */
         {ANTI_TYPE_HANDLE | (uint64_t)2 << 8, "(none)"},
@@ -705,7 +701,6 @@ static void records_type_ids(void)
         "union Bits { i: i32, f: f32 }\n"
         "enum Mode: u8 { A, B }\n"
         "class Inner { pub v: int = 0 }\n"
-        "variant Pick { One { n: i32 }, None2 }\n"
         "class Holder {\n"
         "    a: bool, b: char, c: i8, d: i16, e: i32, f: i64, g: c_long,\n"
         "    h: u8, i: u16, j: u32, k: u64, l: c_ulong, m: c_wchar,\n"
@@ -713,7 +708,7 @@ static void records_type_ids(void)
         "    s: []u16, t: [4]i8, u: Size, v: Bits, w: Mode, x: Inner,\n"
         "    y: *Size, z: []Size, own next: *Inner, modes: []Mode,\n"
         "    grid: [2][3]u16, path: [2]Size,\n"
-        "    pick: Pick, maybe: ?i32,\n"
+        "    maybe: ?i32,\n"
         "    own run: fn(i32) -> i32, pair: (i32, str),\n"
         "}\n");
     CHECK(l.ok);

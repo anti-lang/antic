@@ -41,15 +41,6 @@ enum Level
 	High,
 }
 
-/// A variant.
-variant Shape
-{
-	/// A case of a variant.
-	Dot { r: int },
-	//# A note on a case of a variant.
-	Empty,
-}
-
 /// An alias.
 //# A note on the alias.
 type Row = [2]int;
@@ -142,12 +133,11 @@ fn main() -> int
 	let p = Point { x: 1, y: 2 } + Point { x: 10, y: 20 };
 	let w = Word { whole: 0x0102 };
 	let l = Level.High;
-	let s = Shape.Dot { r: 4 };
 	let row: Row = [5, /*# in a literal */ 6]; //# after a statement
 	let c = Counter { };
 	let named: *Named = &c.named;
-	printf("%lld %lld %lld %d %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,
-		w.low as c_int, (l == Level.High) as c_int, (s is Shape.Dot) as c_int, row[1], c.bump(),
+	printf("%lld %lld %lld %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,
+		w.low as c_int, (l == Level.High) as c_int, row[1], c.bump(),
 		named.name(), abs(-9), pick(7, 8, false), Counter.zero());
 	return 0;
 }
