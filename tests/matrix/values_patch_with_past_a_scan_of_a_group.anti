@@ -1,0 +1,12 @@
+//! `(*scs:(2)...)` scans what group 2 took and consumes no text, so nothing in
+//! it counts as a byte of the group that `with` must fit. T477.
+
+import anti.regex;
+
+fn main() -> int
+{
+	let room: [4]byte = [99, 98, 97, 100];
+	let data = room[0..4];
+	let n = data.patch(re"(c(?=(b))(*scs:(2)b))", b"xy", 1);
+	return 0;
+}
