@@ -2,7 +2,7 @@
 //! generic class of the library, each of which changes a module variable of the
 //! library, and a function of the mid library, whose own copy of the generic
 //! function names the variables of the tally library. Each copy reaches the one
-//! variable of the library. [P-5] [G-10]
+//! variable of the library. [P-5]
 // done: P-5 libfile generic
 
 import com.example.mid;

@@ -1,7 +1,7 @@
 //! A module variable across a library file. The program reads and writes the
 //! public variable of the library, and a copy of a generic function of the
 //! library changes its private variable, which a function of the library then
-//! reads. [P-5] [G-10]
+//! reads. [P-5]
 // done: P-5 libfile generic
 
 import matrix.modules_variable_across_a_library_file_lib as lib;

@@ -1,7 +1,7 @@
 //! A generic function and a generic class of a library module that change a
 //! public and a private module variable, the second through a private function.
 //! The library file carries the checked tree of each, and every copy names the
-//! one variable of this module. [P-5] [G-10]
+//! one variable of this module. [P-5]
 
 /// The calls of `note` so far, which a client reads as `tally.seen`.
 pub let seen: int = 0;
