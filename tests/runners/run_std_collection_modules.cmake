@@ -15,14 +15,14 @@ include("${ROOT}/tools/std-modules.cmake")
 
 set(tree "${WORK}/${ANTIC_STD_COLLECTION_DIR}")
 file(REMOVE_RECURSE "${WORK}")
-file(MAKE_DIRECTORY "${tree}/synchronized")
+file(MAKE_DIRECTORY "${tree}/nested")
 file(WRITE "${tree}/list.anti"
     "import anti.collection;\nimport anti.collection.bag.{Bag};\n")
 file(WRITE "${tree}/bag.anti" "import anti.collection.{Iterable};\n")
 file(WRITE "${tree}/map.anti"
     "import anti.collection.set;\nimport anti.collection.list;\n")
 file(WRITE "${tree}/set.anti" "import anti.text;\n")
-file(WRITE "${tree}/synchronized/list.anti"
+file(WRITE "${tree}/nested/list.anti"
     "import anti.collection.map.{Map};\nimport anti.collection.list;\n")
 antic_std_collection_modules("${tree}" modules)
 
@@ -30,8 +30,8 @@ list(LENGTH modules count)
 if(NOT count EQUAL 5)
     message(FATAL_ERROR "5 modules expected, found ${count}: ${modules}")
 endif()
-foreach(pair "bag;list" "set;map" "list;map" "map;synchronized/list"
-        "list;synchronized/list")
+foreach(pair "bag;list" "set;map" "list;map" "map;nested/list"
+        "list;nested/list")
     list(GET pair 0 first)
     list(GET pair 1 then)
     list(FIND modules "${ANTIC_STD_COLLECTION_DIR}/${first}" a)
@@ -42,7 +42,7 @@ foreach(pair "bag;list" "set;map" "list;map" "map;synchronized/list"
 endforeach()
 
 # Two modules that import each other have no order, and the build says so.
-file(WRITE "${tree}/set.anti" "import anti.collection.synchronized.list;\n")
+file(WRITE "${tree}/set.anti" "import anti.collection.nested.list;\n")
 file(WRITE "${WORK}/cycle.cmake"
     "include(\"${ROOT}/tools/std-modules.cmake\")\n"
     "antic_std_collection_modules(\"${tree}\" modules)\n")

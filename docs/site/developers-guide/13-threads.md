@@ -1238,7 +1238,6 @@ Three other forms move values between threads, each for a narrower case.
 |---|---|---|
 | A channel | one call, the lock of the channel, one copy | any count of senders and receivers, waits when full or empty, and `select` over more than one |
 | The result of `join` or of `parallel` | one copy out of the job or the block | one value per job or per chunk, handed back once at the end |
-| `SpscRing<T, N>` of [chapter 14]({{% relref "14-concurrent-classes" %}}) | one atomic load and one atomic store, no call | one producing thread and one consuming thread that may poll in place of a wait |
 | A field under a `Mutex` | one lock call and one unlock call | a state that threads read and change in place, with no queue |
 
 ### Pitfalls
@@ -2277,11 +2276,10 @@ Where it lives: `read_function`, `find_waits`, `first_wait`, `warn_waits` and `w
 
 `allow` gives up the warning for its statement or function and nothing else. A wait that `allow` covers holds the lock for as long as it waits, and every thread that needs the lock waits with it.
 
-Three forms keep the wait out of the lock.
+Two forms keep the wait out of the lock.
 
 - The wait first: `recv` into a local, then `sync` for the state the value changes, as `drain` does.
 - The state out of the lock: copy what the `send` needs inside the `sync`, and `send` after the block.
-- No wait: `push` of an `SpscRing` of [chapter 14]({{% relref "14-concurrent-classes" %}}) gives `false` when the ring is full and never waits, for one producing thread and one consuming thread.
 
 ### Pitfalls
 

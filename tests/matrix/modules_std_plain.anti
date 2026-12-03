@@ -20,8 +20,6 @@ import anti.math;
 import anti.mem;
 import anti.regex;
 import anti.collection.list;
-import anti.collection.synchronized;
-import anti.collection.concurrent;
 import anti.collection.map;
 import anti.collection.set;
 

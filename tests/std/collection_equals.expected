@@ -4,5 +4,3 @@ list with one more: == 0, equals 0
 map: == 1, equals 1
 map with one more: == 0, equals 0
 set: == 1, equals 1
-concurrent map: == 1, equals 1
-concurrent map with one more: == 0, equals 0

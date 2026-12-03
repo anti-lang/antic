@@ -18,8 +18,6 @@ import anti.math as a_math;
 import anti.mem as a_mem;
 import anti.regex as a_regex;
 import anti.collection.list as c_list;
-import anti.collection.synchronized as c_synchronized;
-import anti.collection.concurrent as c_concurrent;
 import anti.collection.map as c_map;
 import anti.collection.set as c_set;
 

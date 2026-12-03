@@ -90,9 +90,7 @@ channels.
 - `compare_swap` on a plain field is refused in `plain_swap` of
   `sema_thread.c`, and the message says to mark the field `atomic`.
 - `&` of a field behind a pointer is no write for the check, and neither is a
-  store through the pointer it gives. `anti.collection.concurrent` writes its
-  fixed fields so in `copy`, where no other thread reaches the new object. A
-  ring writes the plain copy that each of its sides keeps the same way.
+  store through the pointer it gives.
 - The library file writes the name of a field's guard and the mark `hidden` in
   one byte. The class that a nested type's guard
   names stays behind, since no other module reaches a nested type. The mark
@@ -173,9 +171,6 @@ channels.
 - `check_operator` takes the address of the second operand as it takes the
   first when the operator's parameter is a pointer. It refuses an operand that
   holds a Mutex at a parameter that takes it by value.
-- `ConcurrentMap` locks the parts of both maps through `locked_parts`, the map
-  whose room lies lower first. `anti_rt_address_below` of `src/rt/lock.c`
-  answers which one that is, since Anti has no order of pointers.
 
 ## Tests
 
@@ -192,8 +187,7 @@ channels.
   changes under `sync a, b`, and `sync a, a` gives its lock back once. `programs/sync_operators.anti`
   runs operators over pointers. `traps/lock_order.anti` takes a pair both ways
   in a dev build and expects no report. `errors/sync_pairs.anti` holds the
-  refusals, and `std/concurrent_map_equal.anti` compares and hashes maps built
-  in different orders.
+  refusals.
 - The safety check `lock-order` of `sema_lock.c` refuses at compile time what
   the dev check reports while a program runs, where the calls the program
   names show it. The programs `threads_lock_order_*` of `tests/matrix/` hold

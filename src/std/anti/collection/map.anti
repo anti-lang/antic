@@ -30,7 +30,7 @@ const FIRST_BUCKETS: int = 16;
 
 /// The depth of a map or a set in its chain of descriptors: the root, then
 /// `Collection`, then the table, then the class.
-internal const TYPE_DEPTH: int = 3;
+const TYPE_DEPTH: int = 3;
 
 /// The table of `Map<K, V>` and `Set<T>`: the entries in one array in the order
 /// they were added, and a hash table of their positions.

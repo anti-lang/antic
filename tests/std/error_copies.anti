@@ -1,4 +1,5 @@
-//! `dup` of the failures `NotOne` and `Changed` of `anti.collection`.
+//! `dup` of the failure `NotOne` of `anti.collection`, by its class and through
+//! the `*lang.Error` that a handler binds.
 //!
 //! Each error formats its message into bytes of its own. A copy that `dup`
 //! makes keeps its message after the error it copied is deleted, and each case
@@ -32,25 +33,24 @@ fn not_one()
 	delete(kept);
 }
 
-/// Fail as a versioned set of an element that changed once does.
-fn set_stale() may fail
+/// Fail as a `_one` form that found nothing does.
+fn find_nothing() may fail
 {
-	fail collection.Changed.found_version(0, 1);
+	fail collection.NotOne.found("find_one", 0);
 }
 
-/// A copy of the `Changed` a handler binds, kept past the handler.
-fn changed()
+/// A copy of the error a handler binds, kept past the handler.
+fn caught()
 {
 	let kept: ?*lang.Error = none;
-	set_stale() catch e {
+	find_nothing() catch e {
 		kept = dup(e);
 	};
-	let other = collection.Changed.found_version(0, 2);
+	let other = collection.NotOne.found("drop_one", 0);
 	let copy = kept catch fatal;
 	show("kept", copy);
 	show("other", other);
-	let c = copy as *collection.Changed;
-	printf("kept versions: %d %d\n".ptr, c.expected as c_int, c.found as c_int);
+	printf("kept count: %d\n".ptr, (copy as *collection.NotOne).count as c_int);
 	delete(other);
 	delete(copy);
 }
@@ -58,6 +58,6 @@ fn changed()
 fn main() -> int
 {
 	not_one();
-	changed();
+	caught();
 	return 0;
 }

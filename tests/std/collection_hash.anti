@@ -8,7 +8,6 @@
 //! them, and prints whether they are equal and whether their hashes agree. A
 //! class that holds collections hashes alike too.
 
-import anti.collection.concurrent.{ConcurrentMap};
 import anti.collection.list.{List};
 import anti.collection.map.{Map};
 import anti.collection.set.{Set};
@@ -56,19 +55,6 @@ fn maps()
 	show("map in another order", a == b, a.hash() == b.hash());
 	b.set("two", 20);
 	show("map with another value", a == b, a.hash() == b.hash());
-	let c = ConcurrentMap<int, int>.new();
-	let w = ConcurrentMap<int, int>.new();
-	for i in 0..20 {
-		c.set(i, i + 0);
-		w.set(19 - i, 19 - i);
-	}
-	show("concurrent map in another order", c == w, c.hash() == w.hash());
-	let plain = Map<int, int>.new();
-	for i in 0..20 {
-		plain.set(i, i + 0);
-	}
-	printf("concurrent map against map: hash alike %d\n".ptr,
-		(c.hash() == plain.hash()) as c_int);
 }
 
 fn sets()

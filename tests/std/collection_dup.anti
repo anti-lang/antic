@@ -8,7 +8,6 @@
 //! counting allocator, so both read 0 after each case.
 
 import anti.collection.{Copies};
-import anti.collection.concurrent.{ConcurrentMap, SpscRing};
 import anti.collection.list.{List};
 import anti.collection.map.{Map};
 import anti.collection.set.{Set};
@@ -101,8 +100,6 @@ class Every
 	pub map: Map<str, Item>,
 	pub set: Set<Item>,
 	pub copies: Copies<Item>,
-	pub shared: ConcurrentMap<int, Item>,
-	pub spsc: SpscRing<Item, 4>,
 
 	/// An owner whose collections hold `n` elements each, from 1.
 	pub fn of(n: int, from: *mem.Allocator) -> Every
@@ -112,16 +109,12 @@ class Every
 			map: Map<str, Item>.new(0, from),
 			set: Set<Item>.new(0, from),
 			copies: Copies<Item>.new(0, from),
-			shared: ConcurrentMap<int, Item>.new(0, from),
-			spsc: SpscRing<Item, 4>.new(from),
 		};
 		for i in 1..n + 1 {
 			e.list.push(Item.of(i));
 			e.map.set(f_key(i), Item.of(i));
 			e.set.add(Item.of(i));
 			e.copies.add(Item.of(i));
-			e.shared.set(i, Item.of(i));
-			e.spsc.push(Item.of(i));
 		}
 		return e;
 	}
@@ -129,7 +122,7 @@ class Every
 	/// The counts of the collections, in the order of the fields.
 	pub fn counts(self) -> str
 	{
-		return f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count} {self.shared.count()} {self.spsc.count()}";
+		return f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count}";
 	}
 }
 

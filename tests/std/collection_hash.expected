@@ -3,8 +3,6 @@ list: equal 1, hash alike 1
 list reordered: equal 0, hash alike 0
 map in another order: equal 1, hash alike 1
 map with another value: equal 0, hash alike 0
-concurrent map in another order: equal 1, hash alike 1
-concurrent map against map: hash alike 1
 set in another order: equal 1, hash alike 1
 set with more: equal 0, hash alike 0
 owner: equal 1, hash alike 1

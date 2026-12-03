@@ -363,11 +363,3 @@ void anti_rt_object_unlock_pair_at(void *a, void *b)
     }
     anti_rt_object_unlock_at(a);
 }
-
-/* Whether a lies below b in memory. The standard library takes locks of
-   its own in the order of their addresses with it, as `sync a, b` does,
-   since Anti has no order of pointers. */
-int anti_rt_address_below(const void *a, const void *b)
-{
-    return (uintptr_t)a < (uintptr_t)b;
-}

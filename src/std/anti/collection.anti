@@ -9,18 +9,14 @@
 //! collection module gives its class `==` through `equal`. `Indexed<T>` is the
 //! base of the collections that reach their elements by a position from 0.
 //!
-//! `NotOne` is the failure of a `_one` form, and `Changed` the failure of a
-//! versioned set. `Snapshot<T>` holds the copies that a walk of a collection
-//! threads share goes through. Both kinds of thread-safe collection import this
-//! module, so each of the three has one definition.
+//! `NotOne` is the failure of a `_one` form.
 //!
 //! `IndexedWalk<T>` lends the elements of an `Indexed<T>` to a loop, and
 //! `Copies<T>` holds the copies that `find_all` gives. `allocator` gives the
 //! allocator of a collection, the `hash_` functions give the hashes of a
 //! collection in order and in any order, and `text_keys` with the `_entries`
 //! and `write_entry` functions write the entries of a map for `serialize`.
-//! `sort_stable` is the stable sort of the lists and of the keys a
-//! `ConcurrentMap` writes.
+//! `sort_stable` is the stable sort of the lists.
 
 import anti.lang;
 import anti.mem;
@@ -64,7 +60,7 @@ pub abstract class Iterator<T>
 {
 }
 
-/// The bytes of the message of a `NotOne` or a `Changed`.
+/// The bytes of the message of a `NotOne`.
 ///
 /// DESIGN: an error keeps its message in a `str`, which `dup` copies as a
 /// pointer. The error and its copies therefore share one `Message` through a
@@ -111,133 +107,6 @@ pub class NotOne inherits lang.Error
 		e.message = message;
 		e.made = Message.of(message);
 		return e;
-	}
-}
-
-/// The failure of `set_if_version`, which found the element changed or gone.
-///
-/// `expected` holds the version the caller read and `found` the version the
-/// element holds now, or -1 when the element is gone.
-pub class Changed inherits lang.Error
-{
-	/// The version the caller gave.
-	pub expected: int = 0,
-	/// The version of the element now, or -1 when it is gone.
-	pub found: int = 0,
-	/// The bytes of the message, which the error shares with every copy `dup`
-	/// makes of it.
-	made: ?mem.Shared<Message> = none,
-
-	/// The failure of a set that expected `expected` and found `found`.
-	pub fn found_version(expected: int, found: int) -> *Changed
-	{
-		let e = alloc Changed { expected: expected, found: found };
-		let message = "";
-		if found < 0 {
-			message = f"the element of version {expected} is gone";
-		} else {
-			message = f"the element changed from version {expected} to {found}";
-		}
-		e.message = message;
-		e.made = Message.of(message);
-		return e;
-	}
-}
-
-/// Copies of the elements of a collection that threads share, taken at one
-/// moment, which `for` walks.
-///
-/// The copies are the walk's own, from the allocator of the collection, and go
-/// back to it when the walk ends. A change of the collection meanwhile does not
-/// reach them.
-pub class Snapshot<T>
-{
-	from: *mem.Allocator,
-	items: ?*T = none,
-	capacity: int = 0,
-	/// The number of copies.
-	pub count: int = 0,
-	at: int = -1,
-
-	/// An empty snapshot whose room comes from `from`.
-	pub fn new(from: *mem.Allocator) -> Snapshot<T>
-	{
-		return Snapshot<T> { from: from };
-	}
-
-	/// Add `x` after the last copy.
-	pub fn add(self, own x: T)
-	{
-		if self.count == self.capacity {
-			self.grow();
-		}
-		let items = self.items catch fatal;
-		items[self.count] = x;
-		self.count += 1;
-	}
-
-	operator fn next(self) -> bool
-	{
-		self.at += 1;
-		return self.at < self.count;
-	}
-
-	operator fn value(self) -> T
-	{
-		let items = self.items catch fatal;
-		return dup(items[self.at]);
-	}
-
-	/// A snapshot in `to` with room of its own from the same allocator and a
-	/// copy of each element, at the same place of its walk, as `dup` makes one.
-	concrete fn copy(self, to: *Object)
-	{
-		memcpy(to as ?*byte, self as ?*byte, size_of(Snapshot<T>) as c_size_t);
-		let made = to as *Snapshot<T>;
-		made.items = none;
-		made.capacity = 0;
-		let items = self.items else {
-			return;
-		};
-		let room = room_from<T>(self.from, self.capacity) catch fatal;
-		let i = 0;
-		while i < self.count do {
-			room[i] = dup(items[i]);
-			i += 1;
-		}
-		made.items = room;
-		made.capacity = self.capacity;
-	}
-
-	/// Twice the room, or `FIRST_CAPACITY` for the first, with the copies moved
-	/// into it as bytes.
-	fn grow(self)
-	{
-		let size = room_times(self.capacity, 2);
-		if size == 0 {
-			size = FIRST_CAPACITY;
-		}
-		let room = room_from<T>(self.from, size) catch fatal;
-		if self.count > 0 {
-			memcpy(room as ?*byte, self.items as ?*byte,
-				(self.count * size_of(T)) as c_size_t);
-		}
-		self.from.free(self.items as ?*byte);
-		self.items = room;
-		self.capacity = size;
-	}
-
-	fn destruct(self)
-	{
-		let items = self.items else {
-			return;
-		};
-		let i = 0;
-		while i < self.count do {
-			destroy(&items[i]);
-			i += 1;
-		}
-		self.from.free(items as ?*byte);
 	}
 }
 
@@ -688,23 +557,11 @@ pub fn equal<T: eq>(a: *Collection<T>, b: *Collection<T>) -> bool
 /// hash>(a: List<T>) -> u64` beside its `==`.
 pub fn hash_in_order<T: hash>(c: *Collection<T>) -> u64
 {
-	return hash_in_order_by<T>(c, fn(p) {
-		return (*p).hash();
-	});
-}
-
-/// The hash of the elements of `c` in the order of its places, with
-/// `element_hash` giving the hash of each, as `hash_in_order` combines them. A
-/// collection that keeps more than its elements in each slot hashes the element
-/// alone through it, so it hashes as a sequence of its elements.
-pub fn hash_in_order_by<T>(c: *Collection<T>,
-	element_hash: fn(lent *T) -> u64) -> u64
-{
 	let h = c.count.hash();
 	let at = c.first_place();
 	while at >= 0 do {
 		c.lend_place(at, fn(p) {
-			h = (h, element_hash(p)).hash();
+			h = (h, (*p).hash()).hash();
 		});
 		at = c.next_place(at);
 	}
@@ -716,14 +573,6 @@ pub fn hash_in_order_by<T>(c: *Collection<T>,
 /// alike.
 pub fn hash_in_any_order<T: hash>(c: *Collection<T>) -> u64
 {
-	return hash_of_sum(c.count, hash_sum<T>(c));
-}
-
-/// The sum of the hash of each element of `c`, which does not depend on their
-/// order. A collection kept in parts adds the sum of each part and gives the
-/// total to `hash_of_sum`, so it hashes as one collection of the same elements.
-pub fn hash_sum<T: hash>(c: *Collection<T>) -> u64
-{
 	let sum: u64 = 0;
 	let at = c.first_place();
 	while at >= 0 do {
@@ -732,14 +581,7 @@ pub fn hash_sum<T: hash>(c: *Collection<T>) -> u64
 		});
 		at = c.next_place(at);
 	}
-	return sum;
-}
-
-/// The hash of `count` elements whose hashes add up to `sum`, as
-/// `hash_in_any_order` gives it.
-pub fn hash_of_sum(count: int, sum: u64) -> u64
-{
-	return (count, sum).hash();
+	return (c.count, sum).hash();
 }
 
 /// Whether the record `arg` of a type argument names `str`. A map whose key is
@@ -781,23 +623,22 @@ pub fn close_entries(out: *text.Builder, named: bool)
 pub fn write_entry(out: *text.Builder, named: bool, first: bool, k: ?*byte,
 	key: ?*byte, v: ?*byte, value: ?*byte)
 {
-	start_entry(out, named, first);
+	if !first {
+		out.append(",");
+	}
+	if !named {
+		out.append("[");
+	}
 	anti_rt_element_serialize(out, k, key);
-	between_entry(out, named);
+	if named {
+		out.append(":");
+	} else {
+		out.append(",");
+	}
 	anti_rt_element_serialize(out, v, value);
-	end_entry(out, named);
-}
-
-/// Write one entry of a map as JSON from the texts `k` and `v`, which
-/// `serialize` wrote before, as `write_entry` writes it.
-pub fn write_entry_texts(out: *text.Builder, named: bool, first: bool, k: str,
-	v: str)
-{
-	start_entry(out, named, first);
-	out.append(k);
-	between_entry(out, named);
-	out.append(v);
-	end_entry(out, named);
+	if !named {
+		out.append("]");
+	}
 }
 
 /// Write one entry of a map as `to_text` of a map writes it, `"Ann": 41`, the
@@ -813,46 +654,6 @@ pub fn write_entry_text(out: *text.Builder, first: bool, k: ?*byte,
 	anti_rt_element_text(out, k, key);
 	out.append(": ");
 	anti_rt_element_text(out, v, value);
-}
-
-/// The comma before an entry that is not the first, and the bracket of a pair.
-fn start_entry(out: *text.Builder, named: bool, first: bool)
-{
-	if !first {
-		out.append(",");
-	}
-	if !named {
-		out.append("[");
-	}
-}
-
-/// What stands between the key and the value of an entry.
-fn between_entry(out: *text.Builder, named: bool)
-{
-	if named {
-		out.append(":");
-	} else {
-		out.append(",");
-	}
-}
-
-/// The bracket that closes a pair.
-fn end_entry(out: *text.Builder, named: bool)
-{
-	if !named {
-		out.append("]");
-	}
-}
-
-/// The version of an entry or an element of a thread-safe collection: of a
-/// `ConcurrentMap`, a `SyncMap` and a `SyncSet`.
-///
-/// A struct and not an `int`: antic fails to lower `remove` of a map whose
-/// values are `int` and whose key has a `destruct`, as
-/// `docs/reports/2026-09-28-add5-concurrent.md` records.
-internal struct Stamp
-{
-	version: int,
 }
 
 /// The alignment of the room of an element: the largest power of two that
@@ -880,9 +681,8 @@ internal fn block_align<T>() -> int
 /// Room for `n` elements of `T` from `from`, every byte zero, or `none` when
 /// the allocator has run out. A request for none gives `none`.
 ///
-/// `room` of `Collection<T>` takes its room here, and so does a class of a
-/// collection module outside that base.
-internal fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
+/// `room` of `Collection<T>` takes its room here.
+fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
 {
 	if n <= 0 {
 		return none;
@@ -1138,8 +938,7 @@ const RUN: int = 20;
 /// room of its own: runs of `RUN` elements by insertion, then merges of runs
 /// that double in length, each merged in place by rotations.
 ///
-/// `sort_with` of a list and the order of the keys a `ConcurrentMap` writes
-/// sort through it.
+/// `sort_with` of a list sorts through it.
 ///
 /// PERF DECISION: a merge in place costs a factor of log n over a merge into a
 /// second buffer. It allocates nothing, so a sort never fails and never takes

@@ -697,8 +697,7 @@ function(antic_dev_object module)
 endfunction()
 foreach(module lang regex raylib graphics mem text collection
         collection/list
-        collection/map collection/set collection/concurrent
-        collection/synchronized)
+        collection/map collection/set)
     antic_dev_object(${module})
 endforeach()
 
@@ -1349,38 +1348,6 @@ foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
         DEV ${collection_dev} collection/map collection/set
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The collections threads share, of anti.collection.concurrent, in dev
-# mode, and the copy of the walk they share with the synchronized ones. The
-# module stands on the map, so the link names its object.
-foreach(name IN ITEMS concurrent_map concurrent_map_order
-        concurrent_map_threads concurrent_map_equal spsc_ring
-        spsc_ring_threads snapshot_dup)
-    antic_program_test(std_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
-        OPTIONS "--dev"
-        DEV ${collection_dev} collection/map collection/concurrent
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-endforeach()
-# The collections behind one lock each, of anti.collection.synchronized, in
-# dev mode. The module stands on the list, the maps and the sets, so the
-# link names the object of each.
-foreach(name IN ITEMS sync_list sync_list_threads sync_map sync_map_threads
-        sync_set sync_set_threads sync_equal)
-    antic_program_test(std_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
-        OPTIONS "--dev"
-        DEV ${collection_dev} collection/list collection/map collection/set
-            collection/synchronized
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-endforeach()
-# A change that rewrites the key of an entry, in both kinds of thread-safe
-# map, in dev mode.
-antic_program_test(std_map_key_rewrite_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/map_key_rewrite.anti"
-    OPTIONS "--dev"
-    DEV ${collection_dev} collection/list collection/map collection/set
-        collection/concurrent collection/synchronized
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 # `dup` and the hash of every collection in dev mode. Each program holds
 # every collection, so the link names the object of every collection
 # module.
@@ -1389,23 +1356,8 @@ foreach(name IN ITEMS dup hash equals)
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
         DEV ${collection_dev} collection/list collection/map collection/set
-            collection/concurrent
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The runs with threads spin while the ring is full or empty and wait on the
-# locks of the maps and of the synchronized collections. A side that stops
-# for good leaves the other spinning or waiting, and the timeout reports it.
-foreach(name IN ITEMS std_concurrent_map_threads std_spsc_ring_threads
-        std_concurrent_map_threads_dev std_spsc_ring_threads_dev
-        std_concurrent_map_equal std_concurrent_map_equal_dev)
-    set_tests_properties(${name} PROPERTIES TIMEOUT 120)
-endforeach()
-foreach(kind IN ITEMS list map set)
-    set_tests_properties(std_sync_${kind}_threads std_sync_${kind}_threads_dev
-        PROPERTIES TIMEOUT 120)
-endforeach()
-set_tests_properties(std_sync_equal std_sync_equal_dev PROPERTIES TIMEOUT 120)
-
 # The three directory functions of anti.os fail when the
 # environment names no home, and the message names the variable that is
 # absent. The same program runs a second time without those variables,

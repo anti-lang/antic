@@ -5,11 +5,9 @@
 
 import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.collection.{Iterable};
-import anti.collection.concurrent.{ConcurrentMap};
 import anti.collection.list.{List};
 import anti.collection.map.{Map};
 import anti.collection.set.{Set};
-import anti.collection.synchronized.{SyncList};
 import anti.error.{SystemError};
 import anti.fs.{File};
 import anti.io.{println};
