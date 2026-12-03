@@ -1,0 +1,15 @@
+//! An enum without values of a library module, which a program names and holds
+//! in a struct of that module, as it does one of its own.
+
+// [T-10]
+import matrix.types_enum_without_values_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn main() -> int
+{
+	let bytes: [2]u8 = [1, 7];
+	let p = &bytes as *lib.Pair;
+	printf("%d %lld %d\n".ptr, size_of(lib.Unset) as c_int, lib.pair_size(), p.unset as c_int);
+	return 0;
+}

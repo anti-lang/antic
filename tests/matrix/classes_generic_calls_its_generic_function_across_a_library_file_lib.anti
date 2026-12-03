@@ -1,0 +1,31 @@
+//! A generic class whose function calls one of its functions that has a type
+//! parameter of its own.
+
+/// A box of one value.
+pub class Box<T: add>
+{
+	pub x: T,
+
+	fn plus<U: add>(self, other: U) -> int
+	{
+		return 1;
+	}
+
+	/// One more than the one of `plus`.
+	pub fn twice(self) -> int
+	{
+		return self.plus(3) + 1;
+	}
+
+	/// The value.
+	pub fn get(self) -> T
+	{
+		return self.x;
+	}
+}
+
+/// The answer, which no generic gives.
+export fn answer() -> i64
+{
+	return 42;
+}

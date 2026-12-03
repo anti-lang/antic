@@ -1,0 +1,13 @@
+//! A library module whose generic class calls a function of its nested class. A
+//! program that names other items of the module reads its library file.
+
+import matrix.classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn main() -> int
+{
+	let b = lib.Box<int> { x: 5 };
+	printf("%lld %lld\n".ptr, lib.answer(), b.get());
+	return 0;
+}

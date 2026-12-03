@@ -5099,6 +5099,7 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "generic_constant_of_another_type|--front-end,generic_constant_of_another_type.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"
         "escape_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},escape_paths.anti"
+        "tests_generic|--front-end,--tests,tests_generic.anti"
         "tests_may_fail|--front-end,--tests,--runtime,${ANTIC_RUNTIME_DIR},tests_may_fail.anti"
         "tests_block_holds_a_struct|--front-end,--tests,tests_block_holds_a_struct.anti"
         "tests_block_twice|--front-end,--tests,tests_block_twice.anti"

@@ -1,0 +1,15 @@
+//! A function of a `tests` block with a type parameter. The runner calls a test
+//! without arguments and has no type to give it.
+
+// [TOOL-5]
+tests
+{
+	fn same<T: eq>()
+	{
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,19 @@
+//! An enum without values and a struct that holds one.
+
+/// No value.
+pub enum Unset: u8
+{
+}
+
+/// An enum without values after a byte.
+pub struct Pair
+{
+	lead: u8,
+	unset: Unset,
+}
+
+/// The size of a pair.
+export fn pair_size() -> i64
+{
+	return size_of(Pair);
+}
