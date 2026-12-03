@@ -27,3 +27,6 @@ matrix_classes_generic_calls_its_generic_function_across_a_library_file_memory_c
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_dev T492 antic refuses a library file whose generic class calls a function of its nested class.
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_release T492 antic refuses a library file whose generic class calls a function of its nested class.
 matrix_classes_generic_calls_a_function_of_its_nested_class_across_a_library_file_memory_checks T492 antic refuses a library file whose generic class calls a function of its nested class.
+matrix_threads_parallel_of_a_value_to_an_own_parameter_dev T500 Each of the two chunks tears the value down, and so does the caller.
+matrix_threads_parallel_of_a_value_to_an_own_parameter_release T500 Each of the two chunks tears the value down, and so does the caller.
+matrix_threads_parallel_of_a_value_to_an_own_parameter_memory_checks T500 Each of the two chunks tears the value down, and so does the caller.

@@ -1329,6 +1329,8 @@ Where two rules meet, and where three do:
   refusals `matrix/threads_atomic_*_on_a_*`, T060.
 - A worker, a default value of a parameter and a `dispatch`:
   `matrix/threads_dispatch_leaves_out_a_default_argument`.
+- A `parallel`, an `own` parameter and an owning value:
+  `matrix/threads_parallel_of_a_value_to_an_own_parameter`, T500.
 - A static field, its default and a call:
   `matrix/threads_static_default_is_a_call` and
   `matrix/threads_static_default_is_a_load`, T057.
