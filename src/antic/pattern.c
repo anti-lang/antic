@@ -403,6 +403,9 @@ static struct node *parse_escape(struct reader *r, size_t start)
         r->pos++;
         c = peek(r, 0);
         if (c == '{' || c == '<' || c == '\'') {
+            /* The closing quote is the one after the opening quote, by T474
+               of docs/audit/tests-findings.md. */
+            r->pos++;
             skip_past(r, c == '{' ? '}' : c == '<' ? '>' : '\'');
         } else {
             if (c == '-' || c == '+') {
