@@ -69,8 +69,8 @@ are written in, which the canonical form keeps.
 ## The spaces
 
 A space stands between two tokens of a line unless a rule says otherwise. The
-rules read the kinds of the two tokens: nothing follows `(`, `[`, `.`, `..`,
-`::` and `?.`, nothing stands before `,`, `;`, `)`, `]`, `:` and the same
+rules read the kinds of the two tokens: nothing follows `(`, `[`, `.`, `..`
+and `::`, nothing stands before `,`, `;`, `)`, `]`, `:` and the same
 joining operators, and nothing follows a prefix operator. A `(` or a `[` closes
 up against the value before it, so `f(x)` and `a[i]` are calls and indexes while
 `return (a + b)` and `: [8]int` keep their space.

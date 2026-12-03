@@ -37,8 +37,8 @@
 #include "types.h"
 
 /* Lowering walks the checked tree of one function. Expressions become
-   instructions in the current block. if, while and do while become new
-   blocks joined by jumps and branches. */
+   instructions in the current block. if and while become new blocks
+   joined by jumps and branches. */
 
 struct defers;
 

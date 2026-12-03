@@ -1702,7 +1702,7 @@ A call of a function that returns `never` ends its block with `unreachable` in t
 
 The fact holds as long as no value outside the enum reaches the `switch`. A value of an enum comes from a literal or from `n as Dir`. A dev build checks the `as` and stops the program with `value not declared by Dir: value 7`. A release build drops that check, and a `switch` that receives such a value then runs code that assumes another, with no defined result.
 
-Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends`, `loops_forever`, `do_ends`, `select_ends` and `try_ends` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
+Where it lives: `stmt_returns`, `stmt_leaves`, `switch_ends`, `loops_forever` and `select_ends` of `src/antic/sema_stmt.c` read the forms. `sema_check_function` of the same file gives the messages of a function, the `else` of a `let` is checked in `check_let`, and `refuse_handler_end` of `src/antic/sema_call.c` checks the handler of a value. `end_path` of `src/antic/lower_stmt.c` writes `unreachable`, and `src/antic/llvm_emit_function.c` writes `noreturn cold` on a function that returns `never`.
 
 ### What it costs
 

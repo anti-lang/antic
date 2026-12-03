@@ -54,7 +54,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/parser.c` | The helpers every parser file shares, and `parser_parse`, which reads the lines at module level. |
 | `src/antic/parser.h` | The one entry point of the parser. |
 | `src/antic/parser_clause.c` | Reads `allow` and records the source it covers. |
-| `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members, nested types, and the guard of a field. |
+| `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members and nested types. |
 | `src/antic/parser_expr.c` | Expressions, from the primary forms through postfix, unary, casts and precedence climbing, with `f"..."` and anonymous functions. |
 | `src/antic/parser_item.c` | The items of a module, a class and a variant with their bodies and header clauses. |
 | `src/antic/parser_parser.h` | The state of the parser and the functions its files share, each under the file that defines it. |
@@ -111,7 +111,7 @@ and the pass over the whole program.
 | `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C, the `get` of a singleton, the thunks and the tables of a new object. |
 | `src/antic/lower_desc.c` | The descriptors, field and function records, tables and class records of classes, structs, variants, tuples, arrays and `?T`. |
 | `src/antic/lower_eq.c` | The default `==` of a value and the `equals` of a class. |
-| `src/antic/lower_error.c` | The error channel: a handled call, its handler, the guards of a `let` and `fail`. |
+| `src/antic/lower_error.c` | The error channel: a handled call, its handler and `fail`. |
 | `src/antic/lower_expr.c` | Expressions: a literal built in place, the operators, the conversions with their checks, and calls with their targets. |
 | `src/antic/lower_function.c` | A function body with its parameters and lock, an anonymous function, and a closure with its context or snapshot. |
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |

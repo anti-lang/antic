@@ -99,7 +99,7 @@ Q5 of the report of the second batch, and Q1 of
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `try_ends`, `sema_proved_names`, `sema_value_view` and `sema_place_view` | A handler without a body, a condition that is NULL and an expression that is NULL. | Every other kind of handler returns before the test, and the parser gives a handler of a block its body. Every caller passes a condition and an expression. |
+| `sema_proved_names`, `sema_value_view` and `sema_place_view` | A condition that is NULL and an expression that is NULL. | Every caller passes a condition and an expression. |
 | `visit_worker_expr`, `sema_calls_never`, `walked_copy`, `check_assign`, `mark_let_symbol`, `check_for`, `warn_unused_result` and `sema_refuse_count_write` | A base, a callee, a type, a symbol or a field that is NULL, tested again after a check that succeeded. | The check before gave each one its value, or refused the statement. |
 | `sema_check_function`, `check_for`, `check_select`, `check_switch` and `check_variant_arm` | `sema_declare` giving NULL for `self`, a loop variable or a name an arm binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
 | `fills` and `sema_filled_somewhere` | A type that is no class or is the abstract class itself, an `impl` field that fills the abstract class, and a class of a library that fills a class of the module being compiled. | The callers pass a concrete class other than the abstract one, and `sema_implemented_in` finds the `impl` field first. A library file cannot name a class of a module that imports it, since two modules that import each other are refused. |
@@ -197,8 +197,7 @@ The checker of expressions, sorted by batch 3a of the third phase.
 | `check_unary` | A unary operator outside `-`, `!`, `~`, `*` and `&`. | The parser makes a unary node of these five alone. |
 | `watch_changes` | A read of the fields of `anti.lang.Watch` that the check refuses. | The compiler writes the reads from the fields of `Watch` and `Changes`, which the checker takes. |
 | `sema_iterate` | An `iter` that gives the error type or no iterator, and a call of `next` on the cursor that fails. | `sema_hook_well_formed` refuses such a hook first, by T096 and T161, and a well formed `next` takes the cursor, a local of its type. |
-| `check_optional` | `sema_declare` giving NULL for the hidden object of `?.`. | The name is declared in a scope opened for it, as the row of `sema_stmt.c` says for `self`. |
-| `check_expr_inner` | A node of `to_slice`, of `?.`, of an atomic operation or of `take`, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
+| `check_expr_inner` | A node of `to_slice`, of an atomic operation or of `take`, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
 
 ## `src/antic/sema_generic.c`
 
@@ -340,7 +339,7 @@ Lowering reads a tree that the checker has checked without an error.
 | `lower_assign`, `lower_flags_assign` | A place that `lower_place` cannot give. | As in `lower_place` of `src/antic/lower_place.c`. |
 | `destructure` | A name of a pattern without a symbol. | The checker declares every name of a pattern, and `_` is a name like any other. |
 | `lower_let_unwrap` | A value that ends its path, and a name without a symbol. | The value of `let ... else` is a `?T` of a value, and no such expression ends its path. The checker declares the name. |
-| `lower_let_unwrap`, `lower_let_value` | An `else` block that falls through to the rest. | The checker refuses an `else` block whose end can be reached. |
+| `lower_let_unwrap`, `lower_let_else` | An `else` block that falls through to the rest. | The checker refuses an `else` block whose end can be reached. |
 | `in_slot` | A name without a symbol. | Every caller passes the symbol of a name the checker declared. |
 | `lower_stmt_kind` | A `yield` outside a handler, and a `yield` with a value in the handler of a call that writes no result. | The checker refuses both, the second with ``the call writes no result, so `yield` takes no value``. |
 | `reserve_call_handler` | A statement without an expression. | A `let` always takes a value, and a statement of an expression and an assignment always hold one. |
@@ -614,7 +613,6 @@ The checks of atomics and threads, sorted by batch 3j of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `atomic_place` | A name of a static field that is not marked atomic itself. | The symbol of a `static atomic` item is atomic, so the first test answers. |
-| `definite_joins` | A call through `?.`. | The call stands inside the node that `?.` writes, which the walk does not enter. |
 
 ## `src/antic/lower_owning.c`
 
@@ -915,11 +913,10 @@ that the suite misses.
 
 Batch 3p of the third phase sorted the sides of the conditions of three
 files of the checker and the sides of `doc.c` that batch 3o left. The
-sides of `watch_changes`, `sema_iterate`, `check_optional`,
-`check_expr_inner`, `hook_result`, `walks_as`, `builtin_meets`,
-`chan_field_pos`, `check_handled`, `refuse_own_member` and
-`check_type_member` that the suite misses are the guards of their rows
-above.
+sides of `watch_changes`, `sema_iterate`, `check_expr_inner`,
+`hook_result`, `walks_as`, `builtin_meets`, `chan_field_pos`,
+`check_handled`, `refuse_own_member` and `check_type_member` that the
+suite misses are the guards of their rows above.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -927,7 +924,7 @@ above.
 | `sema_bitfield_of`, `through_lent`, `destroy_of_local`, `refuse_ending` | A base or an operand without a type. | Each runs after the check of its operand, which gives every node a type. |
 | `is_fn_dup`, `owned_fn` | An object node of another operation, and a value of no type. | The callers pass a value of a function type, which `delete` and `destroy` never give. |
 | `require_owned` | A name of an `own fn` that is no parameter. | A local never holds an `own fn`. A `let` of one and a tuple taken apart give a function that is not kept, as `expression_conversions` shows. |
-| `sema_null_pointer_maker`, `sema_error_maker`, `sema_error_text_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
+| `sema_error_maker`, `sema_error_text_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
 | `write_interfaces` | A source that does not parse, in the loop that compiles the interface files. | The first loop returns for one, by T123. |
 
 ## `src/antic/sema_class.c` and `src/anti/fmt.c`
@@ -1401,7 +1398,7 @@ headings above stand as they were.
 | `check_destructuring_let` of `src/antic/sema_stmt.c` | A name of a `let` without its symbol. | The checker declares every name of a `let` it checks. |
 | `check_switch` of `src/antic/sema_stmt.c` | An arm of a `switch` on a value whose type is an error, at the test of its value. | Such an arm takes the branch before, which checks its body alone, by the DESIGN of T024 there. |
 | `mark_let_symbol` and `sema_value_view` of `src/antic/sema_stmt.c` | A value of a `let` or a conversion without a type. | The checker gives every expression it checked its type. |
-| `check_let` of `src/antic/sema_stmt.c` | A value of the form `?.` before the check, and a written type of a function in the form of two words. | The parser writes `?.` as a field or a call, and the check of the value writes the node of `?.`, where `sema_expr.c` hands the guard on. A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
+| `check_let` of `src/antic/sema_stmt.c` | A written type of a function in the form of two words. | A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
 | `check_for` of `src/antic/sema_stmt.c` | A `for` of three names or more, a `for i, x` that is not of two names, and a loop variable without its symbol. | The parser reads one name or two before `in`, and the checker declares the name of each loop in a scope opened for it. |
 | `warn_unused_result` of `src/antic/sema_stmt.c` | A function of the runtime without a type of a function. | Every `extern fn` has the type of a function. |
 | `check_stmt_kind` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
@@ -1496,10 +1493,10 @@ their own headings above stand as they were.
 |---|---|---|
 | `build_slice` of `src/antic/lower_expr.c` | A base of a slice without a whole length. | A slice is taken of an array, a slice or a `str`, and the checker refuses a pointer with `` cannot slice `*int` ``. |
 | `lower_build_into` of `src/antic/lower_expr.c` | A value converted to an interface and wrapped into a `?T` in place. | A `?*T` of an interface is a pointer that holds `none`, and no `?T` of a value wraps one. |
-| `lower_build_into`, `lower_collect`, `coalesce_value`, `coalesce`, `lower_optional`, `lower_argument`, `lower_drop_arguments`, `lower_expr` and `lower_expr_value` of `src/antic/lower_expr.c` | A block that the value it lowered ended. | No expression that gives a value ends its path. A call of a `-> never` function gives no value, and the checker refuses it as one with `` `stop` returns no value ``. |
+| `lower_build_into`, `lower_collect`, `coalesce_value`, `coalesce`, `lower_argument`, `lower_drop_arguments`, `lower_expr` and `lower_expr_value` of `src/antic/lower_expr.c` | A block that the value it lowered ended. | No expression that gives a value ends its path. A call of a `-> never` function gives no value, and the checker refuses it as one with `` `stop` returns no value ``. |
 | `build_value_into` of `src/antic/lower_expr.c` | An error of a `construct` that runs on the heap without a handler. | A `construct` that may fail takes a handler, `try` among them, and `lower_expr_value` lowers an `alloc` with a handler itself. |
 | `build_value_into` of `src/antic/lower_expr.c` | A bound function whose symbol is no function, whose base has no struct, or whose function has no entry in the table. | No type a program writes is a bound function, the base of one is a class, and the checker refuses a bound function of a private function with `a bound function takes a public function`. |
-| `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate to another type, a binary operation on aggregates other than `??`, and a `?.` whose result is no pointer. | A constant is read by a name or by `T.NAME`. `as` between aggregates gives the type the value has already, and `?.` gives a `?*U`, by "Small things" of the additions. |
+| `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate to another type, and a binary operation on aggregates other than `??`. | A constant is read by a name or by `T.NAME`. `as` between aggregates gives the type the value has already. |
 | `lower_unary` of `src/antic/lower_expr.c` | Unary `-` of an unsigned integer, and a dereference or an address that `lower_place` cannot resolve. | The checker refuses `-u` with `` unary `-` needs a signed integer or a float ``, and every operand of `*` and `&` is a place. |
 | `may_be_sub`, `lower_binary` and `lower_load_table` of `src/antic/lower_expr.c` | A pointer that is no class pointer at an identity test, a value that is not optional beside one that is, a `?T` that is no aggregate, an operation on `str` that is no comparison, and a table read through no class pointer. | The identity test runs on two class pointers alone, `none` takes the type of the other side, by `binary_operands` of `src/antic/sema_operator.c`, a `?T` of a value is a struct, the checker refuses every other operator on `str`, and a table is read through a pointer to a class. |
 | `descriptor_field` and `narrow_from_i64` of `src/antic/lower_expr.c` | Field 0 of a descriptor, and a result of a runtime operation of 64 bits. | Every caller reads a field after the first, and every caller narrows to a type below 64 bits. |

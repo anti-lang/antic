@@ -546,7 +546,7 @@ The binary operators bind in the order of the table, from the loosest to the tig
 | | `* / % *%` |
 | | `as`, `as?` and `is` |
 | | `- ! ~ & *` before an operand |
-| tightest | `.`, `?.`, a call and an index after an operand |
+| tightest | `.`, a call and an index after an operand |
 
 The order is that of C. `as` binds tighter than every binary operator and looser than a prefix operator, so `-x as u8` is `(-x) as u8`. `1 << 2 + 3` is `1 << 5`. `a ?? b ?? c` is `a ?? (b ?? c)`.
 
