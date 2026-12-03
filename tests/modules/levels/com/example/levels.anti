@@ -169,8 +169,8 @@ internal operator fn add(a: NearPoint, b: NearPoint) -> NearPoint
 	return NearPoint { x: a.x + b.x, y: a.y + b.y };
 }
 
-/// A module variable that the package alone reaches.
-internal let near_base: int = 5;
+/// A module variable that no other module reaches.
+let near_base: int = 5;
 
 pub class Account
 {

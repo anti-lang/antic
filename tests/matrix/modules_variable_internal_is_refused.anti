@@ -1,0 +1,8 @@
+//! A module variable is private or `pub`, and `internal` takes none. [P-5]
+
+internal let calls: int = 0;
+
+fn main() -> int
+{
+	return calls;
+}

@@ -3619,7 +3619,6 @@ foreach(case
         "modules_internal_struct|levels|org.other"
         "modules_internal_struct_as_a_type|levels|org.other"
         "modules_internal_union|levels|org.other"
-        "modules_internal_variable|levels|org.other"
         "modules_member_private_field|levels|"
         "modules_member_private_field_from_a_class_below|levels|"
         "modules_member_private_field_in_a_literal|levels|"
@@ -3647,6 +3646,7 @@ foreach(case
         "modules_private_struct|levels|"
         "modules_private_struct_as_a_type|levels|"
         "modules_private_union|levels|"
+        "modules_private_variable|levels|"
         "modules_type_called|items|"
         "modules_variadic_function_as_a_value|items|")
     string(REPLACE "|" ";" parts "${case}")

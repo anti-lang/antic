@@ -516,6 +516,12 @@ static struct item *item_level(struct parser *p)
             parser_error_here(p, "`export` takes no module variable");
             return NULL;
         }
+        /* P-5 gives a module variable two levels, private and `pub`. */
+        if (it->vis == VIS_INTERNAL) {
+            parser_error_here(p, "a module variable is private or `pub`, "
+                                 "and `internal` takes none");
+            return NULL;
+        }
         parser_next(p);
         it->kind = ITEM_VAR;
         if (!parser_expect_name(p, &it->name) ||

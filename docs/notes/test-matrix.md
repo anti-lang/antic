@@ -1458,7 +1458,7 @@ The refusals at the boundary, `error_modules_*`, one message each:
   `extern fn`. A struct as a literal and as a type, a generic struct, a
   union and an enum follow. A class as a literal and as a base,
   an interface, an alias, a constraint and a name of a direct import
-  complete them. An internal module variable makes the thirty-first. Two of
+  complete them. A private module variable makes the thirty-first. Two of
   them are T087.
 - The members of a class of a library: ten refusals
   `error_modules_member_*`. They hold a private and a protected field and

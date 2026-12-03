@@ -1,0 +1,1 @@
+modules_variable_internal_is_refused.anti:3:10: error: a module variable is private or `pub`, and `internal` takes none
