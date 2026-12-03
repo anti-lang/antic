@@ -701,14 +701,35 @@ static struct node *parse_atom(struct reader *r)
     }
 }
 
-/* A quantifier after atom, or atom itself when none follows. */
+/* Step over what matches nothing and is no item: blanks and comments
+   under `(?x)`, `(?#...)`, `\E` and `\Q\E`. */
+static void skip_nothing(struct reader *r)
+{
+    for (;;) {
+        skip_extended(r);
+        if (peek(r, 0) == '(' && peek(r, 1) == '?' && peek(r, 2) == '#') {
+            skip_past(r, ')');
+        } else if (peek(r, 0) == '\\' && peek(r, 1) == 'E') {
+            r->pos += 2;
+        } else if (peek(r, 0) == '\\' && peek(r, 1) == 'Q' &&
+                   peek(r, 2) == '\\' && peek(r, 3) == 'E') {
+            r->pos += 4;
+        } else {
+            return;
+        }
+    }
+}
+
+/* A quantifier after atom, or atom itself when none follows. PCRE2 takes
+   one past what matches nothing, `a(?#c)?`, by T476 of
+   docs/audit/tests-findings.md. */
 static struct node *parse_repeat(struct reader *r, struct node *atom)
 {
     size_t at = r->pos;
     int64_t min;
     struct node *n;
 
-    skip_extended(r);
+    skip_nothing(r);
     switch (peek(r, 0)) {
     case '*':
     case '?':
