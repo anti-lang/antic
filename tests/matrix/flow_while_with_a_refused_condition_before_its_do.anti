@@ -1,5 +1,5 @@
 //! A `while` whose condition the parser refuses gets one message. Its `do` and
-//! its block belong to it and start no `do` loop.
+//! its block belong to it.
 
 fn main() -> int
 {

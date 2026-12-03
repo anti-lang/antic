@@ -22,12 +22,5 @@ fn main() -> int
 	if value(i) catch e /* any */ { yield 0; } == 0 {
 		return 1;
 	}
-	do {
-		i = i - 1;
-	} /* again */ while i > 0
-	do {
-		i = i + 1;
-	} // again
-	while i < 3
 	return g(i);
 }

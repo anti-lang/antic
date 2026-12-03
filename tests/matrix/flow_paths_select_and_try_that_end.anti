@@ -1,14 +1,10 @@
-//! The correction of C3 of 2026-10-25: a `select` whose every arm ends the
-//! path, a `try` block whose body and handler both end it and a `do ... while`
-//! whose body ends it end the path of the function. Each stands last in a
-//! function with a result, a `may fail` function or a function that returns
-//! `never`.
+//! The correction of C3 of 2026-10-25: a `select` whose every arm ends the path
+//! and a `try` block whose body and handler both end it end the path of the
+//! function. Each stands last in a function with a result.
 
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
-
-extern fn exit(status: c_int) -> never;
 
 fn risky(n: int) -> int may fail
 {
@@ -46,23 +42,6 @@ fn guarded(n: int) -> int
 	}
 }
 
-fn counted(k: int) -> int may fail
-{
-	do {
-		if k < 0 {
-			fail "below zero";
-		}
-		return k + 1;
-	} while k > 0
-}
-
-fn stop(n: int) -> never
-{
-	do {
-		exit(n as c_int);
-	} while n > 0
-}
-
 fn main() -> int
 {
 	let a = chan int(1);
@@ -73,12 +52,6 @@ fn main() -> int
 	let refused = guarded(3);
 	printf("a try block whose body and handler return: %d %d\n".ptr,
 		ok as c_int, refused as c_int);
-	let c = counted(4) catch fatal;
-	let d = counted(-1) catch {
-		yield 0;
-	};
-	printf("a do ... while whose body returns or fails: %d %d\n".ptr,
-		c as c_int, d as c_int);
 	delete(a);
 	delete(b);
 	return 0;

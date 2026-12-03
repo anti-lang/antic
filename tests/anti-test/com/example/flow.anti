@@ -72,17 +72,6 @@ fn helper_while(n: int) -> int
 	return acc;
 }
 
-fn helper_do_while(n: int) -> int
-{
-	let acc = 0;
-	let i = 0;
-	do {
-		acc += i + 1;
-		i += 1;
-	} while i < n
-	return acc;
-}
-
 fn helper_for_range(n: int) -> int
 {
 	let acc = 0;
@@ -371,30 +360,6 @@ tests
 			i += 1;
 		}
 		assert(acc == 3);
-	}
-
-	fn do_while_in_a_helper()
-	{
-		let got0 = helper_do_while(0);
-		assert(got0 == 1);
-		let got1 = helper_do_while(1);
-		assert(got1 == 1);
-		let got2 = helper_do_while(3);
-		assert(got2 == 6);
-		let got3 = helper_do_while(5);
-		assert(got3 == 15);
-	}
-
-	fn do_while_in_tests()
-	{
-		let n = 3;
-		let acc = 0;
-		let i = 0;
-		do {
-			acc += i + 1;
-			i += 1;
-		} while i < n
-		assert(acc == 6);
 	}
 
 	fn for_range_in_a_helper()

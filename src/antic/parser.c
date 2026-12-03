@@ -316,15 +316,16 @@ static void pass_closers(struct parser *p, size_t from, size_t semicolon)
     }
 }
 
-/* DESIGN: T451 of docs/audit/tests-findings.md. The `do` of a refused
-   `while` belongs to it, as the braces of a refused statement do, so the
-   recovery passes it and the block after it and reads no `do` loop
-   there. own_do holds while the `while` has not taken its `do`. */
+/* DESIGN: the recovery stops where the next statement starts. No
+   statement starts with `do`, so the `do` and the block of a refused
+   `while` pass with it, T451 of docs/audit/tests-findings.md. The `while`
+   after the block of a refused `do` belongs to that statement as well, so
+   the two give one message. */
 void parser_sync_statement(struct parser *p, size_t from)
 {
     size_t open = 0;
     size_t i;
-    bool own_do = p->tokens[from].kind == TOKEN_WHILE;
+    bool own_while = p->tokens[from].kind == TOKEN_DO;
 
     p->half = false;
     p->angles = 0;
@@ -333,8 +334,6 @@ void parser_sync_statement(struct parser *p, size_t from)
             open++;
         } else if (p->tokens[i].kind == TOKEN_RBRACE && open > 0) {
             open--;
-        } else if (p->tokens[i].kind == TOKEN_DO && open == 0) {
-            own_do = false;
         }
     }
     /* A statement refused before it took a token, as an `if` at the
@@ -372,9 +371,9 @@ void parser_sync_statement(struct parser *p, size_t from)
             p->panic = false;
             return;
         }
-        case TOKEN_DO:
-            if (own_do) {
-                own_do = false;
+        case TOKEN_WHILE:
+            if (own_while) {
+                own_while = false;
                 parser_next(p);
                 break;
             }
@@ -384,7 +383,6 @@ void parser_sync_statement(struct parser *p, size_t from)
         case TOKEN_LET:
         case TOKEN_CONST:
         case TOKEN_IF:
-        case TOKEN_WHILE:
         case TOKEN_RETURN:
         case TOKEN_BREAK:
         case TOKEN_CONTINUE:
@@ -720,7 +718,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     struct list clauses = {NULL, 0, 0, sizeof(struct clause)};
     struct parser p = {source, NULL, tokens->items, NULL, 0, 0, arena,
                        diags, false, true, false, 0, 0, &clauses, false,
-                       false, 0, false};
+                       false, 0};
     struct module *m = arena_alloc(arena, sizeof *m);
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
     struct list items = {NULL, 0, 0, sizeof(struct item *)};

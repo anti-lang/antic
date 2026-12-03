@@ -183,8 +183,8 @@ static void depth_limit(void)
     {
         static const char *const words[] = {
             "let x = 1; ", "const x: int = 1; ", "if true { } ", "while true { } ",
-            "do { } while true; ", "return; ", "break; ", "continue; ",
-            "{ } ", "g(); ", "let x = 1; let y = 2; g(); ",
+            "return; ", "break; ", "continue; ", "{ } ", "g(); ",
+            "let x = 1; let y = 2; g(); ",
         };
         size_t w;
         size_t n;
@@ -455,7 +455,6 @@ void test_parser(void)
               "        const Z: int = 0;\n"
               "    } else { { } }\n"
               "    while i < n do { i += 1; if i > 5 { break; } continue; }\n"
-              "    do { i -= 1; } while i > 0\n"
               "    return;\n"
               "}\n",
               "function f\n"
@@ -503,14 +502,6 @@ void test_parser(void)
               "            block\n"
               "              break\n"
               "        continue\n"
-              "    do_stmt\n"
-              "      block\n"
-              "        simple_stmt -=\n"
-              "          ident i\n"
-              "          int_lit 1\n"
-              "      relation >\n"
-              "        ident i\n"
-              "        int_lit 0\n"
               "    return_stmt\n");
 
     /* Doc comments attach to the item or field that follows them, and

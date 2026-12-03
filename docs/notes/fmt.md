@@ -29,7 +29,7 @@ one, and the rules move the breaks they name:
   statement before it.
 - The brace of a statement block joins the line of its statement, so a break
   before it goes.
-- `else` after `}` and the `while` of a `do` block after `}` join that line.
+- `else` after `}` joins that line.
 - A `;` outside brackets ends the line, unless an ordinary comment stands
   behind it. A comment keeps its position, so the line ends after it.
 - A line comment ends its line, so the brace of a statement block after it
@@ -37,8 +37,8 @@ one, and the rules move the breaks they name:
 - An ordinary comment behind the `{` of a body that spans lines stays on the
   line of the brace, which ends after it.
 - A rule that reads the token before a piece reads it past an ordinary
-  comment: the `=` before the `fn` of an anonymous function, the `catch` before
-  the brace of a handler and the `}` before the `while` of a `do` block.
+  comment. One reads the `=` before the `fn` of an anonymous function, and
+  one the `catch` before the brace of a handler.
 - Every line ends with LF. The CR of a CRLF stays out of a comment and of a
   string literal, whose value the lexer reads with LF alone.
 

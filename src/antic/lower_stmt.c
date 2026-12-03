@@ -201,12 +201,9 @@ static void lower_if(struct lowerer *l, const struct stmt *s)
 
 static void lower_loop(struct lowerer *l, const struct stmt *s)
 {
-    bool is_while = s->kind == STMT_WHILE;
-    struct ir_block *first = lower_new_block(l);
-    struct ir_block *second = lower_new_block(l);
+    struct ir_block *test = lower_new_block(l);
+    struct ir_block *body = lower_new_block(l);
     struct ir_block *exit = lower_new_block(l);
-    struct ir_block *test = is_while ? first : second;
-    struct ir_block *body = is_while ? second : first;
     struct loop loop;
 
     loop.continue_to = test;
@@ -214,25 +211,19 @@ static void lower_loop(struct lowerer *l, const struct stmt *s)
     loop.outer = l->loop;
     loop.defers_at = l->defers;
     loop.temps_at = l->temp_count;
-    ir_jump(l->f, l->b, first);
+    ir_jump(l->f, l->b, test);
     /* DESIGN: the condition runs once per turn, so the checker reads it
        inside the loop, and a `break` or a `continue` that ends the
        handler of a call there belongs to this loop. `break` leaves it
        and `continue` tests the condition again. T189 of
        docs/audit/tests-findings.md. */
     l->loop = &loop;
-    if (is_while) {
-        l->b = test;
-        lower_branch(l, s->as.loop.cond, body, exit);
-    }
+    l->b = test;
+    lower_branch(l, s->as.loop.cond, body, exit);
     l->b = body;
     lower_block(l, s->as.loop.body);
     if (l->b != NULL) {
         ir_jump(l->f, l->b, test);
-    }
-    if (!is_while) {
-        l->b = test;
-        lower_branch(l, s->as.loop.cond, body, exit);
     }
     l->loop = loop.outer;
     l->b = exit;
@@ -1455,11 +1446,11 @@ static void lower_switch(struct lowerer *l, const struct stmt *s)
 /* DESIGN: R003 of "Rules of 2026-10-13". The checker takes a `switch`
    whose every arm and `else` end the path, and a `while true` without a
    `break` of its own, as the end of the path. The correction of C3 of
-   2026-10-25 adds a `do ... while`, a `select` and a `try` block whose
-   every path ends it. The block after such a statement is one that no
-   path of the program reaches: the exit of the loop, the join after the
-   arms or after the handler, or the test after the last arm of a
-   `switch` that names every value. It ends in IR_UNREACHABLE, so the function needs no `return`
+   2026-10-25 adds a `select` and a `try` block whose every path ends it.
+   The block after such a statement is one that no path of the program
+   reaches: the exit of the loop, the join after the arms or after the
+   handler, or the test after the last arm of a `switch` that names every
+   value. It ends in IR_UNREACHABLE, so the function needs no `return`
    there and no exit action runs. */
 static void end_path(struct lowerer *l, const struct stmt *s)
 {
@@ -1578,7 +1569,6 @@ static void lower_stmt_kind(struct lowerer *l, const struct stmt *s)
         lower_if(l, s);
         return;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         lower_loop(l, s);
         end_path(l, s);
         return;
@@ -1904,7 +1894,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
         }
         break;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         lower_reserve_slots(l, entry, s->as.loop.body);
         break;
     case STMT_FOR:

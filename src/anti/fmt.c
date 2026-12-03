@@ -738,7 +738,6 @@ struct statement {
 struct frame {
     enum brace_kind kind;
     bool inlined;               /* the `}` stands on the line of the `{` */
-    bool from_do;               /* `do {`, so `} while` joins */
     /* The block of a handler, `catch e { }`, stands inside an expression,
        which goes on after its `}`, by T323 of
        docs/audit/tests-findings.md. The handler of a `try` block opens a
@@ -750,7 +749,6 @@ struct frame {
        stands in come back at its `}`. */
     size_t depth;
     bool cont;
-    bool do_tail;               /* the `while` of a `do` block is open */
     size_t brackets;
     bool *bracket_type;
 };
@@ -762,8 +760,6 @@ struct emitter {
     size_t depth;
     bool cont;                  /* the line continues a statement */
     bool blank;                 /* an empty line waits for the next line */
-    bool after_do;              /* a `}` that a `do` opened stands last */
-    bool do_tail;               /* the `while` of a `do` block is open */
     size_t inlined;             /* open braces that stay on one line */
     size_t brackets;            /* open `(` and `[` */
     bool *bracket_type;         /* of each, whether a `[` opened a type */
@@ -1153,7 +1149,6 @@ static void append_piece(struct emitter *e, const struct piece *p, bool space)
     if (p->kind == PIECE_TOKEN) {
         e->tok2 = e->tok;
         e->tok = p;
-        e->last = p;
     }
     e->type_bracket = false;
 }
@@ -1191,7 +1186,6 @@ static bool governing_word(enum token_kind kind)
     switch (kind) {
     case TOKEN_CATCH:
     case TOKEN_DEFER:
-    case TOKEN_DO:
     case TOKEN_ELSE:
     case TOKEN_FAT_ARROW:
     case TOKEN_FOR:
@@ -1718,15 +1712,6 @@ static void emit_comment(struct emitter *e, const struct piece *p)
     }
 }
 
-/* Whether the `while` of a `do` block follows the brace that closed it,
-   so that the two stand on one line. A comment between them stands
-   between two tokens, and the `while` still follows the brace. */
-static bool joins_do(const struct emitter *e, size_t i)
-{
-    return e->after_do && e->last != NULL &&
-           e->last->token->kind == TOKEN_RBRACE && i > 0;
-}
-
 /* Whether the `fn` about to be written opens an anonymous function: one
    that stands where a value starts, inside a statement already open. A
    `fn` after `:`, `->`, `as` or `?` writes a type. A `fn` after the word
@@ -1797,7 +1782,6 @@ static void emit_anonymous_open(struct emitter *e, const struct piece_list *l,
     f.saved = e->stmt;
     f.depth = e->depth;
     f.cont = e->cont;
-    f.do_tail = e->do_tail;
     f.brackets = e->brackets;
     if (e->brackets > 0) {
         f.bracket_type = files_array(e->brackets, sizeof *f.bracket_type);
@@ -1831,7 +1815,6 @@ static void emit_anonymous_close(struct emitter *e, const struct piece *p,
         append_piece(e, p, false);
     }
     e->stmt = f->saved;
-    e->do_tail = f->do_tail;
     e->brackets = 0;
     while (e->brackets < f->brackets) {
         push_bracket(e, f->bracket_type[e->brackets]);
@@ -1879,7 +1862,6 @@ static void emit_brace_open(struct emitter *e, const struct piece_list *l,
     }
     f.kind = kind;
     f.inlined = inlined;
-    f.from_do = e->stmt.first == TOKEN_DO;
     f.handler = e->stmt.first != TOKEN_CATCH && e->stmt.first != TOKEN_TRY &&
                 (is_token(e->tok, TOKEN_CATCH) ||
                  (is_token(e->tok, TOKEN_IDENT) &&
@@ -1933,7 +1915,6 @@ static void emit_brace_close(struct emitter *e, const struct piece *p)
     } else {
         reset_statement(e);
     }
-    e->after_do = f.from_do;
 }
 
 /* The braces of a direct import open and close a list as brackets do,
@@ -2060,8 +2041,6 @@ static void emit_token(struct emitter *e, const struct piece_list *l,
                 e->cont = false;
             }
             reset_statement(e);
-            e->do_tail = false;
-            e->after_do = false;
         }
         return;
     case TOKEN_COMMA:
@@ -2089,10 +2068,6 @@ static void emit_token(struct emitter *e, const struct piece_list *l,
     if (emit_angle(e, p)) {
         return;
     }
-    if (kind == TOKEN_WHILE && joins_do(e, index)) {
-        e->do_tail = true;
-    }
-    e->after_do = false;
     /* The space is read before the token joins the statement, because a
        colon reads the colons the statement holds already. */
     space = space_before(e, p);
@@ -2203,7 +2178,7 @@ static bool field_ends(const struct emitter *e, const struct piece_list *l,
 /* Whether a line break of the source stands before the piece and the
    rules keep it. */
 static bool breaks_line(struct emitter *e, const struct piece_list *l,
-                        size_t index, const struct piece *p)
+                        const struct piece *p)
 {
     enum token_kind kind;
 
@@ -2223,13 +2198,10 @@ static bool breaks_line(struct emitter *e, const struct piece_list *l,
         return true;
     }
     kind = p->token->kind;
-    /* `} else {` and `} while cond` each stand on one line, and the
-       brace of a statement block opens on the line of its statement. */
+    /* `} else {` stands on one line, and the brace of a statement block
+       opens on the line of its statement. */
     if (kind == TOKEN_ELSE && e->prev->kind == PIECE_TOKEN &&
         e->prev->token->kind == TOKEN_RBRACE) {
-        return false;
-    }
-    if (kind == TOKEN_WHILE && joins_do(e, index)) {
         return false;
     }
     if (kind == TOKEN_LBRACE) {
@@ -2302,22 +2274,13 @@ bool fmt_source(const char *source, size_t length, struct text *out)
         if (p->dropped || i < e.written) {
             continue;
         }
-        if (breaks_line(&e, &pieces, i, p)) {
-            /* The condition of a `do` ends with its line, as antic reads
-               it, unless the line ends inside a bracket or before a
-               value. */
-            bool goes_on = e.do_tail && (e.brackets > 0 ||
-                                         last_opens_value(&e));
+        if (breaks_line(&e, &pieces, p)) {
             bool ended = field_ends(&e, &pieces, i);
             flush(&e);
             if (ended) {
                 reset_statement(&e);
             }
-            e.cont = e.stmt.open && (!e.do_tail || goes_on);
-            if (e.do_tail && !goes_on) {
-                reset_statement(&e);
-                e.do_tail = false;
-            }
+            e.cont = e.stmt.open;
         }
         if (p->blank_before && e.line.length == 0) {
             e.blank = true;

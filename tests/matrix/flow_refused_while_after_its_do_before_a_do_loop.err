@@ -1,2 +1,0 @@
-flow_refused_while_after_its_do_before_a_do_loop.anti:6:15: error: expected `{`
-flow_refused_while_after_its_do_before_a_do_loop.anti:8:10: error: expected an expression

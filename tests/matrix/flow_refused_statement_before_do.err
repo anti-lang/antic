@@ -1,2 +1,0 @@
-flow_refused_statement_before_do.anti:7:3: error: expected an expression
-flow_refused_statement_before_do.anti:8:10: error: expected an expression

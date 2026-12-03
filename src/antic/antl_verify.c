@@ -563,7 +563,6 @@ static void check_stmt(struct verify *v, const struct stmt *s)
         }
         break;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         need(v, s->as.loop.cond != NULL && s->as.loop.body != NULL);
         break;
     case STMT_FOR:
@@ -938,7 +937,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_block(v, s->as.if_chain.else_body, d));
         break;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         join(&loop, walk_expr(v, s->as.loop.cond, d));
         join(&loop, walk_block(v, s->as.loop.body, d));
         r.height = loop.height;

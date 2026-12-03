@@ -459,16 +459,13 @@ static void walk_arms(struct free_walk *w, const struct switch_arm *arms,
 }
 
 /* One turn of a loop from the state now: the head that runs before the
-   body, the body and the tail that runs after it. exits gets the path
-   that leaves at the head or at the tail, and the loop flow the breaks
-   and the ends of the turns. */
+   body, and the body. exits gets the path that leaves at the head, and
+   the loop flow the breaks and the ends of the turns. */
 struct loop_parts {
     const struct expr *head;
     const struct expr *head_more;
     const struct block *body;
-    const struct expr *tail;
     bool leaves_at_head;
-    bool leaves_at_tail;
 };
 
 static void one_turn(struct free_walk *w, const struct loop_parts *p,
@@ -485,10 +482,6 @@ static void one_turn(struct free_walk *w, const struct loop_parts *p,
     walk_block(w, p->body);
     w->loop = outer;
     state_join(&w->now, &flow->turns);
-    walk_expr(w, p->tail);
-    if (p->leaves_at_tail) {
-        state_join(exits, &w->now);
-    }
 }
 
 static void walk_loop(struct free_walk *w, const struct loop_parts *p)
@@ -518,17 +511,11 @@ static void walk_while(struct free_walk *w, const struct stmt *s)
 {
     struct loop_parts p;
     const struct expr *cond = s->as.loop.cond;
-    bool forever = cond->kind == EXPR_BOOL && cond->as.boolean;
 
     memset(&p, 0, sizeof p);
+    p.head = cond;
     p.body = s->as.loop.body;
-    if (s->kind == STMT_WHILE) {
-        p.head = cond;
-        p.leaves_at_head = !forever;
-    } else {
-        p.tail = cond;
-        p.leaves_at_tail = !forever;
-    }
+    p.leaves_at_head = cond->kind != EXPR_BOOL || !cond->as.boolean;
     walk_loop(w, &p);
 }
 
@@ -657,7 +644,6 @@ static void walk_stmt(struct free_walk *w, const struct stmt *s)
         walk_if(w, s);
         return;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         walk_while(w, s);
         return;
     case STMT_FOR:

@@ -32,14 +32,6 @@ fn main() -> int
 		flow.gen_while<str>(3) as c_int);
 	printf("while %d %d\n".ptr, flow.run_while(5) as c_int,
 		flow.gen_while<str>(5) as c_int);
-	printf("do_while %d %d\n".ptr, flow.run_do_while(0) as c_int,
-		flow.gen_do_while<str>(0) as c_int);
-	printf("do_while %d %d\n".ptr, flow.run_do_while(1) as c_int,
-		flow.gen_do_while<str>(1) as c_int);
-	printf("do_while %d %d\n".ptr, flow.run_do_while(3) as c_int,
-		flow.gen_do_while<str>(3) as c_int);
-	printf("do_while %d %d\n".ptr, flow.run_do_while(5) as c_int,
-		flow.gen_do_while<str>(5) as c_int);
 	printf("for_range %d %d\n".ptr, flow.run_for_range(0) as c_int,
 		flow.gen_for_range<str>(0) as c_int);
 	printf("for_range %d %d\n".ptr, flow.run_for_range(1) as c_int,

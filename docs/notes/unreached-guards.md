@@ -1057,7 +1057,6 @@ and `parser_decl.c` above keep theirs.
 |---|---|---|
 | `primary` of `parser_expr.c` | No `(` after `alloc` in the raw form. | The form is read only where the test before it found the `(`. |
 | `element_name` of `parser_expr.c` | A byte below `0` in the number of a tuple element. | The lexer builds the token of the number from digits, letters and `_` alone. |
-| `ends_at_line` of `parser_expr.c` | A condition at the first token of the source. | The condition of `do ... while` follows its `while`. |
 | `for_statement` of `parser_stmt.c` | A walked value whose text ends before it starts, and a loop without a value and without a range that gave no message. | A value takes one token at the least. A reader of the range or of the value that returns none has given its message. |
 | `statement_level` of `parser_stmt.c` | An assertion at the first token, and a condition whose text ends before it starts. | `assert` and its `(` stand before the condition, which takes one token at the least. |
 | `scan_list` of `parser_type.c` | A `>>` that closed the list before the next argument. | The loop goes on only after a `,`, and it reads the `,` only where no `>>` set the half. |

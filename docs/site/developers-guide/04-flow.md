@@ -28,7 +28,7 @@ A condition has type `bool`. No integer and no pointer converts to it, so a test
 
 `&&` and `||` evaluate the left operand first and the right one only when the left does not decide. `!` negates a `bool`.
 
-`while cond do { }` tests before each turn and runs its block zero or more times. `do { } while cond` runs its block once before the first test. No `;` follows the condition of a `do` loop, so the condition ends with its line. It goes on to the next line after an operator, `n < 3 &&`, and inside a bracket it opens. An operator, a call or an index that stands first on the next line starts the next statement instead.
+`while cond do { }` tests before each turn and runs its block zero or more times. It is the one conditional loop. A body that runs once before its test stands in a `while true do { }` that a `break` or a `return` leaves, as in `digits` below.
 
 `if` is a statement. Anti has no conditional expression and no `if` that gives a value. An assignment is a statement as well, so a condition cannot hold one.
 
@@ -61,10 +61,13 @@ export fn odd_part(n: int) -> int
 export fn digits(n: int) -> int
 {
 	let count = 0;
-	do {
+	while true do {
 		count += 1;
 		n = n / 10;
-	} while n != 0
+		if n == 0 {
+			break;
+		}
+	}
 	return count;
 }
 
@@ -285,7 +288,7 @@ The forms that do the same job:
 |---|---|---|
 | a counted loop | `for i in lo..hi` | one compare per turn, no overflow at the end of the type, a trip count `opt` reads |
 | a loop whose end the body decides | `while cond do { }` | the condition per turn |
-| a body that runs once before the test | `do { } while cond` | the condition per turn, none before the first |
+| a body that runs once before the test | `while true do { }` with an `if` and a `break` at its end | the condition per turn, none before the first |
 | one value against a list of constants | `switch` | in release, a table or a jump where `opt` finds one |
 | a value against a range | `x in lo..hi` | two compares, one with constant bounds in release |
 
@@ -304,7 +307,7 @@ For a C programmer:
 - `if n` and `if p` are refused. The condition is a `bool`.
 - `if x = 1` does not parse, since an assignment is a statement.
 - The braces are required, so no `else` attaches to the wrong `if`.
-- `do { } while cond` takes no `;` at its end.
+- `do { } while (cond)` has no counterpart. A `while true do { }` with a `break` runs its body once before the test.
 
 For a C++ programmer:
 
@@ -962,7 +965,7 @@ For a C++ programmer:
 
 ### The feature
 
-`break;` leaves the innermost loop: a `while`, a `do` or a `for`. `continue;` ends the current turn. In a `while` and a `do` loop it goes to the condition. In a `for` it goes to the step, so the loop advances.
+`break;` leaves the innermost loop: a `while` or a `for`. `continue;` ends the current turn. In a `while` it goes to the condition. In a `for` it goes to the step, so the loop advances.
 
 A `switch` is not a target of `break`. Inside an arm, `break` and `continue` act on the loop around the `switch`.
 
@@ -1481,11 +1484,10 @@ The checker reads the form of the last statement of a block, never the values. T
 - An `if` with an `else`, through every branch and the `else`. An `if let` through its block and its `else`.
 - A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum or a variant alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
-- `do { } while c` whose body ends the path and holds no `break` or `continue` of its own, since the body runs before the condition.
 - A `select` through every arm, since it runs one arm and waits until a channel is ready. [Chapter 13]({{% relref "13-threads" %}}) describes it.
 - A `try` block whose body ends the path and whose handler ends the path of the function. A `yield;` in the handler goes on after the block, so such a handler does not end it.
 
-A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` or a `do` loop they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
+A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
 
 ```anti
 //! name: ends
@@ -1628,19 +1630,6 @@ fn spin(n: int) -> int
 		}
 		n += 1;
 	}
-}
-```
-
-```anti refused
-//! error: `again` can reach its end without `return`
-fn again(n: int) -> int
-{
-	do {
-		if n > 3 {
-			continue;
-		}
-		return n;
-	} while n > 0
 }
 ```
 
@@ -1809,7 +1798,6 @@ The forms that end a path without a `return`:
 For a Java programmer:
 
 - The rule reads the form alone, as Java's does. `while n >= 0` that never ends still needs a `return` after it.
-- `do { } while` whose body returns ends the path, where Java asks for a `return` after it.
 - A `switch` on an enum that names every value ends the path. Java's switch statement needs a `default` for that.
 
 For a C programmer:

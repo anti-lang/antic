@@ -338,7 +338,7 @@ pub class Builder
 		let digits: [64]byte = [0; 64];
 		let at = 64;
 		let n = value;
-		do {
+		while true do {
 			let digit = (n % base) as byte;
 			at -= 1;
 			if digit < 10 {
@@ -347,7 +347,10 @@ pub class Builder
 				digits[at] = letters + digit - 10;
 			}
 			n = n / base;
-		} while n != 0
+			if n == 0 {
+				break;
+			}
+		}
 		self.put(&digits[at], 64 - at);
 	}
 

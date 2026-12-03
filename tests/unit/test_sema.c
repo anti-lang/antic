@@ -368,8 +368,7 @@ void test_sema(void)
 
     /* Statements. */
     accepts("fn f(n: int) -> int { let i = 0; while i < n do { i += 1; "
-            "if i == 3 { continue; } if i > 5 { break; } } do { i -= 1; } "
-            "while i > 0 return i; }");
+            "if i == 3 { continue; } if i > 5 { break; } } return i; }");
     rejects("fn f(n: int) { if n { } }", 1, 19,
             "a condition has type `bool`, found `int`");
     rejects("fn f() { break; }", 1, 10, "`break` outside a loop");

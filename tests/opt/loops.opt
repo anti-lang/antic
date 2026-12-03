@@ -5,11 +5,11 @@ b0:
     %1 = copy i64 0
     jump b1
 b1:
-    %2 = addov nsw i64 %1, 1
-    branchov %2, b4, b5
+    %2 = slt i8 %1, %0
+    branch %2, b2, b3
 b2:
-    %3 = slt i8 %1, %0
-    branch %3, b1, b3
+    %3 = addov nsw i64 %1, 1
+    branchov %3, b4, b5
 b3:
     ret i64 %1
 b4:
@@ -17,10 +17,10 @@ b4:
     call void @anti_rt_check_failed(%4, 27, 1, %1, 1)
     unreachable
 b5:
-    %1 = copy i64 %2
-    %5 = eq i8 %2, 5
-    branch %5, b2, b6
+    %1 = copy i64 %3
+    %5 = eq i8 %3, 5
+    branch %5, b1, b6
 b6:
     %6 = sgt i8 %1, 8
-    branch %6, b3, b2
+    branch %6, b3, b1
 }

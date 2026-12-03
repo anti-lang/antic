@@ -989,7 +989,6 @@ static bool leave_stmt(void *data, const struct stmt *s)
         scan->leaves = scan->leaves || !scan->in_loop;
         break;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
     case STMT_FOR:
         if (!scan->in_loop) {
             struct leave_scan inner = *scan;
@@ -1355,7 +1354,6 @@ static void walk_stmt(struct escape_walk *w, const struct stmt *s)
         walk_block(w, s->as.if_chain.else_body, true);
         return;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         walk_expr(w, s->as.loop.cond);
         walk_block(w, s->as.loop.body, true);
         return;

@@ -111,31 +111,6 @@ pub fn gen_while<T>(n: int) -> int
 	return acc;
 }
 
-/// A `do ... while` loop, whose body runs once before the first test.
-pub fn run_do_while(n: int) -> int
-{
-	let acc = 0;
-	let i = 0;
-	do {
-		acc += i + 1;
-		i += 1;
-	} while i < n
-	return acc;
-}
-
-/// A `do ... while` loop, whose body runs once before the first test, in a
-/// generic function.
-pub fn gen_do_while<T>(n: int) -> int
-{
-	let acc = size_of(T) as int;
-	let i = 0;
-	do {
-		acc += i + 1;
-		i += 1;
-	} while i < n
-	return acc;
-}
-
 /// A `for` over a range.
 pub fn run_for_range(n: int) -> int
 {

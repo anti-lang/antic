@@ -52,7 +52,7 @@ A function body draws its statements from the constructs of
 - locals of `int`, `i32`, `u32`, `u8` and `u64`, and every compound
   assignment of the wrapping and the bitwise operators
 - `if`, `else if`, `for` over a range with and without `by`, `for` over an
-  array with and without an index, `while`, `do`, `switch` with
+  array with and without an index, `while`, `switch` with
   `break`, `continue` and `return`
 - calls of the functions written before, struct literals, copies and
   struct values passed and returned
@@ -64,8 +64,8 @@ A function body draws its statements from the constructs of
 - the generic `pick<T>`, `gsum<T: Number>` and `Cell<T>`
 - `?int` with `if let`, `??`, `let ... else` and a local that starts as
   `none`
-- `may fail` with `catch e`, `catch`, `catch none`, `try`, a `try` block,
-  `fail` and `undo`
+- `may fail` with `catch e`, `catch`, a handler that yields `none`, `try` and
+  `fail`
 - ownership: a move into an `own` parameter, an owning field, `alloc` and
   `delete`, `dup` and a resource returned by value, each torn down on every
   exit of its block
@@ -86,9 +86,8 @@ needs a filter after it is written:
   literal of a type other than `int` names its type, `(7 as u8)`, since an
   expression of literals alone is an `int`.
 - An index is masked below the length of its array, a power of two.
-- Every loop runs at most eight turns. A `while` and a `do` loop count
-  their turn as the first statement of the body, so `continue` cannot skip
-  it.
+- Every loop runs at most eight turns. A `while` counts its turn as the
+  first statement of the body, so `continue` cannot skip it.
 - A function calls only the functions written before it, so no call
   recurses. Each function carries an estimate of the statements it runs,
   and a call or a loop that would take it past 20000 is not written.
@@ -100,10 +99,10 @@ needs a filter after it is written:
   hash is left out, since the runtime chooses its seed at start.
 
 The generator steered around two findings of
-`docs/audit/tests-findings.md`, each at the line that did so: a snapshot of
-an `if let` binding, T181, and a statement that starts with `(` after a `do`
-loop, T182. The fix of each removed its workaround, so the generator now
-steers around none.
+`docs/audit/tests-findings.md`, each at the line that did so. T181 was a
+snapshot of an `if let` binding. T182 was a statement that starts with `(`
+after a loop that v2 does not have. The fix of each removed its workaround, so
+the generator now steers around none.
 
 ## The kinds of find
 

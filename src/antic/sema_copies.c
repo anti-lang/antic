@@ -1466,7 +1466,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         n->as.if_chain.else_body = xb(cl, s->as.if_chain.else_body);
         break;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         n->as.loop.cond = xe(cl, s->as.loop.cond);
         n->as.loop.body = xb(cl, s->as.loop.body);
         break;

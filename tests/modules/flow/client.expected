@@ -10,10 +10,6 @@ while 0 16
 while 0 16
 while 3 19
 while 10 26
-do_while 1 17
-do_while 1 17
-do_while 6 22
-do_while 15 31
 for_range 0 16
 for_range 0 16
 for_range 6 22

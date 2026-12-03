@@ -632,15 +632,6 @@ static struct stmt *statement_level(struct parser *p)
         return s;
     case TOKEN_FOR:
         return for_statement(p, t);
-    case TOKEN_DO:
-        parser_next(p);
-        s = new_stmt(p, STMT_DO_WHILE, t);
-        if ((s->as.loop.body = parser_block(p)) == NULL ||
-            !parser_expect(p, TOKEN_WHILE) ||
-            (s->as.loop.cond = parser_do_condition(p)) == NULL) {
-            return NULL;
-        }
-        return s;
     /* DESIGN: `assert(cond)` keeps the source of its condition, so the
        failure names what was asserted. A release build removes the whole
        statement, which is why a call in the condition warns. */
@@ -800,8 +791,7 @@ static struct stmt *statement(struct parser *p)
    since each statement is one level. The first gives the message of the
    limit, and the rest of the block is skipped to its `}`, so the source
    gets one message and not one per statement, by M307 of
-   docs/audit/summary.md. A `do` would otherwise give a second one at its
-   `while`, where the recovery of a statement stops. */
+   docs/audit/summary.md. */
 static void skip_block(struct parser *p)
 {
     size_t open = 0;

@@ -123,11 +123,11 @@ fn loop_returns(n: int) -> int
 {
 	let c = Counter { };
 	let job = dispatch &c -> bump(1);
-	do {
-		if n > 3 {
+	while n > 3 do {
+		if n > 4 {
 			return 0;
 		}
-	} while false
+	}
 	return join(job);
 }
 

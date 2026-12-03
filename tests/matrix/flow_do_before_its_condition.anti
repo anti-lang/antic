@@ -1,0 +1,14 @@
+//! A loop that writes its block before its condition. `while cond do { }` is
+//! the one conditional loop, so no statement starts with `do`, and the `while`
+//! after the block belongs to the refused statement.
+
+// [S-17]
+
+fn main() -> int
+{
+	let n = 0;
+	do {
+		n += 1;
+	} while n < 3
+		return n;
+}

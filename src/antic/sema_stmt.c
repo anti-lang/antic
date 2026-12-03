@@ -184,7 +184,6 @@ static bool finds_break(void *data, const struct stmt *s)
         *found = true;
         return false;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
     case STMT_FOR:
         return false;
     default:
@@ -242,41 +241,6 @@ bool sema_switch_runs_an_arm(const struct stmt *s)
 
     return over != NULL &&
            (over->kind == TYPE_ENUM || over->kind == TYPE_VARIANT);
-}
-
-static bool finds_exit(void *data, const struct stmt *s)
-{
-    bool *found = data;
-
-    switch (s->kind) {
-    case STMT_BREAK:
-    case STMT_CONTINUE:
-        *found = true;
-        return false;
-    case STMT_WHILE:
-    case STMT_DO_WHILE:
-    case STMT_FOR:
-        return false;
-    default:
-        return true;
-    }
-}
-
-/* DESIGN: the correction of C3 of 2026-10-25, after R003. The body of a
-   `do ... while` runs before its condition, so the loop ends the path
-   when its body does and holds no `break` or `continue` of its own,
-   which would reach the condition or the statement after the loop. */
-static bool do_ends(const struct stmt *s, bool (*ends)(const struct block *))
-{
-    struct ast_visitor v = {NULL, finds_exit, NULL};
-    bool found = false;
-
-    if (s->kind != STMT_DO_WHILE) {
-        return false;
-    }
-    v.data = &found;
-    ast_walk_block(&v, s->as.loop.body);
-    return !found && ends(s->as.loop.body);
 }
 
 /* A `select` waits until one of its channels is ready and runs that arm
@@ -384,7 +348,7 @@ static bool stmt_returns(const struct stmt *s)
     if (s->kind == STMT_SWITCH && !s->as.switch_stmt.if_let) {
         return switch_ends(s, arm_returns);
     }
-    if (loops_forever(s) || do_ends(s, sema_block_returns)) {
+    if (loops_forever(s)) {
         return true;
     }
     if (s->kind == STMT_SELECT) {
@@ -451,8 +415,6 @@ static bool stmt_leaves(const struct stmt *s)
                block_leaves(s->as.switch_stmt.otherwise->as.block);
     case STMT_WHILE:
         return loops_forever(s);
-    case STMT_DO_WHILE:
-        return do_ends(s, block_leaves);
     case STMT_SELECT:
         return select_ends(s, stmt_leaves);
     case STMT_TRY:
@@ -2224,22 +2186,16 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
         sema_proved_free(&leaves);
         return;
     }
-    case STMT_WHILE:
-    case STMT_DO_WHILE:
+    case STMT_WHILE: {
+        struct proved proved = {0};
         c->loop_depth++;
-        if (s->kind == STMT_WHILE) {
-            struct proved proved = {0};
-            check_condition(c, s->as.loop.cond);
-            sema_proved_names(s->as.loop.cond, true, &proved);
-            check_block_narrowing(c, s->as.loop.body, proved.names,
-                                  proved.count);
-            sema_proved_free(&proved);
-        } else {
-            sema_check_block(c, s->as.loop.body);
-            check_condition(c, s->as.loop.cond);
-        }
+        check_condition(c, s->as.loop.cond);
+        sema_proved_names(s->as.loop.cond, true, &proved);
+        check_block_narrowing(c, s->as.loop.body, proved.names, proved.count);
+        sema_proved_free(&proved);
         c->loop_depth--;
         return;
+    }
     /* `yield v` gives the value that takes the place of the result the
        failing call would have written. */
     case STMT_YIELD:

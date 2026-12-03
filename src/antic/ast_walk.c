@@ -223,7 +223,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
         ast_walk_block(v, s->as.if_chain.else_body);
         return;
     case STMT_WHILE:
-    case STMT_DO_WHILE:
         ast_walk_expr(v, s->as.loop.cond);
         ast_walk_block(v, s->as.loop.body);
         return;

@@ -553,7 +553,6 @@ enum stmt_kind {
     STMT_ASSIGN,
     STMT_IF,
     STMT_WHILE,
-    STMT_DO_WHILE,
     STMT_FOR,
     STMT_DEFER,
     STMT_UNDO,
@@ -621,7 +620,7 @@ struct stmt {
         struct {
             struct expr *cond;
             struct block *body;
-        } loop;                     /* STMT_WHILE, STMT_DO_WHILE */
+        } loop;                     /* STMT_WHILE */
         /* `for i in lo..hi` and `for x in slice`. over is set for the
            second form, and by_pointer for `for x in &slice`. The binding
            is optional in the range form, and step holds the constant of

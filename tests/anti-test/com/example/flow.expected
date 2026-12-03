@@ -4,8 +4,6 @@ ok com.example.flow.else_in_a_helper
 ok com.example.flow.else_in_tests
 ok com.example.flow.while_in_a_helper
 ok com.example.flow.while_in_tests
-ok com.example.flow.do_while_in_a_helper
-ok com.example.flow.do_while_in_tests
 ok com.example.flow.for_range_in_a_helper
 ok com.example.flow.for_range_in_tests
 ok com.example.flow.for_each_in_a_helper
@@ -46,4 +44,4 @@ ok com.example.flow.in_range_in_a_helper
 ok com.example.flow.in_range_in_tests
 ok com.example.flow.return_plain_in_a_helper
 ok com.example.flow.return_plain_in_tests
-anti test: 48 tests in 1 modules, 0 modules failed
+anti test: 46 tests in 1 modules, 0 modules failed

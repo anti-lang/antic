@@ -759,11 +759,6 @@ static void dump_stmt(struct dumper *d, int depth, const struct stmt *s)
         dump_expr(d, depth + 1, s->as.loop.cond);
         dump_block(d, depth + 1, s->as.loop.body);
         break;
-    case STMT_DO_WHILE:
-        simple(d, depth, "do_stmt", NULL);
-        dump_block(d, depth + 1, s->as.loop.body);
-        dump_expr(d, depth + 1, s->as.loop.cond);
-        break;
     case STMT_BREAK:
         simple(d, depth, "break", NULL);
         break;
