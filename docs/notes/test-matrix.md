@@ -164,11 +164,11 @@ The parts of a signature, from `parser_decl.c`:
 | an expression and `;` | `STMT_EXPR` |
 | `=` and the 13 compound assignments | `STMT_ASSIGN` |
 | `if c { } else if d { } else { }` | `STMT_IF` |
-| `if let Case c = e { } else { }` | `STMT_SWITCH` marked `if_let` |
+| `if let x = e { } else { }` | `STMT_SWITCH` marked `if_let` |
 | `while c { }` | `STMT_WHILE` |
 | `for i in lo..hi { }`, with `by k` | `STMT_FOR` |
 | `for x in e { }`, `for x in &e { }`, `for i, x in e { }` | `STMT_FOR` |
-| `switch e { A => s, Case c => { }, else => { } }` | `STMT_SWITCH` |
+| `switch e { A => s, B => { }, else => { } }` | `STMT_SWITCH` |
 | `defer s;` | `STMT_DEFER` |
 | `fail e;`, `fail "text";` | `STMT_FAIL` |
 | `assert c;`, `assert c, "text";` | `STMT_ASSERT` |
@@ -205,7 +205,7 @@ A call takes a handler, from `enum handler_kind`:
 | `e[i]` | `EXPR_INDEX` |
 | `e[lo..hi]` | `EXPR_SLICE` |
 | `e.x`, `t.0` | `EXPR_FIELD` |
-| `S { x: 1 }`, `V.Case { x: 1 }`, `S<T> { }` | `EXPR_STRUCT_LIT` |
+| `S { x: 1 }`, `S<T> { }` | `EXPR_STRUCT_LIT` |
 | `(a, b)` | `EXPR_TUPLE` |
 | `[]T { ptr: p, len: n }` | `EXPR_SLICE_LIT` |
 | `[a, b]` | `EXPR_ARRAY_LIT` |
@@ -1002,9 +1002,9 @@ Where two rules meet, and where three do:
   `matrix/ownership_fresh_value_at_a_worker`.
 - A `catch` handler, `yield` and an existing owning value: the seven
   refusals `matrix/ownership_yield_copies_*`, T038.
-- A temporary, an owning value and a read by `is`, by a test for `none`
-  or by an index: `matrix/ownership_temporary_read_by_is`,
-  `_tested_for_none` and `_read_by_an_index`, T041.
+- A temporary, an owning value and a read by a test for `none` or by an
+  index: `matrix/ownership_temporary_tested_for_none` and
+  `_read_by_an_index`, T041.
 - A closure, a captured owning local and `=` inside the closure:
   `matrix/ownership_values_in_a_capture`.
 - `alloc(T, n)`, a class and `=` into memory that holds no value yet:
