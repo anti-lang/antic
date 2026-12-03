@@ -51,12 +51,6 @@ fn passed_to_an_own_parameter(lent xs: []int)
 	owner(xs);
 }
 
-fn in_a_snapshot(lent xs: []int)
-{
-	let f = snapshot fn() -> int { return xs.len; };
-	f();
-}
-
 fn in_an_array(lent xs: []int)
 {
 	let all: [1][]int = [xs];

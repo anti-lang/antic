@@ -69,7 +69,7 @@ A function body draws its statements from the constructs of
 - ownership: a move into an `own` parameter, an owning field, `alloc` and
   `delete`, `dup` and a resource returned by value, each torn down on every
   exit of its block
-- closures that read and change the locals they capture, and `snapshot fn`
+- closures that read and change the locals they capture
 - `defer` at the end of a block
 - workers over a slice and over an object, and an atomic field that two calls
   of one add to

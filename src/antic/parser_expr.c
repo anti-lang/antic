@@ -237,7 +237,7 @@ static struct expr *anonymous_fn(struct parser *p, const struct token *at)
     while (!parser_check(p, TOKEN_RPAREN)) {
         struct param param;
         memset(&param, 0, sizeof param);
-        parser_fn_param_marks(p, &param.keep, &param.owned);
+        parser_fn_param_marks(p, &param.keep);
         param.lent = parser_lent_mark(p);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &param.name) ||
@@ -291,18 +291,6 @@ static struct expr *name_or_literal(struct parser *p, const struct token *t)
     bool qualified;
     size_t end;
 
-    /* `snapshot fn(...) { }` is an anonymous function that copies
-       what it captures. `snapshot` is a contextual word. */
-    if (parser_is_word(p, t, "snapshot") &&
-        parser_peek_at(p, 1)->kind == TOKEN_FN) {
-        parser_next(p);
-        e = anonymous_fn(p, parser_peek(p));
-        if (e != NULL) {
-            e->pos = parser_pos_of(t);
-            e->as.fn->snapshot = true;
-        }
-        return e;
-    }
     /* `Pair<int, str> { }`, `max<int>(a, b)` and `List<int>.new()`
        name a generic with its type arguments, by the rule of C#. */
     end = parser_generic_end(p, 1);

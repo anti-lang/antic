@@ -1,7 +1,7 @@
-//! The fields that hold a handle compare by what the handle means. An `own fn`
-//! compares by identity, the code and the snapshot. A Regex compares by its
-//! pattern text and its mode, so a literal and the same text compiled at run
-//! time are equal, in a class and in a struct alike.
+//! The fields that hold a handle compare by what the handle means. A function
+//! compares by its code. A Regex compares by its pattern text and its mode, so
+//! a literal and the same text compiled at run time are equal, in a class and
+//! in a struct alike.
 
 import anti.lang;
 import anti.regex;
@@ -13,11 +13,16 @@ fn twice(n: int) -> int
 	return n * 2;
 }
 
+fn thrice(n: int) -> int
+{
+	return n * 3;
+}
+
 class Slot
 {
-	own f: fn(int) -> int,
+	f: fn(int) -> int,
 
-	fn construct(self, keep own f: fn(int) -> int)
+	fn construct(self, keep f: fn(int) -> int)
 	{
 		self.f = f;
 	}
@@ -41,11 +46,10 @@ fn b(v: bool) -> c_int
 
 fn main() -> int
 {
-	let k = 3;
 	let plain = alloc Slot(twice);
 	let also = alloc Slot(twice);
-	let caught = alloc Slot(snapshot fn(x: int) -> int { return x + k; });
-	printf("fn %d %d %d\n".ptr, b(*plain == *also), b(*plain == *caught),
+	let other = alloc Slot(thrice);
+	printf("fn %d %d %d\n".ptr, b(*plain == *also), b(*plain == *other),
 		b(plain.hash() == also.hash()));
 
 	let made = Regex.compile("a+b") catch fatal;

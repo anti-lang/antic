@@ -141,9 +141,6 @@ enum lower_member lower_member_of(const struct struct_field *f)
     if (f->owned && f->type->kind == TYPE_SLICE) {
         return LOWER_MEMBER_ELEMENTS;
     }
-    if (f->owned && f->type->kind == TYPE_FN) {
-        return LOWER_MEMBER_SNAPSHOT;
-    }
     if (f->owned && f->type->kind == TYPE_POINTER) {
         return LOWER_MEMBER_TARGET;
     }
@@ -507,17 +504,6 @@ static void compare_member(struct lowerer *l, const struct expr *e,
         member_at(l, up, f, self, other, &a, &b);
         compare_owned(l, e, cmp, a, b, f->type);
         return;
-    case LOWER_MEMBER_SNAPSHOT: {
-        /* The code and the snapshot, each compared as a pointer
-           compares. */
-        uint32_t agg = lower_agg_of(l, f->type);
-        struct ir_operand second =
-            ir_sym_operand(l->m, ir_sym_offset_of(l->m, agg, 1));
-        member_at(l, up, f, self, other, &a, &b);
-        require(l, cmp, same_word(l, a, b, lower_zero()));
-        require(l, cmp, same_word(l, a, b, second));
-        return;
-    }
     case LOWER_MEMBER_TARGET:
         member_at(l, up, f, self, other, &a, &b);
         compare_target(l, e, cmp, a, b, f->type);
@@ -549,8 +535,8 @@ static void compare_members(struct lowerer *l, const struct expr *e,
    itself. Two objects of different classes are never equal, which their
    descriptors tell. Every field of the chain is then compared as the
    default `==` of a struct compares a part. An `own` slice compares
-   element by element, an `own` pointer by what it points at and an `own
-   fn` by its code and its snapshot. The sub-object of an interface and
+   element by element and an `own` pointer by what it points at. The
+   sub-object of an interface and
    a field that holds a union or a Match are passed over. A class whose module gives it `operator fn eq` compares through
    it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)

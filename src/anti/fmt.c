@@ -1695,23 +1695,15 @@ static void emit_comment(struct emitter *e, const struct piece *p)
 
 /* Whether the `fn` about to be written opens an anonymous function: one
    that stands where a value starts, inside a statement already open. A
-   `fn` after `:`, `->`, `as` or `?` writes a type. A `fn` after the word
-   `snapshot` stands where the word stood. The tokens before it count, and
-   a comment between them and the `fn` changes nothing, by T335 of
-   docs/audit/tests-findings.md. */
+   `fn` after `:`, `->`, `as` or `?` writes a type. The tokens before it
+   count, and a comment between them and the `fn` changes nothing, by
+   T335 of docs/audit/tests-findings.md. */
 static bool anonymous_fn(const struct emitter *e)
 {
     const struct piece *before = e->tok;
 
     if (!e->stmt.open || before == NULL || before->kind != PIECE_TOKEN) {
         return false;
-    }
-    if (before->token->kind == TOKEN_IDENT && before->length == 8 &&
-        memcmp(e->src + before->offset, "snapshot", 8) == 0) {
-        before = e->tok2;
-        if (before == NULL || before->kind != PIECE_TOKEN) {
-            return false;
-        }
     }
     switch (before->token->kind) {
     case TOKEN_ASSIGN:

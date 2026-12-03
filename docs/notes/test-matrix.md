@@ -99,7 +99,6 @@ asks for it with `parser_is_word`:
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `final`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
-| `parser_expr.c` | `snapshot` |
 | `parser_item.c` | `align`, `final`, `may`, `mutable`, `operator`, `own`, `packed` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
@@ -215,7 +214,7 @@ A call takes a handler, from `enum handler_kind`:
 | `dup(e)`, `delete(p)`, `destroy(p)`, each with `from` | `EXPR_OBJECT` |
 | `take(x.f)` | `EXPR_TAKE` |
 | `size_of(T)` | `EXPR_SIZE_OF` |
-| `fn(x) { }`, `fn(x: T) -> R { }`, `snapshot fn` | `EXPR_FN` |
+| `fn(x) { }`, `fn(x: T) -> R { }` | `EXPR_FN` |
 
 The checker makes two more kinds of a call or a field, which no parser file
 builds. `src/antic/ast.h` and `src/antic/ast_dump.c` name them:
@@ -332,7 +331,7 @@ statement or an expression:
 | `if let` | the statement, its arm and its `else` |
 | `defer` | the statement of a `defer` |
 | catch handler | the block of `catch e { }` |
-| closure | an anonymous function, `snapshot fn` included |
+| closure | an anonymous function |
 | worker | a `worker fn` |
 | `tests` block | a function of a `tests` block |
 | generic body | an item with type parameters |
@@ -415,11 +414,11 @@ column means that no source holds the row at all.
 | Types | 27 | 157 | 9 | 0 | 0 |
 | Ownership | 18 | 170 | 2 | 106 | 0 |
 | Errors | 11 | 93 | 0 | 35 | 0 |
-| Threads | 11 | 108 | 1 | 120 | 0 |
+| Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 21 | 45 | 0 | 0 | 0 |
 | Modules | 16 | 26 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 170 | 1383 | 12 | 1184 | 1 |
+| All | 169 | 1382 | 12 | 1184 | 1 |
 
 ### Flow
 
@@ -571,7 +570,7 @@ not change what it does. The second table holds each operator by itself.
 | struct literal | module level `programs/checked_once`, function `programs/alias_access`, method `programs/catch_exits`, loop body `programs/arith_facts`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `if let` `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, catch handler `programs/construct_args`, worker `matrix/values_aggregates_records_and_reads`, `tests` block `anti-test/com/example/values`, generic body `programs/eq_default`, library module `modules/access/com/example/ledger`, `defer` `matrix/values_aggregates_records_and_reads`, closure `matrix/values_aggregates_records_and_reads` | none |
 | tuple `(a, b)` | module level `programs/for_patterns`, function `programs/alias_view_local`, method `programs/for_patterns`, loop body `programs/literal_moves`, catch handler `programs/generic_may_fail`, worker `matrix/values_aggregates_records_and_reads`, generic body `programs/caller_params`, library module `modules/generics/com/example/gen`, switch arm `matrix/values_aggregates_records_and_reads`, `if let` `matrix/values_aggregates_records_and_reads`, `defer` `matrix/values_aggregates_records_and_reads`, closure `matrix/values_aggregates_records_and_reads`, `tests` block `anti-test/com/example/values` | none |
 | tuple element `t.0` | function `programs/alias_view_local`, method `programs/index_several`, loop body `programs/lent_tuples`, closure `std/collection_parts`, worker `matrix/values_aggregates_records_and_reads`, module level `matrix/values_at_module_level`, switch arm `matrix/values_aggregates_records_and_reads`, `if let` `matrix/values_aggregates_records_and_reads`, `defer` `matrix/values_aggregates_records_and_reads`, catch handler `matrix/values_aggregates_records_and_reads`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_aggregates_records_and_reads`, library module `modules/values/com/example/values` | none |
-| `let` | function `programs/alias_access`, method `programs/caller_params`, loop body `programs/arith_facts`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `defer` `programs/nested_locals`, catch handler `programs/catch_moves`, closure `programs/snapshots`, worker `matrix/threads_statements_of_a_worker`, `tests` block `programs/test_blocks`, generic body `programs/caller_params`, library module `modules/closures/com/example/walk`, `if let` `matrix/values_bindings_and_calls` | none |
+| `let` | function `programs/alias_access`, method `programs/caller_params`, loop body `programs/arith_facts`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `defer` `programs/nested_locals`, catch handler `programs/catch_moves`, closure `programs/closures`, worker `matrix/threads_statements_of_a_worker`, `tests` block `programs/test_blocks`, generic body `programs/caller_params`, library module `modules/closures/com/example/walk`, `if let` `matrix/values_bindings_and_calls` | none |
 | `let` with a type | function `programs/alias_bytes`, method `programs/none_operators`, loop body `programs/effects_edges`, generic body `dump/constraints`, library module `modules/classes/com/example/classes`, switch arm `matrix/values_bindings_and_calls`, `if let` `matrix/values_bindings_and_calls`, `defer` `matrix/values_bindings_and_calls`, catch handler `matrix/values_bindings_and_calls`, closure `matrix/values_bindings_and_calls`, worker `matrix/values_bindings_and_calls`, `tests` block `anti-test/com/example/values` | none |
 | `let (a, b) = e` | function `matrix/errors_catch_on_a_call_in_parentheses`, loop body `matrix/errors_failing_function_gives_a_tuple_taken_apart`, worker `matrix/values_bindings_and_calls`, method `matrix/values_bindings_and_calls`, switch arm `matrix/values_bindings_and_calls`, `if let` `matrix/values_bindings_and_calls`, `defer` `matrix/values_bindings_and_calls`, catch handler `matrix/values_bindings_and_calls`, closure `matrix/values_bindings_and_calls`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_bindings_and_calls`, library module `modules/values/com/example/values` | none |
 | `const` in a body | function `matrix/values_bindings_and_calls`, method `matrix/values_bindings_and_calls`, loop body `matrix/values_bindings_and_calls`, switch arm `matrix/values_bindings_and_calls`, `if let` `matrix/values_bindings_and_calls`, `defer` `matrix/values_bindings_and_calls`, catch handler `matrix/values_bindings_and_calls`, closure `matrix/values_bindings_and_calls`, worker `matrix/values_bindings_and_calls`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_bindings_and_calls`, library module `modules/values/com/example/values` | none |
@@ -604,7 +603,7 @@ The kinds of values:
 | slice literal | slice `programs/assign_owned`, i8 `matrix/values_kinds_in_literals`, i16 `matrix/values_kinds_in_literals`, i32 `matrix/values_kinds_in_literals`, i64 `matrix/values_kinds_in_literals`, int `matrix/values_kinds_in_literals`, u8 `matrix/values_kinds_in_literals`, u16 `matrix/values_kinds_in_literals`, u32 `matrix/values_kinds_in_literals`, u64 `matrix/values_kinds_in_literals`, uint `matrix/values_kinds_in_literals`, byte `matrix/values_kinds_in_literals`, f32 `matrix/values_kinds_in_literals`, f64 `matrix/values_kinds_in_literals`, bool `matrix/values_kinds_in_literals`, char `matrix/values_kinds_in_literals`, str `matrix/values_kinds_in_literals`, fixed array `matrix/values_kinds_in_literals`, pointer `matrix/values_kinds_in_literals`, nullable pointer `matrix/values_kinds_in_literals`, optional value `matrix/values_kinds_in_literals`, lent value `matrix/values_lent_in_slice_literal`, may-fail function value `matrix/values_kinds_in_literals`, function value `matrix/values_kinds_in_literals`, tuple `matrix/values_kinds_in_literals`, struct `matrix/values_kinds_in_literals`, packed struct `matrix/values_kinds_in_literals`, union `matrix/values_kinds_in_literals`, enum `matrix/values_kinds_in_literals`, class `matrix/values_kinds_in_literals`, interface `matrix/values_kinds_in_literals`, generic parameter `matrix/values_kinds_in_literals` | none |
 | struct literal | struct `programs/bitfields`, union `clib/com/example/geo`, class `programs/alias_class_pointers`, packed struct `matrix/values_kinds_in_places`, generic parameter `matrix/values_kinds_in_places` | none |
 | tuple element `t.0` | i32 `clib/com/example/names`, int `programs/alloc_owning`, str `programs/lent_tuples`, pointer `programs/alias_view_local`, lent value `programs/lent_tuples`, function value `clib/com/example/names`, tuple `programs/alias_view_local`, struct `clib/com/example/names`, class `programs/alloc_owning`, i8 `matrix/values_kinds_in_literals`, i16 `matrix/values_kinds_in_literals`, i64 `matrix/values_kinds_in_literals`, u8 `matrix/values_kinds_in_literals`, u16 `matrix/values_kinds_in_literals`, u32 `matrix/values_kinds_in_literals`, u64 `matrix/values_kinds_in_literals`, uint `matrix/values_kinds_in_literals`, byte `matrix/values_kinds_in_literals`, f32 `matrix/values_kinds_in_literals`, f64 `matrix/values_kinds_in_literals`, bool `matrix/values_kinds_in_literals`, char `matrix/values_kinds_in_literals`, slice `matrix/values_kinds_in_literals`, fixed array `matrix/values_kinds_in_literals`, nullable pointer `matrix/values_kinds_in_literals`, optional value `matrix/values_kinds_in_literals`, may-fail function value `matrix/values_kinds_in_literals`, packed struct `matrix/values_kinds_in_literals`, union `matrix/values_kinds_in_literals`, enum `matrix/values_kinds_in_literals`, interface `matrix/values_kinds_in_literals`, generic parameter `matrix/values_kinds_in_literals` | none |
-| `let` | i8 `programs/arith_facts`, i16 `programs/atomic_widths`, i32 `programs/alias_same`, int `programs/alias_pointers`, u16 `programs/hash_builtin`, u32 `matrix/values_kinds_in_places`, u64 `matrix/values_kinds_in_places`, byte `programs/arith_facts`, f32 `programs/effects_edges`, bool `programs/atomic_widths`, char `programs/snapshots`, str `programs/alias_pointers`, slice `programs/alias_view_local`, fixed array `programs/alias_pointers`, pointer `programs/alias_access`, nullable pointer `programs/alias_integers`, optional value `programs/argument_order`, lent value `programs/lent_derived`, may-fail function value `programs/handler_yields_none`, function value `programs/alias_pointers`, tuple `programs/alias_view_local`, struct `programs/bitfields`, enum `programs/snapshots`, class `programs/assign_owned`, generic parameter `programs/caller_params`, i64 `matrix/values_kinds_in_places`, u8 `matrix/values_kinds_in_places`, uint `matrix/values_kinds_in_places`, f64 `matrix/values_kinds_in_places`, packed struct `matrix/values_kinds_in_places`, union `matrix/values_kinds_in_places`, interface `matrix/values_kinds_in_places` | none |
+| `let` | i8 `programs/arith_facts`, i16 `programs/atomic_widths`, i32 `programs/alias_same`, int `programs/alias_pointers`, u16 `programs/hash_builtin`, u32 `matrix/values_kinds_in_places`, u64 `matrix/values_kinds_in_places`, byte `programs/arith_facts`, f32 `programs/effects_edges`, bool `programs/atomic_widths`, char `matrix/values_kinds_in_places`, str `programs/alias_pointers`, slice `programs/alias_view_local`, fixed array `programs/alias_pointers`, pointer `programs/alias_access`, nullable pointer `programs/alias_integers`, optional value `programs/argument_order`, lent value `programs/lent_derived`, may-fail function value `programs/handler_yields_none`, function value `programs/alias_pointers`, tuple `programs/alias_view_local`, struct `programs/bitfields`, enum `matrix/values_kinds_in_places`, class `programs/assign_owned`, generic parameter `programs/caller_params`, i64 `matrix/values_kinds_in_places`, u8 `matrix/values_kinds_in_places`, uint `matrix/values_kinds_in_places`, f64 `matrix/values_kinds_in_places`, packed struct `matrix/values_kinds_in_places`, union `matrix/values_kinds_in_places`, interface `matrix/values_kinds_in_places` | none |
 | `const` in a body | i8 `matrix/values_kinds_in_places`, i16 `matrix/values_kinds_in_places`, i32 `matrix/values_kinds_in_places`, i64 `matrix/values_kinds_in_places`, int `matrix/values_kinds_in_places`, u8 `matrix/values_kinds_in_places`, u16 `matrix/values_kinds_in_places`, u32 `matrix/values_kinds_in_places`, u64 `matrix/values_kinds_in_places`, uint `matrix/values_kinds_in_places`, byte `matrix/values_kinds_in_places`, f32 `matrix/values_kinds_in_places`, f64 `matrix/values_kinds_in_places`, bool `matrix/values_kinds_in_places`, char `matrix/values_kinds_in_places`, str `matrix/values_kinds_in_places`, slice `matrix/values_const_slice`, fixed array `matrix/values_kinds_in_places`, pointer `matrix/values_const_pointer`, nullable pointer `matrix/values_kinds_in_places`, optional value `matrix/values_const_optional` T012, may-fail function value `matrix/values_const_may_fail_fn` T014, function value `matrix/values_const_fn` T014, tuple `matrix/values_kinds_in_places`, struct `matrix/values_kinds_in_places`, packed struct `matrix/values_kinds_in_places`, union `matrix/values_const_union`, enum `matrix/values_kinds_in_places`, class `matrix/values_const_class`, interface `matrix/values_const_interface`, generic parameter `matrix/values_const_generic` | lent value: `lent` stands before a parameter and a result alone, so no constant is lent |
 | `=` | i8 `programs/alias_bytes`, i16 `programs/alias_integers`, i32 `programs/alias_c_functions`, int `programs/alias_access`, u16 `programs/alias_integers`, u32 `programs/alias_integers`, u64 `programs/alias_integers`, byte `programs/alias_bytes`, f32 `matrix/values_kinds_in_places`, bool `programs/arith_facts`, char `programs/alias_integers`, str `programs/catch_exits`, slice `programs/generic_copies`, fixed array `programs/assign_owned`, pointer `programs/alias_pointers`, nullable pointer `programs/alias_pointers`, optional value `programs/alloc_owning`, function value `programs/alias_pointers`, tuple `programs/alloc_owning`, struct `programs/walk_generic`, enum `programs/alias_integers`, class `programs/alloc_owning`, generic parameter `programs/generic_constants`, i64 `matrix/values_kinds_in_places`, u8 `matrix/values_kinds_in_places`, uint `matrix/values_kinds_in_places`, f64 `matrix/values_kinds_in_places`, lent value `matrix/values_kind_pairs`, may-fail function value `matrix/values_kinds_in_places`, packed struct `matrix/values_kinds_in_places`, union `matrix/values_kinds_in_places`, interface `matrix/values_kinds_in_places` | none |
 | `+=` | i32 `clib/com/example/failing`, int `programs/alloc_owning`, u32 `programs/bitfields`, u64 `clib/com/example/shapes`, byte `programs/class_bitfields`, f32 `matrix/values_float_kinds`, i8 `matrix/values_compound_kinds`, i16 `matrix/values_compound_kinds`, i64 `matrix/values_compound_kinds`, u8 `matrix/values_compound_kinds`, u16 `matrix/values_compound_kinds`, uint `matrix/values_compound_kinds`, f64 `matrix/values_float_kinds` | none |
@@ -936,7 +935,7 @@ The kinds of ownership:
 | `alloc(T, n)` | nullable pointer `programs/alias_integers`, slice `matrix/ownership_alloc_and_free_kinds`, pointer `matrix/ownership_alloc_and_free_kinds` | none |
 | `free` | pointer `programs/alias_integers`, nullable pointer `matrix/threads_statements_of_a_worker`, slice `matrix/ownership_free_of_a_slice` | none |
 | `delete` | pointer `programs/alias_class_pointers`, nullable pointer `matrix/ownership_alloc_and_free_kinds` | none |
-| `dup` | pointer `programs/delete_owned`, lent value `programs/lent_params`, function value `programs/snapshots`, tuple `programs/owning_values`, class `programs/caller_params`, generic parameter `programs/caller_params`, i8 `matrix/ownership_dup_of_an_i8`, i16 `matrix/ownership_dup_of_an_i16`, i32 `matrix/ownership_dup_of_an_i32`, i64 `matrix/ownership_dup_of_an_i64`, int `matrix/ownership_dup_of_an_int`, u8 `matrix/ownership_dup_of_a_u8`, u16 `matrix/ownership_dup_of_a_u16`, u32 `matrix/ownership_dup_of_a_u32`, u64 `matrix/ownership_dup_of_a_u64`, uint `matrix/ownership_dup_of_a_uint`, byte `matrix/ownership_dup_of_a_byte`, f32 `matrix/ownership_dup_of_an_f32`, f64 `matrix/ownership_dup_of_an_f64`, bool `matrix/ownership_dup_of_a_bool`, char `matrix/ownership_dup_of_a_char`, str `matrix/ownership_dup_of_a_str`, slice `matrix/ownership_dup_of_a_slice`, fixed array `matrix/ownership_dup_of_a_plain_array`, nullable pointer `matrix/ownership_dup_of_a_pointer_that_may_be_none`, optional value `matrix/ownership_dup_of_a_value_that_may_be_none` T035, may-fail function value `matrix/ownership_dup_of_a_failing_function`, struct `matrix/ownership_dup_kinds`, packed struct `matrix/ownership_dup_kinds`, union `matrix/ownership_dup_of_a_union`, enum `matrix/ownership_dup_of_an_enum`, interface `matrix/ownership_dup_kinds` | none |
+| `dup` | pointer `programs/delete_owned`, lent value `programs/lent_params`, function value the refusal `matrix/ownership_dup_of_a_function`, tuple `programs/owning_values`, class `programs/caller_params`, generic parameter `programs/caller_params`, i8 `matrix/ownership_dup_of_an_i8`, i16 `matrix/ownership_dup_of_an_i16`, i32 `matrix/ownership_dup_of_an_i32`, i64 `matrix/ownership_dup_of_an_i64`, int `matrix/ownership_dup_of_an_int`, u8 `matrix/ownership_dup_of_a_u8`, u16 `matrix/ownership_dup_of_a_u16`, u32 `matrix/ownership_dup_of_a_u32`, u64 `matrix/ownership_dup_of_a_u64`, uint `matrix/ownership_dup_of_a_uint`, byte `matrix/ownership_dup_of_a_byte`, f32 `matrix/ownership_dup_of_an_f32`, f64 `matrix/ownership_dup_of_an_f64`, bool `matrix/ownership_dup_of_a_bool`, char `matrix/ownership_dup_of_a_char`, str `matrix/ownership_dup_of_a_str`, slice `matrix/ownership_dup_of_a_slice`, fixed array `matrix/ownership_dup_of_a_plain_array`, nullable pointer `matrix/ownership_dup_of_a_pointer_that_may_be_none`, optional value `matrix/ownership_dup_of_a_value_that_may_be_none` T035, may-fail function value `matrix/ownership_dup_of_a_failing_function`, struct `matrix/ownership_dup_kinds`, packed struct `matrix/ownership_dup_kinds`, union `matrix/ownership_dup_of_a_union`, enum `matrix/ownership_dup_of_an_enum`, interface `matrix/ownership_dup_kinds` | none |
 | address `&x` | pointer `programs/alias_access` | none |
 | read through `*p` | i8 `programs/alias_bytes`, i16 `programs/alias_integers`, i32 `programs/alias_c_functions`, int `programs/alias_access`, u16 `programs/alias_integers`, u32 `programs/alias_integers`, u64 `programs/alias_integers`, byte `programs/alias_bytes`, f32 `programs/alias_view_local`, char `programs/alias_integers`, str `programs/alias_pointers`, slice `programs/alias_pointers`, fixed array `programs/alias_arrays`, pointer `programs/alias_access`, nullable pointer `programs/alias_pointers`, lent value `programs/for_loop`, enum `programs/alias_integers`, class `programs/eq_compiled`, generic parameter `programs/owning_values`, i64 `matrix/ownership_read_kinds`, u8 `matrix/ownership_read_kinds`, uint `matrix/ownership_read_kinds`, f64 `matrix/ownership_read_kinds`, bool `matrix/ownership_read_kinds`, optional value `matrix/ownership_read_kinds`, may-fail function value `matrix/ownership_read_kinds`, function value `matrix/ownership_read_kinds`, tuple `matrix/ownership_read_kinds`, struct `matrix/ownership_read_kinds`, packed struct `matrix/ownership_read_kinds`, union `matrix/ownership_read_kinds`, interface `matrix/ownership_read_kinds` | none |
 | `??` | int `programs/optional_values`, str `programs/optional_values`, pointer `programs/none_operators`, nullable pointer `programs/closures`, optional value `programs/optional_values`, function value `programs/closures`, tuple `matrix/ownership_none_or_kinds`, class `std/map`, i8 `matrix/ownership_none_or_kinds`, i16 `matrix/ownership_none_or_kinds`, i32 `matrix/ownership_none_or_kinds`, i64 `matrix/ownership_none_or_kinds`, u8 `matrix/ownership_none_or_kinds`, u16 `matrix/ownership_none_or_kinds`, u32 `matrix/ownership_none_or_kinds`, u64 `matrix/ownership_none_or_kinds`, uint `matrix/ownership_none_or_kinds`, byte `matrix/ownership_none_or_kinds`, f32 `matrix/ownership_none_or_kinds`, f64 `matrix/ownership_none_or_kinds`, bool `matrix/ownership_none_or_kinds`, char `matrix/ownership_none_or_kinds`, slice `matrix/ownership_none_or_kinds`, fixed array `matrix/ownership_none_or_kinds`, lent value `matrix/ownership_lent_values`, may-fail function value `matrix/ownership_none_or_kinds`, struct `matrix/ownership_none_or_kinds`, packed struct `matrix/ownership_none_or_kinds`, union `matrix/ownership_none_or_kinds`, enum `matrix/ownership_none_or_kinds`, interface `matrix/ownership_none_or_kinds`, generic parameter `matrix/ownership_pointers_in_contexts` | none |
@@ -967,13 +966,13 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `destruct`, a class with an `own` field, an owning struct, tuple, `?T` and
   array. Each counts the values alive, so a teardown that is
   missed or runs twice shows.
-- 84 refusals hold the places the rules refuse, 12 forms for each of the
-  seven kinds: `matrix/ownership_let_copies_*`, `_assignment_copies_*`,
+- 66 refusals hold the places the rules refuse, 11 forms for each of the
+  six kinds: `matrix/ownership_let_copies_*`, `_assignment_copies_*`,
   `_read_through_a_pointer_copies_*`, `_return_of_a_field_copies_*`,
   `_return_of_a_parameter_*`, `_let_of_a_parameter_*`,
   `_own_argument_of_a_field_*`, `_field_of_a_literal_copies_*`,
-  `_element_of_a_literal_copies_*`, `_element_assignment_copies_*`,
-  `_snapshot_captures_*` and `_yield_copies_*`.
+  `_element_of_a_literal_copies_*`, `_element_assignment_copies_*` and
+  `_yield_copies_*`.
 - `matrix/ownership_lent_values` holds a lent pointer and a lent slice in
   the places that take one, and 30 refusals `matrix/ownership_lent_*` hold
   the places that do not.
@@ -1027,9 +1026,6 @@ The rules of ownership of "Rules of 2026-10-13":
   another array, which stays where it is.
 - R081, an `own` parameter of a pointer type that a generic does not hand
   on: `matrix/ownership_own_pointer_that_a_generic_does_not_hand_on`, T127.
-- R084, `none` in an `own` field of type `?fn(...)`:
-  `matrix/values_none_into_an_own_function_field`, a program since the
-  rule.
 
 ### Errors
 
@@ -1155,7 +1151,6 @@ Where two rules meet, and where three do:
 | atomic `or` | function `programs/atomic_widths`, module level the refusal `matrix/threads_atomic_or_at_module_level`, method `matrix/threads_atomic_arithmetic`, loop body `matrix/threads_atomic_arithmetic`, switch arm `matrix/threads_atomic_arithmetic`, `if let` `matrix/threads_atomic_arithmetic`, `defer` `matrix/threads_atomic_arithmetic`, catch handler `matrix/threads_atomic_arithmetic`, closure `matrix/threads_atomic_arithmetic`, worker `matrix/threads_atomic_arithmetic`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_arithmetic`, library module `modules/threads/com/example/threads` | none |
 | atomic `compare_swap` | function `programs/atomic_widths`, method `programs/lock_free_queue`, loop body `programs/lock_free_queue`, module level the refusal `matrix/threads_atomic_compare_swap_at_module_level`, switch arm `matrix/threads_atomic_places`, `if let` `matrix/threads_atomic_places`, `defer` `matrix/threads_atomic_places`, catch handler `matrix/threads_atomic_places`, closure `matrix/threads_atomic_places`, worker `matrix/threads_atomic_places`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_places`, library module `modules/threads/com/example/threads` | none |
 | `atomic` field | `programs/atomics` | none |
-| `snapshot fn` | `programs/construct_keep_own` | none |
 
 The kinds of threads:
 
@@ -1232,13 +1227,9 @@ The rules of threads of "Rules of 2026-10-13":
   `matrix/threads_atomic_add_past_the_highest_value`.
 - R091, an atomic `char` and `and` and `or` of an atomic `bool`:
   `matrix/threads_atomic_kinds`.
-- A snapshot at a `keep own` parameter of a worker:
-  `matrix/threads_snapshot_at_a_keep_own_parameter_of_a_worker`.
 - A function at a parameter of a worker, which captures nothing: the
-  refusals `matrix/threads_closure_at_a_worker`,
-  `matrix/threads_snapshot_at_a_worker`,
-  `matrix/threads_function_parameter_at_a_worker` and
-  `matrix/threads_own_function_at_a_worker`.
+  refusals `matrix/threads_closure_at_a_worker` and
+  `matrix/threads_function_parameter_at_a_worker`.
 
 ### Classes
 
@@ -1526,8 +1517,7 @@ Where two rules meet, and where three do:
 - Two libraries, a generic of a third and one type argument:
   `modules_diamond`.
 - An `extern fn`, a function pointer and a closure:
-  `matrix/modules_extern_function_takes_a_closure` and
-  `modules_extern_function_takes_a_snapshot`.
+  `matrix/modules_extern_function_takes_a_closure`.
 - An exported class, a `construct` with arguments and a type C cannot
   hold: `matrix/modules_export_class_construct_takes_a_str`.
 

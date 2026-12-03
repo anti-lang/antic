@@ -361,7 +361,7 @@ static struct expr *operator_receiver(struct checker *c, struct expr *a,
         return a;
     }
     if (sema_is_place(a)) {
-        sema_mark_address_taken(c, a);
+        sema_mark_address_taken(a);
     }
     address = sema_new_node(c, EXPR_UNARY, a->pos);
     address->as.unary.op = TOKEN_AMP;
@@ -560,8 +560,7 @@ static bool same_signature(const struct type *a, const struct type *b,
 
     if (a->param_count != b->param_count || a->result != b->result ||
         a->bound != b->bound || a->may_fail != b->may_fail ||
-        a->has_out != b->has_out || (form && a->context != b->context) ||
-        a->owned != b->owned) {
+        a->has_out != b->has_out || (form && a->context != b->context)) {
         return false;
     }
     for (i = 0; i < a->param_count; i++) {
@@ -733,7 +732,7 @@ static struct type *default_equality(struct checker *c, struct expr *e,
    under "Anonymous functions and closures" in docs/decisions.md. A
    refusal of two operands of one signature in the two forms names the
    forms, since the names of the types alone say nothing, T290 of
-   docs/audit/tests-findings.md, as T177 names the owned form. */
+   docs/audit/tests-findings.md. */
 static void refuse_operands(struct checker *c, const struct expr *e,
                             const char *o, const struct type *left,
                             const struct type *right)

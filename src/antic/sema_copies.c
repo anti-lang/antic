@@ -1054,7 +1054,7 @@ static struct expr *receiver(struct clone *cl, struct expr *n,
         value->as.unary.op = TOKEN_AMP;
         value->as.unary.operand = n;
         value->type = types_pointer(c->types, got);
-        sema_mark_address_taken(c, n);
+        sema_mark_address_taken(n);
         got = value->type;
     }
     if (!sema_require(c, value, got, want)) {

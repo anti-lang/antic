@@ -1009,8 +1009,7 @@ void sema_declare_enums(struct checker *c)
 /* DESIGN: `own` says the object frees the memory behind the field, so
    the field holds an address the object alone reaches. `str` is
    immutable and shared, and a class or struct field is inline and owned
-   by the object already. A field of function type is `own fn`, the code
-   and a snapshot that the teardown of the class frees. */
+   by the object already. */
 static void check_own_field(struct checker *c, const struct struct_field *f)
 {
     const struct type *ft = f->type;
@@ -1018,8 +1017,7 @@ static void check_own_field(struct checker *c, const struct struct_field *f)
     if (!f->owned || sema_is_error(ft)) {
         return;
     }
-    if (ft->kind != TYPE_POINTER && ft->kind != TYPE_SLICE &&
-        !(ft->kind == TYPE_FN && ft->owned)) {
+    if (ft->kind != TYPE_POINTER && ft->kind != TYPE_SLICE) {
         sema_error_at(c, f->pos, "`own` needs a pointer or a "
                       "slice, and `%.*s` has type `%s`",
                       (int)f->name.length, f->name.text, sema_tn(ft));
@@ -1052,12 +1050,6 @@ static void resolve_fields(struct checker *c, struct item *it,
         sema_enter_sized(c, &sized);
         fields[j].type = sema_resolve_type(c, it->params[j].type);
         sema_leave(c, &sized);
-        /* An `own` field of function type holds `own fn`, which frees
-           its snapshot with the object. */
-        if (fields[j].owned && fields[j].type->kind == TYPE_FN &&
-            !fields[j].type->bound) {
-            fields[j].type = types_fn_owned(c->types, fields[j].type);
-        }
         if (it->params[j].bits != NULL ||
             types_field_is_unit_break(&fields[j])) {
             fields[j].bits = bitfield_width(c, &it->params[j],

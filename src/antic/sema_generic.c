@@ -1156,9 +1156,7 @@ static struct type *subst(struct checker *c, struct type *t,
         if (t->never) {
             fn = types_fn_never(c->types, fn);
         }
-        if (t->owned) {
-            fn = types_fn_owned(c->types, fn);
-        } else if (t->context) {
+        if (t->context) {
             fn = types_fn_form(c->types, fn, true);
         }
         return t->nullable ? types_with_none(c->types, fn) : fn;

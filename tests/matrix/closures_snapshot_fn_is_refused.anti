@@ -1,0 +1,14 @@
+//! An anonymous function takes no mark `snapshot`. The word is a name, so the
+//! `fn` after it cannot follow, and the parser gives its one message there.
+
+fn run(f: fn(int))
+{
+	f(1);
+}
+
+fn main() -> int
+{
+	let k = 2;
+	run(snapshot fn(n) { let m = n + k; });
+	return 0;
+}

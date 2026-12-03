@@ -1,7 +1,7 @@
 /* The anonymous functions and closures: the type of an anonymous
    function from its target, the check of its body as a function of its
-   own, what it captures and how, the writes and calls through a capture,
-   a snapshot, and a closure that would outlive what it captures. */
+   own, what it captures and how, and a closure that would outlive what it
+   captures. */
 
 #include <string.h>
 
@@ -71,56 +71,13 @@ void sema_capture(struct checker *c, struct symbol *sym)
     }
 }
 
-/* The variable at the root of the place e, when a closure captures it,
-   else NULL. A place through a pointer or a slice changes what they
-   point to and not the variable. */
-static struct symbol *captured_root(const struct checker *c,
-                                    const struct expr *e)
-{
-    while (e->kind == EXPR_INDEX || e->kind == EXPR_FIELD) {
-        const struct expr *base = e->kind == EXPR_INDEX ? e->as.index.base
-                                                        : e->as.field.base;
-        if (base->type == NULL || base->type->kind == TYPE_POINTER ||
-            base->type->kind == TYPE_SLICE) {
-            return NULL;
-        }
-        e = base;
-    }
-    if (e->kind != EXPR_NAME || e->symbol == NULL ||
-        (e->symbol->kind != SYMBOL_LOCAL &&
-         e->symbol->kind != SYMBOL_PARAM) ||
-        e->symbol->frame == NULL || e->symbol->frame == c->ctx.function) {
-        return NULL;
-    }
-    return e->symbol;
-}
-
-/* Record that the closures around the place e change the variable at its
-   root, with the position of the first change. */
-void sema_note_write(struct checker *c, const struct expr *e)
-{
-    struct symbol *sym = captured_root(c, e);
-    struct item *it;
-
-    for (it = c->ctx.function; sym != NULL && it != NULL && it != sym->frame;
-         it = it->enclosing) {
-        struct capture *cap = capture_in(c, it, sym);
-        if (!cap->written) {
-            cap->written = true;
-            cap->write = e->pos;
-        }
-    }
-}
-
 /* DESIGN: a worker may take a function value as a parameter, and no
    closure, since a closure shares its variables with the thread that made
-   it. The parameter therefore takes a function that captures nothing. A
-   `keep own` parameter takes a snapshot, whose copies belong to the
-   worker alone. */
+   it. The parameter therefore takes a function that captures nothing. */
 void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
                                 const struct type *param)
 {
-    if (param->kind == TYPE_FN && param->context && !param->owned &&
+    if (param->kind == TYPE_FN && param->context &&
         arg->type != NULL && arg->type->kind == TYPE_FN &&
         arg->type->context) {
         sema_error_at(c, arg->pos, "a worker takes a function that captures "
@@ -169,8 +126,7 @@ const struct symbol *sema_held_deepest(const struct expr *e)
     if (e->kind == EXPR_ARRAY_REPEAT) {
         return sema_held_deepest(e->as.array_repeat.value);
     }
-    /* A snapshot holds copies and depends on no variable. */
-    if (e->kind != EXPR_FN || e->as.fn->snapshot) {
+    if (e->kind != EXPR_FN) {
         return NULL;
     }
     for (i = 0; i < e->as.fn->capture_count; i++) {
@@ -215,8 +171,7 @@ void sema_check_closure_lifetime(struct checker *c,
     }
     if (deepest->depth > sym->depth) {
         sema_error_at(c, value->pos, "`%.*s` outlives `%.*s`, which the "
-                      "closure captures, so a `snapshot fn` takes its value "
-                      "instead", (int)sym->name.length,
+                      "closure captures", (int)sym->name.length,
                       sym->name.text, (int)deepest->name.length,
                       deepest->name.text);
         return;
@@ -341,73 +296,6 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
     return types_fn(c->types, params, it->param_count, result);
 }
 
-/* Whether a value of t copies fully into a snapshot. A number, `bool`,
-   `char`, an enum and a struct of those do. So does a `str` at the top,
-   whose bytes the snapshot copies. */
-static bool snapshot_copies(const struct type *t, bool top)
-{
-    size_t i;
-
-    /* The kinds from TYPE_BOOL to TYPE_F64 are the scalars, bool, char,
-       the integers and the floats, in one range of enum type_kind. */
-    if (t->kind >= TYPE_BOOL && t->kind <= TYPE_F64) {
-        return true;
-    }
-    if (t->kind == TYPE_ENUM) {
-        return true;
-    }
-    if (t->kind == TYPE_STR) {
-        return top;
-    }
-    if (t->kind != TYPE_STRUCT) {
-        return false;
-    }
-    for (i = 0; i < t->field_count; i++) {
-        if (!snapshot_copies(t->fields[i].type, false)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/* DESIGN: a snapshot is read-only, so two threads that call it never
-   write it at once. It holds values that copy fully: an address would
-   copy the address and not what it points at. The first write of a
-   captured value and each capture of another type are refused. The name
-   of an `if let` that its block never assigns is read as the value it
-   binds, in the snapshot as everywhere in the block, so that value is
-   what it holds. */
-static void check_snapshot(struct checker *c, const struct expr *e)
-{
-    const struct item *it = e->as.fn;
-    size_t i;
-
-    for (i = 0; i < it->capture_count; i++) {
-        const struct capture *cap = &it->captures[i];
-        const struct symbol *sym = cap->symbol;
-        const struct type *held = sym->type;
-        if (held == NULL || sema_is_error(held)) {
-            continue;
-        }
-        if (sym->steady && types_is_nullable(held)) {
-            const struct type *proved = sema_narrowed_type(c, sym);
-            if (proved != NULL) {
-                held = proved;
-            }
-        }
-        if (!snapshot_copies(held, true)) {
-            sema_error_at(c, e->pos, "a snapshot holds values that copy "
-                          "fully, and `%.*s` is `%s`",
-                          (int)sym->name.length, sym->name.text,
-                          sema_tn(held));
-        } else if (cap->written) {
-            sema_error_at(c, cap->write, "`%.*s` is changed in a snapshot, "
-                          "which is read-only", (int)sym->name.length,
-                          sym->name.text);
-        }
-    }
-}
-
 /* DESIGN: an anonymous function is checked as a function of its own,
    whose scope sits inside the scope where it stands. A name of the
    function around it is then found. Naming a local or a parameter of
@@ -485,8 +373,5 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
     }
     sema_leave(c, &saved);
     take_back(c, &state);
-    if (it->snapshot) {
-        check_snapshot(c, e);
-    }
     return it->capture_count == 0 ? fn : types_fn_form(c->types, fn, true);
 }

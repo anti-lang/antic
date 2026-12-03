@@ -227,7 +227,7 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 set(ANTIC_RUNTIME_SOURCES assert atomic backtrace cast check conf cpu
     errno fs hash init io json libm license lock mem object
     platform_entry platform_posix platform_stdio platform_windows
-    registry signal snapshot start
+    registry signal start
     symbols sync text threads trace utf)
 set(ANTIC_RUNTIME_WINDOWS_OBJECTS platform_entry platform_stdio)
 # DESIGN: the runtime library of every target comes from the cross build

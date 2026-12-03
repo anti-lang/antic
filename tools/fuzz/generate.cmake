@@ -472,7 +472,7 @@ function(fuzz_statement out decl_out)
     fuzz_tabs(t ${ctx_indent})
     set(decl "")
     set(kinds let:12 assign:16 struct:4 array:3 cell:3 dispatch:4 optional:5
-        failing:5 own:5 closure:4 defer:3 tuple:2 snapshot:2
+        failing:5 own:5 closure:4 defer:3 tuple:2
         scaled:2 pointer:4)
     if(structs_all)
         list(APPEND kinds copy:2 bump:2 mix:2)
@@ -869,19 +869,6 @@ function(fuzz_statement out decl_out)
         fuzz_declare(int "${name}.0" FALSE)
         fuzz_declare(${type} "${name}.1" FALSE)
 
-    elseif(kind STREQUAL "snapshot")
-        fuzz_place(place int)
-        fuzz_name(name g)
-        # A snapshot holds numbers, bool, char, structs of those and str
-        # alone, so its body reads the plain names of numbers.
-        foreach(type IN LISTS FUZZ_SCALARS)
-            list(FILTER leaf_${type} INCLUDE REGEX "^[a-z]+[0-9]*$")
-        endforeach()
-        set(leaf_bool "")
-        fuzz_expr(e int 1)
-        set(text "${t}let ${name} = snapshot fn() -> int {\n${t}\treturn ${e};\n${t}};\n")
-        string(APPEND text "${t}${place} = ${place} +% run_snap(${name});\n")
-
     elseif(kind STREQUAL "pointer")
         fuzz_name(name p)
         fuzz_chance(whole 40)
@@ -1167,7 +1154,6 @@ function(fuzz_declarations out)
 
     string(APPEND text "fn apply_int(x: int, f: fn(int) -> int) -> int\n{\n\treturn f(x);\n}\n\n")
     string(APPEND text "fn run_int(x: int, f: fn(int))\n{\n\tf(x);\n\tf(x +% 1);\n}\n\n")
-    string(APPEND text "fn run_snap(f: fn() -> int) -> int\n{\n\treturn f();\n}\n\n")
     string(APPEND text "fn gsum<T: Number>(a: T, b: T) -> T\n{\n\treturn a + b;\n}\n\n")
     string(APPEND text "class Tally\n{\n\tatomic total: int = 0,\n\n")
     string(APPEND text "\tpub fn add(self, n: int)\n\t{\n\t\tself.total.add(n);\n\t}\n\n")

@@ -108,9 +108,6 @@ static void odd_sources(void)
         /* The gutter goes from a block comment that holds an empty line. */
         {"/**\n * a\n\n * b\n */\nfn other()\n{\n}\n",
          "/**\na\n\nb\n*/\nfn other()\n{\n}\n"},
-        /* `snapshot fn` as the first tokens of a file, and a `}` that
-           closes nothing. */
-        {"snapshot fn(a) { };\n}\n", "snapshot fn(a) { };\n}\n"},
         /* A call with type arguments as the first tokens of a file. */
         {"x<int>(y);\n", "x<int>(y);\n"},
         /* `>>` closes two lists and never one and a half. */

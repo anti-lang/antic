@@ -30,9 +30,8 @@ void lower_store_value(struct lowerer *l, const struct type *t,
         return;
     }
 
-    /* A named function as the default of an `own fn` field is checked
-       before the function has its type, so the checker marks no
-       conversion. The value is its code, with no snapshot. */
+    /* A named function in the place of two words for which the checker
+       marked no conversion is its code with the context `none`. */
     if (lower_is_context(t) && !e->to_context && !lower_is_context(e->type)) {
         struct ir_operand code = lower_expr(l, e);
         ir_store(l->f, l->b, IR_PTR, code, address);
@@ -153,9 +152,9 @@ void lower_build_into(struct lowerer *l, const struct expr *e,
 {
     struct ir_operand src;
 
-    /* A plain function in the place of two words, or a `keep own`
-       parameter that moves, is a pair lower_expr builds. */
-    if (e->to_context || e->moves_snapshot) {
+    /* A plain function in the place of two words is a pair lower_expr
+       builds. */
+    if (e->to_context) {
         src = lower_expr(l, e);
         ir_memcopy(l->f, l->b, dest, src,
                    ir_aggregate(lower_agg_of(l, e->type)));
@@ -602,23 +601,17 @@ struct ir_operand lower_address(struct lowerer *l,
         return lower_collect(l, e);
     case EXPR_FN:
         return lower_closure(l, e);
-    /* `dup` of an `own fn` copies the snapshot into a new pair. `dup` of
-       a struct, a tuple, an array or a class value copies its
+    /* `dup` of a struct, a tuple, an array or a class value copies its
        bytes, then what its parts own. */
-    case EXPR_OBJECT:
+    case EXPR_OBJECT: {
+        struct ir_operand from;
         slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
-        if (e->type->kind == TYPE_STRUCT || e->type->kind == TYPE_TUPLE ||
-            e->type->kind == TYPE_ARRAY ||
-            e->as.object.value) {
-            struct ir_operand from = lower_expr(l, e->as.object.operand);
-            ir_memcopy(l->f, l->b, lower_temp(l, slot), from,
-                       lower_vtype_of(l, e->type));
-            lower_copy_owned(l, e->type, from, lower_temp(l, slot));
-            return lower_temp(l, slot);
-        }
-        lower_dup_snapshot(l, e->type, lower_expr(l, e->as.object.operand),
-                           lower_temp(l, slot));
+        from = lower_expr(l, e->as.object.operand);
+        ir_memcopy(l->f, l->b, lower_temp(l, slot), from,
+                   lower_vtype_of(l, e->type));
+        lower_copy_owned(l, e->type, from, lower_temp(l, slot));
         return lower_temp(l, slot);
+    }
     /* `none` in the form of two words has no code and no context. */
     case EXPR_NONE:
         if (lower_is_context(e->type)) {
@@ -1691,17 +1684,6 @@ static struct ir_operand lower_converted(struct lowerer *l,
        the context `none`. */
     if (e->to_context) {
         return lower_pair(l, e->type, v, ir_int_op(IR_PTR, 0));
-    }
-    /* DESIGN: a `keep own` parameter that moves into an owner hands over
-       a copy of its two words and keeps `none` as its context. The free
-       at the exits of the function then passes over the snapshot. */
-    if (e->moves_snapshot) {
-        struct ir_operand copy = lower_temp(
-            l, ir_entry_slot(l->f, lower_vtype_of(l, e->type)));
-        ir_memcopy(l->f, l->b, copy, v, lower_vtype_of(l, e->type));
-        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
-                 lower_context_word(l, e->type, v));
-        return copy;
     }
     if (e->to_iface == NULL || lower_converts_in_place(e)) {
         return v;

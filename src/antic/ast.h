@@ -66,7 +66,6 @@ struct type_expr {
     /* The marks of a parameter of a function type. `keep fn(E)` holds
        the one C function pointer. */
     bool keep;
-    bool owned;                     /* `keep own fn(E)`: owns what it keeps */
     bool lent;                      /* `lent *T`: valid for the call alone */
     struct type *type;              /* set by semantic analysis */
 };
@@ -232,9 +231,6 @@ struct expr {
        to the expression. In a copy of a generic the `?T` may be a `?*U`,
        which holds a `*U` as it is, and lowering then writes nothing. */
     struct type *to_optional;
-    /* EXPR_NAME: a `keep own` parameter that moves into an owner, which
-       lowering then clears, so its exits free nothing. */
-    bool moves_snapshot;
     /* DESIGN: the copy of a generic reads its checked tree again with
        the arguments in place. A node the copy has already made carries
        prechecked, and the checker then takes its type as it stands. */
@@ -670,13 +666,9 @@ struct param {
 
 /* DESIGN: a variable of an enclosing function that an anonymous function
    uses. The closure reaches it by reference through its context, which
-   holds one address per capture in this order. A write assigns the
-   variable or a part of it, or takes its address. The first write is
-   kept for the message of a snapshot, which writes nothing. */
+   holds one address per capture in this order. */
 struct capture {
     struct symbol *symbol;
-    bool written;
-    struct pos write;
 };
 
 enum item_kind {
@@ -788,11 +780,6 @@ struct item {
     struct capture *captures;
     size_t capture_count;
     size_t capture_capacity;
-    /* `snapshot fn`: the captures are copies taken when it is made. The
-       checker sets heap where the snapshot outlives the frame, at an
-       `own` field or a `keep own` parameter. */
-    bool snapshot;
-    bool snapshot_heap;
     /* A copy of a generic of another module: the path of that module.
        Its functions and its data carry that module in their symbols, so
        every module that makes the copy writes the same ones. NULL for

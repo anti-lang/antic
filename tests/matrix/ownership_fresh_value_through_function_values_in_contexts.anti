@@ -18,7 +18,7 @@ class Key
 class Box
 {
 	pub m: int = 0,
-	pub own f: ?fn(Key) -> int = none,
+	pub f: ?fn(Key) -> int = none,
 
 	pub fn look(self, k: Key) -> int
 	{
@@ -68,7 +68,7 @@ fn main() -> int
 	printf("through an element: %d\n".ptr, all[1](key(7)) as c_int);
 	b.f = number;
 	if let g = b.f {
-		printf("through an own field: %d\n".ptr, g(key(8)) as c_int);
+		printf("through a field: %d\n".ptr, g(key(8)) as c_int);
 	}
 	return 0;
 }

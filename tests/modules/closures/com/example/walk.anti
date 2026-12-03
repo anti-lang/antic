@@ -1,7 +1,6 @@
 //! A library whose functions take functions. The library file carries each
 //! parameter in its form: two words where the parameter does not keep its
-//! argument, one C function pointer where it is `keep`, and the owned form of
-//! `keep own`.
+//! argument, and one C function pointer where it is `keep`.
 
 /// Call f on every element of items.
 pub fn each(items: []int, f: fn(int))
@@ -46,13 +45,13 @@ pub class Button
 	}
 }
 
-/// A timer that owns the snapshot it runs.
+/// A timer that keeps the function it runs.
 pub class Timer
 {
-	pub own tick: fn(int) -> int = same,
+	pub tick: fn(int) -> int = same,
 
-	/// Keep and own f, which runs on every tick.
-	pub fn on_tick(self, keep own f: fn(int) -> int)
+	/// Keep f, which runs on every tick.
+	pub fn on_tick(self, keep f: fn(int) -> int)
 	{
 		self.tick = f;
 	}

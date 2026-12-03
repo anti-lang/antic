@@ -1,16 +1,16 @@
 ---
 title: "Functions"
-description: "Declaration, parameters, defaults, source locations, never, the calling convention, inlining, closures, snapshot fn and own fn, function values and calls without effects."
-summary: "Declaration and parameters, default values and source locations, `never`, the calling convention, inlining, anonymous functions and closures with their captures, `snapshot fn` and `own fn`, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
+description: "Declaration, parameters, defaults, source locations, never, the calling convention, inlining, closures, function values and calls without effects."
+summary: "Declaration and parameters, default values and source locations, `never`, the calling convention, inlining, anonymous functions and closures with their captures, function values with their layout and the warning on calls without effects, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 50
 tags: [compilers, programming-languages]
-keywords: [functions, parameters, calling convention, inlining, closures, snapshot fn, own fn, function values, noreturn, unused result]
+keywords: [functions, parameters, calling convention, inlining, closures, function values, noreturn, unused result]
 ---
 
-A function of Anti is a C function. It follows the C calling convention of its target, so a debugger, a profiler and a C caller read it as they read C. A call allocates nothing. The one function value that owns heap memory is an `own fn`, which holds a snapshot of what it captured.
+A function of Anti is a C function. It follows the C calling convention of its target, so a debugger, a profiler and a C caller read it as they read C. A call allocates nothing, and no function value owns heap memory.
 
 ## Declaration and parameters
 
@@ -1107,7 +1107,7 @@ even 2, above 2, sum 20
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a closure is never kept, and this one captures `k`, so a `snapshot fn` at a `keep own` parameter or an `own` field takes its value
+//! error: a closure is never kept, and this one captures `k`
 fn scale_by() -> fn(int) -> int
 {
 	let k = 2;
@@ -1317,18 +1317,16 @@ The forms of a callback with state:
 |---|---|---|---|
 | closure | the variables of the caller, reached through the context | one indirect call, one load per variable at entry | no |
 | named function and a pointer parameter | a struct the caller passes | one indirect call | the function, as one word |
-| `snapshot fn` at a parameter without `keep` | copies in the frame | one indirect call | no |
-| `snapshot fn` kept as an `own fn` | copies in a block of the heap | one indirect call, one `malloc` when made | yes, by its owner |
 | interface of [chapter 9]({{% relref "09-classes" %}}) | the fields of an object | a call through the table of the class | yes |
 
-A closure is the cheaper form where the callee calls the function before it returns and keeps nothing. A loop body and a comparison passed to a sort are such callbacks. Code that keeps the callback for later takes an `own fn` or an object.
+A closure is the cheaper form where the callee calls the function before it returns and keeps nothing. A loop body and a comparison passed to a sort are such callbacks. Code that keeps the callback for later takes a named function or an object.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A closure changes the locals it captures. They need not be effectively final.
-- A closure cannot be stored or returned. A value that outlives the call is a `snapshot fn` of the next section.
+- A closure cannot be stored or returned. A value that outlives the call is a named function or an object.
 - A closure is no object. It has no identity and no class.
 
 For a C programmer:
@@ -1338,207 +1336,9 @@ For a C programmer:
 
 For a C++ programmer:
 
-- Every capture is by reference, as `[&]`. No capture list exists. Capture by copy is `snapshot fn`.
+- Every capture is by reference, as `[&]`. No capture list exists, and no capture is by copy.
 - A dangling capture is a compile error, not undefined behaviour.
 - A closure does not convert to a plain function pointer, even with no state that matters to the caller.
-
-## snapshot fn and own fn
-
-### What you know
-
-A C++ lambda with `[=]` copies its captures into the lambda object, and `std::function` moves that object to the heap when it is too large. Java lambdas always capture by value and always live on the heap. C keeps a callback for later as a function pointer and a `void *` to memory that somebody must free.
-
-### The feature
-
-`snapshot fn(params) { body }` is an anonymous function that copies the variables it names at the moment it is made. The body reads the copies and cannot assign them. A later change of the original does not reach the snapshot.
-
-A snapshot holds values that copy fully: numbers, `bool`, `char`, enums, structs of those, and a `str` that it captures by name. It refuses an array, a pointer, a slice, a function value and a class value.
-
-A snapshot may be kept. The places that keep one own it.
-
-- An `own` field of function type, `own handler: fn(int)`.
-- A parameter marked `keep own`, which the function then stores in such a field.
-
-Such a value is an `own fn`. Its owner frees the snapshot: a class in its teardown, an assignment to the field before it stores the new value. `=` does not copy an `own fn`, and `dup` of [chapter 11]({{% relref "11-ownership" %}}) copies it with its snapshot. A named function fits an `own fn` place as well, with no snapshot. An `own` field of type `?fn(...)` takes `none`, as its default and with `=`, which frees the snapshot it held.
-
-A snapshot also goes where a closure goes, to a parameter without `keep`. It then lives in the frame, as a closure does, and costs no allocation.
-
-```anti
-//! name: snap
-import anti.io;
-import anti.text;
-
-class Panel
-{
-	own handler: fn(int) = ignore,
-	plain: fn(int) = ignore,
-
-	pub fn on_click(self, keep own f: fn(int))
-	{
-		self.handler = f;
-	}
-
-	pub fn click(self, n: int)
-	{
-		self.handler(n);
-	}
-}
-
-fn ignore(n: int) { }
-
-fn save(name: str, n: int)
-{
-	let line = f"save {name} {n}";
-	io.println(line);
-	free(line.ptr);
-}
-
-fn run(f: fn(int))
-{
-	f(1);
-}
-
-fn main() -> int
-{
-	let p = Panel { };
-	let name = "report";
-	let scale = 10;
-	p.on_click(snapshot fn(n) { save(name, n * scale); });
-	name = "draft";
-	scale = 20;
-	p.click(2);
-	run(snapshot fn(n) { save(name, n * scale); });
-	let q = dup(p);
-	q.click(3);
-	let line = f"sizes: Panel {size_of(Panel)}, fn(int) {size_of(fn(int))}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-save report 20
-save draft 20
-save report 30
-sizes: Panel 32, fn(int) 8
-```
-
-The handler of `p` still says `report` and multiplies by 10 after `main` changed both variables. The second snapshot is made after the change and reads `draft` and 20. `q` is a copy of `p` with a snapshot of its own.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `k` is changed in a snapshot, which is read-only
-fn each(f: fn(int)) { f(1); }
-
-fn caller()
-{
-	let k = 2;
-	each(snapshot fn(n) { k += n; });
-}
-```
-
-```anti refused
-//! error: a snapshot holds values that copy fully, and `b` is `Tally`
-class Tally { pub v: int = 0, }
-
-fn each(f: fn(int)) { f(1); }
-
-fn caller()
-{
-	let b = Tally { };
-	each(snapshot fn(n) { let m = b.v; });
-}
-```
-
-```anti refused
-//! error: a snapshot holds values that copy fully, and `f` is `fn(int) -> int`
-fn keep_it(keep own f: fn(int) -> int) { }
-
-fn wrap(f: fn(int) -> int)
-{
-	keep_it(snapshot fn(n) -> int { return f(n); });
-}
-```
-
-```anti refused
-//! error: a `snapshot fn` is kept where it is owned, by a `keep own` parameter or an `own` field
-fn store(keep f: fn(int)) { }
-
-fn caller()
-{
-	let k = 2;
-	store(snapshot fn(n) { let m = n * k; });
-}
-```
-
-### How antic builds it
-
-A snapshot is a record: its size in bytes first, then one field per captured variable. The function reads its captures from that record, which it receives as its context.
-
-For an `own fn` the record lives on the heap. Lowering computes the size of the record plus the length of every captured `str` and one byte for its NUL, and calls `anti_rt_snapshot_new` for the block. It copies each `str` and a NUL behind the record with `anti_rt_snapshot_text`. The snapshot therefore owns the bytes of its texts and does not depend on the `str` it was made from, and the `ptr` of each text is a C string.
-
-```ir excerpt=snap target=linux-x86_64 mode=release
-    %16 = add i64 size_of main.0.snapshot, %15
-    %17 = add i64 %16, 1
-    %18 = call ptr @anti_rt_snapshot_new(%17)
-    %19 = ptradd %18, offset_of main.0.snapshot.name
-...
-    call void @anti_rt_snapshot_text(%18, size_of main.0.snapshot, %22, %21)
-    store i64 size_of main.0.snapshot, %19
-...
-    %26 = ptradd %18, offset_of main.0.snapshot.scale
-```
-
-`%15` is the length of `name`. `%17` is the size of the record plus that length and its NUL, and `%18` the new block. `anti_rt_snapshot_text` copies the bytes of `name` and a NUL to the offset where the record ends. The `store` writes that offset into the field of `name`, in place of a pointer, so the block can be copied byte by byte. `%26` is the field of `scale`, which takes the value 10.
-
-`anti_rt_snapshot_new` is `malloc`, a write of the size and one atomic add to the count of live snapshots, which a leak check reads. `anti_rt_snapshot_free` is one atomic subtract and `free`. `anti_rt_snapshot_dup` reads the size, calls `anti_rt_snapshot_new` for a block of it and copies the block.
-
-An `own fn` is two words, the code and the pointer to the snapshot. In `Panel` the `own` field is 16 bytes and the plain field 8, which with the table pointer gives the 32 bytes the example prints. A named function in an `own fn` place has a null snapshot, and freeing it does nothing.
-
-The snapshot passed to `run` is the same record in a slot of the frame of `main`. Its `str` is copied as two words, and nothing calls the runtime.
-
-Where it lives: `check_snapshot` of `src/antic/sema_closure.c` and `require_owned` of `src/antic/sema_expr.c`. `lower_snapshot` of `src/antic/lower_function.c`, and `lower_free_snapshot` and `lower_dup_snapshot` of `src/antic/lower_owning.c`. The four runtime functions are in `src/rt/snapshot.c`.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| A `snapshot fn` at a parameter without `keep` | one store per capture into the frame | the same, or nothing when inlined |
-| Making an `own fn` | one call of `anti_rt_snapshot_new`: one `malloc` and one atomic add. One `anti_rt_snapshot_text` per captured `str` | the same |
-| Bytes on the heap | 8 for the size, the size of each capture, and the bytes of each `str` with a NUL after them | the same |
-| Bytes of an `own fn` value | 16 | 16 |
-| Freeing an `own fn` | one call of `anti_rt_snapshot_free`: one atomic subtract and one `free` | the same |
-| `dup` of an `own fn` | one call of `anti_rt_snapshot_dup`: one `malloc`, one atomic add and one copy of the block | the same |
-| Calling it | one indirect call with the snapshot as the last argument | the same |
-| Checks inserted | none | none |
-
-For the snapshot of the example the block is 39 bytes: 8 of size, 16 for the `str`, 8 for the `int` and 7 for the text `report` with its NUL.
-
-A snapshot costs a block of the heap only where it is kept. The choice:
-
-- A closure or a snapshot at a parameter without `keep` costs no allocation. The closure reads the variables as they are at the call, and the snapshot reads them as they were when it was made.
-- An `own fn` costs one `malloc` and one `free` per value, and one more of each per `dup`. It is the form for a handler an object keeps, as `Panel` does.
-- A named function in a plain field costs 8 bytes and nothing on the heap. It fits where the state it needs lives in the object that calls it.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A snapshot is the capture of a Java lambda: a copy, read-only. It cannot hold an object, only values.
-- An `own fn` is freed by its owner at a known place. No collector finds it.
-
-For a C programmer:
-
-- The snapshot replaces the `void *user_data` and the question of who frees it. The owner of the `own fn` does.
-- A captured `str` is copied with its bytes. The snapshot stays valid after the original text is freed.
-
-For a C++ programmer:
-
-- `snapshot fn` is `[=]` with every capture `const`. It has no `mutable`.
-- An `own fn` is closer to `std::unique_ptr` of a callable than to `std::function`. `=` does not copy it, and `dup` does.
-- A snapshot cannot capture a pointer, so it cannot dangle.
 
 ## Function values
 
@@ -1580,10 +1380,9 @@ The form of a function value depends on where it stands.
 |---|---|---|
 | A field, a static field, a result, a `keep` parameter | the address of a function | 1 |
 | A parameter without `keep`, a local | the code and a context | 2 |
-| An `own` field, a `keep own` parameter | the code and an owned snapshot | 2 |
 | A parameter of an `extern fn` | a C function pointer | 1 |
 
-A named function and an anonymous function without captures fit every place. A closure fits the second row alone, and a `snapshot fn` the second and the third.
+A named function and an anonymous function without captures fit every place. A closure fits the second row alone.
 
 ```anti
 //! name: fnval
@@ -1777,8 +1576,8 @@ For a C programmer:
 
 For a C++ programmer:
 
-- No function value allocates. The `own fn` of the last section is the one that owns heap memory, and its type says so.
-- A closure in a field is refused. A field takes a named function, or with `own` a snapshot.
+- No function value allocates.
+- A closure in a field is refused. A field takes a named function.
 - Two function values are equal when they hold the address of one function. `==` does not compare what two functions do.
 
 ## Calls without effects

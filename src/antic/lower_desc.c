@@ -364,7 +364,9 @@ size_t lower_own_fields(const struct type *t)
 }
 
 /* The type ids of enum anti_type in src/rt/object.h, in its order. The unit
-   test records_type_ids pins the two together. */
+   test records_type_ids pins the two together. No type of v2 has the id
+   of a handle since `own fn` left, and the id keeps its place by the
+   provisional entry on the type ids in docs/decisions.md. */
 enum type_id {
     TYPE_ID_NONE, TYPE_ID_BOOL, TYPE_ID_CHAR, TYPE_ID_I8, TYPE_ID_I16,
     TYPE_ID_I32, TYPE_ID_I64, TYPE_ID_CLONG, TYPE_ID_U8, TYPE_ID_U16,
@@ -390,16 +392,11 @@ static uint64_t type_id_of(const struct type *t)
     };
 
     /* DESIGN: a Match holds slices of a searched text and has no `==`, so
-       its type id is none. An `own fn` is two words that own a snapshot, and
-       has the type id of a handle, which `equals` and `hash` compare by
-       identity. A Regex has one of its own, compared by its text and its
-       mode. `serialize` and `deserialize` pass over all of them, since no
+       its type id is none. A Regex has one of its own, compared by its
+       text and its mode. `serialize` and `deserialize` pass over all of them, since no
        text carries one. */
     if (types_is_match(t)) {
         return TYPE_ID_NONE;
-    }
-    if (t->kind == TYPE_FN && t->context) {
-        return TYPE_ID_HANDLE;
     }
     if (types_is_regex(t)) {
         return TYPE_ID_REGEX;
@@ -451,11 +448,6 @@ static uint64_t type_id(const struct type *t)
         on = on->base;
     }
     id = type_id_of(t) | (on != NULL ? type_id_of(on) << 8 : 0);
-    /* A handle holds the count of its words in the byte above. An `own
-       fn` is two. */
-    if (id == TYPE_ID_HANDLE) {
-        id |= (uint64_t)2 << 8;
-    }
     if (t->kind == TYPE_ARRAY) {
         uint64_t count = 1;
         const struct type *inner = t;

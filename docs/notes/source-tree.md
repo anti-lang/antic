@@ -68,7 +68,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_chain.c` | Takes a chain of declarations that name each other apart and resolves them leaves first. |
 | `src/antic/sema_checker.h` | The state of the checker and the functions its files share, each under the file that defines it. |
 | `src/antic/sema_class.c` | Checks the class model of every type with fields once the module is declared, with the fields a `construct` sets, and gives lowering and the C header the primary table. |
-| `src/antic/sema_closure.c` | Checks an anonymous function as a function of its own, with its type from the target, what it captures, the writes and calls through a capture, a snapshot and a closure that would outlive a capture. |
+| `src/antic/sema_closure.c` | Checks an anonymous function as a function of its own, with its type from the target, what it captures and a closure that would outlive a capture. |
 | `src/antic/sema_const.c` | Evaluates constant expressions and gives each constant symbol its value once, in dependency order. |
 | `src/antic/sema_copies.c` | The compiled copies: clones the checked tree of a generic per use, rechecks the open nodes, and rewrites the calls that name the copies. |
 | `src/antic/sema_declare.c` | Every pass that declares the items of a module, with the checks of `link`. |
@@ -113,7 +113,7 @@ and the pass over the whole program.
 | `src/antic/lower_eq.c` | The default `==` of a value and the `equals` of a class. |
 | `src/antic/lower_error.c` | The error channel: a handled call, its handler and `fail`. |
 | `src/antic/lower_expr.c` | Expressions: a literal built in place, the operators, the conversions with their checks, and calls with their targets. |
-| `src/antic/lower_function.c` | A function body with its parameters and lock, an anonymous function, and a closure with its context or snapshot. |
+| `src/antic/lower_function.c` | A function body with its parameters and lock, an anonymous function, and a closure with its context. |
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |
 | `src/antic/lower_lowerer.h` | The state of lowering and the functions its files share, each under the file that defines it. |
 | `src/antic/lower_owning.c` | The one teardown, copy and clear of a value, the destroy and copy of a class, and the preparation of a new object. |
@@ -319,7 +319,7 @@ reads as well says so in its row.
 | `src/rt/lock.h` | The calls of `lock.c`, which `thread.Locked<T>` will make. |
 | `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end and `anti_rt_grow`. |
 | `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and delete, destroy, dup and give. |
-| `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c` and `snapshot.c`. |
+| `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c`. |
 | `src/rt/patterns.c` | The run-time side of `anti.regex`: literals, messages, searches, groups, replace, patch and stops. |
 | `src/rt/platform.h` | What the runtime asks of the system, apart from the clocks, the error texts and the kept block. |
 | `src/rt/platform_entry.c` | The entry point of a Windows program, in an object only the link of a program pulls in. |
@@ -333,8 +333,6 @@ reads as well says so in its row.
 | `src/rt/rt.h` | The start of the runtime in `init.c`, and the option of the backtrace. |
 | `src/rt/signal.c` | The functions a program registers for signals, and their delivery. |
 | `src/rt/signals.h` | The two console signals and the two calls of `signal.c`. |
-| `src/rt/snapshot.c` | The heap snapshots of `snapshot fn` and their count. |
-| `src/rt/snapshot.h` | The calls of `snapshot.c`. |
 | `src/rt/start.c` | The C `main`: the processor check, init, the arguments, the option pass, the program and its status. |
 | `src/rt/std.h` | The C functions behind `anti.io`, `anti.text`, `anti.license`, `anti.mem` and `anti.fs`, with `struct anti_text` and the value of `errno`. |
 | `src/rt/str.h` | The layout of a `str` as a function of the runtime takes and gives it: the bytes and their count. |

@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 128, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 129, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 129;
+    copy[4] = 130;
     refuses_file(copy, sizeof copy,
-                 "has format version 129, and antic reads version 128");
+                 "has format version 130, and antic reads version 129");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1683,16 +1683,13 @@ static void damaged_files(void)
        a function that never returns cannot be, and an out pointer without
        `may fail`. */
     memcpy(copy, scale_antl, sizeof copy);
-    copy[FN_FLAGS] = 64 | 4;
+    copy[FN_FLAGS] = 32 | 4;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
-    /* `own fn` without the form of two words, which it always stands
-       with, and that form on a bound function. */
-    copy[FN_FLAGS] = 32;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    /* The form of two words on a bound function. */
     copy[FN_FLAGS] = 18;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     /* A bit past the last flag. */
-    copy[FN_FLAGS] = 128;
+    copy[FN_FLAGS] = 64;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 8;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");

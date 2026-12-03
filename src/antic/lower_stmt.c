@@ -814,8 +814,7 @@ static void drop_result(struct lowerer *l, const struct expr *e,
    array element by element and a `?T` when its flag is set, at any depth.
    sema_needs_teardown says which, and lower_destroy_owned is the one
    teardown. A local that may have moved, and an `own` parameter, are torn
-   down only when their table is not zero. A `keep own` parameter frees
-   its snapshot, which holds `none` once it moved. A heap object is never
+   down only when their table is not zero. A heap object is never
    torn down by itself, and `delete` is the only way to free one. */
 static void destroy_local(struct lowerer *l, const struct symbol *sym)
 {

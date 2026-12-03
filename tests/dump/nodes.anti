@@ -103,7 +103,7 @@ fn values(own p: *Tagged, from: *Allocator) -> int
 type Pair = (int, lent *int);
 type Maybefn = ?fn(int) -> int;
 type Failing = fn(int) -> int may fail;
-type Owner = fn(keep own fn(int) -> int);
+type Owner = fn(keep fn(int) -> int);
 
 fn casts(t: *Named, pairs: [](int, int)) -> int
 {

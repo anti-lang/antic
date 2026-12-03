@@ -561,8 +561,9 @@ void lower_store_constant(struct lowerer *l, const struct type *t,
         }
         return;
     }
-    /* A named function as an `own fn` is its code with no snapshot, and
-       `none` of an `own ?fn` two null words. The test stands before that
+    /* A named function in the form of two words is its code with the
+       context `none`, and `none` of a `?fn` two null words. The test
+       stands before that
        of an aggregate, whose copy read the two words from a constant
        that const_tree writes as one pointer, by T239 of
        docs/audit/tests-findings.md. */

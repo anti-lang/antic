@@ -724,7 +724,7 @@ const struct ir_function *lower_context_signature(struct lowerer *l,
    context is never null then, and the rule of the call stands. The frame
    is enough, since a parameter that does not keep its argument never
    outlives the call: the checker refuses to store it, to return it, to
-   own it, to snapshot it and to hand it to a `keep` parameter. The thunk
+   own it and to hand it to a `keep` parameter. The thunk
    allocates nothing. One thunk serves every function type of one
    signature, named callback.N after the signature fn.N.
 

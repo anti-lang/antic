@@ -274,151 +274,19 @@ b5:
   ret { i64, i64 } %v45
 }
 
-define hidden void @effects.hold(ptr noundef %p0, ptr noundef %p1) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  store ptr %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
-  %v0 = load ptr, ptr %t1, align 8
-  call void (ptr) @anti_rt_snapshot_free(ptr %v0)
-  ret void
-}
-
-define hidden void @effects.snapshot(i64 %p0.0, i64 %p0.1) #0 {
-b0:
-  %t0 = alloca ptr, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca ptr, align 8
-  %t3 = alloca i64, align 8
-  %t4 = alloca i64, align 8
-  %t5 = alloca i64, align 8
-  %t6 = alloca ptr, align 8
-  %t7 = alloca ptr, align 8
-  %t8 = alloca ptr, align 8
-  %t9 = alloca i64, align 8
-  %t10 = alloca ptr, align 8
-  %t11 = alloca ptr, align 8
-  %a0 = alloca [16 x i8], align 8
-  store i64 %p0.0, ptr %a0, align 8
-  %v0 = getelementptr i8, ptr %a0, i64 8
-  store i64 %p0.1, ptr %v0, align 8
-  store ptr %a0, ptr %t0, align 8
-  store ptr @effects.snapshot.0, ptr %t1, align 8
-  %v1 = load ptr, ptr %t0, align 8
-  %v2 = getelementptr i8, ptr %v1, i64 8
-  store ptr %v2, ptr %t2, align 8
-  %v3 = load ptr, ptr %t2, align 8
-  %v4 = load i64, ptr %v3, align 8
-  store i64 %v4, ptr %t3, align 8
-  %v5 = load i64, ptr %t3, align 8
-  %v6 = add i64 %v5, 24
-  store i64 %v6, ptr %t4, align 8
-  %v7 = load i64, ptr %t4, align 8
-  %v8 = add i64 %v7, 1
-  store i64 %v8, ptr %t5, align 8
-  %v9 = load i64, ptr %t5, align 8
-  %v10 = call ptr (i64) @anti_rt_snapshot_new(i64 %v9)
-  store ptr %v10, ptr %t6, align 8
-  %v11 = load ptr, ptr %t6, align 8
-  %v12 = getelementptr i8, ptr %v11, i64 8
-  store ptr %v12, ptr %t7, align 8
-  %v13 = load ptr, ptr %t0, align 8
-  %v14 = getelementptr i8, ptr %v13, i64 8
-  store ptr %v14, ptr %t8, align 8
-  %v15 = load ptr, ptr %t8, align 8
-  %v16 = load i64, ptr %v15, align 8
-  store i64 %v16, ptr %t9, align 8
-  %v17 = load ptr, ptr %t0, align 8
-  %v18 = load ptr, ptr %v17, align 8
-  store ptr %v18, ptr %t10, align 8
-  %v19 = load ptr, ptr %t6, align 8
-  %v20 = load ptr, ptr %t10, align 8
-  %v21 = load i64, ptr %t9, align 8
-  call void (ptr, i64, ptr, i64) @anti_rt_snapshot_text(ptr %v19, i64 24, ptr %v20, i64 %v21)
-  %v22 = load ptr, ptr %t7, align 8
-  store i64 24, ptr %v22, align 8
-  %v23 = load ptr, ptr %t7, align 8
-  %v24 = getelementptr i8, ptr %v23, i64 8
-  store ptr %v24, ptr %t11, align 8
-  %v25 = load i64, ptr %t9, align 8
-  %v26 = load ptr, ptr %t11, align 8
-  store i64 %v25, ptr %v26, align 8
-  %v27 = load ptr, ptr %t1, align 8
-  %v28 = load ptr, ptr %t6, align 8
-  call void (ptr, ptr) @effects.hold(ptr %v27, ptr %v28)
-  ret void
-}
-
-define hidden void @effects.snapshot.0(i64 noundef %p0, ptr noundef %p1) #0 {
-b0:
-  %t0 = alloca i64, align 8
-  %t1 = alloca ptr, align 8
-  %t2 = alloca ptr, align 8
-  %t3 = alloca ptr, align 8
-  %t4 = alloca ptr, align 8
-  %t5 = alloca i64, align 8
-  %t6 = alloca ptr, align 8
-  %t7 = alloca ptr, align 8
-  %t8 = alloca i64, align 8
-  %t9 = alloca ptr, align 8
-  %s2 = alloca [16 x i8], align 8
-  %s4 = alloca [16 x i8], align 8
-  store i64 %p0, ptr %t0, align 8
-  store ptr %p1, ptr %t1, align 8
-  store ptr %s2, ptr %t2, align 8
-  %v0 = load ptr, ptr %t1, align 8
-  %v1 = getelementptr i8, ptr %v0, i64 8
-  store ptr %v1, ptr %t3, align 8
-  store ptr %s4, ptr %t4, align 8
-  %v2 = load ptr, ptr %t3, align 8
-  %v3 = load i64, ptr %v2, align 8
-  store i64 %v3, ptr %t5, align 8
-  %v4 = load ptr, ptr %t1, align 8
-  %v5 = load i64, ptr %t5, align 8
-  %v6 = getelementptr i8, ptr %v4, i64 %v5
-  store ptr %v6, ptr %t6, align 8
-  %v7 = load ptr, ptr %t6, align 8
-  %v8 = load ptr, ptr %t4, align 8
-  store ptr %v7, ptr %v8, align 8
-  %v9 = load ptr, ptr %t3, align 8
-  %v10 = getelementptr i8, ptr %v9, i64 8
-  store ptr %v10, ptr %t7, align 8
-  %v11 = load ptr, ptr %t7, align 8
-  %v12 = load i64, ptr %v11, align 8
-  store i64 %v12, ptr %t8, align 8
-  %v13 = load ptr, ptr %t4, align 8
-  %v14 = getelementptr i8, ptr %v13, i64 8
-  store ptr %v14, ptr %t9, align 8
-  %v15 = load i64, ptr %t8, align 8
-  %v16 = load ptr, ptr %t9, align 8
-  store i64 %v15, ptr %v16, align 8
-  call void @llvm.lifetime.start.p0(ptr %s2)
-  %v17 = load ptr, ptr %t2, align 8
-  %v18 = load ptr, ptr %t4, align 8
-  call void @llvm.memcpy.p0.p0.i64(ptr %v17, ptr %v18, i64 16, i1 false)
-  call void @llvm.lifetime.end.p0(ptr %s2)
-  ret void
-}
-
 @effects.Count.descriptor = hidden constant <{ ptr, [48 x i8], ptr, [32 x i8] }> <{ ptr @effects.1, [48 x i8] c"\05\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\01\00\00\00\00\00\00\00", ptr @effects.Count.fields, [32 x i8] zeroinitializer }>, align 8
 @effects.1 = hidden constant <{ [6 x i8] }> <{ [6 x i8] c"Count\00" }>, align 1
 @effects.2 = hidden constant <{ [3 x i8] }> <{ [3 x i8] c"at\00" }>, align 1
 @effects.Count.fields = hidden constant <{ ptr, [40 x i8] }> <{ ptr @effects.2, [40 x i8] c"\02\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\06\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00\00" }>, align 8
-@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:14: overflow in +\00" }>, align 1
+@effects.4 = hidden constant <{ [31 x i8] }> <{ [31 x i8] c"effects.anti:13: overflow in +\00" }>, align 1
 
 declare void @anti_rt_check_failed(ptr noundef, i64 noundef, i32 noundef, i64 noundef, i64 noundef) noreturn cold #1
 declare noundef i32 @anti_rt_same_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
 declare noundef i64 @anti_rt_compare_bytes(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
 declare noundef i64 @anti_rt_hash_bytes(ptr noundef, i64 noundef) memory(argmem: read) willreturn nosync nofree #1
 declare noundef ptr @anti_rt_grow(ptr noundef, i64 noundef) memory(argmem: readwrite, inaccessiblemem: readwrite, errnomem: write) #1
-declare void @anti_rt_snapshot_free(ptr noundef) #1
-declare noundef ptr @anti_rt_snapshot_new(i64 noundef) #1
-declare void @anti_rt_snapshot_text(ptr noundef, i64 noundef, ptr noundef, i64 noundef) memory(argmem: readwrite, inaccessiblemem: readwrite, errnomem: write) willreturn nosync nofree #1
 declare { i64, i1 } @llvm.sadd.with.overflow.i64(i64, i64)
 declare void @llvm.memcpy.p0.p0.i64(ptr, ptr, i64, i1)
-declare void @llvm.lifetime.start.p0(ptr)
-declare void @llvm.lifetime.end.p0(ptr)
 
 attributes #0 = { nounwind "frame-pointer"="non-leaf" "target-cpu"="x86-64-v2" "target-features"="+cmov,+crc32,+cx16,+cx8,+fxsr,+mmx,+popcnt,+sahf,+sse,+sse2,+sse3,+sse4.1,+sse4.2,+ssse3,+x87" }
 attributes #1 = { nounwind }

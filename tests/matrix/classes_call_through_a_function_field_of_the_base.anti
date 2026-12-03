@@ -1,6 +1,6 @@
 //! A call through a function that a field of the base holds, on a value of the
 //! derived class, through a pointer to it and through `self` in a function of
-//! the derived class. The field holds a plain function and an `own fn`.
+//! the derived class. The two fields hold functions with defaults of their own.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -17,7 +17,7 @@ fn thrice(n: int) -> int
 class Holder
 {
 	pub f: fn(int) -> int = twice,
-	pub own g: fn(int) -> int = thrice,
+	pub g: fn(int) -> int = thrice,
 }
 
 class Derived inherits Holder

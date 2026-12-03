@@ -1,5 +1,5 @@
-//! `dup` of a value of a function type that may fail and owns no snapshot: it
-//! is one address, and `=` copies it.
+//! `dup` of a value of a function type that may fail: it is one address, and
+//! `=` copies it.
 
 import anti.lang;
 

@@ -27,7 +27,7 @@ The checker walks every function of the module that a worker reaches by name, an
 - The checker refuses a `delete` of an object, since another worker may hold it. It does not enter a function that the worker receives, so such a function may `delete`.
 - Both refuse a read and a write of a `mutable` field of a singleton.
 
-A worker takes a function that captures nothing. A closure shares its variables with the thread that made it, so the call refuses one. A `keep own` parameter takes a `snapshot fn`, whose copies belong to the worker.
+A worker takes a function that captures nothing. A closure shares its variables with the thread that made it, so the call refuses one.
 
 ```anti
 //! name: workers

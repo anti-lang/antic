@@ -18,8 +18,7 @@
 
 enum type_kind {
     TYPE_VOID,      /* the result of a function without -> R */
-    /* The scalars, from TYPE_BOOL to TYPE_F64, which snapshot_copies of
-       sema_closure.c reads as one range. */
+    /* The scalars, from TYPE_BOOL to TYPE_F64, in one range. */
     TYPE_BOOL,
     TYPE_CHAR,
     TYPE_I8,
@@ -148,13 +147,6 @@ struct type {
        and a `keep` parameter hold the one C function pointer. A named
        function converts to it with the context `none`. */
     bool context;                   /* TYPE_FN: the code and a context */
-    /* DESIGN: `own fn(...)` is the form of two words that owns its
-       context, the address of a snapshot on the heap, and frees it with
-       its owner. An `own` field and a `keep own` parameter hold it. It
-       lends itself to a parameter of the form of two words. Nothing else
-       converts to it but a snapshot, a function that captures nothing and
-       `dup`. */
-    bool owned;                     /* TYPE_FN, context: `own fn` */
     /* DESIGN: `fn(A) -> R may fail` is a type of its own. It holds the
        ABI form that the checker gives a `may fail` function: `?*Error` as
        the result, and the out pointer last when the type names a result.
@@ -307,8 +299,8 @@ struct type *types_lent(struct types *types, struct type *t);
    type. */
 struct type *types_unlent(struct types *types, struct type *t);
 /* t with every function of the form of two words that a tuple or an
-   array of it holds as its part in the plain form. A bound function and
-   an `own fn` keep their form. A type argument is a type that stands
+   array of it holds as its part in the plain form. A bound function
+   keeps its form. A type argument is a type that stands
    where a type is kept, so the parts of a tuple that holds a closure are
    held to the rules of `keep` as the closure is, by T369 of
    docs/audit/tests-findings.md. */
@@ -372,9 +364,6 @@ struct type *types_fn_flagged(struct types *types, struct type *const *params,
    form of a parameter that does not keep its argument. Without, it is the
    plain form of one C function pointer. The `?` stays. */
 struct type *types_fn_form(struct types *types, struct type *fn, bool context);
-/* The same function type as `own fn(...)`, the form of two words that
-   owns its snapshot. */
-struct type *types_fn_owned(struct types *types, struct type *fn);
 /* The same function type with the result `never`. */
 struct type *types_fn_never(struct types *types, struct type *fn);
 

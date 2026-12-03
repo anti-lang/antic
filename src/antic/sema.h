@@ -121,10 +121,6 @@ struct symbol {
     bool deferred;
     /* The `defer` blocks around the declaration. */
     int deferring;
-    /* A `keep own` parameter that moved into an owner. */
-    bool snapshot_moved;
-    /* Where a `keep own` parameter moved into an owner. */
-    struct pos moved_at;
     /* DESIGN: a local or a parameter that moved into an `own` parameter,
        or an `own` parameter that moved on by `=` or `let`, on some path.
        Lowering tears such a local down only when its table is not zero,
@@ -255,7 +251,7 @@ bool sema_is_hash_call(const struct expr *e);
 bool sema_has_body(const struct item *fn);
 /* Whether a value of type t needs a teardown at the end of its block, and
    so owns something. A class value does when its chain declares
-   `destruct` or owns memory, and an `own fn` does. A `?T`, an array, a
+   `destruct` or owns memory. A `?T`, an array, a
    struct and a tuple do with a part that does. Lowering tears down what
    this names. */
 bool sema_needs_teardown(const struct type *t);

@@ -25,7 +25,6 @@
 #include "registry.h"
 #include "rt.h"
 #include "rt_abi.h"
-#include "snapshot.h"
 #include "target.h"
 #include "trace.h"
 
@@ -680,8 +679,6 @@ static void records_type_ids(void)
          "Size.descriptor"},
         /* A `?T` carries a descriptor of its own. */
         {ANTI_TYPE_OPTIONAL | ANTI_TYPE_I32 << 8, "optional.?i32.descriptor"},
-        /* An `own fn` is two words, compared by identity. */
-        {ANTI_TYPE_HANDLE | (uint64_t)2 << 8, "(none)"},
         /* A tuple carries a descriptor of its own, as a `?T` does. */
         {ANTI_TYPE_TUPLE, "tuple.(i32, str).descriptor"},
     };
@@ -709,7 +706,7 @@ static void records_type_ids(void)
         "    y: *Size, z: []Size, own next: *Inner, modes: []Mode,\n"
         "    grid: [2][3]u16, path: [2]Size,\n"
         "    maybe: ?i32,\n"
-        "    own run: fn(i32) -> i32, pair: (i32, str),\n"
+        "    pair: (i32, str),\n"
         "}\n");
     CHECK(l.ok);
     check_field_records(&l.ir, "Holder.fields:written", holder,
@@ -945,8 +942,6 @@ static const struct rt_effects_row rt_effects_rows[] = {
     {"anti_rt_hash_bytes", IR_EFFECTS_READS_ARGS, RT_SETTLED},
     /* memcmp over the two runs the arguments point to. */
     {"anti_rt_same_bytes", IR_EFFECTS_READS_ARGS, RT_SETTLED},
-    /* memcpy from one argument into another. */
-    {"anti_rt_snapshot_text", IR_EFFECTS_WRITES_ARGS, RT_SETTLED},
 };
 
 /* The row of the table for name, or NULL for a function of the class

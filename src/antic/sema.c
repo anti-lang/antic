@@ -661,8 +661,7 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
 
     for (i = 0; i < t->param_count; i++) {
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
-                                    t->params[i]->keep,
-                                    t->params[i]->owned,
+                                    t->params[i]->keep, false,
                                     t->params[i]->pos);
         params[i] = sema_lent_form(c, params[i], t->params[i]->lent, false,
                                    t->params[i]->pos);
@@ -773,8 +772,7 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
    a context. A `keep` parameter holds the one C function pointer, as a
    field and a global do, and so does every parameter of an `extern fn`,
    since a closure cannot reach C. The mark belongs to a parameter of
-   function type alone. `keep own` keeps and owns an `own fn`, whose
-   snapshot the function frees unless it moves it on. */
+   function type alone. */
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              bool owned, struct pos pos)
 {
@@ -791,18 +789,9 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     if (!fn) {
         return t;
     }
-    if (owned && c->ctx.plain_fns) {
-        sema_error_at(c, pos, "an `extern fn` takes plain C function "
-                      "pointers, and `keep own` holds a snapshot");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (owned && !keep) {
-        sema_error_at(c, pos, "a parameter that owns a function keeps it, "
-                      "and is written `keep own`");
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (owned) {
-        return types_fn_owned(c->types, t);
+        sema_error_at(c, pos, "a parameter of function type is not `own`");
+        return sema_builtin(c, TYPE_ERROR);
     }
     return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
 }

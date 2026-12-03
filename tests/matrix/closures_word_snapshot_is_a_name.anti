@@ -1,0 +1,30 @@
+//! `snapshot` is a name: a struct, a field, a function, a parameter and a local
+//! carry it, a closure captures it, and a statement that starts with it is an
+//! assignment or a call.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct snapshot
+{
+	snapshot: int,
+}
+
+fn run(f: fn(int) -> int) -> int
+{
+	return f(1);
+}
+
+fn twice(snapshot: int) -> int
+{
+	return snapshot * 2;
+}
+
+fn main() -> int
+{
+	let s = snapshot { snapshot: 3 };
+	let snapshot = twice(s.snapshot);
+	snapshot = snapshot + 1;
+	let got = run(fn(n) { return n + snapshot; });
+	printf("snapshot %d %d\n".ptr, snapshot as c_int, got as c_int);
+	return 0;
+}

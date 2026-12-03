@@ -624,7 +624,7 @@ add_test(NAME unit_platform COMMAND rt_platform_tests one "two words" "ü")
 # links build with malloc and realloc named after the stand-ins of the
 # test, which refuse on request.
 antic_rt_sources(oom_sources text object json cast assert mem atomic utf hash
-    fs platform_posix platform_windows snapshot)
+    fs platform_posix platform_windows)
 add_library(rt_oom_runtime OBJECT ${oom_sources})
 target_compile_definitions(rt_oom_runtime PRIVATE
     malloc=refused_malloc realloc=refused_realloc)
@@ -635,7 +635,7 @@ target_link_libraries(rt_oom_tests PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 add_test(NAME unit_rt_oom
     COMMAND "${CMAKE_COMMAND}"
         "-DPROGRAM=$<TARGET_FILE:rt_oom_tests>"
-        "-DCASES=take,append,fill,append_count,fill_count,copy_buffer,dup,elements,elements_count,start,snapshot"
+        "-DCASES=take,append,fill,append_count,fill_count,copy_buffer,dup,elements,elements_count,start"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
 # T139. The listing of anti.fs when the C library refuses its memory.
@@ -781,11 +781,6 @@ antic_program_test(program_devirtualise_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/programs/devirtualise.anti"
     OPTIONS "--dev"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-# Snapshots in dev mode, where each module is an object of its own.
-antic_program_test(program_snapshots_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/programs/snapshots.anti"
-    OPTIONS "--dev"
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # Qualified bodies in dev mode, where every call through an interface
 # reads a table this module wrote.
 foreach(name IN ITEMS qualified_bodies qualified_chain qualified_single)
@@ -829,7 +824,7 @@ endforeach()
 # prints what the release build of the same program prints.
 foreach(name IN ITEMS generic_copies generic_constants generic_methods
         generic_workers generic_hooks generic_may_fail
-        generic_fn_args construct_keep_own walk_generic
+        generic_fn_args walk_generic
         hash_generic generic_static walk_owned_parts dropped_failing
         handler_exit_temps)
     set(dev "")
@@ -2445,7 +2440,7 @@ add_test(NAME float_digits
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
-        failing tuples names handlers ledger
+        failing tuples names ledger
         generics optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
@@ -3370,8 +3365,8 @@ antic_modules_test(field_defaults
 
 # Fields of a class of a library whose defaults hold a class value or a
 # function: a `?T` of a class value with the default `none` and with a
-# handle, a struct of a class value and bitfields in two units and an
-# `own fn`, read by a client that derives from the class and by one that
+# handle, a struct of a class value and bitfields in two units and a
+# function, read by a client that derives from the class and by one that
 # builds it.
 antic_modules_test(optional_class_field
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/optional_class_field"
@@ -3405,16 +3400,6 @@ antic_modules_test(generic_chain
     STD lang
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-chain-modules")
-
-# A field `own ?fn` of a class of a library with the default `none`, which
-# a client that derives from the class and one that builds it take from
-# the library file and free at `delete`. T239 of
-# docs/audit/tests-findings.md.
-antic_modules_test(own_function_default
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/own_function_default"
-    LIBRARIES held
-    PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/own-function-default-modules")
 
 # A field of a class of a library whose default is a literal of a class
 # that the library declares after it.
@@ -4770,7 +4755,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "closures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/closures.s,closures.anti"
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
-        "snapshots|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/snapshots.s,snapshots.anti"
         "operator_access|-S,-o,${LISTINGS}/operator_access.s,operator_access.anti"
         "compare_swap|-S,-o,${LISTINGS}/compare_swap.s,compare_swap.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"

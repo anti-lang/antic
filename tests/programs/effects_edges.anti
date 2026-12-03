@@ -15,22 +15,6 @@ class Holder
 	pub own s: []int,
 }
 
-/// Holds an owned function value, whose snapshot copies the bytes of a `str`.
-class Button
-{
-	pub own handler: fn(int) = ignore,
-
-	pub fn on_click(self, keep own f: fn(int))
-	{
-		self.handler = f;
-	}
-
-	pub fn click(self, n: int)
-	{
-		self.handler(n);
-	}
-}
-
 /// Counts up from `at` to 3, so `to_slice` grows its buffer.
 class Count
 {
@@ -46,10 +30,6 @@ class Count
 	{
 		return self.at * 10;
 	}
-}
-
-fn ignore(n: int)
-{
 }
 
 fn yes(b: bool) -> c_int
@@ -93,21 +73,6 @@ fn copies() -> int
 	return 0;
 }
 
-fn snapshot_of(raw: *byte) -> int
-{
-	let word = view(raw, 4);
-	let b = alloc Button { };
-	b.on_click(snapshot fn(n) {
-		printf("snapshot %.*s %d\n".ptr, word.len as c_int, word.ptr,
-			n as c_int);
-	});
-	raw[0] = 120;
-	b.click(1);
-	printf("buffer %.*s\n".ptr, word.len as c_int, word.ptr);
-	delete(b);
-	return 0;
-}
-
 fn grown()
 {
 	let all = Count { }.to_slice();
@@ -131,9 +96,6 @@ fn main() -> int
 		return 1;
 	}
 	if copies() != 0 {
-		return 1;
-	}
-	if snapshot_of(raw) != 0 {
 		return 1;
 	}
 	grown();

@@ -16,7 +16,7 @@ set(src "${ROOT}/src/rt")
 set(pairs
     "platform_posix.c=platform.h" "platform_windows.c=platform.h"
     "assert.c=fail.h" "check.c=fail.h" "cast.c=fail.h"
-    "hash.c=hash.h" "init.c=rt.h" "json.c=json.h" "snapshot.c=snapshot.h")
+    "hash.c=hash.h" "init.c=rt.h" "json.c=json.h")
 set(failures "")
 
 # The names a header declares: a name before `(` or `;` on a line that
@@ -99,7 +99,7 @@ if(NOT EXISTS "${src}/str.h")
 endif()
 
 # Each prefix and the header that declares every function of it.
-set(prefixes "anti_rt_json_=json.h" "anti_rt_snapshot_=snapshot.h")
+set(prefixes "anti_rt_json_=json.h")
 foreach(pair IN LISTS prefixes)
     string(REPLACE "=" ";" parts "${pair}")
     list(GET parts 0 prefix)

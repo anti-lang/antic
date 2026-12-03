@@ -1,2 +1,2 @@
-generic_copies.anti:25:18: error: a closure is never kept, and this one captures `k`, so a `snapshot fn` at a `keep own` parameter or an `own` field takes its value
+generic_copies.anti:25:18: error: a closure is never kept, and this one captures `k`
 generic_copies.anti:26:29: error: a worker takes a function that captures nothing

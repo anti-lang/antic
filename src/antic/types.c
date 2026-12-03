@@ -76,7 +76,7 @@ static struct type *find_or_add_params(struct types *types,
             t->nullable != key->nullable || t->lent != key->lent ||
             t->may_fail != key->may_fail || t->never != key->never ||
             t->has_out != key->has_out || t->context != key->context ||
-            t->owned != key->owned || t->param_count != key->param_count) {
+            t->param_count != key->param_count) {
             continue;
         }
         for (i = 0; i < t->param_count; i++) {
@@ -200,7 +200,7 @@ struct type *types_plain_parts(struct types *types, struct type *t)
     bool changed = false;
     size_t i;
 
-    if (t->kind == TYPE_FN && t->context && !t->owned && !t->bound) {
+    if (t->kind == TYPE_FN && t->context && !t->bound) {
         return types_fn_form(types, t, false);
     }
     if (t->kind == TYPE_ARRAY && t->length_of == NULL) {
@@ -496,21 +496,6 @@ struct type *types_fn_form(struct types *types, struct type *fn, bool context)
     }
     key = *fn;
     key.context = context;
-    key.owned = false;
-    key.next = NULL;
-    return find_or_add(types, &key);
-}
-
-struct type *types_fn_owned(struct types *types, struct type *fn)
-{
-    struct type key;
-
-    if (fn == NULL || fn->kind != TYPE_FN || fn->bound) {
-        return fn;
-    }
-    key = *fn;
-    key.context = true;
-    key.owned = true;
     key.next = NULL;
     return find_or_add(types, &key);
 }
@@ -1642,26 +1627,19 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
         t->has_out ? t->params[shown]->element : t->result;
     size_t i;
 
-    /* The owned form is a type of its own, `own fn(...)`, by Eddie's
-       entry of 2026-09-24 under "Anonymous functions and closures"
-       in docs/decisions.md, so its name says so, T177 of
-       docs/audit/tests-findings.md. */
-    if (t->owned) {
-        text_append(out, "own ");
-    }
     if (t->nullable) {
         text_append(out, "?");
     }
     text_append(out, t->bound ? "bound fn(" : "fn(");
     /* A parameter of function type keeps its argument only when it says
-       so. A list therefore marks the plain form and the owned one. */
+       so. A list therefore marks the plain form. */
     for (i = first; i < shown; i++) {
         const struct type *p = t->params[i];
         if (i > first) {
             text_append(out, ", ");
         }
         if (p->kind == TYPE_FN && !p->bound) {
-            text_append(out, p->owned || !p->context ? "keep " : "");
+            text_append(out, !p->context ? "keep " : "");
         }
         print_type(out, p, qualified);
     }

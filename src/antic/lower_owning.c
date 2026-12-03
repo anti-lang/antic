@@ -160,9 +160,6 @@ static void join(struct lowerer *l, struct ir_block *after)
     l->b = after;
 }
 
-static void lower_free_snapshot(struct lowerer *l, const struct type *t,
-                                struct ir_operand pair);
-
 void lower_destroy_owned(struct lowerer *l, const struct type *t,
                          struct ir_operand at, struct ir_operand from,
                          bool made_only)
@@ -197,9 +194,6 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
     case TYPE_ARRAY:
         each_array_element(l, t, at, lower_none(), w);
         return;
-    case TYPE_FN:
-        lower_free_snapshot(l, t, at);
-        return;
     case TYPE_STRUCT:
     case TYPE_TUPLE:
         /* The parts go last to first, as the locals of a block do. */
@@ -231,12 +225,6 @@ void lower_clear_owned(struct lowerer *l, const struct type *t,
         return;
     case TYPE_OPTIONAL:
         lower_set_optional(l, t, NULL, at, 0);
-        return;
-    case TYPE_FN:
-        if (t->owned) {
-            ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
-                     lower_context_word(l, t, at));
-        }
         return;
     case TYPE_ARRAY:
         each_array_element(l, t, at, lower_none(), plain_work(WORK_CLEAR));
@@ -289,11 +277,6 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
     case TYPE_ARRAY:
         each_array_element(l, t, from, into, plain_work(WORK_COPY));
         return;
-    case TYPE_FN:
-        if (t->owned) {
-            lower_dup_snapshot(l, t, from, into);
-        }
-        return;
     case TYPE_STRUCT:
     case TYPE_TUPLE:
         for (i = 0; i < t->field_count; i++) {
@@ -320,8 +303,7 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
 
 /* DESIGN: a copy reaches more parts than a teardown. A class value is
    copied by the copy of its class wherever it stands, whether or not it
-   owns something, since its chain may declare `copy`. An `own fn` copies
-   its snapshot.
+   owns something, since its chain may declare `copy`.
    Every other part follows sema_needs_teardown: a struct, a tuple, an
    array or a `?T` copies what its parts copy, and a union
    copies its bytes alone. */
@@ -335,9 +317,6 @@ static bool lower_copies_parts(const struct type *t)
     if (t->kind == TYPE_CLASS) {
         return true;
     }
-    if (t->kind == TYPE_FN) {
-        return t->owned;
-    }
     if ((t->kind != TYPE_STRUCT && t->kind != TYPE_TUPLE) || t->is_union) {
         return false;
     }
@@ -349,36 +328,6 @@ static bool lower_copies_parts(const struct type *t)
         }
     }
     return false;
-}
-
-/* DESIGN: an `own fn` frees its snapshot with its owner and leaves
-   `none` in the context word. A function that captures nothing holds
-   `none` there, and the runtime frees nothing for it. The snapshot is
-   memory of the C library whatever allocator the owner came from. */
-static void lower_free_snapshot(struct lowerer *l, const struct type *t,
-                                struct ir_operand pair)
-{
-    struct ir_operand word = lower_context_word(l, t, pair);
-    struct ir_operand snapshot =
-        lower_temp(l, ir_load(l->f, l->b, IR_PTR, word));
-
-    lower_rt_call(l, RT_FN_SNAPSHOT_FREE, &snapshot);
-    ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), word);
-}
-
-/* The copy of the `own fn` of type t at from into the pair at into: the
-   code, and a copy of the snapshot, byte for byte. */
-void lower_dup_snapshot(struct lowerer *l, const struct type *t,
-                        struct ir_operand from, struct ir_operand into)
-{
-    struct ir_operand snapshot = lower_temp(
-        l, ir_load(l->f, l->b, IR_PTR, lower_context_word(l, t, from)));
-    struct ir_operand made;
-
-    ir_store(l->f, l->b, IR_PTR,
-             lower_temp(l, ir_load(l->f, l->b, IR_PTR, from)), into);
-    made = lower_rt_call(l, RT_FN_SNAPSHOT_DUP, &snapshot);
-    ir_store(l->f, l->b, IR_PTR, made, lower_context_word(l, t, into));
 }
 
 /* Whether the field f of a class is an `own` pointer or slice, which
@@ -814,9 +763,7 @@ static bool literal_gives(const struct expr *lit, const struct name *name)
    class literal that defaults a field or a parameter. It writes the table
    pointers, then the fields the literal lit or the constant value names,
    then the default of every other field of the chain. A bitfield goes
-   into its unit. An `own fn` field without a default holds no snapshot,
-   since `=` into it in `construct` frees the one it held, and the memory
-   of a frame or of `malloc` holds whatever it held. A struct literal
+   into its unit. A struct literal
    takes the same path without the tables. lit and value are NULL where
    neither names a field. */
 static void prepare(struct lowerer *l, const struct type *t,
@@ -868,11 +815,6 @@ static void prepare(struct lowerer *l, const struct type *t,
                 }
             } else if (lower_has_default(field)) {
                 lower_store_field_default(l, up, i, dest);
-            } else if (field->type->kind == TYPE_FN && field->type->owned) {
-                struct ir_operand at = field_at(l, up, field, dest);
-                ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
-                ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
-                         lower_context_word(l, field->type, at));
             } else if (unbuilds &&
                        (field->form == FIELD_PLAIN ||
                         field->form == FIELD_USE) &&

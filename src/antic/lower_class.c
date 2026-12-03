@@ -561,8 +561,8 @@ struct ir_operand lower_construct(struct lowerer *l,
     values = alloc_zeroed(alloc_sum(e->as.call.arg_count, 1), sizeof *values);
     args[0] = dest;
     count = 1;
-    /* An argument at a parameter of the form of two words, a `keep own`
-       one among them, passes as two words, as at any call. */
+    /* An argument at a parameter of the form of two words passes as two
+       words, as at any call. */
     for (i = 0; i < e->as.call.arg_count; i++) {
         const struct type *sig = m->symbol->type;
         struct ir_operand value = lower_argument(l, e->as.call.args[i]);

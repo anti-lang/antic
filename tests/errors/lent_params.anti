@@ -52,12 +52,6 @@ fn passed_to_an_own_parameter(lent p: *Person)
 	owner(p);
 }
 
-fn in_a_snapshot(lent p: *Person)
-{
-	let f = snapshot fn() -> int { return p.age; };
-	f();
-}
-
 fn in_an_array(lent p: *Person)
 {
 	let all: [1]*Person = [p];

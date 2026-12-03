@@ -1,8 +1,7 @@
 //! The type of a function in a message names the mark of each parameter of
-//! function type: `keep`, `keep own` and none.
+//! function type: `keep` and none.
 
-fn apply(keep kept: fn(int) -> int, keep own owned: fn(int) -> int,
-	plain: fn(int) -> int) -> int
+fn apply(keep kept: fn(int) -> int, plain: fn(int) -> int) -> int
 {
 	return plain(1);
 }

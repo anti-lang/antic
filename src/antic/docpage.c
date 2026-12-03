@@ -28,19 +28,9 @@ static unsigned spelled_now;
 static const struct type_spelling *quals_now;
 static size_t qual_count_now;
 
-/* DESIGN: a page writes a declaration as the source writes it, where the
-   `own` of an owned function value stands before the name, `own f:` and
-   `keep own f:`. The type after the colon then leaves it out, while the
-   name of the type in a message says `own fn(...)`, by T177 of
-   docs/audit/tests-findings.md. */
+/* The name of the type t as a page writes it. */
 static void doc_type_name(struct text *out, const struct type *t)
 {
-    if (t != NULL && t->kind == TYPE_FN && t->owned) {
-        struct type bare = *t;
-        bare.owned = false;
-        types_name_doc(out, &bare, spelled_now, quals_now, qual_count_now);
-        return;
-    }
     types_name_doc(out, t, spelled_now, quals_now, qual_count_now);
 }
 
@@ -243,9 +233,7 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
         /* A parameter of function type carries its mark in its type. An
            `extern fn` takes C function pointers alone and writes none. */
         if (p->kind == TYPE_FN && !p->bound && !c_function(f->keyword)) {
-            text_append(out, p->owned      ? "keep own "
-                             : !p->context ? "keep "
-                                           : "");
+            text_append(out, !p->context ? "keep " : "");
         }
         /* `lent` stands before the name, as the declaration writes it. */
         if (types_is_lent(p) && f->params != NULL &&

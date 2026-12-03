@@ -633,7 +633,6 @@ enum lower_member {
     LOWER_MEMBER_NONE,     /* no part of the value, or a union */
     LOWER_MEMBER_BITS,     /* a bitfield: its value */
     LOWER_MEMBER_ELEMENTS, /* an `own` slice: its elements */
-    LOWER_MEMBER_SNAPSHOT, /* an `own fn`: its code and its snapshot */
     LOWER_MEMBER_TARGET,   /* an `own` pointer: what it points at */
     LOWER_MEMBER_PART      /* every other field: as a part of a struct */
 };
@@ -683,20 +682,18 @@ void lower_replace_buffer(struct lowerer *l, const struct type *t,
    `none` there. */
 struct ir_operand lower_take(struct lowerer *l, const struct expr *e);
 /* The copy of what the value of type t at from owns into the value at
-   into, whose bytes are already the same. Each class value, each `own fn`
-   and each part that holds one is copied as `dup` copies it. */
+   into, whose bytes are already the same. Each class value and each part
+   that holds one is copied as `dup` copies it. */
 void lower_copy_owned(struct lowerer *l, const struct type *t,
                       struct ir_operand from, struct ir_operand into);
 /* Clear what the value of type t at at would tear down, so that its
    teardown passes over it. That is the table of each class value, the
-   flag of each `?T` and the snapshot of each `own fn`. The caller asks
+   flag of each `?T`. The caller asks
    sema_needs_teardown first. */
 void lower_clear_owned(struct lowerer *l, const struct type *t,
                        struct ir_operand at);
 /* The count of elements of the innermost element type of the array t. */
 struct ir_operand lower_array_count(struct lowerer *l, const struct type *t);
-void lower_dup_snapshot(struct lowerer *l, const struct type *t,
-                        struct ir_operand from, struct ir_operand into);
 /* Store the table of the class t and those of its interfaces into the
    object at dest. */
 void lower_store_tables(struct lowerer *l, const struct type *t,

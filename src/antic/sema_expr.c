@@ -58,10 +58,8 @@ const struct struct_field *sema_bitfield_of(const struct expr *e)
     return f != NULL && f->bits != 0 ? f : NULL;
 }
 
-void sema_mark_address_taken(struct checker *c, struct expr *e)
+void sema_mark_address_taken(struct expr *e)
 {
-    const struct expr *place = e;
-
     while (e->kind == EXPR_INDEX || e->kind == EXPR_FIELD) {
         struct expr *base = e->kind == EXPR_INDEX ? e->as.index.base
                                                   : e->as.field.base;
@@ -74,8 +72,6 @@ void sema_mark_address_taken(struct checker *c, struct expr *e)
     if (e->kind == EXPR_NAME && e->symbol != NULL) {
         e->symbol->address_taken = true;
     }
-    /* An address taken of a captured variable may change it. */
-    sema_note_write(c, place);
 }
 
 /* A literal whose type comes from its context: an integer or float
@@ -361,23 +357,16 @@ static bool widens_to_nullable(const struct type *got,
 }
 
 /* Refuse a function that is not kept where one is kept: a field, a
-   global, a result, a `keep` parameter or a parameter of an `extern fn`.
-   A closure by reference is refused with `snapshot fn` as the fix, and a
-   snapshot with `keep own`. */
+   global, a result, a `keep` parameter or a parameter of an `extern fn`. */
 static void refuse_kept(struct checker *c, const struct expr *e)
 {
     const struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
 
-    if (e->kind == EXPR_FN && e->as.fn->capture_count > 0 &&
-        e->as.fn->snapshot) {
-        sema_error_at(c, e->pos, "a `snapshot fn` is kept where it is owned, "
-                      "by a `keep own` parameter or an `own` field");
-    } else if (e->kind == EXPR_FN && e->as.fn->capture_count > 0) {
+    if (e->kind == EXPR_FN && e->as.fn->capture_count > 0) {
         const struct symbol *first = e->as.fn->captures[0].symbol;
         sema_error_at(c, e->pos, "a closure is never kept, and this one "
-                      "captures `%.*s`, so a `snapshot fn` at a `keep own` "
-                      "parameter or an `own` field takes its value",
-                      (int)first->name.length, first->name.text);
+                      "captures `%.*s`", (int)first->name.length,
+                      first->name.text);
     } else if (sym != NULL && sym->kind == SYMBOL_PARAM) {
         sema_error_at(c, e->pos, "`%.*s` is not marked `keep` and cannot be "
                       "stored", (int)sym->name.length, sym->name.text);
@@ -560,166 +549,6 @@ static bool destroy_of_local(struct checker *c, struct expr *operand)
     return sema_move_local(c, root, &destroy_name);
 }
 
-/* Whether e is `dup` of a function value, a copy that no one owns yet. */
-static bool is_fn_dup(const struct expr *e)
-{
-    return e->kind == EXPR_OBJECT && e->as.object.op == TOKEN_DUP &&
-           e->type != NULL && e->type->kind == TYPE_FN && e->type->owned;
-}
-
-/* DESIGN: an `own fn` place takes a fresh value: a snapshot, a function
-   that captures nothing, `dup` of an owned value, or a `keep own`
-   parameter of the function, which moves. `=` copies no owned value,
-   since two owners would free one snapshot twice. `none` is no value of
-   another owner, so a place that may hold `none` takes it, by R084 of
-   "Rules of 2026-10-13". Returns whether the value e of type got is
-   taken. */
-static bool require_owned(struct checker *c, struct expr *e,
-                          struct type *got)
-{
-    struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
-
-    if (e->kind == EXPR_NONE) {
-        return true;
-    }
-    if (!got->context) {
-        e->to_context = true;
-        return true;
-    }
-    if (e->kind == EXPR_FN) {
-        if (!e->as.fn->snapshot) {
-            refuse_kept(c, e);
-            return false;
-        }
-        e->as.fn->snapshot_heap = true;
-        return true;
-    }
-    if (!got->owned) {
-        if (sym != NULL && sym->kind == SYMBOL_PARAM) {
-            sema_error_at(c, e->pos, "`%.*s` is not marked `keep own` and "
-                          "cannot be owned", (int)sym->name.length,
-                          sym->name.text);
-        } else {
-            refuse_kept(c, e);
-        }
-        return false;
-    }
-    if (is_fn_dup(e)) {
-        return true;
-    }
-    if (sym != NULL && sym->kind == SYMBOL_PARAM && sym->frame != c->ctx.function) {
-        sema_error_at(c, e->pos, "`%.*s` is captured, and a closure does not "
-                      "move what it captures", (int)sym->name.length,
-                      sym->name.text);
-        return false;
-    }
-    if (sym != NULL && sym->kind == SYMBOL_PARAM && c->ctx.quiet == 0) {
-        if (c->loop_depth > 0) {
-            sema_error_at(c, e->pos, "`%.*s` moves into an owner inside a "
-                          "loop, which would move it again",
-                          (int)sym->name.length, sym->name.text);
-            return false;
-        }
-        e->moves_snapshot = true;
-        sym->snapshot_moved = true;
-        sym->moved_at = e->pos;
-        return true;
-    }
-    if (sym != NULL && sym->kind == SYMBOL_PARAM) {
-        return true;
-    }
-    sema_error_at(c, e->pos, "an `own fn` value is not copied by `=`, use "
-                  "`dup`");
-    return false;
-}
-
-/* Whether t is an `own fn`, with or without `none`. */
-static bool owned_fn(const struct type *t)
-{
-    return t != NULL && t->kind == TYPE_FN && t->owned;
-}
-
-bool sema_takes_snapshot(const struct expr *e)
-{
-    return e->kind == EXPR_FN && e->as.fn->snapshot &&
-           e->as.fn->capture_count > 0;
-}
-
-/* Whether e is a tuple or an array literal. */
-static bool is_part_literal(const struct expr *e)
-{
-    return e->kind == EXPR_TUPLE || e->kind == EXPR_ARRAY_LIT;
-}
-
-/* Whether a local owns the parts of the tuple or array literal e: e is
-   the value of a `let`, or a literal inside it. */
-static bool owns_parts(const struct checker *c, const struct expr *e)
-{
-    return e == c->let_value || e == c->owning_literal;
-}
-
-/* Check the part item of a literal whose parts a local owns where owns
-   says so, against the type expected, which may be NULL. A literal in
-   the part has its parts owned as well. */
-static struct type *check_part(struct checker *c, struct expr *item,
-                               struct type *expected, bool owns)
-{
-    const struct expr *outer = c->owning_literal;
-    struct type *t;
-
-    c->owning_literal = owns && is_part_literal(item) ? item : NULL;
-    t = sema_check_kept(c, item, expected, true);
-    c->owning_literal = outer;
-    return t;
-}
-
-/* The type of a part of a literal whose parts a local owns, for a value
-   of the function type t: `own fn` in the form of two words, and t for
-   any other type. */
-static struct type *owned_part(struct checker *c, struct type *t)
-{
-    if (sema_is_error(t) || t->kind != TYPE_FN || t->owned || t->bound) {
-        return t;
-    }
-    return types_fn_owned(c->types, t);
-}
-
-/* DESIGN: the element of a tuple or an array literal without a context
-   takes the type of its value, so an `own fn` value makes the literal an
-   owner of its snapshot. A literal that a local holds owns the snapshots
-   its parts hold as well, by 2 of "Answers of 2026-11-21, second set" in
-   docs/decisions.md, as a local of function type owns the one its `let`
-   gives it. Such a part takes the type `own fn`, so the snapshot goes on
-   the heap with the bytes of each `str` it captures, and the teardown of
-   the local frees it on every exit, by T377 of
-   docs/audit/tests-findings.md. The element then takes the value as
-   every `own fn` place does, by `require_owned`: a `keep own` parameter
-   moves, and an existing value is refused, by T260. An element whose
-   context gives its type takes it through `sema_require`, which runs the
-   same rule. part is the type of the element, which the value e of type
-   got gives it. Returns whether the value is taken. */
-static bool take_owned_part(struct checker *c, struct expr *e,
-                            struct type *got, struct type *part)
-{
-    if (sema_is_error(got) || !owned_fn(part)) {
-        return true;
-    }
-    return require_owned(c, e, got);
-}
-
-/* Whether the array literal e holds a snapshot that captures. */
-static bool holds_snapshot(const struct expr *e)
-{
-    size_t i;
-
-    for (i = 0; i < e->as.array_lit.count; i++) {
-        if (sema_takes_snapshot(e->as.array_lit.elements[i])) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* Refuse the value e of a tuple or an array whose parts hold a function
    of the form of two words where its context keeps the plain form, a
    type argument among them. A literal names its first such element, by
@@ -747,9 +576,7 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
 /* DESIGN: the forms of one function type convert in one direction. A
    plain function takes the form of two words with the context `none`.
    Nothing converts to the plain form, so a function that is not kept
-   never reaches a place that keeps it. An `own fn` lends itself to a
-   parameter of two words and is taken where it is owned, which
-   `require_owned` decides. Returns -1 when got and expected are not
+   never reaches a place that keeps it. Returns -1 when got and expected are not
    forms of one type, and else whether the conversion holds. */
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
@@ -765,22 +592,8 @@ static int require_fn_form(struct checker *c, struct expr *e,
         sema_error_may_be_none(c, e, got);
         return 0;
     }
-    if (expected->owned) {
-        return require_owned(c, e, got) ? 1 : 0;
-    }
-    if (!expected->context && got->owned) {
-        sema_error_at(c, e->pos, "an `own fn` value owns its snapshot and "
-                      "does not pass as one C function pointer");
-        return 0;
-    }
     if (!expected->context) {
         refuse_kept(c, e);
-        return 0;
-    }
-    if (is_fn_dup(e)) {
-        sema_error_at(c, e->pos, "the copy `dup` makes of a function has no "
-                      "owner here, and goes to an `own` field or a `keep own` "
-                      "parameter");
         return 0;
     }
     e->to_context = !got->context;
@@ -1125,7 +938,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
                         sema_refuse_count_write(c, operand, e->pos))) {
             return sema_builtin(c, TYPE_ERROR);
         }
-        sema_mark_address_taken(c, operand);
+        sema_mark_address_taken(operand);
         return through_lent(operand)
                    ? types_lent(c->types, types_pointer(c->types, t))
                    : types_pointer(c->types, t);
@@ -1304,7 +1117,7 @@ bool sema_iterate(struct checker *c, struct expr *e, struct type *t,
         start->as.unary.operand = e;
         t = types_pointer(c->types, t);
         start->type = t;
-        sema_mark_address_taken(c, e);
+        sema_mark_address_taken(e);
     }
     if (!sema_hook_well_formed(c, sema_hook(c, t, LANG_HOOK_NEXT),
                                LANG_HOOK_NEXT) ||
@@ -1948,13 +1761,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
         c->deferring > sym->deferring) {
         sym->deferred = true;
     }
-    if (sym->snapshot_moved) {
-        sema_error_at(c, e->pos, "`%.*s` has moved into an owner on line "
-                      "%u and is not named after it",
-                      (int)e->as.name.length, e->as.name.text,
-                      (unsigned)sym->moved_at.line);
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (sym->kind == SYMBOL_CONST && sym->type == NULL) {
         struct const_value v;
         if (!sema_eval_const(c, e, &v)) {
@@ -2199,18 +2005,6 @@ static struct type *check_object(struct checker *c, struct expr *e)
     if (e->as.object.from != NULL && !sema_check_object_from(c, e, what)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: `dup` of an `own fn` copies its snapshot, and the
-       copy goes to an owner, which the conversion checks. */
-    if (e->as.object.op == TOKEN_DUP && t->kind == TYPE_FN && t->owned) {
-        return t;
-    }
-    if (e->as.object.op == TOKEN_DUP && t->kind == TYPE_FN &&
-        !t->bound) {
-        sema_error_at(c, e->as.object.operand->pos,
-                      "`dup` copies an `own fn`, and this is `%s`",
-                      sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
     /* DESIGN: `dup(x)` of a value of a type parameter copies the
        value. A copy of the generic copies a class value with its
        copy, an owning struct part by part and a pointer by its
@@ -2417,7 +2211,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                 sema_error_at(c, e->pos, "slicing an array needs a place");
                 return sema_builtin(c, TYPE_ERROR);
             }
-            sema_mark_address_taken(c, e->as.slice.base);
+            sema_mark_address_taken(e->as.slice.base);
             return through_lent(e->as.slice.base)
                        ? types_lent(c->types, types_slice(c->types, t->element))
                        : types_slice(c->types, t->element);
@@ -2460,17 +2254,12 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         struct type *element = expected != NULL && expected->kind == TYPE_ARRAY
                                    ? expected->element
                                    : NULL;
-        bool owns = owns_parts(c, e);
         bool ok = true;
         for (i = 0; i < e->as.array_lit.count; i++) {
             struct expr *item = e->as.array_lit.elements[i];
-            struct type *it = check_part(c, item, element, owns);
+            struct type *it = sema_check_kept(c, item, element, true);
             if (element == NULL) {
-                /* An array that a local holds owns the snapshot of each
-                   element when one of them takes a snapshot, since its
-                   elements have one type. */
-                element = owns && holds_snapshot(e) ? owned_part(c, it) : it;
-                ok = take_owned_part(c, item, it, element) && ok;
+                element = it;
             } else {
                 ok = sema_require(c, item, it, element) && ok;
             }
@@ -2502,13 +2291,12 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                     expected->param_count == e->as.tuple.count
                 ? expected
                 : NULL;
-        bool owns = owns_parts(c, e);
         bool ok = true;
         for (i = 0; i < e->as.tuple.count; i++) {
             struct expr *item = e->as.tuple.elements[i];
             struct type *element =
                 want != NULL ? want->params[i] : NULL;
-            elements[i] = check_part(c, item, element, owns);
+            elements[i] = sema_check_kept(c, item, element, true);
             /* An element holds a value, as a `let` does, by Q6 of
                "Answers of 2026-11-10" in docs/decisions.md: a call of
                `void` gives none, and an abstract class has no complete
@@ -2527,12 +2315,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             if (element != NULL) {
                 ok = sema_require(c, item, elements[i], element) && ok;
                 elements[i] = element;
-            } else {
-                struct type *part = owns && sema_takes_snapshot(item)
-                                        ? owned_part(c, elements[i])
-                                        : elements[i];
-                ok = take_owned_part(c, item, elements[i], part) && ok;
-                elements[i] = part;
             }
             if (!sema_literal_moves(item)) {
                 sema_refuse_owned_copy(c, item, elements[i]);
@@ -2559,10 +2341,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             sema_error_at(c, e->as.array_repeat.value->pos, "`%s` %s, and "
                           "the repeat form copies one value into every "
                           "element", sema_tn(t), sema_owns_phrase(t));
-        } else if (owned_fn(t)) {
-            sema_error_at(c, e->as.array_repeat.value->pos, "`%s` owns its "
-                          "snapshot, and the repeat form copies one value "
-                          "into every element", sema_tn(t));
         }
         /* The value takes the element type of its context, as each
            value of `[a, b]` does: a T where a `?T` is expected, or a

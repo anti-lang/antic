@@ -1,0 +1,11 @@
+//! A parameter of function type is not `own`, since a function value owns
+//! nothing.
+
+fn hold(own f: fn(int))
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

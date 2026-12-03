@@ -1,8 +1,7 @@
 //! Every way to make an object writes the same defaults through one
 //! preparation: a literal, `T(args)`, the init that `Object.deserialize` calls
-//! and the `get` of a singleton. A bitfield goes into its unit, and an `own fn`
-//! field without a default holds no snapshot before `construct` writes it,
-//! whatever the memory held before.
+//! and the `get` of a singleton. A bitfield goes into its unit, whatever the
+//! memory held before.
 import anti.mem;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -19,7 +18,7 @@ singleton class Bits
 	pub low: u8 : 3 = 5,
 	pub flag: u8 : 1 = 1,
 	pub high: u8 : 4 = 9,
-	own mutable f: fn() -> int,
+	mutable f: fn() -> int = seven,
 
 	fn construct(self)
 	{
@@ -37,7 +36,7 @@ class Plain
 	pub low: u8 : 3 = 5,
 	pub flag: u8 : 1 = 1,
 	pub high: u8 : 4 = 9,
-	pub own f: fn() -> int,
+	pub f: fn() -> int = seven,
 
 	fn construct(self)
 	{
@@ -55,7 +54,7 @@ class Made
 	pub low: u8 : 3 = 5,
 	pub flag: u8 : 1 = 1,
 	pub high: u8 : 4 = 9,
-	own f: fn() -> int,
+	f: fn() -> int = seven,
 
 	fn construct(self, n: int)
 	{

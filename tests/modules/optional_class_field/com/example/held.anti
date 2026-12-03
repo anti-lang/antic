@@ -1,6 +1,6 @@
 //! A class whose fields take defaults that hold a class value or a function: a
 //! `?T` of a class value with the default `none` and with a handle, a struct of
-//! a class value and bitfields, and an `own fn`.
+//! a class value and bitfields, and a function.
 
 /// A class value that a field may hold.
 pub class Handle
@@ -39,5 +39,5 @@ pub class Base
 	/// A struct of a class value and bitfields.
 	pub packed: Packed = Packed { h: Handle { n: 4 }, low: 3, high: 5 },
 	/// A function the class owns.
-	pub own f: fn(int) -> int = twice,
+	pub f: fn(int) -> int = twice,
 }

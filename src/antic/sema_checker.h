@@ -156,10 +156,6 @@ struct checker {
        leaves a value of an abstract class to the `let`, which names its
        local as `let s = *sp;` does, by Q6 of "Answers of 2026-11-10". */
     const struct expr *let_value;
-    /* A tuple or an array literal inside the value of a `let` checked
-       now, whose parts the local owns as it owns those of the value, or
-       NULL. */
-    const struct expr *owning_literal;
     int deferring;              /* above 0, a `defer` is checked */
     int deferred_loops;         /* loop_depth where the innermost began */
     int const_depth;            /* constants evaluated inside each other */
@@ -404,13 +400,9 @@ struct name sema_shared_name(struct arena *arena, const struct name *op,
                              const struct name *type);
 
 /* sema_expr.c */
-/* Whether e is a `snapshot fn` that captures, which goes on the heap
-   where something owns it. One that captures nothing is a plain
-   function value. */
-bool sema_takes_snapshot(const struct expr *e);
 bool sema_is_place(const struct expr *e);
 const struct struct_field *sema_bitfield_of(const struct expr *e);
-void sema_mark_address_taken(struct checker *c, struct expr *e);
+void sema_mark_address_taken(struct expr *e);
 bool sema_spell(struct text *out, const struct expr *e);
 struct type *sema_usable_pointer(struct checker *c, const struct expr *e,
                                  struct type *t);
@@ -652,7 +644,6 @@ struct type *sema_declared_result(struct checker *c);
 /* sema_closure.c */
 const struct item *sema_named_function(const struct checker *c);
 void sema_capture(struct checker *c, struct symbol *sym);
-void sema_note_write(struct checker *c, const struct expr *e);
 void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
                                 const struct type *param);
 const struct symbol *sema_held_deepest(const struct expr *e);

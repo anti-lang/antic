@@ -266,7 +266,7 @@ type_decl Failing
     may_fail
 type_decl Owner
   type fn
-    type keep own fn
+    type keep fn
       type int
       result
         type int

@@ -794,16 +794,7 @@ static void class_fields(struct text *out, const struct type *t)
         c_name(&buffer, &f->name);
         doc_comment(out, &f->doc, "    ");
         text_append(out, "    ");
-        /* DESIGN: an `own fn` field is two words, the code and the
-           snapshot, which anti_rt_snapshot_free gives back. */
-        if (f->type->kind == TYPE_FN && f->type->owned) {
-            text_append(&field, "struct {\n        ");
-            callback(&field, f->type, "code", t);
-            text_appendf(&field, ";\n        void *snapshot;\n    } %s",
-                         text_cstr(&buffer));
-        } else {
-            declaration(&field, f->type, text_cstr(&buffer), t);
-        }
+        declaration(&field, f->type, text_cstr(&buffer), t);
         text_free(&buffer);
         text_append(out, text_cstr(&field));
         text_appendf(out, ";%s%s\n",
@@ -1460,33 +1451,6 @@ static bool needs_math(const struct interface *const *ifaces, size_t count)
     return false;
 }
 
-/* Whether an exported class of the interfaces has an `own fn` field,
-   whose snapshot C frees with anti_rt_snapshot_free. */
-static bool owns_snapshots(const struct interface *const *ifaces,
-                           size_t count)
-{
-    size_t i;
-    size_t j;
-    size_t k;
-
-    for (i = 0; i < count; i++) {
-        for (j = 0; j < ifaces[i]->item_count; j++) {
-            const struct symbol *sym = ifaces[i]->items[j];
-            if (!sym->exported || sym->kind != SYMBOL_STRUCT ||
-                sym->type->kind != TYPE_CLASS) {
-                continue;
-            }
-            for (k = 0; k < sym->type->field_count; k++) {
-                const struct type *f = sym->type->fields[k].type;
-                if (f != NULL && f->kind == TYPE_FN && f->owned) {
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
-
 /* The comment at the top, the include guard, the headers of C and the
    opening of `extern "C"`. */
 static void write_preamble(struct text *out, const char *name,
@@ -1575,13 +1539,6 @@ static void write_root(struct text *out,
                 "const anti_descriptor *type);\n"
                 "void *anti_rt_dup(void *object, "
                 "const anti_descriptor *type);\n\n");
-            if (owns_snapshots(ifaces, count)) {
-                text_append(out,
-                    "/* Free the snapshot of an `own fn` field, which "
-                    "the object frees\n   with itself. NULL frees "
-                    "nothing. */\n"
-                    "void anti_rt_snapshot_free(void *snapshot);\n\n");
-            }
             return;
         }
     }

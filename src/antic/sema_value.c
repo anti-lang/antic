@@ -65,8 +65,8 @@ static bool field_needs_teardown(const struct type *t,
 
 /* DESIGN: a struct or a tuple is owning when any of its parts owns
    something, transitively. Such a part is a class value that needs a
-   teardown, and a collection is one. So is an `own fn`, a `?T` or an
-   array of an owning type, and an owning struct or tuple. An owning one
+   teardown, and a collection is one. So is a `?T` or an array of an
+   owning type, and an owning struct or tuple. An owning one
    follows the value rules of a class value, and one that owns nothing
    stays plain data. A union owns nothing, since no teardown knows which
    of its fields it holds. answered holds the structs, the tuples and the
@@ -82,8 +82,6 @@ static bool needs_teardown(const struct type *t, struct ptr_set *answered)
     case TYPE_OPTIONAL:
     case TYPE_ARRAY:
         return needs_teardown(t->element, answered);
-    case TYPE_FN:
-        return t->owned;
     case TYPE_STRUCT:
     case TYPE_TUPLE:
         return !t->is_union && ptr_set_add(answered, t) &&
@@ -203,7 +201,7 @@ const char *sema_owns_phrase(const struct type *t)
 /* DESIGN: one rule says what owns something. A type owns something when
    its teardown does anything: an `own` field, a part that owns something,
    or a `destruct` of its own in its chain. `sema_needs_teardown` is that
-   rule. A function moves by the rules of a snapshot instead. A value of
+   rule. A value of
    an owning type is not copied by `=`, `let` or `if let`, and `dup`
    copies it. */
 bool sema_type_owns(const struct type *t)
@@ -256,9 +254,8 @@ static bool copies_existing(const struct expr *e)
    `let ... else` move one that owns memory or has a teardown rather than
    copy it, and the function tears it down no more. A copy would run the
    teardown twice, once for the parameter and once for the place. A value
-   of a type parameter may own memory in a copy, so it moves as well. A
-   function moves by the rules of a snapshot, which the conversion to
-   the place checks. into names the place. Returns whether value moved.
+   of a type parameter may own memory in a copy, so it moves as well.
+   into names the place. Returns whether value moved.
 
    DESIGN: in generic code a local of a type parameter, or of a value that
    holds one in place, moves on `let` and `=` too, for every `T`. The
@@ -442,12 +439,6 @@ struct type *sema_check_take(struct checker *c, struct expr *e)
                       sema_tn(t));
         goto done;
     }
-    if (t->kind != TYPE_POINTER) {
-        sema_error_at(c, arg->pos, "`" TAKE_NAME "` takes an `own` field of "
-                      "an optional pointer, and %s has type `%s`",
-                      text_cstr(&spelled), sema_tn(t));
-        goto done;
-    }
     if (!sema_is_place(arg)) {
         sema_error_at(c, arg->pos, "`" TAKE_NAME "` writes `none` into its "
                       "field, and the field of a temporary value stands in "
@@ -465,7 +456,6 @@ struct type *sema_check_take(struct checker *c, struct expr *e)
                       "down", text_cstr(&spelled));
         goto done;
     }
-    sema_note_write(c, arg);
     e->kind = EXPR_TAKE;
     memset(&e->as, 0, sizeof e->as);
     e->as.take = arg;
@@ -799,13 +789,6 @@ void sema_note_move(struct checker *c, const struct symbol *callee,
     }
     if (moved != NULL && moved->caught) {
         sema_move_caught(c, callee, arg);
-        return;
-    }
-    /* A `keep own` parameter takes a function by the rules of a
-       snapshot, which the conversion to it checks. */
-    if (callee->type != NULL && callee->type->kind == TYPE_FN &&
-        index < callee->type->param_count &&
-        callee->type->params[index]->kind == TYPE_FN) {
         return;
     }
     by = bare_name(callee);

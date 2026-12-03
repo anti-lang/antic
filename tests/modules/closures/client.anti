@@ -5,6 +5,11 @@ import com.example.walk;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+fn add_ten(n: int) -> int
+{
+	return n + 10;
+}
+
 fn triple(n: int) -> int
 {
 	return n * 3;
@@ -28,9 +33,7 @@ fn main() -> int
 	});
 	printf("clicks %d\n".ptr, clicks as c_int);
 	let t = alloc walk.Timer { tick: triple };
-	let step = 10;
-	t.on_tick(snapshot fn(n) { return n + step; });
-	step = 0;
+	t.on_tick(add_ten);
 	let copy = dup(t);
 	delete(t);
 	printf("ticks %d\n".ptr, copy.run(3) as c_int);

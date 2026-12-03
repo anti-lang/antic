@@ -9,21 +9,11 @@
 
 #include "parser_parser.h"
 
-/* Whether the token at is the word `own` of a parameter mark, before a
-   name, `fn` or `?fn`. */
-static bool own_mark(const struct parser *p, size_t at)
-{
-    enum token_kind next = parser_peek_at(p, at + 1)->kind;
-
-    return parser_is_word(p, parser_peek_at(p, at), "own") &&
-           (next == TOKEN_IDENT || next == TOKEN_FN || next == TOKEN_QUESTION);
-}
 
 /* DESIGN: `keep` is a contextual word before a parameter of function
    type, in a parameter list and in the list of a function type. The mark
    stands before a name followed by a colon, or before `fn` or `?fn`, so a
-   parameter or a type may still carry the name. `own` after `keep` makes
-   `keep own`, a parameter that keeps and owns what it is given. */
+   parameter or a type may still carry the name. */
 bool parser_is_fn_mark(const struct parser *p, size_t at)
 {
     const struct token *t = parser_peek_at(p, at);
@@ -36,20 +26,15 @@ bool parser_is_fn_mark(const struct parser *p, size_t at)
            (after->kind == TOKEN_QUESTION &&
             parser_peek_at(p, at + 2)->kind == TOKEN_FN) ||
            (after->kind == TOKEN_IDENT &&
-            parser_peek_at(p, at + 2)->kind == TOKEN_COLON) ||
-           own_mark(p, at + 1);
+            parser_peek_at(p, at + 2)->kind == TOKEN_COLON);
 }
 
-/* Read `keep` or `keep own` before a parameter. */
-void parser_fn_param_marks(struct parser *p, bool *keep, bool *owned)
+/* Read `keep` before a parameter. */
+void parser_fn_param_marks(struct parser *p, bool *keep)
 {
     if (parser_is_fn_mark(p, 0)) {
         *keep = true;
         parser_next(p);
-        if (own_mark(p, 0)) {
-            parser_next(p);
-            *owned = true;
-        }
     }
 }
 
@@ -154,7 +139,18 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
             parser_next(p);
             param.owned = true;
         }
-        parser_fn_param_marks(p, &param.keep, &param.owned);
+        /* `keep own name:` reads as the two marks, so the checker gives
+           its one refusal of `own` on a parameter of function type. */
+        if (parser_is_word(p, parser_peek(p), "keep") &&
+            parser_is_word(p, parser_peek_at(p, 1), "own") &&
+            parser_peek_at(p, 2)->kind == TOKEN_IDENT &&
+            parser_peek_at(p, 3)->kind == TOKEN_COLON) {
+            parser_next(p);
+            parser_next(p);
+            param.keep = true;
+            param.owned = true;
+        }
+        parser_fn_param_marks(p, &param.keep);
         param.lent = parser_lent_mark(p);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &param.name) ||

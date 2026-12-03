@@ -1,6 +1,5 @@
 /* Function bodies in lowering. A function of the module and its
-   parameters, an anonymous function, and the context of a closure with
-   the snapshot of a `snapshot fn`. */
+   parameters, an anonymous function, and the context of a closure. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -12,9 +11,6 @@
 #include "text.h"
 #include "types.h"
 #include "lower_lowerer.h"
-
-static void snapshot_entry(struct lowerer *l, const struct item *it,
-                           struct ir_block *entry);
 
 /* DESIGN: the source of the copy of a generic of another module, or of
    an anonymous function of one, which its lines and its positions name.
@@ -164,10 +160,6 @@ static void bind_captures(struct lowerer *l, const struct item *it,
     uint32_t agg;
     size_t i;
 
-    if (it->snapshot) {
-        snapshot_entry(l, it, entry);
-        return;
-    }
     context = lower_temp(l, l->f->params[l->f->param_count - 1].temp);
     agg = lower_captures_agg(l, it);
     for (i = 0; i < it->capture_count; i++) {
@@ -190,8 +182,7 @@ static void open_body_scope(struct lowerer *l, const struct item *it)
 
     for (i = 0; i < it->param_count; i++) {
         const struct symbol *sym = it->params[i].symbol;
-        if (sym->own_param ||
-            (sym->type->kind == TYPE_FN && sym->type->owned)) {
+        if (sym->own_param) {
             lower_push_own_action(l, sym);
         }
     }
@@ -303,90 +294,6 @@ static void lower_function_body(struct lowerer *l, const struct item *it)
     }
 }
 
-/* DESIGN: a snapshot is one record: its size in bytes, then a copy of
-   each value it captures in the order of the captures. A snapshot on
-   the heap holds the bytes of each `str` after the record, each followed
-   by a NUL so that `ptr` is a C string as of every `str`, and the `ptr`
-   of the `str` holds their offset from the start. It then moves and
-   copies as a block of bytes, so freeing it and `dup` need nothing of
-   the closure. A snapshot in the frame holds each `str` as it was, since
-   the caller waits and the bytes stay. */
-static uint32_t lower_snapshot_agg(struct lowerer *l, const struct item *it)
-{
-    struct ir_field *fields = alloc_zeroed(it->capture_count + 1,
-                                           sizeof *fields);
-    char **names = alloc_zeroed(it->capture_count + 1, sizeof *names);
-    struct text name = {0};
-    uint32_t agg;
-    size_t i;
-
-    fields[0].name = "size";
-    fields[0].type = ir_scalar(IR_I64);
-    for (i = 0; i < it->capture_count; i++) {
-        names[i] = lower_cstr(&it->captures[i].symbol->name);
-        fields[i + 1].name = names[i];
-        fields[i + 1].type = lower_vtype_of(l, it->captures[i].symbol->type);
-    }
-    text_appendf(&name, "%s.snapshot", l->m->functions[it->symbol->ir]->name);
-    agg = ir_struct_add(l->m, IR_AGG_STRUCT, text_cstr(&name), fields,
-                        it->capture_count + 1, false, 0);
-    text_free(&name);
-    for (i = 0; i < it->capture_count; i++) {
-        free(names[i]);
-    }
-    free(names);
-    free(fields);
-    return agg;
-}
-
-/* The entry of a snapshot: each captured name reaches its copy in the
-   record that the context points at. A `str` of a snapshot on the heap
-   is rebuilt in a slot from its offset. */
-static void snapshot_entry(struct lowerer *l, const struct item *it,
-                           struct ir_block *entry)
-{
-    struct ir_operand base =
-        lower_temp(l, l->f->params[l->f->param_count - 1].temp);
-    uint32_t agg = lower_snapshot_agg(l, it);
-    size_t i;
-
-    for (i = 0; i < it->capture_count; i++) {
-        struct symbol *sym = it->captures[i].symbol;
-        uint32_t at = ir_ptradd(
-            l->f, entry, base,
-            ir_sym_operand(l->m,
-                           ir_sym_offset_of(l->m, agg, (uint32_t)(i + 1))));
-        struct ir_operand len_offset;
-        struct ir_operand offset;
-        struct ir_operand length;
-        struct ir_operand length_at;
-        uint32_t slot;
-        uint32_t ptr;
-
-        if (!it->snapshot_heap || sym->type->kind != TYPE_STR) {
-            sym->ir = at;
-            continue;
-        }
-        len_offset = lower_field_offset(l, sym->type, &lower_len_name);
-        slot = ir_slot(l->f, entry, lower_vtype_of(l, sym->type));
-        offset = lower_temp(l, ir_load(l->f, entry, IR_I64, lower_temp(l, at)));
-        ptr = ir_ptradd(l->f, entry, base, offset);
-        ir_store(l->f, entry, IR_PTR, lower_temp(l, ptr), lower_temp(l, slot));
-        /* The length is read before the address it goes to is made,
-           each bound first, since C leaves the order of two calls in
-           one argument list open. */
-        length = lower_temp(l, ir_load(l->f, entry, IR_I64,
-                                       lower_temp(l, ir_ptradd(
-                                                         l->f, entry,
-                                                         lower_temp(l, at),
-                                                         len_offset))));
-        length_at = lower_temp(l, ir_ptradd(l->f, entry, lower_temp(l, slot),
-                                            len_offset));
-        ir_store(l->f, entry, IR_I64, length, length_at);
-        sym->ir = slot;
-    }
-}
-
 /* The aggregate of the context of the closure it: one pointer per
    variable it captures, in the order of the captures. */
 static uint32_t lower_captures_agg(struct lowerer *l, const struct item *it)
@@ -467,97 +374,6 @@ struct ir_operand lower_pair(struct lowerer *l, const struct type *t,
     return slot;
 }
 
-/* The copy of the captured value at src into the record at dst. */
-static void copy_captured(struct lowerer *l, const struct type *t,
-                          struct ir_operand src, struct ir_operand dst)
-{
-    if (lower_is_aggregate(t)) {
-        ir_memcopy(l->f, l->b, dst, src, lower_vtype_of(l, t));
-        return;
-    }
-    ir_store(l->f, l->b, lower_ir_type_of(t),
-             lower_temp(l, ir_load(l->f, l->b, lower_ir_type_of(t), src)),
-             dst);
-}
-
-/* DESIGN: a snapshot copies each captured value into its record when it
-   is made. At an `own` field, a `keep own` parameter and a local that
-   its `let` gives it, the record goes on the heap with the bytes of each
-   `str` after it, by 4 of "Answers of 2026-11-21" in docs/decisions.md
-   for the local. The runtime counts it until it is freed. At a
-   parameter that does not keep it, the caller waits, so it sits in a
-   slot of the frame, and nothing is allocated. */
-static struct ir_operand lower_snapshot(struct lowerer *l,
-                                        const struct expr *e,
-                                        struct ir_operand code)
-{
-    const struct item *it = e->as.fn;
-    uint32_t agg = lower_snapshot_agg(l, it);
-    struct ir_operand fixed =
-        ir_sym_operand(l->m, ir_sym_size_of(l->m, ir_aggregate(agg)));
-    struct ir_operand size = fixed;
-    struct ir_operand block;
-    struct ir_operand cursor;
-    size_t i;
-
-    if (it->snapshot_heap) {
-        for (i = 0; i < it->capture_count; i++) {
-            const struct symbol *sym = it->captures[i].symbol;
-            struct ir_operand len;
-            if (sym->type->kind != TYPE_STR) {
-                continue;
-            }
-            len = lower_temp(
-                l, ir_load(l->f, l->b, IR_I64,
-                           lower_offset_address(
-                               l, lower_temp(l, sym->ir),
-                               lower_field_offset(l, sym->type,
-                                                  &lower_len_name))));
-            size = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64, size,
-                                           len));
-            size = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64, size,
-                                           ir_int_op(IR_I64, 1)));
-        }
-        block = lower_rt_call(l, RT_FN_SNAPSHOT_NEW, &size);
-    } else {
-        block = lower_temp(l, ir_entry_slot(l->f, ir_aggregate(agg)));
-        ir_store(l->f, l->b, IR_I64, fixed, block);
-    }
-    cursor = fixed;
-    for (i = 0; i < it->capture_count; i++) {
-        const struct symbol *sym = it->captures[i].symbol;
-        struct ir_operand src = lower_temp(l, sym->ir);
-        struct ir_operand dst = lower_offset_address(
-            l, block,
-            ir_sym_operand(l->m,
-                           ir_sym_offset_of(l->m, agg, (uint32_t)(i + 1))));
-        struct ir_operand len_offset;
-        struct ir_operand len;
-        struct ir_operand args[4];
-
-        if (!it->snapshot_heap || sym->type->kind != TYPE_STR) {
-            copy_captured(l, sym->type, src, dst);
-            continue;
-        }
-        len_offset = lower_field_offset(l, sym->type, &lower_len_name);
-        len = lower_temp(l, ir_load(l->f, l->b, IR_I64,
-                                    lower_offset_address(l, src, len_offset)));
-        args[0] = block;
-        args[1] = cursor;
-        args[2] = lower_temp(l, ir_load(l->f, l->b, IR_PTR, src));
-        args[3] = len;
-        lower_rt_call(l, RT_FN_SNAPSHOT_TEXT, args);
-        ir_store(l->f, l->b, IR_I64, cursor, dst);
-        ir_store(l->f, l->b, IR_I64, len,
-                 lower_offset_address(l, dst, len_offset));
-        cursor = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64, cursor,
-                                         len));
-        cursor = lower_temp(l, ir_binary(l->f, l->b, IR_ADD, IR_I64, cursor,
-                                         ir_int_op(IR_I64, 1)));
-    }
-    return lower_pair(l, e->type, code, block);
-}
-
 /* DESIGN: an anonymous function that captures nothing is the address of
    its code, as a named function is. A closure is the code and a context
    in the frame that makes it: a record of the address of every variable
@@ -577,9 +393,6 @@ struct ir_operand lower_closure(struct lowerer *l,
 
     if (it->capture_count == 0) {
         return code;
-    }
-    if (it->snapshot) {
-        return lower_snapshot(l, e, code);
     }
     agg = lower_captures_agg(l, it);
     record = lower_temp(l, ir_entry_slot(l->f, ir_aggregate(agg)));

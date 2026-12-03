@@ -143,8 +143,8 @@ pub fn same<A: Same + limits.Sized, B>(a: A, b: B) -> bool
 	return a == a;
 }
 
-/// Keeps the two functions for a later call.
-pub fn hold(keep own f: fn(int) -> int, keep g: fn(int) -> int)
+/// Keeps the second function for a later call.
+pub fn hold(f: fn(int) -> int, keep g: fn(int) -> int)
 {
 }
 

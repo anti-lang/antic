@@ -576,11 +576,9 @@ static struct type *read_fn(struct reader *r, uint32_t at)
         return t;
     }
     /* The out pointer belongs to the `may fail` form alone, and it is
-       the last parameter. `own fn` has the form of two words, which a
-       bound function never has. A function that returns `never` cannot
-       fail. */
-    if (flags > 127 || ((flags & 64) != 0 && (flags & 4) != 0) ||
-        ((flags & 32) != 0 && (flags & 16) == 0) ||
+       the last parameter. A bound function never has the form of two
+       words. A function that returns `never` cannot fail. */
+    if (flags > 63 || ((flags & 32) != 0 && (flags & 4) != 0) ||
         ((flags & 16) != 0 && (flags & 2) != 0) ||
         ((flags & 8) != 0 &&
          ((flags & 4) == 0 || n == 0 ||
@@ -591,12 +589,10 @@ static struct type *read_fn(struct reader *r, uint32_t at)
     }
     t = types_fn_flagged(r->types, params, n, t, (flags & 2) != 0,
                          (flags & 4) != 0, (flags & 8) != 0);
-    if ((flags & 64) != 0) {
+    if ((flags & 32) != 0) {
         t = types_fn_never(r->types, t);
     }
-    if ((flags & 32) != 0) {
-        t = types_fn_owned(r->types, t);
-    } else if ((flags & 16) != 0) {
+    if ((flags & 16) != 0) {
         t = types_fn_form(r->types, t, true);
     }
     if ((flags & 1) != 0) {

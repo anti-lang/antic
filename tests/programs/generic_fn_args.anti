@@ -1,9 +1,9 @@
-//! Function types, closures and snapshots appear as type arguments. A type
-//! argument of function type is one C function pointer, as at a field, so a
-//! named function and an anonymous one that captures nothing fill it, and `?fn`
-//! holds `none` as well. A failing function type is an argument of its own. A
-//! generic class keeps a snapshot in an `own fn` field of its parameter, and a
-//! generic worker takes a function over its parameter.
+//! Function types and closures appear as type arguments. A type argument of
+//! function type is one C function pointer, as at a field, so a named function
+//! and an anonymous one that captures nothing fill it, and `?fn` holds `none`
+//! as well. A failing function type is an argument of its own. A generic class
+//! keeps a function in a field of its parameter, and a generic worker takes a
+//! function over its parameter.
 
 import anti.lang;
 
@@ -38,9 +38,9 @@ class Table<T>
 
 class Slot<T>
 {
-	own f: fn(T) -> T,
+	f: fn(T) -> T,
 
-	fn construct(self, keep own f: fn(T) -> T)
+	fn construct(self, keep f: fn(T) -> T)
 	{
 		self.f = f;
 	}
@@ -109,9 +109,7 @@ fn main() -> int
 	};
 	printf("%d %d\n".ptr, ok as c_int, bad as c_int);
 
-	let k = 10;
-	let slot = alloc Slot<int>(snapshot fn(x: int) -> int { return x + k; });
-	k = 20;
+	let slot = alloc Slot<int>(fn(x: int) -> int { return x + 10; });
 	printf("%d\n".ptr, slot.run(5) as c_int);
 	delete(slot);
 

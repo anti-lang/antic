@@ -51,7 +51,7 @@ The rules of a declaration and of a call:
 - A parameter of function type takes a named function. A closure that captures a variable is refused, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
 - `may fail` and `export` are refused on an `extern fn`.
-- A parameter of an `extern fn` takes no default value, and no `lent`, `own` or `keep own`. C keeps what it likes, tears nothing down and receives one function pointer. `keep` before a function parameter is accepted and changes nothing, since every function pointer of C is one word.
+- A parameter of an `extern fn` takes no default value, and no `lent` or `own`. C keeps what it likes, tears nothing down and receives one function pointer. `keep` before a function parameter is accepted and changes nothing, since every function pointer of C is one word.
 - One C function has one signature in a program. A second `extern fn` of the same name in the module is `` `abs` is already declared ``, and one with another signature in another module stops the build with `` antic: app.anti declares `extern fn abs` with another signature than a library of the program ``.
 
 The symbol comes from the C library of the target, which every program links. It may also come from an object or an archive on the command line of antic, `antic main.anti helper.o libshapes.a`, or from a library that a `link` line names.
@@ -139,11 +139,6 @@ extern fn use_it(lent p: ?*byte);
 ```
 
 ```anti refused
-//! error: an `extern fn` takes plain C function pointers, and `keep own` holds a snapshot
-extern fn run(keep own f: fn(c_int));
-```
-
-```anti refused
 //! error: `abs` is already declared
 extern fn abs(n: c_int) -> c_int;
 extern fn abs(n: c_long) -> c_long;
@@ -190,7 +185,7 @@ fn first() -> byte
 ```
 
 ```anti refused
-//! error: a closure is never kept, and this one captures `n`, so a `snapshot fn` at a `keep own` parameter or an `own` field takes its value
+//! error: a closure is never kept, and this one captures `n`
 extern fn qsort(base: ?*byte, count: c_size_t, size: c_size_t, order: fn(?*byte, ?*byte) -> c_int);
 
 fn count(a: *[4]i32)

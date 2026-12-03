@@ -395,10 +395,9 @@ static struct type_expr *type_level(struct parser *p)
         }
         while (!parser_check(p, TOKEN_RPAREN)) {
             bool keep = false;
-            bool owned = false;
             bool lent = false;
             struct type_expr *param;
-            parser_fn_param_marks(p, &keep, &owned);
+            parser_fn_param_marks(p, &keep);
             /* `fn(lent *T)`: `lent` is a contextual word, so a type of
                that name still stands alone in the list. */
             if (parser_is_word(p, parser_peek(p), "lent") &&
@@ -413,7 +412,6 @@ static struct type_expr *type_level(struct parser *p)
                 return NULL;
             }
             param->keep = keep;
-            param->owned = owned;
             param->lent = lent;
             parser_list_push(&params, &param);
             if (!parser_accept(p, TOKEN_COMMA)) {

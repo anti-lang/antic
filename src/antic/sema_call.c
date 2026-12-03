@@ -250,9 +250,7 @@ static const struct name *param_name(const struct symbol *sym, size_t index)
    type, so a call through a function value moves nothing, and the caller
    tears a fresh argument down once the call returns. Such a function
    stands as the callee of a call alone. A parameter of a type without a
-   teardown, a plain pointer among them, leaves the function a value. So
-   does a `keep own` parameter, whose type `own fn(...)` the type of the
-   function carries, so a call through the value hands it over too.
+   teardown, a plain pointer among them, leaves the function a value.
    sym is the function, fn its type with the arguments of a copy in place
    and shown its name as the use writes it. Returns whether it reported. */
 bool sema_refuse_own_value(struct checker *c, struct pos pos,
@@ -268,8 +266,7 @@ bool sema_refuse_own_value(struct checker *c, struct pos pos,
     for (i = 0; i < sym->owned_count && i < fn->param_count; i++) {
         const struct name *p = param_name(sym, i);
         const struct type *t = fn->params[i];
-        if (sym->owned[i] && p != NULL && t->kind != TYPE_FN &&
-            sema_needs_teardown(t)) {
+        if (sym->owned[i] && p != NULL && sema_needs_teardown(t)) {
             sema_error_at(c, pos, "`%s` takes `%.*s` as `own`, and a "
                           "function value moves nothing", shown,
                           (int)p->length, p->text);
@@ -976,7 +973,7 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
             return NULL;
         }
         if (!fresh) {
-            sema_mark_address_taken(c, receiver);
+            sema_mark_address_taken(receiver);
         }
         address->as.unary.op = TOKEN_AMP;
         address->as.unary.operand = receiver;

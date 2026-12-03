@@ -1,0 +1,12 @@
+//! A parameter of function type takes no `own` after `keep`. The two words read
+//! as the marks of a parameter, and the checker gives its one message of `own`
+//! on a parameter of function type.
+
+fn hold(keep own f: fn(int))
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

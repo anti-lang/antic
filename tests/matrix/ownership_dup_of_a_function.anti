@@ -1,5 +1,4 @@
-//! `dup` of a function value that owns no snapshot: it is one address, and `=`
-//! copies it.
+//! `dup` of a function value: it is one address, and `=` copies it.
 
 fn twice(n: int) -> int
 {

@@ -428,19 +428,6 @@ static struct ir_operand hash_member(struct lowerer *l, const struct expr *e,
     switch (member) {
     case LOWER_MEMBER_ELEMENTS:
         return combine(l, h, hash_elements(l, e, at, f->type));
-    case LOWER_MEMBER_SNAPSHOT: {
-        /* The code and the snapshot, each hashed as a pointer is. */
-        uint32_t agg = lower_agg_of(l, f->type);
-        struct ir_operand second = lower_offset_address(
-            l, at, ir_sym_operand(l->m, ir_sym_offset_of(l->m, agg, 1)));
-        struct ir_operand code = lower_temp(l, ir_load(l->f, l->b, IR_PTR, at));
-        struct ir_operand snapshot =
-            lower_temp(l, ir_load(l->f, l->b, IR_PTR, second));
-        struct ir_operand first = hash_address(l, code);
-        struct ir_operand part = combine(l, i64(ANTI_HASH_START), first);
-        struct ir_operand rest = hash_address(l, snapshot);
-        return combine(l, h, combine(l, part, rest));
-    }
     case LOWER_MEMBER_TARGET:
         return combine(l, h, hash_target(l, e, at, f->type));
     case LOWER_MEMBER_PART:

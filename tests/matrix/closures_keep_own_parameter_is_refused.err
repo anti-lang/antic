@@ -1,0 +1,1 @@
+closures_keep_own_parameter_is_refused.anti:5:18: error: a parameter of function type is not `own`

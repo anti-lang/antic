@@ -754,7 +754,6 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_bool(io, &x->may_fail);
     io_bool(io, &x->never);
     io_bool(io, &x->keep);
-    io_bool(io, &x->owned);
     io_bool(io, &x->lent);
     io_type(io, &x->type);
 }
@@ -781,8 +780,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_int(io, &s->caught_loops);
     io_csym(io, &s->moved_into);
     io_bool(io, &s->deferred);
-    io_bool(io, &s->snapshot_moved);
-    io_pos(io, &s->moved_at);
     io_bool(io, &s->moved);
     io_bool(io, &s->captured);
     io_bool(io, &s->own_param);
@@ -846,11 +843,7 @@ static void io_item_body(struct io *io, struct item *it)
     for (i = 0; i < it->capture_count && !failed(io); i++) {
         struct capture *c = &it->captures[i];
         io_sym(io, &c->symbol);
-        io_bool(io, &c->written);
-        io_pos(io, &c->write);
     }
-    io_bool(io, &it->snapshot);
-    io_bool(io, &it->snapshot_heap);
 }
 
 static void io_block_body(struct io *io, struct block *b)
@@ -942,7 +935,6 @@ static void io_expr_body(struct io *io, struct expr *e)
     io_field(io, &e->to_iface, e->type);
     io_bool(io, &e->to_context);
     io_type(io, &e->to_optional);
-    io_bool(io, &e->moves_snapshot);
     io_type(io, &e->param_type);
     switch (e->kind) {
     case EXPR_INT:

@@ -40,7 +40,7 @@ A local stored in an `own` field moves into the field. Nothing refuses a second 
 - A lent pointer is not stored in a field, in a global or in a local of a plain pointer type.
 - It is not returned.
 - It does not go to a plain parameter, an `own` parameter or `delete`.
-- A `snapshot fn` does not capture it. A closure by reference does, since such a closure never outlives the call.
+- A closure captures it by reference, since a closure never outlives the call.
 - A pointer or a slice derived from a lent one is lent too: `&p.field`, `s.ptr`, `&s[i]` and `s[a..b]`.
 - `let q = p;` gives a lent local, which follows the same rules.
 
@@ -1524,7 +1524,7 @@ A plain pointer owns nothing. In a generic, `own x: T` whose `T` is a plain poin
 
 The object of a call, `self`, is a pointer to the object. A function of a class reads and changes the object in place and takes no ownership of it.
 
-`keep` belongs to parameters of function type. A function may store such a parameter only when it is marked `keep`, and `keep own` takes a `snapshot fn` with its memory. [Chapter 5]({{% relref "05-functions" %}}) holds both.
+`keep` belongs to parameters of function type. A function may store such a parameter only when it is marked `keep`. [Chapter 5]({{% relref "05-functions" %}}) holds the rule.
 
 ```anti
 //! name: calls

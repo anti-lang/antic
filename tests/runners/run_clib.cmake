@@ -8,7 +8,7 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             classes, failing, tuples, ledger, names, handlers, generics,
+#             classes, failing, tuples, ledger, names, generics,
 #             optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
@@ -426,18 +426,6 @@ elseif(CASE STREQUAL "ledger")
             SOURCES "${SOURCES}/ledger.c"
             INPUTS "${library_file}" "${runtime_library}" -lpthread)
     expect_output("${dir}/ledger${EXE}" "${SOURCES}/ledger.expected")
-elseif(CASE STREQUAL "handlers")
-    # An `own fn` field crosses as the struct of its code and its
-    # snapshot. C calls the code with the snapshot, and the delete of the
-    # object frees the snapshot.
-    library(handlers static "${dir}")
-    expect_header("${dir}/handlers.h" handlers.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/handlers${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/handlers.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/handlers${EXE}" "${SOURCES}/handlers.expected")
 elseif(CASE STREQUAL "callbacks")
     # A callback whose parameters are a struct, a tuple, an enum and a
     # function with its context, each written without a name.
