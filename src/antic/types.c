@@ -1453,6 +1453,10 @@ bool types_cases_from_fields(struct types *types, struct type *v)
         return false;
     }
     tag = v->fields[0].type;
+    /* A variant has a case, and an enum of a program may have no value. */
+    if (tag->field_count == 0) {
+        return false;
+    }
     u = v->field_count == 2 ? v->fields[1].type : NULL;
     if (u != NULL && (u->kind != TYPE_STRUCT || !u->is_union)) {
         return false;

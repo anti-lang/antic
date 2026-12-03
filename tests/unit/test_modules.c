@@ -2137,6 +2137,17 @@ static void damaged_records(void)
     at = name_end(&bytes, "ZE", false);
     poke_u32(value, f64_type);
     refuses_poke(&bytes, at, value, 4);
+    /* The count of the values of `ZE`, which stands after its base. An enum
+       may have none, by T490, and the two values the file holds are then no
+       records of the type table. */
+    poke_u32(value, 0);
+    refuses_poke(&bytes, at + 4, value, 4);
+    poke_u32(value, 1);
+    refuses_poke(&bytes, at + 4, value, 4);
+    poke_u32(value, 3);
+    refuses_poke(&bytes, at + 4, value, 4);
+    poke_u32(value, UINT32_MAX);
+    refuses_poke(&bytes, at + 4, value, 4);
 
     text_free(&bytes);
     compilation_close(&s);

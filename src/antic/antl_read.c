@@ -923,7 +923,7 @@ static struct type *read_enum(struct reader *r, uint32_t at)
         values[j].doc.text = doc.text;
         values[j].doc.length = doc.length;
     }
-    if (n == 0 || t == NULL) {
+    if (t == NULL) {
         antl_damaged(r);
     } else if (!r->failed) {
         types_set_fields(r->types, t, values, n);
