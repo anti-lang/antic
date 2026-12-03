@@ -31,11 +31,6 @@ fn kinds(c: char) -> int
 	return acc;
 }
 
-class Task
-{
-	pub n: int = 0,
-}
-
 fn in_arm(n: int) -> int
 {
 	let acc = 0;
@@ -164,7 +159,6 @@ class Outer
 
 fn main() -> int
 {
-	let task = alloc Task { };
 	printf("arm %d\n".ptr, in_arm(0) as c_int);
 	printf("arm %d\n".ptr, in_arm(1) as c_int);
 	printf("arm %d\n".ptr, in_arm(2) as c_int);
@@ -201,6 +195,5 @@ fn main() -> int
 	printf("kinds %d %d %d %d %d %d\n".ptr, kinds('\n') as c_int,
 		kinds('\t') as c_int, kinds('\u{10FFFF}') as c_int, kinds('Z') as c_int,
 		kinds('\'') as c_int, kinds('a') as c_int);
-	delete(task);
 	return 0;
 }

@@ -6,11 +6,6 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-class Task
-{
-	pub n: int = 0,
-}
-
 class Box
 {
 	pub base: int = 0,
@@ -124,7 +119,6 @@ class Outer
 
 fn main() -> int
 {
-	let task = alloc Task { };
 	let box = Box { base: 1000 };
 	printf("method %d\n".ptr, box.run(1) as c_int);
 	printf("method %d\n".ptr, box.run(2) as c_int);
@@ -159,6 +153,5 @@ fn main() -> int
 	printf("nested %d\n".ptr, outer.go(2) as c_int);
 	printf("nested %d\n".ptr, outer.go(3) as c_int);
 	printf("nested %d\n".ptr, outer.go(4) as c_int);
-	delete(task);
 	return 0;
 }
