@@ -466,7 +466,7 @@ read a cell it wrote:
   construct in every place its row names it for. Each place is a function
   `in_<context>` of its own, and the program prints one line per place and
   input, so the line that differs names the cell. One program per row
-  keeps the suite inside its 9 minutes, by "Repository layout" in
+  keeps the suite inside its limit, by "Repository layout" in
   `docs/decisions.md`. A cell that shows a defect gets a program of its
   own.
 - `anti-test/com/example/flow` is the module of the test `anti_test_flow`.
@@ -662,7 +662,7 @@ read a cell it wrote:
   the forty rows, since Q9 of "Answers of 2026-10-24" split the
   aggregates in two. Every program is an executable the suite builds three times,
   and macOS checks each new one in turn. "Repository layout" in
-  `docs/decisions.md` keeps a suite under 9 minutes by shared builds. One
+  `docs/decisions.md` keeps a suite under its limit by shared builds. One
   program for all the rows would compile for minutes: antic 0.2.0 writes
   the LLVM text of 150 such functions in 21 s and of 72 in 2.4 s.
 - `anti-test/com/example/values` is the module of the test

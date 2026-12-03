@@ -98,8 +98,10 @@ not re-open a settled decision without asking Eddie.
   compile with `-g`, by Q8 of "Answers of 2026-10-24". UndefinedBehaviorSanitizer found a real
   defect on its first run here, a `bool` field read as 64 that the ordinary
   build passed over.
-- Each of the three suites finishes in under 9 minutes with `ctest -j14`,
-  the number of cores of the development Mac. Measured on 2026-10-12 in the
+- The `host` suite finishes in under 20 minutes and each sanitizer suite in
+  under 30 minutes with `ctest -j14`, the number of cores of the development
+  Mac, by answer 1 of "Answers of 2026-12-03" in `docs/v2-decisions.md`.
+  Until then the limit was 9 minutes for each. Measured on 2026-10-12 in the
   step `values` of the test run: `host` 409 s, `asan` 535 s and `ubsan` 479 s.
   `package_keys` alone takes 408 s on the host, 499 s under ASan and 479 s
   under UBSan, and `guide_examples` 517 s under ASan. They set the time of
@@ -1548,7 +1550,29 @@ not re-open a settled decision without asking Eddie.
   1265 s on the final code, 7262 in 1261 s after the review, 7086 in 1180 s
   after the rebase on D10 and 129 in 50 s for the stray `break` of the
   rebase.
-  A suite past 9 minutes gets
+  The steps D9 and D11 of sprint 2 of v2 measured `host` once for the pair,
+  in the same three parts, up to test 6716: 369 s, 255 s and 318 s before
+  the push. They ran each sanitizer suite in the six parts of `asan`, the
+  last up to test 6714: `asan` 236 s, 183 s, 247 s, 236 s, 293 s and 314 s,
+  `ubsan` 233 s, 184 s, 244 s, 246 s, 314 s and 346 s. `./c test changed`
+  ran beside another coder. D9 ran 7289 tests for the deletion of nested
+  types, where 12 failed and passed once they stood right, 7019 in 986 s
+  after the rebase, where `fmt_canonical` failed on two programs that
+  passed once they stood in their canonical form, 6875 in 844 s for that of
+  variants, 6877 in 1460 s after the review, where `spec_rules_named`
+  failed until two rules left the open list, 128 in 36 s for that commit,
+  6879 in 1358 s after the second review, where a refusal past the count
+  limit of copies reached its 60 s and was dropped, and 6878 in 1578 s on
+  the final code. D11 ran 7078 in 1576 s for the deletion of `Shared`, where
+  `emit_identity` failed, 7077 in 968 s for that of `transient`, where three
+  tests failed, each of which passed once it stood right, 6972 in 892 s and
+  6972 in 1434 s for that of `snapshot fn`, `own fn` and `keep own`, 6921 in
+  1588 s for that of `lent`, 6714 in 826 s after the rebase on D9, 128 and
+  99 in 60 s and 1120 and 1678 in 150 s for the first changes after the
+  review, 6716 in 1567 s for the next two, where `note_claims_runner`
+  failed and passed once its list stood right, 128 in 38 s for the check
+  of the place of a walk and 6716 in 840 s on the final code.
+  A suite past its limit gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
 - Every comment and every `.md` file follows the docs-style rules of
@@ -1959,12 +1983,12 @@ The work orders of v1 and what each session built stand in this section of
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
 - Sprint 1 defined the core. Sprint 2 has built the steps M1, M2,
-  M4, D1 to D8 and D10.
-- 7086 ctest tests pass on the development Mac, and two of them, the
+  M4 and D1 to D11.
+- 6716 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
   `host=windows`, and the lines of T475, T478, T491 and T501.
-  The ASan and the UBSan builds run 7084 each
+  The ASan and the UBSan builds run 6714 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which

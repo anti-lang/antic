@@ -115,6 +115,13 @@ stay as internal options, as in v1.
 2. Every "n/a" in the table of the definition of done gives its reason,
    as "n/a: <reason>". The guard `done_covered` refuses one without.
 
+## Answers of 2026-12-03
+
+1. The `host` suite finishes in under 20 minutes and each sanitizer suite
+   in under 30 minutes with `ctest -j14`. This is the budget of answer 7
+   of the fourth set of 2026-12-02, set from the times step M3 measured,
+   and step M3 merges with it.
+
 ## Provisional
 
 Decisions a step of v2 took where `docs/v2-spec.md` is silent, one line
