@@ -1,0 +1,1 @@
+modules_variable_with_a_function_literal_as_its_value.anti:4:28: error: an anonymous function stands in the body of a function

@@ -1,0 +1,14 @@
+//! A module variable holds no class value, and an array of class values holds
+//! two. [P-5]
+
+class Counter
+{
+	n: int = 0,
+}
+
+let counters: [2]Counter = [Counter { }, Counter { }];
+
+fn main() -> int
+{
+	return 0;
+}

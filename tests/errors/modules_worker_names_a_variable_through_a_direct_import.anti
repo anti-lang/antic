@@ -1,0 +1,15 @@
+//! The body of a worker names no module variable that a direct import makes
+//! visible without its module. [K-3]
+
+import com.example.items.{last};
+
+worker fn count(n: int) -> int
+{
+	last += n;
+	return n;
+}
+
+fn main() -> int
+{
+	return count(1);
+}

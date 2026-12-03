@@ -1,0 +1,10 @@
+//! The value of a module variable is a constant expression, and another module
+//! variable is none. [P-5]
+
+let a: int = 1;
+let b: int = a;
+
+fn main() -> int
+{
+	return b;
+}

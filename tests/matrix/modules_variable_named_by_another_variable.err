@@ -1,0 +1,1 @@
+modules_variable_named_by_another_variable.anti:5:14: error: a variable is not a constant expression

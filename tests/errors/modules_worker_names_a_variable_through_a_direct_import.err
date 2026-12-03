@@ -1,0 +1,1 @@
+modules_worker_names_a_variable_through_a_direct_import.anti:8:2: error: a worker does not name the module variable `last`

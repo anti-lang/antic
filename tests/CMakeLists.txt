@@ -3648,7 +3648,9 @@ foreach(case
         "modules_private_union|levels|"
         "modules_private_variable|levels|"
         "modules_type_called|items|"
-        "modules_variadic_function_as_a_value|items|")
+        "modules_variadic_function_as_a_value|items|"
+        "modules_worker_names_a_variable_through_a_direct_import|items|"
+        "modules_worker_names_a_variable_through_its_module|items|")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)
