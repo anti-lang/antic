@@ -427,6 +427,14 @@ static struct node *parse_escape(struct reader *r, size_t start)
     return new_node(r, NODE_CHAR);
 }
 
+/* The names of the assertion that scans what a group took, `(*scs:(1)...)`.
+   A list of groups in parentheses follows the `:`. */
+static bool substring_name(const unsigned char *name, size_t length)
+{
+    return (length == 3 && memcmp(name, "scs", 3) == 0) ||
+           (length == 14 && memcmp(name, "scan_substring", 14) == 0);
+}
+
 /* The names of the alphabetic assertions that consume no text. */
 static bool lookaround_name(const unsigned char *name, size_t length)
 {
@@ -443,7 +451,7 @@ static bool lookaround_name(const unsigned char *name, size_t length)
             return true;
         }
     }
-    return false;
+    return substring_name(name, length);
 }
 
 /* Whether name, before the `:` of `(*name:`, opens a group whose text
@@ -527,12 +535,28 @@ static struct node *verb_group(struct reader *r, struct node *group)
         group_name(r->s + name, end - name)) {
         group->zero_width = lookaround_name(r->s + name, end - name);
         r->pos = end + 1;
+        if (substring_name(r->s + name, end - name)) {
+            skip_past(r, ')');
+        }
         return group_body(r, group);
     }
     r->pos = end;
     skip_past(r, ')');
     group->kind = NODE_EMPTY;
     return group;
+}
+
+/* Step past the `)` of a recursion or a call, whose list of groups stands
+   in parentheses of its own, `(?1(2))`. */
+static void skip_call(struct reader *r)
+{
+    int depth = 1;
+
+    while (r->pos < r->n && depth > 0) {
+        int c = peek(r, 0);
+        depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+        r->pos++;
+    }
 }
 
 /* The rest of a group after `(?` that no letter of parse_group takes, from
@@ -546,7 +570,7 @@ static struct node *flag_group(struct reader *r, struct node *group, int c)
     if (c == 'R' || c == '&' || (c >= 0 && is_digit((unsigned)c)) ||
         ((c == '+' || c == '-') && peek(r, 1) >= 0 &&
          is_digit((unsigned)peek(r, 1)))) {
-        skip_past(r, ')');
+        skip_call(r);
         return unknown_text(r);
     }
     if (read_flags(r) == ')') {
@@ -610,13 +634,16 @@ static struct node *parse_group(struct reader *r)
     case '>':
         r->pos++;
         return group_body(r, group);
+    /* `(?*...)` and `(?<*...)` are the lookarounds that are not atomic,
+       by T477 of docs/audit/tests-findings.md. */
     case '=':
     case '!':
+    case '*':
         r->pos++;
         group->zero_width = true;
         return group_body(r, group);
     case '<':
-        if (peek(r, 1) == '=' || peek(r, 1) == '!') {
+        if (peek(r, 1) == '=' || peek(r, 1) == '!' || peek(r, 1) == '*') {
             r->pos += 2;
             group->zero_width = true;
             return group_body(r, group);
@@ -635,7 +662,7 @@ static struct node *parse_group(struct reader *r)
             skip_past(r, '>');
             return group_body(r, group);
         }
-        skip_past(r, ')');
+        skip_call(r);
         return unknown_text(r);
     case '#':
         skip_past(r, ')');
