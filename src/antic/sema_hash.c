@@ -314,7 +314,8 @@ static struct expr *nested_eq(struct checker *c, struct pos pos,
 static void walk_eq(struct checker *c, struct expr *e, struct type *t,
                     struct ptr_set *walked);
 
-/* Walk each part of the struct or tuple t with walk_eq, once for e. walked holds the types walked for e. */
+/* Walk each part of the struct or tuple t with walk_eq, once for e.
+   walked holds the types walked for e. */
 static void walk_parts(struct checker *c, struct expr *e, struct type *t,
                        struct ptr_set *walked)
 {

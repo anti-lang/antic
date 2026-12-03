@@ -27,7 +27,8 @@ static const char *keep_name(struct arena *arena, const char *text,
 /* Whether a value of type t has a C representation. That is a scalar
    other than char, a pointer to such a type, an exported struct or union,
    or a function pointer of such types. A struct field may also be a
-   fixed-size array of such a type. Sets *hidden to a struct that is not exported. */
+   fixed-size array of such a type. Sets *hidden to a struct that is not
+   exported. */
 static bool c_representable(const struct type *t, bool field,
                             const struct type **hidden)
 {

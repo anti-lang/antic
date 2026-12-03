@@ -1,8 +1,8 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
    their constraints, `inherits` in a body, the members of a body and
-   the refusal of a type in one, and the refused clause and the struct-only refusal of a
-   field. parser_item.c reads the fields. */
+   the refusal of a type in one, and the refused clause and the
+   struct-only refusal of a field. parser_item.c reads the fields. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -536,8 +536,9 @@ bool parser_starts_type(const struct parser *p)
    a private type at module level takes their place. A type in the body
    of a class, a struct or an enum gets one message at its name. The
    parser then skips it to its closing brace, or past a `;` that ends it,
-   so nothing inside it gives a second message and the body around it
-   parses on. */
+   so nothing inside it gives a second message. A class body and an enum
+   body parse on after it. A struct or union body ends there, since
+   struct_item leaves the body at the first member it refuses. */
 void parser_refuse_type(struct parser *p, const struct item *body)
 {
     const struct token *at;

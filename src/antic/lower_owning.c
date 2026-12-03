@@ -9,8 +9,9 @@
    place at the same position of into, or a clear. */
 enum work { WORK_DESTROY, WORK_COPY, WORK_CLEAR };
 
-/* The work on every element, which reaches each of them unchanged. from and made_only are those of lower_destroy_owned, and
-   the other kinds of work read neither. */
+/* The work on every element, which reaches each of them unchanged.
+   from and made_only are those of lower_destroy_owned, and the other
+   kinds of work read neither. */
 struct owned_work {
     enum work what;
     struct ir_operand from;

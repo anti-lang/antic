@@ -1245,8 +1245,8 @@ static void check_function_defaults(struct checker *c, struct item *it)
 void sema_check_nesting(struct checker *c, struct type *t, struct pos pos)
 {
     const char *kind = t->kind == TYPE_CLASS ? "class"
-                       : t->is_union           ? "union"
-                                               : "struct";
+                       : t->is_union         ? "union"
+                                             : "struct";
     enum nest_result nest = types_nest(t, sema_builtin(c, TYPE_ERROR));
 
     if (nest == NEST_CYCLE) {

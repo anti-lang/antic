@@ -1,6 +1,8 @@
 //! A struct without a name in a class body. A type stands at module level, and
 //! the mistake gives one message at the word of its kind.
 
+// [C-1]
+
 class Outer
 {
 	pub n: int = 0,

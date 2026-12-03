@@ -29,6 +29,7 @@ _Static_assert(IR_EFFECTS_WRITES_ARGS == 2,
 _Static_assert(IR_EXT_ZERO == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_CONST_AGG == 6, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_AGG_ARRAY == 2, "raise ANTL_VERSION, then update this");
+_Static_assert(IR_FORM_CLASS == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(IR_SYM_OP == 3, "raise ANTL_VERSION, then update this");
 
 const uint8_t antl_magic[4] = {'A', 'N', 'T', 'L'};

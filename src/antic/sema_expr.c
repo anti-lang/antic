@@ -2230,8 +2230,9 @@ static struct type *check_object(struct checker *c, struct expr *e)
     /* DESIGN: `dup` of a struct, a tuple or a fixed array value gives
        a copy of it, in which every part that owns something is copied
        as `dup` copies it. An array copies each element. A struct or a
-       tuple that owns nothing gives its bytes. An array that owns nothing is copied by `=`, and R070
-       of "Rules of 2026-10-13" refuses its `dup`. */
+       tuple that owns nothing gives its bytes. An array that owns
+       nothing is copied by `=`, and R070 of "Rules of 2026-10-13"
+       refuses its `dup`. */
     if (e->as.object.op == TOKEN_DUP &&
         (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
          (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&

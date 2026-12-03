@@ -2740,9 +2740,9 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
     if (it->exported && it->type_param_count > 0) {
         sema_error_at(c, it->name_pos, "an `export %s` cannot be generic. "
                       "Export a named copy with `export type`",
-                      it->kind == ITEM_FN ? "fn"
+                      it->kind == ITEM_FN       ? "fn"
                       : it->kind == ITEM_STRUCT ? "struct"
-                                                 : "class");
+                                                : "class");
     }
     for (j = 0; j < it->member_count; j++) {
         const struct item *m = it->members[j];

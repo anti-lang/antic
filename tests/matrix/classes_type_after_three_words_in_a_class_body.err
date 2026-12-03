@@ -1,1 +1,1 @@
-classes_type_after_three_words_in_a_class_body.anti:8:27: error: `Inner` stands in the body of `Outer`, and a type is declared at module level
+classes_type_after_three_words_in_a_class_body.anti:10:27: error: `Inner` stands in the body of `Outer`, and a type is declared at module level
