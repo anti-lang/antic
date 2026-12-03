@@ -643,7 +643,8 @@ enum lower_member {
 const struct symbol *lower_root_fn(const struct type *t,
                                    const struct name *name);
 
-enum lower_member lower_member_of(const struct struct_field *f);
+enum lower_member lower_member_of(const struct type *up,
+                                  const struct struct_field *f);
 
 /* The default `==` or `!=` e, which the checker marked `equals`. */
 struct ir_operand lower_equals(struct lowerer *l, const struct expr *e);

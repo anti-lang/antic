@@ -412,7 +412,7 @@ static struct ir_operand hash_member(struct lowerer *l, const struct expr *e,
                                      struct ir_operand h)
 {
     const struct struct_field *f = &up->fields[index];
-    enum lower_member member = lower_member_of(f);
+    enum lower_member member = lower_member_of(up, f);
     struct ir_operand at;
 
     if (member == LOWER_MEMBER_NONE) {

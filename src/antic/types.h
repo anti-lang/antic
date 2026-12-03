@@ -397,6 +397,9 @@ struct type *types_object(struct types *types);
 #define LANG_ERROR_AT "at"
 #define LANG_ERROR_FRAMES "frames"
 #define LANG_ERROR_OWN_TEXT "own_copied_text"
+#define LANG_CACHE_TEXT "text_cache"
+#define LANG_CACHE_KEPT "kept"
+#define LANG_CACHE_NAMED "named"
 #define LANG_LOCATION_FILE "file"
 #define LANG_LOCATION_LINE "line"
 #define LANG_LOCATION_COLUMN "column"
@@ -538,6 +541,16 @@ struct type *types_object(struct types *types);
 #define ROOT_DESTRUCT "destruct"
 #define ROOT_COPY "copy"
 
+/* DESIGN: `Error` and `StackTrace` of `anti.lang` keep the bytes their
+   text and their names were made from in the fields `text_cache`, `kept`
+   and `named`. The default `equals`, `hash` and field lists of a class
+   pass over these fields, so two errors are equal whether or not one of
+   them formed its text, as they were before step D11 of v2 deleted the
+   mark `transient`. The language has no mark for such state, and the two
+   classes are known by their module and name, as `Error` is for `fail`.
+   Whether field f of the level owner of a class is one of them. */
+bool types_is_lang_cache(const struct type *owner,
+                         const struct struct_field *f);
 /* Whether t is the class `anti.lang.Error` itself. */
 bool types_is_lang_error(const struct type *t);
 

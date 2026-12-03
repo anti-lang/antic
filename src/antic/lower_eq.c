@@ -129,9 +129,11 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
     }
 }
 
-enum lower_member lower_member_of(const struct struct_field *f)
+enum lower_member lower_member_of(const struct type *up,
+                                  const struct struct_field *f)
 {
     if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) ||
+        types_is_lang_cache(up, f) ||
         types_field_is_unit_break(f) || types_holds_union(f->type)) {
         return LOWER_MEMBER_NONE;
     }
@@ -487,7 +489,7 @@ static void compare_member(struct lowerer *l, const struct expr *e,
     struct ir_operand a;
     struct ir_operand b;
 
-    switch (lower_member_of(f)) {
+    switch (lower_member_of(up, f)) {
     case LOWER_MEMBER_NONE:
         return;
     case LOWER_MEMBER_BITS: {

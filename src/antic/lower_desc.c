@@ -340,11 +340,13 @@ static struct ir_global *struct_global(struct lowerer *l,
     return g;
 }
 
-/* Whether the field list of a descriptor carries a record of the field.
-   The base and the table pointer have none. */
-static bool listed_field(const struct struct_field *f)
+/* Whether the field list of a descriptor carries a record of the field
+   f of t. The base, the table pointer and a cache of `anti.lang` have
+   none. */
+static bool listed_field(const struct type *t, const struct struct_field *f)
 {
-    return f->form != FIELD_BASE && f->form != FIELD_TABLE;
+    return f->form != FIELD_BASE && f->form != FIELD_TABLE &&
+           !types_is_lang_cache(t, f);
 }
 
 /* The count of fields a descriptor lists: the class's own fields, with
@@ -356,7 +358,7 @@ size_t lower_own_fields(const struct type *t)
     size_t i;
 
     for (i = 0; i < t->field_count; i++) {
-        if (listed_field(&t->fields[i])) {
+        if (listed_field(t, &t->fields[i])) {
             count++;
         }
     }
@@ -542,7 +544,7 @@ static struct ir_global *class_fields(struct lowerer *l,
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
         struct ir_const *item;
-        if (!listed_field(f)) {
+        if (!listed_field(t, f)) {
             continue;
         }
         item = field_record(l, &f->name, lower_agg_of(l, t), (uint32_t)i,
