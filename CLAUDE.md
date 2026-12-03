@@ -1509,6 +1509,23 @@ not re-open a settled decision without asking Eddie.
   that of `--probe` and `--header`, where a first run failed four
   `fault_json_*` cases on moved allocation counts, 8155 in 1834 s for the
   changes after the review and 7967 in 2077 s after the rebase.
+  The steps D6 and D7 of sprint 2 of v2 measured `host` once for the pair,
+  in the same three parts, up to test 7535: 352 s, 253 s and 310 s before
+  the push. They ran each sanitizer suite in the six parts of `asan`, the
+  last up to test 7533: `asan` 228 s, 173 s, 259 s, 164 s, 240 s and 405 s,
+  `ubsan` 234 s, 173 s, 259 s, 169 s, 247 s and 430 s. `./c test changed`
+  ran beside another coder. D6 ran 8175 tests in 1966 s for the deletion of
+  `anti.log`, `anti.config` and `anti.toml`, where eight tests failed on
+  pinned counts and texts, which passed once they stood right, 8108 in
+  1419 s for that of the collection modules, 8098 in 1775 s for that of
+  `HashMap`, `HashSet` and `BitSet` and 7873 in 1576 s after the review and
+  the rebase. D7 ran 7964 in 2493 s for the deletion of the thread-safe
+  collections, where two tests failed on a pinned count and a digest, 7883
+  in 1433 s for that of the lock order, 7866 in 1398 s for that of the mark
+  `concurrent`, 7726 in 1763 s for that of the thread-safe classes, 7667 in
+  899 s for that of `Mutex` and `sync`, 2587 in 89 s for that of atomic
+  locals, 2140 in 57 s for the commit of T500, 7665 in 1550 s for the tidying,
+  7533 in 1385 s after the rebase and 7535 in 1228 s after the review.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1920,12 +1937,13 @@ The work orders of v1 and what each session built stand in this section of
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
 - Sprint 1 defined the core. Sprint 2 has built the steps M1, M2,
-  M4 and D1 to D5.
-- 7967 ctest tests pass on the development Mac, and two of them, the
+  M4 and D1 to D7.
+- 7535 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138, which carries
-  `host=windows`, and the lines of T475, T478, T491 and T492.
-  The ASan and the UBSan builds run 7965 each
+  `host=windows`, and the lines of T475, T478, T491, T492,
+  T500 and T501.
+  The ASan and the UBSan builds run 7533 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
