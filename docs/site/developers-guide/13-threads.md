@@ -44,7 +44,7 @@ Every other argument and the result hold no pointer. The checker reads that off 
 - A pointer, a slice and a function value hold one, and are refused.
 - A `chan T` passes by value, since a copy names the same channel.
 - A pointer to a thread-safe object passes: a `*Mutex` and a pointer to a `synchronized class` or a `concurrent class` of [chapter 14]({{% relref "14-concurrent-classes" %}}).
-- A parameter of function type takes a named function. It takes a closure only when it is marked `concurrent`, which [chapter 5]({{% relref "05-functions" %}}) describes.
+- A parameter of function type takes a function that captures nothing. It takes no closure, which would share its variables with the thread that made it.
 
 A job has no type a program can write. A `let` infers it from a `dispatch`, an array literal and a tuple literal of jobs hold it as an element, and a closure that captures a job may join it. `job.handle` reads its one field, a `?*byte`. A job therefore never stands in a field, a parameter or a result.
 
@@ -56,7 +56,7 @@ A `dispatch` is an expression whose value must be bound. A statement that is a `
 
 The pool holds each object from its `dispatch` until its worker returns. That time is the flight of the object. A `dispatch` of an object in flight starts nothing: its job has the handle `none`, and `join` of that job gives a result of zero bytes. Two workers therefore never hold one object.
 
-The checker walks every function a worker reaches. It refuses a `delete` of an object or a channel there, since another worker may hold it. It refuses a read or a write of a `mutable` field of a singleton as well. The walk follows the calls by name through the functions of the module and does not enter a closure the worker receives, so a closure that a `dispatch` passes on may `delete`.
+The checker walks every function a worker reaches. It refuses a `delete` of an object or a channel there, since another worker may hold it. It refuses a read or a write of a `mutable` field of a singleton as well. The walk follows the calls by name through the functions of the module and does not enter a function the worker receives, so a function that a `dispatch` passes on may `delete`.
 
 A worker that `parallel` or `dispatch` runs cannot fail, since a job has no handler. A `worker fn` that may fail is called directly, with a handler.
 
@@ -177,7 +177,7 @@ worker fn look(c: *Cell, k: Key) -> int
 	return k.id + c.n;
 }
 
-worker fn apply(c: *Cell, concurrent f: fn(int) -> int) -> int
+worker fn apply(c: *Cell, f: fn(int) -> int) -> int
 {
 	return f(c.n);
 }
@@ -202,8 +202,7 @@ fn main() -> int
 	io.println(line);
 	free(line.ptr);
 
-	let factor = 3;
-	let job = dispatch b -> apply(fn(v) { return v * factor; });
+	let job = dispatch b -> apply(fn(v) { return v * 3; });
 	let wait = fn() -> int { return join(job); };
 	line = f"a closure joins the job it captured: {wait()}";
 	io.println(line);
@@ -398,7 +397,7 @@ fn run(c: *Cell)
 ```
 
 ```anti refused
-//! error: a worker takes a closure through a `concurrent` parameter alone
+//! error: a worker takes a function that captures nothing
 class Cell { pub n: int = 0, }
 
 worker fn apply(c: *Cell, f: fn(int) -> int) { c.n = f(c.n); }
@@ -1656,7 +1655,7 @@ The costs are the same in dev and in release.
 
 A dev build adds its overflow check to a plain `+` and none to `add` of an atomic.
 
-An atomic is the cheapest shared state for one word that each operation changes alone, such as a counter, a flag or a pointer published once. Two words that must change together need one lock around both: a `Mutex` field with a `sync` of the next section costs two calls of the runtime, and a free lock on Linux one compare-and-swap and one exchange inside them. A run of `load` and `store` is two operations, and another thread may run between them. A `compare_swap` loop in a `concurrent class` of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the form for a change that reads the value first.
+An atomic is the cheapest shared state for one word that each operation changes alone. A counter, a flag and a pointer published once are such words. Two words that must change together need one lock around both: a `Mutex` field with a `sync` of the next section costs two calls of the runtime, and a free lock on Linux one compare-and-swap and one exchange inside them. A run of `load` and `store` is two operations, and another thread may run between them. A `compare_swap` loop in a `concurrent class` of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the form for a change that reads the value first.
 
 ### Pitfalls
 

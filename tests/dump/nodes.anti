@@ -12,7 +12,7 @@
 import anti.lang;
 
 type Keeper = fn(keep fn(int) -> int) -> int;
-type Runner = fn(concurrent fn(int) -> int) -> int;
+type Runner = fn(fn(int) -> int) -> int;
 type Lender = fn(lent *int) -> int;
 type Stopper = fn() -> never;
 type Maybe = ?int;
@@ -39,7 +39,7 @@ class Tagged
 		return 2;
 	}
 
-	fn kept(self, keep f: fn(int) -> int, concurrent g: fn(int) -> int, lent p: *int) -> int
+	fn kept(self, keep f: fn(int) -> int, g: fn(int) -> int, lent p: *int) -> int
 	{
 		return 3;
 	}

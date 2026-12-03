@@ -1,0 +1,1 @@
+threads_function_parameter_at_a_worker.anti:22:35: error: a worker takes a function that captures nothing

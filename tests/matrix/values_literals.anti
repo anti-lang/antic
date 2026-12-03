@@ -72,7 +72,7 @@ worker fn in_worker_literal_float(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_float(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_float(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -286,7 +286,7 @@ worker fn in_worker_literal_char(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_char(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_char(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -384,7 +384,7 @@ worker fn in_worker_literal_str(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_str(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_str(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -497,7 +497,7 @@ fn in_undo_bool(n: int, out: *int) may fail
 	}
 }
 
-worker fn work_bool(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_bool(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -725,7 +725,7 @@ worker fn in_worker_here(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_here(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_here(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

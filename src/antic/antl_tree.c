@@ -761,7 +761,6 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_bool(io, &x->may_fail);
     io_bool(io, &x->never);
     io_bool(io, &x->keep);
-    io_bool(io, &x->concurrent);
     io_bool(io, &x->owned);
     io_bool(io, &x->lent);
     io_type(io, &x->type);
@@ -799,7 +798,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->own_param);
     io_citem(io, &s->frame);
     io_int(io, &s->depth);
-    io_citem(io, &s->closure);
     io_csym(io, &s->holds);
 }
 
@@ -809,7 +807,7 @@ static void io_params(struct io *io, struct param **list, size_t *count)
     size_t i;
 
     io_count(io, &array, count, sizeof **list,
-             W_NAME + W_POS + 2 * W_REF + 4 * W_BYTE);
+             W_NAME + W_POS + 2 * W_REF + 3 * W_BYTE);
     *list = array;
     for (i = 0; i < *count && !failed(io); i++) {
         struct param *p = &(*list)[i];
@@ -819,7 +817,6 @@ static void io_params(struct io *io, struct param **list, size_t *count)
         io_sym(io, &p->symbol);
         io_bool(io, &p->owned);
         io_bool(io, &p->keep);
-        io_bool(io, &p->concurrent);
         io_bool(io, &p->lent);
     }
 }
@@ -849,7 +846,7 @@ static void io_item_body(struct io *io, struct item *it)
     io_item(io, &it->enclosing);
     array = it->captures;
     io_count(io, &array, &it->capture_count, sizeof *it->captures,
-             W_REF + 2 * W_BYTE + 2 * W_POS);
+             W_REF + W_BYTE + W_POS);
     it->captures = array;
     /* The writer reads the tree and changes none of it, so only the
        reader sets the room of the list it made. */
@@ -861,8 +858,6 @@ static void io_item_body(struct io *io, struct item *it)
         io_sym(io, &c->symbol);
         io_bool(io, &c->written);
         io_pos(io, &c->write);
-        io_bool(io, &c->called);
-        io_pos(io, &c->call);
     }
     io_bool(io, &it->snapshot);
     io_bool(io, &it->snapshot_heap);
@@ -1874,7 +1869,6 @@ static void io_root(struct io *io, struct item *fn)
         io_sym(io, &fn->params[i].symbol);
         io_bool(io, &fn->params[i].owned);
         io_bool(io, &fn->params[i].keep);
-        io_bool(io, &fn->params[i].concurrent);
         io_bool(io, &fn->params[i].lent);
     }
     io_bool(io, &fn->has_self);

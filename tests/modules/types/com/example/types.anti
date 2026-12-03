@@ -1,7 +1,7 @@
 //! The types of the area types in a library module: a packed struct, an aligned
 //! one, a struct of bitfields, a union, an enum over a base, a variant, an
-//! alias, a generic packed struct, and functions whose parameters carry `keep`
-//! and `concurrent`. The client reads each across the module boundary, and the
+//! alias, a generic packed struct, and functions with and without `keep` before
+//! a parameter. The client reads each across the module boundary, and the
 //! library file carries their layout words.
 
 pub packed struct Odd
@@ -117,7 +117,7 @@ pub fn kept(keep f: fn(int) -> int) -> int
 	return f(2);
 }
 
-pub fn shared(concurrent f: fn(int) -> int) -> int
+pub fn unmarked(f: fn(int) -> int) -> int
 {
 	return f(3);
 }

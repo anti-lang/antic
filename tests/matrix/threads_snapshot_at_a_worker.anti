@@ -1,0 +1,24 @@
+//! A worker takes no snapshot at a parameter that does not own it, since the
+//! snapshot lives in the frame of the caller.
+
+class Task
+{
+	pub n: int = 0,
+}
+
+worker fn work(t: *Task, f: fn(int) -> int) -> int
+{
+	return f(t.n);
+}
+
+fn main() -> int
+{
+	let t = alloc Task { };
+	let base = 2;
+	let job = dispatch t -> work(snapshot fn(n) {
+		return n + base;
+	});
+	let got = join(job);
+	delete(t);
+	return got;
+}

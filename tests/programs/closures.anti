@@ -1,8 +1,8 @@
 //! Anonymous functions and closures. An anonymous function takes its types from
 //! the parameter it is passed to, one that captures nothing is an ordinary
 //! function value, a closure reads and changes the variables of its frame by
-//! reference, a `keep` parameter stores a named function, and a `concurrent`
-//! parameter passes a closure on to the workers of `parallel` and `dispatch`.
+//! reference, a `keep` parameter stores a named function, and the workers of
+//! `parallel` and `dispatch` take a function that captures nothing.
 
 import anti.lang;
 
@@ -132,7 +132,7 @@ fn with_point(p: Point, f: fn(Point) -> int) -> int
 	return f(p);
 }
 
-worker fn scaled(chunk: []int, concurrent f: fn(int) -> int) -> int
+worker fn scaled(chunk: []int, f: fn(int) -> int) -> int
 {
 	let sum = 0;
 	for x in chunk {
@@ -146,12 +146,12 @@ class Tally
 	pub n: int = 0,
 }
 
-worker fn weigh(t: *Tally, concurrent f: fn(int) -> int) -> int
+worker fn weigh(t: *Tally, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
 
-fn map_sum(items: []int, concurrent f: fn(int) -> int) -> int
+fn map_sum(items: []int, keep f: fn(int) -> int) -> int
 {
 	let parts = parallel items by 2 -> scaled(f);
 	let sum = 0;
@@ -234,30 +234,21 @@ fn main() -> int
 	};
 	printf("%lld %lld %d\n".ptr, half, none_left, failed as c_int);
 
-	// A closure at a `concurrent` parameter reads what it captures.
-	let factor = 3;
-	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * factor; }));
-	let scale = fn(n: int) -> int { return n * factor + 1; };
+	// A function that captures nothing reaches the workers of `parallel`.
+	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));
+	let scale = fn(n: int) -> int { return n * 3 + 1; };
 	printf("%lld\n".ptr, map_sum(all, scale));
 
-	// A closure reaches a dispatched worker the same way.
+	// It reaches a dispatched worker the same way.
 	let t = alloc Tally { n: 7 };
-	let job = dispatch t -> weigh(fn(n) { return n * factor; });
+	let job = dispatch t -> weigh(fn(n) { return n * 3; });
 	printf("%lld\n".ptr, join(job));
 	delete(t);
-
-	// A captured Mutex is thread-safe, so a `concurrent` closure holds it.
-	let m = Mutex.new();
-	printf("%lld\n".ptr, map_sum(all, fn(n) {
-		sync m {
-		}
-		return n;
-	}));
-	m.destroy();
 
 	// Loop variables, a `defer`, a text and `??` on a function.
 	printf("%lld\n".ptr, loops(all));
 	printf("%lld\n".ptr, deferred());
+	let factor = 3;
 	let name = "closure";
 	let length = 0;
 	call(fn() { length = name.len; });

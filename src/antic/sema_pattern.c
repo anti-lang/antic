@@ -943,7 +943,7 @@ void sema_if_let_none(struct checker *c, struct stmt *s, struct type *t)
        docs/audit/tests-findings.md. The check of `let` refuses a value
        that nothing would own then, as the copy of `dup`. */
     if (t->kind == TYPE_FN && t->owned) {
-        struct type *borrowed = types_fn_form(c->types, t, true, true);
+        struct type *borrowed = types_fn_form(c->types, t, true);
         bind = sema_require(c, value, t, borrowed);
         t = borrowed;
     }

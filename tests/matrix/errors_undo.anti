@@ -135,7 +135,7 @@ worker fn in_worker(t: *Task) may fail
 	t.out += 1;
 }
 
-worker fn work(t: *Task, concurrent f: fn(*Task) may fail) -> int
+worker fn work(t: *Task, f: fn(*Task) may fail) -> int
 {
 	f(t) catch e {
 		return -1 - e.code;

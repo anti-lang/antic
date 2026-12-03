@@ -76,8 +76,7 @@ static struct type *find_or_add_params(struct types *types,
             t->nullable != key->nullable || t->lent != key->lent ||
             t->may_fail != key->may_fail || t->never != key->never ||
             t->has_out != key->has_out || t->context != key->context ||
-            t->concurrent != key->concurrent || t->owned != key->owned ||
-            t->param_count != key->param_count) {
+            t->owned != key->owned || t->param_count != key->param_count) {
             continue;
         }
         for (i = 0; i < t->param_count; i++) {
@@ -202,7 +201,7 @@ struct type *types_plain_parts(struct types *types, struct type *t)
     size_t i;
 
     if (t->kind == TYPE_FN && t->context && !t->owned && !t->bound) {
-        return types_fn_form(types, t, false, false);
+        return types_fn_form(types, t, false);
     }
     if (t->kind == TYPE_ARRAY && t->length_of == NULL) {
         struct type *element = types_plain_parts(types, t->element);
@@ -488,8 +487,7 @@ struct type *types_fn_flagged(struct types *types, struct type *const *params,
     return find_or_add_params(types, &key, params);
 }
 
-struct type *types_fn_form(struct types *types, struct type *fn, bool context,
-                           bool concurrent)
+struct type *types_fn_form(struct types *types, struct type *fn, bool context)
 {
     struct type key;
 
@@ -498,7 +496,6 @@ struct type *types_fn_form(struct types *types, struct type *fn, bool context,
     }
     key = *fn;
     key.context = context;
-    key.concurrent = context && concurrent;
     key.owned = false;
     key.next = NULL;
     return find_or_add(types, &key);
@@ -513,7 +510,6 @@ struct type *types_fn_owned(struct types *types, struct type *fn)
     }
     key = *fn;
     key.context = true;
-    key.concurrent = true;
     key.owned = true;
     key.next = NULL;
     return find_or_add(types, &key);
@@ -1988,18 +1984,15 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
     }
     text_append(out, t->bound ? "bound fn(" : "fn(");
     /* A parameter of function type keeps its argument only when it
-       says so. A list therefore marks the plain form, the owned one
-       and the `concurrent` one. */
+       says so. A list therefore marks the plain form and the owned
+       one. */
     for (i = first; i < shown; i++) {
         const struct type *p = t->params[i];
         if (i > first) {
             text_append(out, ", ");
         }
         if (p->kind == TYPE_FN && !p->bound) {
-            text_append(out, p->owned        ? "keep "
-                             : !p->context   ? "keep "
-                             : p->concurrent ? "concurrent "
-                                             : "");
+            text_append(out, p->owned || !p->context ? "keep " : "");
         }
         print_type(out, p, qualified);
     }

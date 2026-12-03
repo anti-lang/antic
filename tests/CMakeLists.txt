@@ -4961,7 +4961,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "copy_nests_deep|--front-end,copy_nests_deep.anti"
         "copy_nests_deep_field|--front-end,copy_nests_deep_field.anti"
         "enum_value_called|--front-end,enum_value_called.anti"
-        "function_not_concurrent|--front-end,function_not_concurrent.anti"
         "function_not_kept|--front-end,function_not_kept.anti"
         "iter_gives_no_iterator|--front-end,iter_gives_no_iterator.anti"
         "lent_result_no_pointer|--front-end,lent_result_no_pointer.anti"

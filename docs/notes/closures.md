@@ -7,20 +7,17 @@ choices of `snapshot fn` and `own fn`.
 
 ## Types
 
-- A function type carries two more flags. `context` marks the form of two
+- A function type carries one more flag. `context` marks the form of two
   words, the code and a context, which a parameter that does not keep its
-  argument takes. `concurrent` marks that form at a `concurrent` parameter.
-  `types_fn_form` gives the same signature in another form.
-- `types_name` writes `keep` before a plain parameter of a function type and
-  `concurrent` before a marked one, which is how a program writes the list.
-  The top level writes no mark.
+  argument takes. `types_fn_form` gives the same signature in another form.
+- `types_name` writes `keep` before a plain parameter of a function type,
+  which is how a program writes the list. The top level writes no mark.
 
 ## Parser
 
-- `keep` and `concurrent` are contextual words before a parameter, in a
-  parameter list and in the list of a function type. `parser_is_fn_mark`
-  reads one before a name and a colon, before `fn` or `?fn`, and before the
-  other mark.
+- `keep` is a contextual word before a parameter, in a parameter list and in
+  the list of a function type. `parser_is_fn_mark` reads it before a name and
+  a colon, before `fn` or `?fn`, and before another `keep`.
 - `fn` in the place of an expression is `EXPR_FN`, which holds an `ITEM_FN`
   of its own. A parameter may leave out its type.
 
@@ -37,17 +34,16 @@ choices of `snapshot fn` and `own fn`.
   local, and the depth of its block. Naming a local of another frame calls
   `sema_capture`. It adds the variable to every anonymous function between
   the one that names it and its frame, and marks it address-taken.
-- `sema_note_write` records the first write of a captured variable,
-  `sema_note_call` the first call through a captured function of the form
-  that is not `concurrent`. The type of a closure is `concurrent` when it has
-  neither on a variable whose type is not thread-safe.
+- `sema_note_write` records the first write of a captured variable, which a
+  snapshot refuses.
+- `sema_refuse_worker_closure` refuses a value of the form of two words as an
+  argument of a worker, since it may be a closure.
 - `require_fn_form` in `sema_require` converts between the forms and gives the
-  messages of `keep` and `concurrent`. A plain function where the two words
-  are expected marks the expression `to_context`.
+  messages of `keep`. A plain function where the two words are expected marks
+  the expression `to_context`.
 - `sema_check_closure_lifetime` of `sema_closure.c` refuses a closure held
   in a local of an outer block than a variable it captures. A local keeps
-  the anonymous function it holds for the message of `concurrent`, and the
-  captured variable declared deepest for the lifetime.
+  the captured variable declared deepest for it.
 
 ## Lowering
 
@@ -87,18 +83,17 @@ choices of `snapshot fn` and `own fn`.
 
 ## Snapshots and owned function values
 
-- `own fn` is a third flag of a function type, `owned`, which stands with
-  `context` and `concurrent`. `types_fn_owned` gives it. It has the layout
-  and the calls of the form of two words, so every pass that handles that
-  form handles it. `types_fn_form` drops the flag, so the conversions
-  compare the signature alone.
+- `own fn` is a second flag of a function type, `owned`, which stands with
+  `context`. `types_fn_owned` gives it. It has the layout and the calls of
+  the form of two words, so every pass that handles that form handles it.
+  `types_fn_form` drops the flag, so the conversions compare the signature
+  alone.
 - The parser reads `snapshot fn` as an anonymous function with the flag
-  `snapshot`. `parser_fn_param_marks` reads `own` after `keep` or `concurrent`, in a
+  `snapshot`. `parser_fn_param_marks` reads `own` after `keep`, in a
   parameter list and in the list of a function type. `resolve_fields` gives
   an `own` field of function type the owned form.
 - `check_snapshot` runs after the body of a snapshot. It refuses a capture
-  that does not copy fully and the first write of one. A snapshot that
-  captures something is `concurrent`.
+  that does not copy fully and the first write of one.
 - `require_owned` in `sema_require` takes a value into an `own fn` place.
   It marks a snapshot `snapshot_heap`, pairs a plain function with `none`,
   lets `dup` through and moves a `keep own` parameter of the function.

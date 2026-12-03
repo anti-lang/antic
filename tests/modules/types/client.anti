@@ -76,6 +76,6 @@ fn main() -> int
 		size_of(types.Pressed<u32>), types.pressed_size<u64>(1),
 		types.pressed_size<u16>(1));
 	printf("keep fn %lld\n".ptr, types.kept(twice));
-	printf("concurrent fn %lld\n".ptr, types.shared(twice));
+	printf("fn %lld\n".ptr, types.unmarked(twice));
 	return 0;
 }

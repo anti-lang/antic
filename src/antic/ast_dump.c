@@ -183,7 +183,6 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
     case TYPEX_FN:
         text_append(d->out, t->keep && t->owned ? "type keep own "
                             : t->keep           ? "type keep "
-                            : t->concurrent     ? "type concurrent "
                                                 : "type ");
         text_append(d->out, t->nullable ? "?fn" : "fn");
         end(d, start, NULL);
@@ -851,9 +850,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
         }
         if (params[i].keep) {
             simple(d, depth + 1, "keep", NULL);
-        }
-        if (params[i].concurrent) {
-            simple(d, depth + 1, "concurrent", NULL);
         }
         if (params[i].lent) {
             simple(d, depth + 1, "lent", NULL);

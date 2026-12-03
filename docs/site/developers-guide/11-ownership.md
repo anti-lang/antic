@@ -1806,7 +1806,6 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Stored into a place that a parameter reaches, `self` among them, unless the parameter is `own`.
 - Passed to a function of a collection that takes the argument as `own`, such as `push`. The collection belongs to an outer block or to a parameter.
 - Passed to `dispatch`, as the object or as an argument of the worker. A job joined on every path inside the block of the local is the exception.
-- Captured by a closure that is passed to a `concurrent` parameter.
 
 `parallel` waits for every chunk before it returns, so a slice of a local array and a reference passed to its worker pass the check. A job of `dispatch` runs until it is joined. A reference passed to it passes when the job is the value of a `let` and a later statement of the same block joins it on every path. No `return`, `fail`, `try`, `break` or `continue` that leaves the block may stand between the two. A `break` of a loop between them and a `yield` of a handler between them stay inside the block.
 

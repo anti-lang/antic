@@ -1264,7 +1264,7 @@ static struct type *subst(struct checker *c, struct type *t,
         if (t->owned) {
             fn = types_fn_owned(c->types, fn);
         } else if (t->context) {
-            fn = types_fn_form(c->types, fn, true, t->concurrent);
+            fn = types_fn_form(c->types, fn, true);
         }
         return t->nullable ? types_with_none(c->types, fn) : fn;
     case TYPE_TUPLE:
@@ -2059,7 +2059,7 @@ static void unify(struct type *param, struct type *arg,
        field. */
     if (param->kind == TYPE_PARAM) {
         if (arg->kind == TYPE_FN && arg->context) {
-            arg = types_fn_form(map->types, arg, false, false);
+            arg = types_fn_form(map->types, arg, false);
         }
         arg = types_plain_parts(map->types, arg);
         /* A type argument is never `lent`, so a lent pointer at a

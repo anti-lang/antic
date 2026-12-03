@@ -2255,7 +2255,6 @@ static struct type *check_call(struct checker *c, struct expr *e,
     }
     /* A `?fn(...)` holds no function until the program has checked it. */
     fn = sema_usable_pointer(c, callee, fn);
-    sema_note_call(c, callee);
     sym = function_symbol(callee);
     /* The parameters at the end that the call leaves out take their
        defaults, which are appended once the given ones are checked. */

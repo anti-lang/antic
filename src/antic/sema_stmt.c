@@ -1846,9 +1846,6 @@ static void mark_let_symbol(struct checker *c, struct stmt *s,
                           "a pointer, found `%s`", sema_tn(t));
         }
     }
-    if (s->as.let.value->kind == EXPR_FN) {
-        sym->closure = s->as.let.value->as.fn;
-    }
     /* A failing call writes its result through a pointer, so
        the local it writes to needs a place of its own. So does
        the pointer of `alloc T(args)`, which a handler may
@@ -1973,8 +1970,8 @@ static void check_let(struct checker *c, struct stmt *s)
        words, as a parameter that does not keep its argument does. */
     if (declared != NULL && !sema_is_error(t) && t->kind == TYPE_FN &&
         t->context && declared->kind == TYPE_FN && !declared->context &&
-        types_fn_form(c->types, t, false, false) ==
-            types_fn_form(c->types, declared, false, false)) {
+        types_fn_form(c->types, t, false) ==
+            types_fn_form(c->types, declared, false)) {
         declared = t;
     }
     /* DESIGN: a local that its `let` gives a snapshot owns it, by 4 of
@@ -1996,7 +1993,7 @@ static void check_let(struct checker *c, struct stmt *s)
        snapshot. */
     if (!sema_is_error(t) && t->kind == TYPE_FN && t->owned &&
         (declared == NULL || declared == t)) {
-        declared = types_fn_form(c->types, t, true, true);
+        declared = types_fn_form(c->types, t, true);
     }
     if (declared != NULL) {
         if (sema_require(c, s->as.let.value, t, declared)) {

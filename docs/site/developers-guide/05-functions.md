@@ -37,7 +37,7 @@ The word before `fn` sets who may call it.
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 
-Four words mark a parameter. `own` takes the argument over, and the caller no longer has it. `lent` borrows a pointer or a slice for the call and keeps no copy. [Chapter 11]({{% relref "11-ownership" %}}) describes both. `keep` marks a parameter of function type that the function stores, and `concurrent` one that it passes on to another thread. A later section describes both.
+Three words mark a parameter. `own` takes the argument over, and the caller no longer has it. `lent` borrows a pointer or a slice for the call and keeps no copy. [Chapter 11]({{% relref "11-ownership" %}}) describes both. `keep` marks a parameter of function type that the function stores. A later section describes it.
 
 `main` is `fn main() -> int`, `fn main(args: []str) -> int` or `fn main(args: []str, env: []str) -> int`. Its result is the exit status of the program.
 
@@ -1028,7 +1028,7 @@ A closure never outlives what it captures, and the checker enforces that through
 
 The receiver of a function parameter without `keep` may call it and may pass it on to another such parameter. It cannot store it.
 
-A parameter marked `concurrent` hands its function on to `parallel` or `dispatch`. A closure passed there may change a captured variable only when the type of the variable is thread-safe. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
+A worker of `parallel` or `dispatch` takes no closure. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 
 An anonymous function that captures nothing is an ordinary function. It may go wherever a named function goes.
 
@@ -1226,17 +1226,6 @@ fn read() -> int
 }
 ```
 
-```anti refused
-//! error: `total` is changed in a closure at a `concurrent` parameter, and `int` is not thread-safe
-fn spread(concurrent f: fn(int)) { f(1); }
-
-fn caller()
-{
-	let total = 0;
-	spread(fn(n) { total += n; });
-}
-```
-
 ### How antic builds it
 
 An anonymous function becomes a function of the module, named after the function around it and a number: `clo.count_even.0`. A closure takes one more parameter, the last: a pointer to its context.
@@ -1371,8 +1360,6 @@ A snapshot may be kept. The places that keep one own it.
 - A parameter marked `keep own`, which the function then stores in such a field.
 
 Such a value is an `own fn`. Its owner frees the snapshot: a class in its teardown, an assignment to the field before it stores the new value. `=` does not copy an `own fn`, and `dup` of [chapter 11]({{% relref "11-ownership" %}}) copies it with its snapshot. A named function fits an `own fn` place as well, with no snapshot. An `own` field of type `?fn(...)` takes `none`, as its default and with `=`, which frees the snapshot it held.
-
-An `own fn` passes to a `concurrent` parameter of [chapter 13]({{% relref "13-threads" %}}). It holds a snapshot, which writes nothing and captures no function value, or a function that captures nothing. No thread then changes what another reads.
 
 A snapshot also goes where a closure goes, to a parameter without `keep`. It then lives in the frame, as a closure does, and costs no allocation.
 

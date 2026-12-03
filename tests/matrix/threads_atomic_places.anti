@@ -309,15 +309,19 @@ fn run_worker(e: *Env, k: int) -> int
 	return got;
 }
 
-worker fn work(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work(t: *Task, f: fn(*Task) -> int) -> int
 {
-	return f(t.n);
+	return f(t);
 }
 
 fn in_dispatch(e: *Env, start: int) -> int
 {
 	e.task.n = start;
-	let job = dispatch e.task -> work(fn(k) {
+	let job = dispatch e.task -> work(fn(t) {
+		let e = t.env else {
+			return -9;
+		};
+		let k = t.n;
 		let acc = 0;
 		let n: atomic int = 0;
 		n.store(k);

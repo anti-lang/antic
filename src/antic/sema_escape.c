@@ -79,8 +79,7 @@ enum escape_place {
     ESCAPE_THROUGH,
     ESCAPE_GLOBAL,
     ESCAPE_COLLECTION,
-    ESCAPE_DISPATCH,
-    ESCAPE_CONCURRENT
+    ESCAPE_DISPATCH
 };
 
 static void walk_block(struct escape_walk *w, const struct block *b,
@@ -589,21 +588,6 @@ static void refuse(struct escape_walk *w, struct pos pos,
                       "passed to `dispatch`, and `%.*s` ends at line %d", len,
                       n->text, len, n->text, root->ends);
         return;
-    case ESCAPE_CONCURRENT:
-        /* A function value has no item, and its type names no
-           parameter, so the message names none. */
-        if (other == NULL) {
-            sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a closure passed "
-                          "to a concurrent parameter captures a reference "
-                          "to `%.*s`, and `%.*s` ends at line %d", len,
-                          n->text, len, n->text, root->ends);
-            return;
-        }
-        sema_check_at(c, NAME_ESCAPING_LOCAL, pos, "a closure passed to the "
-                      "concurrent parameter `%.*s` captures a reference to "
-                      "`%.*s`, and `%.*s` ends at line %d", olen, o, len,
-                      n->text, len, n->text, root->ends);
-        return;
     }
 }
 
@@ -869,67 +853,6 @@ static void check_collection(struct escape_walk *w, const struct expr *call)
             refuse(w, call->as.call.args[i]->pos, root, ESCAPE_COLLECTION,
                    place_name(place));
         }
-    }
-}
-
-/* The local whose reference a closure captures, through a local that
-   holds one, or NULL. */
-static const struct escape_local *captured_root(const struct escape_walk *w,
-                                                const struct item *fn)
-{
-    const struct escape_local *r = NULL;
-    size_t i;
-
-    if (fn == NULL || fn->snapshot) {
-        return NULL;
-    }
-    for (i = 0; i < fn->capture_count; i++) {
-        const struct escape_local *held = find(w, fn->captures[i].symbol);
-        if (held != NULL) {
-            r = deeper(r, referred(w, held));
-        }
-    }
-    return r;
-}
-
-/* DESIGN: a closure at a `concurrent` parameter goes on to `parallel` or
-   `dispatch`, so a reference it captures reaches other threads, as one
-   passed to either does. */
-static void check_concurrent(struct escape_walk *w, const struct expr *call)
-{
-    const struct type *t = call->as.call.callee->type;
-    const struct name *params = NULL;
-    const struct symbol *fn = call->as.call.callee->symbol;
-    size_t i;
-
-    if (t == NULL || t->kind != TYPE_FN) {
-        return;
-    }
-    for (i = 0; i < call->as.call.arg_count && i < t->param_count; i++) {
-        const struct expr *arg = call->as.call.args[i];
-        const struct type *p = t->params[i];
-        const struct item *closure = NULL;
-        const struct escape_local *root;
-        const struct item *it;
-        size_t at;
-
-        if (p == NULL || p->kind != TYPE_FN || !p->concurrent) {
-            continue;
-        }
-        if (arg->kind == EXPR_FN) {
-            closure = arg->as.fn;
-        } else if (arg->kind == EXPR_NAME && arg->symbol != NULL) {
-            closure = arg->symbol->closure;
-        }
-        root = captured_root(w, closure);
-        if (root == NULL) {
-            continue;
-        }
-        it = fn != NULL ? fn->item : NULL;
-        at = it != NULL && it->has_self ? i - 1 : i;
-        params = it != NULL && at < it->param_count ? &it->params[at].name
-                                                    : NULL;
-        refuse(w, arg->pos, root, ESCAPE_CONCURRENT, params);
     }
 }
 
@@ -1238,7 +1161,6 @@ static bool visit_expr(void *data, const struct expr *e)
     switch (e->kind) {
     case EXPR_CALL:
         check_collection(w, e);
-        check_concurrent(w, e);
         walk_expr(w, e->as.call.callee);
         walk_list(w, e->as.call.args, e->as.call.arg_count);
         walk_list(w, e->as.call.hash_calls, e->as.call.hash_count);

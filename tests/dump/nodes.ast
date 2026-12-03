@@ -10,7 +10,7 @@ type_decl Keeper
       type int
 type_decl Runner
   type fn
-    type concurrent fn
+    type fn
       type int
       result
         type int
@@ -82,7 +82,6 @@ class_decl Tagged
         type int
         result
           type int
-      concurrent
     param p
       type *
         type int

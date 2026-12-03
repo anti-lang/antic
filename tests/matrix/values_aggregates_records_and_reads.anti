@@ -63,7 +63,7 @@ fn in_closure_struct_literal(start: int) -> int
 	return got + acc;
 }
 
-worker fn work_struct_literal(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_struct_literal(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -190,7 +190,7 @@ fn in_closure_tuple(start: int) -> int
 	return got + acc;
 }
 
-worker fn work_tuple(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_tuple(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -347,7 +347,7 @@ fn in_catch_tuple_element(n: int) -> int
 	return got;
 }
 
-worker fn work_tuple_element(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_tuple_element(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

@@ -1,6 +1,6 @@
 //! The forms of the parameters of another module, read from its library file. A
-//! closure never reaches its `keep` parameter, and a function that is not
-//! `concurrent` never reaches its `concurrent` one.
+//! closure never reaches its `keep` parameter, and neither does a parameter
+//! that is not marked `keep`.
 
 import com.example.walk;
 

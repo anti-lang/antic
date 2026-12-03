@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 112, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 113, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1306,8 +1306,8 @@ static void keeps_extern_aggregates(void)
 }
 
 /* A parameter that does not keep its argument crosses the library file
-   in its form of two words, `concurrent` included. The module that loads
-   it passes the code and the context. */
+   in its form of two words. The module that loads it passes the code and
+   the context. */
 static void keeps_context_signatures(void)
 {
     struct compilation a;
@@ -1321,7 +1321,7 @@ static void keeps_context_signatures(void)
 
     compilation_open(&a);
     build_library(&a, "calls",
-                  "pub fn run(concurrent f: fn(i16) -> int) -> int {\n"
+                  "pub fn run(f: fn(i16) -> int) -> int {\n"
                   "    return f(1);\n"
                   "}\n",
                   &bytes);
@@ -1335,7 +1335,7 @@ static void keeps_context_signatures(void)
         lib->items[0]->type->param_count == 1) {
         f = lib->items[0]->type->params[0];
     }
-    CHECK(f != NULL && f->context && f->concurrent);
+    CHECK(f != NULL && f->context);
     ir_print(&ir, &program);
     CHECK_STR(text_cstr(&ir),
               "type fn(...) = struct { code: ptr, context: ptr }\n"
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 113;
+    copy[4] = 114;
     refuses_file(copy, sizeof copy,
-                 "has format version 113, and antic reads version 112");
+                 "has format version 114, and antic reads version 113");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1683,19 +1683,16 @@ static void damaged_files(void)
        a function that never returns cannot be, and an out pointer without
        `may fail`. */
     memcpy(copy, scale_antl, sizeof copy);
-    copy[FN_FLAGS] = 128 | 4;
+    copy[FN_FLAGS] = 64 | 4;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
-    /* `own fn` without the form of two words and `concurrent`, which it
-       always stands with. */
-    copy[FN_FLAGS] = 64;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
-    copy[FN_FLAGS] = 64 | 16;
-    refuses_file(copy, sizeof copy, "is damaged at byte 86");
-    /* `concurrent` without the form of two words, and that form on a
-       bound function. */
+    /* `own fn` without the form of two words, which it always stands
+       with, and that form on a bound function. */
     copy[FN_FLAGS] = 32;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 18;
+    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    /* A bit past the last flag. */
+    copy[FN_FLAGS] = 128;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 8;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");

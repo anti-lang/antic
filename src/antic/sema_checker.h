@@ -425,7 +425,7 @@ bool sema_refuse_chan_element(struct checker *c, struct pos pos,
 struct type *sema_chan_element(struct checker *c, struct type_expr *t);
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
-                             bool concurrent, bool owned, struct pos pos);
+                             bool owned, struct pos pos);
 struct type *sema_lent_form(struct checker *c, struct type *t, bool lent,
                             bool owned, struct pos pos);
 struct symbol *sema_std_function(struct checker *c, struct pos pos,
@@ -774,7 +774,6 @@ struct type *sema_declared_result(struct checker *c);
 const struct item *sema_named_function(const struct checker *c);
 void sema_capture(struct checker *c, struct symbol *sym);
 void sema_note_write(struct checker *c, const struct expr *e);
-void sema_note_call(struct checker *c, const struct expr *callee);
 void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
                                 const struct type *param);
 const struct symbol *sema_held_deepest(const struct expr *e);
@@ -891,7 +890,6 @@ void sema_note_guarded_pointer(struct checker *c, struct symbol *sym,
 void sema_check_guarded_pointer(struct checker *c, const struct expr *e,
                                 struct symbol *sym);
 bool sema_thread_safe(const struct type *t);
-bool sema_thread_safe_symbol(const struct symbol *sym);
 
 /* sema_generic.c */
 bool sema_generic_open(struct checker *c, const struct expr *e,

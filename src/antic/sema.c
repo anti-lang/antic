@@ -744,7 +744,6 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     for (i = 0; i < t->param_count; i++) {
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
                                     t->params[i]->keep,
-                                    t->params[i]->concurrent,
                                     t->params[i]->owned,
                                     t->params[i]->pos);
         params[i] = sema_lent_form(c, params[i], t->params[i]->lent, false,
@@ -856,40 +855,26 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
 
 /* DESIGN: a parameter of function type does not keep its argument unless
    it is marked `keep`. It then takes the form of two words, the code and
-   a context, and `concurrent` marks the form that may be called from more
-   than one thread at once. A `keep` parameter holds the one C function
-   pointer, as a field and a global do, and so does every parameter of an
-   `extern fn`, since a closure cannot reach C. The two marks belong to a
-   parameter of function type alone, and they do not stand together: a
-   kept function captures nothing, so it is safe on every thread.
-   `keep own` keeps and owns an `own fn`, whose snapshot the function
-   frees unless it moves it on. */
+   a context. A `keep` parameter holds the one C function pointer, as a
+   field and a global do, and so does every parameter of an `extern fn`,
+   since a closure cannot reach C. The mark belongs to a parameter of
+   function type alone. `keep own` keeps and owns an `own fn`, whose
+   snapshot the function frees unless it moves it on. */
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
-                             bool concurrent, bool owned, struct pos pos)
+                             bool owned, struct pos pos)
 {
     bool fn = t->kind == TYPE_FN && !t->bound;
 
     if (sema_is_error(t)) {
         return t;
     }
-    if ((keep || concurrent) && !fn) {
-        sema_error_at(c, pos, "`%s` marks a parameter of function type, and "
-                      "this one is `%s`", keep ? "keep" : "concurrent",
-                      sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (keep && concurrent) {
-        sema_error_at(c, pos, "`keep` and `concurrent` do not stand together, "
-                      "since a kept function captures nothing");
+    if (keep && !fn) {
+        sema_error_at(c, pos, "`keep` marks a parameter of function type, and "
+                      "this one is `%s`", sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
     }
     if (!fn) {
         return t;
-    }
-    if (c->ctx.plain_fns && concurrent) {
-        sema_error_at(c, pos, "an `extern fn` takes plain C function "
-                      "pointers, and `concurrent` marks a closure");
-        return sema_builtin(c, TYPE_ERROR);
     }
     if (owned && c->ctx.plain_fns) {
         sema_error_at(c, pos, "an `extern fn` takes plain C function "
@@ -904,7 +889,7 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     if (owned) {
         return types_fn_owned(c->types, t);
     }
-    return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns, concurrent);
+    return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
 }
 
 /* DESIGN: `lent` marks a pointer parameter whose pointer is valid only
@@ -1156,7 +1141,6 @@ static struct type *function_type_of(struct checker *c, struct item *it)
         sema_enter(c, &next, &saved);
         params[i + extra] = sema_param_form(
             c, sema_resolve_type(c, it->params[i].type), it->params[i].keep,
-            it->params[i].concurrent,
             it->params[i].owned && it->params[i].type->kind == TYPEX_FN,
             it->params[i].pos);
         params[i + extra] =

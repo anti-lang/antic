@@ -1,5 +1,5 @@
-//! `concurrent` marks a parameter, and a parameter of a function type. The type
-//! of a `let` takes no mark.
+//! `concurrent` is no mark of a function type. It is the name of a type here,
+//! and the `fn` after it starts nothing.
 
 fn twice(n: int) -> int
 {

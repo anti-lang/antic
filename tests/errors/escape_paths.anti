@@ -3,9 +3,8 @@
 //! hold a reference in a tuple field of a local struct and the deeper of two in
 //! a tuple, an element of an array behind a parameter, a constant pointer, the
 //! statements between a `dispatch` and its `join`, a `join` that may not run, a
-//! closure that returns the address of a local of its function, a closure at a
-//! `concurrent` parameter of a class and of a field, and a collection reached
-//! through a call.
+//! closure that returns the address of a local of its function, and a
+//! collection reached through a call.
 
 import anti.lang;
 import anti.text;
@@ -23,24 +22,9 @@ class Counter
 	}
 }
 
-class Runner
-{
-	pub k: int = 0,
-
-	pub fn run(self, concurrent f: fn(int) -> int) -> int
-	{
-		return f(self.k);
-	}
-}
-
 struct Pair
 {
 	t: (*int, int),
-}
-
-struct Hooks
-{
-	g: fn(concurrent fn(int) -> int) -> int,
 }
 
 worker fn bump(c: *Counter, by: int) -> int
@@ -221,25 +205,6 @@ fn closure_returns_outer() -> int
 		return &x;
 	};
 	return *f();
-}
-
-fn concurrent_of_a_class() -> int
-{
-	let r = Runner { };
-	let x = 5;
-	let p = &x;
-	return r.run(fn(i) {
-		return *p + i;
-	});
-}
-
-fn concurrent_of_a_field(h: Hooks) -> int
-{
-	let x = 5;
-	let p = &x;
-	return h.g(fn(i) {
-		return *p + i;
-	});
 }
 
 fn same(all: *list.List<*int>) -> *list.List<*int>

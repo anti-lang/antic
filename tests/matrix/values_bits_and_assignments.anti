@@ -130,7 +130,7 @@ worker fn in_worker_shift(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_shift(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_shift(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -300,7 +300,7 @@ worker fn in_worker_bitwise(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_bitwise(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_bitwise(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -423,7 +423,7 @@ fn in_undo_compare(n: int, out: *int) may fail
 	}
 }
 
-worker fn work_compare(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_compare(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -511,7 +511,7 @@ fn in_undo_assign(n: int, out: *int) may fail
 	}
 }
 
-worker fn work_assign(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_assign(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -607,7 +607,7 @@ fn in_undo_compound(n: int, out: *int) may fail
 	}
 }
 
-worker fn work_compound(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_compound(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -815,7 +815,7 @@ worker fn in_worker_compound_wrapping(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_compound_wrapping(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_compound_wrapping(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

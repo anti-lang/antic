@@ -96,7 +96,7 @@ worker fn in_worker(t: *Task) -> int may fail
 	return 1 + try risky(t.n);
 }
 
-worker fn work(t: *Task, concurrent f: fn(int) -> int may fail) -> int
+worker fn work(t: *Task, f: fn(int) -> int may fail) -> int
 {
 	let v = f(t.n) catch e {
 		yield failed("dispatch", e);

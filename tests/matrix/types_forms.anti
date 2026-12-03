@@ -1,8 +1,8 @@
 //! Each form of type in the places of the area types that no test held: a
 //! `type` alias of the form, a case of a variant that holds it, `size_of`, a
 //! slice literal of it, a call that names it as a type argument, `alloc`, a
-//! `const` and a result. A line names the form and the place. `keep` and
-//! `concurrent` mark a parameter and a parameter of a function type.
+//! `const` and a result. A line names the form and the place. `keep` marks a
+//! parameter and a parameter of a function type.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -356,15 +356,15 @@ fn results()
 	delete(c);
 }
 
-// `keep` and `concurrent` before a parameter, and before the `fn` of a
-// parameter of a function type.
+// `keep` and no mark before a parameter, and before the `fn` of a parameter of
+// a function type.
 
 fn kept(keep f: fn(int) -> int) -> int
 {
 	return f(2);
 }
 
-fn shared(concurrent f: fn(int) -> int) -> int
+fn unmarked(f: fn(int) -> int) -> int
 {
 	return f(3);
 }
@@ -374,7 +374,7 @@ fn takes_kept(run: fn(keep fn(int) -> int) -> int) -> int
 	return run(twice);
 }
 
-fn takes_shared(run: fn(concurrent fn(int) -> int) -> int) -> int
+fn takes_unmarked(run: fn(fn(int) -> int) -> int) -> int
 {
 	return run(twice);
 }
@@ -382,9 +382,9 @@ fn takes_shared(run: fn(concurrent fn(int) -> int) -> int) -> int
 fn marks()
 {
 	printf("keep fn parameter %lld\n".ptr, kept(twice));
-	printf("concurrent fn parameter %lld\n".ptr, shared(twice));
+	printf("fn parameter %lld\n".ptr, unmarked(twice));
 	printf("keep fn in a function type %lld\n".ptr, takes_kept(kept));
-	printf("concurrent fn in a function type %lld\n".ptr, takes_shared(shared));
+	printf("fn in a function type %lld\n".ptr, takes_unmarked(unmarked));
 }
 
 fn main() -> int

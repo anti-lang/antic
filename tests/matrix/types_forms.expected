@@ -46,6 +46,6 @@ const constant argument 2
 result constant argument 8
 let channel 4
 keep fn parameter 4
-concurrent fn parameter 6
+fn parameter 6
 keep fn in a function type 4
-concurrent fn in a function type 6
+fn in a function type 6

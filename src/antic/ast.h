@@ -68,10 +68,8 @@ struct type_expr {
     bool may_fail;                  /* TYPEX_FN: `fn(T) -> R may fail` */
     bool never;                     /* TYPEX_FN: `fn(T) -> never` */
     /* The marks of a parameter of a function type. `keep fn(E)` holds
-       the one C function pointer. `concurrent fn(E)` may be called from
-       more than one thread at once. */
+       the one C function pointer. */
     bool keep;
-    bool concurrent;
     bool owned;                     /* `keep own fn(E)`: owns what it keeps */
     bool lent;                      /* `lent *T`: valid for the call alone */
     struct type *type;              /* set by semantic analysis */
@@ -799,10 +797,8 @@ struct param {
     bool transient;                 /* `transient`: derived state */
     bool atomic;                    /* `atomic`: read and written by calls */
     bool writable;                  /* `mutable`: a singleton field to write */
-    /* A parameter of function type: `keep` stores its argument, and
-       `concurrent` may call it from more than one thread at once. */
+    /* A parameter of function type that stores its argument. */
     bool keep;
-    bool concurrent;
     /* `lent` before a pointer parameter: the pointer is valid only during
        the call. */
     bool lent;
@@ -818,15 +814,11 @@ struct param {
    uses. The closure reaches it by reference through its context, which
    holds one address per capture in this order. A write assigns the
    variable or a part of it, or takes its address. The first write is
-   kept for the message of a `concurrent` parameter. */
+   kept for the message of a snapshot, which writes nothing. */
 struct capture {
     struct symbol *symbol;
     bool written;
     struct pos write;
-    /* A call through a captured function that is not `concurrent`, which
-       a `concurrent` parameter refuses as it refuses a write. */
-    bool called;
-    struct pos call;
 };
 
 /* One case of a variant: its name and its fields, none for a case such

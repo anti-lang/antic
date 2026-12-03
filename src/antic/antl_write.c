@@ -505,10 +505,9 @@ static void put_type(struct writer *w, const struct type *t)
     /* DESIGN: a function type ends with a byte of its flags. Bit 0 is
        `?`, bit 1 bound, bit 2 `may fail` and bit 3 the out pointer of
        that form. Bit 4 is the form of two words of a parameter that does
-       not keep its argument, and bit 5 marks it `concurrent`. Bit 6 is
-       `own fn`, which stands with both. Bit 7 is `-> never`. Each makes
-       another type, and a module that imports this one reads the type
-       the signature names. */
+       not keep its argument. Bit 5 is `own fn`, which stands with it. Bit
+       6 is `-> never`. Each makes another type, and a module that imports
+       this one reads the type the signature names. */
     case TYPE_FN:
         antl_put_count(w, t->param_count);
         for (i = 0; i < t->param_count; i++) {
@@ -520,9 +519,8 @@ static void put_type(struct writer *w, const struct type *t)
                                  (unsigned)t->may_fail << 2 |
                                  (unsigned)t->has_out << 3 |
                                  (unsigned)t->context << 4 |
-                                 (unsigned)t->concurrent << 5 |
-                                 (unsigned)t->owned << 6 |
-                                 (unsigned)t->never << 7));
+                                 (unsigned)t->owned << 5 |
+                                 (unsigned)t->never << 6));
         break;
     case TYPE_TUPLE:
         antl_put_count(w, t->param_count);

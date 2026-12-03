@@ -51,7 +51,7 @@ fn in_if_let_let(n: int) -> int
 	return acc;
 }
 
-worker fn work_let(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_let(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -187,7 +187,7 @@ worker fn in_worker_let_typed(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_let_typed(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_let_typed(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -376,7 +376,7 @@ fn in_closure_let_tuple(start: int) -> int
 	return got + acc;
 }
 
-worker fn work_let_tuple(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_let_tuple(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -606,7 +606,7 @@ worker fn in_worker_const(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_const(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_const(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -839,7 +839,7 @@ worker fn in_worker_size_of(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_size_of(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_size_of(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

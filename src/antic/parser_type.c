@@ -74,8 +74,7 @@ static bool scan_lent(const struct parser *p, size_t at)
 }
 
 /* The types of a list that `(` opened at the scan, up to its `)`. Each may
-   carry the marks the parser reads before it: `keep`, `concurrent`, `own`
-   and `lent`. */
+   carry the marks the parser reads before it: `keep`, `own` and `lent`. */
 static bool scan_types(const struct parser *p, struct angle_scan *s)
 {
     s->at++;
@@ -403,11 +402,10 @@ static struct type_expr *type_level(struct parser *p)
         }
         while (!parser_check(p, TOKEN_RPAREN)) {
             bool keep = false;
-            bool concurrent = false;
             bool owned = false;
             bool lent = false;
             struct type_expr *param;
-            parser_fn_param_marks(p, &keep, &concurrent, &owned);
+            parser_fn_param_marks(p, &keep, &owned);
             /* `fn(lent *T)`: `lent` is a contextual word, so a type of
                that name still stands alone in the list. */
             if (parser_is_word(p, parser_peek(p), "lent") &&
@@ -422,7 +420,6 @@ static struct type_expr *type_level(struct parser *p)
                 return NULL;
             }
             param->keep = keep;
-            param->concurrent = concurrent;
             param->owned = owned;
             param->lent = lent;
             parser_list_push(&params, &param);

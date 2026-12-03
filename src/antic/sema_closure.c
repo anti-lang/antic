@@ -113,40 +113,19 @@ void sema_note_write(struct checker *c, const struct expr *e)
     }
 }
 
-/* Record a call through a captured function of the form that is not
-   `concurrent`, which a closure at a `concurrent` parameter may not
-   make. */
-void sema_note_call(struct checker *c, const struct expr *callee)
-{
-    struct symbol *sym = captured_root(c, callee);
-    struct item *it;
-
-    if (sym == NULL || callee->kind != EXPR_NAME || sym->type == NULL ||
-        sym->type->kind != TYPE_FN || !sym->type->context ||
-        sym->type->concurrent) {
-        return;
-    }
-    for (it = c->ctx.function; it != NULL && it != sym->frame;
-         it = it->enclosing) {
-        struct capture *cap = capture_in(c, it, sym);
-        if (!cap->called) {
-            cap->called = true;
-            cap->call = callee->pos;
-        }
-    }
-}
-
-/* DESIGN: a worker may take a function value as a parameter, and a
-   closure only through a `concurrent` one. A parameter without the mark
-   therefore takes a function that captures nothing. */
+/* DESIGN: a worker may take a function value as a parameter, and no
+   closure, since a closure shares its variables with the thread that made
+   it. The parameter therefore takes a function that captures nothing. A
+   `keep own` parameter takes a snapshot, whose copies belong to the
+   worker alone. */
 void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
                                 const struct type *param)
 {
-    if (param->kind == TYPE_FN && param->context && !param->concurrent &&
+    if (param->kind == TYPE_FN && param->context && !param->owned &&
         arg->type != NULL && arg->type->kind == TYPE_FN &&
         arg->type->context) {
-        sema_error_at(c, arg->pos, "a worker takes a closure through a "
-                      "`concurrent` parameter alone");
+        sema_error_at(c, arg->pos, "a worker takes a function that captures "
+                      "nothing");
     }
 }
 
@@ -246,9 +225,6 @@ void sema_check_closure_lifetime(struct checker *c,
     if (sym->holds == NULL || deepest->depth > sym->holds->depth) {
         sym->holds = deepest;
     }
-    if (value->kind == EXPR_FN && target->kind == EXPR_NAME) {
-        sym->closure = value->as.fn;
-    }
 }
 
 /* The checker's state of one function body, which an anonymous function
@@ -330,11 +306,10 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
         struct param *p = &it->params[i];
         if (p->type != NULL) {
             params[i] = sema_param_form(c, sema_resolve_type(c, p->type),
-                                        p->keep, p->concurrent,
+                                        p->keep,
                                         p->owned && p->type->kind == TYPEX_FN,
                                         p->pos);
-        } else if (target != NULL && !p->keep && !p->concurrent &&
-                   !p->owned) {
+        } else if (target != NULL && !p->keep && !p->owned) {
             params[i] = target->params[i];
         } else {
             sema_error_at(c, p->pos, "`%.*s` needs a type, which an "
@@ -466,8 +441,7 @@ static void check_snapshot(struct checker *c, const struct expr *e)
    another frame captures it. The types come from the target, a parameter
    of function type, and never from the body. The value is an ordinary
    function when nothing is captured. A closure takes the form of two
-   words. It is `concurrent` when it changes no captured variable whose
-   type is not thread-safe and calls no captured function that is not. */
+   words. */
 struct type *sema_check_anonymous(struct checker *c, struct expr *e,
                                   struct type *expected)
 {
@@ -480,7 +454,6 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
     struct symbol *sym;
     struct type *fn;
     size_t i;
-    bool safe = true;
 
     if (c->ctx.function == NULL) {
         sema_error_at(c, e->pos, "an anonymous function stands in the body "
@@ -543,19 +516,5 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
     if (it->snapshot) {
         check_snapshot(c, e);
     }
-    if (it->capture_count == 0) {
-        return fn;
-    }
-    /* A snapshot writes nothing it holds, so every thread may call it. */
-    if (it->snapshot) {
-        return types_fn_form(c->types, fn, true, true);
-    }
-    for (i = 0; i < it->capture_count; i++) {
-        const struct capture *cap = &it->captures[i];
-        if ((cap->written && !sema_thread_safe_symbol(cap->symbol)) ||
-            cap->called) {
-            safe = false;
-        }
-    }
-    return types_fn_form(c->types, fn, true, safe);
+    return it->capture_count == 0 ? fn : types_fn_form(c->types, fn, true);
 }

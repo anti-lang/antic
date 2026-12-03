@@ -243,10 +243,9 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
         /* A parameter of function type carries its mark in its type. An
            `extern fn` takes C function pointers alone and writes none. */
         if (p->kind == TYPE_FN && !p->bound && !c_function(f->keyword)) {
-            text_append(out, p->owned        ? "keep own "
-                             : !p->context   ? "keep "
-                             : p->concurrent ? "concurrent "
-                                             : "");
+            text_append(out, p->owned      ? "keep own "
+                             : !p->context ? "keep "
+                                           : "");
         }
         /* `lent` stands before the name, as the declaration writes it. */
         if (types_is_lent(p) && f->params != NULL &&

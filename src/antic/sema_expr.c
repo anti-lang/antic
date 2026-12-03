@@ -375,24 +375,6 @@ static bool widens_to_nullable(const struct type *got,
            got->kind == expected->kind;
 }
 
-/* The first variable of the anonymous function it that a `concurrent`
-   parameter refuses, or NULL. Refused are a variable it changes whose
-   type is not thread-safe and a function it calls that is not
-   `concurrent`. */
-static const struct capture *unsafe_capture(const struct item *it)
-{
-    size_t i;
-
-    for (i = 0; it != NULL && i < it->capture_count; i++) {
-        const struct capture *cap = &it->captures[i];
-        if ((cap->written && !sema_thread_safe_symbol(cap->symbol)) ||
-            cap->called) {
-            return cap;
-        }
-    }
-    return NULL;
-}
-
 /* Refuse a function that is not kept where one is kept: a field, a
    global, a result, a `keep` parameter or a parameter of an `extern fn`.
    A closure by reference is refused with `snapshot fn` as the fix, and a
@@ -777,44 +759,10 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
     refuse_kept(c, e);
 }
 
-/* Refuse a function that is not `concurrent` at a `concurrent`
-   parameter. The message names the variable a closure changes. */
-static void refuse_not_concurrent(struct checker *c, const struct expr *e)
-{
-    const struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
-    const struct item *closure = e->kind == EXPR_FN ? e->as.fn
-                                 : sym != NULL      ? sym->closure
-                                                    : NULL;
-    const struct capture *cap = unsafe_capture(closure);
-
-    if (cap != NULL && cap->written &&
-        !sema_thread_safe_symbol(cap->symbol)) {
-        sema_error_at(c, cap->write, "`%.*s` is changed in a closure at a "
-                      "`concurrent` parameter, and `%s` is not thread-safe, "
-                      "so a `snapshot fn` reads a copy of it instead",
-                      (int)cap->symbol->name.length, cap->symbol->name.text,
-                      sema_tn(cap->symbol->type));
-    } else if (cap != NULL) {
-        sema_error_at(c, cap->call, "`%.*s` is called in a closure at a "
-                      "`concurrent` parameter and is not marked `concurrent`",
-                      (int)cap->symbol->name.length, cap->symbol->name.text);
-    } else if (sym != NULL && sym->kind == SYMBOL_PARAM) {
-        sema_error_at(c, e->pos, "`%.*s` is passed on to a `concurrent` "
-                      "parameter and is not marked `concurrent`",
-                      (int)sym->name.length, sym->name.text);
-    } else if (sym != NULL) {
-        sema_error_at(c, e->pos, "`%.*s` holds a function that is not marked "
-                      "`concurrent`", (int)sym->name.length, sym->name.text);
-    } else {
-        sema_error_at(c, e->pos, "the function is not marked `concurrent`");
-    }
-}
-
 /* DESIGN: the forms of one function type convert in one direction. A
-   plain function takes the form of two words with the context `none`,
-   and a `concurrent` one is taken where any is. Nothing converts to the
-   plain form, so a function that is not kept never reaches a place that
-   keeps it. An `own fn` lends itself to a parameter of two words and is
+   plain function takes the form of two words with the context `none`.
+   Nothing converts to the plain form, so a function that is not kept
+   never reaches a place that keeps it. An `own fn` lends itself to a parameter of two words and is
    taken where it is owned, which `require_owned` decides. Returns -1
    when got and expected are not forms of one type, and else whether the
    conversion holds. */
@@ -823,10 +771,9 @@ static int require_fn_form(struct checker *c, struct expr *e,
 {
     if (got->kind != TYPE_FN || expected->kind != TYPE_FN || got->bound ||
         expected->bound || (!got->context && !expected->context) ||
-        types_fn_form(c->types, types_without_none(c->types, got), false,
-                      false) !=
+        types_fn_form(c->types, types_without_none(c->types, got), false) !=
             types_fn_form(c->types, types_without_none(c->types, expected),
-                          false, false)) {
+                          false)) {
         return -1;
     }
     if (got->nullable && !expected->nullable) {
@@ -849,10 +796,6 @@ static int require_fn_form(struct checker *c, struct expr *e,
         sema_error_at(c, e->pos, "the copy `dup` makes of a function has no "
                       "owner here, and goes to an `own` field or a `keep own` "
                       "parameter");
-        return 0;
-    }
-    if (expected->concurrent && got->context && !got->concurrent) {
-        refuse_not_concurrent(c, e);
         return 0;
     }
     e->to_context = !got->context;

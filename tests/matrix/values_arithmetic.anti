@@ -167,7 +167,7 @@ worker fn in_worker_wrapping(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_wrapping(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_wrapping(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -419,7 +419,7 @@ fn in_undo_as(n: int, out: *int) may fail
 	}
 }
 
-worker fn work_as(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_as(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

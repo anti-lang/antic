@@ -1,0 +1,29 @@
+//! A parameter that does not keep its argument may hold a closure, so the
+//! function it holds goes on to no worker. A `keep` parameter holds one C
+//! function pointer, which a worker takes.
+
+worker fn apply(chunk: []int, f: fn(int) -> int) -> int
+{
+	let n = 0;
+	for x in chunk {
+		n += f(x);
+	}
+	return n;
+}
+
+fn kept(xs: []int, keep f: fn(int) -> int)
+{
+	let parts = parallel xs -> apply(f);
+	free(parts.ptr);
+}
+
+fn lent(xs: []int, f: fn(int) -> int)
+{
+	let parts = parallel xs -> apply(f);
+	free(parts.ptr);
+}
+
+fn main() -> int
+{
+	return 0;
+}

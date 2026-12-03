@@ -1,0 +1,24 @@
+//! A worker takes no closure, not even one that reads its variables alone.
+//! Another thread would read them while this one changes them.
+
+class Task
+{
+	pub n: int = 0,
+}
+
+worker fn work(t: *Task, f: fn(int) -> int) -> int
+{
+	return f(t.n);
+}
+
+fn main() -> int
+{
+	let t = alloc Task { };
+	let base = 2;
+	let job = dispatch t -> work(fn(n) {
+		return n + base;
+	});
+	let got = join(job);
+	delete(t);
+	return got;
+}

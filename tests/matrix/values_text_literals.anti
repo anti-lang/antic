@@ -132,7 +132,7 @@ worker fn in_worker_literal_raw(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_raw(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_raw(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -341,7 +341,7 @@ worker fn in_worker_literal_bytes(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_bytes(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_bytes(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -558,7 +558,7 @@ worker fn in_worker_literal_hex(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_literal_hex(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_literal_hex(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -745,7 +745,7 @@ worker fn in_worker_format(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_format(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_format(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -979,7 +979,7 @@ worker fn in_worker_pattern(t: *Task) -> int
 	return acc;
 }
 
-worker fn work_pattern(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work_pattern(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

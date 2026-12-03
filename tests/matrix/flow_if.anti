@@ -61,7 +61,7 @@ fn in_undo(n: int, out: *int) may fail
 	}
 }
 
-worker fn work(t: *Task, concurrent f: fn(int) -> int) -> int
+worker fn work(t: *Task, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }

@@ -2,8 +2,7 @@
 //! every field guarded, atomic or fixed. The chunks of a `parallel` add people
 //! to one list and count them in an atomic field. The list's lock guards the
 //! links, and each node's own lock guards its person, so a change to one person
-//! holds that node's lock alone. An atomic local counts the calls of a
-//! `concurrent` closure.
+//! holds that node's lock alone.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -108,21 +107,6 @@ worker fn fill(chunk: []int, people: *People) -> int
 	return chunk.len;
 }
 
-fn each(items: []int, concurrent f: fn(int)) -> int
-{
-	let parts = parallel items by 4 -> run(f);
-	free(parts.ptr);
-	return items.len;
-}
-
-worker fn run(chunk: []int, concurrent f: fn(int)) -> int
-{
-	for n in chunk {
-		f(n);
-	}
-	return 0;
-}
-
 fn main() -> int
 {
 	let people = alloc People(100);
@@ -136,9 +120,6 @@ fn main() -> int
 	printf("%d %d %d %d\n".ptr, people.count() as c_int,
 		people.adds() as c_int, people.total_age() as c_int,
 		people.most() as c_int);
-	let calls: atomic int = 0;
-	each((*ages)[0..8000], fn(n) { calls.add(n); });
-	printf("%d\n".ptr, calls.load() as c_int);
 	free(ages);
 	delete(people);
 	return 0;

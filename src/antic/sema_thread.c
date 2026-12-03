@@ -749,9 +749,8 @@ static bool worker_args(struct checker *c, struct expr *call,
     size_t i;
 
     /* DESIGN: a worker may take a function value as a parameter. Every
-       thread shares the code of a function. A closure reaches a worker
-       only through a `concurrent` parameter. The checker has proved such
-       a closure safe to call from more than one thread at once. */
+       thread shares the code of a function. No closure reaches a
+       worker, apart from a snapshot at a `keep own` parameter. */
     for (i = 0; i < arg_count; i++) {
         const struct type *param = fn->params[i + 1];
         ok = sema_require(c, args[i],

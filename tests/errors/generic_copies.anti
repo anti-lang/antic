@@ -1,9 +1,8 @@
 // A copy of a generic is held to the rules of its concrete types. A generic
 // worker is checked against the rules of workers in every copy: a chunk, an
 // argument and a result that hold a pointer are refused where the copy is
-// named, and so is a closure at a parameter that is not `concurrent`. A type
-// argument of function type is one C function pointer, so a closure that
-// gives it is refused as at a field.
+// named, and so is a closure. A type argument of function type is one C
+// function pointer, so a closure that gives it is refused as at a field.
 
 class Person
 {

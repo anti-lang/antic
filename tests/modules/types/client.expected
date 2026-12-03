@@ -11,4 +11,4 @@ alias of an array 16 3
 alias of an optional 7
 generic packed struct 100 5 9 3
 keep fn 4
-concurrent fn 6
+fn 6

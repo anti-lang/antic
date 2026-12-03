@@ -1280,10 +1280,9 @@ and T372 in `src/antic/lower_check.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sema_capture`, `sema_note_write` and `sema_note_call` of `src/antic/sema_closure.c` | A chain of enclosing functions that ends before the frame of the captured variable. | A captured variable is a local or a parameter of a function around the one that names it, so the chain meets its frame first. |
-| `sema_note_call` of `src/antic/sema_closure.c` | A captured callee without a type, and one whose type is no function. | The call refuses a callee that is no function before the note, and the checker types every local and parameter it declares. |
+| `sema_capture` and `sema_note_write` of `src/antic/sema_closure.c` | A chain of enclosing functions that ends before the frame of the captured variable. | A captured variable is a local or a parameter of a function around the one that names it, so the chain meets its frame first. |
 | `place_root` and `sema_check_closure_lifetime` of `src/antic/sema_closure.c` | A base of a place without a type, and a local without a type or without a function of the form of two words among its parts that takes a closure. | The assignment types the place first, and `sema_require` refuses a closure at a local that holds no such function before the lifetime is checked. |
-| `anonymous_type` of `src/antic/sema_closure.c` | A parameter marked `keep`, `concurrent` or `own` that names no type. | The parser takes each mark before a written type alone. |
+| `anonymous_type` of `src/antic/sema_closure.c` | A parameter marked `keep` or `own` that names no type. | The parser takes each mark before a written type alone. |
 | `snapshot_copies` and `check_snapshot` of `src/antic/sema_closure.c` | A kind below `bool`, a capture without a type or of the error type, a steady capture that cannot be `none`, and one whose narrowing proves no type. | A captured variable holds a value of the type the checker gave it. A steady name is the binding of an `if let`, which may be `none`, and a snapshot that names it stands where the narrowing holds. |
 | `lower_bitfield_check` of `src/antic/lower_check.c` | A field of no bits or as wide as its type, and a constant that does not fit. | Lowering calls it for a bitfield narrower than its type alone, and the checker refuses a constant that does not fit. |
 | `lower_narrow_check` of `src/antic/lower_check.c` | A conversion to the type of the value. | `as` to the type of the value does nothing, by R059, so lowering asks for no check. |
@@ -1380,7 +1379,7 @@ T384 and T386 in `src/antic/sema_escape.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `find`, `outer_param`, `reached_param`, `anchor_of`, `captured_root`, `check_concurrent`, `walk_let`, `walk_arms` and `walk_for` of `src/antic/sema_escape.c` | A name without a symbol or a type, a local the walk did not declare where a closure captures it, and a switch, a loop or a destructuring without arms, a body or names. | The pass runs on a body the checker checked without an error, so every name has its symbol and its type, every capture names a local of the walk, and the parser gives every arm, loop and destructuring its parts. |
+| `find`, `outer_param`, `reached_param`, `anchor_of`, `walk_let`, `walk_arms` and `walk_for` of `src/antic/sema_escape.c` | A name without a symbol or a type, a local the walk did not declare where a closure captures it, and a switch, a loop or a destructuring without arms, a body or names. | The pass runs on a body the checker checked without an error, so every name has its symbol and its type, every capture names a local of the walk, and the parser gives every arm, loop and destructuring its parts. |
 | `place_root` and `anchor_of` of `src/antic/sema_escape.c` | A place reached through a unary operator other than `*`, and a place of another kind of expression. | The checker takes `&` of a name, a field, an element or `*p` alone, and the target of a `=` is one of those as well. |
 | `root_of` of `src/antic/sema_escape.c` | `.ptr` of an array, and an element of an array whose base has no type. | An array has no field `ptr`, so the checker refuses `a.ptr`, and every base has its type. |
 | `place_name` and `refuse` of `src/antic/sema_escape.c` | A place without a name, and a place outside `enum escape_place`. | Every refused store names a local, a field, an element or a global, and each caller passes one of the places of the enum. |
@@ -2194,11 +2193,10 @@ neither file. Each file misses two sides, and each side is a guard.
 - The sides of a condition in `sema_expr.c`, `sema_call.c` and
   `sema_generic.c` that batch 3p did not sort: 98, 152 and 148 after its
   tests. Most take a NULL operand or an error type after a message, or
-  are a short circuit whose other operand decides. Among them are an
-  anonymous function that captures nothing where a function is kept, a
-  capture that is both changed and called at a `concurrent` parameter
-  and the unification of the parameters of a generic operator of a
-  class.
+  are a short circuit whose other operand decides. Among them is an
+  anonymous function that captures nothing where a function is kept. The
+  unification of the parameters of a generic operator of a class is
+  another.
 - The sides of a condition in `sema_class.c`, `fmt.c` and
   `sema_safety.c` that batch 3q did not sort: 70, 72 and 84 after its
   tests. Most take a member without a symbol, a piece that is no token or
