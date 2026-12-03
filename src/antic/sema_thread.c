@@ -33,7 +33,7 @@ static const struct {
     {"compare_swap", ATOMIC_CAS, 2, false, true}
 };
 
-/* The type of the atomic field or local that e denotes, or NULL. */
+/* The type of the atomic field that e denotes, or NULL. */
 static struct type *atomic_place(const struct expr *e)
 {
     const struct struct_field *f;
@@ -42,11 +42,8 @@ static struct type *atomic_place(const struct expr *e)
     /* A static field of a class of another module, `m.C.f`, is a name
        once the checker rewrote the path. */
     if (e->kind == EXPR_NAME) {
-        return e->symbol != NULL &&
-                       (e->symbol->atomic ||
-                        (e->symbol->item != NULL &&
-                         e->symbol->item->is_static &&
-                         e->symbol->item->atomic))
+        return e->symbol != NULL && e->symbol->item != NULL &&
+                       e->symbol->item->is_static && e->symbol->item->atomic
                    ? e->symbol->type
                    : NULL;
     }
@@ -66,9 +63,8 @@ static struct type *atomic_place(const struct expr *e)
     return f != NULL && f->atomic ? f->type : NULL;
 }
 
-/* DESIGN: an atomic field holds what one operation of the runtime moves,
-   as an atomic local does: an integer, a `bool`, a `char` or a pointer. A
-   function pointer is a pointer: a plain field of function type holds one
+/* DESIGN: an atomic field holds what one operation of the runtime moves:
+   an integer, a `bool`, a `char` or a pointer. A function pointer is a pointer: a plain field of function type holds one
    C function pointer, as `hook` of `Fatal` in anti.lang does. An `own fn`
    holds two words. "Static fields and singletons" in
    docs/anti-object-model.md gives the list, and decision 27 of "Decisions
@@ -139,12 +135,7 @@ bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
         return false;
     }
     place = callee->as.field.base;
-    if (place->kind == EXPR_NAME) {
-        const struct symbol *sym = sema_lookup(c, &place->as.name);
-        if (sym == NULL || !sym->atomic) {
-            return false;
-        }
-    } else if (place->kind != EXPR_FIELD) {
+    if (place->kind != EXPR_FIELD) {
         return false;
     }
     /* DESIGN: the base is checked quietly, because this is a probe. A
@@ -220,8 +211,7 @@ bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
                                            : sema_builtin(c, TYPE_VOID);
         return true;
     }
-    sema_error_at(c, callee->pos, "an atomic %s has no `%.*s`",
-                  place->kind == EXPR_NAME ? "local" : "field",
+    sema_error_at(c, callee->pos, "an atomic field has no `%.*s`",
                   (int)callee->as.field.name.length,
                   callee->as.field.name.text);
     *out = sema_builtin(c, TYPE_ERROR);

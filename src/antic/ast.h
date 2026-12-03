@@ -603,9 +603,6 @@ struct stmt {
                come from and stands in no scope. */
             struct binding *names;
             size_t name_count;
-            /* `let hits: atomic int = 0;`, a local reached through the
-               atomic operations alone. */
-            bool atomic;
         } let;                      /* STMT_LET, STMT_CONST */
         struct expr *expr;          /* STMT_EXPR */
         struct {

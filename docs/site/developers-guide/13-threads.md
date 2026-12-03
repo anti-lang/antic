@@ -1265,19 +1265,18 @@ Java has `AtomicInteger` and `AtomicReference` as objects with methods. C++ has 
 
 ### The feature
 
-`atomic` marks a variable that is read and written by atomic operations alone.
+`atomic` marks a field of a class that is read and written by atomic operations alone.
 
 | Place | Written |
 |---|---|
 | A field of a class | `pub atomic hits: int = 0,` |
 | A static field of a class | `static atomic total: int = 0;` |
-| A local | `let seen: atomic int = 0;` |
 
-An atomic local holds an integer of 8, 16, 32 or 64 bits, a `bool`, a `char` or a pointer. An atomic field holds the same and a plain function value as well, which is one C function pointer. A struct takes no atomic field, and neither a parameter nor a result is atomic.
+An atomic field holds an integer of 8, 16, 32 or 64 bits, a `bool`, a `char`, a pointer or a plain function value, which is one C function pointer. A struct takes no atomic field, and no local, parameter or result is atomic.
 
 Every static field is atomic. The parser refuses one without the word, since a static field is a global that every thread reaches. [Chapter 9]({{% relref "09-classes" %}}) describes static fields.
 
-Eight operations exist, written as calls on the variable.
+Eight operations exist, written as calls on the field.
 
 | Operation | Gives | Does |
 |---|---|---|
@@ -1381,9 +1380,7 @@ fn main() -> int
 	let numbers: [8]int = [1, 2, 3, 4, 5, 6, 7, 8];
 	let lens = parallel numbers[0..8] by 4 -> tally;
 	free(lens.ptr);
-	let seen: atomic int = 0;
-	seen.add(Stats.total.load());
-	line = f"total {seen.load()}";
+	line = f"total {Stats.total.load()}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sizes: Stats {size_of(Stats)}";
@@ -1408,28 +1405,31 @@ The checker refuses each of the following.
 
 ```anti refused
 //! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-fn run() -> int
+class Cell { pub atomic n: int = 0, }
+
+fn run(c: *Cell) -> int
 {
-	let n: atomic int = 0;
-	return n;
+	return c.n;
 }
 ```
 
 ```anti refused
 //! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-fn run()
+class Cell { pub atomic n: int = 0, }
+
+fn run(c: *Cell)
 {
-	let n: atomic int = 0;
-	n += 1;
+	c.n += 1;
 }
 ```
 
 ```anti refused
 //! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-fn run() -> *int
+class Cell { pub atomic n: int = 0, }
+
+fn run(c: *Cell) -> *int
 {
-	let n: atomic int = 0;
-	return &n;
+	return &c.n;
 }
 ```
 
@@ -1440,14 +1440,6 @@ class Stats { pub atomic hits: int = 0, }
 fn next(s: *Stats) -> int
 {
 	return s.hits + 1;
-}
-```
-
-```anti refused
-//! error: an atomic local holds an integer, a `bool`, a `char` or a pointer, found `f64`
-fn run()
-{
-	let n: atomic f64 = 0.0;
 }
 ```
 
@@ -1477,20 +1469,22 @@ fn bump(s: *Slot, p: *int)
 ```
 
 ```anti refused
-//! error: an atomic local has no `fetch`
-fn run() -> int
+//! error: an atomic field has no `fetch`
+class Cell { pub atomic n: int = 0, }
+
+fn run(c: *Cell) -> int
 {
-	let n: atomic int = 0;
-	return n.fetch();
+	return c.n.fetch();
 }
 ```
 
 ```anti refused
 //! error: `add` takes 1 argument
-fn run() -> int
+class Cell { pub atomic n: int = 0, }
+
+fn run(c: *Cell) -> int
 {
-	let n: atomic int = 0;
-	return n.add();
+	return c.n.add();
 }
 ```
 

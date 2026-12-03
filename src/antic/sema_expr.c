@@ -2172,12 +2172,6 @@ static struct type *check_name(struct checker *c, struct expr *e)
         c->deferring > sym->deferring) {
         sym->deferred = true;
     }
-    /* An atomic local is read and written by its own calls alone,
-       as an atomic field is. */
-    if (sym->atomic && !c->atomic_place) {
-        sema_refuse_atomic(c, e->pos, &e->as.name);
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (sym->snapshot_moved) {
         sema_error_at(c, e->pos, "`%.*s` has moved into an owner on line "
                       "%u and is not named after it",

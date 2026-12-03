@@ -1682,27 +1682,12 @@ static void check_switch(struct checker *c, struct stmt *s)
 /* The marks on the local `sym` that the `let` s declares with the
    type t: what it holds, where it points, and whether it needs a place
    of its own. */
-static void mark_let_symbol(struct checker *c, struct stmt *s,
-                            struct symbol *sym, struct type *t)
+static void mark_let_symbol(struct stmt *s, struct symbol *sym,
+                            struct type *t)
 {
     sym->type = t;
     s->as.let.symbol = sym;
     sym->holds = sema_held_deepest(s->as.let.value);
-    /* DESIGN: an atomic local lives in memory, where the atomic
-       operations reach it through its address. It holds what
-       one operation of the runtime moves: an integer, a `bool`,
-       a `char` or a pointer. */
-    if (s->as.let.atomic) {
-        sym->atomic = true;
-        sym->address_taken = true;
-        if (!sema_is_error(t) && !types_is_integer(t) &&
-            t->kind != TYPE_BOOL && t->kind != TYPE_CHAR &&
-            t->kind != TYPE_POINTER) {
-            sema_error_at(c, s->as.let.name_pos, "an atomic local "
-                          "holds an integer, a `bool`, a `char` or "
-                          "a pointer, found `%s`", sema_tn(t));
-        }
-    }
     /* A failing call writes its result through a pointer, so
        the local it writes to needs a place of its own. So does
        the pointer of `alloc T(args)`, which a handler may
@@ -1875,7 +1860,7 @@ static void check_let(struct checker *c, struct stmt *s)
                        "`%.*s` is already declared in this block");
     sema_refuse_escaping_error(c, s->as.let.value);
     if (sym != NULL) {
-        mark_let_symbol(c, s, sym, t);
+        mark_let_symbol(s, sym, t);
     }
 }
 

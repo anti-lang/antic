@@ -1,5 +1,5 @@
-//! An atomic local that an anonymous function captures. A closure changes the
-//! local itself.
+//! An object with an atomic field that an anonymous function captures. A
+//! closure changes the field of the local itself.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -8,14 +8,19 @@ fn run(f: fn() -> int) -> int
 	return f();
 }
 
+class Cell
+{
+	pub atomic hits: int,
+}
+
 fn main() -> int
 {
-	let hits: atomic int = 3;
+	let cell = Cell { hits: 3 };
 	let bump = fn() -> int {
-		return hits.add(1);
+		return cell.hits.add(1);
 	};
 	let first = run(bump);
 	let second = run(bump);
-	printf("closure: %d %d, local %d\n".ptr, first as c_int, second as c_int, hits.load() as c_int);
+	printf("closure: %d %d, field %d\n".ptr, first as c_int, second as c_int, cell.hits.load() as c_int);
 	return 0;
 }

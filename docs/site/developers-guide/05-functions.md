@@ -1352,7 +1352,7 @@ A C++ lambda with `[=]` copies its captures into the lambda object, and `std::fu
 
 `snapshot fn(params) { body }` is an anonymous function that copies the variables it names at the moment it is made. The body reads the copies and cannot assign them. A later change of the original does not reach the snapshot.
 
-A snapshot holds values that copy fully: numbers, `bool`, `char`, enums, structs of those, and a `str` that it captures by name. It refuses an array, a pointer, a slice, a function value and a class value. It refuses an atomic local too, since an atomic is shared state and a copy of it is not.
+A snapshot holds values that copy fully: numbers, `bool`, `char`, enums, structs of those, and a `str` that it captures by name. It refuses an array, a pointer, a slice, a function value and a class value.
 
 A snapshot may be kept. The places that keep one own it.
 
@@ -1449,20 +1449,6 @@ fn caller()
 {
 	let b = Tally { };
 	each(snapshot fn(n) { let m = b.v; });
-}
-```
-
-```anti refused
-//! error: a snapshot holds copies, and the atomic `n` is shared state
-fn run(f: fn())
-{
-	f();
-}
-
-fn caller()
-{
-	let n: atomic int = 0;
-	run(snapshot fn() { let m = n.load(); });
 }
 ```
 

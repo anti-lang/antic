@@ -2,10 +2,15 @@
 //! `load`, `store`, `swap` and `compare_swap` are the operations of such an
 //! atomic.
 
+class Cell
+{
+	pub atomic held: ?*int,
+}
+
 fn main() -> int
 {
 	let n = 5;
-	let held: atomic ?*int = &n;
-	let before = held.sub(&n);
+	let cell = Cell { held: &n };
+	let before = cell.held.sub(&n);
 	return 0;
 }

@@ -1,6 +1,6 @@
-//! The atomic operations `add`, `sub`, `and` and `or`, on a local, on a field
-//! and on a static field, in each of these places: function, method, loop body,
-//! switch arm, if let, defer, undo, catch handler, closure, worker, dispatch or
+//! The atomic operations `add`, `sub`, `and` and `or`, on a field and on a
+//! static field, in each of these places: function, method, loop body, switch
+//! arm, if let, defer, undo, catch handler, closure, worker, dispatch or
 //! parallel, select arm, generic body, nested type. Each place is a function of
 //! its own, and the program prints one line per place and input. Each gives the
 //! value from before it.
@@ -32,12 +32,6 @@ class Counter
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	e.counter.hits.store(k);
 	acc += e.counter.hits.add(3);
 	acc += e.counter.hits.sub(1);
@@ -60,12 +54,6 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -87,12 +75,6 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -115,12 +97,6 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			let n: atomic int = k;
-			acc += n.add(3);
-			acc += n.sub(1);
-			acc += n.or(8);
-			acc += n.and(12);
-			acc += n.load();
 			e.counter.hits.store(k);
 			acc += e.counter.hits.add(3);
 			acc += e.counter.hits.sub(1);
@@ -150,12 +126,6 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -179,12 +149,6 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -206,12 +170,6 @@ fn in_undo(e: *Env, k: int, out: *int) may fail
 	let acc = 0;
 	undo *out = acc;
 	undo {
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -238,12 +196,6 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -269,12 +221,6 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -298,12 +244,6 @@ worker fn in_worker(t: *Task) -> int
 	};
 	let k = t.n;
 	let acc = 0;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	e.counter.hits.store(k);
 	acc += e.counter.hits.add(3);
 	acc += e.counter.hits.sub(1);
@@ -342,12 +282,6 @@ fn in_dispatch(e: *Env, start: int) -> int
 		};
 		let k = t.n;
 		let acc = 0;
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
@@ -375,12 +309,6 @@ fn in_select(e: *Env, start: int) -> int
 				return -9;
 			};
 			let k = *v;
-			let n: atomic int = k;
-			acc += n.add(3);
-			acc += n.sub(1);
-			acc += n.or(8);
-			acc += n.and(12);
-			acc += n.load();
 			e.counter.hits.store(k);
 			acc += e.counter.hits.add(3);
 			acc += e.counter.hits.sub(1);
@@ -401,12 +329,6 @@ fn in_select(e: *Env, start: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	e.counter.hits.store(k);
 	acc += e.counter.hits.add(3);
 	acc += e.counter.hits.sub(1);
@@ -431,12 +353,6 @@ class Outer
 		pub fn run(self, e: *Env, k: int) -> int
 		{
 			let acc = self.base;
-			let n: atomic int = k;
-			acc += n.add(3);
-			acc += n.sub(1);
-			acc += n.or(8);
-			acc += n.and(12);
-			acc += n.load();
 			e.counter.hits.store(k);
 			acc += e.counter.hits.add(3);
 			acc += e.counter.hits.sub(1);

@@ -544,8 +544,10 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
                   sema_tn(owner));
 }
 
-void sema_refuse_atomic(struct checker *c, struct pos pos,
-                        const struct name *name)
+/* The refusal of the atomic field name where it is named outside its own
+   calls. */
+static void refuse_atomic(struct checker *c, struct pos pos,
+                          const struct name *name)
 {
     sema_error_at(c, pos, "`%.*s` is atomic, so it is read with `load()` and "
                   "written with `store(v)`", (int)name->length, name->text);
@@ -2469,7 +2471,7 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (m->is_static && m->atomic && !c->atomic_place) {
-        sema_refuse_atomic(c, e->pos, name);
+        refuse_atomic(c, e->pos, name);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `T.f` names the body of T. A body qualified by an
@@ -2700,7 +2702,7 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
        alone, so that every access is one operation of the memory
        model. A mention of it anywhere else is refused. */
     if (f->atomic && !c->atomic_place) {
-        sema_refuse_atomic(c, e->pos, name);
+        refuse_atomic(c, e->pos, name);
         return sema_builtin(c, TYPE_ERROR);
     }
     return f->type;

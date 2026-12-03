@@ -381,11 +381,10 @@ static bool snapshot_copies(const struct type *t, bool top)
 /* DESIGN: a snapshot is read-only, so two threads that call it never
    write it at once. It holds values that copy fully: an address would
    copy the address and not what it points at. The first write of a
-   captured value and each capture of another type are refused. An
-   atomic local is shared state, and a copy of it is not, so a snapshot
-   names none, by R090 of "Rules of 2026-10-13". The name of an `if let`
-   that its block never assigns is read as the value it binds, in the
-   snapshot as everywhere in the block, so that value is what it holds. */
+   captured value and each capture of another type are refused. The name
+   of an `if let` that its block never assigns is read as the value it
+   binds, in the snapshot as everywhere in the block, so that value is
+   what it holds. */
 static void check_snapshot(struct checker *c, const struct expr *e)
 {
     const struct item *it = e->as.fn;
@@ -404,11 +403,7 @@ static void check_snapshot(struct checker *c, const struct expr *e)
                 held = proved;
             }
         }
-        if (sym->atomic) {
-            sema_error_at(c, e->pos, "a snapshot holds copies, and the "
-                          "atomic `%.*s` is shared state",
-                          (int)sym->name.length, sym->name.text);
-        } else if (!snapshot_copies(held, true)) {
+        if (!snapshot_copies(held, true)) {
             sema_error_at(c, e->pos, "a snapshot holds values that copy "
                           "fully, and `%.*s` is `%s`",
                           (int)sym->name.length, sym->name.text,

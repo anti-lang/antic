@@ -1,0 +1,14 @@
+//! A compound assignment on an atomic field is refused: an atomic is read and
+//! written by its calls alone.
+
+class Cell
+{
+	pub atomic hits: int,
+}
+
+fn main() -> int
+{
+	let cell = Cell { hits: 0 };
+	cell.hits += 1;
+	return cell.hits.load();
+}

@@ -1,9 +1,8 @@
-//! The eight atomic operations on each kind of value an atomic holds, on a
-//! field and on a local: every integer type with all eight, at the highest
-//! value of its type, and a `bool`, a `char`, a pointer and a nullable pointer
-//! with the ones that are no arithmetic. A `bool` takes `and` and `or` as well.
-//! Each line holds what the operations gave, in the order the program wrote
-//! them.
+//! The eight atomic operations on each kind of value an atomic field holds:
+//! every integer type with all eight, at the highest value of its type, and a
+//! `bool`, a `char`, a pointer and a nullable pointer with the ones that are no
+//! arithmetic. A `bool` takes `and` and `or` as well. Each line holds what the
+//! operations gave, in the order the program wrote them.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -40,17 +39,6 @@ fn pointee(p: ?*int) -> int
 
 fn of_i8(c: *Cells)
 {
-	let n: atomic i8 = 5;
-	let local_swapped = n.swap(100);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, -2);
-	let local_second = n.compare_swap(11, 0);
-	printf("i8 local %lld %lld %lld %lld %lld %d %d %lld\n".ptr, local_swapped as i64,
-		local_added as i64, local_subtracted as i64, local_masked as i64, local_joined as i64,
-		local_first as c_int, local_second as c_int, n.load() as i64);
 	c.v_i8.store(5);
 	let field_swapped = c.v_i8.swap(100);
 	let field_added = c.v_i8.add(27);
@@ -66,17 +54,6 @@ fn of_i8(c: *Cells)
 
 fn of_i16(c: *Cells)
 {
-	let n: atomic i16 = 5;
-	let local_swapped = n.swap(32740);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, -2);
-	let local_second = n.compare_swap(11, 0);
-	printf("i16 local %lld %lld %lld %lld %lld %d %d %lld\n".ptr, local_swapped as i64,
-		local_added as i64, local_subtracted as i64, local_masked as i64, local_joined as i64,
-		local_first as c_int, local_second as c_int, n.load() as i64);
 	c.v_i16.store(5);
 	let field_swapped = c.v_i16.swap(32740);
 	let field_added = c.v_i16.add(27);
@@ -92,17 +69,6 @@ fn of_i16(c: *Cells)
 
 fn of_i32(c: *Cells)
 {
-	let n: atomic i32 = 5;
-	let local_swapped = n.swap(2147483620);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, -2);
-	let local_second = n.compare_swap(11, 0);
-	printf("i32 local %lld %lld %lld %lld %lld %d %d %lld\n".ptr, local_swapped as i64,
-		local_added as i64, local_subtracted as i64, local_masked as i64, local_joined as i64,
-		local_first as c_int, local_second as c_int, n.load() as i64);
 	c.v_i32.store(5);
 	let field_swapped = c.v_i32.swap(2147483620);
 	let field_added = c.v_i32.add(27);
@@ -118,17 +84,6 @@ fn of_i32(c: *Cells)
 
 fn of_i64(c: *Cells)
 {
-	let n: atomic i64 = 5;
-	let local_swapped = n.swap(9223372036854775780);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, -2);
-	let local_second = n.compare_swap(11, 0);
-	printf("i64 local %lld %lld %lld %lld %lld %d %d %lld\n".ptr, local_swapped as i64,
-		local_added as i64, local_subtracted as i64, local_masked as i64, local_joined as i64,
-		local_first as c_int, local_second as c_int, n.load() as i64);
 	c.v_i64.store(5);
 	let field_swapped = c.v_i64.swap(9223372036854775780);
 	let field_added = c.v_i64.add(27);
@@ -144,17 +99,6 @@ fn of_i64(c: *Cells)
 
 fn of_int(c: *Cells)
 {
-	let n: atomic int = 5;
-	let local_swapped = n.swap(9223372036854775780);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, -2);
-	let local_second = n.compare_swap(11, 0);
-	printf("int local %lld %lld %lld %lld %lld %d %d %lld\n".ptr, local_swapped as i64,
-		local_added as i64, local_subtracted as i64, local_masked as i64, local_joined as i64,
-		local_first as c_int, local_second as c_int, n.load() as i64);
 	c.v_int.store(5);
 	let field_swapped = c.v_int.swap(9223372036854775780);
 	let field_added = c.v_int.add(27);
@@ -170,17 +114,6 @@ fn of_int(c: *Cells)
 
 fn of_u8(c: *Cells)
 {
-	let n: atomic u8 = 5;
-	let local_swapped = n.swap(228);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 255);
-	let local_second = n.compare_swap(11, 0);
-	printf("u8 local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_u8.store(5);
 	let field_swapped = c.v_u8.swap(228);
 	let field_added = c.v_u8.add(27);
@@ -196,17 +129,6 @@ fn of_u8(c: *Cells)
 
 fn of_u16(c: *Cells)
 {
-	let n: atomic u16 = 5;
-	let local_swapped = n.swap(65508);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 65535);
-	let local_second = n.compare_swap(11, 0);
-	printf("u16 local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_u16.store(5);
 	let field_swapped = c.v_u16.swap(65508);
 	let field_added = c.v_u16.add(27);
@@ -222,17 +144,6 @@ fn of_u16(c: *Cells)
 
 fn of_u32(c: *Cells)
 {
-	let n: atomic u32 = 5;
-	let local_swapped = n.swap(4294967268);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 4294967295);
-	let local_second = n.compare_swap(11, 0);
-	printf("u32 local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_u32.store(5);
 	let field_swapped = c.v_u32.swap(4294967268);
 	let field_added = c.v_u32.add(27);
@@ -248,17 +159,6 @@ fn of_u32(c: *Cells)
 
 fn of_u64(c: *Cells)
 {
-	let n: atomic u64 = 5;
-	let local_swapped = n.swap(18446744073709551588);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 18446744073709551615);
-	let local_second = n.compare_swap(11, 0);
-	printf("u64 local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_u64.store(5);
 	let field_swapped = c.v_u64.swap(18446744073709551588);
 	let field_added = c.v_u64.add(27);
@@ -274,17 +174,6 @@ fn of_u64(c: *Cells)
 
 fn of_uint(c: *Cells)
 {
-	let n: atomic uint = 5;
-	let local_swapped = n.swap(18446744073709551588);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 18446744073709551615);
-	let local_second = n.compare_swap(11, 0);
-	printf("uint local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_uint.store(5);
 	let field_swapped = c.v_uint.swap(18446744073709551588);
 	let field_added = c.v_uint.add(27);
@@ -300,17 +189,6 @@ fn of_uint(c: *Cells)
 
 fn of_byte(c: *Cells)
 {
-	let n: atomic byte = 5;
-	let local_swapped = n.swap(228);
-	let local_added = n.add(27);
-	let local_subtracted = n.sub(7);
-	let local_masked = n.and(15);
-	let local_joined = n.or(3);
-	let local_first = n.compare_swap(11, 255);
-	let local_second = n.compare_swap(11, 0);
-	printf("byte local %llu %llu %llu %llu %llu %d %d %llu\n".ptr, local_swapped as u64,
-		local_added as u64, local_subtracted as u64, local_masked as u64, local_joined as u64,
-		local_first as c_int, local_second as c_int, n.load() as u64);
 	c.v_byte.store(5);
 	let field_swapped = c.v_byte.swap(228);
 	let field_added = c.v_byte.add(27);
@@ -326,15 +204,6 @@ fn of_byte(c: *Cells)
 
 fn of_bool(c: *Cells)
 {
-	let on: atomic bool = false;
-	on.store(true);
-	let local_swapped = on.swap(false);
-	let local_joined = on.or(true);
-	let local_masked = on.and(false);
-	let local_first = on.compare_swap(false, true);
-	let local_second = on.compare_swap(false, true);
-	printf("bool local %d %d %d %d %d %d\n".ptr, local_swapped as c_int, local_joined as c_int,
-		local_masked as c_int, local_first as c_int, local_second as c_int, on.load() as c_int);
 	c.on.store(true);
 	let field_swapped = c.on.swap(false);
 	let field_joined = c.on.or(true);
@@ -347,13 +216,6 @@ fn of_bool(c: *Cells)
 
 fn of_char(c: *Cells)
 {
-	let letter: atomic char = 'a';
-	letter.store('b');
-	let local_swapped = letter.swap('c');
-	let local_first = letter.compare_swap('c', 'd');
-	let local_second = letter.compare_swap('c', 'e');
-	printf("char local %u %d %d %u\n".ptr, local_swapped as u32, local_first as c_int,
-		local_second as c_int, letter.load() as u32);
 	c.letter.store('b');
 	let field_swapped = c.letter.swap('c');
 	let field_first = c.letter.compare_swap('c', 'd');
@@ -364,13 +226,6 @@ fn of_char(c: *Cells)
 
 fn of_pointer(links: *Links, a: *int, b: *int)
 {
-	let p: atomic *int = a;
-	p.store(b);
-	let local_swapped = p.swap(a);
-	let local_first = p.compare_swap(a, b);
-	let local_second = p.compare_swap(a, b);
-	printf("pointer local %d %d %d %d\n".ptr, *local_swapped as c_int, local_first as c_int,
-		local_second as c_int, *p.load() as c_int);
 	links.p.store(b);
 	let field_swapped = links.p.swap(a);
 	let field_first = links.p.compare_swap(a, b);
@@ -381,15 +236,6 @@ fn of_pointer(links: *Links, a: *int, b: *int)
 
 fn of_nullable_pointer(links: *Links, a: *int, b: *int)
 {
-	let q: atomic ?*int = none;
-	let local_empty = q.load();
-	q.store(b);
-	let local_swapped = q.swap(none);
-	let local_first = q.compare_swap(none, a);
-	let local_second = q.compare_swap(none, b);
-	printf("nullable_pointer local %d %d %d %d %d\n".ptr, pointee(local_empty) as c_int,
-		pointee(local_swapped) as c_int, local_first as c_int, local_second as c_int,
-		pointee(q.load()) as c_int);
 	let field_empty = links.q.load();
 	links.q.store(b);
 	let field_swapped = links.q.swap(none);

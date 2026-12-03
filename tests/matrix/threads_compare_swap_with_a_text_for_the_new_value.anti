@@ -1,9 +1,14 @@
 //! The new value of `compare_swap` has the type of the atomic.
 
+class Cell
+{
+	pub atomic n: int,
+}
+
 fn main() -> int
 {
-	let n: atomic int = 0;
-	if n.compare_swap(0, "one") {
+	let cell = Cell { n: 0 };
+	if cell.n.compare_swap(0, "one") {
 		return 1;
 	}
 	return 0;

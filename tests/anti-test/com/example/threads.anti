@@ -116,12 +116,6 @@ fn helper_select(k: int) -> int
 fn helper_atomic_places(k: int) -> int
 {
 	let acc = 0;
-	let n: atomic int = 0;
-	n.store(k);
-	acc += n.swap(k + 5);
-	if n.compare_swap(k + 5, 7) {
-		acc += n.load();
-	}
 	let counter = Counter { };
 	counter.hits.store(k * 2);
 	acc += counter.hits.swap(1);
@@ -134,12 +128,6 @@ fn helper_atomic_places(k: int) -> int
 fn helper_atomic_arithmetic(k: int) -> int
 {
 	let acc = 0;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	let counter = Counter { hits: k };
 	acc += counter.hits.add(3);
 	acc += counter.hits.sub(1);
@@ -265,54 +253,42 @@ tests
 	fn atomic_places_in_a_helper()
 	{
 		let first = helper_atomic_places(1);
-		assert(first == 13);
+		assert(first == 5);
 		let second = helper_atomic_places(2);
-		assert(second == 16);
+		assert(second == 7);
 	}
 
 	fn atomic_places_in_tests()
 	{
 		let k = 3;
 		let acc = 0;
-		let n: atomic int = 0;
-		n.store(k);
-		acc += n.swap(k + 5);
-		if n.compare_swap(k + 5, 7) {
-			acc += n.load();
-		}
 		let counter = Counter { };
 		counter.hits.store(k * 2);
 		acc += counter.hits.swap(1);
 		if counter.hits.compare_swap(1, 3) {
 			acc += counter.hits.load();
 		}
-		assert(acc == 19);
+		assert(acc == 9);
 	}
 
 	fn atomic_arithmetic_in_a_helper()
 	{
 		let first = helper_atomic_arithmetic(1);
-		assert(first == 54);
+		assert(first == 27);
 		let second = helper_atomic_arithmetic(2);
-		assert(second == 70);
+		assert(second == 35);
 	}
 
 	fn atomic_arithmetic_in_tests()
 	{
 		let k = 3;
 		let acc = 0;
-		let n: atomic int = k;
-		acc += n.add(3);
-		acc += n.sub(1);
-		acc += n.or(8);
-		acc += n.and(12);
-		acc += n.load();
 		let counter = Counter { hits: k };
 		acc += counter.hits.add(3);
 		acc += counter.hits.sub(1);
 		acc += counter.hits.or(8);
 		acc += counter.hits.and(12);
 		acc += counter.hits.load();
-		assert(acc == 78);
+		assert(acc == 39);
 	}
 }

@@ -1,0 +1,7 @@
+//! `atomic` marks a field and no local, so it starts no type after `let n:`.
+
+fn main() -> int
+{
+	let n: atomic int = 0;
+	return 0;
+}

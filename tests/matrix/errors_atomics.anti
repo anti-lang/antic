@@ -1,7 +1,7 @@
 //! Atomics beside failing calls: a `try` as the operand of an atomic `add`, an
 //! `undo` and a handler that change an atomic, and a `yield` of an atomic
 //! `load`. `seen` adds what `risky` gave, `bad` counts the calls that failed
-//! and `local` holds the last value or the sum of the codes.
+//! and `last` holds the last value or the sum of the codes.
 
 import anti.lang;
 
@@ -27,19 +27,24 @@ fn add(n: int) may fail
 	Tally.seen.add(try risky(n));
 }
 
+class Cell
+{
+	pub atomic last: int,
+}
+
 fn main() -> int
 {
-	let local: atomic int = 0;
+	let cell = Cell { last: 0 };
 	for n in 0..5 {
 		add(n) catch e {
-			local.add(e.code);
+			cell.last.add(e.code);
 		};
 		let v = risky(n) catch {
-			yield local.load();
+			yield cell.last.load();
 		};
-		local.store(v);
+		cell.last.store(v);
 	}
 	printf("%d %d %d\n".ptr, Tally.seen.load() as c_int,
-		Tally.bad.load() as c_int, local.load() as c_int);
+		Tally.bad.load() as c_int, cell.last.load() as c_int);
 	return 0;
 }

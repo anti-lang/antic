@@ -12,6 +12,11 @@ class Task
 	pub n: int = 0,
 }
 
+class Shared
+{
+	pub atomic n: int = 0,
+}
+
 worker fn work(t: *Task) -> int
 {
 	return t.n;
@@ -52,7 +57,7 @@ fn count() -> int
 fn main() -> int
 {
 	let t = alloc Task { };
-	let n: atomic int = 0;
+	let shared = Shared { };
 	let c = chan int(1);
 	let k = 2;
 	let node = Node { };
@@ -62,7 +67,7 @@ fn main() -> int
 	assert(1 == 1);
 	assert((alloc Node { value: 1 }).value == 1);
 	assert(dup(node).value == 0);
-	assert(n.load() == 0);
+	assert(shared.n.load() == 0);
 	assert((parallel xs[0..2] by 2 -> tally).len == 2);
 	assert((dispatch t -> work(), 1).1 == 1);
 	assert(join(dispatch t -> work()) == 0);

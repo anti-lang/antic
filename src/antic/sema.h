@@ -110,7 +110,6 @@ struct symbol {
     bool may_fail;                  /* SYMBOL_FN written `may fail` */
     bool internal;                  /* `internal`: the package alone sees it */
     bool caught;                    /* the error a `catch` binds */
-    bool atomic;                    /* a local declared `atomic T` */
     /* A local that a `let` or a `=` gave an address that a view by `as`
        made, or that was made from one, see sema_value_view. */
     bool holds_view;

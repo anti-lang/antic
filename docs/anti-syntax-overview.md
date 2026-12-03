@@ -229,7 +229,7 @@ let path = fr"C:\tools";
 
 ## Variables and constants
 
-`let` declares a mutable local with mandatory initialisation, and `let x: atomic int = 0;` an atomic local. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. A module holds no variables: a `let` stands in a body alone, and the one global that a program writes is a `static atomic` field of a class, see [Static fields and singletons](#static-fields-and-singletons). A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` names a result outside it. Shadowing in an inner block is allowed. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers). `undefined` opts one local out of initialisation.
+`let` declares a mutable local with mandatory initialisation. `const` declares a constant expression at module level, in a block and in a class body, where `Name.NAME` reaches it. A module holds no variables: a `let` stands in a body alone, and the one global that a program writes is a `static atomic` field of a class, see [Static fields and singletons](#static-fields-and-singletons). A constant whose `+`, `-`, `*` or unary `-` leaves the range of its type is refused, and `+%` names a result outside it. Shadowing in an inner block is allowed. `let (a, b) = e;` takes a tuple apart, see [Tuples](#tuples), and `let m = p else { }` binds a checked pointer, see [Pointers](#pointers). `undefined` opts one local out of initialisation.
 
 ```anti
 class Limits
@@ -240,7 +240,6 @@ class Limits
 let x = 5;
 let y: f32 = 1.0;
 const STEP: int = 2;
-let hits: atomic int = 0;
 let (lo, hi) = (1, 2);
 let m = Limits.MAX;
 ```
@@ -1326,7 +1325,7 @@ A singleton's `construct` takes no parameters, the class declares no `get`, no c
 
 Atomic operations: `load store add sub and or swap compare_swap`, sequentially consistent. `add`, `sub`, `and`, `or` and `swap` give the value the field held before. `add` and `sub` take an integer, and `and` and `or` an integer or a `bool`. In a singleton a plain field is read-only after creation and `atomic` fields are atomic. `mutable` fields may be written anywhere except from a worker, which the compiler checks.
 
-An atomic field or local is read with `load()` and written with `store(v)`, and `=` and `+=` on one are refused. It holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
+An atomic field is read with `load()` and written with `store(v)`, and `=` and `+=` on one are refused. It holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
 
 ```anti refused
 //! error: `count` is atomic, so it is read with `load()` and written with `store(v)`
@@ -1450,11 +1449,9 @@ class Counter
 
 	pub fn add(self, n: int) { self.count.add(n); }
 }
-
-let hits: atomic int = 0;
 ```
 
-`atomic` marks a field of a class and a local, which holds an integer, a `bool`, a `char` or a pointer.
+`atomic` marks a field of a class, which holds an integer, a `bool`, a `char` or a pointer.
 
 ## Runtime options
 

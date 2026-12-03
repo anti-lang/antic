@@ -1,10 +1,15 @@
 //! The atomic `or` is arithmetic, which a nullable pointer has none of. `load`,
 //! `store`, `swap` and `compare_swap` are the operations of such an atomic.
 
+class Cell
+{
+	pub atomic held: ?*int,
+}
+
 fn main() -> int
 {
 	let n = 5;
-	let held: atomic ?*int = &n;
-	let before = held.or(&n);
+	let cell = Cell { held: &n };
+	let before = cell.held.or(&n);
 	return 0;
 }

@@ -1620,7 +1620,7 @@ hook
 letter z, count 7, size 24
 ```
 
-`atomic` also marks an instance field and a local, which [chapter 13]({{% relref "13-threads" %}}) covers.
+`atomic` also marks an instance field, which [chapter 13]({{% relref "13-threads" %}}) covers.
 
 `singleton class Config { }` declares a class with one instance. `Config.get()` gives a pointer to it and creates it at the first call, from the defaults and from `construct` when the class declares one.
 

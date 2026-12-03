@@ -784,7 +784,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->worker);
     io_bool(io, &s->may_fail);
     io_bool(io, &s->caught);
-    io_bool(io, &s->atomic);
     io_bool(io, &s->holds_view);
     io_int(io, &s->caught_loops);
     io_csym(io, &s->moved_into);
@@ -1130,7 +1129,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_handler(io, &s->as.let.guard);
         io_sym(io, &s->as.let.guard_make);
         io_bindings(io, &s->as.let.names, &s->as.let.name_count);
-        io_bool(io, &s->as.let.atomic);
         break;
     case STMT_EXPR:
         io_expr(io, &s->as.expr);

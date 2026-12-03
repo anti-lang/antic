@@ -1,8 +1,13 @@
 //! `store` of an atomic `int` takes an `int`.
 
+class Cell
+{
+	pub atomic a: int,
+}
+
 fn main() -> int
 {
-	let a: atomic int = 0;
-	a.store(true);
+	let cell = Cell { a: 0 };
+	cell.a.store(true);
 	return 0;
 }

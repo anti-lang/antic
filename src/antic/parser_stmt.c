@@ -87,12 +87,6 @@ static struct stmt *let_or_const(struct parser *p)
             return NULL;
         }
     } else {
-        /* DESIGN: `atomic` before the type of a local makes it an
-           atomic local, which the atomic operations alone reach. */
-        if (t->kind == TOKEN_LET && parser_check(p, TOKEN_ATOMIC)) {
-            parser_next(p);
-            s->as.let.atomic = true;
-        }
         if ((s->as.let.type = parser_type(p)) == NULL) {
             return NULL;
         }

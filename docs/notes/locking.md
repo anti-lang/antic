@@ -1,9 +1,9 @@
-# Channels, atomic locals and the order of the locks
+# Channels and the order of the locks
 
-Choices made for `chan T`, `select` and atomic locals in each pass, and for
-the record of the locks of a dev build in the runtime. They describe the inside of the compiler and the runtime. `docs/decisions.md`
-holds what a reader of the language or a user of the tools can observe,
-under "Locking and channels".
+Choices made for `chan T` and `select` in each pass, and for the record of the
+locks of a dev build in the runtime. They describe the inside of the compiler
+and the runtime. `docs/decisions.md` holds what a reader of the language or a
+user of the tools can observe, under "Locking and channels".
 
 - The lexer reads `chan`, `send`, `recv` and `select` as keywords of their own, and `thread` as a reserved word.
 - `close` is a name. The checker takes `close(c)` as the built-in when no function or local of that name is in scope.
@@ -19,7 +19,6 @@ under "Locking and channels".
 - A field that holds a channel has the type id none and no descriptor.
 - The library file writes a channel as a struct of `anti.lang` that it does not declare. It writes the reference of its element type after its name, and the reader visits the element first, so a reference reaches back only.
 - `src/rt/sync.c` holds the channels, and `src/rt/sync.h` declares the calls that lowering makes. A channel is one block, the ring of values and its counts, and holds a monitor of the platform layer, a lock with two condition variables. A `select` that finds no channel ready waits on a condition of the monitor `ANTI_RT_LOCK_SELECT`. A send and a close wake it when the count of waiting selects is above zero. A select raises that count before it looks at its channels again under the lock of that condition. A thread starts its next select one arm further on.
-- `let n: atomic T = e;` sets `atomic` on the symbol and puts the local in memory. The atomic operations of fields take it as their place, and a plain read or write is refused with the message of a field.
 - `plain_swap` of `sema_thread.c` refuses `compare_swap` on a plain field. Its message says to mark the field `atomic`.
 - The tests: `test_sync.c` holds the lexer, two parse trees, two syntax errors, the accepted forms and the refusals. `workers_share_an_atomic`, `channels`, `select_two` and `channel_workers` run on ARM64, through Rosetta on x86_64 and in dev mode. `channel_workers` needs a thread of the pool for each worker and runs with `--anti.threads=4`, and the others run on a pool of any size. `modules_sync_release` and `modules_sync_dev` take channels and an atomic field across a module.
 

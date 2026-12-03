@@ -185,12 +185,6 @@ pub fn generic_select<T>(k: int, extra: T) -> int
 pub fn lib_atomic_places(k: int) -> int
 {
 	let acc = 0;
-	let n: atomic int = 0;
-	n.store(k);
-	acc += n.swap(k + 5);
-	if n.compare_swap(k + 5, 7) {
-		acc += n.load();
-	}
 	let counter = Counter { };
 	counter.hits.store(k * 2);
 	acc += counter.hits.swap(1);
@@ -205,12 +199,6 @@ pub fn lib_atomic_places(k: int) -> int
 pub fn generic_atomic_places<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 1000;
-	let n: atomic int = 0;
-	n.store(k);
-	acc += n.swap(k + 5);
-	if n.compare_swap(k + 5, 7) {
-		acc += n.load();
-	}
 	let counter = Counter { };
 	counter.hits.store(k * 2);
 	acc += counter.hits.swap(1);
@@ -224,12 +212,6 @@ pub fn generic_atomic_places<T>(k: int, extra: T) -> int
 pub fn lib_atomic_arithmetic(k: int) -> int
 {
 	let acc = 0;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	let counter = Counter { hits: k };
 	acc += counter.hits.add(3);
 	acc += counter.hits.sub(1);
@@ -243,12 +225,6 @@ pub fn lib_atomic_arithmetic(k: int) -> int
 pub fn generic_atomic_arithmetic<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 1000;
-	let n: atomic int = k;
-	acc += n.add(3);
-	acc += n.sub(1);
-	acc += n.or(8);
-	acc += n.and(12);
-	acc += n.load();
 	let counter = Counter { hits: k };
 	acc += counter.hits.add(3);
 	acc += counter.hits.sub(1);

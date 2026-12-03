@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 115, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 116, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 116;
+    copy[4] = 117;
     refuses_file(copy, sizeof copy,
-                 "has format version 116, and antic reads version 115");
+                 "has format version 117, and antic reads version 116");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -5590,9 +5590,10 @@ static const char ops_source[] =
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
+    "pub class TCounter { pub atomic hits: int = 0, }\n"
     "pub fn tree<T>(own x: T, n: int, c: chan int) -> int {\n"
-    "    let counter: atomic int = 0;\n"
-    "    let added = counter.add(1);\n"
+    "    let counter = TCounter { };\n"
+    "    let added = counter.hits.add(1);\n"
     "    send(c, n);\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"

@@ -12,7 +12,7 @@
    checks expressions, and sema_call.c calls and members. sema_operator.c
    checks the binary operators and finds the `operator fn` functions of
    a type, and sema_thread.c the
-   atomics, the locks, the channels and the workers. sema_stmt.c
+   atomics, the channels and the workers. sema_stmt.c
    checks statements and function bodies, and walks what a worker
    reaches. sema_closure.c checks the anonymous functions and what they
    capture. sema_value.c holds the value rules: what a value owns, and
@@ -492,10 +492,6 @@ struct type *sema_check_in(struct checker *c, struct expr *e);
 void sema_refuse_hidden(struct checker *c, struct pos pos,
                         const struct name *name, enum visibility vis,
                         const struct type *owner);
-/* The refusal of the atomic field or local name where it is named
-   outside its own calls. */
-void sema_refuse_atomic(struct checker *c, struct pos pos,
-                        const struct name *name);
 /* The defaults of the parameters of sym. sema_required_params gives the
    fewest parameters a call of it writes, of count in all.
    sema_filled_by_defaults gives how many parameters after the first
