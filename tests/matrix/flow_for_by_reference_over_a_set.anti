@@ -1,0 +1,15 @@
+//! A set lends no element in a walk, since the element is its key and a change
+//! in place would leave it in the wrong bucket. `for x in &s` takes each
+//! element in place and is refused.
+
+import anti.collection.set.{Set};
+
+fn main() -> int
+{
+	let s = Set<int>.new();
+	s.add(1);
+	for x in &s {
+		*x = 2;
+	}
+	return 0;
+}

@@ -17,8 +17,8 @@ set(tree "${WORK}/${ANTIC_STD_COLLECTION_DIR}")
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${tree}/synchronized")
 file(WRITE "${tree}/list.anti"
-    "import anti.collection;\nimport anti.collection.deque.{Deque};\n")
-file(WRITE "${tree}/deque.anti" "import anti.collection.{Iterable};\n")
+    "import anti.collection;\nimport anti.collection.bag.{Bag};\n")
+file(WRITE "${tree}/bag.anti" "import anti.collection.{Iterable};\n")
 file(WRITE "${tree}/map.anti"
     "import anti.collection.set;\nimport anti.collection.list;\n")
 file(WRITE "${tree}/set.anti" "import anti.text;\n")
@@ -30,7 +30,7 @@ list(LENGTH modules count)
 if(NOT count EQUAL 5)
     message(FATAL_ERROR "5 modules expected, found ${count}: ${modules}")
 endif()
-foreach(pair "deque;list" "set;map" "list;map" "map;synchronized/list"
+foreach(pair "bag;list" "set;map" "list;map" "map;synchronized/list"
         "list;synchronized/list")
     list(GET pair 0 first)
     list(GET pair 1 then)

@@ -5,22 +5,13 @@
 //! allocator and copies every element with `copy_element`. The copy and the
 //! original then change apart, and both are torn down. Every element owns a
 //! block counted in `Item.live`, and every block of room goes through a
-//! counting allocator, so both read 0 after each case. A handle of a `Pool` and
-//! of a `Tree` finds the same element in the copy, and a handle of a removed
-//! element finds nothing in either.
+//! counting allocator, so both read 0 after each case.
 
 import anti.collection.{Copies};
 import anti.collection.concurrent.{ConcurrentMap, SpscRing};
-import anti.collection.deque.{Deque};
-import anti.collection.grid.{Grid};
 import anti.collection.list.{List};
 import anti.collection.map.{HashMap, Map};
-import anti.collection.pool.{Handle, Pool};
-import anti.collection.queue.{PriorityQueue};
-import anti.collection.ring.{Ring};
 import anti.collection.set.{BitSet, HashSet, Set};
-import anti.collection.sorted.{SortedMap, SortedSet};
-import anti.collection.tree.{Tree};
 import anti.lang;
 import anti.mem;
 
@@ -47,8 +38,8 @@ class Counting inherits mem.Allocator
 	}
 }
 
-/// An element that owns memory, with `==`, `hash` and `<` over its number. Its
-/// copy makes a block of its own, and every block counts in `Item.live`.
+/// An element that owns memory, with `==` and `hash` over its number. Its copy
+/// makes a block of its own, and every block counts in `Item.live`.
 class Item
 {
 	pub n: ?*int = none,
@@ -69,11 +60,6 @@ class Item
 	operator fn eq(self, other: Item) -> bool
 	{
 		return self.value() == other.value();
-	}
-
-	operator fn lt(self, other: Item) -> bool
-	{
-		return self.value() < other.value();
 	}
 
 	concrete fn hash(self) -> u64
@@ -112,60 +98,36 @@ fn block(n: int) -> *int
 class Every
 {
 	pub list: List<Item>,
-	pub deque: Deque<Item>,
-	pub ring: Ring<Item, 4>,
-	pub grid: Grid<Item>,
 	pub map: Map<str, Item>,
 	pub hashed: HashMap<int, Item>,
 	pub set: Set<Item>,
 	pub hash_set: HashSet<Item>,
 	pub bits: BitSet,
-	pub sorted: SortedMap<int, Item>,
-	pub sorted_set: SortedSet<Item>,
-	pub pool: Pool<Item>,
-	pub tree: Tree<Item>,
-	pub queue: PriorityQueue<Item>,
 	pub copies: Copies<Item>,
 	pub shared: ConcurrentMap<int, Item>,
 	pub spsc: SpscRing<Item, 4>,
 
-	/// An owner whose collections hold `n` elements each, from 1, the grid four
-	/// and the ring as many as fit.
+	/// An owner whose collections hold `n` elements each, from 1.
 	pub fn of(n: int, from: *mem.Allocator) -> Every
 	{
 		let e = Every {
 			list: List<Item>.new(0, from),
-			deque: Deque<Item>.new(0, from),
-			ring: Ring<Item, 4>.new(from),
-			grid: Grid<Item>.new(2, 2, Item.of(0), from),
 			map: Map<str, Item>.new(0, from),
 			hashed: HashMap<int, Item>.new(0, from),
 			set: Set<Item>.new(0, from),
 			hash_set: HashSet<Item>.new(0, from),
 			bits: BitSet.new(0, from),
-			sorted: SortedMap<int, Item>.new(0, from),
-			sorted_set: SortedSet<Item>.new(0, from),
-			pool: Pool<Item>.new(0, from),
-			tree: Tree<Item>.new(0, from),
-			queue: PriorityQueue<Item>.new(0, from),
 			copies: Copies<Item>.new(0, from),
 			shared: ConcurrentMap<int, Item>.new(0, from),
 			spsc: SpscRing<Item, 4>.new(from),
 		};
 		for i in 1..n + 1 {
 			e.list.push(Item.of(i));
-			e.deque.push_front(Item.of(i));
-			e.ring.push(Item.of(i));
 			e.map.set(f_key(i), Item.of(i));
 			e.hashed.set(i, Item.of(i));
 			e.set.add(Item.of(i));
 			e.hash_set.add(Item.of(i));
 			e.bits.add(i);
-			e.sorted.set(n - i, Item.of(i));
-			e.sorted_set.add(Item.of(n - i));
-			e.pool.add(Item.of(i));
-			e.tree.add_root(Item.of(i));
-			e.queue.push(Item.of(n - i));
 			e.copies.add(Item.of(i));
 			e.shared.set(i, Item.of(i));
 			e.spsc.push(Item.of(i));
@@ -176,16 +138,15 @@ class Every
 	/// The counts of the collections, in the order of the fields.
 	pub fn counts(self) -> str
 	{
-		return f"{self.list.count} {self.deque.count} {self.ring.count} {self.grid.count} {self.map.count} {self.hashed.count} {self.set.count} {self.hash_set.count} {self.bits.count} {self.sorted.count} {self.sorted_set.count} {self.pool.count} {self.tree.count} {self.queue.count} {self.copies.count} {self.shared.count()} {self.spsc.count()}";
+		return f"{self.list.count} {self.map.count} {self.hashed.count} {self.set.count} {self.hash_set.count} {self.bits.count} {self.copies.count} {self.shared.count()} {self.spsc.count()}";
 	}
 }
 
 /// A generic class whose copy holds collections of `T`.
-class Box<T: Ordered>
+class Box<T: eq + hash>
 {
-	pub pool: Pool<T>,
-	pub sorted_set: SortedSet<T>,
-	pub queue: PriorityQueue<T>,
+	pub list: List<T>,
+	pub set: Set<T>,
 }
 
 /// The key of `i` in a map of `str` keys. The text is a literal, so it owns no
@@ -227,64 +188,32 @@ fn every()
 		let twin = dup(&e);
 		show(f"copy:     {twin.counts()}");
 		twin.list.push(Item.of(9));
-		twin.sorted.set(9, Item.of(9));
-		twin.sorted_set.add(Item.of(9));
-		twin.queue.push(Item.of(0));
-		twin.pool.add(Item.of(9));
-		twin.tree.add_root(Item.of(9));
+		twin.map.set("nine", Item.of(9));
+		twin.set.add(Item.of(9));
 		e.copies.add(Item.of(9));
 		show(f"original: {e.counts()}");
 		show(f"copy:     {twin.counts()}");
-		show(f"sorted: {number(twin.sorted.get(9))} {number(e.sorted.get(9))} {number(twin.sorted.get(0))} {number(twin.sorted_set.last())} {number(e.sorted_set.last())}");
-		show(f"queue first: {number(e.queue.pop())} {number(twin.queue.pop())}");
+		show(f#"map: {number(twin.map.get("nine"))} {number(e.map.get("nine"))} {number(twin.map.get("one"))}"#);
 		delete(twin);
 		show(f"after the copy: {e.counts()}");
 	}
 	show(f"every: {Item.live.load()} blocks alive, {counting.held} blocks of room held");
 }
 
-fn handles()
-{
-	let counting = Counting { };
-	{
-		let e = Every.of(0, &counting);
-		let a = e.pool.add(Item.of(1));
-		let b = e.pool.add(Item.of(2));
-		let c = e.pool.add(Item.of(3));
-		e.pool.remove(b);
-		let root = e.tree.add_root(Item.of(10));
-		let child = e.tree.add_child(root, Item.of(11)) catch fatal;
-		let gone = e.tree.add_child(root, Item.of(12)) catch fatal;
-		e.tree.remove(gone);
-		let twin = dup(&e);
-		show(f"pool: {number(twin.pool.get(a))} {number(twin.pool.get(c))} {number(twin.pool.get(b))}");
-		let d = twin.pool.add(Item.of(4));
-		show(f"reused slot: {d.index == b.index} {number(twin.pool.get(b))} {number(twin.pool.get(d))} {number(e.pool.get(d))}");
-		let up = twin.tree.parent(child) catch fatal;
-		show(f"tree: {number(twin.tree.get(root))} {number(twin.tree.get(child))} {up.index == root.index} {number(twin.tree.get(gone))}");
-		twin.tree.remove(child);
-		show(f"removed in the copy: {number(twin.tree.get(child))} {number(e.tree.get(child))}");
-		delete(twin);
-	}
-	show(f"handles: {Item.live.load()} blocks alive, {counting.held} blocks of room held");
-}
-
 fn boxes()
 {
 	{
 		let b = Box<Item> {
-			pool: Pool<Item>.new(),
-			sorted_set: SortedSet<Item>.new(),
-			queue: PriorityQueue<Item>.new(),
+			list: List<Item>.new(),
+			set: Set<Item>.new(),
 		};
-		let h = b.pool.add(Item.of(5));
+		b.list.push(Item.of(5));
 		for i in 0..30 {
-			b.sorted_set.add(Item.of(i));
-			b.queue.push(Item.of(30 - i));
+			b.set.add(Item.of(i));
 		}
 		let twin = dup(&b);
-		b.sorted_set.clear();
-		show(f"box: {number(twin.pool.get(h))} {twin.sorted_set.count} {b.sorted_set.count} {number(twin.queue.pop())}");
+		b.set.clear();
+		show(f"box: {number(twin.list.pop())} {twin.set.count} {b.set.count}");
 		delete(twin);
 	}
 	show(f"boxes: {Item.live.load()} blocks alive");
@@ -293,7 +222,6 @@ fn boxes()
 fn main() -> int
 {
 	every();
-	handles();
 	boxes();
 	return 0;
 }

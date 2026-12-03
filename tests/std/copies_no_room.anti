@@ -1,6 +1,6 @@
 //! `Copies` made with room from an allocator that has run out stops the program
-//! in `new`, as a `List` and a `Deque` do. It does not go on empty and fail
-//! later at an `add`.
+//! in `new`, as a `List` does. It does not go on empty and fail later at an
+//! `add`.
 
 import anti.collection.{Copies};
 import anti.mem;

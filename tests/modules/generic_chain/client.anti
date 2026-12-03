@@ -1,0 +1,54 @@
+//! The end of a chain of generic classes over three modules. The copies of
+//! `Shelf` for `int` and for a struct of this module take their base from
+//! `com.example.slots` and their body from `com.example.shelf`, whose library
+//! files this module reads. A call through the base reaches the `find` that the
+//! middle of the chain replaced.
+
+import anti.lang;
+import com.example.shelf.{Shelf};
+import com.example.slots;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+/// The element of `t` through the base, or -1 with the message of the failure.
+fn show(s: *slots.Slots<int>, t: slots.Ticket<int>) -> int
+{
+	let n = s.find(t) catch e {
+		printf("%.*s: ".ptr, e.message.len as c_int, e.message.ptr);
+		yield -1;
+	};
+	return n;
+}
+
+fn main() -> int
+{
+	let s = Shelf<int> { items: [0; 4] };
+	let a = s.put(10);
+	let b = s.put(20);
+	printf("%lld %lld\n".ptr, show(&s, a), show(&s, b));
+	let c = s.change(a, 30);
+	printf("%lld\n".ptr, show(&s, a));
+	printf("%lld\n".ptr, show(&s, c));
+	printf("%lld\n".ptr, show(&s, slots.Ticket<int> { slot: 3, turn: 0 }));
+	let lost = s.first() catch e {
+		printf("first: %.*s\n".ptr, e.message.len as c_int, e.message.ptr);
+		yield 0;
+	};
+	let all = s.tickets();
+	for i in 0..all.count {
+		printf("ticket %lld %lld\n".ptr, all.items[i].slot, all.items[i].turn);
+	}
+
+	let points = Shelf<Point> { items: [Point { x: 0, y: 0 }; 4] };
+	let p = points.put(Point { x: 1, y: 2 });
+	let found = points.find(p) catch fatal;
+	let first = points.first() catch fatal;
+	printf("point %lld %lld, first %lld\n".ptr, found.x, found.y, first.y);
+	return 0;
+}

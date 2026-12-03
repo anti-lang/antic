@@ -116,7 +116,7 @@ pub class NotOne inherits lang.Error
 /// The failure of `set_if_version`, which found the element changed or gone.
 ///
 /// `expected` holds the version the caller read and `found` the version the
-/// element holds now, or -1 when the handle finds no element.
+/// element holds now, or -1 when the element is gone.
 pub class Changed inherits lang.Error
 {
 	/// The version the caller gave.
@@ -633,7 +633,7 @@ pub abstract class Collection<T>
 	}
 
 	/// The place of the first element `test` accepts, or -1.
-	protected fn first_match(self, test: fn(T) -> bool) -> int
+	fn first_match(self, test: fn(T) -> bool) -> int
 	{
 		let at = self.first_place();
 		while at >= 0 do {
@@ -647,7 +647,7 @@ pub abstract class Collection<T>
 
 	/// The place of the one element `test` accepts. It fails with `NotOne`,
 	/// named after `form`, when no element or more than one matches.
-	protected fn one_match(self, form: str, test: fn(T) -> bool) -> int may fail
+	fn one_match(self, form: str, test: fn(T) -> bool) -> int may fail
 	{
 		let found = -1;
 		let n = 0;
@@ -916,29 +916,18 @@ internal fn room_plus(a: int, b: int) -> int
 	return a + b;
 }
 
-/// The base of the collections that keep their elements in one block of room
-/// and reach each by its position from 0: `List`, `Deque`, `Ring`, `Grid`,
-/// `PriorityQueue` and `Copies`.
+/// The base of the collections that keep their elements side by side in one
+/// block of room and reach each by its position from 0: `List` and `Copies`.
 ///
-/// The element at position `i` stands in the slot `slot(i)`. The slots count
-/// from `head` and wrap at `capacity`, so a collection whose `head` stays 0
-/// keeps its elements side by side from the start of the room, and a ring that
-/// moves `head` keeps them in a ring. The place of an element is its position,
-/// so the class fills the five functions of `Collection<T>`, and it holds the
-/// growth, the walk, the copy and the teardown once for all of them.
+/// The place of an element is its position, so the class fills the five
+/// functions of `Collection<T>`, and it holds the growth, the walk, the copy
+/// and the teardown once for both of them.
 pub abstract class Indexed<T> inherits Collection<T>
 {
-	/// The room, `capacity` slots and `spare` more, or `none` before any.
+	/// The room, `capacity` slots, or `none` before any.
 	protected items: ?*T = none,
 	/// The number of slots that hold elements or room for them.
 	protected capacity: int = 0,
-	/// The slot of the element at position 0.
-	protected head: int = 0,
-	/// The slots past `capacity` that the room holds for the class itself.
-	protected spare: int = 0,
-	/// Whether the elements stand in a ring, so that the first leaves by moving
-	/// `head` on. Otherwise `head` stays 0 and the elements stand side by side.
-	protected ring: bool = false,
 
 	concrete fn first_place(self) -> int
 	{
@@ -961,19 +950,18 @@ pub abstract class Indexed<T> inherits Collection<T>
 	{
 		self.check_place("lend_place", at);
 		let items = self.items catch fatal;
-		f(&items[self.slot(at)]);
+		f(&items[at]);
 	}
 
 	concrete fn copy_place(self, at: int) -> T
 	{
 		self.check_place("copy_place", at);
 		let items = self.items catch fatal;
-		return self.copy_element(&items[self.slot(at)]);
+		return self.copy_element(&items[at]);
 	}
 
 	/// The element at `at` leaves, and the elements after it move one slot back
-	/// as bytes to close the gap. In a ring the first element leaves by moving
-	/// `head` on instead.
+	/// as bytes to close the gap.
 	concrete fn take_place(self, at: int) -> (T, int)
 	{
 		self.check_place("take_place", at);
@@ -982,24 +970,8 @@ pub abstract class Indexed<T> inherits Collection<T>
 		if at + 1 < self.count {
 			after = at;
 		}
-		let taken = (items[self.slot(at)], after);
-		if !self.ring {
-			self.close_gap(items, at, self.count);
-			return taken;
-		}
-		if at == 0 {
-			memset(&items[self.head] as ?*byte, 0, size_of(T) as c_size_t);
-			self.head = self.slot(1);
-			return taken;
-		}
-		let i = at;
-		while i + 1 < self.count do {
-			memcpy(&items[self.slot(i)] as ?*byte,
-				&items[self.slot(i + 1)] as ?*byte, size_of(T) as c_size_t);
-			i += 1;
-		}
-		memset(&items[self.slot(self.count - 1)] as ?*byte, 0,
-			size_of(T) as c_size_t);
+		let taken = (items[at], after);
+		self.close_gap(items, at, self.count);
 		return taken;
 	}
 
@@ -1012,122 +984,63 @@ pub abstract class Indexed<T> inherits Collection<T>
 		}
 	}
 
-	/// The slot that holds the element at position `i`, which lies between 0
-	/// and `capacity`.
-	protected fn slot(self, i: int) -> int
-	{
-		let s = self.head + i;
-		if s >= self.capacity {
-			s -= self.capacity;
-		}
-		return s;
-	}
-
 	/// A walk of the elements from position 0, which lends each in turn.
 	protected fn walk(self) -> IndexedWalk<T>
 	{
-		return IndexedWalk<T>.over(self.items, self.capacity, self.head,
-			self.count, self.watch());
+		return IndexedWalk<T>.over(self.items, self.count, self.watch());
 	}
 
-	/// Make room for `n` more elements, doubling the capacity as often as it
-	/// takes.
+	/// Double the capacity, which is full, for one more element.
 	///
-	/// PERF DECISION: the sum takes no check of `room_plus`. Every caller adds
-	/// one element, and `count` counts elements that stand in memory, so the
-	/// sum always fits an `int`, and `push` keeps one compare.
-	protected fn make_room(self, n: int)
+	/// PERF DECISION: a class compares `count` with `capacity` itself and calls
+	/// this for a full room alone, so `push` keeps one compare and no call. The
+	/// sum takes no check of `room_plus`. `count` counts elements that stand in
+	/// memory, so the sum always fits an `int`.
+	protected fn grow(self)
 	{
-		if self.count + n > self.capacity {
-			self.resize(self.grown(self.capacity, self.count + n));
-		}
+		self.resize(self.grown(self.capacity, self.count + 1));
 	}
 
-	/// Room for `n` more elements in one allocation, as `reserve` of `List<T>`
-	/// and `Deque<T>` gives it. A move of the room counts as a change at `at`.
-	protected fn reserve_room(self, n: int, at: lang.SourceLocation)
-	{
-		let need = room_plus(self.count, n);
-		if need > self.capacity {
-			self.resize(need);
-			self.resized(0, at);
-		}
-	}
-
-	/// The room past the last element given back, as `shrink` of `List<T>` and
-	/// `Deque<T>` does. A move of the room counts as a change at `at`.
-	protected fn shrink_room(self, at: lang.SourceLocation)
-	{
-		if self.capacity > self.count {
-			self.resize(self.count);
-			self.resized(0, at);
-		}
-	}
-
-	/// Move the elements in order into room for `n` and the spare slots, the
-	/// first at the start, and give back the old room. `n` is at least `count`,
-	/// and room for no slot at all gives back the room. Stops the program when
-	/// the allocator has run out.
+	/// Move the elements in order into room for `n` and give back the old room.
+	/// `n` is at least `count`, and 0 gives back the room alone. Stops the
+	/// program when the allocator has run out.
 	protected fn resize(self, n: int)
 	{
-		let size = room_plus(n, self.spare);
-		if size == 0 {
+		if n == 0 {
 			self.give_back(self.items);
 			self.items = none;
-			self.capacity = 0;
-			self.head = 0;
-			return;
+		} else {
+			let made = self.moved(self.items, self.count, n) catch fatal;
+			self.items = made;
 		}
-		let made = self.room(size) catch fatal;
-		if let items = self.items {
-			let first = self.capacity - self.head;
-			if first > self.count {
-				first = self.count;
-			}
-			if first > 0 {
-				memcpy(made as ?*byte, &items[self.head] as ?*byte,
-					(first * size_of(T)) as c_size_t);
-			}
-			if self.count > first {
-				memcpy(&made[first] as ?*byte, items as ?*byte,
-					((self.count - first) * size_of(T)) as c_size_t);
-			}
-			self.give_back(items);
-		}
-		self.items = made;
 		self.capacity = n;
-		self.head = 0;
 	}
 
 	/// Give `made`, whose bytes are a copy of this collection's, room of its
-	/// own for `n` elements and the spare slots from the same allocator, and a
-	/// copy of each element in order from the start. `n` is at least `count`.
-	/// The copy of a class calls it after it copied its bytes, as `dup` makes
-	/// one.
+	/// own for `count` elements from the same allocator, and a copy of each
+	/// element in order. The copy of a class calls it after it copied its
+	/// bytes, as `dup` makes one.
 	///
 	/// DESIGN: `dup` gives a replaced `copy` memory that nothing has written,
 	/// and a collection gives it the bytes of the element. The class copies its
 	/// own bytes into `to` first in both cases, its table among them, since
 	/// only it knows its size, and the copy then takes room of its own here.
-	protected fn copy_into(self, made: *Indexed<T>, n: int)
+	protected fn copy_into(self, made: *Indexed<T>)
 	{
 		made.items = none;
 		made.capacity = 0;
-		made.head = 0;
-		let size = room_plus(n, self.spare);
-		if size == 0 {
+		if self.count == 0 {
 			return;
 		}
-		let room = self.room(size) catch fatal;
-		if let items = self.items {
-			let i = 0;
-			while i < self.count do {
-				room[i] = self.copy_element(&items[self.slot(i)]);
-				i += 1;
-			}
+		let items = self.items catch fatal;
+		let room = self.room(self.count) catch fatal;
+		let i = 0;
+		while i < self.count do {
+			room[i] = self.copy_element(&items[i]);
+			i += 1;
 		}
 		made.items = room;
-		made.capacity = n;
+		made.capacity = self.count;
 	}
 
 	fn destruct(self)
@@ -1137,36 +1050,26 @@ pub abstract class Indexed<T> inherits Collection<T>
 		};
 		let i = self.count - 1;
 		while i >= 0 do {
-			self.destroy_element(&items[self.slot(i)]);
+			self.destroy_element(&items[i]);
 			i -= 1;
 		}
 		self.give_back(items);
 	}
 }
 
-/// The iterator of the collections over `Indexed<T>` that lend their elements,
-/// which lends each element in turn from position 0.
+/// The iterator of the collections over `Indexed<T>`, which lends each element
+/// in turn from position 0.
 pub class IndexedWalk<T>
 {
 	watch: lang.Watch,
 	items: ?*T,
-	capacity: int,
-	head: int,
 	count: int,
 	at: int = -1,
 
-	/// A walk of the `count` elements that stand from the slot `head` of the
-	/// `capacity` slots at `items`, which `watch` guards.
-	pub fn over(items: ?*T, capacity: int, head: int, count: int,
-		watch: lang.Watch) -> IndexedWalk<T>
+	/// A walk of the `count` elements at `items`, which `watch` guards.
+	pub fn over(items: ?*T, count: int, watch: lang.Watch) -> IndexedWalk<T>
 	{
-		return IndexedWalk<T> {
-			watch: watch,
-			items: items,
-			capacity: capacity,
-			head: head,
-			count: count,
-		};
+		return IndexedWalk<T> { watch: watch, items: items, count: count };
 	}
 
 	operator fn next(self) -> bool
@@ -1178,11 +1081,7 @@ pub class IndexedWalk<T>
 	operator fn value(self) -> lent *T
 	{
 		let items = self.items catch fatal;
-		let s = self.head + self.at;
-		if s >= self.capacity {
-			s -= self.capacity;
-		}
-		return &items[s];
+		return &items[self.at];
 	}
 }
 
@@ -1215,13 +1114,15 @@ pub class Copies<T> inherits Indexed<T>
 	concrete fn copy(self, to: *Object)
 	{
 		memcpy(to as ?*byte, self as ?*byte, size_of(Copies<T>) as c_size_t);
-		self.copy_into(to as *Copies<T>, self.count);
+		self.copy_into(to as *Copies<T>);
 	}
 
 	/// Add `x` at the end, which the collection now owns.
 	pub fn add(self, own x: T, at: lang.SourceLocation = here)
 	{
-		self.make_room(1);
+		if self.count == self.capacity {
+			self.grow();
+		}
 		let items = self.items catch fatal;
 		items[self.count] = x;
 		self.resized(1, at);

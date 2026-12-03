@@ -43,7 +43,9 @@ pub class List<T> inherits collection.Indexed<T>
 	/// Add `x` at the end, which the list now owns.
 	pub fn push(self, own x: T, at: lang.SourceLocation = here)
 	{
-		self.make_room(1);
+		if self.count == self.capacity {
+			self.grow();
+		}
 		let items = self.items catch fatal;
 		items[self.count] = x;
 		self.resized(1, at);
@@ -64,7 +66,9 @@ pub class List<T> inherits collection.Indexed<T>
 	/// The elements from `i` on move one place up.
 	pub fn insert(self, i: int, own x: T, at: lang.SourceLocation = here)
 	{
-		self.make_room(1);
+		if self.count == self.capacity {
+			self.grow();
+		}
 		let items = self.items catch fatal;
 		let slots = []T { ptr: items, len: self.count + 1 };
 		let slot = &slots[i];
@@ -189,14 +193,21 @@ pub class List<T> inherits collection.Indexed<T>
 	/// as a change at `at`, which a `for` over the collection sees.
 	pub fn reserve(self, n: int, at: lang.SourceLocation = here)
 	{
-		self.reserve_room(n, at);
+		let need = collection.room_plus(self.count, n);
+		if need > self.capacity {
+			self.resize(need);
+			self.resized(0, at);
+		}
 	}
 
 	/// Give back the room past the last element. A move of the room counts as a
 	/// change at `at`.
 	pub fn shrink(self, at: lang.SourceLocation = here)
 	{
-		self.shrink_room(at);
+		if self.capacity > self.count {
+			self.resize(self.count);
+			self.resized(0, at);
+		}
 	}
 
 	operator fn iter(self) -> collection.IndexedWalk<T>
@@ -209,7 +220,7 @@ pub class List<T> inherits collection.Indexed<T>
 	concrete fn copy(self, to: *Object)
 	{
 		memcpy(to as ?*byte, self as ?*byte, size_of(List<T>) as c_size_t);
-		self.copy_into(to as *List<T>, self.count);
+		self.copy_into(to as *List<T>);
 	}
 
 	/// The element at `i`, which must be inside the list. A dev build traps

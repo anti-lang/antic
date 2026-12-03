@@ -400,7 +400,7 @@ fn main() -> int
 1: 5
 2: 10
 sum_to 10, total_of 7
-iterator 64 bytes
+iterator 48 bytes
 ```
 
 `List<int>` of the example is the growing sequence of `anti.collection`, which [chapter 16]({{% relref "16-collections" %}}) describes. A collection is any type with `operator fn iter(self)`, which gives a new iterator on each call. An iterator is any type with `operator fn next(self) -> bool` and `operator fn value(self) -> T`. `for x in c` calls `iter` once, then `next` before each turn and `value` at the head of each turn. `for x in it` walks an iterator in its place. A type of the program takes part by declaring the three hooks, and "Walking a collection" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) shows one.
@@ -576,7 +576,7 @@ Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/s
 | Locks and atomic operations | 0 | 0 |
 | Checks inserted | the change check of a collection loop | none |
 
-The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `IndexedWalk<int>` of 64 bytes that the last line of the program prints.
+The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `IndexedWalk<int>` of 48 bytes that the last line of the program prints.
 
 `--no-checks` drops the change check from a dev build, and `--checks` keeps it in a release build. Without it, a loop over a list that grows in the body reads through a pointer into memory the list has freed.
 

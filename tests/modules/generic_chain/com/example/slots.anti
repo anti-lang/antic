@@ -1,0 +1,38 @@
+//! The base of a chain of generic classes over three modules, and the generic
+//! struct that every module of the chain names. `Ticket<T>` holds no `T`, so
+//! its argument alone tells the tickets of two element types apart.
+
+import anti.lang;
+
+/// The place of an element: its slot and the turn the slot had.
+pub struct Ticket<T>
+{
+	slot: int,
+	turn: int,
+}
+
+/// Elements in slots, which a class of another module holds.
+pub abstract class Slots<T>
+{
+	/// The number of slots that were taken.
+	pub count: int = 0,
+
+	/// The element of the slot `i`, which was taken.
+	abstract fn at(self, i: int) -> T;
+
+	/// The element of the slot of `t`, whatever its turn.
+	pub fn find(self, t: Ticket<T>) -> T may fail
+	{
+		if t.slot < 0 || t.slot >= self.count {
+			fail "no slot";
+		}
+		return self.at(t.slot);
+	}
+
+	/// The element of the first slot in its first turn, through `find` of the
+	/// class of the object.
+	pub fn first(self) -> T may fail
+	{
+		return try self.find(Ticket<T> { slot: 0, turn: 0 });
+	}
+}

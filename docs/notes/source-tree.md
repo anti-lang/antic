@@ -365,17 +365,10 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
 | `src/std/anti/collection.anti` | The interfaces of walking, the bases `Collection<T>` and `Indexed<T>`, the failures `NotOne` and `Changed`, `Snapshot<T>`, `Copies<T>`, the hashes, the writers of a map entry and the stable sort. |
 | `src/std/anti/collection/concurrent.anti` | `ConcurrentMap` and `SpscRing`. |
-| `src/std/anti/collection/deque.anti` | `Deque<T>`, a ring that grows at both ends. |
-| `src/std/anti/collection/grid.anti` | `Grid<T>`, a rectangle of cells that never changes its size. |
 | `src/std/anti/collection/list.anti` | `List<T>`, with `sort`, `sort_by` and `map`. |
 | `src/std/anti/collection/map.anti` | `Map` and `HashMap`, their two tables for any element, their walks and the sort of serialized texts. |
-| `src/std/anti/collection/pool.anti` | `Slots<T>`, `Handle<T>`, `Pool<T>` and the walk `SlotsWalk<T>`. |
-| `src/std/anti/collection/queue.anti` | `PriorityQueue<T>`, a binary heap, and its walk. |
-| `src/std/anti/collection/ring.anti` | `Ring<T, N>`, a ring of fixed room. |
 | `src/std/anti/collection/set.anti` | `Set` and `HashSet` on the tables of the maps, and `BitSet`. |
-| `src/std/anti/collection/sorted.anti` | `SortedMap` and `SortedSet` over one B-tree in one block. |
-| `src/std/anti/collection/synchronized.anti` | Four synchronized classes around a plain collection each, with a version per element. |
-| `src/std/anti/collection/tree.anti` | `Tree<T>`, a hierarchy on the slots of the pool. |
+| `src/std/anti/collection/synchronized.anti` | Three synchronized classes around a plain collection each, with a version per element. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |

@@ -1,0 +1,15 @@
+//! `Ticket<T>` holds no `T`, and its copies for `int` and for `str` are two
+//! types with the same fields. A value of one is no value of the other.
+
+struct Ticket<T>
+{
+	slot: int,
+	turn: int,
+}
+
+fn main() -> int
+{
+	let a = Ticket<int> { slot: 1, turn: 2 };
+	let b: Ticket<str> = a;
+	return b.slot;
+}

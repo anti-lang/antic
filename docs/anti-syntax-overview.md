@@ -1798,7 +1798,7 @@ data.patch(x"80 10 20 30", x"FF", at: 2);
 
 ## Collections
 
-The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Deque<T>`, `Ring<T, N>` and `Grid<T>`, `Map<K, V>` and `HashMap<K, V>`, `Set<T>`, `HashSet<T>` and `BitSet`, `SortedMap<K, V>` and `SortedSet<T>`, `Pool<T>` with `Handle<T>`, `Tree<T>` and `PriorityQueue<T>`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return, is refused by `=` and is copied by `dup`, with room of its own. No pointer to an element leaves it except through a `lent` parameter: reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
+The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `HashMap<K, V>`, `Set<T>`, `HashSet<T>` and `BitSet`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return, is refused by `=` and is copied by `dup`, with room of its own. No pointer to an element leaves it except through a `lent` parameter: reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1846,13 +1846,10 @@ let people = List<Person>.new(capacity: 1000);
 let ages = Map<str, int>.new(from: &arena);
 ```
 
-`Map` walks in insertion order, the same on every run. `SortedMap` is a B-tree and walks in key order. `HashMap` walks in an order that differs on every walk, so no program depends on it. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `Ring<T, N>` allocates nothing after it is made, for real-time code. A `Pool` keeps its elements at fixed addresses and gives handles of a slot and a generation, so a stale handle finds nothing, and a `Tree` holds a hierarchy on the same handles. `get_versioned` gives an element with its version, and `set_if_version(h, x, version)` fails with `collection.Changed` when the element changed or is gone. `PriorityQueue<T>` gives its smallest element first, and `Grid<T>` is indexed by two positions. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that a call on a list reaches as its own, and `map` names both its types, `scores.map<int, str>(f)`.
+`Map` walks in insertion order, the same on every run. `HashMap` walks in an order that differs on every walk, so no program depends on it. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that a call on a list reaches as its own, and `map` names both its types, `scores.map<int, str>(f)`.
 
 ```anti
-import anti.collection.grid.{Grid};
 import anti.collection.list.{List};
-import anti.collection.pool.{Pool};
-import anti.collection.queue.{PriorityQueue};
 import anti.collection.set.{BitSet, Set};
 
 let scores = List<int>.new();
@@ -1867,23 +1864,11 @@ let both = seen.union(Set<str>.new());
 let small = BitSet.new();
 small.add(3);
 for n in small { }
-
-let staff = Pool<str>.new();
-let h = staff.add("Bo");
-let entry = staff.get_versioned(h) else { return 1; };
-staff.set_if_version(h, "Bea", entry.1) catch fatal;
-
-let jobs = PriorityQueue<int>.new();
-jobs.push(5);
-let next = jobs.pop() ?? 0;
-
-let g = Grid<int>.new(4, 4, 0);
-g[1, 2] = 7;
 ```
 
-A collection has `==` when its elements have `eq`, and a hash of its elements, so equal collections hash alike: a sequence in order, and a map or a set whatever the order of its entries. Its `equals` through `*Object` is its `==`. A copy of a `Pool` or a `Tree` keeps the handles of the original.
+A collection has `==` when its elements have `eq`, and a hash of its elements, so equal collections hash alike: a sequence in order, and a map or a set whatever the order of its entries. Its `equals` through `*Object` is its `==`.
 
-The thread-safe collections of `anti.collection.synchronized` and `anti.collection.concurrent`, each module named after the kind of class it holds, follow [Concurrent classes](#concurrent-classes). `SyncList<T>`, `SyncMap<K, V>`, `SyncSet<T>` and `SyncPool<T>` are `synchronized`. `ConcurrentMap<K, V>` is `concurrent`, split into parts locked apart. `SpscRing<T, N>` passes values from one thread to one other with two atomic counters and no lock. They have no operation by position and no `lend_slice`, and every one but the ring has versioned `set`. A thread-safe collection walks, and writes its text, over copies of its elements, and `read`, `modify` and the functions of the criteria forms run under its lock. `==` and the hash of each compare and hash its elements only, never a version, a change count or a lock, and `ConcurrentMap` holds the locks of all its parts in their fixed order meanwhile. A queue between threads is `chan T`.
+The thread-safe collections of `anti.collection.synchronized` and `anti.collection.concurrent`, each module named after the kind of class it holds, follow [Concurrent classes](#concurrent-classes). `SyncList<T>`, `SyncMap<K, V>` and `SyncSet<T>` are `synchronized`. `ConcurrentMap<K, V>` is `concurrent`, split into parts locked apart. `SpscRing<T, N>` passes values from one thread to one other with two atomic counters and no lock. They have no operation by position and no `lend_slice`, and every one but the ring has versioned `set`. A thread-safe collection walks, and writes its text, over copies of its elements, and `read`, `modify` and the functions of the criteria forms run under its lock. `==` and the hash of each compare and hash its elements only, never a version, a change count or a lock, and `ConcurrentMap` holds the locks of all its parts in their fixed order meanwhile. A queue between threads is `chan T`.
 
 ```anti
 import anti.collection.concurrent.{ConcurrentMap, SpscRing};
@@ -1934,7 +1919,7 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.random` | `Random` | |
-| `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `Changed`, `Snapshot<T>`, `allocator`, `equal`, the hashing helpers `hash_in_order`, `hash_in_order_by`, `hash_in_any_order`, `hash_sum` and `hash_of_sum`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection, `set_if_version` of `Pool`, of the synchronized collections and of `ConcurrentMap`, and `find_one_versioned` of the synchronized ones |
+| `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `Changed`, `Snapshot<T>`, `allocator`, `equal`, the hashing helpers `hash_in_order`, `hash_in_order_by`, `hash_in_any_order`, `hash_sum` and `hash_of_sum`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection, `set_if_version` of the synchronized collections and of `ConcurrentMap`, and `find_one_versioned` of the synchronized ones |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator`, `Shared<T>` | |
@@ -1943,21 +1928,14 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 
-The 12 modules under `anti.collection`, each with the `operator fn eq` and `operator fn hash` of its classes:
+The five modules under `anti.collection`, each with the `operator fn eq` and `operator fn hash` of its classes:
 
 | Module | Public items |
 |---|---|
 | `anti.collection.list` | `List<T>`, `sort`, `sort_by`, `map` |
-| `anti.collection.deque` | `Deque<T>` |
-| `anti.collection.ring` | `Ring<T, N>` |
-| `anti.collection.grid` | `Grid<T>` |
 | `anti.collection.map` | `Map<K, V>`, `HashMap<K, V>`, `EntryTable<E>`, `SlotTable<E>`, and the walks `MapWalk`, `MapKeys`, `MapValues`, `HashMapWalk`, `HashMapKeys` and `HashMapValues` |
 | `anti.collection.set` | `Set<T>`, `HashSet<T>`, `BitSet`, and the walks `SetWalk`, `HashSetWalk` and `BitWalk` |
-| `anti.collection.sorted` | `SortedMap<K, V>`, `SortedSet<T>`, `BTree<T>`, and the walks `SortedWalk`, `SortedEntries`, `SortedKeys` and `SortedValues` |
-| `anti.collection.pool` | `Pool<T>`, `Handle<T>`, `Slots<T>`, `SlotsWalk<T>` |
-| `anti.collection.tree` | `Tree<T>` |
-| `anti.collection.queue` | `PriorityQueue<T>`, `QueueWalk<T>` |
-| `anti.collection.synchronized` | `SyncList<T>`, `SyncMap<K, V>`, `SyncSet<T>`, `SyncPool<T>`, `sort`, `sort_by`, `map` |
+| `anti.collection.synchronized` | `SyncList<T>`, `SyncMap<K, V>`, `SyncSet<T>`, `sort`, `sort_by`, `map` |
 | `anti.collection.concurrent` | `ConcurrentMap<K, V>`, `SpscRing<T, N>` |
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.

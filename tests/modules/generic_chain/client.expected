@@ -1,0 +1,8 @@
+10 20
+stale ticket: -1
+30
+no slot: -1
+first: stale ticket
+ticket 0 1
+ticket 1 0
+point 1 2, first 2

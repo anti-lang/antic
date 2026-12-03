@@ -12,9 +12,8 @@
 
 import anti.collection.list;
 import anti.collection.map as maps;
-import anti.collection.pool;
 import anti.collection.set;
-import anti.collection.synchronized.{SyncList, SyncMap, SyncPool, SyncSet};
+import anti.collection.synchronized.{SyncList, SyncMap, SyncSet};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -112,34 +111,6 @@ worker fn rewrite_set(s: *SyncSet<int>, rounds: int) -> int
 			s.set_if_version(x, version) catch fatal;
 			n += 1;
 		}
-	}
-	return n;
-}
-
-/// Compare `p == other` `rounds` times and give the number of times they were
-/// equal.
-worker fn compare_pools(p: *SyncPool<int>, other: *SyncPool<int>,
-	rounds: int) -> int
-{
-	let equal = 0;
-	for i in 0..rounds {
-		if *p == *other {
-			equal += 1;
-		}
-	}
-	return equal;
-}
-
-/// Write every element of `p` back unchanged `rounds` times.
-worker fn rewrite_pool(p: *SyncPool<int>, rounds: int) -> int
-{
-	let n = 0;
-	for i in 0..rounds {
-		n += p.update_all(fn(x) {
-			return true;
-		}, fn(e) {
-			*e = *e;
-		});
 	}
 	return n;
 }
@@ -251,48 +222,10 @@ fn set_cases()
 		(2 * ROUNDS) as c_int, written as c_int);
 }
 
-fn pool_cases()
-{
-	let a = SyncPool<int>.new();
-	let b = SyncPool<int>.new(ELEMENTS);
-	let plain = pool.Pool<int>.new();
-	for x in 0..ELEMENTS {
-		let h = a.add(x);
-		let p = plain.add(x);
-		let old = b.add(-1);
-		let gone = b.remove(old);
-		let kept = b.add(x);
-		let changed = b.set(kept, x);
-	}
-	show("pool", a == b, a.hash() == b.hash());
-	show("pool itself", a == a, a.hash() == a.hash());
-	show("pool and plain pool", true, a.hash() == plain.hash());
-	b.update_first(fn(x) {
-		return x == 7;
-	}, fn(p) {
-		*p = 8;
-	});
-	show("pool with another element", a == b, a != b);
-	b.update_first(fn(x) {
-		return x == 8;
-	}, fn(p) {
-		*p = 7;
-	});
-
-	let there = dispatch &a -> compare_pools(&b, ROUNDS);
-	let rewritten = dispatch &b -> rewrite_pool(ROUNDS);
-	let back = compare_pools(&b, &a, ROUNDS);
-	let met = join(there) + back;
-	let written = join(rewritten);
-	printf("pool both orders: %d of %d equal, %d rewritten\n".ptr, met as c_int,
-		(2 * ROUNDS) as c_int, written as c_int);
-}
-
 fn main() -> int
 {
 	list_cases();
 	map_cases();
 	set_cases();
-	pool_cases();
 	return 0;
 }

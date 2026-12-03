@@ -1,0 +1,73 @@
+//! The middle of a chain of generic classes over three modules. `Shelf<T>`
+//! inherits the copy of `slots.Slots` for its own `T` and replaces the `find`
+//! that may fail, and `tickets` gives a copy of `Row` for `slots.Ticket<T>`.
+
+import anti.lang;
+import com.example.slots;
+
+/// The number of slots of a `Shelf`.
+const ROOM: int = 4;
+
+/// At most `ROOM` values in the order they were added.
+pub class Row<T>
+{
+	pub items: [ROOM]T,
+	pub count: int = 0,
+
+	/// Add `x` after the last value.
+	pub fn add(self, x: T)
+	{
+		self.items[self.count] = dup(x);
+		self.count += 1;
+	}
+}
+
+/// Elements in `ROOM` slots, each with the turn it is in.
+pub class Shelf<T> inherits slots.Slots<T>
+{
+	pub items: [ROOM]T,
+	pub turns: [ROOM]int = [0; ROOM],
+
+	/// Take the next slot for `x` and give its ticket.
+	pub fn put(self, x: T) -> slots.Ticket<T>
+	{
+		let i = self.count;
+		self.items[i] = dup(x);
+		self.count += 1;
+		return slots.Ticket<T> { slot: i, turn: self.turns[i] };
+	}
+
+	/// Put `x` into the slot of `t`, which leaves `t` without an element.
+	pub fn change(self, t: slots.Ticket<T>, x: T) -> slots.Ticket<T>
+	{
+		self.items[t.slot] = dup(x);
+		self.turns[t.slot] += 1;
+		return slots.Ticket<T> { slot: t.slot, turn: self.turns[t.slot] };
+	}
+
+	concrete fn at(self, i: int) -> T
+	{
+		return self.items[i];
+	}
+
+	/// The element of `t`, which fails for a slot that had a turn since.
+	concrete fn find(self, t: slots.Ticket<T>) -> T may fail
+	{
+		if t.slot < self.count && self.turns[t.slot] != t.turn {
+			fail "stale ticket";
+		}
+		return try self.super.find(t);
+	}
+
+	/// The tickets of the slots as they stand.
+	pub fn tickets(self) -> Row<slots.Ticket<T>>
+	{
+		let out = Row<slots.Ticket<T>> {
+			items: [slots.Ticket<T> { slot: -1, turn: -1 }; ROOM],
+		};
+		for i in 0..self.count {
+			out.add(slots.Ticket<T> { slot: i, turn: self.turns[i] });
+		}
+		return out;
+	}
+}

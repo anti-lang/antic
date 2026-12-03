@@ -1,16 +1,16 @@
 //! The collections that threads share behind one lock each.
 //!
-//! `SyncList<T>`, `SyncMap<K, V>`, `SyncSet<T>` and `SyncPool<T>` hold a
-//! `List`, a `Map`, a `Set` and a `Pool`. Each is a synchronized class, so
-//! every public function runs under the hidden lock of its object and a closure
-//! at a `concurrent` parameter or a worker may change one.
+//! `SyncList<T>`, `SyncMap<K, V>` and `SyncSet<T>` hold a `List`, a `Map` and a
+//! `Set`. Each is a synchronized class, so every public function runs under the
+//! hidden lock of its object and a closure at a `concurrent` parameter or a
+//! worker may change one.
 //!
 //! They have the operations of the plain collections, less every operation by
 //! position and the lending of the whole buffer. `sort`, `sort_by` and `map` of
 //! the module take a `SyncList<T>` as those of `List<T>` do. Between threads a
-//! position can go stale at any moment, so an element is addressed by criteria,
-//! key or handle, and a slice of the whole buffer would be reached without the
-//! lock. Reading gives a copy, and no pointer to an element leaves them except
+//! position can go stale at any moment, so an element is addressed by criteria
+//! or key, and a slice of the whole buffer would be reached without the lock.
+//! Reading gives a copy, and no pointer to an element leaves them except
 //! through a parameter that lends it.
 //!
 //! `read`, `modify` and the functions given to the find, update and remove
@@ -29,7 +29,6 @@
 import anti.collection;
 import anti.collection.list;
 import anti.collection.map as maps;
-import anti.collection.pool;
 import anti.collection.set;
 import anti.lang;
 import anti.mem;
@@ -496,12 +495,6 @@ fn blank_map<K: eq + hash, V>(from: *mem.Allocator) -> SyncMap<K, V>
 fn blank_set<T: eq + hash>(from: *mem.Allocator) -> SyncSet<T>
 {
 	return SyncSet<T>.new(0, from);
-}
-
-/// An empty pool from `from`, as `blank_list`.
-fn blank_pool<T>(from: *mem.Allocator) -> SyncPool<T>
-{
-	return SyncPool<T>.new(0, from);
 }
 
 /// A copy of the element at `at` of `items`, or `none` outside the list.
@@ -1229,241 +1222,5 @@ pub operator fn hash<T: eq + hash>(a: *SyncSet<T>) -> u64
 {
 	sync a {
 		return a.hash_items();
-	}
-}
-
-/// Objects that threads share by handle.
-///
-/// The elements keep the versions of `Pool`: a version counts the changes of an
-/// element since it was added, from 0. `set`, `set_if_version`, `modify` and
-/// the change of each `update_*` count one. A walk with `for` takes copies and
-/// counts none.
-///
-/// `read`, `modify` and the functions given to the find, update and remove
-/// forms run inside the lock. A slow function holds up every other thread that
-/// uses the pool.
-pub synchronized class SyncPool<T>
-{
-	/// The allocator of every block the pool holds.
-	from: *mem.Allocator,
-	/// The elements at their handles.
-	items: pool.Pool<T>,
-
-	/// An empty pool with room for `capacity` elements from `from`, or from the
-	/// C library when it is `none`.
-	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> SyncPool<T>
-	{
-		let chosen = collection.allocator(from);
-		return SyncPool<T> {
-			from: chosen,
-			items: pool.Pool<T>.new(capacity, chosen),
-		};
-	}
-
-	/// The number of elements at this moment.
-	pub fn count(self) -> int
-	{
-		return self.items.count;
-	}
-
-	/// Whether the pool holds no element at this moment.
-	pub fn is_empty(self) -> bool
-	{
-		return self.items.count == 0;
-	}
-
-	/// Add `x` and give its handle, which any thread may use.
-	pub fn add(self, own x: T) -> pool.Handle<T>
-	{
-		return self.items.add(x);
-	}
-
-	/// Remove the element `h` finds and give it, or `none` when it is gone.
-	pub fn remove(self, h: pool.Handle<T>) -> ?T
-	{
-		return self.items.remove(h);
-	}
-
-	/// Whether `h` finds an element.
-	pub fn contains(self, h: pool.Handle<T>) -> bool
-	{
-		return self.items.contains(h);
-	}
-
-	/// A copy of the element `h` finds, or `none` when it is gone.
-	pub fn get(self, h: pool.Handle<T>) -> ?T
-	{
-		return self.items.get(h);
-	}
-
-	/// Replace the element `h` finds with `x`. Gives `false`, and tears `x`
-	/// down, when the element is gone.
-	pub fn set(self, h: pool.Handle<T>, own x: T) -> bool
-	{
-		return self.items.set(h, x);
-	}
-
-	/// A copy of the element `h` finds with its version, or `none` when it is
-	/// gone. `set_if_version` takes the version back.
-	pub fn get_versioned(self, h: pool.Handle<T>) -> ?(T, int)
-	{
-		return self.items.get_versioned(h);
-	}
-
-	/// Replace the element `h` finds with `x` when its version is still
-	/// `version`, as `get_versioned` gave it.
-	///
-	/// It fails with `anti.collection.Changed`, and tears `x` down, when the
-	/// element changed since or is gone.
-	pub fn set_if_version(self, h: pool.Handle<T>, own x: T, version: int)
-		may fail
-	{
-		try self.items.set_if_version(h, x, version);
-	}
-
-	/// Lend the element `h` finds to `f` for reading. Gives `false` when it is
-	/// gone.
-	pub fn read(self, h: pool.Handle<T>, f: fn(lent *T)) -> bool
-	{
-		return self.items.read(h, f);
-	}
-
-	/// Lend the element `h` finds to `f`, which may change it in place. Gives
-	/// `false` when it is gone.
-	pub fn modify(self, h: pool.Handle<T>, f: fn(lent *T)) -> bool
-	{
-		return self.items.modify(h, f);
-	}
-
-	/// Copies of every element that `test` accepts, in the order of their
-	/// slots, from the allocator of the pool.
-	pub fn find_all(self, test: fn(T) -> bool) -> collection.Copies<T>
-	{
-		return self.items.find_all(test);
-	}
-
-	/// A copy of the first element that `test` accepts, or `none`.
-	pub fn find_first(self, test: fn(T) -> bool) -> ?T
-	{
-		return self.items.find_first(test);
-	}
-
-	/// A copy of the one element that `test` accepts.
-	///
-	/// It fails with `anti.collection.NotOne` when no element or more than one
-	/// matches.
-	pub fn find_one(self, test: fn(T) -> bool) -> T may fail
-	{
-		return try self.items.find_one(test);
-	}
-
-	/// Run `change` on every element that `test` accepts, in place, and give
-	/// their number. Each changed element takes a new version.
-	pub fn update_all(self, test: fn(T) -> bool, change: fn(lent *T)) -> int
-	{
-		return self.items.update_all(test, change);
-	}
-
-	/// Run `change` on the first element that `test` accepts, in place. Gives
-	/// `false` when no element matches.
-	pub fn update_first(self, test: fn(T) -> bool, change: fn(lent *T)) -> bool
-	{
-		return self.items.update_first(test, change);
-	}
-
-	/// Run `change` on the one element that `test` accepts, in place.
-	///
-	/// It fails with `anti.collection.NotOne` and changes nothing when no
-	/// element or more than one matches.
-	pub fn update_one(self, test: fn(T) -> bool, change: fn(lent *T)) may fail
-	{
-		try self.items.update_one(test, change);
-	}
-
-	/// Remove every element that `test` accepts and give their number.
-	pub fn remove_all(self, test: fn(T) -> bool) -> int
-	{
-		return self.items.remove_all(test);
-	}
-
-	/// Remove the first element that `test` accepts and give it, or `none`.
-	pub fn remove_first(self, test: fn(T) -> bool) -> ?T
-	{
-		return self.items.remove_first(test);
-	}
-
-	/// Remove the one element that `test` accepts and give it.
-	///
-	/// It fails with `anti.collection.NotOne` and removes nothing when no
-	/// element or more than one matches.
-	pub fn remove_one(self, test: fn(T) -> bool) -> T may fail
-	{
-		return try self.items.remove_one(test);
-	}
-
-	/// Remove every element. Every handle then finds nothing.
-	pub fn clear(self)
-	{
-		self.items.clear();
-	}
-
-	operator fn iter(self) -> collection.Snapshot<T>
-	{
-		let taken = collection.Snapshot<T>.new(self.from);
-		let none_found = self.items.find_first(fn(x) {
-			taken.add(dup(x));
-			return false;
-		});
-		return taken;
-	}
-
-	/// The elements as text, `[1, 2, 3]`, in the order of their slots.
-	concrete fn to_text(self) -> str
-	{
-		return self.items.to_text();
-	}
-
-	/// Write the elements to `out` as a JSON array, in the order of their
-	/// slots.
-	concrete fn serialize(self, out: *text.Builder)
-	{
-		self.items.serialize(out);
-	}
-
-	/// A pool in `to` with a copy of each element at the same handle and with
-	/// the same version, as `dup` makes one, taken under the lock.
-	concrete fn copy(self, to: *Object)
-	{
-		/* DESIGN: as `copy` of `SyncList`, from the bytes of an empty pool. */
-		let blank = blank_pool<T>(self.from);
-		memcpy(to as ?*byte, &blank as ?*byte, size_of(SyncPool<T>) as c_size_t);
-		let made = to as *SyncPool<T>;
-		self.items.copy(&made.items as *Object);
-	}
-
-	/// The pool of the elements, for `==` and the hash of the pool, which hold
-	/// its lock while they read it.
-	fn held(self) -> *pool.Pool<T>
-	{
-		return &self.items;
-	}
-}
-
-/// Whether `a` and `b` hold equal elements in the order of their slots, with
-/// both pools locked while they are compared. The versions are no part of the
-/// value.
-pub operator fn eq<T: eq>(a: *SyncPool<T>, b: *SyncPool<T>) -> bool
-{
-	sync a, b {
-		return *a.held() == *b.held();
-	}
-}
-
-/// The hash of the elements in the order of their slots, which an equal `Pool`
-/// shares, with the pool locked while it is taken.
-pub operator fn hash<T: hash>(a: *SyncPool<T>) -> u64
-{
-	sync a {
-		return a.held().hash();
 	}
 }

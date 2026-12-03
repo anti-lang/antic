@@ -1,0 +1,1 @@
+flow_for_by_reference_over_a_set.anti:11:12: error: `for x in &e` takes each element in place, and the `operator fn value` of `SetWalk<int>` gives a copy of `int`

@@ -1601,7 +1601,6 @@ Two modules of the standard library hold six collections for more than one threa
 | `SyncList<T>` | `anti.collection.synchronized` | `synchronized class` | one hidden lock around a `List` |
 | `SyncMap<K, V>` | `anti.collection.synchronized` | `synchronized class` | one hidden lock around a `Map` |
 | `SyncSet<T>` | `anti.collection.synchronized` | `synchronized class` | one hidden lock around a `Set` |
-| `SyncPool<T>` | `anti.collection.synchronized` | `synchronized class` | one hidden lock around a `Pool` |
 | `ConcurrentMap<K, V>` | `anti.collection.concurrent` | `concurrent class` | 16 parts by the hash of the key, each with a `Mutex` |
 | `SpscRing<T, N>` | `anti.collection.concurrent` | `concurrent class` | no lock, two atomic counters |
 
@@ -1624,16 +1623,15 @@ The operations of each:
 | `SyncList<T>` | `push`, `pop`, `first`, `last`, `reserve`, `shrink`, `reverse`, `filter`, `sort_with`, and `sort`, `sort_by` and `map` of the module |
 | `SyncMap<K, V>` and `ConcurrentMap<K, V>` | `get`, `contains`, `set`, `add`, `remove`, `update`, `read`, `modify`, `keys`, `values`, `capacity`, `reserve`, `shrink` |
 | `SyncSet<T>` | `add`, `remove`, `contains`, `union`, `intersect`, `minus`, `is_subset`, `to_set` |
-| `SyncPool<T>` | `add`, which gives a `Handle<T>`, and `get`, `set`, `remove`, `contains`, `read` and `modify` by handle |
 | `SpscRing<T, N>` | `push`, which gives `false` when the ring is full, `pop`, `peek` and `is_full` |
 
 Reading gives a copy. `get` gives a `?V`, and `pop` a `?T`. A pointer to an element leaves a collection through a `lent` parameter alone: `read(k, f)`, `modify(k, f)` and the `change` of an update.
 
 The functions a program passes to these operations run inside the lock. Such a function may read the collection again, since the hidden lock counts. It must not change the collection, which is walking its elements.
 
-Every element of the list, the maps, the set and the pool carries a version. It is a number that changes with each change of the element. `get_versioned(k)` of a map gives the value and its version. `set_if_version(k, v, version)` writes when the version still stands and fails with `anti.collection.Changed` otherwise. The list gives a version with `find_first_versioned`, the set with `version_of` and the pool with `get_versioned` of a handle. A thread can therefore read, compute outside the lock and write back only if nothing changed.
+Every element of the list, the maps and the set carries a version. It is a number that changes with each change of the element. `get_versioned(k)` of a map gives the value and its version. `set_if_version(k, v, version)` writes when the version still stands and fails with `anti.collection.Changed` otherwise. The list gives a version with `find_first_versioned` and the set with `version_of`. A thread can therefore read, compute outside the lock and write back only if nothing changed.
 
-`==` and `x.hash()` of the four synchronized collections are operators of their module over pointers.
+`==` and `x.hash()` of the three synchronized collections are operators of their module over pointers.
 
 An `SpscRing` is for one producing thread and one consuming thread. The checker does not count the threads. `push` from two threads at once loses elements, and so does `pop` from two.
 
@@ -1720,7 +1718,7 @@ fn main() -> int
 ```text output
 list 1000 with sum 499500, map 4 keys, hits of 7: 100, keys 10
 ring of 64 took 64 of 100 and gave 64
-sizes: SyncList 184, SyncMap 368, ConcurrentMap 40, SpscRing 56
+sizes: SyncList 160, SyncMap 368, ConcurrentMap 40, SpscRing 56
 ```
 
 Eight chunks push into one list, set keys of one map and count into one `ConcurrentMap`. `add` gives `false` for a key that is there, and `update` then counts under the lock of the part, so every one of the 1000 counts lands. The ring takes 64 elements and refuses the other 36, since nothing pops while the producer runs.
@@ -1765,22 +1763,22 @@ fn run(data: []int, into: *List<int>)
 
 ### How antic builds it
 
-The four synchronized collections are synchronized classes of the standard library, written in Anti. Each holds the plain collection as a field, with the version of each element beside it, and the hidden lock of the class. `push` of a `SyncList<int>` is the lock, the body of the plain `push` and the unlock.
+The three synchronized collections are synchronized classes of the standard library, written in Anti. Each holds the plain collection as a field, with the version of each element beside it, and the hidden lock of the class. `push` of a `SyncList<int>` is the lock, the body of the plain `push` and the unlock.
 
 ```llvm excerpt=shared target=linux-x86_64 mode=release
-define internal void @"anti.collection.synchronized.SyncList$3cint$3e.push"(ptr noundef nonnull dereferenceable(184) %p0, i64 noundef %p1)
+define internal void @"anti.collection.synchronized.SyncList$3cint$3e.push"(ptr noundef nonnull dereferenceable(160) %p0, i64 noundef %p1)
 b0:
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 160
+  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 136
   tail call void @anti_rt_object_lock(ptr nonnull %v1)
-  %v4 = getelementptr inbounds nuw i8, ptr %p0, i64 152
+  %v4 = getelementptr inbounds nuw i8, ptr %p0, i64 128
   %v6 = load i64, ptr %v4, align 8
   %v8 = add i64 %v6, 1
   store i64 %v8, ptr %v4, align 8
 ```
 
 - The symbol is the copy of the generic for `int`. `$3c` and `$3e` are the escaped brackets of `SyncList<int>`, as [chapter 10]({{% relref "10-generics" %}}) describes.
-- The hidden lock is at offset 160 of the 184 bytes, the last 24.
-- The add and the store raise the clock of the list at offset 152, which gives the new element its version.
+- The hidden lock is at offset 136 of the 160 bytes, the last 24.
+- The add and the store raise the clock of the list at offset 128, which gives the new element its version.
 
 The elements of a `SyncList<T>` are stored as tuples `(T, int)` of the value and its version. An element of a `SyncList<int>` takes 16 bytes, where one of a `List<int>` takes 8. A smaller `T` also takes the padding before the `int`.
 
@@ -1821,7 +1819,7 @@ The costs are the same in dev and in release, apart from the record of the order
 
 | Cost | Count |
 |---|---|
-| `size_of(SyncList<int>)` | 184, of which 24 are the hidden lock |
+| `size_of(SyncList<int>)` | 160, of which 24 are the hidden lock |
 | `size_of(SyncMap<int, int>)` | 368: two maps, a clock and the hidden lock |
 | `size_of(ConcurrentMap<int, int>)` | 40, and one block of 16 parts on the heap |
 | `size_of(SpscRing<int, 64>)` | 56, and one block of 64 elements on the heap |
@@ -1843,7 +1841,7 @@ The counts choose between the forms that share a collection.
 |---|---|---|
 | A plain collection owned by one thread | the operation alone | data that one thread fills and the others receive as results, through `join` or a channel |
 | A plain collection beside a `Mutex`, in a concurrent class | one `sync` around as many operations as the block holds | a few operations that must run as one step, with no versions and 8 bytes less per element |
-| `SyncList`, `SyncMap`, `SyncSet`, `SyncPool` | one hidden lock per call, and a version per element | many threads that each make a call at a time, and a read, compute and write back with `set_if_version` |
+| `SyncList`, `SyncMap`, `SyncSet` | one hidden lock per call, and a version per element | many threads that each make a call at a time, and a read, compute and write back with `set_if_version` |
 | `ConcurrentMap` | one of 16 locks per call | a map that many threads write at once, where a `SyncMap` would make them wait on one lock |
 | `SpscRing` | one atomic load and one atomic store | one producing thread and one consuming thread, a fixed room, no wait |
 
@@ -1859,7 +1857,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- No element is reached by index. `first`, `last`, the find forms, a key or a handle address an element.
+- No element is reached by index. `first`, `last`, the find forms or a key address an element.
 - The value a `get` gives is a copy. A change to it does not reach the collection until `set` writes it back.
 
 For a C++ programmer:

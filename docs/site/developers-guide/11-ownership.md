@@ -2150,9 +2150,8 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 | A second `delete` | nothing | ends the program with a report of a SEGV in `anti_rt_delete_from` |
 | A second `free` | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
-| A `Handle<T>` of a `Pool<T>` whose element is gone | `none` from `get`, in every mode | the same |
 
-A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address, and a `dispatch` gets its `join` on every path. An object reached from many places goes into a `Pool<T>` or under `Shared<T>`. Each costs what its section counts.
+A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address, and a `dispatch` gets its `join` on every path. An object reached from many places goes under `Shared<T>`. Each costs what its section counts.
 
 ### Pitfalls
 
@@ -2454,7 +2453,7 @@ The costs are the same in dev and in release.
 | Locks | 0 |
 | Copies of code | one copy of `Shared<T>` and of `Cell<T>` per type argument, as [chapter 10]({{% relref "10-generics" %}}) counts |
 
-A plain pointer and an `own` field cost none of this. A program pays for the count where it writes `Shared`, and nowhere else. One owner with an `own` field and plain pointers or `lent` parameters for the others costs 8 bytes per holder and no atomic operation, and is the better form wherever one holder outlives the rest. `Shared<T>` is the form for an object whose last holder is known at run time alone, such as one that two threads or two collections hold. A `Pool<T>` of [chapter 16]({{% relref "16-collections" %}}) gives handles that hold no count and are checked on each use, for many objects of one type with one owner.
+A plain pointer and an `own` field cost none of this. A program pays for the count where it writes `Shared`, and nowhere else. One owner with an `own` field and plain pointers or `lent` parameters for the others costs 8 bytes per holder and no atomic operation, and is the better form wherever one holder outlives the rest. `Shared<T>` is the form for an object whose last holder is known at run time alone, such as one that two threads or two collections hold.
 
 The cell holds the value in place, so the object and its count are one allocation.
 

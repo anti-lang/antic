@@ -1,0 +1,25 @@
+//! `==` of two maps of the standard library needs `eq` of their values. A
+//! struct with a union in it has none, so a map of it has no `==`.
+
+import anti.collection.map.{Map};
+
+union Word
+{
+	whole: u32,
+	real: f32,
+}
+
+struct Half
+{
+	data: [2]Word,
+}
+
+fn main() -> int
+{
+	let a = Map<int, Half>.new();
+	let b = Map<int, Half>.new();
+	if a == b {
+		return 1;
+	}
+	return 0;
+}

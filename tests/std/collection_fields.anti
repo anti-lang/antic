@@ -1,8 +1,8 @@
 //! Copies of generic collections that a program reaches only through the fields
 //! of its own types.
 //!
-//! `Owner` holds a `List<Item>`, a `Map<str, Item>` and a `Pool<Item>`, the
-//! generic `Box<T>` holds a list and a pool of `T`, and the struct `Holder`
+//! `Owner` holds a `List<Item>`, a `Map<str, Item>` and a `Set<Item>`, the
+//! generic `Box<T>` holds a list and a set of `T`, and the struct `Holder`
 //! holds a list. No statement of the program calls `==` or `hash` of those
 //! copies, yet the default `equals` and `hash` of each owner reach them, and
 //! its teardown and `serialize` reach the rest. Every element owns a block
@@ -10,7 +10,7 @@
 
 import anti.collection.list.{List};
 import anti.collection.map.{Map};
-import anti.collection.pool.{Pool};
+import anti.collection.set.{Set};
 import anti.lang;
 import anti.text;
 
@@ -83,29 +83,29 @@ class Owner
 {
 	pub items: List<Item>,
 	pub named: Map<str, Item>,
-	pub pool: Pool<Item>,
+	pub seen: Set<Item>,
 
 	pub fn of(n: int) -> Owner
 	{
 		let o = Owner {
 			items: List<Item>.new(),
 			named: Map<str, Item>.new(),
-			pool: Pool<Item>.new(),
+			seen: Set<Item>.new(),
 		};
 		for i in 0..n {
 			o.items.push(Item.of(i));
 		}
 		o.named.set("first", Item.of(10 + n));
-		o.pool.add(Item.of(20 + n));
+		o.seen.add(Item.of(20 + n));
 		return o;
 	}
 }
 
 /// A generic class whose copy holds copies of the collections.
-class Box<T>
+class Box<T: eq + hash>
 {
 	pub items: List<T>,
-	pub pool: Pool<T>,
+	pub seen: Set<T>,
 }
 
 /// A struct with a field of a copy.
@@ -140,16 +140,16 @@ fn owners()
 fn boxes()
 {
 	{
-		let a = Box<Item> { items: List<Item>.new(), pool: Pool<Item>.new() };
-		let b = Box<Item> { items: List<Item>.new(), pool: Pool<Item>.new() };
+		let a = Box<Item> { items: List<Item>.new(), seen: Set<Item>.new() };
+		let b = Box<Item> { items: List<Item>.new(), seen: Set<Item>.new() };
 		a.items.push(Item.of(1));
-		a.pool.add(Item.of(2));
+		a.seen.add(Item.of(2));
 		b.items.push(Item.of(1));
-		b.pool.add(Item.of(2));
+		b.seen.add(Item.of(2));
 		show(f"box eq: {a == b} {a.hash() == b.hash()}");
 		b.items.push(Item.of(3));
 		show(f"box after push: {a == b}");
-		let numbers = Box<int> { items: List<int>.new(), pool: Pool<int>.new() };
+		let numbers = Box<int> { items: List<int>.new(), seen: Set<int>.new() };
 		numbers.items.push(4);
 		show(f"box of int: {numbers.items.count}");
 	}

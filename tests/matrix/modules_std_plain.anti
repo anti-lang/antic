@@ -1,6 +1,6 @@
 //! Every module of the standard library but `anti.graphics` and `anti.raylib`,
 //! which link raylib, imported by its path: the 15 modules under `anti.` and
-//! the 12 under `anti.collection.`. The program reaches an item of seven of
+//! the five under `anti.collection.`. The program reaches an item of seven of
 //! them by the name of the module. A dev build links the dev object of each
 //! module, and a release build reads each library file.
 
@@ -20,13 +20,6 @@ import anti.math;
 import anti.mem;
 import anti.regex;
 import anti.collection.list;
-import anti.collection.deque;
-import anti.collection.grid;
-import anti.collection.ring;
-import anti.collection.pool;
-import anti.collection.queue;
-import anti.collection.tree;
-import anti.collection.sorted;
 import anti.collection.synchronized;
 import anti.collection.concurrent;
 import anti.collection.map;

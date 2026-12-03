@@ -1,26 +1,26 @@
 ---
 title: "Collections"
-description: "The layout, the growth and the cost of each operation of List, Deque, Ring, Grid, the maps and the sets, the sorted ones, Pool, Tree and PriorityQueue."
+description: "The layout, the growth and the cost of each operation of List, the maps and the sets."
 summary: "The collections of `anti.collection` with their layout and their growth, walking, hashing and its seed, order and equality, and one table with the cost of each operation, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 160
 tags: [compilers, programming-languages]
-keywords: [collections, List, Deque, Map, HashMap, Set, SortedMap, Pool, Tree, PriorityQueue, iteration, hashing]
+keywords: [collections, List, Map, HashMap, Set, iteration, hashing]
 ---
 
 A collection is a generic class of the standard library that owns its elements. It is written in Anti and takes its memory from one allocator. Every collection is 96 bytes of shared header and the fields of its own layout. It holds its elements by value in blocks on the heap. The last section holds one table with the cost of each operation.
 
-## List and Deque
+## List
 
 ### What you know
 
-`ArrayList` of Java holds references to objects on the heap, and `std::vector` of C++ holds the elements themselves in one block that grows by a factor. `ArrayDeque` and `std::deque` add and take at both ends. C has a pointer, a length and a capacity that the programmer keeps by hand, and `realloc`.
+`ArrayList` of Java holds references to objects on the heap, and `std::vector` of C++ holds the elements themselves in one block that grows by a factor. C has a pointer, a length and a capacity that the programmer keeps by hand, and `realloc`.
 
 ### The feature
 
-`List<T>` of `anti.collection.list` is a sequence in one block. `Deque<T>` of `anti.collection.deque` is a ring in one block that takes and gives at both ends. Both hold their elements by value.
+`List<T>` of `anti.collection.list` is a sequence in one block that holds its elements by value.
 
 `List<T>.new()` makes an empty list. `new(capacity, from)` takes room for `capacity` elements in one allocation and takes every block from the `Allocator` `from`. Both arguments are optional, and the default allocator is `mem.LibcAllocator`. Every growing collection of this chapter is made this way.
 
@@ -85,13 +85,10 @@ fn labels(l: *List<int>)
 }
 ```
 
-A deque has `push_front`, `push_back`, `pop_front`, `pop_back`, `front`, `back`, `reserve` and `shrink`. The two `pop` forms and `front` and `back` give a `?T`. A deque has no `[]`.
-
 ```anti
 //! name: lists
 import anti.io;
 import anti.collection.list.{List};
-import anti.collection.deque.{Deque};
 
 fn show(label: str, l: *List<int>)
 {
@@ -131,16 +128,7 @@ fn main() -> int
 	io.println(line);
 	free(line.ptr);
 
-	let d = Deque<int>.new();
-	d.push_back(2);
-	d.push_back(3);
-	d.push_front(1);
-	let first = d.pop_front() ?? -1;
-	let back = d.back() ?? -1;
-	line = f"deque gave {first}, back {back}, count {d.count}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: List {size_of(List<int>)}, Deque {size_of(Deque<int>)}";
+	line = f"size of a list: {size_of(List<int>)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -154,8 +142,7 @@ removed 4, popped 16, get(99) -1, l[1] 100
 sorted: [1, 7, 9, 100], count 4
 even: [100], count 1
 copy 5, original 4, equal false
-deque gave 1, back 3, count 2
-sizes: List 136, Deque 136
+size of a list: 112
 ```
 
 Reading gives a copy. `l[i]`, `get`, `first` and `last` copy the element as `dup` does, so a change to the result does not reach the list. A change in place goes through `modify`, an update form, or `for x in &l`.
@@ -344,7 +331,7 @@ fn main() -> int
 
 ### How antic builds it
 
-`List<T>` inherits `Indexed<T>`, which inherits `Collection<T>`. A `List<int>` is one object of 136 bytes.
+`List<T>` inherits `Indexed<T>`, which inherits `Collection<T>`. A `List<int>` is one object of 112 bytes.
 
 | Offset | Field | Class |
 |---:|---|---|
@@ -354,13 +341,10 @@ fn main() -> int
 | 24 | `changes`, a count of 8 bytes and the `SourceLocation` of the last change of the size or the room, 64 bytes | `Collection<T>` |
 | 96 | `items`, the block | `Indexed<T>` |
 | 104 | `capacity` | `Indexed<T>` |
-| 112 | `head`, the slot of the first element | `Indexed<T>` |
-| 120 | `spare` | `Indexed<T>` |
-| 128 | `ring`, one byte and 7 of padding | `Indexed<T>` |
 
-A list and a deque have the same fields. A list keeps `head` at 0 and `ring` false, so the element at position `i` stands in slot `i`. A deque sets `ring`, and position `i` stands in slot `head + i`, less `capacity` when the sum reaches it. That is one compare and no division.
+The element at position `i` stands in slot `i` of the block.
 
-The block grows when `count + 1` passes `capacity`. The new capacity is the old one doubled, starting from 8. `resize` allocates the new block, zeroes it, copies the elements with `memcpy` and frees the old block. A deque copies its ring in order in at most two runs and sets `head` to 0.
+The block grows when `count` reaches `capacity` and another element comes. The new capacity is the old one doubled, starting from 8. `resize` allocates the new block, zeroes it, copies the elements with `memcpy` and frees the old block.
 
 The program below counts the allocations of a list through an allocator of its own.
 
@@ -369,7 +353,6 @@ The program below counts the allocations of a list through an allocator of its o
 import anti.io;
 import anti.mem;
 import anti.collection.list.{List};
-import anti.collection.deque.{Deque};
 
 class Counting inherits mem.Allocator
 {
@@ -416,15 +399,6 @@ fn main() -> int
 	line = f"new(100): {c.taken - seen} allocation for 100 pushes";
 	io.println(line);
 	free(line.ptr);
-
-	let d = Deque<i32>.new(0, &c);
-	seen = c.taken;
-	for i in 0..20 {
-		d.push_front(i as i32);
-	}
-	line = f"deque of 20: {c.taken - seen} allocations, the last of {c.last} bytes";
-	io.println(line);
-	free(line.ptr);
 	return 0;
 }
 ```
@@ -437,7 +411,6 @@ push 33: allocation 4 of 512 bytes
 push 65: allocation 5 of 1024 bytes
 shrink: allocation 6 of 800 bytes
 new(100): 1 allocation for 100 pushes
-deque of 20: 3 allocations, the last of 128 bytes
 ```
 
 A hundred pushes into an empty list allocate five times. `new(100)` and `reserve(100)` allocate once.
@@ -447,32 +420,31 @@ A hundred pushes into an empty list allocate five times. `new(100)` and `reserve
 ```llvm excerpt=lists target=linux-x86_64 mode=release
 define internal void @"anti.collection.list.List$3cint$3e.push"(ptr
 b0:
-  %v1.i = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v3.i = load i64, ptr %v1.i, align 8
-  %v6.i = add i64 %v3.i, 1
-  %v8.i = getelementptr inbounds nuw i8, ptr %p0, i64 104
-  %v10.i = load i64, ptr %v8.i, align 8
-  %v13.i = icmp sgt i64 %v6.i, %v10.i
+  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
+  %v3 = load i64, ptr %v1, align 8
+  %v5 = getelementptr inbounds nuw i8, ptr %p0, i64 104
+  %v7 = load i64, ptr %v5, align 8
+  %v10 = icmp eq i64 %v3, %v7
 ...
-  tail call fastcc void @"anti.collection.Indexed$3cint$3e.resize"(
+  tail call fastcc void @"anti.collection.Indexed$3cint$3e.grow"(
 ...
-  store i64 %p1, ptr %v25, align 8
+  store i64 %p1, ptr %v39, align 8
 ...
-  %v10.i5 = getelementptr inbounds nuw i8, ptr %p0, i64 24
+  %v10.i = getelementptr inbounds nuw i8, ptr %p0, i64 24
 ...
   call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(64) %v20.i, ptr noundef nonnull align 8 dereferenceable(64) %p2, i64 64, i1 false)
 ```
 
 - The symbol is the copy of the class for `int`. `$3c` and `$3e` are the escaped brackets, as [chapter 10]({{% relref "10-generics" %}}) describes.
 - The two loads read `count` at offset 8 and `capacity` at offset 104, and the compare decides whether the block grows.
-- The call of `resize` is the growth. opt inlined `make_room` and `grown` around it.
+- The call of `grow` is the growth. It stands behind the compare, so a `push` with room makes no call for it.
 - The `store` writes the element into its slot.
 - The address at offset 24 is the count of `changes`, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
 - The `memcpy` of 64 bytes writes the place of the call into `changes`. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
 
 Between the growth and the store, the function tests `items` against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `self.items catch fatal`.
 
-Where it lives: `src/std/anti/collection/list.anti` and `src/std/anti/collection/deque.anti`. `Indexed<T>` with `slot`, `make_room`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room` and `close_gap`, stand in `src/std/anti/collection.anti`.
+Where it lives: `src/std/anti/collection/list.anti`. `Indexed<T>` with `grow`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room`, `moved` and `close_gap`, stand in `src/std/anti/collection.anti`.
 
 ### What it costs
 
@@ -480,12 +452,12 @@ The counts are the same in dev and in release, apart from the checks of the last
 
 | Cost | Count |
 |---|---|
-| `size_of(List<int>)`, `size_of(Deque<int>)` | 136 each |
+| `size_of(List<int>)` | 112 |
 | Bytes per element | `size_of(T)`, in one block of `capacity` elements |
 | Heap allocations | none for an empty collection. One per growth, and the old block is freed |
 | Growth | from 8 elements by doubling. The block holds between `count` and twice `count` elements after it grew |
 | `push` with room | one compare, one null test, one store, two adds and a copy of 64 bytes for the place of the call |
-| `pop`, and `pop_front` and `push_front` of a deque | no element moves |
+| `pop` | no element moves |
 | `insert(i, x)` and `remove_at(i)` of a list | one `memmove` of the `count - i` elements behind |
 | `l[i]`, `get`, `first`, `last` | one copy of the element as `dup` makes it |
 | `sort`, `sort_by`, `sort_with` | no allocation. The sort is stable and merges in place |
@@ -496,19 +468,13 @@ The counts are the same in dev and in release, apart from the checks of the last
 | Atomic operations and locks | none |
 | Index check of `l[i]` and `remove_at(i)` | dev mode. `--no-checks` drops it and `--checks` keeps it in a release build |
 | Overflow checks of the arithmetic inside | dev mode, under the same two options |
-| Copies of code | one copy of `List<T>`, `Indexed<T>` and `Collection<T>` per element type. The three classes have 64 functions for `List<int>` in the dev module of `growth`, and 44 in its release module after opt |
+| Copies of code | one copy of `List<T>`, `Indexed<T>` and `Collection<T>` per element type. The three classes have 60 functions for `List<int>` in the dev module of `growth`, and 39 in its release module after opt |
 
 The checks follow the build that compiles the program, since a copy of a generic is compiled with the module that uses it.
 
 A list of 200,000 elements that is cleared with `clear` moves about 20 billion elements. A loop of `pop` moves none.
 
-The choice among the sequences follows from these counts.
-
-- `List<T>` reads by position and adds at the end. A removal at the front moves every element behind it.
-- `Deque<T>` adds and removes at both ends and moves no element there. It has no `[]`, and reads its ends with `front` and `back`.
-- `Ring<T, N>` holds at most `N` elements, allocates once when it is made and never grows. A known bound makes it the queue without growth.
-- `Pool<T>` keeps each element in its slot through every removal, and a `Handle<T>` finds it. A list renumbers the elements behind a removal.
-- An array `[N]T` or a slice from `alloc(T, n)` has no header of 136 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
+A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc(T, n)` has no header of 112 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
 
 ### Pitfalls
 
@@ -530,236 +496,7 @@ For a C++ programmer:
 - `auto b = a;` has no counterpart. `let b = a;` is refused, and `dup(a)` is the copy.
 - `l[i]` is no reference. `l[i].x = 1` changes a copy, and `l.modify(i, f)` changes the element.
 - `clear` of a long list is quadratic. `shrink` after `clear`, or a new list, is the release of the room.
-- A deque is one ring and no list of blocks. Growth moves every element, and no element address is stable.
-
-## Ring and Grid
-
-### What you know
-
-A ring buffer in C is an array, a head and a count, with a modulo per access. Java has `ArrayBlockingQueue` for a bounded queue and arrays of arrays for a grid. C++ has `std::array` and, since C++23, `std::mdspan` over one block.
-
-### The feature
-
-`Ring<T, N>` of `anti.collection.ring` is a queue of at most `N` elements. `N` is a constant of the type. The ring takes its room when it is made and never allocates again.
-
-| Operation | Result |
-|---|---|
-| `Ring<T, N>.new(from)` | an empty ring with room for `N` elements |
-| `r.push(x)` | adds `x` after the newest element and gives `true`. A full ring gives `false` and tears `x` down |
-| `r.pop()` | takes the oldest element off, a `?T` |
-| `r.peek()` | a copy of the oldest element, a `?T` |
-| `r.is_full()` | whether the ring holds `N` elements |
-
-`Grid<T>` of `anti.collection.grid` is a rectangle of `width` columns and `height` rows in one block, row by row. It never changes its size.
-
-| Operation | Result |
-|---|---|
-| `Grid<T>.new(width, height, fill, from)` | a grid whose every cell is a copy of `fill` |
-| `g[x, y]` | a copy of the element in column `x` of row `y` |
-| `g[x, y] = v` | replaces that element |
-| `g.get(x, y)` | a `?T`, which is `none` outside the grid |
-| `g.lend_slice(f)` | lends the block to `f` as one `[]T` of `width * height` elements |
-| `g.width`, `g.height` | the two sizes, public fields |
-
-A remove form and `clear` of a grid put a copy of `fill` into each cell they empty, and `count` stays `width * height`.
-
-```anti
-//! name: rings
-import anti.io;
-import anti.mem;
-import anti.collection.ring.{Ring};
-import anti.collection.grid.{Grid};
-
-class Counting inherits mem.Allocator
-{
-	pub taken: int = 0,
-	pub last: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.taken += 1;
-		self.last = size;
-		return mem.LibcAllocator.get().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		mem.LibcAllocator.get().free(p);
-	}
-}
-
-fn main() -> int
-{
-	let c = Counting { };
-	let r = Ring<int, 4>.new(&c);
-	let took = 0;
-	for i in 0..6 {
-		if r.push(i * 10) {
-			took += 1;
-		}
-	}
-	let oldest = r.pop() ?? -1;
-	let next = r.peek() ?? -1;
-	let again = r.push(99);
-	let t = r.to_text();
-	let line = f"ring took {took} of 6, gave {oldest}, peek {next}, push {again}, now {t}, full {r.is_full()}";
-	io.println(line);
-	free(line.ptr);
-	free(t.ptr);
-	line = f"ring: {c.taken} allocation of {c.last} bytes";
-	io.println(line);
-	free(line.ptr);
-
-	let g = Grid<i32>.new(3, 2, 0, &c);
-	g[2, 1] = 7;
-	g[0, 0] = 5;
-	let sum = 0;
-	for x in g {
-		sum += x as int;
-	}
-	let outside = g.get(3, 0) ?? -1;
-	t = g.to_text();
-	line = f"grid {g.width} by {g.height}: {t}, sum {sum}, g[2, 1] {g[2, 1]}, get(3, 0) {outside}";
-	io.println(line);
-	free(line.ptr);
-	free(t.ptr);
-	let emptied = g.remove_all(fn(x) {
-		return x == 7;
-	});
-	line = f"emptied {emptied}, count {g.count}, g[2, 1] {g[2, 1]}";
-	io.println(line);
-	free(line.ptr);
-	line = f"grid: allocation {c.taken} of {c.last} bytes";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Ring {size_of(Ring<int, 4>)}, Grid {size_of(Grid<i32>)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-ring took 4 of 6, gave 0, peek 10, push true, now [10, 20, 30, 99], full true
-ring: 1 allocation of 32 bytes
-grid 3 by 2: [5, 0, 0, 0, 0, 7], sum 12, g[2, 1] 7, get(3, 0) -1
-emptied 1, count 6, g[2, 1] 0
-grid: allocation 2 of 28 bytes
-sizes: Ring 136, Grid 152
-```
-
-The checker refuses the following.
-
-```anti refused
-//! error: `Ring` takes 2 type arguments, found 1
-import anti.collection.ring.{Ring};
-
-fn make()
-{
-	let r = Ring<int>.new();
-}
-```
-
-```anti refused
-//! error: `n` must be a constant for `N`
-import anti.collection.ring.{Ring};
-
-fn make(n: int)
-{
-	let r = Ring<int, n>.new();
-}
-```
-
-```anti refused
-//! error: `Grid.index` takes 2 arguments, found 1
-import anti.collection.grid.{Grid};
-
-fn cell(g: *Grid<int>) -> int
-{
-	return g[1];
-}
-```
-
-```anti refused
-//! error: `Grid.new` takes at least 3 arguments, found 2
-import anti.collection.grid.{Grid};
-
-fn make()
-{
-	let g = Grid<int>.new(2, 2);
-}
-```
-
-A dev build stops at `g[x, y]` outside the grid, with `x` checked against the width and `y` against the height. A release build checks neither.
-
-### How antic builds it
-
-Both inherit `Indexed<T>` and have the fields of a list. A ring sets `ring` and a capacity of `N`. A grid adds `width` and `height`, 16 bytes, and sets `spare` to 1. Its block holds one slot past the cells, which keeps the copy of `fill` that an emptied cell takes. The grid of 3 by 2 cells of `i32` in the example therefore takes 7 slots, 28 bytes.
-
-`push` of a `Ring<int, 4>` in a release build:
-
-```llvm excerpt=rings target=linux-x86_64 mode=release
-@"anti.collection.ring.Ring$3cint$2c$204$3e.push"(ptr
-b0:
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v3 = load i64, ptr %v1, align 8
-  %v5 = icmp eq i64 %v3, 4
-...
-  %v6.i = add i64 %p0.val1, %v3
-  %v13.not.i = icmp slt i64 %v6.i, %p0.val
-  %v23.i = select i1 %v13.not.i, i64 0, i64 %p0.val
-  %spec.select.i = sub i64 %v6.i, %v23.i
-  %v33 = shl i64 %spec.select.i, 3
-  %v36 = getelementptr i8, ptr %v12, i64 %v33
-  store i64 %p1, ptr %v36, align 8
-```
-
-- `$2c$20` in the symbol is the comma and the blank of `Ring<int, 4>`. Each pair of type arguments has a copy of its own.
-- The compare of `count` with 4 is the test for a full ring. `N` is a constant in the code of the copy.
-- The `add` is `head + count`, the position after the newest element.
-- The compare, the `select` and the `sub` take `capacity` off when the sum reaches it. The slot costs no division.
-- The shift by 3 is the size of an `int`, and the `store` writes the element.
-
-The function contains no call of an allocator. `pop` clears the slot of the oldest element with zero bytes and moves `head` on by one slot.
-
-`g[x, y]` is the call `g.index(x, y)`, which reads the cell at `y * width + x`.
-
-Where it lives: `src/std/anti/collection/ring.anti` and `src/std/anti/collection/grid.anti`. `cell` of `Grid<T>` holds the index and its checks, and `take_place` of `Grid<T>` the refill of an emptied cell.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| `size_of(Ring<int, 4>)` | 136 |
-| `size_of(Grid<i32>)` | 152 |
-| Heap allocations of a ring | one of `N * size_of(T)` bytes when it is made, and none after it |
-| Heap allocations of a grid | one of `(width * height + 1) * size_of(T)` bytes when it is made, and none after it |
-| `push` and `pop` of a ring | no allocation, no call and no division. `push` copies 64 bytes for the place of the call |
-| `g[x, y]` and `g[x, y] = v` | one multiply, one add and one copy of the element |
-| The index checks of `g[x, y]` | dev mode, two compares. `--no-checks` drops them and `--checks` keeps them in a release build |
-| `find_all` and `to_text` of a ring | allocate, since each makes a new collection or a new text |
-| Atomic operations and locks | none |
-| Copies of code | one copy per pair of `T` and `N` of a ring, and one per `T` of a grid |
-
-A `Ring<T, N>` beside a `Deque<T>`: the ring allocates once and refuses an element when full, and the deque allocates on each growth and takes every element. A `Grid<T>` beside a `List<T>` of `width * height` elements: the grid adds 16 bytes and one slot, checks both coordinates in dev mode and never changes its size. A fixed array `[H][W]T` of [chapter 12]({{% relref "12-memory#slices-and-views" %}}) stands inline in its owner with no heap block, when both sizes are constants.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A full ring refuses the element and gives `false`. It does not block, and it does not overwrite the oldest element.
-- `Ring<int, 4>` and `Ring<int, 8>` are two types. A function that takes one refuses the other.
-
-For a C programmer:
-
-- The index of a grid is `g[x, y]`, column first. The block is stored row by row, so the cell is at `y * width + x`.
-- A ring is for one thread. `SpscRing<T, N>` of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the ring between two threads.
-
-For a C++ programmer:
-
-- `clear` of a grid does not empty it. Every cell takes the fill value, and `count` stays.
-- A grid has no `resize`. A new grid and a copy of the cells is the way to another size.
-- `N` of a ring is part of the type, and a large `N` costs no stack. The elements stand on the heap.
+- Growth moves every element, and no element address is stable.
 
 ## Map and HashMap
 
@@ -1065,7 +802,7 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 | Runs | the median of 5 runs of each program |
 | Load | another job ran on the machine during the run |
 
-`Map<K, V>` costs 8 bytes more per entry of capacity than `HashMap<K, V>` for `int` keys. It walks every entry ever written, removed ones included, until the next rebuild. It gives the same order on every run, which a program that writes its output or a test needs. `HashMap<K, V>` takes the fewer bytes and draws a new order at each walk. `SortedMap<K, V>` of "SortedMap and SortedSet" calls no hash and reads no seed, and walks in key order with `floor`, `ceiling` and `range`. Each lookup there costs one node per level.
+`Map<K, V>` costs 8 bytes more per entry of capacity than `HashMap<K, V>` for `int` keys. It walks every entry ever written, removed ones included, until the next rebuild. It gives the same order on every run, which a program that writes its output or a test needs. `HashMap<K, V>` takes the fewer bytes and draws a new order at each walk.
 
 ### Pitfalls
 
@@ -1252,7 +989,7 @@ Where it lives: `src/std/anti/collection/set.anti`, with `resize`, `combined`, `
 | Checks | none of its own. The checks of dev mode stand in the arithmetic, under `--checks` and `--no-checks` |
 | Copies of code | one copy per element type of a `Set` and a `HashSet`, and one `BitSet` |
 
-A `BitSet` holds a number in one bit, against 32 bytes per element of capacity of a `HashSet<int>` and at least 48 of a `Set<int>`. It is the choice for numbers that are small and dense. Its room follows the largest number. A `Set<T>` keeps insertion order and a `HashSet<T>` takes fewer bytes per element. A `SortedSet<T>` gives the order of the elements and `range`.
+A `BitSet` holds a number in one bit, against 32 bytes per element of capacity of a `HashSet<int>` and at least 48 of a `Set<int>`. It is the choice for numbers that are small and dense. Its room follows the largest number. A `Set<T>` keeps insertion order and a `HashSet<T>` takes fewer bytes per element.
 
 ### Pitfalls
 
@@ -1271,606 +1008,6 @@ For a C++ programmer:
 - `update_all` of a set compiles and changes nothing, since the set lends a copy. `remove` and `add` replace an element.
 - `==` of two `Set<T>` values ignores the order, although a walk has one.
 
-## SortedMap and SortedSet
-
-### What you know
-
-`TreeMap` and `TreeSet` of Java and `std::map` and `std::set` of C++ are red-black trees with one node on the heap per element. Each lookup follows a pointer per level. C has `qsort` and `bsearch` over an array that the program keeps sorted.
-
-### The feature
-
-`anti.collection.sorted` holds `SortedMap<K, V>` and `SortedSet<T>`. Both walk their elements in the order of their keys. The key type meets `Ordered`, which is `==` and `<`. The numbers and `str` have both, and a struct declares `operator fn lt`, as "Order and equality" below shows.
-
-A sorted map has the operations of a map: `get`, `contains`, `set`, `add`, `remove`, `update`, `read`, `modify`, `keys`, `values`, `reserve` and `shrink`. A sorted set has those of a set: `add`, `remove`, `contains`, `union`, `intersect`, `minus` and `is_subset`. Both add the operations of the order.
-
-| Operation | Result |
-|---|---|
-| `m.first()`, `m.last()` | the entry of the smallest and of the largest key, a `?(K, V)`. A set gives a `?T` |
-| `m.floor(k)` | the entry of the largest key that is not above `k` |
-| `m.ceiling(k)` | the entry of the smallest key that is not below `k` |
-| `m.range(lo, hi)` | an iterator over the entries from `lo` up to and without `hi` |
-| `m.pop_first()`, `m.pop_last()` | remove the first and the last entry and give it. The map alone has them |
-
-```anti
-//! name: sorted
-import anti.io;
-import anti.mem;
-import anti.collection.sorted.{SortedMap, SortedSet};
-
-class Counting inherits mem.Allocator
-{
-	pub taken: int = 0,
-	pub last: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.taken += 1;
-		self.last = size;
-		return mem.LibcAllocator.get().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		mem.LibcAllocator.get().free(p);
-	}
-}
-
-fn main() -> int
-{
-	let c = Counting { };
-	let m = SortedMap<int, str>.new(0, &c);
-	m.set(30, "thirty");
-	m.set(10, "ten");
-	m.set(20, "twenty");
-	m.set(40, "forty");
-	let t = m.to_text();
-	io.println(t);
-	free(t.ptr);
-	let (fk, fv) = m.floor(25) ?? (0, "none");
-	let (ck, cv) = m.ceiling(25) ?? (0, "none");
-	let (lk, lv) = m.last() ?? (0, "none");
-	let line = f"floor(25) {fk}, ceiling(25) {ck}, last {lk}, ceiling(41) {m.ceiling(41) != none}";
-	io.println(line);
-	free(line.ptr);
-	for (k, v) in m.range(15, 40) {
-		line = f"in range: {k} {v}";
-		io.println(line);
-		free(line.ptr);
-	}
-	let (pk, pv) = m.pop_first() ?? (0, "none");
-	line = f"popped {pk}, count {m.count}";
-	io.println(line);
-	free(line.ptr);
-
-	let s = SortedSet<int>.new(0, &c);
-	let seen = c.taken;
-	for i in 0..100 {
-		s.add((i * 37) % 100);
-		if c.taken != seen {
-			seen = c.taken;
-			line = f"add {i + 1}: {c.last} bytes";
-			io.println(line);
-			free(line.ptr);
-		}
-	}
-	let low = s.first() ?? -1;
-	let high = s.last() ?? -1;
-	let sum = 0;
-	for x in s.range(10, 15) {
-		sum += x;
-	}
-	line = f"set of {s.count}: first {low}, last {high}, range(10, 15) adds up to {sum}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: SortedMap {size_of(SortedMap<int, str>)}, SortedSet {size_of(SortedSet<int>)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-{10: "ten", 20: "twenty", 30: "thirty", 40: "forty"}
-floor(25) 20, ceiling(25) 30, last 40, ceiling(41) false
-in range: 20 twenty
-in range: 30 thirty
-popped 10, count 3
-add 1: 200 bytes
-add 12: 800 bytes
-add 25: 1600 bytes
-add 51: 3200 bytes
-set of 100: first 0, last 99, range(10, 15) adds up to 60
-sizes: SortedMap 160, SortedSet 160
-```
-
-A value of a sorted map is lent and changed in place, as in a map. A key and an element of a sorted set are given as copies. The update forms of the base lend a whole entry. A function that moves the key out of its order ends the program. The message is "a lent element of a sorted collection was moved out of its order".
-
-The checker refuses a key without an order.
-
-```anti refused
-//! error: `P` has no `lt`, which `SortedMap` needs for `K`. A struct or a class has no default order and declares `operator fn lt`
-import anti.collection.sorted.{SortedMap};
-
-struct P
-{
-	x: int,
-}
-
-fn make()
-{
-	let m = SortedMap<P, int>.new();
-}
-```
-
-### How antic builds it
-
-Both are B-trees over `BTree<T>`. A node holds up to 11 elements side by side and up to 12 children, and every node but the root holds at least 5 elements. A full node splits into two nodes of 5 and the element between them, which moves up.
-
-Every node of a tree stands in one block. A node is an index into the block and no pointer of its own. The block holds the elements of all nodes, 11 slots each, and then the links of all nodes, 14 words each. The links of a node are the count of its elements, its parent and 12 children.
-
-| Part | Contents | Bytes |
-|---|---|---|
-| Slots | 11 elements per node | `nodes * 11 * size_of(T)`, rounded up to 8 |
-| Links | 14 words per node | `nodes * 112` |
-
-A node of a `SortedSet<int>` is 88 and 112 bytes, the 200 of the output. The block grows by doubling its nodes, from 1. A removed node joins a list of free nodes that the next split takes first. `reserve(n)` takes room for one node per 5 elements, which is the most a tree of `n` elements needs.
-
-The object is 160 bytes: the 96 of `Collection<T>`, the block, the slots, the links, the root and four counts of nodes.
-
-A lookup walks from the root. In each node it compares the key with the elements in a line, from the first. It goes down the child at the first element that is not below the key. `locate` of a `SortedSet<int>` in a release build:
-
-```llvm excerpt=sorted target=linux-x86_64 mode=release
-@"anti.collection.sorted.SortedSet$3cint$3e.locate"(ptr
-...
-  %v19.i.i = mul i64 %t5.051, 112
-...
-  %v4.i = mul i64 %t5.051, 11
-...
-  %v21.i = load i64, ptr %v20.i.i, align 8
-  %v26.i = icmp slt i64 %v21.i, %v23.i
-```
-
-- The multiply by 112 finds the links of the node, 14 words of 8 bytes, whose first word is the count of its elements.
-- The multiply by 11 is the first slot of the node.
-- The load and the compare are one step of the search in the node. For an `int` key the `<` is one instruction, inlined into the loop.
-
-A key type with `operator fn lt` of its own costs one call of that function per step, unless opt inlines it.
-
-Where it lives: `src/std/anti/collection/sorted.anti`. `BTree<T>` holds `take_node`, `split`, `rebalance`, `merge`, `compact` and `resize`. `lower`, `locate`, `floor_place` and `ceiling_place` of each class hold the search.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| `size_of(SortedMap<int, str>)`, `size_of(SortedSet<int>)` | 160 each |
-| Bytes per node | `11 * size_of(T)` and 112. 200 for a `SortedSet<int>`, 376 for a `SortedMap<int, str>` |
-| Bytes per element | between one eleventh and one fifth of a node, apart from the root: 18 to 40 for a `SortedSet<int>` |
-| Heap allocations | one block per growth of the nodes, by doubling. No allocation per element |
-| `get`, `contains`, `floor`, `ceiling` | one node per level, and up to 11 compares in a node |
-| Levels | a tree of 1, 2, 3 and 4 levels holds up to 11, 143, 1,727 and 20,735 elements |
-| `set` and `add` of a new key | the search, a move of up to 10 elements in the leaf, and a split of each full node on the way |
-| `remove` | the search, a move in the leaf, and a merge or a loan from a neighbour when a node falls below 5 |
-| `first`, `last` | one node per level |
-| A walk, `range` | one step per element, in the order of the keys |
-| `shrink` | moves the nodes down to the start of the block and allocates once |
-| Atomic operations and locks | none |
-| Checks | the order check after a lent entry changed, two compares, in every build |
-| Copies of code | one copy of the class and of `BTree<T>` per set of type arguments |
-
-A sorted collection reads no seed and calls no hash.
-
-A sorted collection takes up to 11 compares per level where a hashing one takes one hash and one probe. It is the choice when the program walks in key order or asks for `floor`, `ceiling`, `range`, `first` or `last`. A `List<T>` sorted once with `sort` is the choice for a set of elements that is built once and then only walked.
-
-### Pitfalls
-
-For a Java programmer:
-
-- The order comes from `<` of the key type. No comparator is passed when the map is made.
-- `floor` and `ceiling` give a `?(K, V)`, a copy of the entry. `floorKey` and `floorEntry` have this one form.
-- `range(lo, hi)` leaves `hi` out, as `subMap` does.
-
-For a C programmer:
-
-- A struct key needs `operator fn lt` at module level. Without it the map is refused, and no `memcmp` order stands in.
-- A `str` key is compared by its bytes at every step of every lookup.
-
-For a C++ programmer:
-
-- No iterator stays valid across a change. A growth moves every node, and a split moves elements between nodes.
-- `==` of the key decides whether `set` replaces. A `<` that disagrees with `==` gives a map with two entries the program holds equal.
-- A `lent` entry that changes its key ends the program. `remove` and `set` move an entry to another key.
-
-## Pool and Handle
-
-### What you know
-
-A Java program holds a reference to an object, and the collector keeps the object alive. C and C++ hold a pointer or an index, and both go stale. The pointer does when the block moves or is freed, and the index when the slot is reused. Game engines pair the index with a generation for that reason.
-
-### The feature
-
-`Pool<T>` of `anti.collection.pool` keeps each element in a slot that never moves. `add` gives a `Handle<T>`, a struct of the index of the slot and the generation of the slot. A handle is two integers. It may be copied, stored in a field and compared with `==`.
-
-| Operation | Result |
-|---|---|
-| `Pool<T>.new(capacity, from)` | an empty pool. Both arguments are optional |
-| `p.add(x)` | puts `x` into a free slot and gives its `Handle<T>` |
-| `p.remove(h)` | takes the element out and gives it as a `?T` |
-| `p.get(h)` | a `?T`, a copy of the element |
-| `p.set(h, x)` | replaces the element, and gives `false` when it is gone |
-| `p.contains(h)` | whether `h` finds an element |
-| `p.read(h, f)`, `p.modify(h, f)` | lend the element to `f` |
-| `p.get_versioned(h)` | a `?(T, int)`, the copy and the version of the element |
-| `p.set_if_version(h, x, version)` | replaces the element when its version still stands, and fails with `Changed` otherwise |
-
-`remove` frees the slot and raises its generation. A handle of the removed element then finds nothing, also after the slot holds another element. Every form above gives `none` or `false` for such a handle.
-
-The version of an element counts its changes since it was added. A change is a `set`, a `set_if_version`, a `modify`, an update form, or a turn of a `for` that reaches the element.
-
-`for x in &p` walks the elements in the order of their slots and lends each.
-
-```anti
-//! name: pools
-import anti.io;
-import anti.mem;
-import anti.collection.pool.{Pool, Handle};
-
-class Counting inherits mem.Allocator
-{
-	pub taken: int = 0,
-	pub last: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.taken += 1;
-		self.last = size;
-		return mem.LibcAllocator.get().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		mem.LibcAllocator.get().free(p);
-	}
-}
-
-struct Unit
-{
-	hp: int,
-	x: f32,
-	y: f32,
-}
-
-fn main() -> int
-{
-	let c = Counting { };
-	let units = Pool<Unit>.new(0, &c);
-	let a = units.add(Unit { hp: 10, x: 0.0, y: 0.0 });
-	let b = units.add(Unit { hp: 20, x: 1.0, y: 0.0 });
-	units.modify(a, fn(u) {
-		u.hp -= 3;
-	});
-	let gone = units.remove(b);
-	let d = units.add(Unit { hp: 30, x: 2.0, y: 2.0 });
-	let stale = units.get(b);
-	let fresh = units.get(d) ?? Unit { hp: 0, x: 0.0, y: 0.0 };
-	let first = units.get(a) ?? Unit { hp: 0, x: 0.0, y: 0.0 };
-	let line = f"a has {first.hp}, the handle of b finds {stale != none}, d has {fresh.hp}, count {units.count}";
-	io.println(line);
-	free(line.ptr);
-	line = f"b is slot {b.index} of generation {b.generation}, d is slot {d.index} of generation {d.generation}";
-	io.println(line);
-	free(line.ptr);
-	let seen = c.taken;
-	for i in 0..100 {
-		units.add(Unit { hp: i, x: 0.0, y: 0.0 });
-		if c.taken != seen {
-			seen = c.taken;
-			line = f"add {i + 3}: block {c.taken} of {c.last} bytes";
-			io.println(line);
-			free(line.ptr);
-		}
-	}
-	line = f"sizes: Pool {size_of(Pool<Unit>)}, Handle {size_of(Handle<Unit>)}, Unit {size_of(Unit)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-a has 7, the handle of b finds false, d has 30, count 2
-b is slot 1 of generation 0, d is slot 1 of generation 1
-add 9: block 2 of 640 bytes
-add 25: block 3 of 1280 bytes
-add 57: block 4 of 2560 bytes
-sizes: Pool 520, Handle 16, Unit 16
-```
-
-`d` took the slot that `b` left. The two handles differ in the generation, so `b` finds nothing.
-
-The checker refuses a handle of another element type.
-
-```anti refused
-//! error: expected `Handle<int>`, found `Handle<str>`
-import anti.collection.pool.{Pool, Handle};
-
-fn read(p: *Pool<int>, h: Handle<str>) -> ?int
-{
-	return p.get(h);
-}
-```
-
-The type of a handle names the element type alone. Nothing in it names the pool. A handle of one `Pool<int>` passes the checker at another `Pool<int>`, where it finds another element or nothing.
-
-### How antic builds it
-
-A pool grows by adding blocks and never copies one. The first block holds 8 slots, or the capacity it was made with, rounded up to a power of two. Each further block holds twice the slots of the one before. Slot `i` lies in the block that the highest set bit of `i + 8` names. The address of a slot is therefore a few shifts and one load.
-
-The memory of a block holds its elements and then three words per slot.
-
-| Word | Contents |
-|---|---|
-| Generation | raised by each `remove` of the slot |
-| Link | -2 for a slot that holds an element, the next free slot otherwise, or -1 at the end of the free list |
-| Version | the count of changes of the element |
-
-A `Unit` is 16 bytes, so a slot is 40 bytes and the second block of 16 slots is the 640 bytes of the output. `add` takes the slot freed last, and a new slot when no slot is free.
-
-The object is 520 bytes: the 96 of `Collection<T>`, an array of 48 block pointers and five words. 48 blocks reach past 2^50 slots.
-
-`contains` in a release build holds the whole test of a handle:
-
-```llvm excerpt=pools target=linux-x86_64 mode=release
-@"anti.collection.pool.Slots$3cpools.Unit$3e.contains"(ptr
-b0:
-  %v4.i = icmp slt i64 %p1.0, 0
-...
-@"anti.collection.pool.Slots$3cpools.Unit$3e.word"(ptr nonnull readonly dereferenceable(520) %p0, i64 %p1.0, i64 1)
-  %v12.not.i = icmp eq i64 %v10.i, -2
-...
-  %v17.i = getelementptr inbounds nuw i8, ptr %p0, i64 496
-  %v19.i = load i64, ptr %v17.i, align 8
-  %v22.not.i = icmp slt i64 %p1.0, %v19.i
-...
-@"anti.collection.pool.Slots$3cpools.Unit$3e.word"(ptr nonnull readonly dereferenceable(520) %p0, i64 %p1.0, i64 0)
-  %v36.not.i = icmp eq i64 %v29.i, %p1.1
-```
-
-- The handle arrives as two integers, `%p1.0` the index and `%p1.1` the generation. The symbol names `Slots<T>`, the base that a pool and a tree share.
-- The first compare and the compare with the word at offset 496 refuse an index below 0 and one past the slots handed out.
-- The call of `word` with 1 reads the link of the slot, and the compare with -2 tests that the slot holds an element.
-- The call of `word` with 0 reads the generation of the slot, and the last compare tests it against the generation of the handle.
-
-Where it lives: `src/std/anti/collection/pool.anti`. `Slots<T>` holds `slot_of`, `claim`, `release`, `block_of` and `make_block`, and `slot_element`, `slot_words` and `highest_bit` find a slot.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| `size_of(Pool<Unit>)` | 520 |
-| `size_of(Handle<Unit>)` | 16 |
-| Bytes per slot | `size_of(T)` and 24. 40 for a `Unit` of 16 bytes |
-| Heap allocations | one per block of 8 slots, then of 16, then of 32, each twice the one before. No block is copied or freed before the pool ends |
-| `add` | one slot from the free list or the next new one. No element moves |
-| `get`, `set`, `contains`, `read`, `modify`, `remove` | two compares of the index, one of the link, one of the generation |
-| The address of a slot | the highest bit of the index, found with six compares, and one load of the block pointer |
-| `remove` | zeroes the slot and raises the generation. No element moves |
-| A walk | every slot handed out, free ones included, and one more version per element reached |
-| Atomic operations and locks | none. `SyncPool<T>` of [chapter 14]({{% relref "14-concurrent-classes" %}}) is the pool for more than one thread |
-| Checks | the test of the handle, in every build |
-| Copies of code | one copy of `Pool<T>`, `Slots<T>` and `Collection<T>` per element type |
-
-A pool never gives a block back before its teardown. A pool that held a million elements once keeps the room of a million.
-
-A `Pool<T>` beside a `List<T>`: the pool costs 24 bytes per slot and a test of the handle per use, and keeps every element in place through a removal. A `Map<int, T>` of numbers that the program hands out finds an element through a hash and a probe, and gives its room back with `shrink`. A pool finds it with four compares and gives no room back.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A handle keeps nothing alive. `remove` ends the element, and every handle of it finds `none` from then on.
-- `get` gives a copy. `modify` changes the element in its slot.
-
-For a C programmer:
-
-- A handle is checked at every use. A stale one gives `none` and never another element of the same pool.
-- The slot of an element never moves, yet no operation gives its address past a call.
-
-For a C++ programmer:
-
-- A handle of one pool compiles at another pool of the same element type. Nothing in the handle names its pool.
-- A pool gives no block back before it ends, and `dup` copies every block in its size. A handle of the pool finds the same element in the copy.
-- `for x in &p` raises the version of every element it reaches, whether the body changes it or not.
-
-## Tree and PriorityQueue
-
-### What you know
-
-A tree in Java is a node class with a list of children, one object per node. C and C++ write the same with pointers and pay an allocation per node. `PriorityQueue` of Java and `std::priority_queue` of C++ are binary heaps in an array. Java gives the smallest element first and C++ the largest.
-
-### The feature
-
-`Tree<T>` of `anti.collection.tree` is a hierarchy of elements on the slots of a pool. Every element is reached by a `Handle<T>`, and the reading and lending forms are those of a pool.
-
-| Operation | Result |
-|---|---|
-| `t.add_root(x)` | adds `x` at the top, after the other roots, and gives its handle |
-| `t.add_child(parent, x)` | adds `x` below `parent`, after its other children. A `?Handle<T>`, `none` when the parent is gone |
-| `t.parent(h)` | the handle of the parent, a `?Handle<T>`. `none` for a root |
-| `t.children(h)` | the handles of the children in order, a `Copies<Handle<T>>` |
-| `t.depth_first(h)`, `t.breadth_first(h)` | the handles of `h` and of everything below it, in the two orders |
-| `t.remove(h)` | removes the element with its whole subtree and gives the number removed |
-
-`for x in &t` walks the elements in the order of their slots, which is no order of the tree. A `remove` form of the base takes out the matches and leaves their children in their place, under the parent of each.
-
-`PriorityQueue<T>` of `anti.collection.queue` gives the smallest element first. `T` meets `Ordered`.
-
-| Operation | Result |
-|---|---|
-| `q.push(x)` | adds `x` |
-| `q.pop()` | removes the smallest element and gives it, a `?T` |
-| `q.peek()` | a copy of the smallest element, a `?T` |
-
-`for x in q` walks copies in the order of the array. `pop` gives another order, smallest first. An update form changes elements in place and restores the order after it.
-
-```anti
-//! name: trees
-import anti.io;
-import anti.collection.tree.{Tree};
-import anti.collection.queue.{PriorityQueue};
-
-fn main() -> int
-{
-	let menu = Tree<str>.new();
-	let file = menu.add_root("File");
-	let edit = menu.add_root("Edit");
-	let open = menu.add_child(file, "Open") catch fatal;
-	menu.add_child(file, "Save");
-	menu.add_child(open, "Recent");
-	menu.add_child(edit, "Undo");
-	let out = "";
-	for h in menu.depth_first(file) {
-		let name = menu.get(h) ?? "?";
-		let next = f"{out} {name}";
-		if out.len > 0 {
-			free(out.ptr);
-		}
-		out = next;
-	}
-	let up = menu.parent(open) ?? edit;
-	let above = menu.get(up) ?? "?";
-	let removed = menu.remove(open);
-	let line = f"below File:{out}. Open stands under {above}. Removing it took {removed}, {menu.count} left";
-	io.println(line);
-	free(line.ptr);
-	free(out.ptr);
-
-	let q = PriorityQueue<int>.new();
-	q.push(5);
-	q.push(1);
-	q.push(9);
-	q.push(3);
-	let smallest = q.peek() ?? -1;
-	let one = q.pop() ?? -1;
-	let two = q.pop() ?? -1;
-	line = f"peek {smallest}, pops {one} {two}, {q.count} left";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Tree {size_of(Tree<str>)}, PriorityQueue {size_of(PriorityQueue<int>)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-below File: File Open Recent Save. Open stands under File. Removing it took 2, 4 left
-peek 1, pops 1 3, 2 left
-sizes: Tree 528, PriorityQueue 136
-```
-
-The checker refuses the following.
-
-```anti refused
-//! error: `P` has no `lt`, which `PriorityQueue` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
-import anti.collection.queue.{PriorityQueue};
-
-struct P
-{
-	x: int,
-}
-
-fn make()
-{
-	let q = PriorityQueue<P>.new();
-}
-```
-
-```anti refused
-//! error: `for x in &e` takes each element in place, and the `operator fn value` of `QueueWalk<int>` gives a copy of `int`
-import anti.collection.queue.{PriorityQueue};
-
-fn zero(q: *PriorityQueue<int>)
-{
-	for x in &q {
-		*x = 0;
-	}
-}
-```
-
-A walk of a queue lends nothing, since a change in place would break the order of the heap.
-
-### How antic builds it
-
-A `Tree<T>` inherits `Slots<T>`, the storage of a pool, and keeps five more words per slot. They are the parent, the first child, the last child, the next sibling and the previous sibling. Each is the index of a slot, or -1. A slot of a tree is `size_of(T)` and 64 bytes. The object is the 520 bytes of a pool and the index of the last root.
-
-`add_child` claims a slot and links it after the last child of its parent. `remove` unlinks the top of the subtree and then frees the slots from the leaves up. It uses no stack and no list of its own. `children`, `depth_first` and `breadth_first` follow the links and fill a `Copies<Handle<T>>` from the allocator of the tree.
-
-A `PriorityQueue<T>` inherits `Indexed<T>` and has the 136 bytes and the growth of a list. Its block holds one spare slot past the capacity, which a swap goes through. The element at `i` is no larger than those at `2i + 1` and `2i + 2`, so the smallest stands at 0.
-
-`push` writes the element at the end and moves it up. The loop of a `PriorityQueue<int>` in a release build:
-
-```llvm excerpt=trees target=linux-x86_64 mode=release
-@"anti.collection.queue.PriorityQueue$3cint$3e.push"(ptr
-...
-  %v20.i8 = add nsw i64 %t7.08.i, -1
-  %v266.i = lshr i64 %v20.i8, 1
-...
-  %v39.i = load i64, ptr %v37.i, align 8
-...
-  %v49.i = load i64, ptr %v47.i, align 8
-  %v52.i = icmp slt i64 %v39.i, %v49.i
-...
-  tail call fastcc void @"anti.collection.queue.PriorityQueue$3cint$3e.swap"(
-  %v15.not.i = icmp eq i64 %v266.i, 0
-```
-
-- The `add` of -1 and the shift by 1 are `(at - 1) / 2`, the position of the parent.
-- The two loads read the element and its parent, and the compare is the `<` of `int`.
-- The call swaps the two when the element is smaller, and the last compare ends the loop at the root.
-
-`pop` moves the last element to position 0 and moves it down, with up to two compares per level.
-
-Where it lives: `src/std/anti/collection/tree.anti` with `attach`, `detach` and `lift`, and `src/std/anti/collection/queue.anti` with `sift_up`, `sift_down`, `fix` and `heapify`.
-
-### What it costs
-
-| Cost | Count |
-|---|---|
-| `size_of(Tree<str>)` | 528 |
-| `size_of(PriorityQueue<int>)` | 136 |
-| Bytes per slot of a tree | `size_of(T)` and 64: the three words of a pool and five links |
-| Heap allocations of a tree | one per block, as for a pool. No allocation per node |
-| `add_root`, `add_child` | one slot, and the links of the new element and of its neighbours |
-| `parent` | the test of the handle and one read |
-| `children`, `depth_first`, `breadth_first` | one new `Copies<Handle<T>>`, which allocates as a list does, and one read per step |
-| `remove` of a subtree of `n` elements | `n` slots freed, and no allocation |
-| `push` of a queue of `n` elements | up to `log2 n` compares and swaps, and the growth of a list |
-| `pop` | up to `2 log2 n` compares and `log2 n` swaps |
-| `peek` | one copy of the element at 0 |
-| `update_all` and `remove_all` of a queue | one pass, and one rebuild of the heap over all elements |
-| Atomic operations and locks | none |
-| Checks | the test of each handle of a tree, in every build |
-
-A `Tree<T>` beside a class per node: the tree allocates one block per growth and no node of its own, and `remove` frees a subtree without a call per node. A class that links its nodes with pointers takes one allocation and one `delete` per node. A `PriorityQueue<T>` beside a `SortedSet<T>`: the queue keeps equal elements, which the set holds once, and takes up to `log2 n` swaps per `push` in one block. The set walks in order and removes any element, and the queue gives its smallest alone.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A node of a tree is no object with fields `parent` and `children`. It is a handle, and the tree answers the questions about it.
-- `PriorityQueue<T>` takes no comparator. A queue of the largest first needs a type whose `<` is reversed.
-
-For a C programmer:
-
-- `children(h)` allocates a collection for its answer. A loop that calls it per node allocates per node.
-- `remove(h)` of a tree ends the whole subtree. A `remove_first` of the base ends one element and keeps its children.
-
-For a C++ programmer:
-
-- The queue gives the smallest element first, where `std::priority_queue` gives the largest.
-- `for x in q` is no sorted walk. Repeated `pop` is the sorted order, and it empties the queue.
-- A walk of a tree goes by slot. `depth_first` gives the order of the tree.
-
 ## Walking a collection
 
 ### What you know
@@ -1888,15 +1025,14 @@ For a C++ programmer:
 | `for (k, v) in m` | a copy of each key and of each value of a map |
 | `for (k, v) in &m` | a copy of each key, and a lent pointer to each value |
 | `for k in m.keys()`, `for v in m.values()` | copies of the keys, and the values |
-| `for x in m.range(lo, hi)` | the elements of a sorted collection from `lo` up to and without `hi` |
 
 A collection lends an element when a change in place cannot break it.
 
 | Collection | `for x in c` | `for x in &c` |
 |---|---|---|
-| `List`, `Deque`, `Ring`, `Grid`, `Copies`, `Pool`, `Tree` | a copy | a lent `*T` |
-| `Map`, `HashMap`, `SortedMap` | a copy of `(K, V)` | the key as a copy and the value as a lent `*V` |
-| `Set`, `HashSet`, `SortedSet`, `BitSet`, `PriorityQueue` | a copy | refused |
+| `List`, `Copies` | a copy | a lent `*T` |
+| `Map`, `HashMap` | a copy of `(K, V)` | the key as a copy and the value as a lent `*V` |
+| `Set`, `HashSet`, `BitSet` | a copy | refused |
 
 A type is walked through three hooks. `operator fn iter` gives an iterator. `operator fn next` moves an iterator on and gives `false` after the last element. `operator fn value` gives the element the iterator stands at. A type with `next` and `value` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. `it.to_slice()` collects what is left of any iterator into a slice on the heap, which the program frees with `free(s.ptr)`.
 
@@ -2065,18 +1201,18 @@ fn words(l: *List<str>) -> int
 
 The checker turns `for x in c` into three calls: `c.iter()` once before the loop, `next()` in the test and `value()` at the head of the body. The iterator is a hidden local of the frame, and no walk of a plain collection allocates. The thread-safe collections of [chapter 14]({{% relref "14-concurrent-classes" %}}) are the exception: their `iter` copies the elements into a `Snapshot<T>`, whose block is memory of the heap.
 
-The iterator of a list is an `IndexedWalk<T>` of 64 bytes. It holds the block, the capacity, the head and the count of the list as they were when the loop began, a position, and a `Watch`. A `Watch` is a pointer to the `changes` of the collection and the count of changes it saw when the walk began.
+The iterator of a list is an `IndexedWalk<T>` of 48 bytes. It holds the block and the count of the list as they were when the loop began, a position, and a `Watch`. A `Watch` is a pointer to the `changes` of the collection and the count of changes it saw when the walk began.
 
 Every operation that changes the size of a collection raises the count in `changes` and writes its place there. In a dev build the test of the loop compares the two counts before each `next()`.
 
 ```llvm excerpt=walks target=linux-x86_64 mode=dev
-define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(136) %p0)
+define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(112) %p0)
 ...
   %v21 = icmp ne i64 %v19, %v20
 ...
   %v26 = call ptr (ptr) @anti.collection.IndexedWalk$3cint$3e.value(ptr %v25)
 ...
-  call void (ptr, ptr) %v40(ptr sret([64 x i8]) align 8 %a0, ptr %v41)
+  call void (ptr, ptr) %v40(ptr sret([48 x i8]) align 8 %a0, ptr %v41)
 ...
   call void (ptr, i64, ptr, i64, i64) @anti_rt_walk_changed(ptr
 ...
@@ -2085,27 +1221,25 @@ define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(136) %p
 
 - The compare is the walk check. Its operands are the count in `changes` of the list and the count in the `Watch` of the iterator.
 - The call of `value` gives the lent pointer to the element, which the loop reads into `x`.
-- The indirect call is `iter`, dispatched through the table of the list. It writes the 64 bytes of the iterator into the frame.
+- The indirect call is `iter`, dispatched through the table of the list. It writes the 48 bytes of the iterator into the frame.
 - `anti_rt_walk_changed` prints the message and ends the program. Its arguments are the text that names the loop and the file and the line of the last change.
 - The call of `next` moves the position on.
 
 A release build drops the compare and the call of `anti_rt_walk_changed`, with the other checks of dev mode. The whole-program pass replaces the dispatch of `iter` by a direct call, and opt inlines the three functions into the loop. `sum` of the example is gone from the release module, inlined into `main`.
 
-`value` of the iterator in a release build finds the slot as `slot` of the list does:
+`value` of the iterator in a release build:
 
 ```llvm excerpt=walks target=linux-x86_64 mode=release
 define internal noundef ptr @"anti.collection.IndexedWalk$3cint$3e.value"(ptr
 ...
-  %v23 = add i64 %v20, %v16
-...
-  %v30.not = icmp slt i64 %v23, %v27
-  %v40 = select i1 %v30.not, i64 0, i64 %v27
-  %spec.select = sub i64 %v23, %v40
-  %v45 = shl i64 %spec.select, 3
+  %v16 = getelementptr inbounds nuw i8, ptr %p0, i64 40
+  %v18 = load i64, ptr %v16, align 8
+  %v21 = shl i64 %v18, 3
+  %v24 = getelementptr i8, ptr %v3, i64 %v21
 ```
 
-- The `add` is `head + at`, and the compare, the `select` and the `sub` take the capacity off when the sum reaches it.
-- The shift by 3 turns the slot into the offset of an `int`.
+- The load reads the position, which stands at offset 40 of the iterator.
+- The shift by 3 turns the position into the offset of an `int`, and the last line is the address in the block.
 
 A walk of a `Map` steps over the entries in order and passes over the removed ones. A walk of a `HashMap` starts at a random slot and steps by a random odd stride. Such a stride reaches every slot of a table of a power of two once. `anti_rt_hash_draw` gives the random number at the first walk of the map. It takes 8 bytes of the random source of the system, or the two clocks when the system gives none. Each walk mixes them with the count of walks so far.
 
@@ -2117,7 +1251,7 @@ Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes of the iterator of a list, in the frame | 64 | 64, or none after inlining |
+| Bytes of the iterator of a list, in the frame | 48 | 48, or none after inlining |
 | Bytes of `changes` in every collection | 72 | 72 |
 | Heap allocations of a walk | none for a plain collection | the same |
 | Calls per element | `next()` and `value()` | none after inlining |
@@ -2358,7 +1492,7 @@ antic writes the default hash at the place of `x.hash()` in both modes, so the c
 
 No option turns the seed off. `--anti.hash_seed=<n>` fixes it and gives up the protection: the buckets of every table are then the same on every run.
 
-The default hash is the choice for a type whose `==` is the default, since the two agree by construction. A type with an `operator fn eq` of its own declares `operator fn hash` over the same parts. A fixed seed belongs in a test that needs the same buckets on every run. A sorted collection is the choice where no seed may enter at all.
+The default hash is the choice for a type whose `==` is the default, since the two agree by construction. A type with an `operator fn eq` of its own declares `operator fn hash` over the same parts. A fixed seed belongs in a test that needs the same buckets on every run.
 
 ### Pitfalls
 
@@ -2392,18 +1526,16 @@ Java compares references with `==` and values with `equals`, and orders with `Co
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(a: S, b: S) -> bool` at module level gives a type `<`, and `>`, `<=` and `>=` follow from it.
 
-`Ordered` of `anti.lang` is the constraint `eq + lt`. `sort`, the sorted collections and `PriorityQueue` ask for it.
+`Ordered` of `anti.lang` is the constraint `eq + lt`. `sort` and the key of `sort_by` ask for it.
 
 Every collection has `==` when its elements have it.
 
 | Collection | Two values are equal when |
 |---|---|
-| `List`, `Deque`, `Ring`, `PriorityQueue`, `Pool`, `Tree` | they hold equal elements in the same order of their places |
-| `Grid` | the widths and the heights are equal and the cells are |
+| `List`, `Copies` | they hold equal elements in the same order |
 | `Map`, `HashMap`, `Set`, `HashSet`, `BitSet` | they hold equal entries, whatever the order |
-| `SortedMap`, `SortedSet` | they hold equal entries, compared in key order |
 
-Both operands have one type. A `List<int>` and a `Deque<int>` with the same elements do not compare.
+Both operands have one type. A `Map<int, int>` and a `HashMap<int, int>` with the same entries do not compare.
 
 `sort` of a list is stable: elements that are equal under `<` keep their order.
 
@@ -2412,7 +1544,6 @@ Both operands have one type. A `List<int>` and a `Deque<int>` with the same elem
 import anti.io;
 import anti.collection.list.{List};
 import anti.collection.map.{Map, HashMap};
-import anti.collection.sorted.{SortedSet};
 
 export struct Version
 {
@@ -2474,14 +1605,6 @@ fn main() -> int
 	free(line.ptr);
 	free(t.ptr);
 
-	let s = SortedSet<Version>.new();
-	s.add(Version { major: 3, minor: 0 });
-	s.add(Version { major: 1, minor: 2 });
-	let twice = s.add(Version { major: 3, minor: 0 });
-	line = f"set of {s.count}, add again {twice}";
-	io.println(line);
-	free(line.ptr);
-
 	let a = Map<str, int>.new();
 	a.set("x", 1);
 	a.set("y", 2);
@@ -2502,7 +1625,6 @@ fn main() -> int
 ```text output
 lowest 1.9, newest 2.1
 by minor: 2.0 2.1 1.9
-set of 2, add again false
 maps in another order equal: true, a copy of a list: true, of a hash map: true
 ```
 
@@ -2637,7 +1759,7 @@ Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, 
 For a Java programmer:
 
 - `==` on two structs or two class values compares the fields. Two pointers compare as addresses.
-- No `Comparator` is passed to a sorted collection. `sort_by` and `sort_with` of a list take the key or the comparison.
+- `sort_by` and `sort_with` of a list take the key or the comparison, as a `Comparator` gives it.
 - A collection has `==` only when its elements do. A list of unions has none, and the checker says which part lacks it.
 
 For a C programmer:
@@ -2658,19 +1780,11 @@ The table holds every plain collection of `anti.collection`. A count that holds 
 | Collection | Layout | Growth | Read | Add | Remove | Walk |
 |---|---|---|---|---|---|---|
 | `List<T>` | one block of `T` | doubles from 8 and copies the block | `l[i]`: one copy | `push`: 1 store, amortized. `insert(i)`: moves `n - i` | `pop`: none moved. `remove_at(i)`: moves `n - i` | in order |
-| `Deque<T>` | one block, a ring | doubles from 8 and copies the ring | `front`, `back`: one copy | both ends: 1 store, amortized | both ends: none moved | from the front |
-| `Ring<T, N>` | one block of `N` | none | `peek`: one copy | `push`: 1 store, or `false` when full | `pop`: none moved | from the oldest |
-| `Grid<T>` | one block of `width * height + 1` | none | `g[x, y]`: one multiply, one copy | none | a cell takes the fill value | row by row |
 | `Map<K, V>` | one block: entries, hashes, buckets | doubles from 8 and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, 1 append, amortized | marks the entry, none moved | insertion order |
 | `HashMap<K, V>` | one block: marks, slots | doubles from 16 slots and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, amortized | marks the slot, none moved | a new random order each time |
 | `Set<T>` | as `Map` | as `Map` | 1 hash, 1 probe | as `Map` | as `Map` | insertion order |
 | `HashSet<T>` | as `HashMap` | as `HashMap` | 1 hash, 1 probe | as `HashMap` | as `HashMap` | a new random order each time |
 | `BitSet` | one block of words | doubles its words | 1 shift, 1 load | 1 shift, 1 store | 1 shift, 1 store | increasing numbers |
-| `SortedMap<K, V>` | one block of B-tree nodes of 11 | doubles its nodes | `log n` nodes, up to 11 compares each | the search, a move in the leaf, splits | the search, a move, merges | key order |
-| `SortedSet<T>` | as `SortedMap` | as `SortedMap` | as `SortedMap` | as `SortedMap` | as `SortedMap` | key order |
-| `Pool<T>` | blocks of 8, 16, 32 slots and on | adds a block, copies none | 4 compares, 1 slot address | 1 slot from the free list | frees the slot, none moved | slot order |
-| `Tree<T>` | as `Pool`, with 5 links per slot | as `Pool` | as `Pool`. `parent`: 1 read | 1 slot, its links | the subtree, 1 slot per element | slot order |
-| `PriorityQueue<T>` | one block, a binary heap | doubles from 8 and copies the block | `peek`: one copy | `push`: up to `log2 n` swaps | `pop`: up to `log2 n` swaps | array order |
 
 The operations of `Collection<T>` cost the same walk on every collection.
 
@@ -2684,7 +1798,7 @@ The operations of `Collection<T>` cost the same walk on every collection.
 | `remove_all` | a walk of all elements. A `List` moves the tail per removal | none |
 | `clear` | one removal per element. A `List` of `n` moves `n (n - 1) / 2` elements | none. The room stays until `shrink` |
 | `to_text`, `serialize` | a walk, a copy of each element and one call of the runtime per element | the growth of the text |
-| `dup` | a copy of each element | one block of the size of `count`, or the blocks of a pool |
+| `dup` | a copy of each element | one block of the size of `count` |
 | `==` | a walk of both, or a lookup per entry for a map and a set | none |
 | `hash` | a walk and the hash of each element | none |
 

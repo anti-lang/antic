@@ -1,5 +1,5 @@
 # A module that writes no function, as the dev object of
-# anti.collection.tree, whose functions are all generic, writes no
+# anti.collection.list, whose functions are all generic, writes no
 # CodeView subsection of symbols without a record: lld-link warns of an
 # empty one, and the dev programs that link the object then print a
 # warning. The test compiles the module as `anti build` compiles a dev

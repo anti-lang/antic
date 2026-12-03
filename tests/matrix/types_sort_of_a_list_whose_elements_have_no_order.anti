@@ -1,0 +1,17 @@
+//! `sort` of a list of the standard library needs an order of its elements. A
+//! struct without `operator fn lt` has none.
+
+import anti.collection.list.{List};
+
+struct Plain
+{
+	x: int,
+}
+
+fn main() -> int
+{
+	let l = List<Plain>.new();
+	l.push(Plain { x: 1 });
+	l.sort();
+	return 0;
+}

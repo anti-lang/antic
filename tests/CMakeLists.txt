@@ -696,8 +696,7 @@ function(antic_dev_object module)
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
 foreach(module lang regex raylib graphics mem text collection
-        collection/pool collection/tree collection/queue collection/list
-        collection/deque collection/ring collection/grid collection/sorted
+        collection/list
         collection/map collection/set collection/concurrent
         collection/synchronized)
     antic_dev_object(${module})
@@ -1306,7 +1305,7 @@ antic_program_test(std_collection_parts_dev
 antic_program_test(std_error_copies_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/std/error_copies.anti"
     OPTIONS "--dev"
-    DEV ${collection_dev} collection/pool
+    DEV ${collection_dev}
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 antic_program_test(std_error_copies_memory_checks
     "${CMAKE_CURRENT_SOURCE_DIR}/std/error_copies.anti"
@@ -1317,12 +1316,11 @@ if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         PROPERTIES DISABLED TRUE)
 endif()
 
-# The collections on handles and the heap and the sequences in dev mode,
-# and copies of collections that fields of the program reach.
+# The list in dev mode, and copies of collections that fields of the program
+# reach.
 # Each module below anti.collection writes an object of its own, and a
 # program links the objects of every module it reaches.
-foreach(case "pool|pool" "tree|pool,tree" "queue|queue" "list|list"
-        "deque|deque" "ring|ring" "grid|grid" "fields|list,map,pool")
+foreach(case "list|list" "fields|list,map,set")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 modules)
@@ -1341,15 +1339,6 @@ antic_program_test(std_shared_dev
     OPTIONS "--dev"
     DEV ${collection_dev}
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-# The sorted collections in dev mode, whose copies come from the library
-# file of anti.collection.sorted and whose base comes from anti.collection.
-foreach(name IN ITEMS sorted_map sorted_set sorted_order sorted_trap)
-    antic_program_test(std_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
-        OPTIONS "--dev"
-        DEV ${collection_dev} collection/sorted
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-endforeach()
 # The maps of anti.collection.map and the sets of anti.collection.set in
 # dev mode, with the object of each module beside those of the modules it
 # imports. The sets stand on the tables of the maps.
@@ -1372,15 +1361,15 @@ foreach(name IN ITEMS concurrent_map concurrent_map_threads
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 # The collections behind one lock each, of anti.collection.synchronized, in
-# dev mode. The module stands on the list, the maps, the sets and the pool,
-# so the link names the object of each.
+# dev mode. The module stands on the list, the maps and the sets, so the
+# link names the object of each.
 foreach(name IN ITEMS sync_list sync_list_threads sync_map sync_map_threads
-        sync_set sync_set_threads sync_pool sync_pool_threads sync_equal)
+        sync_set sync_set_threads sync_equal)
     antic_program_test(std_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
         OPTIONS "--dev"
         DEV ${collection_dev} collection/list collection/map collection/set
-            collection/pool collection/synchronized
+            collection/synchronized
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 # A change that rewrites the key of an entry, in both kinds of thread-safe
@@ -1389,7 +1378,7 @@ antic_program_test(std_map_key_rewrite_dev
     "${CMAKE_CURRENT_SOURCE_DIR}/std/map_key_rewrite.anti"
     OPTIONS "--dev"
     DEV ${collection_dev} collection/list collection/map collection/set
-        collection/pool collection/concurrent collection/synchronized
+        collection/concurrent collection/synchronized
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 # `dup` and the hash of every collection in dev mode. Each program holds
 # every collection, so the link names the object of every collection
@@ -1398,10 +1387,8 @@ foreach(name IN ITEMS dup hash equals)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
-        DEV ${collection_dev} collection/list collection/deque
-            collection/ring collection/grid collection/map collection/set
-            collection/sorted collection/pool collection/tree
-            collection/queue collection/concurrent
+        DEV ${collection_dev} collection/list collection/map collection/set
+            collection/concurrent
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 # The runs with threads spin while the ring is full or empty and wait on the
@@ -1412,7 +1399,7 @@ foreach(name IN ITEMS std_concurrent_map_threads std_spsc_ring_threads
         std_concurrent_map_equal std_concurrent_map_equal_dev)
     set_tests_properties(${name} PROPERTIES TIMEOUT 120)
 endforeach()
-foreach(kind IN ITEMS list map set pool)
+foreach(kind IN ITEMS list map set)
     set_tests_properties(std_sync_${kind}_threads std_sync_${kind}_threads_dev
         PROPERTIES TIMEOUT 120)
 endforeach()
@@ -1856,12 +1843,6 @@ antic_check_test(list_changed "was changed while"
 antic_check_test(list_bounds "index out of bounds"
     "\\.anti:[0-9]+: index out of bounds: index 5, length 4"
     ON DEV lang mem text collection collection/list)
-antic_check_test(grid_bounds "index out of bounds"
-    "\\.anti:[0-9]+: index out of bounds: index 3, length 3"
-    ON DEV lang mem text collection collection/grid)
-antic_check_test(sorted_changed "was changed while"
-    "sorted_changed\\.anti:13: `ages` was changed while `for` walked it: changed at sorted_changed\\.anti:15"
-    ON DEV lang mem text collection collection/sorted)
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
     ON DEV lang mem text collection collection/map)
@@ -1876,12 +1857,6 @@ antic_check_test(list_reserve_changed "was changed while"
 antic_check_test(list_shrink_changed "was changed while"
     "list_shrink_changed\\.anti:14: `xs` was changed while `for` walked it: changed at list_shrink_changed\\.anti:16"
     ON DEV lang mem text collection collection/list)
-antic_check_test(deque_reserve_changed "was changed while"
-    "deque_reserve_changed\\.anti:14: `xs` was changed while `for` walked it: changed at deque_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/deque)
-antic_check_test(deque_shrink_changed "was changed while"
-    "deque_shrink_changed\\.anti:14: `xs` was changed while `for` walked it: changed at deque_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/deque)
 antic_check_test(map_reserve_changed "was changed while"
     "map_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_reserve_changed\\.anti:16"
     ON DEV lang mem text collection collection/map)
@@ -1900,12 +1875,6 @@ antic_check_test(bitset_reserve_changed "was changed while"
 antic_check_test(bitset_shrink_changed "was changed while"
     "bitset_shrink_changed\\.anti:14: `seen` was changed while `for` walked it: changed at bitset_shrink_changed\\.anti:16"
     ON DEV lang mem text collection collection/map collection/set)
-antic_check_test(sorted_reserve_changed "was changed while"
-    "sorted_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at sorted_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/sorted)
-antic_check_test(sorted_shrink_changed "was changed while"
-    "sorted_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at sorted_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/sorted)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -1990,7 +1959,7 @@ add_test(NAME trap_table
 # when they find no memory, by decision 4 of "Decisions of 2026-10-11".
 # The room_ programs: a collection asked for room whose size no `int`
 # holds stops the program as memory that runs out, finding S316, in a
-# product, a sum, a doubling and a shift of the room of each collection.
+# product, a sum and a doubling of the room of each collection.
 # room_error_kept: the copy of a text of the largest `int` stops it as well.
 foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         singleton_memory pattern_limit pattern_limit_without_its_text
@@ -2001,9 +1970,8 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
         send_closed send_closed_waiting take_in_refused error_text_refused
-        trace_names_refused room_list room_list_reserve room_deque_reserve
-        room_grid room_map room_map_reserve room_hash_map room_sorted
-        room_pool room_pool_shift room_bitset room_error_kept)
+        trace_names_refused room_list room_list_reserve room_map
+        room_map_reserve room_hash_map room_bitset room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -2014,9 +1982,8 @@ endforeach()
 # The place_ programs: a place function of a collection given a place
 # that holds no element stops the program with `Error.fatal`, finding
 # S315, one program for each class that fills the functions.
-foreach(name IN ITEMS place_list place_list_next place_grid place_queue
-        place_map place_map_next place_hash_map place_bitset place_pool
-        place_tree place_sorted place_sorted_set)
+foreach(name IN ITEMS place_list place_list_next place_map place_map_next
+        place_hash_map place_bitset)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -2725,7 +2692,7 @@ antic_program_test(program_mixed_work
     "${CMAKE_CURRENT_SOURCE_DIR}/bench/ablate/mixed_work.anti"
     WORK "${CMAKE_CURRENT_BINARY_DIR}/bench_ablate")
 # The same program through the LTO of lld in each mode of --lto, the step
-# runtime-lto of the work order. It imports six modules of the standard
+# runtime-lto of the work order. It imports seven modules of the standard
 # library, so the runtime and the program meet in many places.
 foreach(mode full thin)
     antic_program_test(program_mixed_work_lto_${mode}
@@ -3571,6 +3538,16 @@ antic_modules_test(generic_base
     LIBRARIES shapes
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-base-modules")
+
+# A chain of generic classes over three library files: the base, a class
+# that replaces its function that may fail, and the copies of the client.
+# The generic struct of the base takes a type parameter that no field holds.
+antic_modules_test(generic_chain
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_chain"
+    LIBRARIES slots shelf
+    STD lang
+    PROGRAM client
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-chain-modules")
 
 # A field `own ?fn` of a class of a library with the default `none`, which
 # a client that derives from the class and one that builds it take from
@@ -5055,8 +5032,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "overloads|--front-end,overloads.anti"
         "direct_imports|--front-end,--runtime,${ANTIC_RUNTIME_DIR},direct_imports.anti"
         "walk_interfaces|--front-end,--runtime,${ANTIC_RUNTIME_DIR},walk_interfaces.anti"
-        "handles|--front-end,--runtime,${ANTIC_RUNTIME_DIR},handles.anti"
-        "sorted|--front-end,--runtime,${ANTIC_RUNTIME_DIR},sorted.anti"
         "shared_handles|--front-end,--runtime,${ANTIC_RUNTIME_DIR},shared_handles.anti"
         "generic_copies|-S,-o,${LISTINGS}/generic_copies.s,generic_copies.anti"
         "copies_deep|-S,-o,${LISTINGS}/copies_deep.s,copies_deep.anti"
@@ -5394,7 +5369,7 @@ foreach(target windows-x86_64 windows-arm64)
             ${ANTIC_AND_RUNTIME}
             "-DREADOBJ=${ANTIC_RUNTIME_READOBJ}"
             "-DSTD=${ANTIC_RUNTIME_DIR}/std"
-            "-DSOURCE=${ANTIC_RUNTIME_DIR}/std/anti/collection/tree.antl"
+            "-DSOURCE=${ANTIC_RUNTIME_DIR}/std/anti/collection/list.antl"
             "-DTARGET=${target}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/codeview-empty"
             -P "${ANTIC_RUNNERS}/run_codeview_empty.cmake")

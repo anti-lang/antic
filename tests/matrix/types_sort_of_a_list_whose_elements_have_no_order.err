@@ -1,0 +1,1 @@
+types_sort_of_a_list_whose_elements_have_no_order.anti:15:2: error: `Plain` has no `lt`, which `sort` needs for `T`. A struct or a class has no default order and declares `operator fn lt`

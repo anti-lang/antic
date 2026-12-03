@@ -7,7 +7,6 @@
 //! reports a read of freed bytes, a double free and a leak.
 
 import anti.collection;
-import anti.collection.pool.{Pool};
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -33,14 +32,17 @@ fn not_one()
 	delete(kept);
 }
 
+/// Fail as a versioned set of an element that changed once does.
+fn set_stale() may fail
+{
+	fail collection.Changed.found_version(0, 1);
+}
+
 /// A copy of the `Changed` a handler binds, kept past the handler.
 fn changed()
 {
-	let p = Pool<int>.new();
-	let h = p.add(5);
-	p.set(h, 6);
 	let kept: ?*lang.Error = none;
-	p.set_if_version(h, 7, 0) catch e {
+	set_stale() catch e {
 		kept = dup(e);
 	};
 	let other = collection.Changed.found_version(0, 2);

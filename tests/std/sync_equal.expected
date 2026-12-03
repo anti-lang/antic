@@ -16,8 +16,3 @@ set itself: equal 1, hash alike 1
 set and plain set: equal 1, hash alike 1
 set with one element less: equal 0, hash alike 1
 set both orders: 600 of 600 equal, 19200 rewritten
-pool: equal 1, hash alike 1
-pool itself: equal 1, hash alike 1
-pool and plain pool: equal 1, hash alike 1
-pool with another element: equal 0, hash alike 1
-pool both orders: 600 of 600 equal, 19200 rewritten

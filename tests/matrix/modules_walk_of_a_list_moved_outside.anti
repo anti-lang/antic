@@ -1,0 +1,12 @@
+//! M349 of the third audit: the fields of the walk of a list are private to
+//! `IndexedWalk<T>`. A program that wrote `count` would walk past the elements.
+
+import anti.collection.list.{List};
+
+fn main() -> int
+{
+	let xs = List<int>.new();
+	let w = xs.iter();
+	w.count = 1000;
+	return 0;
+}
