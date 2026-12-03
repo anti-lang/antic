@@ -401,7 +401,7 @@ The types of a compilation, sorted by batch 3g of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `types_copy_of_parts` | A type that holds no lent part, which it gives back as it is. | The one caller tests `types_holds_lent` first. |
-| `types_fn_form` and `types_fn_never` | An operand that is NULL, no function type or a bound function, which each gives back as it is. | Every caller passes a function type it built or tested, and a bound function takes neither the form of two words nor `own`. |
+| `types_fn_form` and `types_fn_never` | An operand that is NULL, no function type or a bound function, which each gives back as it is. | Every caller passes a function type it built or tested, and a bound function never takes the form of two words. |
 | `types_member_level` and `types_holds_entry` | A member that no level of the chain declares. | Every caller passes a member that a lookup on the same chain found. |
 | `types_make_declared` | A name that no type of `anti.lang` that the compiler declares has. | The reader of a library file looked the name up before, and a damaged file stops there. |
 | `types_signature` | An operand that is no function type. | Every caller passes the type of a function. |
@@ -1539,7 +1539,6 @@ the batch, at `0ff649a3`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `doc_type_name` of `src/antic/docpage.c`, line 35 | No type. | Every caller passes the type of a field, a parameter, a result, a constant or a base, which the checker gives each. |
 | `declared_result` and `declared_params` of `src/antic/docpage.c`, lines 130 and 144 | A function with the out pointer and no parameter. | The out pointer is itself a parameter of the type. |
 | `declared_result` of `src/antic/docpage.c`, line 134 | A function type without a result. | Every function type carries one, `void` where the declaration writes none. |
 | `type_params` of `src/antic/docpage.c`, line 214 | A type parameter without its record. | The checker gives every type parameter of a struct and a class its record, and the library file carries it. |

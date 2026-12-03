@@ -18,6 +18,9 @@ set(good_note "# A note\n\n`lexer_one` of `src/antic/lexer.c` reads. `lexer_two`
 set(good_decisions "# Decisions\n\n- `lexer_one` and `lexer_two` of `lexer.c` hold it. `_mi_getenv` of `src/libc.c` reads nothing.\n")
 
 set(failures "")
+# The list of the functions gone from their files that a case hands the
+# check, which is empty unless the case sets it.
+set(case_gone "")
 # tree_case(<name> accept|<text of the refusal> <text of the note>
 #           [<text of docs/decisions.md>])
 function(tree_case name verdict note_text)
@@ -35,7 +38,7 @@ function(tree_case name verdict note_text)
     file(WRITE "${tree}/src/anti/hash.c"
         "/* Hashes again. */\n\nint hash_again(void)\n{\n    return 0;\n}\n")
     execute_process(COMMAND "${CMAKE_COMMAND}" "-DROOT=${tree}"
-                            -P "${RUNNER}"
+                            "-DGONE=${case_gone}" -P "${RUNNER}"
                     RESULT_VARIABLE status OUTPUT_VARIABLE out
                     ERROR_VARIABLE err ENCODING NONE)
     if(verdict STREQUAL "accept")
@@ -92,6 +95,20 @@ tree_case(decisions_moved
           "docs/decisions.md: `lexer_three` of `lexer.c`"
           "${good_note}"
           "# Decisions\n\n- `lexer_three` of `lexer.c` holds it.\n")
+
+# A function the history of the decisions names in the file it left holds
+# when the list of the gone names it, in the decisions alone, and an entry
+# that no claim names is refused.
+set(case_gone "src/antic/lexer.c:lexer_gone")
+tree_case(gone_in_the_decisions accept "${good_note}"
+          "# Decisions\n\n- `lexer_gone` of `lexer.c` held it.\n")
+tree_case(gone_in_a_note
+          "docs/notes/a.md: `lexer_gone` of `lexer.c`"
+          "# A note\n\n`lexer_gone` of `lexer.c` reads.\n"
+          "# Decisions\n\n- `lexer_gone` of `lexer.c` held it.\n")
+tree_case(gone_and_named_nowhere "no claim names src/antic/lexer.c:lexer_gone"
+          "${good_note}")
+set(case_gone "")
 
 if(NOT failures STREQUAL "")
     message(FATAL_ERROR "run_note_claims.cmake:\n${failures}")

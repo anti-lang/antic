@@ -36,11 +36,17 @@ set(outside
     lower_simd.c)
 
 # The functions the history of docs/decisions.md names in a file of the
-# tree that they left with a feature of v1, as file:name.
-set(gone
-    # `snapshot fn` and `own fn`.
-    src/antic/sema_expr.c:require_owned
-    src/antic/sema_expr.c:take_owned_part)
+# tree that they left with a feature of v1, as file:name. An entry holds
+# for docs/decisions.md alone, and one that no claim of it names fails.
+# GONE replaces the list, as the test of this runner does with its trees.
+if(DEFINED GONE)
+    set(gone ${GONE})
+else()
+    set(gone
+        # `snapshot fn` and `own fn`.
+        src/antic/sema_expr.c:require_owned
+        src/antic/sema_expr.c:take_owned_part)
+endif()
 
 set(documents "")
 file(GLOB notes RELATIVE "${ROOT}" "${ROOT}/docs/notes/*.md")
@@ -58,6 +64,7 @@ set(name "[A-Za-z_][A-Za-z0-9_]*")
 set(claim "(`${name}` and )*`${name}` (of|in) `[A-Za-z0-9_/.-]+\\.[ch]`")
 
 set(failures "")
+set(gone_used "")
 set(count 0)
 foreach(document IN LISTS documents)
     if(NOT EXISTS "${ROOT}/${document}")
@@ -101,7 +108,9 @@ foreach(document IN LISTS documents)
         foreach(quoted IN LISTS names)
             string(REPLACE "`" "" word "${quoted}")
             math(EXPR count "${count} + 1")
-            if("${holders}:${word}" IN_LIST gone)
+            if(document STREQUAL "docs/decisions.md" AND
+               "${holders}:${word}" IN_LIST gone)
+                list(APPEND gone_used "${holders}:${word}")
                 continue()
             endif()
             if(NOT body MATCHES "(^|[^A-Za-z0-9_])${word}([^A-Za-z0-9_]|$)")
@@ -110,6 +119,13 @@ foreach(document IN LISTS documents)
             endif()
         endforeach()
     endforeach()
+endforeach()
+
+foreach(entry IN LISTS gone)
+    if(NOT entry IN_LIST gone_used)
+        string(APPEND failures
+               "\ndocs/decisions.md: no claim names ${entry} of the list gone")
+    endif()
 endforeach()
 
 if(count EQUAL 0)

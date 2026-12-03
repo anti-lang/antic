@@ -37,7 +37,6 @@ class Square inherits Shape
 	{
 		return self.side + 100;
 	}
-
 }
 
 fn owned(s: *Square) -> int

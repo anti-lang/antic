@@ -1,6 +1,5 @@
-//! `snapshot` is a name: a struct, a field, a function, a parameter and a local
-//! carry it, a closure captures it, and a statement that starts with it is an
-//! assignment or a call.
+//! `snapshot` is a name: a struct, a field, a parameter and a local carry it, a
+//! closure captures it, and a statement that starts with it is an assignment.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

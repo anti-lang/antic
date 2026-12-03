@@ -387,7 +387,7 @@ For a C++ programmer:
 
 - An `own` field is a `unique_ptr` without the wrapper type: the field is 8 bytes, the class teardown frees it, and `=` deletes the old object as `reset` does.
 - `std::move` of a `unique_ptr` field is `take(x.f)`. A plain `=` from one `own` field into another is refused, where C++ would copy the pointer and free it twice.
-- A plain `*T` parameter may be stored by the function, and the caller keeps the object alive.
+- A plain `*T` parameter may be stored by the function until step B8 brings the check of `M-14`, and the caller keeps the object alive.
 
 ## dup and moves
 
