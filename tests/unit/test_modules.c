@@ -5639,6 +5639,11 @@ static void token_past_kinds(struct damaged *s)
     tree_let(s, "neg")->as.unary.op = TOKEN_KIND_COUNT;
 }
 
+static void type_past_kinds(struct damaged *s)
+{
+    tree_let(s, "sl")->as.slice_lit.element->kind = TYPEX_OPTIONAL + 1;
+}
+
 static void state_past_states(struct damaged *s)
 {
     tree_let(s, "sum")->as.binary.right->symbol->state = EVAL_DONE + 1;
@@ -5711,6 +5716,7 @@ static void damaged_enums(void)
     size_t i;
 
     tree_file(token_past_kinds, false);
+    tree_file(type_past_kinds, false);
     tree_file(state_past_states, false);
     ops_file(NULL, true);
     for (i = 0; i < sizeof damages / sizeof damages[0]; i++) {
