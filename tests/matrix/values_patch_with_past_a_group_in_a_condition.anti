@@ -1,0 +1,12 @@
+//! A group in the condition of `(?(?=(c))c|dd)` is group 1 of the pattern, so
+//! `with` must fit its one byte. T478.
+
+import anti.regex;
+
+fn main() -> int
+{
+	let room: [4]byte = [99, 98, 99, 100];
+	let data = room[0..4];
+	let n = data.patch(re"(?(?=(c))c|dd)(bcd)", b"xyz", 1);
+	return 0;
+}
