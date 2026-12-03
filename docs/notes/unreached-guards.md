@@ -1428,7 +1428,7 @@ fixes of T394 and T395 add the sides of the last four rows.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_destroy_owned`, `lower_clear_owned`, `lower_init_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a `use` field, a base, a table or an interface. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
+| `lower_destroy_owned`, `lower_clear_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a `use` field, a base, a table or an interface. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
 | `lower_copy_owned` of `src/antic/lower_owning.c` | A function value without `own` in a part that a copy reaches. | `lower_copies_parts` enters a function value when it is an `own fn` alone. |
 | `lower_own_field` of `src/antic/lower_owning.c` | An `=` to a field that names an item, and a field that the chain of its class does not hold. | A constant takes no `=`, and a static field is atomic and takes no `=` either. The checker resolved every field of a class through its chain. |
 | `lower_chain_unbuilds` and `unbuild_base` of `src/antic/lower_owning.c` | A level of the chain that is no class, and a chain without its root. | The base of a class is a class, and every chain ends at `anti.lang.Object`, whose base is none, where both loops stop. |

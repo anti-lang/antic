@@ -5,13 +5,11 @@
 
 #include "lower_lowerer.h"
 
-/* What one element or one case gets: a teardown, a copy of what it owns
-   into the place at the same position of into, a clear, or the clear of
-   memory that holds no value yet. */
-enum work { WORK_DESTROY, WORK_COPY, WORK_CLEAR, WORK_INIT };
+/* What one element gets: a teardown, a copy of what it owns into the
+   place at the same position of into, or a clear. */
+enum work { WORK_DESTROY, WORK_COPY, WORK_CLEAR };
 
-/* The work on every element or case, which reaches each of them
-   unchanged. from and made_only are those of lower_destroy_owned, and
+/* The work on every element, which reaches each of them unchanged. from and made_only are those of lower_destroy_owned, and
    the other kinds of work read neither. */
 struct owned_work {
     enum work what;
@@ -19,8 +17,7 @@ struct owned_work {
     bool made_only;
 };
 
-/* A copy, a clear or the clear of new memory, which read neither from
-   nor made_only. */
+/* A copy or a clear, which read neither from nor made_only. */
 static struct owned_work plain_work(enum work what)
 {
     struct owned_work w;
@@ -39,8 +36,6 @@ static void work_on(struct lowerer *l, const struct type *t,
         lower_copy_owned(l, t, at, into);
     } else if (w.what == WORK_CLEAR) {
         lower_clear_owned(l, t, at);
-    } else if (w.what == WORK_INIT) {
-        lower_init_owned(l, t, at);
     } else {
         lower_destroy_owned(l, t, at, w.from, w.made_only);
     }
@@ -259,37 +254,6 @@ void lower_clear_owned(struct lowerer *l, const struct type *t,
         }
         return;
     default:
-        return;
-    }
-}
-
-/* Make memory that holds no value yet ready, part by part through the
-   structs, the tuples and the arrays, so a teardown of it passes over
-   every part. */
-void lower_init_owned(struct lowerer *l, const struct type *t,
-                      struct ir_operand at)
-{
-    size_t i;
-
-    switch (t->kind) {
-    case TYPE_ARRAY:
-        each_array_element(l, t, at, lower_none(), plain_work(WORK_INIT));
-        return;
-    case TYPE_STRUCT:
-    case TYPE_TUPLE:
-        for (i = 0; i < t->field_count; i++) {
-            const struct struct_field *f = &t->fields[i];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
-                sema_needs_teardown(f->type)) {
-                lower_init_owned(
-                    l, f->type,
-                    lower_offset_address(l, at,
-                                         lower_field_offset(l, t, &f->name)));
-            }
-        }
-        return;
-    default:
-        lower_clear_owned(l, t, at);
         return;
     }
 }
@@ -925,7 +889,7 @@ static void prepare(struct lowerer *l, const struct type *t,
                 if (owns_buffer(field)) {
                     ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0), at);
                 } else {
-                    lower_init_owned(l, field->type, at);
+                    lower_clear_owned(l, field->type, at);
                 }
             }
         }

@@ -691,11 +691,6 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
    sema_needs_teardown first. */
 void lower_clear_owned(struct lowerer *l, const struct type *t,
                        struct ir_operand at);
-/* The clear of memory of type t at at that holds no value yet, the slot
-   a failing call writes through its out pointer. The caller asks
-   sema_needs_teardown first. */
-void lower_init_owned(struct lowerer *l, const struct type *t,
-                      struct ir_operand at);
 /* The count of elements of the innermost element type of the array t. */
 struct ir_operand lower_array_count(struct lowerer *l, const struct type *t);
 void lower_dup_snapshot(struct lowerer *l, const struct type *t,
