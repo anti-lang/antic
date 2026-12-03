@@ -2142,6 +2142,16 @@ add_test(NAME memory_checks_bitfield
         -P "${ANTIC_RUNNERS}/run_memory_checks_bitfield.cmake")
 set_tests_properties(memory_checks_bitfield PROPERTIES TIMEOUT 120
     SKIP_REGULAR_EXPRESSION "SKIP: ")
+# --memory-checks finds a second `delete` of an object.
+add_test(NAME memory_checks_second_delete
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/memory_checks_second_delete.anti"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
+        "-DHOST=${ANTIC_HOST_TARGET}"
+        -P "${ANTIC_RUNNERS}/run_memory_checks_second_delete.cmake")
+set_tests_properties(memory_checks_second_delete PROPERTIES TIMEOUT 120
+    SKIP_REGULAR_EXPRESSION "SKIP: ")
 # text.Builder appends in place while its room holds the bytes and the NUL.
 # Under --memory-checks a fresh block holds no zeros, so a missing NUL or a
 # write past the room fails here where a plain run passes by chance.

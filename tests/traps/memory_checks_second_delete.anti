@@ -1,0 +1,15 @@
+//! `--memory-checks` finds a second `delete` of an object, which the program
+//! frees twice. T475.
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = alloc Node { n: 1 };
+	delete(p);
+	delete(p);
+	return 0;
+}

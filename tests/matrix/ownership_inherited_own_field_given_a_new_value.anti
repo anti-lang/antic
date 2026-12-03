@@ -1,0 +1,45 @@
+//! `delete` of an `own` field that a class above declares, and `=` of a new
+//! value into it in the same function. The old value is gone, so the `=` tears
+//! nothing down. Each key prints its teardown. T473.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("teardown of key %d\n".ptr, self.n as c_int);
+	}
+}
+
+class Base
+{
+	pub own one: *Key,
+}
+
+class Middle inherits Base
+{
+	pub extra: int = 0,
+}
+
+class Box inherits Middle
+{
+	pub more: int = 0,
+
+	pub fn renew(self, n: int)
+	{
+		delete(self.one);
+		self.one = alloc Key { n: n };
+	}
+}
+
+fn main() -> int
+{
+	let b = alloc Box { one: alloc Key { n: 1 } };
+	b.renew(2);
+	printf("holds %d\n".ptr, b.one.n as c_int);
+	delete(b);
+	return 0;
+}
