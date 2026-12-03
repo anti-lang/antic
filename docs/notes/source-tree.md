@@ -78,7 +78,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_expr.c` | Checks expressions and the conversions a value makes where it stands, and dispatches over the kinds of expression. |
 | `src/antic/sema_generic.c` | The generics of the checker: type parameters, constraints, aliases, the copies of generic types, substitution and inference, and the strip of generics before the later passes. |
 | `src/antic/sema_hash.c` | The checker's part of hashing and of the default `==`, and the default `equals` and `hash` of each class. |
-| `src/antic/sema_operator.c` | Checks the binary operators, `in` and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
+| `src/antic/sema_operator.c` | Checks the binary operators and `??` through the operator table, and finds the `operator fn` functions and language hooks of a type. |
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations, the channel operations, and the workers of `parallel` and `dispatch` with `join`. |

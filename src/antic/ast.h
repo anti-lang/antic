@@ -632,7 +632,9 @@ struct stmt {
         } assertion;
         /* `switch e { A => stmt, else => stmt }`. An arm holds one value
            and one statement, and the else arm has no value. otherwise_at
-           is the number of arms the text writes before `else`. */
+           is the number of arms the text writes before `else`. The
+           checker reads it for the order of its messages and of its
+           narrowing, and the library file does not store it. */
         struct {
             struct expr *value;
             struct switch_arm *arms;

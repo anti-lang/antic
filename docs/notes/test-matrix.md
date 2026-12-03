@@ -101,7 +101,7 @@ asks for it with `parser_is_word`:
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `final`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
-| `parser_expr.c` | `by`, `in`, `snapshot` |
+| `parser_expr.c` | `by`, `snapshot` |
 | `parser_item.c` | `align`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `transient` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |

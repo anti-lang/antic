@@ -1,6 +1,6 @@
 //! `catch e` binds the error in its handler. Where an outer scope holds that
 //! name, the binding shadows it, and the checker warns. The handler of a call
-//! in a `let`, of a pointer and of a call statement are here.
+//! in a `let` and of a call statement are here.
 
 import anti.lang;
 

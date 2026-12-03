@@ -1,4 +1,5 @@
-//! A name stands in the parentheses of a `for` that takes a tuple apart.
+//! A tuple pattern of `for` holds names alone, so `(a, 5)` is the range the
+//! loop walks, and the block is missing where `in` stands.
 
 fn main() -> int
 {
