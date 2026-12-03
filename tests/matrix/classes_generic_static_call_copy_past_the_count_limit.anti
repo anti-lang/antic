@@ -1,0 +1,23 @@
+//! A function without `self` of a generic class that calls itself on two copies
+//! of the class each time. The copies double at each step and pass 16384 before
+//! the chain passes 256 levels. The copy of the call that names the last one
+//! gives no message of its own, so the program gets the one message of the
+//! limit.
+
+// [G-8]
+
+class Box<T>
+{
+	pub fn many(n: int) -> int
+	{
+		if n == 0 {
+			return 0;
+		}
+		return Box<(T, int)>.many(n - 1) + Box<(T, bool)>.many(n - 1);
+	}
+}
+
+fn main() -> int
+{
+	return Box<int>.many(3);
+}

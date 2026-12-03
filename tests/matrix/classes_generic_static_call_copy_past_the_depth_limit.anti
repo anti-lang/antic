@@ -1,0 +1,22 @@
+//! A function without `self` of a generic class that calls itself on a copy of
+//! the class five pointers deeper. The chain of copies passes 256 levels, and
+//! the copy of the call that names the last one gives no message of its own, so
+//! the program gets the one message of the limit.
+
+// [G-8]
+
+class Box<T>
+{
+	pub fn deep(n: int) -> int
+	{
+		if n == 0 {
+			return 0;
+		}
+		return Box<*****T>.deep(n - 1);
+	}
+}
+
+fn main() -> int
+{
+	return Box<int>.deep(3);
+}
