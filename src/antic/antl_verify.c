@@ -478,7 +478,7 @@ static void check_for(struct verify *v, const struct stmt *s)
     }
     /* An iterator binds the element, or the one name, to the value that
        lowering reads: the place for a lent element, the current value
-       for a copy. */
+       for a copy. The test is the one of lower_for_hooks. */
     if (!v->failed && hooks->cursor != NULL) {
         const struct symbol *sym;
         need(v, over != NULL && hooks->advance != NULL);
@@ -487,9 +487,7 @@ static void check_for(struct verify *v, const struct stmt *s)
         }
         sym = element != NULL ? element : s->as.for_loop.names[0].symbol;
         need(v, sym->type != NULL &&
-                    (s->as.for_loop.by_pointer ||
-                             (element != NULL &&
-                              types_holds_lent(element->type))
+                    (s->as.for_loop.by_pointer || types_holds_lent(sym->type)
                          ? hooks->place
                          : hooks->current) != NULL);
     }

@@ -4470,6 +4470,48 @@ static void copy_walk_without_value(struct damaged *s)
     stmt_of(s, "forms", STMT_FOR, 1)->as.for_loop.hooks.current = NULL;
 }
 
+/* A walk by pointer over an iterator whose value holds a lent part, in a
+   generic, whose tree the library file carries. */
+static const char tuple_walk_source[] =
+    "pub class TBag {\n"
+    "    pub keys: [2]int = [1, 2],\n"
+    "    pub vals: [2]int = [3, 4],\n"
+    "    operator fn iter(self) -> TIter {\n"
+    "        return TIter { bag: self, at: -1 };\n"
+    "    }\n"
+    "}\n"
+    "pub class TIter {\n"
+    "    pub bag: *TBag,\n"
+    "    pub at: int,\n"
+    "    operator fn next(self) -> bool {\n"
+    "        self.at += 1;\n"
+    "        return self.at < 2;\n"
+    "    }\n"
+    "    operator fn value(self) -> (int, lent *int) {\n"
+    "        return (self.bag.keys[self.at], &self.bag.vals[self.at]);\n"
+    "    }\n"
+    "}\n"
+    "pub fn walks<T>(x: T, bag: *TBag) -> int {\n"
+    "    let n = 0;\n"
+    "    for e in &bag {\n"
+    "        n += e.0;\n"
+    "    }\n"
+    "    return n;\n"
+    "}\n";
+
+/* The walk of tuple_walk_source by value, whose one variable holds the
+   lent tuple of the value and no element stands beside it, and without
+   the place that lowering reads for such a variable. */
+static void lent_tuple_walk_without_place(struct damaged *s)
+{
+    struct stmt *walk = stmt_of(s, "walks", STMT_FOR, 0);
+    struct symbol *name = walk->as.for_loop.names[0].symbol;
+
+    name->type = walk->as.for_loop.hooks.place->type;
+    walk->as.for_loop.by_pointer = false;
+    walk->as.for_loop.hooks.place = NULL;
+}
+
 /* Read the library of source written with damage, or refuse it. */
 static void source_file(const char *source, void (*damage)(struct damaged *),
                         bool reads)
@@ -4595,6 +4637,8 @@ static void damaged_forms(void)
     for (i = 0; i < sizeof forms / sizeof forms[0]; i++) {
         source_file(forms_source, forms[i], false);
     }
+    source_file(tuple_walk_source, NULL, true);
+    source_file(tuple_walk_source, lent_tuple_walk_without_place, false);
     extern_kind_bytes();
 }
 
