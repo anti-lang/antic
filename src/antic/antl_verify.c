@@ -455,7 +455,6 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
         break;
-        break;
     case EXPR_FN:
         need(v, e->as.fn != NULL);
         break;
