@@ -1,5 +1,5 @@
-//! Worker parameters are pointer-free apart from a thread-safe object, so a
-//! `*int` parameter that every chunk would write is refused.
+//! Worker parameters are pointer-free, so a `*int` parameter that every chunk
+//! would write is refused.
 
 worker fn add_into(chunk: []int, total: *int) -> int
 {

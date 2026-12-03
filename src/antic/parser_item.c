@@ -98,8 +98,8 @@ static void field_marks(struct parser *p, struct param *field)
     }
 }
 
-/* The name, the type and the width of a field of a struct, a
-   union or a class. Returns false after an error. */
+/* The name, the type and the width of a field of a struct, a union or a
+   class. Returns false after an error. */
 static bool field_declaration(struct parser *p, struct param *field)
 {
     return parser_expect_name(p, &field->name) &&

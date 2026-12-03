@@ -235,9 +235,6 @@ bool sema_ends_path(const struct stmt *s);
 /* Whether a field without a written default takes `T { }`: an inline
    class value whose class a literal may write with no field named. */
 bool sema_field_takes_literal(const struct struct_field *f);
-/* Whether a value of type t holds a class, itself or in a field or an
-   element. */
-bool sema_holds_class(const struct type *t);
 /* DESIGN: whether the address e gives, or the address of the place e
    names, comes from a view by `as` or from an address made from an
    integer. Such an address may point at no object of its type, so the

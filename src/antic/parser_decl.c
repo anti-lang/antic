@@ -1,8 +1,8 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
-   their constraints, `inherits` in a body, the
-   members and nested types of a body, and the refused clause and the
-   struct-only refusal of a field. parser_item.c reads the fields. */
+   their constraints, `inherits` in a body, the members and nested types
+   of a body, and the refused clause and the struct-only refusal of a
+   field. parser_item.c reads the fields. */
 
 #include <stdlib.h>
 #include <string.h>

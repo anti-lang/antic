@@ -7,14 +7,14 @@
 
 /* DESIGN: the default compares the parts of the two values in order and
    leaves at the first that differs, so a part after it is never read and
-   no `operator fn eq` of a later part runs. Each part compares as its
-   own `==` does: a number by its value, which makes zero of either sign
-   one value and NaN equal to nothing, a `str` by its bytes, a pointer by
-   its address and a function by its code. A slice part compares by its
-   address and its length, as the default hash takes it. A part with `operator fn eq`
-   goes through that function, a class value through the `equals` of its
-   chain, a Regex through its text and its mode, and any other struct
-   part through its fields.
+   no `operator fn eq` of a later part runs. Each part compares as its own
+   `==` does: a number by its value, which makes zero of either sign one
+   value and NaN equal to nothing, a `str` by its bytes, a pointer by its
+   address and a function by its code. A slice part compares by its
+   address and its length, as the default hash takes it. A part with
+   `operator fn eq` goes through that function, a class value through the
+   `equals` of its chain, a Regex through its text and its mode, and any
+   other struct part through its fields.
 
    DESIGN: the default `==` here and the default hash of lower_hash.c take
    each part by one rule, lower_part_of, and each switches over every kind
@@ -597,8 +597,8 @@ static void compare_members(struct lowerer *l, const struct expr *e,
    element by element, an `own` pointer by what it points at and an `own
    fn` by its code and its snapshot. A `transient` field, the sub-object
    of an interface and a field that holds a union or a Match are passed
-   over.
-   A class whose module gives it `operator fn eq` compares through it. */
+   over. A class whose module gives it `operator fn eq` compares through
+   it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)
 {
     const struct type *t = it->symbol->type;

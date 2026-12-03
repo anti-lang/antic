@@ -66,8 +66,6 @@ antic compiles no copy here yet, %s
 # another.
 `%.*s` names no group of a match
 
-# src/antic/sema_safety.c
-
 # src/antic/sema_stmt.c
 
 # src/antic/sema_value.c

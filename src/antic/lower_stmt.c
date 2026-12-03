@@ -1268,7 +1268,7 @@ bool lower_is_fresh(const struct expr *e)
                e->kind == EXPR_TUPLE ||
                (e->kind == EXPR_NAME && e->symbol != NULL &&
                 e->symbol->kind == SYMBOL_CONST &&
-                sema_holds_class(e->type));
+                types_holds_class(e->type));
     }
 }
 

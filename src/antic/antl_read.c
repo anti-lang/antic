@@ -575,9 +575,9 @@ static struct type *read_fn(struct reader *r, uint32_t at)
     if (r->failed) {
         return t;
     }
-    /* The out pointer belongs to the `may fail` form alone, and it
-       is the last parameter. `own fn` has the form of two words, which
-       a bound function never has. A function that returns `never` cannot
+    /* The out pointer belongs to the `may fail` form alone, and it is
+       the last parameter. `own fn` has the form of two words, which a
+       bound function never has. A function that returns `never` cannot
        fail. */
     if (flags > 127 || ((flags & 64) != 0 && (flags & 4) != 0) ||
         ((flags & 32) != 0 && (flags & 16) == 0) ||

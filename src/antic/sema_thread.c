@@ -64,12 +64,13 @@ static struct type *atomic_place(const struct expr *e)
 }
 
 /* DESIGN: an atomic field holds what one operation of the runtime moves:
-   an integer, a `bool`, a `char` or a pointer. A function pointer is a pointer: a plain field of function type holds one
-   C function pointer, as `hook` of `Fatal` in anti.lang does. An `own fn`
-   holds two words. "Static fields and singletons" in
-   docs/anti-object-model.md gives the list, and decision 27 of "Decisions
-   of 2026-10-11" refuses a `static atomic` of `f64`. A field of a type
-   parameter is checked in each copy, where its argument stands. */
+   an integer, a `bool`, a `char` or a pointer. A function pointer is a
+   pointer: a plain field of function type holds one C function pointer,
+   as `hook` of `Fatal` in anti.lang does. An `own fn` holds two words.
+   "Static fields and singletons" in docs/anti-object-model.md gives the
+   list, and decision 27 of "Decisions of 2026-10-11" refuses a
+   `static atomic` of `f64`. A field of a type parameter is checked in
+   each copy, where its argument stands. */
 void sema_refuse_atomic_field(struct checker *c, struct pos pos,
                               const struct type *t)
 {

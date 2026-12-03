@@ -1747,16 +1747,6 @@ static void const_deps_of_symbol(struct chain_deps *d, struct symbol *sym)
     sema_leave(d->c, &saved);
 }
 
-static bool is_class(const struct type *t)
-{
-    return t->kind == TYPE_CLASS;
-}
-
-bool sema_holds_class(const struct type *t)
-{
-    return types_holds(t, is_class);
-}
-
 /* Evaluate a constant that a chain names. */
 static void const_resolve(struct checker *c, struct symbol *sym)
 {
@@ -1821,7 +1811,7 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
        constant that holds a class is refused. A default of a field
        still takes a class literal, which lowering writes from the
        expression. */
-    if (ok && sema_holds_class(t)) {
+    if (ok && types_holds_class(t)) {
         sema_error_at(c, value->pos, "a class is not a constant expression");
         ok = false;
     }

@@ -5,14 +5,13 @@
    holds the helpers every file uses, scopes and lookup, and the
    resolution of types and signatures, and runs the passes over the
    items. sema_declare.c declares the items of a module and checks the
-   `link` lines. sema_class.c checks the class model: the
-   tables, the contracts and the bodies that fill them, the interfaces,
-   the hooks and the operators. sema_chain.c takes chains of
-   declarations apart, and sema_const.c evaluates constants. sema_expr.c
-   checks expressions, and sema_call.c calls and members. sema_operator.c
-   checks the binary operators and finds the `operator fn` functions of
-   a type, and sema_thread.c the
-   atomics, the channels and the workers. sema_stmt.c
+   `link` lines. sema_class.c checks the class model: the tables, the
+   contracts and the bodies that fill them, the interfaces, the hooks and
+   the operators. sema_chain.c takes chains of declarations apart, and
+   sema_const.c evaluates constants. sema_expr.c checks expressions, and
+   sema_call.c calls and members. sema_operator.c checks the binary
+   operators and finds the `operator fn` functions of a type, and
+   sema_thread.c the atomics, the channels and the workers. sema_stmt.c
    checks statements and function bodies, and walks what a worker
    reaches. sema_closure.c checks the anonymous functions and what they
    capture. sema_value.c holds the value rules: what a value owns, and

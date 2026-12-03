@@ -256,8 +256,8 @@ static bool reads_existing(const struct expr *e)
 }
 
 /* Whether the value of e is one that already lives somewhere, which a
-   copy gives a second owner: what reads_existing names, `a ?? b`
-   where either side is such a value and `p?.x`. T397 of
+   copy gives a second owner: what reads_existing names, `a ?? b` where
+   either side is such a value and `p?.x`. T397 of
    docs/audit/tests-findings.md. */
 bool sema_copies_existing(const struct expr *e)
 {

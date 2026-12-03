@@ -1,7 +1,7 @@
 /* The checks of statements and function bodies: narrowing, assignment,
-   `switch`, `main` and the `tests` blocks, the views an `as`
-   gives, whether a class of the program fills an abstract type, and the
-   walk over every function a worker reaches. */
+   `switch`, `main` and the `tests` blocks, the views an `as` gives,
+   whether a class of the program fills an abstract type, and the walk
+   over every function a worker reaches. */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -396,8 +396,9 @@ static bool stmt_returns(const struct stmt *s)
     if (s->kind == STMT_TRY) {
         return try_ends(s, sema_block_returns);
     }
-    /* A block returns when its last statement does, which is also the form the checker writes for an
-       `if let` on a `?T`: a `let` and an `if` with an `else`. */
+    /* A block returns when its last statement does, which is also the
+       form the checker writes for an `if let` on a `?T`: a `let` and an
+       `if` with an `else`. */
     if (s->kind == STMT_BLOCK) {
         return sema_block_returns(s->as.block);
     }

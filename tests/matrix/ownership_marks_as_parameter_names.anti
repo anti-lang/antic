@@ -1,15 +1,15 @@
-//! `own`, `lent`, `keep` and `concurrent` are contextual words, so a parameter
-//! may carry each as its name. The program prints the sum of the four.
+//! `own`, `lent` and `keep` are contextual words, so a parameter may carry each
+//! as its name. The program prints the sum of the three.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-fn sum(own: int, lent: int, keep: int, concurrent: int) -> int
+fn sum(own: int, lent: int, keep: int) -> int
 {
-	return own + lent + keep + concurrent;
+	return own + lent + keep;
 }
 
 fn main() -> int
 {
-	printf("sum %lld\n".ptr, sum(1, 2, 3, 4));
+	printf("sum %lld\n".ptr, sum(1, 2, 3));
 	return 0;
 }

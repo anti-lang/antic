@@ -500,7 +500,7 @@ static void store_repeat(struct lowerer *l, const struct type *t,
 void lower_store_constant(struct lowerer *l, const struct type *t,
                           const struct const_value *v, struct ir_operand dest)
 {
-    bool parts = sema_holds_class(t) || holds_repeat(v);
+    bool parts = types_holds_class(t) || holds_repeat(v);
     uint64_t i;
 
     if (t->kind == TYPE_CLASS) {

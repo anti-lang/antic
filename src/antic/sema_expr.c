@@ -762,10 +762,10 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
 /* DESIGN: the forms of one function type convert in one direction. A
    plain function takes the form of two words with the context `none`.
    Nothing converts to the plain form, so a function that is not kept
-   never reaches a place that keeps it. An `own fn` lends itself to a parameter of two words and is
-   taken where it is owned, which `require_owned` decides. Returns -1
-   when got and expected are not forms of one type, and else whether the
-   conversion holds. */
+   never reaches a place that keeps it. An `own fn` lends itself to a
+   parameter of two words and is taken where it is owned, which
+   `require_owned` decides. Returns -1 when got and expected are not
+   forms of one type, and else whether the conversion holds. */
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
 {

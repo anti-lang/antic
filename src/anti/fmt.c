@@ -497,8 +497,8 @@ static bool angle_list(struct angles *a, size_t *at, bool declaration)
 }
 
 /* Whether the token at is a mark the parser reads before a type of a
-   list: `keep`, `own` or `lent`. Each is a contextual word,
-   so one before `,` or `)` is a type of that name. */
+   list: `keep`, `own` or `lent`. Each is a contextual word, so one
+   before `,` or `)` is a type of that name. */
 static bool angle_mark_word(const struct angles *a, size_t at)
 {
     enum token_kind next = angle_kind(a, at + 1);

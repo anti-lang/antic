@@ -421,10 +421,10 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
 /* DESIGN: a copy reaches more parts than a teardown. A class value is
    copied by the copy of its class wherever it stands, whether or not it
    owns something, since its chain may declare `copy` and the copy gives
-   a `transient` field a fresh value. An `own fn` copies its
-   snapshot. Every other part follows sema_needs_teardown: a struct, a
-   tuple, a variant, an array or a `?T` copies what its parts copy, and a
-   union copies its bytes alone. */
+   a `transient` field a fresh value. An `own fn` copies its snapshot.
+   Every other part follows sema_needs_teardown: a struct, a tuple, a
+   variant, an array or a `?T` copies what its parts copy, and a union
+   copies its bytes alone. */
 static bool lower_copies_parts(const struct type *t)
 {
     size_t i;

@@ -230,8 +230,8 @@ static inline void anti_rt_lock_release(enum anti_rt_lock which)
    the unlocked state of all three, so memory that nothing wrote holds an
    unlocked word. The word is four bytes on Linux and macOS and eight on
    Windows, so the eight bytes of an `int` hold it on every target. The
-   platform files check that the struct has the size and the alignment of the lock of
-   the system. */
+   platform files check that the struct has the size and the alignment of
+   the lock of the system. */
 #if defined(_WIN32)
 struct anti_rt_word {
     void *opaque;

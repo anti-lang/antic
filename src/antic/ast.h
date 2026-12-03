@@ -489,9 +489,9 @@ struct expr {
             struct symbol *bound;
             struct expr *access;
         } optional;                 /* EXPR_OPTIONAL */
-        /* The channel an operation reads, the value that
-           `send` puts and the capacity of `chan T(n)`, and the element
-           type that `chan T(n)` names. */
+        /* The channel an operation reads, the value that `send` puts
+           and the capacity of `chan T(n)`, and the element type that
+           `chan T(n)` names. */
         struct {
             enum sync_op op;
             struct expr *target;

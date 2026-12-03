@@ -923,9 +923,9 @@ struct type *types_job(struct types *types, struct type *result)
 }
 
 /* The struct of one field that a channel of element is, its handle. */
-static struct type *handle_struct(struct types *types, const char *name,
-                                  struct type *element)
+static struct type *handle_struct(struct types *types, struct type *element)
 {
+    static const char name_text[] = LANG_CHAN;
     static const char module_text[] = LANG_MODULE;
     static const char field_text[] = SYNC_HANDLE;
     struct struct_field field;
@@ -935,8 +935,8 @@ static struct type *handle_struct(struct types *types, const char *name,
     t->kind = TYPE_STRUCT;
     t->module.text = module_text;
     t->module.length = sizeof module_text - 1;
-    t->name.text = name;
-    t->name.length = strlen(name);
+    t->name.text = name_text;
+    t->name.length = sizeof name_text - 1;
     t->element = element;
     t->depth = depth_above(depth_of(element));
     t->next = types->derived;
@@ -953,7 +953,6 @@ static struct type *handle_struct(struct types *types, const char *name,
 
 struct type *types_chan(struct types *types, struct type *element)
 {
-    static const char name_text[] = LANG_CHAN;
     struct type *t;
 
     for (t = types->derived; t != NULL; t = t->next) {
@@ -961,7 +960,7 @@ struct type *types_chan(struct types *types, struct type *element)
             return t;
         }
     }
-    return handle_struct(types, name_text, element);
+    return handle_struct(types, element);
 }
 
 /* DESIGN: the handle of a Regex is `*u8` to the checker, the address of
@@ -1907,9 +1906,8 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
         text_append(out, "?");
     }
     text_append(out, t->bound ? "bound fn(" : "fn(");
-    /* A parameter of function type keeps its argument only when it
-       says so. A list therefore marks the plain form and the owned
-       one. */
+    /* A parameter of function type keeps its argument only when it says
+       so. A list therefore marks the plain form and the owned one. */
     for (i = first; i < shown; i++) {
         const struct type *p = t->params[i];
         if (i > first) {
@@ -2091,42 +2089,40 @@ bool types_has_fields(const struct type *t)
                          t->kind == TYPE_OPTIONAL);
 }
 
-/* The walk of types_holds. answered holds the types with fields met in
-   it, none of which holds a type leaf accepts, since the walk ends at the
-   first that does. */
-static bool holds_walk(const struct type *t,
-                       bool (*leaf)(const struct type *),
-                       struct ptr_set *answered)
+/* The walk of types_holds_class. answered holds the types with fields met
+   in it, none of which holds a class, since the walk ends at the first
+   that does. */
+static bool holds_walk(const struct type *t, struct ptr_set *answered)
 {
     size_t i;
 
     if (t == NULL) {
         return false;
     }
-    if (leaf(t)) {
+    if (t->kind == TYPE_CLASS) {
         return true;
     }
     if (t->kind == TYPE_ARRAY) {
-        return holds_walk(t->element, leaf, answered);
+        return holds_walk(t->element, answered);
     }
     if (!types_has_fields(t) || !ptr_set_add(answered, t)) {
         return false;
     }
     for (i = 0; i < t->field_count; i++) {
-        if (holds_walk(t->fields[i].type, leaf, answered)) {
+        if (holds_walk(t->fields[i].type, answered)) {
             return true;
         }
     }
     return false;
 }
 
-bool types_holds(const struct type *t, bool (*leaf)(const struct type *))
+bool types_holds_class(const struct type *t)
 {
     struct ptr_set answered;
     bool holds;
 
     memset(&answered, 0, sizeof answered);
-    holds = holds_walk(t, leaf, &answered);
+    holds = holds_walk(t, &answered);
     ptr_set_free(&answered);
     return holds;
 }
@@ -2226,8 +2222,8 @@ static bool pointer_free(const struct type *t, struct ptr_set *answered)
     case TYPE_VARIANT:
         /* DESIGN: a channel exists to be shared between threads. A worker
            takes one beside its values, and a copy names the same one. A
-           Regex never changes after it is compiled, so a
-           worker takes one as it takes a `str`. */
+           Regex never changes after it is compiled, so a worker takes one
+           as it takes a `str`. */
         if (types_is_chan(t) || types_is_regex(t) ||
             !ptr_set_add(answered, t)) {
             return true;

@@ -420,13 +420,12 @@ struct type *types_object(struct types *types);
    nothing, so every module can name its classes without a cycle. The
    compiler knows these of them by name: `Error`, which a failing function
    returns, `NoneDereference`, the error of a `catch` on a `?*T`,
-   `SourceLocation`, the value of `here`, and `StackTrace`, whose
-   `capture` a `fail` calls. It declares the others of the module itself,
-   as the list lang_declared of types.c names them: `Object`, the root of
-   every class chain, `Job`, which `dispatch` gives, the channel, `Regex` and
-   `ByteRegex`, and `Match` and `ByteMatch`. The names are
-   defined here and nowhere else, and so are the fields of them that the
-   compiler writes. */
+   `SourceLocation`, the value of `here`, and `StackTrace`, whose `capture` a
+   `fail` calls. It declares the others of the module itself, as the list
+   lang_declared of types.c names them: `Object`, the root of every class
+   chain, `Job`, which `dispatch` gives, the channel, `Regex` and
+   `ByteRegex`, and `Match` and `ByteMatch`. The names are defined here and
+   nowhere else, and so are the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
@@ -895,10 +894,10 @@ bool types_same_name(const struct name *a, const struct name *b);
 /* Whether t has fields: a struct, a union, a class, a tuple, a variant
    and a `?T`, whose parts the walks over fields reach as fields. */
 bool types_has_fields(const struct type *t);
-/* Whether a value of t holds a type that leaf accepts: t itself, the
-   element of an array or a field, at any depth, of a type with fields. A
-   pointer holds nothing. Each type with fields is walked once. */
-bool types_holds(const struct type *t, bool (*leaf)(const struct type *));
+/* Whether a value of t holds a class: t itself, the element of an array or
+   a field, at any depth, of a type with fields. A pointer holds nothing.
+   Each type with fields is walked once. */
+bool types_holds_class(const struct type *t);
 
 /* The type whose `operator fn hash` the checked call names, one of the
    calls of a default hash: the first parameter of the function, through

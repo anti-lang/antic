@@ -1,6 +1,5 @@
 //! An argument of a worker holds no pointer, so no two threads reach one piece
-//! of memory through it. A pointer to a class that is not thread-safe is
-//! refused.
+//! of memory through it. A pointer to a class is refused as any other.
 
 class Other
 {

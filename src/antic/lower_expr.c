@@ -629,7 +629,7 @@ struct ir_operand lower_address(struct lowerer *l,
         (e->kind == EXPR_NAME || e->kind == EXPR_FIELD)) {
         /* A class literal that defaults a parameter is written into a
            slot of its own at each call. */
-        if (sema_holds_class(e->type)) {
+        if (types_holds_class(e->type)) {
             slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
             lower_store_constant(l, e->type, sym->value, lower_temp(l, slot));
             return lower_temp(l, slot);
@@ -1321,7 +1321,7 @@ static bool cast_writes_tables(const struct lowerer *l, const struct type *from,
         (a->kind == TYPE_CLASS && b->kind == TYPE_CLASS)) {
         return false;
     }
-    return (sema_holds_class(a) || sema_holds_class(b)) &&
+    return (types_holds_class(a) || types_holds_class(b)) &&
            !(l->f->module != NULL && modpath_reserved(l->f->module));
 }
 

@@ -1313,7 +1313,7 @@ and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 |---|---|---|
 | `drop_silenced` of `src/antic/warnings.c` | A promoted diagnostic. | `settle_diagnostics` of `src/antic/driver.c` promotes the warnings after the clauses apply. |
 | `warnings_apply` of `src/antic/warnings.c` | No module. | Both callers in `src/antic/driver.c` pass the tree the parser wrote. |
-| `pack_context` of `src/antic/lower_worker.c` | A moved argument that is no name, and the error a handler binds moved into a worker. | `sema_note_move` and `sema_move_caught` of `src/antic/sema_value.c` mark a name alone, and `worker_type` of `src/antic/sema_thread.c` refuses the `*Error` of a handler, a pointer to an object that is not thread-safe. |
+| `pack_context` of `src/antic/lower_worker.c` | A moved argument that is no name, and the error a handler binds moved into a worker. | `sema_note_move` and `sema_move_caught` of `src/antic/sema_value.c` mark a name alone, and `worker_type` of `src/antic/sema_thread.c` refuses the `*Error` of a handler, which is a pointer. |
 | `check` of `src/antic/memcheck.c` | An access of no bytes, and an address that is no temporary. | An array has a length of 1 or more and a struct has a field, and lowering takes every address into a temporary, a global through `ir_addr`. |
 | `rt_without_effects` of `src/antic/rt_abi.c` | A row of the class none or reads without willreturn, one that never returns and one without a result. | Every such row of `RT_FUNCTIONS` in `src/antic/rt_abi.h` takes `IR_GUARANTEES`, returns and gives a value. |
 | `ir_sym_print` and `operand` of `src/antic/ir_print.c` | A kind outside `enum ir_sym_kind` or `enum ir_operand_kind`. | Each switch names every kind of its enum, and the IR holds no other. |

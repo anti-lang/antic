@@ -924,7 +924,7 @@ Where it lives: `sema_compile_copies` of `src/antic/sema_copies.c` makes the cop
 
 The choice among the forms that hold a count:
 
-- A constant parameter puts the count into the type. The array lies inline, with no pointer and no allocation, and each distinct count is one more copy of the code. It suits a few counts known when the program is written, as `SpscRing<T, N>` of [chapter 14]({{% relref "14-concurrent-classes" %}}) does for a buffer that never grows.
+- A constant parameter puts the count into the type. The array lies inline, with no pointer and no allocation, and each distinct count is one more copy of the code. It suits a few counts known when the program is written, as `Ring<T, N>` above shows for a buffer that never grows.
 - A slice, `[]int`, carries its count at run time in its second word. One function serves every count, and the elements lie wherever the slice points.
 - A collection such as `List<T>` holds its count and grows on the heap. It suits a count that changes while the program runs.
 

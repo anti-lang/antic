@@ -1,6 +1,6 @@
 /* Function bodies in lowering. A function of the module and its
-   parameters, an anonymous function, and the context of a
-   closure with the snapshot of a `snapshot fn`. */
+   parameters, an anonymous function, and the context of a closure with
+   the snapshot of a `snapshot fn`. */
 
 #include <stdlib.h>
 #include <string.h>

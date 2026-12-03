@@ -1,6 +1,6 @@
 //! The default `==` of a class with a field of a struct that holds another
-//! struct twice. The check that no part is a concurrent class without `==`
-//! reads the inner struct once.
+//! struct twice. The walk that looks for a part without `==` reads the inner
+//! struct once.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

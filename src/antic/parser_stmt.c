@@ -117,8 +117,8 @@ static struct stmt *let_or_const(struct parser *p)
 
 /* Whether e is one of the calls that stand as a statement: a call, with
    the handler it may carry, `free`, `dup`, `delete` and `destroy`, `join`
-   and an operation of a channel. A statement and an arm both
-   take these, so the two readings cannot drift apart. */
+   and an operation of a channel. A statement and an arm both take these,
+   so the two readings cannot drift apart. */
 static bool is_call_statement(const struct expr *e)
 {
     return e->kind == EXPR_CALL || e->kind == EXPR_FREE ||
