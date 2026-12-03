@@ -4,6 +4,8 @@
 //! prints one line per place and input. `try` stands after a `let`, after
 //! `return`, as a statement and inside an expression.
 
+// [E-4]
+
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;

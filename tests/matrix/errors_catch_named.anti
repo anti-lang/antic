@@ -5,6 +5,8 @@
 //! reads the error and reaches its end, since its call writes no result. The
 //! program prints one line per place and input.
 
+// [E-5]
+
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;

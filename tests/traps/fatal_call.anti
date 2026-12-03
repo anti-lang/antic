@@ -1,6 +1,7 @@
 //! `catch fatal` on a call that fails runs the function that `error.on_fatal`
-//! registered, prints the error and ends the program with 1. Lowering calls
-//! `Error.fatal` directly there, and the error path ends with the call.
+//! registered, prints the error and ends the program with 1. The `defer` of the
+//! function does not run. Lowering calls `Error.fatal` directly there, and the
+//! error path ends with the call.
 
 // [E-6]
 
@@ -28,6 +29,7 @@ fn held(p: ?*Cell) -> *Cell may fail
 
 fn pick(p: ?*Cell) -> int
 {
+	defer anti_rt_write(2, "defer ran\n".ptr, 10);
 	let c = held(p) catch fatal;
 	return c.v;
 }

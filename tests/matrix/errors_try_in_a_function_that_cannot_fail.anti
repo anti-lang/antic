@@ -1,6 +1,8 @@
 //! `try` forwards the error and is refused outside a function that may fail,
 //! here in a method of a class.
 
+// [E-4]
+
 import anti.text;
 
 class Reader

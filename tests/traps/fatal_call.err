@@ -1,2 +1,3 @@
+defer ran
 on_fatal ran
-fatal_call.anti:24:3: no cell
+fatal_call.anti:25:3: no cell
