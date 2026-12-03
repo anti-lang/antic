@@ -2,8 +2,8 @@
 #define ANTIC_WARNINGS_H
 
 /* The interface of warnings.c: the names of the warnings and safety
-   checks, the clauses that silence them and the promotion of warnings to
-   errors. */
+   checks, the clauses that silence a warning and the promotion of
+   warnings to errors. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -12,8 +12,8 @@
 
 struct module;
 
-/* A warning, which `allow` silences, or a safety check, which
-   `unchecked` overrules. */
+/* A warning, which `allow` silences, or a safety check, which nothing
+   silences. */
 enum name_kind { KIND_WARNING, KIND_SAFETY_CHECK };
 
 /* The stable name of name as a message prints it after the text, such
@@ -37,10 +37,9 @@ typedef unsigned long long warnings_ran;
 
 _Static_assert(NAME_COUNT <= 64, "a name needs a bit of warnings_ran");
 
-/* Apply the `allow` and `unchecked` clauses of the module. A warning or
-   a safety check that one of them covers is dropped. With complete set,
-   the checker ran to its end, and a clause that silenced nothing is the
-   warning `unused-allow` or `unused-unchecked`. */
+/* Apply the `allow` clauses of the module. A warning that one of them
+   covers is dropped. With complete set, the checker ran to its end, and a
+   clause that silenced nothing is the warning `unused-allow`. */
 void warnings_apply(const struct module *module, struct diagnostics *diags,
                     warnings_ran ran, bool complete);
 

@@ -34,8 +34,7 @@
    edge, by the provisional entry on C4. An edge of the module that
    closes a cycle, read in the order of the text after the edges of the
    libraries, is refused. It then leaves the graph, so each cycle is
-   refused once, and an `unchecked(lock-order)` that overrules it keeps
-   it out of the library file as well. The copy of a generic of another
+   refused once. The copy of a generic of another
    module counts its locks for the calls of it, and its edges as edges
    of that module, since its lines name that module's source. */
 
@@ -1333,10 +1332,6 @@ static void keep_facts(struct lock_walk *w, const bool *takes,
     }
 }
 
-/* DESIGN: an edge of the module that an `unchecked(lock-order)` covers
-   is refused all the same, so the clause counts as used, and
-   warnings_apply drops the refusal. The edge stays out of the graph,
-   as every refused edge does, and so out of the library file. */
 void sema_check_lock_order(struct checker *c)
 {
     struct lock_walk w;

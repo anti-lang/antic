@@ -661,7 +661,7 @@ static void read_fields(struct reader *r, struct field_refs *s)
     for (j = 0; j < s->count && !r->failed; j++) {
         struct name doc;
         uint8_t form;
-        uint8_t marks;
+        uint8_t hidden;
         s->fields[j].name = antl_get_name(r);
         s->types[j] = antl_get_u32(r);
         s->fields[j].bits = antl_get_u8(r);
@@ -672,12 +672,11 @@ static void read_fields(struct reader *r, struct field_refs *s)
         s->fields[j].writable = (form >> 6 & 1) != 0;
         s->fields[j].transient = (form >> 7 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
-        marks = antl_get_u8(r);
-        s->fields[j].hidden = (marks & 1) != 0;
-        s->fields[j].unchecked = (marks >> 1 & 1) != 0;
+        hidden = antl_get_u8(r);
+        s->fields[j].hidden = hidden != 0;
         s->fields[j].guard = antl_get_name(r);
         if ((form & 15) > FIELD_IMPL || s->fields[j].vis > VIS_PUB ||
-            marks > 3) {
+            hidden > 1) {
             antl_damaged(r);
         }
         doc = antl_get_name(r);
@@ -809,11 +808,11 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->is_final = (flags & 8) != 0;
     t->is_singleton = (flags & 16) != 0;
     safety = antl_get_u8(r);
-    t->safety = (enum thread_safety)(safety & 3);
-    t->unchecked_fields = (safety >> 2 & 1) != 0;
-    if ((safety & 3) > SAFETY_CONCURRENT || safety > 7) {
+    if (safety > SAFETY_CONCURRENT) {
         antl_damaged(r);
+        safety = SAFETY_NONE;
     }
+    t->safety = (enum thread_safety)safety;
     t->align = antl_get_u64(r);
     if (flags > 31 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);

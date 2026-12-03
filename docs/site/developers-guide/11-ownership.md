@@ -1797,7 +1797,7 @@ A C or C++ function may return the address of a local, and the caller reads a fr
 
 ### The feature
 
-The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release, and `unchecked(name, "reason")` before the statement overrules it. No check of the compiler follows a value past its end.
+The safety check `escaping-local` follows one function at a time and refuses what it shows. It stops every build, in dev and in release. No check of the compiler follows a value past its end.
 
 **`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
 
@@ -2100,19 +2100,13 @@ fn late() -> int
 
 ### How antic builds it
 
-The check runs in the checker, after the types of the function are known, and leaves nothing in the code. A program it accepts compiles to the same code with it as without it. `unchecked` therefore shows what it stops: the code does exactly what the source says. `stale` reads a freed object, which no check stops.
+The check runs in the checker, after the types of the function are known, and leaves nothing in the code. A program it accepts compiles to the same code with it as without it. `stale` reads a freed object, which no check stops, and the code does exactly what the source says.
 
 ```anti
 //! name: escape
 class Node
 {
 	pub n: int = 0,
-}
-
-fn address(n: int) -> *int
-{
-	let x = n;
-	unchecked(escaping-local, "shows the code the check stops") return &x;
 }
 
 fn stale() -> int
@@ -2122,19 +2116,6 @@ fn stale() -> int
 	return p.n;
 }
 ```
-
-```ir excerpt=escape target=linux-x86_64 mode=dev
-fn escape.address(%0: i64) -> ptr {
-b0:
-    %1 = slot i64
-    lifestart %1
-    store i64 %0, %1
-    ret ptr %1
-}
-```
-
-- `%1` is the slot of `x` in the frame of `address`, and the store writes `n` into it.
-- `ret ptr %1` returns the address of the slot. The frame is gone once the function returns, and the next call that the caller makes writes its own frame over the same bytes.
 
 ```ir excerpt=escape target=linux-x86_64 mode=dev
     %4 = copy ptr %0
@@ -2148,7 +2129,7 @@ b0:
 - `anti_rt_delete` runs the teardown of the node and gives its memory to `free`.
 - The `load` reads `n` from the freed memory. `free` may have handed the block to the allocator's lists, so the load reads whatever stands there.
 
-Neither function holds a check. Dev mode adds none for either mistake, and a release build has none to remove.
+The function holds no check. Dev mode adds none for the mistake, and a release build has none to remove.
 
 Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file. `sema_mark_dead_fields` of `src/antic/sema_free.c` finds the `=` that tears nothing down.
 
@@ -2170,7 +2151,7 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 | A `Handle<T>` of a `Pool<T>` whose element is gone | `none` from `get`, in every mode | the same |
 
-A refusal leaves two choices. The first is a change of the code: a value that must outlive its block goes to the heap with `alloc` and into an `own` field, a function returns a value in place of its address, a `dispatch` gets its `join` on every path, and an object reached from many places goes into a `Pool<T>` or under `Shared<T>`. Each costs what its section counts. The second is `unchecked` with its reason, which costs nothing at run time and leaves the program's correctness to the reason. It is the form for code that the check cannot follow but that is correct, such as a reference stored into memory that ends before the local does.
+A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address, and a `dispatch` gets its `join` on every path. An object reached from many places goes into a `Pool<T>` or under `Shared<T>`. Each costs what its section counts.
 
 ### Pitfalls
 
@@ -2188,7 +2169,7 @@ For a C++ programmer:
 
 - The check sees one function. A reference that a callee stores into memory it allocated passes, as the dangling reference of a lambda capture passes in C++.
 - A use of a moved local compiles and reads what the move left, as a read of a moved-from object does.
-- `unchecked` is per statement and needs a reason. It changes no code, so a wrong reason gives a wrong program with no message.
+- Nothing overrules the check. Code that is right and that the check refuses takes another form.
 
 ## Shared objects
 

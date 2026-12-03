@@ -1,0 +1,1 @@
+threads_compare_swap_of_an_own_field.anti:18:12: error: `compare_swap` takes an atomic field, and `top` is an `own` field

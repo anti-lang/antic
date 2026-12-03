@@ -47,16 +47,38 @@ worker fn forward(t: *Task, box: *Box) -> int
 	return 0;
 }
 
-worker fn backward(t: *Task, box: *Box) -> int unchecked(lock-order, "both orders on purpose, for the check of dev mode")
+fn take_a(pair: *Pair)
 {
-	sync t.pair.b {
-		sync t.pair.a {
-			t.pair.n += 1;
-		}
+	sync pair.a {
+		pair.n += 1;
 	}
-	sync t.pair.a {
-		box.bump();
+}
+
+fn bump(box: *Box)
+{
+	box.bump();
+}
+
+/// Takes `b` and then what `then` takes. The safety check `lock-order` follows
+/// no call through a function value, so antic compiles the other order.
+fn holding_b(pair: *Pair, then: fn(*Pair))
+{
+	sync pair.b {
+		then(pair);
 	}
+}
+
+fn holding_a(pair: *Pair, box: *Box, then: fn(*Box))
+{
+	sync pair.a {
+		then(box);
+	}
+}
+
+worker fn backward(t: *Task, box: *Box) -> int
+{
+	holding_b(t.pair, take_a);
+	holding_a(t.pair, box, bump);
 	return 0;
 }
 

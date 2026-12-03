@@ -100,7 +100,7 @@ asks for it with `parser_is_word`:
 | File | Words |
 |---|---|
 | `parser.c` | `framework`, `link`, `linux` |
-| `parser_clause.c` | `allow`, `unchecked` |
+| `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `by`, `concurrent`, `final`, `guarded`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
 | `parser_expr.c` | `by`, `in`, `snapshot` |
 | `parser_item.c` | `align`, `concurrent`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `synchronized`, `transient` |
@@ -115,7 +115,7 @@ asks for it with `parser_is_word`:
 | Form | Node kind | Built in |
 |---|---|---|
 | `//!` and `//#!` at the top of the file | the doc of the module | `parser.c` |
-| `allow(...)` or `unchecked(...)` at the top of the file | `CLAUSE_FILE` | `parser.c` |
+| `allow(...)` at the top of the file | a clause | `parser.c` |
 | `import a.b;`, `import a.b as c;`, `import a.b.{x, y};` | an import | `parser.c` |
 | `link framework "Name";`, `link linux "Name";` | a link line | `parser.c` |
 | `tests { }` and `fixtures { }` | `BLOCK_TESTS`, `BLOCK_FIXTURES` | `parser.c` |
@@ -142,7 +142,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | field with `implements` | `FIELD_IMPL` |
 | field marks `transient`, `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
 | bitfield `x: u8 : 3` | a field with bits |
-| `guarded by m`, `allow(...)`, `unchecked(...)` after the type of a field | `CLAUSE_FIELD` |
+| `guarded by m` after the type of a field | a mark of a field |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
 | `final fn`, `static fn`, `operator fn` | `ITEM_FN` with a mark |
@@ -335,10 +335,9 @@ of a field or a local.
 
 ### Clauses
 
-`parser_clause.c` reads `allow(name, "reason")` and
-`unchecked(name, "reason")`. `enum clause_level` of `ast.h` names the four
-places: before a statement, last in the header of a declaration, after the
-type of a field and at the top of the file.
+`parser_clause.c` reads `allow(name, "reason")`. It stands in three places:
+before a statement, last in the header of a declaration and at the top of the
+file.
 
 ## The contexts
 
@@ -1112,7 +1111,6 @@ The rules of ownership of "Rules of 2026-10-13":
 | `here` as an argument | function `programs/location`, method `matrix/errors_here`, generic body `matrix/errors_here`, library module `modules/errors/com/example/errors`, module level the refusal `matrix/errors_here_at_module_level`, loop body `matrix/errors_here`, switch arm `matrix/errors_here`, `if let` `matrix/errors_here`, `defer` `matrix/errors_here`, `undo` `matrix/errors_here`, catch handler `matrix/errors_here`, closure `matrix/errors_here`, worker `matrix/errors_here`, `dispatch` or `parallel` `matrix/errors_here`, `sync` block `matrix/errors_here`, `select` arm `matrix/errors_here`, `tests` block `anti-test/com/example/errors`, `fixtures` block `anti-test/com/example/errors`, nested type `matrix/errors_here` | none |
 | `catch none` | `programs/catch_none` | none |
 | `allow(name, "reason")` | `errors/allow_levels` | none |
-| `unchecked(name, "reason")` | `programs/lock_free_queue` | none |
 | `fail` with a text | `programs/closures` | none |
 
 The kinds of errors:
@@ -1593,8 +1591,8 @@ hold what stands in a function.
   modules under `anti.` and the 12 under `anti.collection.`, by path,
   under an alias and with a direct import. Each reaches an item of eight
   of the modules.
-- `matrix/modules_file_clauses` holds the clause of the whole file, an
-  `allow` before the imports and an `unchecked` among them, and six
+- `matrix/modules_file_clauses` holds the clause of the whole file, one
+  before the imports and one among them, and five
   refusals `matrix/modules_file_*` hold its forms.
 - `matrix/modules_count_read` holds `count` of twelve collections, and
   `modules_variadic_arguments` every type a variadic argument takes, and

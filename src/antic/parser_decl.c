@@ -1,14 +1,14 @@
 /* The parts of a declaration: the marks, the parameters and the result
    of a signature, `may fail` and `-> never`, the type parameters with
    their constraints, `inherits` in a body, the
-   members and nested types of a body, and the guard, the clauses and the
-   struct-only refusal of a field. parser_item.c reads the fields. */
+   members and nested types of a body, and the guard, the refused clause
+   and the struct-only refusal of a field. parser_item.c reads the
+   fields. */
 
 #include <stdlib.h>
 #include <string.h>
 
 #include "parser_parser.h"
-#include "warnings.h"
 
 /* Whether the token at is the word `own` of a parameter mark, before a
    name, `fn` or `?fn`. */
@@ -707,37 +707,14 @@ bool parser_guard_clause(struct parser *p, struct param *field)
     return true;
 }
 
-/* Whether a clause read since mark is `unchecked(unguarded-field)`. */
-bool parser_unchecks_guard(const struct parser *p, size_t mark)
+/* Refuse a clause after the type of a field. A warning of a field is one
+   of its class, so `allow` stands in the class header. */
+bool parser_no_field_clause(struct parser *p)
 {
-    const struct clause *all = p->clauses->data;
-    size_t i;
-
-    for (i = mark; i < p->clauses->count; i++) {
-        if (all[i].unchecked &&
-            warnings_find(all[i].name.text, all[i].name.length) ==
-                NAME_UNGUARDED_FIELD) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/* `unchecked(name, "reason")` after a field's type overrules a safety
-   check for that field alone. A warning of a field is one of its class,
-   so `allow` stands in the class header. */
-bool parser_field_clauses(struct parser *p)
-{
-    while (parser_clause_ahead(p, 0)) {
-        if (parser_is_word(p, parser_peek(p), "allow")) {
-            parser_error_here(p, "`allow` stands before a statement, last in "
-                                 "a declaration's header or at the top of the "
-                                 "file");
-            return false;
-        }
-        if (!parser_read_clause(p, CLAUSE_FIELD)) {
-            return false;
-        }
+    if (parser_clause_ahead(p, 0)) {
+        parser_error_here(p, "`allow` stands before a statement, last in a "
+                             "declaration's header or at the top of the file");
+        return false;
     }
     return true;
 }

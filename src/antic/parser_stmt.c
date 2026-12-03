@@ -809,7 +809,7 @@ static struct stmt *statement(struct parser *p)
         return NULL;
     }
     while (parser_statement_clause(p)) {
-        if (!parser_read_clause(p, CLAUSE_STATEMENT)) {
+        if (!parser_read_clause(p)) {
             parser_ascend(p);
             return NULL;
         }

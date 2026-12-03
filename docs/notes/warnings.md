@@ -1,7 +1,7 @@
 # Warnings and safety checks
 
 The names of every warning and every safety check, each with its meaning and
-its fix, and the choices of the passes that apply `allow` and `unchecked`. The
+its fix, and the choices of the passes that apply `allow`. The
 rules are in "Errors, warnings and checks" of
 `docs/anti-language-additions.md`, and the settled points are in
 `docs/decisions.md` under "Errors, warnings and checks". The table of
@@ -29,7 +29,6 @@ A name stands at the end of its message, `` `e` shadows the outer `e`
 | `undocumented` | A `pub` item has no `///` comment, under `--warn-undocumented`. | Add the `///` comment. |
 | `doc-dropped` | A doc comment stands where no item or field follows it, or a module doc after the first import or item. | Move it before its item, or make it an ordinary comment. |
 | `unused-allow` | An `allow` silences nothing. | Remove the clause. |
-| `unused-unchecked` | An `unchecked` overrules nothing. | Remove the clause. |
 | `nothing-exported` | `--lib static` builds a module without an exported item, so C finds nothing in the library, by R131 of "Rules of 2026-10-13". | Export what C calls, or allow it where the library is linked for its module alone. |
 | `blocking-under-lock` | A `recv`, a `send`, a `select`, a `join` or a `join_all`, or a call of a function that reaches one, stands in a `sync` block or in a function of a synchronized class that holds the hidden lock. | Take what the lock guards, leave the block, then wait, or allow it where the wait cannot block for long. |
 | `unused-result` | The program drops the result of a call to a function without effects, so the call does nothing. | Use the result, or remove the call. |
@@ -73,17 +72,15 @@ silence it.
 
 ## Safety checks
 
-`unchecked(name, "reason")` overrules one of these. `sema_thread.c` holds
-`unguarded-field`, which reads the fields of a concurrent class.
-`tests/programs/lock_free_queue.anti` overrules it. `sema_escape.c` holds
-`escaping-local`, a walk of every function body after the checker, and
-`tests/errors/escaping_local.anti` overrules it.
-`sema_lock.c` holds
-`lock-order`, which builds the graph of lock orders of the module and its
-libraries once every function is checked, and `tests/errors/lock_order.anti`
-overrules it. A library file carries the locks of its functions and the
-edges of its code, so a cycle across modules is refused in the module that
-closes it.
+A safety check is an error with a name, and nothing silences it.
+`sema_safety.c` holds `unguarded-field`, which reads the fields of a
+concurrent class. `sema_escape.c` holds `escaping-local`, a walk of every
+function body after the checker. `sema_lock.c` holds `lock-order`, which
+builds the graph of lock orders of the module and its libraries once every
+function is checked. A library file carries the locks of its functions and
+the edges of its code, so a cycle across modules is refused in the module
+that closes it. `tests/errors/escaping_local.anti` and
+`tests/errors/lock_order.anti` hold the refusal in a dev build.
 
 | Name | Meaning | Fix |
 |---|---|---|
@@ -96,7 +93,7 @@ closes it.
 The parser reads each clause where it applies and records the source it
 covers, both ends included. A clause before a statement covers the statement.
 A clause last in a header covers the function, class or struct. The range
-opens at the doc comment, where a doc warning stands, and closes at the brace. A clause after a field's type covers the field. A
+opens at the doc comment, where a doc warning stands, and closes at the brace. A
 clause at the top of the file covers every line. A warning stands at a
 position, so the pass that applies the clauses compares positions and needs
 no tree. `src/antic/warnings.c` holds the pass, and the driver runs it after
@@ -116,10 +113,10 @@ program build, `single-segment-path` under `-c` and `nothing-exported` under
 `--lib static`. A clause of another check
 waits for the build that runs it.
 
-A clause may name `unused-allow` or `unused-unchecked`. The pass then applies
-the clauses in two rounds, so the first round writes the warnings the second
-round can silence. A clause of either name may cover a clause of its kind
-whose check did not run. It then waits with that clause, by T383 of
+A clause may name `unused-allow`. The pass then applies the clauses in two
+rounds, so the first round writes the warnings the second round can silence. A
+clause of that name may cover a clause whose check did not run. It then waits
+with that clause, by T383 of
 `docs/audit/tests-findings.md`, since the build that runs the check decides
 whether the clause inside silences something.
 

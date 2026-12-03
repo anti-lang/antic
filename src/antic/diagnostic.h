@@ -14,7 +14,7 @@
    at the end of its message. The table of src/antic/warnings.c is the
    one place that spells the names. docs/notes/warnings.md lists them with their meaning and their
    fix, and the test `warning_names` holds the two lists equal. An error
-   has no name, so `allow` and `unchecked` cannot reach one. */
+   has no name, and `allow` reaches a warning alone. */
 enum diag_name {
     NAME_NONE,
     NAME_SHADOWED_CATCH,
@@ -29,7 +29,6 @@ enum diag_name {
     NAME_UNDOCUMENTED,
     NAME_DOC_DROPPED,
     NAME_UNUSED_ALLOW,
-    NAME_UNUSED_UNCHECKED,
     NAME_NOTHING_EXPORTED,
     NAME_UNGUARDED_FIELD,
     NAME_ESCAPING_LOCAL,
@@ -77,8 +76,8 @@ void diagnostics_add(struct diagnostics *d, int line, int column,
 void diagnostics_vadd(struct diagnostics *d, int line, int column,
                       const char *format, va_list args)
     ATTRIBUTE_PRINTF(4, 0);
-/* A safety check, an error with a name, which `unchecked` overrules,
-   with the arguments as a va_list, as diagnostics_vadd. */
+/* A safety check, an error with a name, with the arguments as a va_list,
+   as diagnostics_vadd. */
 void diagnostics_vcheck(struct diagnostics *d, enum diag_name name, int line,
                         int column, const char *format, va_list args)
     ATTRIBUTE_PRINTF(5, 0);

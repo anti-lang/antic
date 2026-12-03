@@ -814,12 +814,10 @@ struct param {
     bool lent;
     /* `guarded by lock` or `guarded by PeopleList.lock` after a field's
        type: the Mutex field, and the enclosing class that holds it or
-       an empty name. unchecked marks a field that
-       `unchecked(unguarded-field)` follows. */
+       an empty name. */
     struct name guard;
     struct name guard_class;
     struct pos guard_pos;
-    bool unchecked;
 };
 
 /* DESIGN: a variable of an enclosing function that an anonymous function
@@ -957,11 +955,9 @@ struct item {
     /* DESIGN: `synchronized class` runs every function that is not
        private under a hidden lock of the object, and `concurrent class`
        has the checker prove every field guarded, atomic or fixed. Both
-       are contextual words before `class`. unchecked_fields marks
-       `unchecked(unguarded-field)` in the class header. */
+       are contextual words before `class`. */
     bool synchronized;              /* ITEM_CLASS */
     bool concurrent;                /* ITEM_CLASS */
-    bool unchecked_fields;          /* ITEM_CLASS */
     enum visibility vis;
     struct name qualifier;          /* `concrete fn X::f`, the X */
     struct pos qualifier_pos;
@@ -1039,28 +1035,16 @@ struct link_name {
     struct name name;               /* the decoded text of the literal */
 };
 
-/* DESIGN: `allow(name, "reason")` silences one warning and
-   `unchecked(name, "reason")` overrules one safety check. The parser
-   reads each where it applies and records the source it covers, both
-   ends included. That is the statement after it, the declaration whose
-   header holds it, the field whose type it follows, or the whole file.
-   A warning stands at a position, so covering is a compare
-   of positions, and no pass below the parser needs the clauses. Neither
-   is part of a signature, so the library file, the header and `anti doc`
-   leave them out. */
-enum clause_level {
-    CLAUSE_STATEMENT,
-    CLAUSE_DECLARATION,
-    CLAUSE_FIELD,
-    CLAUSE_FILE
-};
-
+/* DESIGN: `allow(name, "reason")` silences one warning. The parser
+   reads it where it applies and records the source it covers, both ends
+   included. That is the statement after it, the declaration whose header
+   holds it, or the whole file. A warning stands at a position, so
+   covering is a compare of positions, and no pass below the parser needs
+   the clauses. A clause is no part of a signature, so the library file,
+   the header and `anti doc` leave it out. */
 struct clause {
-    bool unchecked;                 /* `unchecked` rather than `allow` */
-    enum clause_level level;
     struct name name;               /* as written, `shadowed-catch` */
     struct pos pos;                 /* of the word */
-    struct token_text reason;
     struct pos from;
     struct pos to;
     /* The `tests` or `fixtures` block it stands in, which every build
@@ -1085,7 +1069,7 @@ struct module {
     size_t linux_library_count;
     struct dropped_doc *dropped;
     size_t dropped_count;
-    struct clause *clauses;         /* `allow` and `unchecked` */
+    struct clause *clauses;         /* `allow` */
     size_t clause_count;
     /* Set by the driver on a build past the front end: the checker
        makes a compiled copy for every use of a generic. */

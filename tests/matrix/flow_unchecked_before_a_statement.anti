@@ -1,0 +1,8 @@
+//! `unchecked` is a plain name, so the clause of old before a statement reads
+//! as a call that the statement ends.
+
+fn main() -> int
+{
+	unchecked(overflow, "nothing here") let n = 1;
+	return n;
+}

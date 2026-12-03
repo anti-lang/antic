@@ -1,6 +1,6 @@
-//! `allow` silences a warning, and a safety check takes `unchecked`.
+//! `allow` silences a warning, and nothing silences a safety check.
 
-allow(unguarded-field, "a safety check takes unchecked");
+allow(unguarded-field, "a safety check is an error");
 
 concurrent class Tally
 {

@@ -1,12 +1,11 @@
-//! A clause stands before a statement, last in a declaration's header, at the
-//! top of the file or, for `unchecked`, after a field's type. A clause takes a
-//! name and a reason.
+//! A clause stands before a statement, last in a declaration's header or at the
+//! top of the file, and not after a field's type. It takes a name and a reason.
 
 import anti.lang;
 
 class Node
 {
-	next: ?*Node allow(unguarded-field, "a field takes unchecked"),
+	next: ?*Node allow(shadowed-catch, "a field takes no clause"),
 }
 
 fn reasonless()

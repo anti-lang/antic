@@ -570,10 +570,7 @@ static void put_type(struct writer *w, const struct type *t)
                                      (unsigned)t->has_abstract << 2 |
                                      (unsigned)t->is_final << 3 |
                                      (unsigned)t->is_singleton << 4));
-            /* A thread-safe class, and `unchecked(unguarded-field)` in
-               its header. */
-            antl_put_u8(w, (uint8_t)((unsigned)t->safety |
-                                     (unsigned)t->unchecked_fields << 2));
+            antl_put_u8(w, (uint8_t)t->safety);
             antl_put_u64(w, t->align);
             antl_put_count(w, t->field_count);
             for (i = 0; i < t->field_count; i++) {
@@ -587,8 +584,7 @@ static void put_type(struct writer *w, const struct type *t)
                                          (unsigned)f->writable << 6 |
                                          (unsigned)f->transient << 7));
                 antl_put_u8(w, (uint8_t)f->vis);
-                antl_put_u8(w, (uint8_t)((unsigned)f->hidden |
-                                         (unsigned)f->unchecked << 1));
+                antl_put_u8(w, f->hidden ? 1 : 0);
                 /* DESIGN: the lock that guards the field travels by its
                    name. A lock of an enclosing class guards a field of
                    a nested type alone, which no other module reaches.

@@ -1,0 +1,11 @@
+//! `unchecked` is a plain name, and none stands after the type of a field.
+
+class Box
+{
+	pub n: int unchecked(overflow, "nothing here"),
+}
+
+fn main() -> int
+{
+	return 0;
+}

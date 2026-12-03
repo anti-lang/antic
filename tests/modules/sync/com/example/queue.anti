@@ -39,13 +39,13 @@ pub synchronized class Ledger
 }
 
 /// A level guarded by the lock of the same object, a count of the reads that is
-/// atomic, and a cap that the program sets once before any thread reads it.
+/// atomic, and a cap that the literal of the object sets.
 pub concurrent class Gauge
 {
 	pub lock: Mutex,
 	pub level: int = 0 guarded by lock,
 	pub atomic reads: int = 0,
-	pub cap: int = 0 unchecked(unguarded-field, "set once before the threads"),
+	pub cap: int = 0,
 	pub floor: int = 0,
 
 	pub fn read(self) -> int

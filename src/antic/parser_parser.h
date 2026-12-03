@@ -5,11 +5,11 @@
    holds the helpers every file uses and parser_parse, which reads a
    module and the lines that stand at module level. parser_type.c reads
    types, parser_expr.c expressions and parser_stmt.c statements and
-   blocks. parser_clause.c reads the clauses `allow` and `unchecked`.
-   parser_decl.c reads the parts of a declaration: its signature, its
-   type parameters, the members of a body and the clauses of a field.
-   parser_item.c reads the items and the fields of a body. A function the files share takes the prefix
-   `parser_`, and one used in a single file stays `static`. */
+   blocks. parser_clause.c reads the clause `allow`. parser_decl.c reads
+   the parts of a declaration: its signature, its type parameters, the
+   members of a body and the guard of a field. parser_item.c reads the
+   items and the fields of a body. A function the files share takes the
+   prefix `parser_`, and one used in a single file stays `static`. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -42,7 +42,7 @@ struct parser {
     bool no_struct_literal;         /* inside a condition */
     int depth;                      /* levels entered by parser_descend */
     int reach;                      /* deepest level of the chain's tree */
-    struct list *clauses;           /* every `allow` and `unchecked` */
+    struct list *clauses;           /* every `allow` */
     struct list *dropped;           /* the doc comments no item took */
     enum fn_block block;            /* the test block being read */
     /* DESIGN: `>>` closes two lists of type arguments. The inner list
@@ -140,7 +140,7 @@ bool parser_read_handler(struct parser *p, struct handler *out,
 
 bool parser_clause_ahead(const struct parser *p, size_t ahead);
 bool parser_statement_clause(const struct parser *p);
-bool parser_read_clause(struct parser *p, enum clause_level level);
+bool parser_read_clause(struct parser *p);
 void parser_close_clauses(struct parser *p, size_t mark, struct pos from);
 bool parser_header_clauses(struct parser *p);
 struct pos parser_declaration_start(const struct item *it);
@@ -169,8 +169,7 @@ bool parser_members_of(struct parser *p, struct item *it,
                        struct list *nested);
 bool parser_struct_field_only(struct parser *p, const struct item *it);
 bool parser_guard_clause(struct parser *p, struct param *field);
-bool parser_unchecks_guard(const struct parser *p, size_t mark);
-bool parser_field_clauses(struct parser *p);
+bool parser_no_field_clause(struct parser *p);
 
 /* parser_item.c */
 

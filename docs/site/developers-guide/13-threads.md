@@ -1307,8 +1307,6 @@ A `bool` has no arithmetic, so `and` and `or` keep it 0 or 1. A pointer has none
 
 A plain read, an assignment and `&x` of an atomic are refused. `add` and `sub` wrap in both modes and have no overflow check.
 
-`compare_swap` also takes a plain field of one word in a concurrent class when `unchecked(unguarded-field, "reason")` marks it. [Chapter 14]({{% relref "14-concurrent-classes" %}}) describes that form.
-
 ```anti
 //! name: counters
 import anti.io;

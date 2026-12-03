@@ -4740,18 +4740,18 @@ endfunction()
 # refuses each. A clause of a doc warning waits for --doc-warnings.
 antic_warnings_test(warning_unused_clauses
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused.s,allow_unused.anti"
-    "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:16:19: warning: `unchecked(unguarded-field)` overrules nothing [unused-unchecked];allow_unused.anti:34:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
+    "allow_unused.anti:8:1: warning: `allow(assert-call)` silences nothing [unused-allow];allow_unused.anti:12:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow];allow_unused.anti:32:2: warning: `allow(shadowed-catch)` silences nothing [unused-allow]"
     "allow(undocumented)")
 antic_warnings_test(warning_unused_doc_clause
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,--doc-warnings,--warn-undocumented,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_doc.s,allow_unused.anti"
-    "allow_unused.anti:10:1: warning: `allow(undocumented)` silences nothing [unused-allow]")
-# A clause may name `unused-allow` or `unused-unchecked`, and the second
-# round lets it silence the warning of a clause inside it. One that
-# silences nothing is a warning of its own.
+    "allow_unused.anti:9:1: warning: `allow(undocumented)` silences nothing [unused-allow]")
+# A clause may name `unused-allow`, and the second round lets it silence
+# the warning of a clause inside it. One that silences nothing is a warning
+# of its own.
 antic_warnings_test(warning_unused_clauses_second_round
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/allow_unused_rounds.s,allow_unused_rounds.anti"
-    "allow_unused_rounds.anti:21:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
-    "allow_unused_rounds.anti:7:;allow_unused_rounds.anti:9:;allow_unused_rounds.anti:14:;allow_unused_rounds.anti:16:")
+    "allow_unused_rounds.anti:14:2: warning: `allow(unused-allow)` silences nothing [unused-allow]"
+    "allow_unused_rounds.anti:7:;allow_unused_rounds.anti:9:")
 # A clause of `unused-allow` around a clause of a doc warning waits for the
 # build that runs the doc warnings, as the clause inside it does, so a
 # release build refuses neither. T383 of docs/audit/tests-findings.md.

@@ -97,13 +97,10 @@ struct struct_field {
     /* DESIGN: `guarded by lock` names the Mutex field that a `sync`
        holds wherever the field is reached. guard_class is NULL for a
        lock of the same object, and the enclosing class for
-       `guarded by PeopleList.lock`. unchecked marks a field that
-       `unchecked(unguarded-field)` follows, which the check passes over.
-       hidden marks the lock of a synchronized class, which no program
-       names. */
+       `guarded by PeopleList.lock`. hidden marks the lock of a
+       synchronized class, which no program names. */
     struct name guard;
     const struct type *guard_class;
-    bool unchecked;
     bool hidden;
     const struct expr *value;       /* a field default or an enum value */
     /* DESIGN: the value of a field default, which the checker evaluates.
@@ -231,11 +228,8 @@ struct type {
     /* DESIGN: a thread-safe class. A synchronized class runs every
        function that is not private under one hidden lock. A concurrent
        class has every field guarded, atomic or fixed. A type nested in
-       one carries the mark, so its fields are checked the same way.
-       unchecked_fields marks `unchecked(unguarded-field)` in the class
-       header, which the check of every field passes over. */
+       one carries the mark, so its fields are checked the same way. */
     enum thread_safety safety;      /* TYPE_CLASS, TYPE_STRUCT */
-    bool unchecked_fields;
     /* The TYPE_U32 that is the word of a Mutex, which lowering gives the
        IR type of the lock word of each target. */
     bool lock_word;

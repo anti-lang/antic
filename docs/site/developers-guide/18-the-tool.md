@@ -43,7 +43,7 @@ An `import` line makes a module visible in the file. It has three forms.
 
 The rules of the checker:
 
-- The `import` lines stand first in a file, before every item. A clause of the whole file, `allow` or `unchecked`, may stand among them.
+- The `import` lines stand first in a file, before every item. An `allow` of the whole file may stand among them.
 - A module is imported once in a file. A plain import and a direct import of one module are refused. An alias and a direct import of one module compile together.
 - A name of a direct import is a `pub` item of the module, or an `internal` one inside its package. A name that clashes with a name of the file is refused, naming both. `anti fmt` sorts the list.
 - An expression reaches a module by its last segment or its alias. A dotted path such as `com.example.shapes.Square` stands in no type and no expression.

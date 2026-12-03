@@ -32,7 +32,7 @@ The function `compile` of `src/antic/driver.c` runs the front end, `back_end` an
 | `llc` | the text or the bitcode | the object, or the assembly under `-S` | `llvm_run` in `src/antic/llvm_run.c` |
 | Link | the object and the runtime archive | the executable | `driver_link_program` in `src/antic/driver_link.c` and `src/antic/linker.c` |
 
-The checker runs the safety checks and two warnings of the program as well. A safety check refuses the program unless an `unchecked(name, "reason")` clause covers it. A warning is printed in dev mode, refused in a release build and silenced by `allow(name, "reason")`. `escaping-local` walks each function once its body is checked, at the end of `sema_check_function` of `src/antic/sema_stmt.c`. The others run where their construct stands, apart from the lock graph, which runs last, after the copies of the generics. It reads the edges of every function of the module and those that each library file it imports carries, so a cycle through two modules is found.
+The checker runs the safety checks and two warnings of the program as well. A safety check refuses the program in every build. A warning is printed in dev mode, refused in a release build and silenced by `allow(name, "reason")`. `escaping-local` walks each function once its body is checked, at the end of `sema_check_function` of `src/antic/sema_stmt.c`. The others run where their construct stands, apart from the lock graph, which runs last, after the copies of the generics. It reads the edges of every function of the module and those that each library file it imports carries, so a cycle through two modules is found.
 
 | Name | Kind | Finds | Source |
 |---|---|---|---|
@@ -96,7 +96,7 @@ The keywords are reserved everywhere: `abstract alloc as assert atomic break cat
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `concurrent`, `synchronized`, `allow` and `unchecked` are such words. So are `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `transient`, `operator`, `mutable`, `snapshot`, `concurrent`, `synchronized` and `allow` are such words. So are `guarded by` after the type of a field, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 

@@ -39,8 +39,7 @@ fn main() -> int
 	sync ledger {
 		ledger.add(2);
 	}
-	let gauge = alloc queue.Gauge { };
-	gauge.cap = 9;
+	let gauge = alloc queue.Gauge { cap: 9 };
 	sync gauge.lock {
 		gauge.level += 5;
 	}

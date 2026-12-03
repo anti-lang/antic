@@ -1,20 +1,13 @@
-//! A clause may name `unused-allow` or `unused-unchecked`. The clauses apply in
-//! two rounds: the first writes the warning of each clause that silences
-//! nothing, and the second lets a clause of either name silence it. A clause of
-//! either name that silences nothing is a warning of its own.
+//! A clause may name `unused-allow`. The clauses apply in two rounds: the first
+//! writes the warning of each clause that silences nothing, and the second lets
+//! a clause of that name silence it. One of that name that silences nothing is
+//! a warning of its own.
 
 fn quiet() -> int
 	allow(unused-allow, "the clause inside waits for a handler")
 {
 	allow(shadowed-catch, "nothing is shadowed")
 	return 1;
-}
-
-fn checked() -> int
-	allow(unused-unchecked, "the clause inside waits for a lock")
-{
-	unchecked(lock-order, "no lock is here")
-	return 2;
 }
 
 fn loud() -> int
@@ -25,5 +18,5 @@ fn loud() -> int
 
 fn main() -> int
 {
-	return quiet() + checked() + loud() - 6;
+	return quiet() + loud() - 4;
 }

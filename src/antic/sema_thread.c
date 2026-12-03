@@ -88,32 +88,15 @@ void sema_refuse_atomic_field(struct checker *c, struct pos pos,
                   "`char` or a pointer, found `%s`", sema_tn(t));
 }
 
-/* Whether t is one word an atomic operation of the runtime moves: an
-   integer, a `bool` or a pointer. */
-static bool swaps_as_word(const struct type *t)
+/* Refuse `compare_swap` on a plain field, and give whether e was one. A
+   field of a class that declares its own `compare_swap`, or of a pointer
+   to one, keeps the call of that function. */
+static bool plain_swap(struct checker *c, const struct expr *e)
 {
-    return types_is_integer(t) || t->kind == TYPE_BOOL ||
-           t->kind == TYPE_POINTER;
-}
-
-/* DESIGN: `compare_swap` also takes a plain field of one word that
-   `unchecked(unguarded-field)` marks in a concurrent class, after the
-   field's type or in the class header. That is the lock-free structure
-   of "Concurrent classes", whose fields the checker cannot follow. The
-   call is the node of an atomic field, and it counts as a write, so the
-   clause covers the field it marks. A field of a class that declares
-   its own `compare_swap`, or of a pointer to one, keeps the call of that
-   function. Any other field is refused, and the message names both
-   fixes. */
-static bool unchecked_swap(struct checker *c, struct expr *e,
-                           struct type **out)
-{
-    struct expr *callee = e->as.call.callee;
-    struct expr *place = callee->as.field.base;
+    const struct expr *callee = e->as.call.callee;
+    const struct expr *place = callee->as.field.base;
     const struct type *s;
     const struct struct_field *f = NULL;
-    const struct type *home;
-    size_t i;
 
     if (place->kind != EXPR_FIELD || place->type == NULL) {
         return false;
@@ -129,55 +112,15 @@ static bool unchecked_swap(struct checker *c, struct expr *e,
     if (f == NULL || f->form != FIELD_PLAIN) {
         return false;
     }
-    /* An `own` field owns what it holds. A swap would store a pointer
-       that the field then owns while the place it came from still holds
-       it, and it frees nothing it replaces, by T390 of
-       docs/audit/tests-findings.md. */
     if (f->owned) {
-        sema_error_at(c, callee->pos, "`compare_swap` takes an atomic field "
-                      "or a plain one, and `%.*s` is an `own` field",
-                      (int)f->name.length, f->name.text);
-        *out = sema_builtin(c, TYPE_ERROR);
-        return true;
-    }
-    home = f->home;
-    if (home == NULL || home->safety != SAFETY_CONCURRENT ||
-        !(f->unchecked || home->unchecked_fields)) {
         sema_error_at(c, callee->pos, "`compare_swap` takes an atomic field, "
-                      "and `%.*s` is a plain one: mark it `atomic`, or "
-                      "`unchecked(unguarded-field, \"reason\")` in a "
-                      "concurrent class",
+                      "and `%.*s` is an `own` field", (int)f->name.length,
+                      f->name.text);
+    } else {
+        sema_error_at(c, callee->pos, "`compare_swap` takes an atomic field, "
+                      "and `%.*s` is a plain one: mark it `atomic`",
                       (int)f->name.length, f->name.text);
-        *out = sema_builtin(c, TYPE_ERROR);
-        return true;
     }
-    if (f->bits != 0 || !swaps_as_word(f->type)) {
-        sema_error_at(c, callee->pos, "`compare_swap` on a field that "
-                      "`unchecked` marks takes one word, an integer, a "
-                      "`bool` or a pointer, found `%s`", sema_tn(f->type));
-        *out = sema_builtin(c, TYPE_ERROR);
-        return true;
-    }
-    if (e->as.call.arg_count != 2) {
-        sema_error_at(c, e->pos, "`compare_swap` takes 2 arguments");
-        *out = sema_builtin(c, TYPE_ERROR);
-        return true;
-    }
-    sema_note_field_write(c, place);
-    e->as.atomic.a = e->as.call.args[0];
-    e->as.atomic.b = e->as.call.args[1];
-    e->as.atomic.op = ATOMIC_CAS;
-    e->as.atomic.place = place;
-    e->kind = EXPR_ATOMIC;
-    for (i = 0; i < 2; i++) {
-        struct expr *arg = i == 0 ? e->as.atomic.a : e->as.atomic.b;
-        if (!sema_require(c, arg, sema_check_expr(c, arg, f->type),
-                          f->type)) {
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-    }
-    *out = sema_builtin(c, TYPE_BOOL);
     return true;
 }
 
@@ -219,8 +162,12 @@ bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
     }
     t = atomic_place(place);
     if (t == NULL) {
-        return sema_name_is(&callee->as.field.name, "compare_swap") &&
-               unchecked_swap(c, e, out);
+        if (!sema_name_is(&callee->as.field.name, "compare_swap") ||
+            !plain_swap(c, e)) {
+            return false;
+        }
+        *out = sema_builtin(c, TYPE_ERROR);
+        return true;
     }
     for (i = 0; i < sizeof atomic_ops / sizeof atomic_ops[0]; i++) {
         if (!sema_name_is(&callee->as.field.name, atomic_ops[i].name)) {

@@ -1,19 +1,17 @@
-//! A clause that silences nothing is a warning, `unused-allow` for `allow` and
-//! `unused-unchecked` for `unchecked`, at every level. A clause of a check that
-//! this build does not run, such as a doc warning without `--doc-warnings`,
-//! waits for the build that runs it and says nothing.
+//! A clause that silences nothing is the warning `unused-allow`, at every
+//! level. A clause of a check that this build does not run, such as a doc
+//! warning without `--doc-warnings`, waits for the build that runs it and says
+//! nothing.
 
 import anti.lang;
 
 allow(assert-call, "no assert calls a function");
-unchecked(lock-order, "no lock is here");
 allow(undocumented, "the doc warnings decide");
 
 class Node
 	allow(shadowed-catch, "no handler reuses a name")
-	unchecked(unguarded-field, "one thread owns a node")
 {
-	pub next: ?*Node unchecked(unguarded-field, "the list is built once"),
+	pub next: ?*Node,
 }
 
 struct Pair
@@ -33,6 +31,5 @@ fn main() -> int
 {
 	allow(shadowed-catch, "nothing is shadowed")
 	fails(1) catch fatal;
-	unchecked(lock-order, "no lock here either")
 	return 0;
 }

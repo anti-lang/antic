@@ -245,8 +245,8 @@ struct wait_function {
 
 /* What the safety check `lock-order` and the warning
    `blocking-under-lock` keep of a module for the modules that import it:
-   the locks of its functions, the edges of its code that no
-   `unchecked(lock-order)` overruled, and the functions that may wait. */
+   the locks of its functions, the edges of its code, and the functions
+   that may wait. */
 struct lock_facts {
     struct lock_function *functions;
     size_t function_count;

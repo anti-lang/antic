@@ -98,14 +98,14 @@ static void field_marks(struct parser *p, struct param *field)
     }
 }
 
-/* The name, the type, the guard and clauses and the width of a field of
-   a struct, a union or a class. Returns false after an error. */
+/* The name, the type, the guard and the width of a field of a struct, a
+   union or a class. Returns false after an error. */
 static bool field_declaration(struct parser *p, struct param *field)
 {
     return parser_expect_name(p, &field->name) &&
            parser_expect(p, TOKEN_COLON) &&
            (field->type = parser_type(p)) != NULL &&
-           parser_guard_clause(p, field) && parser_field_clauses(p) &&
+           parser_guard_clause(p, field) && parser_no_field_clause(p) &&
            (!parser_accept(p, TOKEN_COLON) ||
             (field->bits = parser_expression(p)) != NULL);
 }
@@ -115,8 +115,6 @@ static bool field_declaration(struct parser *p, struct param *field)
 static bool class_body(struct parser *p, struct item *it, struct list *fields,
                        struct list *members, struct list *nested)
 {
-    size_t mark;
-
     /* DESIGN: the lines of a class body stand in any order by grammar,
        by "Class declaration" in docs/anti-object-model.md: a field ends
        with `,`, a constant or a static field with `;` and a function with
@@ -162,16 +160,13 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
             continue;
         }
         field_marks(p, &field);
-        mark = p->clauses->count;
         field.name_pos = parser_pos_of(parser_peek(p));
         if (!field_declaration(p, &field) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
              (field.value = parser_expression(p)) == NULL) ||
-            !parser_guard_clause(p, &field) || !parser_field_clauses(p)) {
+            !parser_guard_clause(p, &field) || !parser_no_field_clause(p)) {
             return false;
         }
-        field.unchecked = parser_unchecks_guard(p, mark);
-        parser_close_clauses(p, mark, field.pos);
         parser_list_push(fields, &field);
         if (!parser_accept(p, TOKEN_COMMA) && !parser_check(p, TOKEN_RBRACE) &&
             !parser_starts_member(p)) {
@@ -194,7 +189,6 @@ static struct item *class_item(struct parser *p, struct item *it)
     struct list members = {NULL, 0, 0, sizeof(struct item *)};
     struct list nested = {NULL, 0, 0, sizeof(struct item *)};
     size_t close;
-    size_t mark;
     bool ok;
 
     parser_next(p);
@@ -228,11 +222,9 @@ static struct item *class_item(struct parser *p, struct item *it)
             return NULL;
         }
     }
-    mark = p->clauses->count;
     if (!parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
         return NULL;
     }
-    it->unchecked_fields = parser_unchecks_guard(p, mark);
     close = closing_brace(p);
     ok = class_body(p, it, &fields, &members, &nested);
     it->params = parser_list_finish(p, &fields, &it->param_count);
@@ -362,7 +354,6 @@ static struct item *struct_item(struct parser *p, struct item *it)
     close = closing_brace(p);
     do {
         struct param field;
-        size_t mark;
         memset(&field, 0, sizeof field);
         field.doc = parser_doc_before(p, TOKEN_DOC);
         field.note = parser_doc_before(p, TOKEN_NOTE);
@@ -372,14 +363,11 @@ static struct item *struct_item(struct parser *p, struct item *it)
             leave_body(p, close);
             return NULL;
         }
-        mark = p->clauses->count;
         if (!field_declaration(p, &field)) {
             free(fields.data);
             leave_body(p, close);
             return NULL;
         }
-        field.unchecked = parser_unchecks_guard(p, mark);
-        parser_close_clauses(p, mark, field.pos);
         if (parser_check(p, TOKEN_ASSIGN)) {
             parser_error_here(p, "a field of a %s has no default, "
                                  "which belongs to a class",

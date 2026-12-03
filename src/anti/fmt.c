@@ -786,9 +786,9 @@ struct emitter {
     size_t frame_capacity;
     struct statement stmt;
     const struct piece *stmt_start; /* the first piece of the statement */
-    /* The `(` of an `allow` or `unchecked` clause, as a count of open
-       brackets with it, and 0 outside one. The name before its comma is
-       written without spaces, `shadowed-catch`. */
+    /* The `(` of an `allow` clause, as a count of open brackets with it,
+       and 0 outside one. The name before its comma is written without
+       spaces, `shadowed-catch`. */
     size_t clause_depth;
     bool clause_name;
     bool clause_statement;      /* the clause opens its statement */
@@ -884,8 +884,8 @@ static bool contextual_word(const char *s, size_t n)
     return false;
 }
 
-/* Whether the piece is the word of an `allow` or `unchecked` clause,
-   which the `(` after it opens. */
+/* Whether the piece is the word of an `allow` clause, which the `(` after
+   it opens. */
 static bool clause_word(const struct emitter *e, const struct piece *p)
 {
     const char *s;
@@ -895,8 +895,7 @@ static bool clause_word(const struct emitter *e, const struct piece *p)
         return false;
     }
     s = e->src + p->offset;
-    return (p->length == 5 && memcmp(s, "allow", 5) == 0) ||
-           (p->length == 9 && memcmp(s, "unchecked", 9) == 0);
+    return p->length == 5 && memcmp(s, "allow", 5) == 0;
 }
 
 /* Whether the piece ends a value. The operator after one is binary, and

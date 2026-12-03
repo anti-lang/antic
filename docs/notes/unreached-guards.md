@@ -1362,7 +1362,7 @@ enough that the count of the entries passes the test of the bytes left.
 
 ## The sides of batch 3ak
 
-Batch 3ak of the third phase read the clauses `allow` and `unchecked` in
+Batch 3ak of the third phase read the clause `allow` in
 `src/antic/warnings.c` against "Errors, warnings and checks" in
 `docs/decisions.md`, the lowering of `parallel`, `dispatch` and `join` in
 `src/antic/lower_worker.c`, the checks of `--memory-checks` in
@@ -1372,7 +1372,7 @@ and the rows of the runtime in `src/antic/rt_abi.c`. It fixed T383 in
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `drop_silenced` of `src/antic/warnings.c` | A promoted diagnostic, and an error with a name that is no safety check. | `settle_diagnostics` of `src/antic/driver.c` promotes the warnings after the clauses apply, and `sema_check_at` of `src/antic/sema.c` gives an error the name of a safety check alone. |
+| `drop_silenced` of `src/antic/warnings.c` | A promoted diagnostic. | `settle_diagnostics` of `src/antic/driver.c` promotes the warnings after the clauses apply. |
 | `warnings_apply` of `src/antic/warnings.c` | No module. | Both callers in `src/antic/driver.c` pass the tree the parser wrote. |
 | `pack_context` of `src/antic/lower_worker.c` | A moved argument that is no name, and the error a handler binds moved into a worker. | `sema_note_move` and `sema_move_caught` of `src/antic/sema_value.c` mark a name alone, and `worker_type` of `src/antic/sema_thread.c` refuses the `*Error` of a handler, a pointer to an object that is not thread-safe. |
 | `check` of `src/antic/memcheck.c` | An access of no bytes, and an address that is no temporary. | An array has a length of 1 or more and a struct has a field, and lowering takes every address into a temporary, a global through `ir_addr`. |
@@ -1504,7 +1504,7 @@ headings above stand as they were.
 | `sema_refuse_singleton_write` of `src/antic/sema_stmt.c` | A write of an atomic field of a singleton, and a write with no function around it. | The checker refuses `=` and `&` of an atomic field with the message of an atomic first, and every write stands in a function. |
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
 | `sema_refuse_atomic_field` of `src/antic/sema_thread.c` | An atomic field of an `own fn` or of a function bound to an object. | `atomic` and `own` do not stand together before a field, and no type a program writes is a bound function. |
-| `unchecked_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, a field of a form other than plain, and a field without its home. | `sema_atomic_call` hands on a field alone, checked before, a `use` field and a base are no fields of one word, and every field has its home. |
+| `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
 | `sema_atomic_call`, `channel_of` and `worker_type` of `src/antic/sema_thread.c` | A place of no type, a channel of no type and a parameter of a worker whose type is an error. | `sema_check_storage` gives every place a type, the checker gives an operand of `send` and `recv` a type, the type of an error among them, and it checks no call of a worker whose type is an error. |
 | `join_keys_of` of `src/antic/sema_thread.c` | An element of a tuple of indices, of a base that is no name or a name without a symbol, at an index past `INT64_MAX`, a slice without a bound, and bounds below zero or above 64 at the low end alone. | An index of more than one value is a tuple and no integer, the parser gives every slice both bounds, and the checker refuses an index past the range of `int`. A low bound above 64 has a high bound above it, which the test before turns away. |
 | `sema_check_sync_op` of `src/antic/sema_thread.c` | An operation other than `chan`, `send` and `recv`. | The parser writes those three alone. The checker writes `close`, `Mutex.new()`, `destroy` and the `delete` of a channel from a call it typed, and checks the node once. |
@@ -2236,8 +2236,7 @@ neither file. Each file misses two sides, and each side is a guard.
   did not sort. A class of 17 interfaces reaches the cap of 16 that
   `ambiguous_member` names.
 - The sides of a condition in the eight files of batch 3i that its report
-  did not sort. One of them is a field of a concurrent class of a
-  library that another module writes under `unchecked`.
+  did not sort.
 - The lines after the `switch` of each operation of `src/rt/atomic.c`,
   which every arm leaves through `return`. The `return` after the
   `switch` of `least` in `pattern.c`, which covers every

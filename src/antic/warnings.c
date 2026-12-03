@@ -1,6 +1,6 @@
 /* The one table of the names of the warnings and safety checks, the
-   application of the clauses `allow` and `unchecked`, and the promotion
-   of warnings to errors. */
+   application of the clauses `allow`, and the promotion of warnings to
+   errors. */
 
 #include "warnings.h"
 
@@ -31,7 +31,6 @@ static const struct name_entry NAMES[NAME_COUNT] = {
     [NAME_UNDOCUMENTED] = {"undocumented", KIND_WARNING},
     [NAME_DOC_DROPPED] = {"doc-dropped", KIND_WARNING},
     [NAME_UNUSED_ALLOW] = {"unused-allow", KIND_WARNING},
-    [NAME_UNUSED_UNCHECKED] = {"unused-unchecked", KIND_WARNING},
     [NAME_NOTHING_EXPORTED] = {"nothing-exported", KIND_WARNING},
     [NAME_UNGUARDED_FIELD] = {"unguarded-field", KIND_SAFETY_CHECK},
     [NAME_ESCAPING_LOCAL] = {"escaping-local", KIND_SAFETY_CHECK},
@@ -77,8 +76,8 @@ static bool covers(const struct clause *c, const struct diagnostic *d)
            pos_compare(d->line, d->column, c->to) <= 0;
 }
 
-/* Whether a clause the diagnostic's kind takes covers it. Every clause
-   that does counts as used, so two nested ones of one name are both
+/* Whether a clause of the name of d covers it. Every clause that does
+   counts as used, so two nested ones of one name are both
    in use. */
 static bool silenced(const struct module *module, const struct diagnostic *d,
                      bool *used)
@@ -88,9 +87,7 @@ static bool silenced(const struct module *module, const struct diagnostic *d,
 
     for (i = 0; i < module->clause_count; i++) {
         const struct clause *c = &module->clauses[i];
-        if (c->unchecked !=
-                (warnings_kind(d->name) == KIND_SAFETY_CHECK) ||
-            warnings_find(c->name.text, c->name.length) != d->name ||
+        if (warnings_find(c->name.text, c->name.length) != d->name ||
             !covers(c, d)) {
             continue;
         }
@@ -110,9 +107,7 @@ static void drop_silenced(const struct module *module,
 
     for (i = from; i < diags->count; i++) {
         const struct diagnostic *d = &diags->items[i];
-        if (d->name != NAME_NONE && (d->warning || d->promoted ||
-                                     warnings_kind(d->name) ==
-                                         KIND_SAFETY_CHECK) &&
+        if (d->name != NAME_NONE && (d->warning || d->promoted) &&
             silenced(module, d, used)) {
             continue;
         }
@@ -123,29 +118,23 @@ static void drop_silenced(const struct module *module,
 
 static bool names_unused(const struct clause *c)
 {
-    enum diag_name name = warnings_find(c->name.text, c->name.length);
-
-    return name == NAME_UNUSED_ALLOW || name == NAME_UNUSED_UNCHECKED;
+    return warnings_find(c->name.text, c->name.length) == NAME_UNUSED_ALLOW;
 }
 
-/* Whether c, a clause that names `unused-allow` or `unused-unchecked`,
-   covers a clause of its kind whose check did not run in this build. The
-   build that runs that check decides whether the inner clause silences
-   something, and so whether c does. T383 of
-   docs/audit/tests-findings.md. */
+/* Whether c, a clause that names `unused-allow`, covers a clause whose
+   check did not run in this build. The build that runs that check decides
+   whether the inner clause silences something, and so whether c does.
+   T383 of docs/audit/tests-findings.md. */
 static bool covers_waiting(const struct module *module,
                            const struct clause *c, warnings_ran ran)
 {
-    bool unchecked = warnings_find(c->name.text, c->name.length) ==
-                     NAME_UNUSED_UNCHECKED;
     size_t i;
 
     for (i = 0; i < module->clause_count; i++) {
         const struct clause *inner = &module->clauses[i];
         enum diag_name name =
             warnings_find(inner->name.text, inner->name.length);
-        if (inner->unchecked == unchecked &&
-            (ran & WARNINGS_BIT(name)) == 0 &&
+        if ((ran & WARNINGS_BIT(name)) == 0 &&
             pos_compare(inner->pos.line, inner->pos.column, c->from) >= 0 &&
             pos_compare(inner->pos.line, inner->pos.column, c->to) <= 0) {
             return true;
@@ -155,8 +144,8 @@ static bool covers_waiting(const struct module *module,
 }
 
 /* The warning of each clause that silenced nothing. The ones that name
-   `unused-allow` or `unused-unchecked` wait for the second round, since
-   the first round writes what they silence. */
+   `unused-allow` wait for the second round, since the first round writes
+   what they silence. */
 static void report_unused(const struct module *module,
                           struct diagnostics *diags, const bool *used,
                           warnings_ran ran, bool second)
@@ -171,17 +160,9 @@ static void report_unused(const struct module *module,
             (second && covers_waiting(module, c, ran))) {
             continue;
         }
-        if (c->unchecked) {
-            diagnostics_warn(diags, NAME_UNUSED_UNCHECKED, c->pos.line,
-                             c->pos.column,
-                             "`unchecked(%.*s)` overrules nothing",
-                             (int)c->name.length, c->name.text);
-        } else {
-            diagnostics_warn(diags, NAME_UNUSED_ALLOW, c->pos.line,
-                             c->pos.column,
-                             "`allow(%.*s)` silences nothing",
-                             (int)c->name.length, c->name.text);
-        }
+        diagnostics_warn(diags, NAME_UNUSED_ALLOW, c->pos.line,
+                         c->pos.column, "`allow(%.*s)` silences nothing",
+                         (int)c->name.length, c->name.text);
     }
 }
 

@@ -1,0 +1,6 @@
+//! `unchecked` is a plain name, and none stands in the header of a function.
+
+fn main() -> int unchecked(overflow, "nothing here")
+{
+	return 0;
+}

@@ -47,7 +47,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [try and handlers]({{% relref "06-errors#try-and-handlers" %}}) | 0 | 0 | `anti_rt_delete` when a handler runs | 0 | none | the `defer` statements of the blocks left, once per `try` |
 | [Error origins and stack traces]({{% relref "06-errors#error-origins-and-stack-traces" %}}) | in the error 64 for the origin and 8 for the trace. 64 of read-only data per `fail` | a capture: 2, of 40 bytes and of 48 per frame. Dev, and release with `--anti.backtrace` | `anti_rt_trace_walk`, and `anti_rt_trace_frame` per frame | 0 | none | none |
 | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | one text in the read-only data per assertion and per check site, in a build that keeps them | 0 | one call that does not return, on a failure alone | 0 | dev: all. Release: none, and `--checks` and `--asserts` keep them | none |
-| [Warnings, allow and unchecked]({{% relref "06-errors#warnings-allow-and-unchecked" %}}) | 0. A clause adds no code and no data | 0 | 0 | 0 | none at run time. A warning refuses a release build, and a safety check every build | none |
+| [Warnings and allow]({{% relref "06-errors#warnings-and-allow" %}}) | 0. A clause adds no code and no data | 0 | 0 | 0 | none at run time. A warning refuses a release build, and a safety check every build | none |
 | [Nullable pointers]({{% relref "07-optionals#nullable-pointers" %}}) | `*T` 8, `?*T` 8 | 0 | 0 | 0 | none. The tests are the ones the program writes | none |
 | [Optional values]({{% relref "07-optionals#optional-values" %}}) | the size of `T` and one byte, rounded up to the alignment of `T`. A `?T` of a pointer: 8 | 0 | 0 | 0 | none | none |
 | [Reading an optional]({{% relref "07-optionals#reading-an-optional" %}}) | one copy of the whole `?T` for `if let`, and of the `?T` and its value for `let ... else` | 0 when the value is there. One error of at least 128 bytes on the `none` path of a `catch` | `anti_rt_delete` of that error | 0 | none | none |
@@ -264,13 +264,13 @@ These checks stand in every build, and no option of antic removes them.
 
 ### Safety checks
 
-A safety check is a proof of the compiler, and it costs nothing at run time. It refuses a program in every build until the code is right or an `unchecked(name, "reason")` overrules it. [Chapter 6]({{% relref "06-errors#warnings-allow-and-unchecked" %}}) gives the forms of the clause. An overrule adds no code and gives up the proof at the place it covers.
+A safety check is a proof of the compiler, and it costs nothing at run time. It refuses a program in every build until the code is right. [Chapter 6]({{% relref "06-errors#warnings-and-allow" %}}) lists them.
 
-| Safety check | Section | Refuses | What `unchecked` gives up |
-|---|---|---|---|
-| `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it | a read of a dead frame, which no build reports, since `--memory-checks` covers the heap alone |
-| `unguarded-field` | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | a field of a concurrent class that nothing guards | the proof that no two threads race on the field |
-| `lock-order` | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | two places that take the same locks in opposite orders | the proof of one order. The check of dev mode is then the only one |
+| Safety check | Section | Refuses |
+|---|---|---|
+| `escaping-local` | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | a reference to a local that would outlive it |
+| `unguarded-field` | [Concurrent classes]({{% relref "14-concurrent-classes#concurrent-classes" %}}) | a field of a concurrent class that nothing guards |
+| `lock-order` | [Lock order at compile time]({{% relref "14-concurrent-classes#lock-order-at-compile-time" %}}) | two places that take the same locks in opposite orders |
 
 Two warnings complete the table. A dev build prints them, and a release build refuses them as it refuses every warning. `allow(name, "reason")` silences one and adds no code.
 

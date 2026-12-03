@@ -1,6 +1,6 @@
-//! `allow` and `unchecked` are contextual words, so a function and a local may
-//! carry either name. A call of one at the start of a statement is a call
-//! wherever the token after its `)` goes on as an expression.
+//! `allow` is a contextual word, so a function and a local may carry the name.
+//! A call of one at the start of a statement is a call wherever the token after
+//! its `)` goes on as an expression. `unchecked` was one and is a plain name.
 import anti.io;
 import anti.lang;
 
@@ -49,23 +49,23 @@ fn risky(n: int) may fail
 
 fn after_a_catch()
 {
-	let unchecked = risky;
-	unchecked(1) catch e {
+	let allow = risky;
+	allow(1) catch e {
 		io.println("caught");
 	};
 }
 
 fn after_a_dot()
 {
-	let unchecked = make;
-	unchecked(1).show();
+	let allow = make;
+	allow(1).show();
 }
 
 fn after_a_bracket()
 {
 	let a = [1, 2];
-	let unchecked = cells;
-	unchecked(a[0..2])[0] = 7;
+	let allow = cells;
+	allow(a[0..2])[0] = 7;
 	if a[0] == 7 {
 		io.println("cell 7");
 	}
@@ -73,8 +73,8 @@ fn after_a_bracket()
 
 fn after_a_parenthesis()
 {
-	let unchecked = twice;
-	unchecked(1)(2);
+	let allow = twice;
+	allow(1)(2);
 }
 
 fn main() -> int

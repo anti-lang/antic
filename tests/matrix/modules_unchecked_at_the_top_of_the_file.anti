@@ -1,0 +1,8 @@
+//! `unchecked` is a plain name, and none starts an item.
+
+unchecked(overflow, "nothing here");
+
+fn main() -> int
+{
+	return 0;
+}

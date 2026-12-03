@@ -1,13 +1,13 @@
 ---
 title: "Errors"
-description: "may fail, fail, try and handlers, how an error travels back, error origins and stack traces and their cost, assert and the dev checks, warnings with allow and unchecked."
-summary: "`may fail`, `fail`, `try` and the handlers, how an error travels back from `fail` to its handler, error origins and stack traces and their cost, `assert` and the checks of dev mode, and the warnings and safety checks with `allow` and `unchecked`, each with how antic builds it and what it costs."
+description: "may fail, fail, try and handlers, how an error travels back, error origins and stack traces and their cost, assert and the dev checks, warnings with allow."
+summary: "`may fail`, `fail`, `try` and the handlers, how an error travels back from `fail` to its handler, error origins and stack traces and their cost, `assert` and the checks of dev mode, and the warnings with `allow` and the safety checks, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 60
 tags: [compilers, programming-languages]
-keywords: [errors, may fail, fail, try, catch, stack trace, error origin, assert, dev checks, warnings, allow, unchecked]
+keywords: [errors, may fail, fail, try, catch, stack trace, error origin, assert, dev checks, warnings, allow]
 ---
 
 An error of Anti is an object on the heap, and a function that fails returns a pointer to it. Nothing unwinds the stack. Every caller tests the pointer with one compare and one branch, and the path without an error pays that test and nothing else.
@@ -1158,7 +1158,7 @@ For a C++ programmer:
 - An assertion that fails does not unwind. `defer` statements and destructors do not run.
 - `assert` takes no formatted message. The message is one literal, built into the read-only data.
 
-## Warnings, allow and unchecked
+## Warnings and allow
 
 ### What you know
 
@@ -1166,7 +1166,7 @@ C and C++ compilers warn under flags such as `-Wall`, turn warnings into errors 
 
 ### The feature
 
-antic reports two kinds of finding with a name. A warning points at code that compiles and is likely wrong. A safety check refuses code that would be wrong at run time, unless the program states why it is not. Each prints its name in brackets at the end of its message: `` `e` shadows the outer `e` [shadowed-catch] ``. An error has no name, and nothing silences it.
+antic reports two kinds of finding with a name. A warning points at code that compiles and is likely wrong. A safety check refuses code that would be wrong at run time. Each prints its name in brackets at the end of its message: `` `e` shadows the outer `e` [shadowed-catch] ``. An error has no name. Nothing silences an error or a safety check.
 
 | Name | Kind | Reports | Chapter |
 |---|---|---|---|
@@ -1174,7 +1174,6 @@ antic reports two kinds of finding with a name. A warning points at code that co
 | `shadowed-catch` | warning | the name a `catch` binds hides a variable of an outer scope | 6 |
 | `assert-call` | warning | an `assert` condition calls a function, which a release build does not run | 6 |
 | `unused-allow` | warning | an `allow` that silences nothing | 6 |
-| `unused-unchecked` | warning | an `unchecked` that overrules nothing | 6 |
 | `undo-never-runs` | warning | an `undo` that no failing exit runs | 4 |
 | `unused-result` | warning | a dropped result of a call without effects | 5 |
 | `unfilled-abstract` | warning | an abstract class that no class of the program fills | 9 |
@@ -1188,18 +1187,17 @@ antic reports two kinds of finding with a name. A warning points at code that co
 
 A dev build prints a warning and goes on, and antic exits with 0. A release build refuses every warning as an error with the same message and name, so a program that compiles in release mode has none. `--warnings-as-errors` gives a dev build the same rule, and `anti check` passes it. The five doc warnings come with `--doc-warnings` alone, which `anti check` passes, and they stay warnings in every build. A safety check refuses the program in every build.
 
-`allow(name, "reason")` silences a warning, and `unchecked(name, "reason")` overrules a safety check. The reason is a text that is not empty, and it stays in the source for the next reader. A clause covers a range of the source and stands at one of four levels.
+`allow(name, "reason")` silences a warning. The reason is a text that is not empty, and it stays in the source for the next reader. A clause covers a range of the source and stands at one of three levels.
 
 | Level | Where it stands | What it covers |
 |---|---|---|
 | statement | on the line before a statement | that statement, a block statement with its body |
 | declaration | last in the header of a function, a class or a struct, before its brace | the declaration, from its doc comment to its closing brace |
-| field | after the type of a field of a class, `unchecked` alone | that field |
 | file | at the top of the module, among the imports, ended by `;`, as `allow(assert-call, "reason");` | every line of the file |
 
-A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow` or `unused-unchecked`, reported only when the check of its name ran in this build. The doc warnings run under `--doc-warnings`, `unfilled-abstract` in the build of a program, and `nothing-exported` under `--lib static`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
+A clause silences a finding of its name whose position it covers. A clause that covers none is the warning `unused-allow`, reported only when the check of its name ran in this build. The doc warnings run under `--doc-warnings`, `unfilled-abstract` in the build of a program, and `nothing-exported` under `--lib static`. A clause in a `tests` block goes with the block, so a build that drops the block reports nothing of it.
 
-Both words are contextual. Before a statement, `allow(...)` followed by `;` or by more of an expression, such as `.` or an operator, is a call of a function named `allow`.
+The word is contextual. Before a statement, `allow(...)` followed by `;` or by more of an expression, such as `.` or an operator, is a call of a function named `allow`.
 
 ```anti
 //! name: clauses
@@ -1264,17 +1262,7 @@ fn close_it(n: int) may fail
 //! error: `escaping-local` is no warning, and `allow` silences a warning alone
 fn half(n: int) -> int
 {
-	allow(escaping-local, "a safety check needs unchecked")
-	let h = n / 2;
-	return h;
-}
-```
-
-```anti refused
-//! error: `never-fails` is no safety check, and `unchecked` overrules a safety check alone
-fn half(n: int) -> int
-{
-	unchecked(never-fails, "a warning needs allow")
+	allow(escaping-local, "a safety check is an error")
 	let h = n / 2;
 	return h;
 }
@@ -1295,11 +1283,11 @@ fn close_it(n: int) may fail
 //! error: `allow` stands before a statement, last in a declaration's header or at the top of the file
 class Box
 {
-	n: int allow(never-fails, "a field takes unchecked alone"),
+	n: int allow(never-fails, "a field takes no clause"),
 }
 ```
 
-A name that is neither a warning nor a safety check gets the message of the wrong kind, as `no-such-name` is no warning. A clause of the whole file that stands after an item is refused with `a clause of the whole file stands at the top of the module`.
+A name that names nothing gets the same message, as `no-such-name` is no warning. A clause of the whole file that stands after an item is refused with `a clause of the whole file stands at the top of the module`.
 
 ### How antic builds it
 
@@ -1334,7 +1322,7 @@ Where it lives: `src/antic/warnings.c` holds the one table of the names, the pas
 A clause costs nothing at run time. The finding it silences may cost something, as `never-fails` does. The choice for each finding:
 
 - Fix the code where the finding is right. Each row of the table names a defect or a cost.
-- `allow` or `unchecked` where the program is right and the check cannot see why, with the reason that it can.
+- `allow` where the program is right and the warning cannot see why, with the reason that it can.
 - `--warnings-as-errors` on a dev build, as `anti check` does, finds before a release build what that build would refuse.
 
 ### Pitfalls
@@ -1352,5 +1340,5 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A safety check is not a warning. It refuses the build until an `unchecked` with a reason overrules it.
+- A safety check is not a warning. It refuses every build until the code is right.
 - The names are the same on every target and in every build, since one compiler gives them.

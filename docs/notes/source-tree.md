@@ -53,7 +53,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/modpath.h` | The interface of `modpath.c`. |
 | `src/antic/parser.c` | The helpers every parser file shares, and `parser_parse`, which reads the lines at module level. |
 | `src/antic/parser.h` | The one entry point of the parser. |
-| `src/antic/parser_clause.c` | Reads `allow` and `unchecked` and records the source each covers. |
+| `src/antic/parser_clause.c` | Reads `allow` and records the source it covers. |
 | `src/antic/parser_decl.c` | The parts of a signature and of a body: marks, parameters, result, `may fail`, type parameters, members, nested types, and the guard and clauses of a field. |
 | `src/antic/parser_expr.c` | Expressions, from the primary forms through postfix, unary, casts and precedence climbing, with `f"..."` and anonymous functions. |
 | `src/antic/parser_item.c` | The items of a module, a class and a variant with their bodies and header clauses. |
@@ -88,7 +88,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
 | `src/antic/types.c` | Builds and interns the checked types of a compilation, answers the predicates on them, declares the types of `anti.lang` the compiler knows, names types and measures how deep values nest. |
 | `src/antic/types.h` | The interface of `types.c`, with the names of the library modules the compiler knows. |
-| `src/antic/warnings.c` | The one table of warning and safety-check names, the application of `allow` and `unchecked`, and the promotion of warnings to errors. |
+| `src/antic/warnings.c` | The one table of warning and safety-check names, the application of `allow`, and the promotion of warnings to errors. |
 | `src/antic/warnings.h` | The interface of `warnings.c`. |
 
 ### The middle

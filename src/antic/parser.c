@@ -552,7 +552,7 @@ static bool file_clause(struct parser *p)
 {
     struct clause *c;
 
-    if (!parser_read_clause(p, CLAUSE_FILE)) {
+    if (!parser_read_clause(p)) {
         return false;
     }
     c = (struct clause *)p->clauses->data + (p->clauses->count - 1);

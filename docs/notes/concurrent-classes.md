@@ -86,22 +86,16 @@ channels.
   assignments and `&` already call. A write outside `construct` and `destruct`
   to a field that is neither guarded nor atomic is kept, and
   `sema_report_unfixed` reports it at the field's declaration at the end of the
-  module, so a clause after the field's type or in the class header covers it.
-  A field of another module is reported at the write, unless its library says
-  `unchecked`.
-- A field that code outside the class reaches and that carries `unchecked` is
-  reported at its declaration as well, where the clause silences it. The clause
-  is therefore used, since another module may write the field.
-- `compare_swap` on a plain field is `unchecked_swap` in `sema_thread.c`. It takes
-  a field of one word of a concurrent class, or of a type nested in one, that
-  `unchecked(unguarded-field)` marks after its type or in the class header, and
-  builds the node of an atomic field. It calls `sema_note_field_write`, so the
-  field is reported at its declaration and the clause is used. Any other plain
-  field is refused with both fixes. The parser reads the clauses after the type
-  of a struct's field, which the node of a lock-free queue needs.
-- The library file writes the name of a field's guard and two marks, `hidden`
-  and `unchecked`, in one byte. The class that a nested type's guard
-  names stays behind, since no other module reaches a nested type. The marks
+  module. A field of another module is reported at the write.
+- `compare_swap` on a plain field is refused in `plain_swap` of
+  `sema_thread.c`, and the message says to mark the field `atomic`.
+- `&` of a field behind a pointer is no write for the check, and neither is a
+  store through the pointer it gives. `anti.collection.concurrent` writes its
+  fixed fields so in `copy`, where no other thread reaches the new object. A
+  ring writes the plain copy that each of its sides keeps the same way.
+- The library file writes the name of a field's guard and the mark `hidden` in
+  one byte. The class that a nested type's guard
+  names stays behind, since no other module reaches a nested type. The mark
   came in with format version 57, and `ANTL_VERSION` of `src/antic/antl.h`
   gives the version of today.
 
@@ -203,8 +197,8 @@ channels.
 - The safety check `lock-order` of `sema_lock.c` refuses at compile time what
   the dev check reports while a program runs, where the calls the program
   names show it. The programs `threads_lock_order_*` of `tests/matrix/` hold
-  its refusals and what it lets pass, `errors/lock_order.anti` a dev build and
-  `unchecked`, and the cases `modules_lock_order_*` a cycle across modules.
+  its refusals and what it lets pass, `errors/lock_order.anti` a dev build, and
+  the cases `modules_lock_order_*` a cycle across modules.
   `traps/lock_order_unfollowed.anti` takes a pair both ways through an
   interface and a function value, which the check leaves to the dev check.
 - The warning `blocking-under-lock` of the same pass reads the same calls

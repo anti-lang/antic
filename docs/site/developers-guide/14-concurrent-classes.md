@@ -418,9 +418,7 @@ Java mixes `synchronized` blocks on chosen locks, `volatile` fields, the classes
 
 `construct` and `destruct` reach a guarded field without a `sync`, since no other thread sees the object then.
 
-A field that is none of the three fails the safety check `unguarded-field`. A safety check is an error that a clause may overrule. `unchecked(unguarded-field, "reason")` after the type of a field takes that field out of the check. The same clause in the header of the class takes every field out. The clause before a statement overrules the check for that statement. A clause that overrules nothing is itself an error, `unused-unchecked`.
-
-`compare_swap` takes a plain field of one word that `unchecked` marks. That is the form of a lock-free structure.
+A field that is none of the three fails the safety check `unguarded-field`, which stops every build.
 
 A concurrent class has no default `==` and no default hash. It declares `concrete fn equals` and `concrete fn hash`, or `operator fn eq` and `operator fn hash`, when it needs them. `=` and `let` copy no object of a concurrent class, also when it holds atomic fields alone and no lock. A fresh value moves into a place, and `dup` copies one.
 
@@ -438,7 +436,7 @@ concurrent class Stock
 	orders: int = 0 guarded by lock,
 	atomic reads: int = 0,
 	limit: int,
-	ticket: int = 0 unchecked(unguarded-field, "claimed with compare_swap"),
+	atomic ticket: int = 0,
 
 	fn construct(self, limit: int)
 	{
@@ -467,9 +465,9 @@ concurrent class Stock
 
 	pub fn claim(self) -> int
 	{
-		let seen = self.ticket;
+		let seen = self.ticket.load();
 		while !self.ticket.compare_swap(seen, seen + 1) do {
-			seen = self.ticket;
+			seen = self.ticket.load();
 		}
 		return seen;
 	}
@@ -670,16 +668,6 @@ concurrent class Stock
 ```
 
 ```anti refused
-//! error: `unchecked(unguarded-field)` overrules nothing [unused-unchecked]
-concurrent class Stock
-{
-	limit: int = 3 unchecked(unguarded-field, "never written"),
-
-	pub fn most(self) -> int { return self.limit; }
-}
-```
-
-```anti refused
 //! error: `==` is not defined on `Stock`. A concurrent class has no default `==`
 concurrent class Stock
 {
@@ -743,7 +731,7 @@ The checker reads one function at a time and compares places as they are written
 - An atomic field is reached by an atomic operation alone.
 - No function that is not private returns a pointer or a slice into the fields, or passes one to a function value.
 
-The fourth refusal above follows from the first rule. `peek` reads `units` with no `sync` of its own, and the checker does not know that every caller holds the lock. A `Mutex` is not taken twice, so `peek` cannot take it again. The clause `unchecked(unguarded-field, "the caller holds the lock")` before the statement is the form for such a helper.
+The fourth refusal above follows from the first rule. `peek` reads `units` with no `sync` of its own, and the checker does not know that every caller holds the lock. A `Mutex` is not taken twice, so `peek` cannot take it again. A helper takes the value it needs as a parameter.
 
 It leaves the following to the programmer.
 
@@ -753,7 +741,6 @@ It leaves the following to the programmer.
 - A guard of the class around a nested type. `guarded by People.lock` accepts a `sync` on the `lock` of any `People` object, and the checker does not know which list holds the node.
 - What a pointer leads to. A pointer read under the lock is a plain value after the block, and the checker follows it no further. It follows a pointer to the guarded field itself through the variable that took it, and through no field, tuple or result.
 - A closure. Its body is checked with no `sync` held, so a guarded field inside it needs a `sync` of its own.
-- Every field that `unchecked` marks.
 - The time of `construct`. The checker assumes that no other thread has the object yet.
 
 ### How antic builds it
@@ -783,27 +770,28 @@ b0:
 define internal noundef i64 @stock.Stock.claim(ptr nofree noundef nonnull captures(none) dereferenceable(56) %p0)
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 48
-  br label %b1
+  %v3 = load atomic i64, ptr %v1 seq_cst, align 8
+  %v73 = add i64 %v3, 1
+  %v114 = cmpxchg ptr %v1, i64 %v3, i64 %v73 seq_cst seq_cst, align 8
+  %v125 = extractvalue { i64, i1 } %v114, 1
+  br i1 %v125, label %b3, label %b2
 
-b1:
-  %t2.0 = load i64, ptr %v1, align 8
-  %v7 = add i64 %t2.0, 1
-  %v11 = cmpxchg ptr %v1, i64 %t2.0, i64 %v7 seq_cst seq_cst, align 8
+b2:
+  %v19 = load atomic i64, ptr %v1 seq_cst, align 8
+  %v7 = add i64 %v19, 1
+  %v11 = cmpxchg ptr %v1, i64 %v19, i64 %v7 seq_cst seq_cst, align 8
   %v12 = extractvalue { i64, i1 } %v11, 1
-  br i1 %v12, label %b3, label %b1
-
-b3:
-  ret i64 %t2.0
+  br i1 %v12, label %b3, label %b2
 ```
 
-- The `load` is the plain read of `ticket`, which `unchecked` allows.
-- `cmpxchg` writes the next ticket when the field still holds what the load saw. The loop tries again otherwise.
+- The `load atomic` is the read of `ticket`.
+- `cmpxchg` writes the next ticket when the field still holds what the load saw. `b2` tries again otherwise.
 
 A fixed field is one load, `most` of the example, with nothing around it.
 
 The table of a concurrent class without `equals` and `hash` of its own holds two functions that read no field. One compares the addresses of the two objects, and the other hashes the address.
 
-Where it lives: `check_guards_of`, `sema_check_reach`, `sema_note_field_write` and `sema_report_unfixed` of `src/antic/sema_safety.c`, `unchecked_swap` of `src/antic/sema_thread.c`, and `lower_sync` of `src/antic/lower_sync.c`.
+Where it lives: `check_guards_of`, `sema_check_reach`, `sema_note_field_write` and `sema_report_unfixed` of `src/antic/sema_safety.c`, and `lower_sync` of `src/antic/lower_sync.c`.
 
 ### What it costs
 
@@ -819,9 +807,9 @@ The costs are the same in dev and in release, apart from the record of the order
 | Allocations | 0 |
 | Checks at run time | 0 in release. In dev, the search of the stack of the thread for the `Mutex` that a `sync` takes |
 
-The check `unguarded-field` runs in the compiler. `unchecked` removes the check for a field and adds no code and no cost. It gives up the proof for that field.
+The check `unguarded-field` runs in the compiler and adds no code.
 
-A concurrent class pays for each lock where its code takes it, and for nothing else. `Stock` holds one `Mutex` of 4 bytes where a synchronized class holds 24, and `level`, `most` and `claim` take no lock at entry. The price is the code: every `sync` is written, and a private helper that reads a guarded field needs the `unchecked` of the pitfalls below. A class whose fields change together under one lock in every function is shorter as a synchronized class. A class with fields that change apart, counters and fields fixed at `construct` is cheaper as a concurrent class.
+A concurrent class pays for each lock where its code takes it, and for nothing else. `Stock` holds one `Mutex` of 4 bytes where a synchronized class holds 24, and `level`, `most` and `claim` take no lock at entry. The price is the code: every `sync` is written, and a private helper cannot read a guarded field for a caller that holds the lock. A class whose fields change together under one lock in every function is shorter as a synchronized class. A class with fields that change apart, counters and fields fixed at `construct` is cheaper as a concurrent class.
 
 ### Pitfalls
 
@@ -829,7 +817,7 @@ For a Java programmer:
 
 - A fixed field is no `final`. The word is not written, and the checker finds the rule by reading every write.
 - `volatile` has no form. A field that one thread writes and others read is `atomic`, with `load` and `store`.
-- A private helper that reads a guarded field is refused, although its callers hold the lock. No mark on a function says that its caller holds a lock, as `@GuardedBy` on a method does for the checkers of Java. `unchecked` before the statement is the form.
+- A private helper that reads a guarded field is refused, although its callers hold the lock. No mark on a function says that its caller holds a lock, as `@GuardedBy` on a method does for the checkers of Java. The helper takes the value as a parameter.
 
 For a C programmer:
 
@@ -840,7 +828,7 @@ For a C++ programmer:
 
 - The class has no `operator==` until it declares one. A container that needs `==` or a hash refuses the class.
 - A concurrent class is not movable or copyable as a whole, since it holds a `Mutex`.
-- `unchecked` on a field is the whole escape. The checker then reads nothing of that field, in the module of the class and in every module that imports it.
+- Nothing takes a field out of the check. A field that one thread alone writes is `atomic`.
 
 ## sync blocks
 
@@ -1143,8 +1131,6 @@ Four places add no edge.
 
 An edge that closes a cycle is refused at the place of the edge, and the message names the place of the other order. The edges of the libraries come first. The edges of the module follow in the order of the text, so the later of two places gets the error. Each cycle is refused once. A cycle that the edges of libraries alone make is refused at `main` of the program, since no library sees the others.
 
-`unchecked(lock-order, "reason")` before a statement, or last in the header of a function, overrules the check there. The edge it overrules stays out of the graph and out of the library file. A clause that overrules nothing is refused as `unused-unchecked`.
-
 ```anti
 //! name: ordered
 import anti.io;
@@ -1339,13 +1325,6 @@ fn bc(v: *Vault) { sync v.b { sync v.c { v.n += 1; } } }
 fn ca(v: *Vault) { sync v.c { sync v.a { v.n += 1; } } }
 ```
 
-```anti refused
-//! error: `unchecked(lock-order)` overrules nothing [unused-unchecked]
-class Vault { pub a: Mutex, pub n: int = 0, }
-
-fn one(v: *Vault) unchecked(lock-order, "the only lock") { sync v.a { v.n += 1; } }
-```
-
 The following compile, and each can deadlock.
 
 - `sync v.a { sync w.a { } }` in one function and the same with `w` and `v` swapped in another, for two objects of one class. Both name the lock `Vault.a`.
@@ -1388,7 +1367,6 @@ Where it lives: `sema_check_lock_order`, `take_call`, `mutex_lock`, `object_lock
 |---|---|---|
 | Code, checks and calls at run time | 0 | 0 |
 | A cycle the check sees | the build is refused | the same |
-| `unchecked(lock-order, "reason")` | no code | the same |
 | A library file | its kept edges and the locks of each function | the same |
 
 The check gives the program one order of its locks, and each form below keeps that order where the check alone cannot.
@@ -1397,8 +1375,6 @@ The check gives the program one order of its locks, and each form below keeps th
 - `sync a, b` for two objects of one synchronized class. It takes the two in the order of their addresses, and the check sees no edge between them.
 - `final` on a class or a function whose calls take locks, so that the check follows the call.
 - A `Mutex` in a field, where a local or a parameter would be no lock of the graph.
-
-`unchecked` gives up the proof for its statement or function, and the dev check of the next section is then the only one.
 
 ### Pitfalls
 
@@ -1415,7 +1391,6 @@ For a C programmer:
 For a C++ programmer:
 
 - A call of a virtual function, a `pub` function of a class that is not `final`, is not followed. Mark the class or the function `final` where the call takes a lock.
-- `unchecked(lock-order)` is the one escape, per statement or per function, and it must overrule something.
 
 ## Lock order in dev mode
 
@@ -1473,7 +1448,21 @@ class Vault
 	pub n: int = 0,
 }
 
-fn main() -> int unchecked(lock-order, "both orders on purpose, for the check of dev mode")
+fn count(v: *Vault)
+{
+	sync v.a {
+		v.n += 1;
+	}
+}
+
+fn holding_b(v: *Vault, then: fn(*Vault))
+{
+	sync v.b {
+		then(v);
+	}
+}
+
+fn main() -> int
 {
 	let x = alloc Account(100);
 	let y = alloc Account(100);
@@ -1489,11 +1478,7 @@ fn main() -> int unchecked(lock-order, "both orders on purpose, for the check of
 			v.n += 1;
 		}
 	}
-	sync v.b {
-		sync v.a {
-			v.n += 1;
-		}
-	}
+	holding_b(v, count);
 	let p = alloc Account(1);
 	let q = alloc Account(1);
 	sync p, q {
@@ -1521,17 +1506,17 @@ after pay: 120 80
 vault 4
 ```
 
-The test runs the release build, which prints the two lines alone. The program has one thread, so it cannot deadlock. It takes two pairs of locks in both orders all the same. The safety check `lock-order` of the section before refuses the two orders of `v.a` and `v.b`, so the header of `main` overrules it.
+The test runs the release build, which prints the two lines alone. The program has one thread, so it cannot deadlock. It takes two pairs of locks in both orders all the same. The safety check `lock-order` of the section before follows no call through a function value, so it lets the two orders of `v.a` and `v.b` pass.
 
 `anti run` builds the same file in dev mode as `src/main.anti` of a project. The run then writes two more lines to standard error.
 
 ```text
 anti: two locks are taken in opposite orders and can deadlock: main.anti:14 takes one while holding the one of main.anti:24, and main.anti:14 takes that one while holding the one of main.anti:24
-anti: two locks are taken in opposite orders and can deadlock: main.anti:55 takes one while holding the one of main.anti:54, and main.anti:50 takes that one while holding the one of main.anti:49
+anti: two locks are taken in opposite orders and can deadlock: main.anti:40 takes one while holding the one of main.anti:47, and main.anti:64 takes that one while holding the one of main.anti:63
 ```
 
 - Line 24 is `pay` and line 14 is `add`. `x.pay(y, 10)` takes the lock of `y` while it holds the lock of `x`, and `y.pay(x, 30)` takes them the other way round. Two threads that run the two calls at once can each hold one lock and wait for the other.
-- Lines 49 and 50 take `v.a` and then `v.b`, and lines 54 and 55 take `v.b` and then `v.a`.
+- Lines 63 and 64 take `v.a` and then `v.b`. Line 47 takes `v.b`, and line 40 takes `v.a` while `holding_b` holds it.
 - `sync p, q` and `sync q, p` give no report. Both take the two locks in the order of their addresses.
 
 The two calls of `pay` pass the check at compile time, which names the hidden lock of every `Account` as one lock. The run sees two objects and reports them. A thread that waits for a channel or a job while it holds a lock is the other way a program stops for good. The warning `blocking-under-lock` of [chapter 13]({{% relref "13-threads#waits-under-a-lock" %}}) names it.
@@ -1545,10 +1530,10 @@ The check is in the lock calls of a dev build. Each takes the place of the lock 
 ...
   call void (ptr, ptr) @anti_rt_mutex_lock_at(ptr %v183, ptr %v184)
 ...
-  call void (ptr, ptr, ptr) @anti_rt_object_lock_pair_at(ptr %v275, ptr %v276, ptr %v277)
+  call void (ptr, ptr, ptr) @anti_rt_object_lock_pair_at(ptr %v255, ptr %v256, ptr %v257)
 ```
 
-- The first two calls are `sync v.a` and `sync v.b` of the example. The second argument of each is the address of a constant such as `main.anti:49`.
+- The first two calls are `sync v.a` and `sync v.b` of the example. The second argument of each is the address of a constant such as `main.anti:63`.
 - The pair call passes one place for both locks.
 
 The release build of the same lines calls `anti_rt_mutex_lock` and `anti_rt_object_lock_pair` with the lock alone, and the module holds no text of a place.
@@ -1880,5 +1865,5 @@ For a C programmer:
 For a C++ programmer:
 
 - `if !m.contains(k) { m.set(k, v); }` is two steps with two locks. `add(k, v)` is the one step, and `set_if_version` the one for a value computed outside.
-- An `SpscRing` with two producers compiles. The class is `concurrent`, its fields are `unchecked`, and the rule of one thread per side is a comment.
+- An `SpscRing` with two producers compiles. The class is `concurrent`, and the rule of one thread per side is a comment.
 - A synchronized collection inside a synchronized class takes two locks per call, one of each object, in the same order every time.

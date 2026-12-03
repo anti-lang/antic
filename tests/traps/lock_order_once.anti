@@ -19,13 +19,25 @@ fn forward(l: *Locks)
 	}
 }
 
-fn backward(l: *Locks) unchecked(lock-order, "both orders on purpose, for the check of dev mode")
+fn take_a(l: *Locks)
+{
+	sync l.a {
+		l.n += 1;
+	}
+}
+
+/// Takes `b` and then what `then` takes. The safety check `lock-order` follows
+/// no call through a function value, so antic compiles the other order.
+fn holding_b(l: *Locks, then: fn(*Locks))
 {
 	sync l.b {
-		sync l.a {
-			l.n += 1;
-		}
+		then(l);
 	}
+}
+
+fn backward(l: *Locks)
+{
+	holding_b(l, take_a);
 }
 
 fn main() -> int

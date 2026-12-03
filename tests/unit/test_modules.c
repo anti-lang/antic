@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 108, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 109, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1750,9 +1750,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 109;
+    copy[4] = 110;
     refuses_file(copy, sizeof copy,
-                 "has format version 109, and antic reads version 108");
+                 "has format version 110, and antic reads version 109");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -5004,6 +5004,7 @@ static bool scale_reads(uint32_t count, const struct text *extra,
 struct scale_struct {
     uint8_t flags;
     uint8_t safety;
+    uint8_t hidden;                     /* the mark of its field */
     bool value;                         /* a constant `K` of its body */
     uint32_t value_type;
     uint8_t value_static;               /* 1 for a static field */
@@ -5026,7 +5027,7 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_u8(e, 0);
     put_u8(e, FIELD_PLAIN);
     put_u8(e, VIS_PUB);
-    put_u8(e, 0);
+    put_u8(e, s->hidden);
     put_str(e, "");
     put_str(e, "");
     put_u32(e, 0);                      /* no functions */
@@ -5056,22 +5057,27 @@ static bool struct_reads(const struct scale_struct *s,
 }
 
 /* The marks of a struct of the type table: a thread safety of three
-   values and the bit of `unchecked`, and flags of five bits. A constant
+   values, flags of five bits and the one mark of a field, its hidden lock. A constant
    of the body has a type of the table and a value of that type, and a
    field that takes a function by default names one. */
 static void damaged_struct_entries(void)
 {
-    struct scale_struct plain = {0, 0, false, 0, 0, VIS_PUB};
+    struct scale_struct plain = {0, 0, 0, false, 0, 0, VIS_PUB};
     struct scale_struct s = plain;
     struct text d = {0};
 
     put_u8(&d, 0);                      /* the field takes no default */
     CHECK(struct_reads(&s, &d));
-    s.safety = SAFETY_CONCURRENT | 4;
+    s.safety = SAFETY_CONCURRENT;
     CHECK(struct_reads(&s, &d));
-    s.safety = 3;
+    s.safety = SAFETY_CONCURRENT + 1;
     CHECK(!struct_reads(&s, &d));
-    s.safety = 8;
+    s.safety = SAFETY_CONCURRENT | 4;
+    CHECK(!struct_reads(&s, &d));
+    s = plain;
+    s.hidden = 1;
+    CHECK(struct_reads(&s, &d));
+    s.hidden = 2;
     CHECK(!struct_reads(&s, &d));
     s = plain;
     s.flags = 32;

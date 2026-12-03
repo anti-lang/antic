@@ -228,7 +228,7 @@ A test is an ordinary function of its module, and it lands in the object of the 
 - An `assert` is a compare and a branch. The passing path goes on. The failing path calls `anti_rt_assert_failed` with the text the compiler built, which prints `FAIL <name>` and the text and calls `abort`.
 - The process ends at that `abort`, so the later tests of the module do not run. `anti test` reads the status of the process and counts the module as failed.
 
-Neither block reaches a build other than `anti test`. The parser turns each function of a block into an ordinary function of the module and records the block it came from. Without `--tests` the driver removes those functions before the checker runs, with their `allow` and `unchecked` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
+Neither block reaches a build other than `anti test`. The parser turns each function of a block into an ordinary function of the module and records the block it came from. Without `--tests` the driver removes those functions before the checker runs, with their `allow` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
 
 `anti test` passes `--tests` on every compile of a run. The dev module of the block `purse` holds the test below.
 

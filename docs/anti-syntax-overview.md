@@ -108,7 +108,7 @@ let s = text.equal(a, b);
 out.println("renamed");
 ```
 
-`pub` exports to every module, `internal` to modules under the same package root, none to the file. `internal` marks an item of a module, and `protected` a member of a class. `import x as y` renames the local name. The `import` lines come first in a file, and an `allow` or `unchecked` clause for the whole file stands before them or among them. Paths under `anti.` are the language's. Third parties use a root they own. A segment of a path is an identifier and never a keyword, so a module `app.here` cannot be imported.
+`pub` exports to every module, `internal` to modules under the same package root, none to the file. `internal` marks an item of a module, and `protected` a member of a class. `import x as y` renames the local name. The `import` lines come first in a file, and an `allow` clause for the whole file stands before them or among them. Paths under `anti.` are the language's. Third parties use a root they own. A segment of a path is an identifier and never a keyword, so a module `app.here` cannot be imported.
 
 An import reads the library file that `antic -c` wrote for the module. `-I <dir>` names a search root, under which module `a.b` is `a/b.anti` and its library file `a/b.antl`, and the standard library is the last root. Two modules that import each other are refused, and the message names the cycle. A module is imported once in a file, so a plain import and a direct import of the same module are refused:
 
@@ -1474,9 +1474,9 @@ pub concurrent class PeopleList
 
 	lock: Mutex,
 	head: ?*Node = none guarded by lock,
-	tail: ?*Node unchecked(unguarded-field, "swapped with compare_swap"),
+	atomic tail: ?*Node = none,
 
-	pub fn reset(self) { self.tail = none; }
+	pub fn reset(self) { self.tail.store(none); }
 }
 
 let hits: atomic int = 0;
@@ -1494,7 +1494,7 @@ synchronized class Counter
 fn peek(c: *Counter) -> int { return c.count; }
 ```
 
-A `concurrent class` leaves the locking to the programmer, and every field is guarded by a `Mutex`, atomic, or fixed after `construct`. It has no default `==` or hash and declares the ones it needs, and `=` never copies one, also when it holds atomic fields alone. `unchecked(unguarded-field, "reason")` after a field's type or in the class header overrules the check, and `compare_swap` takes a field of one word that it marks. A public function of either never gives out a pointer or a slice into the object's fields: not as its result, to a function value, through an out parameter or into another object. A variable that took a pointer to a guarded field inside its `sync` is used in that block alone, and not after it. A worker may take a pointer to a thread-safe object, and `atomic` marks a local as well. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
+A `concurrent class` leaves the locking to the programmer, and every field is guarded by a `Mutex`, atomic, or fixed after `construct`. It has no default `==` or hash and declares the ones it needs, and `=` never copies one, also when it holds atomic fields alone. A field that is none of the three fails the safety check `unguarded-field`. A public function of either never gives out a pointer or a slice into the object's fields: not as its result, to a function value, through an out parameter or into another object. A variable that took a pointer to a guarded field inside its `sync` is used in that block alone, and not after it. A worker may take a pointer to a thread-safe object, and `atomic` marks a local as well. A `Mutex` is one word of the program's memory and cannot be copied, and no constant holds one. A dev build records the order in which each thread takes locks and reports two orders that conflict. `size_of(Mutex)` is 4 on Linux and macOS and 8 on Windows.
 
 ## Runtime options
 
@@ -1650,7 +1650,7 @@ x86-64-v3 writes the VEX forms of the scalar float instructions, and an atomic o
 
 ## Warnings and safety checks
 
-The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build, and `unchecked(name, "reason")` overrules it. A run-time check traps with file and line in a dev build and is not compiled in release unless `--checks` asks.
+The compiler reports four kinds of problem. An error stops every build and nothing silences it. A warning prints and carries on in a dev build and stops a release build, and `allow(name, "reason")` silences it. A safety check stops every build and has a name, and nothing silences it. A run-time check traps with file and line in a dev build and is not compiled in release unless `--checks` asks.
 
 ```anti
 import anti.text;
@@ -1669,7 +1669,7 @@ fn sum_all(lines: []str) -> int may fail
 }
 ```
 
-Every warning and every safety check has a stable name at the end of its message, as in `` `e` shadows the outer `e` [shadowed-catch] ``. `allow` and `unchecked` stand before a statement, last in a declaration's header, or at the top of the file ending with `;`, before the imports or among them, and `unchecked` also after a field's type. Each takes one name and a required reason, and is not part of a signature. One that silences nothing is the warning `unused-allow` or `unused-unchecked`. `antic --warnings-as-errors` gives the release behaviour in a dev build, and `anti check` uses it. `docs/notes/warnings.md` gives the fix of each.
+Every warning and every safety check has a stable name at the end of its message, as in `` `e` shadows the outer `e` [shadowed-catch] ``. `allow` stands before a statement, last in a declaration's header, or at the top of the file ending with `;`, before the imports or among them. It takes one name and a required reason, and is not part of a signature. One that silences nothing is the warning `unused-allow`. `antic --warnings-as-errors` gives the release behaviour in a dev build, and `anti check` uses it. `docs/notes/warnings.md` gives the fix of each.
 
 | Warning | Meaning |
 |---|---|
@@ -1686,7 +1686,6 @@ Every warning and every safety check has a stable name at the end of its message
 | `undocumented` | A `pub` item has no `///` comment, under `--warn-undocumented`. |
 | `doc-dropped` | A doc comment stands where no item or field follows it. |
 | `unused-allow` | An `allow` silences nothing. |
-| `unused-unchecked` | An `unchecked` overrules nothing. |
 | `blocking-under-lock` | A `recv`, a `send`, a `select`, a `join` or a `join_all`, or a call that leads to one, may wait while a lock is held. |
 | `unused-result` | The program drops the result of a call that has no effects. |
 
@@ -2051,7 +2050,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own transient operator mutable snapshot keep concurrent synchronized unchecked allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
+Contextual words: `packed align by in final own transient operator mutable snapshot keep concurrent synchronized allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

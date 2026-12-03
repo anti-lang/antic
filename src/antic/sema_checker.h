@@ -355,8 +355,8 @@ int64_t sema_signed_bits(uint64_t v);
 void sema_error_at(struct checker *c, struct pos pos, const char *format,
                    ...)
     ATTRIBUTE_PRINTF(3, 4);
-/* A safety check at pos, which `unchecked(name, "reason")` overrules. It
-   stops the build unless a clause covers it, so it leaves c->ok. */
+/* A safety check at pos, an error with a name, which nothing silences. It
+   leaves c->ok, so the checker goes on as after a warning. */
 void sema_check_at(struct checker *c, enum diag_name name, struct pos pos,
                    const char *format, ...)
     ATTRIBUTE_PRINTF(4, 5);

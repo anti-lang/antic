@@ -44,15 +44,12 @@ void sema_safety_declare(struct item *it)
     } else if (it->concurrent) {
         t->safety = SAFETY_CONCURRENT;
     }
-    t->unchecked_fields = it->unchecked_fields;
     /* A type nested in a concurrent class has its fields checked as the
        class has. */
     for (outer = it->outer; outer != NULL && t->safety == SAFETY_NONE;
          outer = outer->outer) {
         if (outer->concurrent) {
             t->safety = SAFETY_CONCURRENT;
-            t->unchecked_fields = t->unchecked_fields ||
-                                  outer->unchecked_fields;
         }
     }
 }
@@ -215,15 +212,7 @@ void sema_check_guards(struct checker *c)
         struct item *it = c->module->items[i];
         if (it->symbol != NULL && it->symbol->type != NULL &&
             (it->kind == ITEM_CLASS || it->kind == ITEM_STRUCT)) {
-            size_t j;
             check_guards_of(c, it);
-            for (j = 0; j < it->param_count; j++) {
-                struct struct_field *f = own_field(it->symbol->type,
-                                                   &it->params[j].name);
-                if (f != NULL) {
-                    f->unchecked = it->params[j].unchecked;
-                }
-            }
         }
     }
 }
@@ -535,9 +524,8 @@ static bool is_free_field(const struct struct_field *f)
 /* DESIGN: a field of a concurrent class that is neither guarded nor
    atomic is fixed: `construct` writes it, and nothing after. A write
    anywhere else makes it none of the three. A field this module
-   declares is reported where it is declared, once, so `unchecked` after
-   its type covers it. A field of another module is reported at the
-   write, and a field that carries `unchecked` in its library passes. */
+   declares is reported where it is declared, once. A field of another
+   module is reported at the write. */
 void sema_note_field_write(struct checker *c, const struct expr *e)
 {
     const struct struct_field *f = written_field(e);
@@ -546,9 +534,6 @@ void sema_note_field_write(struct checker *c, const struct expr *e)
         return;
     }
     if (!types_same_name(&f->home->module, &c->module_name)) {
-        if (f->unchecked || f->home->unchecked_fields) {
-            return;
-        }
         sema_check_at(c, NAME_UNGUARDED_FIELD, e->pos,
                       "`%.*s` is not guarded, atomic or fixed",
                       (int)f->name.length, f->name.text);
@@ -557,17 +542,6 @@ void sema_note_field_write(struct checker *c, const struct expr *e)
     c->written = alloc_grow(c->written, &c->written_capacity,
                             c->written_count, sizeof *c->written);
     c->written[c->written_count++].field = f;
-}
-
-/* DESIGN: a field that code outside the class reaches may be written in
-   another module, which this one does not see. Its `unchecked` is
-   therefore never unused: the field is reported here as well, where
-   the clause covers it. */
-static bool written_elsewhere(const struct type *t,
-                              const struct struct_field *f)
-{
-    return t->safety == SAFETY_CONCURRENT && f->vis != VIS_PRIVATE &&
-           !is_free_field(f) && (f->unchecked || t->unchecked_fields);
 }
 
 /* Report each field of the module that a write made none of the three,
@@ -587,10 +561,8 @@ void sema_report_unfixed(struct checker *c)
         }
         t = it->symbol->type;
         for (j = 0; j < t->field_count; j++) {
-            for (k = 0; k <= c->written_count; k++) {
-                if (k == c->written_count
-                        ? written_elsewhere(t, &t->fields[j])
-                        : c->written[k].field == &t->fields[j]) {
+            for (k = 0; k < c->written_count; k++) {
+                if (c->written[k].field == &t->fields[j]) {
                     sema_check_at(c, NAME_UNGUARDED_FIELD, t->fields[j].pos,
                                   "`%.*s` is not guarded, atomic or fixed",
                                   (int)t->fields[j].name.length,

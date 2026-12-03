@@ -1,6 +1,5 @@
-/* The clauses `allow(name, "reason")` and `unchecked(name, "reason")`
-   of a statement, a declaration and the whole file, and the source each
-   covers. */
+/* The clause `allow(name, "reason")` of a statement, a declaration and
+   the whole file, and the source each covers. */
 
 #include <ctype.h>
 #include <string.h>
@@ -32,21 +31,18 @@ static bool adjacent(const struct token *a, const struct token *b)
     return a->offset + a->length == b->offset;
 }
 
-/* Whether `allow` or `unchecked` and a `(` stand at the token ahead. */
+/* Whether `allow` and a `(` stand at the token ahead. */
 bool parser_clause_ahead(const struct parser *p, size_t ahead)
 {
-    const struct token *t = parser_peek_at(p, ahead);
-
-    return (parser_is_word(p, t, "allow") ||
-            parser_is_word(p, t, "unchecked")) &&
+    return parser_is_word(p, parser_peek_at(p, ahead), "allow") &&
            parser_peek_at(p, ahead + 1)->kind == TOKEN_LPAREN;
 }
 
-/* DESIGN: `allow` and `unchecked` are contextual words, so a function
-   may still carry either name. Before a statement the clause is the
-   word, its parentheses and a statement after them. A call of a
-   function of that name ends with `;` or goes on as an expression, and
-   the token after its `)` says which of the two stands. */
+/* DESIGN: `allow` is a contextual word, so a function may still carry
+   the name. Before a statement the clause is the word, its parentheses
+   and a statement after them. A call of a function of that name ends
+   with `;` or goes on as an expression, and the token after its `)` says
+   which of the two stands. */
 bool parser_statement_clause(const struct parser *p)
 {
     size_t i = p->pos + 1;
@@ -79,21 +75,19 @@ bool parser_statement_clause(const struct parser *p)
            !parser_is_assign_op(after) && parser_precedence(after) == 0;
 }
 
-/* Read `allow(name, "reason")` or `unchecked(name, "reason")`. The
-   clause waits for the source it covers, which parser_close_clauses gives it.
-   A name that is no warning of `allow`, or no safety check of
-   `unchecked`, is refused: an error is never silenced. */
-bool parser_read_clause(struct parser *p, enum clause_level level)
+/* Read `allow(name, "reason")`. The clause waits for the source it
+   covers, which parser_close_clauses gives it. A name that is no warning
+   is refused: an error is never silenced. */
+bool parser_read_clause(struct parser *p)
 {
     const struct token *word = parser_next(p);
     const struct token *first;
     const struct token *last;
     struct clause c;
+    struct token_text reason;
     enum diag_name name;
 
     memset(&c, 0, sizeof c);
-    c.unchecked = parser_is_word(p, word, "unchecked");
-    c.level = level;
     c.block = p->block;
     c.pos = parser_pos_of(word);
     parser_next(p);
@@ -111,34 +105,23 @@ bool parser_read_clause(struct parser *p, enum clause_level level)
     }
     if (c.name.length == 0 || !parser_accept(p, TOKEN_COMMA) ||
         !parser_check(p, TOKEN_STRING)) {
-        parser_error_here(p, "`%s` takes a name and a reason, "
-                             "`%s(name, \"reason\")`",
-                          c.unchecked ? "unchecked" : "allow",
-                          c.unchecked ? "unchecked" : "allow");
+        parser_error_here(p, "`allow` takes a name and a reason, "
+                             "`allow(name, \"reason\")`");
         return false;
     }
-    c.reason = parser_next(p)->value.text;
+    reason = parser_next(p)->value.text;
     if (!parser_expect(p, TOKEN_RPAREN)) {
         return false;
     }
     name = warnings_find(c.name.text, c.name.length);
-    if (!c.unchecked &&
-        (name == NAME_NONE || warnings_kind(name) != KIND_WARNING)) {
+    if (name == NAME_NONE || warnings_kind(name) != KIND_WARNING) {
         diagnostics_add(p->diags, first->line, first->column,
                         "`%.*s` is no warning, and `allow` silences a "
                         "warning alone", (int)c.name.length, c.name.text);
         p->ok = false;
-    } else if (c.unchecked && (name == NAME_NONE ||
-                               warnings_kind(name) != KIND_SAFETY_CHECK)) {
-        diagnostics_add(p->diags, first->line, first->column,
-                        "`%.*s` is no safety check, and `unchecked` "
-                        "overrules a safety check alone",
-                        (int)c.name.length, c.name.text);
-        p->ok = false;
-    } else if (c.reason.length == 0) {
+    } else if (reason.length == 0) {
         diagnostics_add(p->diags, c.pos.line, c.pos.column,
-                        "the reason of `%s(%.*s)` is empty",
-                        c.unchecked ? "unchecked" : "allow",
+                        "the reason of `allow(%.*s)` is empty",
                         (int)c.name.length, c.name.text);
         p->ok = false;
     }
@@ -167,7 +150,7 @@ void parser_close_clauses(struct parser *p, size_t mark, struct pos from)
 bool parser_header_clauses(struct parser *p)
 {
     while (parser_clause_ahead(p, 0)) {
-        if (!parser_read_clause(p, CLAUSE_DECLARATION)) {
+        if (!parser_read_clause(p)) {
             return false;
         }
     }

@@ -1,5 +1,5 @@
-//! The forms `guarded by` and `unchecked` refuse: a field of a plain struct, a
-//! lock that is no Mutex field, and a class that stands around no field.
+//! The forms that `guarded by` refuses: a field of a plain struct, a lock that
+//! is no Mutex field, and a class that stands around no field.
 
 struct Plain
 {

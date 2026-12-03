@@ -1,4 +1,4 @@
 exit 0
 shadowed catch 1 -1 -2
-unguarded field 5
+never fails 3
 text 1

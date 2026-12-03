@@ -1,6 +1,5 @@
-//! The queue of "Concurrent classes" in the additions document, without a lock
-//! on its links. `head` and `tail` are plain fields that `unchecked` marks,
-//! swapped with `compare_swap`, as is the `next` of each node. The chunks of a
+//! A queue without a lock on its links. `head`, `tail` and the `next` of each
+//! node are atomic fields, which `compare_swap` swaps. The chunks of a
 //! `parallel` push their values and then pop as many, so each value crosses to
 //! whichever thread takes it. A popped node stays linked from `first` until
 //! `destruct`, so no thread reads a node another freed.
@@ -9,31 +8,31 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 
 concurrent class Queue
 {
-	struct Node
+	class Node
 	{
-		value: int,
-		next: ?*Node unchecked(unguarded-field, "swapped with compare_swap, see push and pop"),
+		value: int = 0,
+		atomic next: ?*Node = none,
 	}
 
-	head: ?*Node = none unchecked(unguarded-field, "swapped with compare_swap, see push and pop"),
-	tail: ?*Node = none unchecked(unguarded-field, "swapped with compare_swap, see push and pop"),
+	atomic head: ?*Node = none,
+	atomic tail: ?*Node = none,
 	lock: Mutex,
 	count: int = 0 guarded by lock,
 	first: ?*Node = none,
 
 	fn construct(self)
 	{
-		let d = alloc Node { value: 0, next: none };
+		let d = alloc Node { };
 		self.first = d;
-		self.head = d;
-		self.tail = d;
+		self.head.store(d);
+		self.tail.store(d);
 	}
 
 	fn destruct(self)
 	{
 		let n = self.first;
 		while n != none do {
-			let next = n.next;
+			let next = n.next.load();
 			free(n);
 			n = next;
 		}
@@ -41,10 +40,10 @@ concurrent class Queue
 
 	pub fn push(self, v: int)
 	{
-		let n = alloc Node { value: v, next: none };
+		let n = alloc Node { value: v };
 		while true do {
-			let t = self.tail else { return; };
-			let next = t.next;
+			let t = self.tail.load() else { return; };
+			let next = t.next.load();
 			if next == none {
 				if t.next.compare_swap(none, n) {
 					self.tail.compare_swap(t, n);
@@ -63,9 +62,9 @@ concurrent class Queue
 	pub fn pop(self) -> int
 	{
 		while true do {
-			let h = self.head else { return -1; };
-			let t = self.tail;
-			let next = h.next else { return -1; };
+			let h = self.head.load() else { return -1; };
+			let t = self.tail.load();
+			let next = h.next.load() else { return -1; };
 			if h == t {
 				self.tail.compare_swap(t, next);
 			} else if self.head.compare_swap(h, next) {

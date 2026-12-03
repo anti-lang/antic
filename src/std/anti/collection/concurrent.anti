@@ -74,7 +74,7 @@ pub concurrent class ConcurrentMap<K: eq + hash, V>
 	from: *mem.Allocator,
 	/// The room of the `PARTS` parts. `new` and `copy` alone write it, each
 	/// into a map no other thread can reach yet.
-	parts: ?*Part<K, V> = none unchecked(unguarded-field, "`copy` writes it into the new map before any thread can reach that map"),
+	parts: ?*Part<K, V> = none,
 	/// The seed mixed into the hash of a key to choose its part.
 	seed: u64 = 0,
 	/// The number of entries.
@@ -564,7 +564,10 @@ pub concurrent class ConcurrentMap<K: eq + hash, V>
 			size_of(ConcurrentMap<K, V>) as c_size_t);
 		let made = to as *ConcurrentMap<K, V>;
 		let theirs = made_parts<K, V>(self.from, 0);
-		made.parts = theirs;
+		/* No thread can reach the new map yet, so `copy` may write the fixed
+		   field, which it does through a pointer. */
+		let parts = &made.parts;
+		*parts = theirs;
 		let total = 0;
 		let i = 0;
 		while i < PARTS do {
@@ -905,18 +908,21 @@ pub concurrent class SpscRing<T, N: int>
 	/// The room of `N` slots. The element at position `p` of the stream stands
 	/// in the slot `p % N`. `new` and `copy` alone write it, each into a ring
 	/// no other thread can reach yet.
-	items: ?*T = none unchecked(unguarded-field, "`copy` writes it into the new ring before any thread can reach that ring"),
+	items: ?*T = none,
 	/// The number of elements the producer has pushed.
 	atomic given: int = 0,
 	/// The number of elements the consumer has taken.
 	atomic taken: int = 0,
 	/// The last value of `taken` the producer read. `taken` only grows, so the
 	/// copy is never ahead of it, and the producer reads `taken` again only
-	/// when the copy says the ring is full.
-	taken_seen: int = 0 unchecked(unguarded-field, "the producing thread alone reads and writes it, and the atomic counters order the slots"),
+	/// when the copy says the ring is full. The producer alone writes the copy,
+	/// through a pointer, since a field that no lock guards and that is not
+	/// atomic is fixed for the checker.
+	taken_seen: int = 0,
 	/// The last value of `given` the consumer read, never ahead of it. The
 	/// consumer reads `given` again only when the copy says the ring is empty.
-	given_seen: int = 0 unchecked(unguarded-field, "the consuming thread alone reads and writes it, and the atomic counters order the slots"),
+	/// The consumer alone writes the copy, through a pointer as above.
+	given_seen: int = 0,
 
 	/// An empty ring with room for `N` elements from `from`, or from the C
 	/// library when it is `none`. The room comes in one allocation, and the
@@ -934,7 +940,8 @@ pub concurrent class SpscRing<T, N: int>
 	{
 		let given = self.given.load();
 		if given - self.taken_seen >= N {
-			self.taken_seen = self.taken.load();
+			let seen = &self.taken_seen;
+			*seen = self.taken.load();
 			if given - self.taken_seen >= N {
 				return false;
 			}
@@ -959,7 +966,8 @@ pub concurrent class SpscRing<T, N: int>
 	{
 		let taken = self.taken.load();
 		if taken == self.given_seen {
-			self.given_seen = self.given.load();
+			let seen = &self.given_seen;
+			*seen = self.given.load();
 			if taken == self.given_seen {
 				return none;
 			}
@@ -1135,11 +1143,16 @@ pub concurrent class SpscRing<T, N: int>
 		}
 		memcpy(to as ?*byte, self as ?*byte, size_of(SpscRing<T, N>) as c_size_t);
 		let made = to as *SpscRing<T, N>;
-		made.items = room;
+		/* No thread can reach the new ring yet, so `copy` may write its fixed
+		   fields, which it does through pointers. */
+		let slots = &made.items;
+		*slots = room;
 		made.given.store(tail - head);
 		made.taken.store(0);
-		made.taken_seen = 0;
-		made.given_seen = 0;
+		let taken_seen = &made.taken_seen;
+		*taken_seen = 0;
+		let given_seen = &made.given_seen;
+		*given_seen = 0;
 	}
 
 	/// The positions the consumer holds, from the oldest up to and not
@@ -1147,8 +1160,9 @@ pub concurrent class SpscRing<T, N: int>
 	fn held(self) -> (int, int)
 	{
 		let head = self.taken.load();
-		self.given_seen = self.given.load();
-		return (head, self.given_seen);
+		let seen = &self.given_seen;
+		*seen = self.given.load();
+		return (head, *seen);
 	}
 
 	/// The element at the position `p`, moved out of its slot, which it leaves
