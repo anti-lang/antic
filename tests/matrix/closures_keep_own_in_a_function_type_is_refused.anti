@@ -1,0 +1,12 @@
+//! A parameter in the list of a function type takes no `own` after `keep`. The
+//! parser reads the two marks and gives the one refusal of `own` on a parameter
+//! of function type.
+
+fn hold(g: fn(keep own fn(int)))
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

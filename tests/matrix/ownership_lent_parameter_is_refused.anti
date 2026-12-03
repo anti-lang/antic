@@ -1,0 +1,13 @@
+//! A parameter takes no mark `lent`, since every parameter without `keep` is
+//! lent. The word is a name, so the name of the parameter cannot follow it, and
+//! the parser gives its one message there.
+
+fn read(lent p: *int) -> int
+{
+	return *p;
+}
+
+fn main() -> int
+{
+	return 0;
+}
