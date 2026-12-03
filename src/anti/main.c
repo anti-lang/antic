@@ -55,10 +55,8 @@ static int usage(FILE *out)
           "                [<file.anti>|<file.antl>...]\n"
           "       anti fmt [--check] [<file.anti>...]\n"
           "       anti bind <api.json>|--clang <header>... [-o <dir>]\n"
-          "                 [--module <path>] [--probe] [--target <t>]\n"
+          "                 [--module <path>] [--target <t>]\n"
           "                 [-I <dir>] [-D <name>[=<value>]] [--runtime <dir>]\n"
-          "       anti bind --header <file.antl> [-o <dir>] [-I <dir>]\n"
-          "                 [--runtime <dir>]\n"
           "       anti symbols inventory <dir> [--from <dir>]\n"
           "                              [--out <symbols.zip>]\n"
           "       anti symbols check <dir> [--symbols <symbols.zip>]...\n"
@@ -139,12 +137,8 @@ static int usage(FILE *out)
           "module is anti.<name of the first file> unless --module names\n"
           "another, and it goes to <dir>/<last segment>.anti with\n"
           "shim_<name>.c beside it when a header has inline functions.\n"
-          "--probe writes the ABI probe in C and in Anti as well. -I and\n"
-          "-D reach clang and the shim. The layout of every struct is\n"
+          "-I and -D reach clang and the shim. The layout of every struct is\n"
           "antic's, never clang's.\n"
-          "bind --header writes <name>.h from the public interface of the\n"
-          "library file <name>.antl, the header that antic --lib writes for\n"
-          "the same module.\n"
           "\n"
           "symbols inventory finds the programs in the directory of a\n"
           "deployment and folds the symbols archive of each into one\n"
@@ -874,14 +868,12 @@ done:
     return status;
 }
 
-/* `anti bind`, of an API description, of a C header with --clang, or of
-   the header of a library file with --header. */
+/* `anti bind`, of an API description or of C headers with --clang. */
 static int bind_command(int argc, char **argv)
 {
     const char **roots = files_array((size_t)argc, sizeof *roots);
     const char **defines = files_array((size_t)argc, sizeof *defines);
     const char **more = NULL;
-    const char *header = NULL;
     struct bind_request request;
     struct text home = {0};
     size_t root_count = 0;
@@ -893,9 +885,7 @@ static int bind_command(int argc, char **argv)
     request.includes = roots;
     request.defines = defines;
     for (i = 2; i < argc; i++) {
-        if (strcmp(argv[i], "--header") == 0 && i + 1 < argc) {
-            header = argv[++i];
-        } else if (strcmp(argv[i], "--clang") == 0 && i + 1 < argc) {
+        if (strcmp(argv[i], "--clang") == 0 && i + 1 < argc) {
             request.clang = true;
             request.input = argv[++i];
         } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
@@ -906,8 +896,6 @@ static int bind_command(int argc, char **argv)
             request.module = argv[++i];
         } else if (strcmp(argv[i], "--target") == 0 && i + 1 < argc) {
             request.target = argv[++i];
-        } else if (strcmp(argv[i], "--probe") == 0) {
-            request.probe = true;
         } else if (strcmp(argv[i], "-I") == 0 && i + 1 < argc) {
             roots[root_count++] = argv[++i];
         } else if (strcmp(argv[i], "-D") == 0 && i + 1 < argc) {
@@ -927,20 +915,15 @@ static int bind_command(int argc, char **argv)
             goto done;
         }
     }
-    if ((header == NULL) == (request.input == NULL)) {
+    if (request.input == NULL) {
         status = usage(stderr);
         goto done;
     }
     if (request.runtime == NULL && user_runtime_archive(&home)) {
         request.runtime = text_cstr(&home);
     }
-    if (header != NULL) {
-        status = bind_header(header, request.out_dir, request.runtime, roots,
-                             root_count);
-    } else {
-        request.include_count = root_count;
-        status = bind_run(&request);
-    }
+    request.include_count = root_count;
+    status = bind_run(&request);
 
 done:
     free((void *)roots);
@@ -1007,8 +990,8 @@ static const char *const value_options[] = {
     "check", "--targets", "--work", "--runtime", "-I", NULL,
     "doc", "-o", "--work", "--runtime", "-I", NULL,
     "test", "--work", "--runtime", "-I", NULL,
-    "bind", "--header", "--clang", "-o", "--runtime", "--module",
-    "--target", "-I", "-D", NULL,
+    "bind", "--clang", "-o", "--runtime", "--module", "--target", "-I",
+    "-D", NULL,
     "symbols", "--from", "--out", "--symbols", NULL,
     "sdk", "--sdk", "-o", "--sysroot", NULL,
     "license", "--from", "--from-archive", "--runtime", "--target",

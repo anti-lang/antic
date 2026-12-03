@@ -1,65 +1,18 @@
-/* anti bind: bindings of C libraries, and the C header of a library
-   file. */
+/* anti bind: bindings of C libraries. */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "antic.h"
-#include "arena.h"
 #include "bind.h"
 #include "bindmodel.h"
 #include "deps.h"
-#include "driver.h"
 #include "files.h"
 #include "fmt.h"
 #include "manifest.h"
 #include "modpath.h"
 #include "say.h"
 #include "text.h"
-#include "units.h"
-
-/* DESIGN: the header comes from the same driver call that `antic --lib`
-   writes its header with, over the interfaces of the library file and
-   its imports. The two cannot drift, and the test anti_bind_header
-   compares their bytes. The file takes the name of the last segment of
-   the module, as the library of --lib does without -o. The module path
-   comes from the package header of the library file, so the name of the
-   file and the separators of its path decide nothing. */
-int bind_header(const char *library, const char *out_dir,
-                const char *runtime, const char *const *roots, size_t root_count)
-{
-    struct options o;
-    struct arena arena = {0};
-    struct package package;
-    struct text header = {0};
-    struct text path = {0};
-    enum target target;
-    enum cpu_level cpu;
-    const char *module;
-    int status = 1;
-
-    if (!unit_host(&target, &cpu)) {
-        return 2;
-    }
-    unit_options(&o, NULL, runtime, roots, root_count, target, cpu);
-    o.input = library;
-    if (!unit_library_header(library, &arena, &package, &module) ||
-        !files_make_dirs_or_say(out_dir) || !driver_library_header(&o, &header)) {
-        goto done;
-    }
-    text_appendf(&path, "%s/%s%s", out_dir, modpath_last(module),
-                 HEADER_SUFFIX);
-    if (files_write(text_cstr(&path), &header)) {
-        status = 0;
-    }
-
-done:
-    text_free(&header);
-    text_free(&path);
-    arena_free(&arena);
-    return status;
-}
 
 /* DESIGN: the module of a binding is anti.<name>, where the name is the
    file name without its extension, and without `_api` for a description
@@ -150,8 +103,8 @@ int bind_run(const struct bind_request *q)
     b.sources = b.source;
     if (q->clang) {
         struct bind_clang_request c;
-        /* Every header in order, and their file names, which the shim,
-           the probe and the comment of the module name. */
+        /* Every header in order, and their file names, which the shim and
+           the comment of the module name. */
         headers = files_array(header_count, sizeof *headers);
         names = files_array(header_count, sizeof *names);
         headers[0] = q->input;
@@ -167,7 +120,6 @@ int bind_run(const struct bind_request *q)
                          names[i]);
         }
         b.sources = text_cstr(&sources);
-        b.header = b.source;
         b.headers = names;
         b.header_count = header_count;
         memset(&c, 0, sizeof c);
@@ -183,12 +135,8 @@ int bind_run(const struct bind_request *q)
             goto done;
         }
     } else {
-        struct text header = {0};
-        text_appendf(&header, "%s.h", b.library);
-        b.header = bind_strdup(&b, text_cstr(&header));
-        b.headers = &b.header;
+        b.headers = &b.source;
         b.header_count = 1;
-        text_free(&header);
         if (!files_read_reported(q->input, &bytes) ||
             !bind_read_api(&b, (const unsigned char *)bytes.data,
                            bytes.length)) {
@@ -210,22 +158,6 @@ int bind_run(const struct bind_request *q)
         bind_write_shim(&b, &out);
         text_appendf(&name, "shim_%s.c", b.library);
         if (!write_named(q->out_dir, text_cstr(&name), &out)) {
-            goto done;
-        }
-    }
-    if (q->probe) {
-        out.length = 0;
-        name.length = 0;
-        bind_write_probe_c(&b, &out);
-        text_appendf(&name, "probe_%s.c", b.library);
-        if (!write_named(q->out_dir, text_cstr(&name), &out)) {
-            goto done;
-        }
-        out.length = 0;
-        name.length = 0;
-        bind_write_probe_anti(&b, &out);
-        text_appendf(&name, "probe_%s.anti", b.library);
-        if (!write_formatted(q->out_dir, text_cstr(&name), &out)) {
             goto done;
         }
     }

@@ -1,0 +1,878 @@
+//! The ABI probe in Anti of the headers of the pinned raylib that anti.raylib
+//! binds. It prints what `probe_raylib.c` prints, from the binding.
+
+import anti.raylib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxVector2
+{
+	c: u8,
+	t: raylib.Vector2,
+}
+
+struct BoxVector3
+{
+	c: u8,
+	t: raylib.Vector3,
+}
+
+struct BoxVector4
+{
+	c: u8,
+	t: raylib.Vector4,
+}
+
+struct BoxMatrix
+{
+	c: u8,
+	t: raylib.Matrix,
+}
+
+struct BoxColor
+{
+	c: u8,
+	t: raylib.Color,
+}
+
+struct BoxRectangle
+{
+	c: u8,
+	t: raylib.Rectangle,
+}
+
+struct BoxImage
+{
+	c: u8,
+	t: raylib.Image,
+}
+
+struct BoxTexture
+{
+	c: u8,
+	t: raylib.Texture,
+}
+
+struct BoxRenderTexture
+{
+	c: u8,
+	t: raylib.RenderTexture,
+}
+
+struct BoxNPatchInfo
+{
+	c: u8,
+	t: raylib.NPatchInfo,
+}
+
+struct BoxGlyphInfo
+{
+	c: u8,
+	t: raylib.GlyphInfo,
+}
+
+struct BoxFont
+{
+	c: u8,
+	t: raylib.Font,
+}
+
+struct BoxCamera3D
+{
+	c: u8,
+	t: raylib.Camera3D,
+}
+
+struct BoxCamera2D
+{
+	c: u8,
+	t: raylib.Camera2D,
+}
+
+struct BoxMesh
+{
+	c: u8,
+	t: raylib.Mesh,
+}
+
+struct BoxShader
+{
+	c: u8,
+	t: raylib.Shader,
+}
+
+struct BoxMaterialMap
+{
+	c: u8,
+	t: raylib.MaterialMap,
+}
+
+struct BoxMaterial
+{
+	c: u8,
+	t: raylib.Material,
+}
+
+struct BoxTransform
+{
+	c: u8,
+	t: raylib.Transform,
+}
+
+struct BoxBoneInfo
+{
+	c: u8,
+	t: raylib.BoneInfo,
+}
+
+struct BoxModelSkeleton
+{
+	c: u8,
+	t: raylib.ModelSkeleton,
+}
+
+struct BoxModel
+{
+	c: u8,
+	t: raylib.Model,
+}
+
+struct BoxModelAnimation
+{
+	c: u8,
+	t: raylib.ModelAnimation,
+}
+
+struct BoxRay
+{
+	c: u8,
+	t: raylib.Ray,
+}
+
+struct BoxRayCollision
+{
+	c: u8,
+	t: raylib.RayCollision,
+}
+
+struct BoxBoundingBox
+{
+	c: u8,
+	t: raylib.BoundingBox,
+}
+
+struct BoxWave
+{
+	c: u8,
+	t: raylib.Wave,
+}
+
+struct BoxAudioStream
+{
+	c: u8,
+	t: raylib.AudioStream,
+}
+
+struct BoxSound
+{
+	c: u8,
+	t: raylib.Sound,
+}
+
+struct BoxMusic
+{
+	c: u8,
+	t: raylib.Music,
+}
+
+struct BoxVrDeviceInfo
+{
+	c: u8,
+	t: raylib.VrDeviceInfo,
+}
+
+struct BoxVrStereoConfig
+{
+	c: u8,
+	t: raylib.VrStereoConfig,
+}
+
+struct BoxFilePathList
+{
+	c: u8,
+	t: raylib.FilePathList,
+}
+
+struct BoxAutomationEvent
+{
+	c: u8,
+	t: raylib.AutomationEvent,
+}
+
+struct BoxAutomationEventList
+{
+	c: u8,
+	t: raylib.AutomationEventList,
+}
+
+struct BoxrlVertexBuffer
+{
+	c: u8,
+	t: raylib.rlVertexBuffer,
+}
+
+struct BoxrlDrawCall
+{
+	c: u8,
+	t: raylib.rlDrawCall,
+}
+
+struct BoxrlRenderBatch
+{
+	c: u8,
+	t: raylib.rlRenderBatch,
+}
+
+struct Boxfloat3
+{
+	c: u8,
+	t: raylib.float3,
+}
+
+struct Boxfloat16
+{
+	c: u8,
+	t: raylib.float16,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("Vector2 size %d align %d\n".ptr, size_of(raylib.Vector2) as c_int,
+		(size_of(BoxVector2) - size_of(raylib.Vector2)) as c_int);
+	let v0 = alloc(raylib.Vector2, 1) else { return 1; };
+	clear(v0 as *byte, size_of(raylib.Vector2));
+	v0.x = 1.0;
+	dump("Vector2.x", v0 as *byte, size_of(raylib.Vector2));
+	clear(v0 as *byte, size_of(raylib.Vector2));
+	v0.y = 1.0;
+	dump("Vector2.y", v0 as *byte, size_of(raylib.Vector2));
+	free(v0);
+	printf("Vector3 size %d align %d\n".ptr, size_of(raylib.Vector3) as c_int,
+		(size_of(BoxVector3) - size_of(raylib.Vector3)) as c_int);
+	let v1 = alloc(raylib.Vector3, 1) else { return 1; };
+	clear(v1 as *byte, size_of(raylib.Vector3));
+	v1.x = 1.0;
+	dump("Vector3.x", v1 as *byte, size_of(raylib.Vector3));
+	clear(v1 as *byte, size_of(raylib.Vector3));
+	v1.y = 1.0;
+	dump("Vector3.y", v1 as *byte, size_of(raylib.Vector3));
+	clear(v1 as *byte, size_of(raylib.Vector3));
+	v1.z = 1.0;
+	dump("Vector3.z", v1 as *byte, size_of(raylib.Vector3));
+	free(v1);
+	printf("Vector4 size %d align %d\n".ptr, size_of(raylib.Vector4) as c_int,
+		(size_of(BoxVector4) - size_of(raylib.Vector4)) as c_int);
+	let v2 = alloc(raylib.Vector4, 1) else { return 1; };
+	clear(v2 as *byte, size_of(raylib.Vector4));
+	v2.x = 1.0;
+	dump("Vector4.x", v2 as *byte, size_of(raylib.Vector4));
+	clear(v2 as *byte, size_of(raylib.Vector4));
+	v2.y = 1.0;
+	dump("Vector4.y", v2 as *byte, size_of(raylib.Vector4));
+	clear(v2 as *byte, size_of(raylib.Vector4));
+	v2.z = 1.0;
+	dump("Vector4.z", v2 as *byte, size_of(raylib.Vector4));
+	clear(v2 as *byte, size_of(raylib.Vector4));
+	v2.w = 1.0;
+	dump("Vector4.w", v2 as *byte, size_of(raylib.Vector4));
+	free(v2);
+	printf("Matrix size %d align %d\n".ptr, size_of(raylib.Matrix) as c_int,
+		(size_of(BoxMatrix) - size_of(raylib.Matrix)) as c_int);
+	let v3 = alloc(raylib.Matrix, 1) else { return 1; };
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m0 = 1.0;
+	dump("Matrix.m0", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m4 = 1.0;
+	dump("Matrix.m4", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m8 = 1.0;
+	dump("Matrix.m8", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m12 = 1.0;
+	dump("Matrix.m12", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m1 = 1.0;
+	dump("Matrix.m1", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m5 = 1.0;
+	dump("Matrix.m5", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m9 = 1.0;
+	dump("Matrix.m9", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m13 = 1.0;
+	dump("Matrix.m13", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m2 = 1.0;
+	dump("Matrix.m2", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m6 = 1.0;
+	dump("Matrix.m6", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m10 = 1.0;
+	dump("Matrix.m10", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m14 = 1.0;
+	dump("Matrix.m14", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m3 = 1.0;
+	dump("Matrix.m3", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m7 = 1.0;
+	dump("Matrix.m7", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m11 = 1.0;
+	dump("Matrix.m11", v3 as *byte, size_of(raylib.Matrix));
+	clear(v3 as *byte, size_of(raylib.Matrix));
+	v3.m15 = 1.0;
+	dump("Matrix.m15", v3 as *byte, size_of(raylib.Matrix));
+	free(v3);
+	printf("Color size %d align %d\n".ptr, size_of(raylib.Color) as c_int,
+		(size_of(BoxColor) - size_of(raylib.Color)) as c_int);
+	let v4 = alloc(raylib.Color, 1) else { return 1; };
+	clear(v4 as *byte, size_of(raylib.Color));
+	v4.r = 1;
+	dump("Color.r", v4 as *byte, size_of(raylib.Color));
+	clear(v4 as *byte, size_of(raylib.Color));
+	v4.g = 1;
+	dump("Color.g", v4 as *byte, size_of(raylib.Color));
+	clear(v4 as *byte, size_of(raylib.Color));
+	v4.b = 1;
+	dump("Color.b", v4 as *byte, size_of(raylib.Color));
+	clear(v4 as *byte, size_of(raylib.Color));
+	v4.a = 1;
+	dump("Color.a", v4 as *byte, size_of(raylib.Color));
+	free(v4);
+	printf("Rectangle size %d align %d\n".ptr, size_of(raylib.Rectangle) as c_int,
+		(size_of(BoxRectangle) - size_of(raylib.Rectangle)) as c_int);
+	let v5 = alloc(raylib.Rectangle, 1) else { return 1; };
+	clear(v5 as *byte, size_of(raylib.Rectangle));
+	v5.x = 1.0;
+	dump("Rectangle.x", v5 as *byte, size_of(raylib.Rectangle));
+	clear(v5 as *byte, size_of(raylib.Rectangle));
+	v5.y = 1.0;
+	dump("Rectangle.y", v5 as *byte, size_of(raylib.Rectangle));
+	clear(v5 as *byte, size_of(raylib.Rectangle));
+	v5.width = 1.0;
+	dump("Rectangle.width", v5 as *byte, size_of(raylib.Rectangle));
+	clear(v5 as *byte, size_of(raylib.Rectangle));
+	v5.height = 1.0;
+	dump("Rectangle.height", v5 as *byte, size_of(raylib.Rectangle));
+	free(v5);
+	printf("Image size %d align %d\n".ptr, size_of(raylib.Image) as c_int,
+		(size_of(BoxImage) - size_of(raylib.Image)) as c_int);
+	let v6 = alloc(raylib.Image, 1) else { return 1; };
+	clear(v6 as *byte, size_of(raylib.Image));
+	v6.width = 1;
+	dump("Image.width", v6 as *byte, size_of(raylib.Image));
+	clear(v6 as *byte, size_of(raylib.Image));
+	v6.height = 1;
+	dump("Image.height", v6 as *byte, size_of(raylib.Image));
+	clear(v6 as *byte, size_of(raylib.Image));
+	v6.mipmaps = 1;
+	dump("Image.mipmaps", v6 as *byte, size_of(raylib.Image));
+	clear(v6 as *byte, size_of(raylib.Image));
+	v6.format = 1;
+	dump("Image.format", v6 as *byte, size_of(raylib.Image));
+	free(v6);
+	printf("Texture size %d align %d\n".ptr, size_of(raylib.Texture) as c_int,
+		(size_of(BoxTexture) - size_of(raylib.Texture)) as c_int);
+	let v7 = alloc(raylib.Texture, 1) else { return 1; };
+	clear(v7 as *byte, size_of(raylib.Texture));
+	v7.id = 1;
+	dump("Texture.id", v7 as *byte, size_of(raylib.Texture));
+	clear(v7 as *byte, size_of(raylib.Texture));
+	v7.width = 1;
+	dump("Texture.width", v7 as *byte, size_of(raylib.Texture));
+	clear(v7 as *byte, size_of(raylib.Texture));
+	v7.height = 1;
+	dump("Texture.height", v7 as *byte, size_of(raylib.Texture));
+	clear(v7 as *byte, size_of(raylib.Texture));
+	v7.mipmaps = 1;
+	dump("Texture.mipmaps", v7 as *byte, size_of(raylib.Texture));
+	clear(v7 as *byte, size_of(raylib.Texture));
+	v7.format = 1;
+	dump("Texture.format", v7 as *byte, size_of(raylib.Texture));
+	free(v7);
+	printf("RenderTexture size %d align %d\n".ptr, size_of(raylib.RenderTexture) as c_int,
+		(size_of(BoxRenderTexture) - size_of(raylib.RenderTexture)) as c_int);
+	let v8 = alloc(raylib.RenderTexture, 1) else { return 1; };
+	clear(v8 as *byte, size_of(raylib.RenderTexture));
+	v8.id = 1;
+	dump("RenderTexture.id", v8 as *byte, size_of(raylib.RenderTexture));
+	clear(v8 as *byte, size_of(raylib.RenderTexture));
+	v8.texture.id = 1;
+	dump("RenderTexture.texture", v8 as *byte, size_of(raylib.RenderTexture));
+	clear(v8 as *byte, size_of(raylib.RenderTexture));
+	v8.depth.id = 1;
+	dump("RenderTexture.depth", v8 as *byte, size_of(raylib.RenderTexture));
+	free(v8);
+	printf("NPatchInfo size %d align %d\n".ptr, size_of(raylib.NPatchInfo) as c_int,
+		(size_of(BoxNPatchInfo) - size_of(raylib.NPatchInfo)) as c_int);
+	let v9 = alloc(raylib.NPatchInfo, 1) else { return 1; };
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.source.x = 1.0;
+	dump("NPatchInfo.source", v9 as *byte, size_of(raylib.NPatchInfo));
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.left = 1;
+	dump("NPatchInfo.left", v9 as *byte, size_of(raylib.NPatchInfo));
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.top = 1;
+	dump("NPatchInfo.top", v9 as *byte, size_of(raylib.NPatchInfo));
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.right = 1;
+	dump("NPatchInfo.right", v9 as *byte, size_of(raylib.NPatchInfo));
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.bottom = 1;
+	dump("NPatchInfo.bottom", v9 as *byte, size_of(raylib.NPatchInfo));
+	clear(v9 as *byte, size_of(raylib.NPatchInfo));
+	v9.layout = 1;
+	dump("NPatchInfo.layout", v9 as *byte, size_of(raylib.NPatchInfo));
+	free(v9);
+	printf("GlyphInfo size %d align %d\n".ptr, size_of(raylib.GlyphInfo) as c_int,
+		(size_of(BoxGlyphInfo) - size_of(raylib.GlyphInfo)) as c_int);
+	let v10 = alloc(raylib.GlyphInfo, 1) else { return 1; };
+	clear(v10 as *byte, size_of(raylib.GlyphInfo));
+	v10.value = 1;
+	dump("GlyphInfo.value", v10 as *byte, size_of(raylib.GlyphInfo));
+	clear(v10 as *byte, size_of(raylib.GlyphInfo));
+	v10.offsetX = 1;
+	dump("GlyphInfo.offsetX", v10 as *byte, size_of(raylib.GlyphInfo));
+	clear(v10 as *byte, size_of(raylib.GlyphInfo));
+	v10.offsetY = 1;
+	dump("GlyphInfo.offsetY", v10 as *byte, size_of(raylib.GlyphInfo));
+	clear(v10 as *byte, size_of(raylib.GlyphInfo));
+	v10.advanceX = 1;
+	dump("GlyphInfo.advanceX", v10 as *byte, size_of(raylib.GlyphInfo));
+	clear(v10 as *byte, size_of(raylib.GlyphInfo));
+	v10.image.width = 1;
+	dump("GlyphInfo.image", v10 as *byte, size_of(raylib.GlyphInfo));
+	free(v10);
+	printf("Font size %d align %d\n".ptr, size_of(raylib.Font) as c_int,
+		(size_of(BoxFont) - size_of(raylib.Font)) as c_int);
+	let v11 = alloc(raylib.Font, 1) else { return 1; };
+	clear(v11 as *byte, size_of(raylib.Font));
+	v11.baseSize = 1;
+	dump("Font.baseSize", v11 as *byte, size_of(raylib.Font));
+	clear(v11 as *byte, size_of(raylib.Font));
+	v11.glyphCount = 1;
+	dump("Font.glyphCount", v11 as *byte, size_of(raylib.Font));
+	clear(v11 as *byte, size_of(raylib.Font));
+	v11.glyphPadding = 1;
+	dump("Font.glyphPadding", v11 as *byte, size_of(raylib.Font));
+	clear(v11 as *byte, size_of(raylib.Font));
+	v11.texture.id = 1;
+	dump("Font.texture", v11 as *byte, size_of(raylib.Font));
+	free(v11);
+	printf("Camera3D size %d align %d\n".ptr, size_of(raylib.Camera3D) as c_int,
+		(size_of(BoxCamera3D) - size_of(raylib.Camera3D)) as c_int);
+	let v12 = alloc(raylib.Camera3D, 1) else { return 1; };
+	clear(v12 as *byte, size_of(raylib.Camera3D));
+	v12.position.x = 1.0;
+	dump("Camera3D.position", v12 as *byte, size_of(raylib.Camera3D));
+	clear(v12 as *byte, size_of(raylib.Camera3D));
+	v12.target.x = 1.0;
+	dump("Camera3D.target", v12 as *byte, size_of(raylib.Camera3D));
+	clear(v12 as *byte, size_of(raylib.Camera3D));
+	v12.up.x = 1.0;
+	dump("Camera3D.up", v12 as *byte, size_of(raylib.Camera3D));
+	clear(v12 as *byte, size_of(raylib.Camera3D));
+	v12.fovy = 1.0;
+	dump("Camera3D.fovy", v12 as *byte, size_of(raylib.Camera3D));
+	clear(v12 as *byte, size_of(raylib.Camera3D));
+	v12.projection = 1;
+	dump("Camera3D.projection", v12 as *byte, size_of(raylib.Camera3D));
+	free(v12);
+	printf("Camera2D size %d align %d\n".ptr, size_of(raylib.Camera2D) as c_int,
+		(size_of(BoxCamera2D) - size_of(raylib.Camera2D)) as c_int);
+	let v13 = alloc(raylib.Camera2D, 1) else { return 1; };
+	clear(v13 as *byte, size_of(raylib.Camera2D));
+	v13.offset.x = 1.0;
+	dump("Camera2D.offset", v13 as *byte, size_of(raylib.Camera2D));
+	clear(v13 as *byte, size_of(raylib.Camera2D));
+	v13.target.x = 1.0;
+	dump("Camera2D.target", v13 as *byte, size_of(raylib.Camera2D));
+	clear(v13 as *byte, size_of(raylib.Camera2D));
+	v13.rotation = 1.0;
+	dump("Camera2D.rotation", v13 as *byte, size_of(raylib.Camera2D));
+	clear(v13 as *byte, size_of(raylib.Camera2D));
+	v13.zoom = 1.0;
+	dump("Camera2D.zoom", v13 as *byte, size_of(raylib.Camera2D));
+	free(v13);
+	printf("Mesh size %d align %d\n".ptr, size_of(raylib.Mesh) as c_int,
+		(size_of(BoxMesh) - size_of(raylib.Mesh)) as c_int);
+	let v14 = alloc(raylib.Mesh, 1) else { return 1; };
+	clear(v14 as *byte, size_of(raylib.Mesh));
+	v14.vertexCount = 1;
+	dump("Mesh.vertexCount", v14 as *byte, size_of(raylib.Mesh));
+	clear(v14 as *byte, size_of(raylib.Mesh));
+	v14.triangleCount = 1;
+	dump("Mesh.triangleCount", v14 as *byte, size_of(raylib.Mesh));
+	clear(v14 as *byte, size_of(raylib.Mesh));
+	v14.boneCount = 1;
+	dump("Mesh.boneCount", v14 as *byte, size_of(raylib.Mesh));
+	clear(v14 as *byte, size_of(raylib.Mesh));
+	v14.vaoId = 1;
+	dump("Mesh.vaoId", v14 as *byte, size_of(raylib.Mesh));
+	free(v14);
+	printf("Shader size %d align %d\n".ptr, size_of(raylib.Shader) as c_int,
+		(size_of(BoxShader) - size_of(raylib.Shader)) as c_int);
+	let v15 = alloc(raylib.Shader, 1) else { return 1; };
+	clear(v15 as *byte, size_of(raylib.Shader));
+	v15.id = 1;
+	dump("Shader.id", v15 as *byte, size_of(raylib.Shader));
+	free(v15);
+	printf("MaterialMap size %d align %d\n".ptr, size_of(raylib.MaterialMap) as c_int,
+		(size_of(BoxMaterialMap) - size_of(raylib.MaterialMap)) as c_int);
+	let v16 = alloc(raylib.MaterialMap, 1) else { return 1; };
+	clear(v16 as *byte, size_of(raylib.MaterialMap));
+	v16.texture.id = 1;
+	dump("MaterialMap.texture", v16 as *byte, size_of(raylib.MaterialMap));
+	clear(v16 as *byte, size_of(raylib.MaterialMap));
+	v16.color.r = 1;
+	dump("MaterialMap.color", v16 as *byte, size_of(raylib.MaterialMap));
+	clear(v16 as *byte, size_of(raylib.MaterialMap));
+	v16.value = 1.0;
+	dump("MaterialMap.value", v16 as *byte, size_of(raylib.MaterialMap));
+	free(v16);
+	printf("Material size %d align %d\n".ptr, size_of(raylib.Material) as c_int,
+		(size_of(BoxMaterial) - size_of(raylib.Material)) as c_int);
+	let v17 = alloc(raylib.Material, 1) else { return 1; };
+	clear(v17 as *byte, size_of(raylib.Material));
+	v17.shader.id = 1;
+	dump("Material.shader", v17 as *byte, size_of(raylib.Material));
+	clear(v17 as *byte, size_of(raylib.Material));
+	v17.params[0] = 1.0;
+	dump("Material.params", v17 as *byte, size_of(raylib.Material));
+	free(v17);
+	printf("Transform size %d align %d\n".ptr, size_of(raylib.Transform) as c_int,
+		(size_of(BoxTransform) - size_of(raylib.Transform)) as c_int);
+	let v18 = alloc(raylib.Transform, 1) else { return 1; };
+	clear(v18 as *byte, size_of(raylib.Transform));
+	v18.translation.x = 1.0;
+	dump("Transform.translation", v18 as *byte, size_of(raylib.Transform));
+	clear(v18 as *byte, size_of(raylib.Transform));
+	v18.rotation.x = 1.0;
+	dump("Transform.rotation", v18 as *byte, size_of(raylib.Transform));
+	clear(v18 as *byte, size_of(raylib.Transform));
+	v18.scale.x = 1.0;
+	dump("Transform.scale", v18 as *byte, size_of(raylib.Transform));
+	free(v18);
+	printf("BoneInfo size %d align %d\n".ptr, size_of(raylib.BoneInfo) as c_int,
+		(size_of(BoxBoneInfo) - size_of(raylib.BoneInfo)) as c_int);
+	let v19 = alloc(raylib.BoneInfo, 1) else { return 1; };
+	clear(v19 as *byte, size_of(raylib.BoneInfo));
+	v19.name[0] = 1;
+	dump("BoneInfo.name", v19 as *byte, size_of(raylib.BoneInfo));
+	clear(v19 as *byte, size_of(raylib.BoneInfo));
+	v19.parent = 1;
+	dump("BoneInfo.parent", v19 as *byte, size_of(raylib.BoneInfo));
+	free(v19);
+	printf("ModelSkeleton size %d align %d\n".ptr, size_of(raylib.ModelSkeleton) as c_int,
+		(size_of(BoxModelSkeleton) - size_of(raylib.ModelSkeleton)) as c_int);
+	let v20 = alloc(raylib.ModelSkeleton, 1) else { return 1; };
+	clear(v20 as *byte, size_of(raylib.ModelSkeleton));
+	v20.boneCount = 1;
+	dump("ModelSkeleton.boneCount", v20 as *byte, size_of(raylib.ModelSkeleton));
+	free(v20);
+	printf("Model size %d align %d\n".ptr, size_of(raylib.Model) as c_int,
+		(size_of(BoxModel) - size_of(raylib.Model)) as c_int);
+	let v21 = alloc(raylib.Model, 1) else { return 1; };
+	clear(v21 as *byte, size_of(raylib.Model));
+	v21.transform.m0 = 1.0;
+	dump("Model.transform", v21 as *byte, size_of(raylib.Model));
+	clear(v21 as *byte, size_of(raylib.Model));
+	v21.meshCount = 1;
+	dump("Model.meshCount", v21 as *byte, size_of(raylib.Model));
+	clear(v21 as *byte, size_of(raylib.Model));
+	v21.materialCount = 1;
+	dump("Model.materialCount", v21 as *byte, size_of(raylib.Model));
+	clear(v21 as *byte, size_of(raylib.Model));
+	v21.skeleton.boneCount = 1;
+	dump("Model.skeleton", v21 as *byte, size_of(raylib.Model));
+	free(v21);
+	printf("ModelAnimation size %d align %d\n".ptr, size_of(raylib.ModelAnimation) as c_int,
+		(size_of(BoxModelAnimation) - size_of(raylib.ModelAnimation)) as c_int);
+	let v22 = alloc(raylib.ModelAnimation, 1) else { return 1; };
+	clear(v22 as *byte, size_of(raylib.ModelAnimation));
+	v22.name[0] = 1;
+	dump("ModelAnimation.name", v22 as *byte, size_of(raylib.ModelAnimation));
+	clear(v22 as *byte, size_of(raylib.ModelAnimation));
+	v22.boneCount = 1;
+	dump("ModelAnimation.boneCount", v22 as *byte, size_of(raylib.ModelAnimation));
+	clear(v22 as *byte, size_of(raylib.ModelAnimation));
+	v22.keyframeCount = 1;
+	dump("ModelAnimation.keyframeCount", v22 as *byte, size_of(raylib.ModelAnimation));
+	free(v22);
+	printf("Ray size %d align %d\n".ptr, size_of(raylib.Ray) as c_int,
+		(size_of(BoxRay) - size_of(raylib.Ray)) as c_int);
+	let v23 = alloc(raylib.Ray, 1) else { return 1; };
+	clear(v23 as *byte, size_of(raylib.Ray));
+	v23.position.x = 1.0;
+	dump("Ray.position", v23 as *byte, size_of(raylib.Ray));
+	clear(v23 as *byte, size_of(raylib.Ray));
+	v23.direction.x = 1.0;
+	dump("Ray.direction", v23 as *byte, size_of(raylib.Ray));
+	free(v23);
+	printf("RayCollision size %d align %d\n".ptr, size_of(raylib.RayCollision) as c_int,
+		(size_of(BoxRayCollision) - size_of(raylib.RayCollision)) as c_int);
+	let v24 = alloc(raylib.RayCollision, 1) else { return 1; };
+	clear(v24 as *byte, size_of(raylib.RayCollision));
+	v24.hit = true;
+	dump("RayCollision.hit", v24 as *byte, size_of(raylib.RayCollision));
+	clear(v24 as *byte, size_of(raylib.RayCollision));
+	v24.distance = 1.0;
+	dump("RayCollision.distance", v24 as *byte, size_of(raylib.RayCollision));
+	clear(v24 as *byte, size_of(raylib.RayCollision));
+	v24.point.x = 1.0;
+	dump("RayCollision.point", v24 as *byte, size_of(raylib.RayCollision));
+	clear(v24 as *byte, size_of(raylib.RayCollision));
+	v24.normal.x = 1.0;
+	dump("RayCollision.normal", v24 as *byte, size_of(raylib.RayCollision));
+	free(v24);
+	printf("BoundingBox size %d align %d\n".ptr, size_of(raylib.BoundingBox) as c_int,
+		(size_of(BoxBoundingBox) - size_of(raylib.BoundingBox)) as c_int);
+	let v25 = alloc(raylib.BoundingBox, 1) else { return 1; };
+	clear(v25 as *byte, size_of(raylib.BoundingBox));
+	v25.min.x = 1.0;
+	dump("BoundingBox.min", v25 as *byte, size_of(raylib.BoundingBox));
+	clear(v25 as *byte, size_of(raylib.BoundingBox));
+	v25.max.x = 1.0;
+	dump("BoundingBox.max", v25 as *byte, size_of(raylib.BoundingBox));
+	free(v25);
+	printf("Wave size %d align %d\n".ptr, size_of(raylib.Wave) as c_int,
+		(size_of(BoxWave) - size_of(raylib.Wave)) as c_int);
+	let v26 = alloc(raylib.Wave, 1) else { return 1; };
+	clear(v26 as *byte, size_of(raylib.Wave));
+	v26.frameCount = 1;
+	dump("Wave.frameCount", v26 as *byte, size_of(raylib.Wave));
+	clear(v26 as *byte, size_of(raylib.Wave));
+	v26.sampleRate = 1;
+	dump("Wave.sampleRate", v26 as *byte, size_of(raylib.Wave));
+	clear(v26 as *byte, size_of(raylib.Wave));
+	v26.sampleSize = 1;
+	dump("Wave.sampleSize", v26 as *byte, size_of(raylib.Wave));
+	clear(v26 as *byte, size_of(raylib.Wave));
+	v26.channels = 1;
+	dump("Wave.channels", v26 as *byte, size_of(raylib.Wave));
+	free(v26);
+	printf("AudioStream size %d align %d\n".ptr, size_of(raylib.AudioStream) as c_int,
+		(size_of(BoxAudioStream) - size_of(raylib.AudioStream)) as c_int);
+	let v29 = alloc(raylib.AudioStream, 1) else { return 1; };
+	clear(v29 as *byte, size_of(raylib.AudioStream));
+	v29.sampleRate = 1;
+	dump("AudioStream.sampleRate", v29 as *byte, size_of(raylib.AudioStream));
+	clear(v29 as *byte, size_of(raylib.AudioStream));
+	v29.sampleSize = 1;
+	dump("AudioStream.sampleSize", v29 as *byte, size_of(raylib.AudioStream));
+	clear(v29 as *byte, size_of(raylib.AudioStream));
+	v29.channels = 1;
+	dump("AudioStream.channels", v29 as *byte, size_of(raylib.AudioStream));
+	free(v29);
+	printf("Sound size %d align %d\n".ptr, size_of(raylib.Sound) as c_int,
+		(size_of(BoxSound) - size_of(raylib.Sound)) as c_int);
+	let v30 = alloc(raylib.Sound, 1) else { return 1; };
+	clear(v30 as *byte, size_of(raylib.Sound));
+	v30.stream.sampleRate = 1;
+	dump("Sound.stream", v30 as *byte, size_of(raylib.Sound));
+	clear(v30 as *byte, size_of(raylib.Sound));
+	v30.frameCount = 1;
+	dump("Sound.frameCount", v30 as *byte, size_of(raylib.Sound));
+	free(v30);
+	printf("Music size %d align %d\n".ptr, size_of(raylib.Music) as c_int,
+		(size_of(BoxMusic) - size_of(raylib.Music)) as c_int);
+	let v31 = alloc(raylib.Music, 1) else { return 1; };
+	clear(v31 as *byte, size_of(raylib.Music));
+	v31.stream.sampleRate = 1;
+	dump("Music.stream", v31 as *byte, size_of(raylib.Music));
+	clear(v31 as *byte, size_of(raylib.Music));
+	v31.frameCount = 1;
+	dump("Music.frameCount", v31 as *byte, size_of(raylib.Music));
+	clear(v31 as *byte, size_of(raylib.Music));
+	v31.looping = true;
+	dump("Music.looping", v31 as *byte, size_of(raylib.Music));
+	clear(v31 as *byte, size_of(raylib.Music));
+	v31.ctxType = 1;
+	dump("Music.ctxType", v31 as *byte, size_of(raylib.Music));
+	free(v31);
+	printf("VrDeviceInfo size %d align %d\n".ptr, size_of(raylib.VrDeviceInfo) as c_int,
+		(size_of(BoxVrDeviceInfo) - size_of(raylib.VrDeviceInfo)) as c_int);
+	let v32 = alloc(raylib.VrDeviceInfo, 1) else { return 1; };
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.hResolution = 1;
+	dump("VrDeviceInfo.hResolution", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.vResolution = 1;
+	dump("VrDeviceInfo.vResolution", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.hScreenSize = 1.0;
+	dump("VrDeviceInfo.hScreenSize", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.vScreenSize = 1.0;
+	dump("VrDeviceInfo.vScreenSize", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.eyeToScreenDistance = 1.0;
+	dump("VrDeviceInfo.eyeToScreenDistance", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.lensSeparationDistance = 1.0;
+	dump("VrDeviceInfo.lensSeparationDistance", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.interpupillaryDistance = 1.0;
+	dump("VrDeviceInfo.interpupillaryDistance", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.lensDistortionValues[0] = 1.0;
+	dump("VrDeviceInfo.lensDistortionValues", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	clear(v32 as *byte, size_of(raylib.VrDeviceInfo));
+	v32.chromaAbCorrection[0] = 1.0;
+	dump("VrDeviceInfo.chromaAbCorrection", v32 as *byte, size_of(raylib.VrDeviceInfo));
+	free(v32);
+	printf("VrStereoConfig size %d align %d\n".ptr, size_of(raylib.VrStereoConfig) as c_int,
+		(size_of(BoxVrStereoConfig) - size_of(raylib.VrStereoConfig)) as c_int);
+	let v33 = alloc(raylib.VrStereoConfig, 1) else { return 1; };
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.projection[0].m0 = 1.0;
+	dump("VrStereoConfig.projection", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.viewOffset[0].m0 = 1.0;
+	dump("VrStereoConfig.viewOffset", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.leftLensCenter[0] = 1.0;
+	dump("VrStereoConfig.leftLensCenter", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.rightLensCenter[0] = 1.0;
+	dump("VrStereoConfig.rightLensCenter", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.leftScreenCenter[0] = 1.0;
+	dump("VrStereoConfig.leftScreenCenter", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.rightScreenCenter[0] = 1.0;
+	dump("VrStereoConfig.rightScreenCenter", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.scale[0] = 1.0;
+	dump("VrStereoConfig.scale", v33 as *byte, size_of(raylib.VrStereoConfig));
+	clear(v33 as *byte, size_of(raylib.VrStereoConfig));
+	v33.scaleIn[0] = 1.0;
+	dump("VrStereoConfig.scaleIn", v33 as *byte, size_of(raylib.VrStereoConfig));
+	free(v33);
+	printf("FilePathList size %d align %d\n".ptr, size_of(raylib.FilePathList) as c_int,
+		(size_of(BoxFilePathList) - size_of(raylib.FilePathList)) as c_int);
+	let v34 = alloc(raylib.FilePathList, 1) else { return 1; };
+	clear(v34 as *byte, size_of(raylib.FilePathList));
+	v34.count = 1;
+	dump("FilePathList.count", v34 as *byte, size_of(raylib.FilePathList));
+	free(v34);
+	printf("AutomationEvent size %d align %d\n".ptr, size_of(raylib.AutomationEvent) as c_int,
+		(size_of(BoxAutomationEvent) - size_of(raylib.AutomationEvent)) as c_int);
+	let v35 = alloc(raylib.AutomationEvent, 1) else { return 1; };
+	clear(v35 as *byte, size_of(raylib.AutomationEvent));
+	v35.frame = 1;
+	dump("AutomationEvent.frame", v35 as *byte, size_of(raylib.AutomationEvent));
+	clear(v35 as *byte, size_of(raylib.AutomationEvent));
+	v35.type_ = 1;
+	dump("AutomationEvent.type", v35 as *byte, size_of(raylib.AutomationEvent));
+	clear(v35 as *byte, size_of(raylib.AutomationEvent));
+	v35.params[0] = 1;
+	dump("AutomationEvent.params", v35 as *byte, size_of(raylib.AutomationEvent));
+	free(v35);
+	printf("AutomationEventList size %d align %d\n".ptr, size_of(raylib.AutomationEventList) as c_int,
+		(size_of(BoxAutomationEventList) - size_of(raylib.AutomationEventList)) as c_int);
+	let v36 = alloc(raylib.AutomationEventList, 1) else { return 1; };
+	clear(v36 as *byte, size_of(raylib.AutomationEventList));
+	v36.capacity = 1;
+	dump("AutomationEventList.capacity", v36 as *byte, size_of(raylib.AutomationEventList));
+	clear(v36 as *byte, size_of(raylib.AutomationEventList));
+	v36.count = 1;
+	dump("AutomationEventList.count", v36 as *byte, size_of(raylib.AutomationEventList));
+	free(v36);
+	printf("rlVertexBuffer size %d align %d\n".ptr, size_of(raylib.rlVertexBuffer) as c_int,
+		(size_of(BoxrlVertexBuffer) - size_of(raylib.rlVertexBuffer)) as c_int);
+	let v37 = alloc(raylib.rlVertexBuffer, 1) else { return 1; };
+	clear(v37 as *byte, size_of(raylib.rlVertexBuffer));
+	v37.elementCount = 1;
+	dump("rlVertexBuffer.elementCount", v37 as *byte, size_of(raylib.rlVertexBuffer));
+	clear(v37 as *byte, size_of(raylib.rlVertexBuffer));
+	v37.vaoId = 1;
+	dump("rlVertexBuffer.vaoId", v37 as *byte, size_of(raylib.rlVertexBuffer));
+	clear(v37 as *byte, size_of(raylib.rlVertexBuffer));
+	v37.vboId[0] = 1;
+	dump("rlVertexBuffer.vboId", v37 as *byte, size_of(raylib.rlVertexBuffer));
+	free(v37);
+	printf("rlDrawCall size %d align %d\n".ptr, size_of(raylib.rlDrawCall) as c_int,
+		(size_of(BoxrlDrawCall) - size_of(raylib.rlDrawCall)) as c_int);
+	let v38 = alloc(raylib.rlDrawCall, 1) else { return 1; };
+	clear(v38 as *byte, size_of(raylib.rlDrawCall));
+	v38.mode = 1;
+	dump("rlDrawCall.mode", v38 as *byte, size_of(raylib.rlDrawCall));
+	clear(v38 as *byte, size_of(raylib.rlDrawCall));
+	v38.vertexCount = 1;
+	dump("rlDrawCall.vertexCount", v38 as *byte, size_of(raylib.rlDrawCall));
+	clear(v38 as *byte, size_of(raylib.rlDrawCall));
+	v38.vertexAlignment = 1;
+	dump("rlDrawCall.vertexAlignment", v38 as *byte, size_of(raylib.rlDrawCall));
+	clear(v38 as *byte, size_of(raylib.rlDrawCall));
+	v38.textureId = 1;
+	dump("rlDrawCall.textureId", v38 as *byte, size_of(raylib.rlDrawCall));
+	free(v38);
+	printf("rlRenderBatch size %d align %d\n".ptr, size_of(raylib.rlRenderBatch) as c_int,
+		(size_of(BoxrlRenderBatch) - size_of(raylib.rlRenderBatch)) as c_int);
+	let v39 = alloc(raylib.rlRenderBatch, 1) else { return 1; };
+	clear(v39 as *byte, size_of(raylib.rlRenderBatch));
+	v39.bufferCount = 1;
+	dump("rlRenderBatch.bufferCount", v39 as *byte, size_of(raylib.rlRenderBatch));
+	clear(v39 as *byte, size_of(raylib.rlRenderBatch));
+	v39.currentBuffer = 1;
+	dump("rlRenderBatch.currentBuffer", v39 as *byte, size_of(raylib.rlRenderBatch));
+	clear(v39 as *byte, size_of(raylib.rlRenderBatch));
+	v39.drawCounter = 1;
+	dump("rlRenderBatch.drawCounter", v39 as *byte, size_of(raylib.rlRenderBatch));
+	clear(v39 as *byte, size_of(raylib.rlRenderBatch));
+	v39.currentDepth = 1.0;
+	dump("rlRenderBatch.currentDepth", v39 as *byte, size_of(raylib.rlRenderBatch));
+	free(v39);
+	printf("float3 size %d align %d\n".ptr, size_of(raylib.float3) as c_int,
+		(size_of(Boxfloat3) - size_of(raylib.float3)) as c_int);
+	let v40 = alloc(raylib.float3, 1) else { return 1; };
+	clear(v40 as *byte, size_of(raylib.float3));
+	v40.v[0] = 1.0;
+	dump("float3.v", v40 as *byte, size_of(raylib.float3));
+	free(v40);
+	printf("float16 size %d align %d\n".ptr, size_of(raylib.float16) as c_int,
+		(size_of(Boxfloat16) - size_of(raylib.float16)) as c_int);
+	let v41 = alloc(raylib.float16, 1) else { return 1; };
+	clear(v41 as *byte, size_of(raylib.float16));
+	v41.v[0] = 1.0;
+	dump("float16.v", v41 as *byte, size_of(raylib.float16));
+	free(v41);
+	return 0;
+}

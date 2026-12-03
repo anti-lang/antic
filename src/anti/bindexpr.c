@@ -67,7 +67,9 @@ static bool is_float_type(const char *type)
     return strcmp(type, "c_float") == 0 || strcmp(type, "c_double") == 0;
 }
 
-bool bind_is_unsigned_type(const char *type)
+/* Whether the scalar Anti type is unsigned: u8 to u64, c_uchar to
+   c_ulonglong and c_size_t. */
+static bool is_unsigned_type(const char *type)
 {
     return type[0] == 'u' || strncmp(type, "c_u", 3) == 0 ||
            strcmp(type, "c_size_t") == 0;
@@ -326,7 +328,7 @@ static struct bind_eval converted(struct eval *e, struct bind_eval v,
                                   const char *type)
 {
     if (is_float_type(type) && v.kind == BIND_EVAL_INT) {
-        v.f = bind_is_unsigned_type(v.type) ? (double)(uint64_t)v.i
+        v.f = is_unsigned_type(v.type) ? (double)(uint64_t)v.i
                                             : (double)v.i;
     } else if (!is_float_type(type) && v.kind == BIND_EVAL_FLOAT) {
         if (!(v.f > -9223372036854775808.0 && v.f < 9223372036854775808.0)) {
@@ -571,7 +573,7 @@ static struct bind_eval apply(struct eval *e, struct bind_eval a,
     {
         uint64_t x = (uint64_t)a.i;
         uint64_t y = (uint64_t)b.i;
-        bool is_unsigned = bind_is_unsigned_type(type);
+        bool is_unsigned = is_unsigned_type(type);
         switch (op[0]) {
         case '*': x *= y; break;
         case '/':
@@ -772,7 +774,7 @@ bool bind_eval_const(struct bind_module *b, const char *name,
             bind_anti_name(v->enum_value, &value);
         } else {
             c->type = v->type;
-            if (bind_is_unsigned_type(v->type)) {
+            if (is_unsigned_type(v->type)) {
                 text_appendf(&value, "%llu", (unsigned long long)v->i);
             } else {
                 text_appendf(&value, "%lld", (long long)v->i);
@@ -859,7 +861,7 @@ bool bind_struct_const(struct bind_module *b, const char *name,
                by T275 of docs/audit/tests-findings.md. */
             /* An integer past a long long leaves the literal out, before
                it converts, as the define did, by M339. */
-            if (bind_is_unsigned_type(v.type) && v.i < 0) {
+            if (is_unsigned_type(v.type) && v.i < 0) {
                 goto done;
             }
             if (f->type->kind == BIND_SCALAR) {

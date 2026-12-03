@@ -227,7 +227,7 @@ One file per command, and the code the commands share. Every file but
 
 | File | Purpose |
 |---|---|
-| `src/anti/bind.c` | `anti bind` and `anti bind --header`. |
+| `src/anti/bind.c` | `anti bind`. |
 | `src/anti/bind.h` | The interface of `bind.c`. |
 | `src/anti/bindapi.c` | The reader of an API description into the model. |
 | `src/anti/bindclang.c` | The run of clang on a header, and the reader of its AST and its preprocessed text into the model. |
@@ -460,7 +460,7 @@ The data files of a directory have no row of their own.
 | `tests/anti-symbols/` | The projects `tracer` and `moved` of `anti symbols`. |
 | `tests/anti-test/` | The modules that `anti test` runs. |
 | `tests/bench/` | The benchmark programs with their C twins, outside the suite, and `ablate/`, the measurement of `docs/work-order-llvm-optimization.md`. |
-| `tests/bind/` | C headers, `raylib_api.json` and the expected binding modules of `anti bind`. |
+| `tests/bind/` | C headers, `raylib_api.json`, the expected binding modules of `anti bind` and the ABI probes of the bindings in C and in Anti. |
 | `tests/check/` | The projects of `anti check`. |
 | `tests/clib/` | Libraries for C, the C and C++ programs that link them, their expected outputs and, in `headers/`, the expected C headers that `antic --lib` writes. |
 | `tests/conf/` | Programs that the options of the runtime reach, and the patterns their output must match. |

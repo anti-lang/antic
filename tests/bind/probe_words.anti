@@ -1,0 +1,63 @@
+//! The ABI probe in Anti of words.h. It prints what `probe_words.c` prints,
+//! from the binding.
+
+import bindtest.words;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Boxtype
+{
+	c: u8,
+	t: words.type_,
+}
+
+struct Boxdup
+{
+	c: u8,
+	t: words.dup_,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("type size %d align %d\n".ptr, size_of(words.type_) as c_int,
+		(size_of(Boxtype) - size_of(words.type_)) as c_int);
+	let v0 = alloc(words.type_, 1) else { return 1; };
+	clear(v0 as *byte, size_of(words.type_));
+	v0.a = 1;
+	dump("type.a", v0 as *byte, size_of(words.type_));
+	clear(v0 as *byte, size_of(words.type_));
+	v0.s = words.self_.fn_;
+	dump("type.s", v0 as *byte, size_of(words.type_));
+	free(v0);
+	printf("dup size %d align %d\n".ptr, size_of(words.dup_) as c_int,
+		(size_of(Boxdup) - size_of(words.dup_)) as c_int);
+	let v1 = alloc(words.dup_, 1) else { return 1; };
+	clear(v1 as *byte, size_of(words.dup_));
+	v1.x = 1;
+	dump("dup.x", v1 as *byte, size_of(words.dup_));
+	clear(v1 as *byte, size_of(words.dup_));
+	v1.fn_ = 1;
+	dump("dup.fn", v1 as *byte, size_of(words.dup_));
+	free(v1);
+	return 0;
+}

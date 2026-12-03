@@ -1,0 +1,50 @@
+//! The ABI probe in Anti of huge.h. It prints what `probe_huge.c` prints, from
+//! the binding.
+
+import bindtest.huge;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxHugeHolder
+{
+	c: u8,
+	t: huge.HugeHolder,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("HugeHolder size %d align %d\n".ptr, size_of(huge.HugeHolder) as c_int,
+		(size_of(BoxHugeHolder) - size_of(huge.HugeHolder)) as c_int);
+	let v0 = alloc(huge.HugeHolder, 1) else { return 1; };
+	clear(v0 as *byte, size_of(huge.HugeHolder));
+	v0.top = huge.Huge.HUGE_TOP;
+	dump("HugeHolder.top", v0 as *byte, size_of(huge.HugeHolder));
+	clear(v0 as *byte, size_of(huge.HugeHolder));
+	v0.mixed = huge.HugeMixed.HUGE_MIXED_LOW;
+	dump("HugeHolder.mixed", v0 as *byte, size_of(huge.HugeHolder));
+	clear(v0 as *byte, size_of(huge.HugeHolder));
+	v0.n = 1;
+	dump("HugeHolder.n", v0 as *byte, size_of(huge.HugeHolder));
+	free(v0);
+	return 0;
+}

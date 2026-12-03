@@ -6174,7 +6174,6 @@ foreach(case
         "bind_without_an_input|bind"
         "bind_option_unknown|bind|--bogus|api.json"
         "bind_two_inputs|bind|api.json|other.json"
-        "bind_header_and_an_input|bind|--header|api.antl|api.json"
         "symbols_without_a_command|symbols"
         "symbols_command_unknown|symbols|bogus|deploy"
         "symbols_option_unknown|symbols|check|deploy|--bogus"
@@ -6213,7 +6212,7 @@ foreach(case
         "check|--targets" "check|--work" "check|--runtime" "check|-I"
         "doc|-o" "doc|--work" "doc|--runtime" "doc|-I"
         "test|--work" "test|--runtime" "test|-I"
-        "bind|--header" "bind|--clang" "bind|-o" "bind|--runtime"
+        "bind|--clang" "bind|-o" "bind|--runtime"
         "bind|--module" "bind|--target" "bind|-I" "bind|-D"
         "symbols|--from" "symbols|--out" "symbols|--symbols"
         "sdk_export|--sdk" "sdk_export|-o" "sdk_import|--sysroot"
@@ -7372,9 +7371,9 @@ foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
             -P "${ANTIC_RUNNERS}/run_anti_doc_page.cmake")
 endforeach()
 
-# anti bind --header writes the header that antic --lib writes for the
-# same module, from the library file alone. raylib_shipped compares the
-# probes of C and of anti.raylib of the runtime archive. The other cases bind
+# [TOOL-10]
+# raylib_shipped compares the ABI probes of C and of anti.raylib of the
+# runtime archive, which tests/bind holds as sources. The other cases bind
 # tests/bind/layout.h and raymath through clang and a part of
 # raylib_api.json, and check the refusals. headers binds two headers of
 # tests/bind into one module. forms binds tests/bind/forms.h
@@ -7399,12 +7398,12 @@ endforeach()
 # probe_anonymous_member compares the probes of a record that holds an
 # anonymous member of C11, and unnamed_bitfield those of a record with an
 # unnamed bitfield. write_sides reaches the sides of the writer of a
-# module and of its probes.
+# module.
 set(anti_bind_cc ${ANTIC_TEST_CC})
 if(ANTIC_HOST_OS STREQUAL "macos")
     list(APPEND anti_bind_cc -mmacosx-version-min=11.0)
 endif()
-set(anti_bind_cases header clang headers escaped_path raymath raylib
+set(anti_bind_cases clang headers escaped_path raymath raylib
     raylib_shipped api
     api_malformed clang_malformed forms values functions huge_enum
     nested_enum api_parts api_callbacks api_literals api_types
@@ -7429,8 +7428,6 @@ foreach(case IN LISTS anti_bind_cases)
         COMMAND "${CMAKE_COMMAND}"
             "-DANTI=$<TARGET_FILE:anti>"
             ${ANTIC_AND_RUNTIME}
-            "-DSOURCES=${CMAKE_CURRENT_SOURCE_DIR}/clib"
-            "-DHEADERS=${CMAKE_CURRENT_SOURCE_DIR}/clib/headers"
             "-DBIND=${CMAKE_CURRENT_SOURCE_DIR}/bind"
             "-DABI=${CMAKE_CURRENT_SOURCE_DIR}/abi"
             "-DRAYLIB=${ANTIC_RAYLIB_SOURCE}"

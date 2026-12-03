@@ -296,7 +296,6 @@ static bool read_structs(struct api *a)
         }
         r = arena_alloc(&a->b->arena, sizeof *r);
         r->name = bind_strdup(a->b, name);
-        r->c_name = r->name;
         r->complete = true;
         r->doc = doc_of(a, list->items[i]);
         bind_list_add(&a->b->records, r);
@@ -375,7 +374,6 @@ static bool read_enums(struct api *a)
         }
         e = arena_alloc(&a->b->arena, sizeof *e);
         e->name = bind_strdup(a->b, name);
-        e->c_name = e->name;
         e->doc = doc_of(a, list->items[i]);
         e->values = arena_alloc(&a->b->arena,
                                 (values->count + 1) * sizeof *e->values);

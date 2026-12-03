@@ -238,14 +238,6 @@ bool driver_interface(const struct options *options, driver_interface_use use,
 
 struct text;
 
-/* Append to out the C header of the library file options->input, as
-   `antic --lib` writes it for the same module. The header names the
-   library after options->output as --lib does, and after the last
-   segment of the module without one. The libraries the file imports are
-   loaded, so an export type of theirs is written too. Returns false with
-   a message when the file cannot be read. */
-bool driver_library_header(const struct options *options, struct text *out);
-
 /* The name of the file that a program of --memory-checks for target t
    loads from its own directory, and that the link writes beside it: the
    DLL of AddressSanitizer on Windows. NULL on every other target, whose
@@ -263,6 +255,5 @@ bool driver_strip_debug(const struct options *options, const char *linked,
 /* Append to out the path of the DWARF file in the dSYM that
    driver_strip_debug writes beside the Mach-O link at linked. */
 void driver_dsym_dwarf(const char *linked, struct text *out);
-
 
 #endif

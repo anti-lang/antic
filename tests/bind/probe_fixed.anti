@@ -1,0 +1,63 @@
+//! The ABI probe in Anti of fixed.h. It prints what `probe_fixed.c` prints,
+//! from the binding.
+
+import bindtest.fixed;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxHoldSmall
+{
+	c: u8,
+	t: fixed.HoldSmall,
+}
+
+struct BoxHoldWide
+{
+	c: u8,
+	t: fixed.HoldWide,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("HoldSmall size %d align %d\n".ptr, size_of(fixed.HoldSmall) as c_int,
+		(size_of(BoxHoldSmall) - size_of(fixed.HoldSmall)) as c_int);
+	let v0 = alloc(fixed.HoldSmall, 1) else { return 1; };
+	clear(v0 as *byte, size_of(fixed.HoldSmall));
+	v0.s = fixed.Small.SMALL_B;
+	dump("HoldSmall.s", v0 as *byte, size_of(fixed.HoldSmall));
+	clear(v0 as *byte, size_of(fixed.HoldSmall));
+	v0.c = 1;
+	dump("HoldSmall.c", v0 as *byte, size_of(fixed.HoldSmall));
+	free(v0);
+	printf("HoldWide size %d align %d\n".ptr, size_of(fixed.HoldWide) as c_int,
+		(size_of(BoxHoldWide) - size_of(fixed.HoldWide)) as c_int);
+	let v1 = alloc(fixed.HoldWide, 1) else { return 1; };
+	clear(v1 as *byte, size_of(fixed.HoldWide));
+	v1.w = fixed.Wide.WIDE_B;
+	dump("HoldWide.w", v1 as *byte, size_of(fixed.HoldWide));
+	clear(v1 as *byte, size_of(fixed.HoldWide));
+	v1.c = 1;
+	dump("HoldWide.c", v1 as *byte, size_of(fixed.HoldWide));
+	free(v1);
+	return 0;
+}

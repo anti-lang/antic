@@ -5,11 +5,10 @@
    each other. The model holds the declarations of a C API that anti bind
    writes as an Anti module. The reader of raylib_api.json in bindapi.c
    and the reader of clang's AST in bindclang.c fill it, and the writer of
-   bindwrite.c turns it into the binding, the shim and the probes. It
-   records C types and never a size: antic lays out every struct.
-   bindmodel.c holds its memory, its warnings, the words of Anti and the
-   libraries each bundled library links, and bindtype.c the parser of a
-   C type spelling. */
+   bindwrite.c turns it into the binding and the shim. It records C types
+   and never a size: antic lays out every struct. bindmodel.c holds its
+   memory, its warnings, the words of Anti and the libraries each bundled
+   library links, and bindtype.c the parser of a C type spelling. */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -51,13 +50,10 @@ struct bind_field {
     const struct bind_type *type;
     const char *c_type;         /* the C spelling, NULL where none is known */
     int64_t bits;               /* the width of a bitfield, or -1 */
-    bool anonymous;             /* an anonymous member of C11, whose
-                                   fields C names as fields of the record */
 };
 
 struct bind_record {
     const char *name;           /* the Anti name */
-    const char *c_name;         /* how C names the type: `Vector2`, `struct node` */
     bool is_union;
     bool complete;
     bool packed;
@@ -77,7 +73,6 @@ struct bind_value {
 
 struct bind_enum {
     const char *name;
-    const char *c_name;
     const char *base;           /* NULL for c_int */
     struct bind_value *values;
     size_t value_count;
@@ -141,10 +136,9 @@ struct bind_module {
     /* The names of every file it was read from, in order, as the comment
        of the module lists them. */
     const char *sources;
-    const char *header;         /* the header the shim and the probe include */
-    /* Every header the shim and the probe include, in order: header
-       alone for a description, and the file name of each header of
-       --clang. */
+    /* The name of each file the binding was read from, in order: the
+       headers of --clang, which the shim includes, or the one
+       description. */
     const char *const *headers;
     size_t header_count;
     struct bind_list records;
@@ -239,15 +233,6 @@ bool bind_needs_shim(const struct bind_module *b);
    defines of b before it includes the header. Call it when
    bind_needs_shim says so. */
 void bind_write_shim(const struct bind_module *b, struct text *out);
-
-/* Append the ABI probe in C to out. For every bound record that C can
-   name it prints the size, the alignment and the bytes of an object
-   cleared and given one field, through the header of b. */
-void bind_write_probe_c(const struct bind_module *b, struct text *out);
-
-/* Append the ABI probe in Anti to out, which imports the binding and
-   prints what bind_write_probe_c prints. */
-void bind_write_probe_anti(const struct bind_module *b, struct text *out);
 
 /* Read raylib_api.json, the length bytes at bytes, into b. Returns false
    after a message for a text that is no JSON or a declaration it cannot

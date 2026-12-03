@@ -528,12 +528,6 @@ anti_message(clang_typedef_chain_too_deep STATUS 0
     OUT "bind: anti.api from api.h, 0 functions, 1 warning"
     ARGS ${clang_bind}
     ERR "anti: api.h: warning: `f` is left out: Anti has no form for its result")
-# The probe finds no value other than zero in an enum of one value 0.
-anti_message(clang_probe_of_an_enum_of_zero STATUS 0
-    FILES api.h "enum Zero { ZERO };\nstruct Z { enum Zero z; };\nstruct P { struct Z a; struct Z b; int x; };\nvoid take(struct P *p);\n"
-    OUT "bind: anti.api from api.h, 1 functions, 0 warnings"
-    ARGS ${clang_bind} --probe)
-
 # A clang that anti was not tested against. The copy of anti takes the
 # first clang on PATH, which a shell script stands in for.
 if(NOT CMAKE_HOST_WIN32)
@@ -680,12 +674,6 @@ anti_message(clang_cast_of_a_negative_number STATUS 0
     ARGS ${clang_bind}
     ERR "anti: api.h: warning: the macro `API_H` has no value and is skipped")
 
-# `bind --header` reads a library file.
-anti_message(header_of_a_damaged_library
-    FILES one.antl "A text where the library file belongs.\n"
-    ARGS bind --header one.antl --runtime "${RUNTIME}"
-    ERR "anti: one.antl: is not a library file")
-
 # Fault injection: each case makes one call of the system fail in
 # anti_faults, through the variable ANTI_FAULT of src/rt/fault.h. The
 # output goes to a relative directory, so the count of its directories is
@@ -696,16 +684,6 @@ anti_message(fault_module_not_written
     FAULT open:2:EACCES
     ARGS bind api.json -o ../out
     ERR "anti: cannot write ../out/api.anti")
-anti_message(fault_probe_c_not_written
-    FILES api.json "${fault_api}"
-    FAULT open:3:EACCES
-    ARGS bind api.json --probe -o ../out
-    ERR "anti: cannot write ../out/probe_api.c")
-anti_message(fault_probe_not_written
-    FILES api.json "${fault_api}"
-    FAULT open:4:EACCES
-    ARGS bind api.json --probe -o ../out
-    ERR "anti: cannot write ../out/probe_api.anti")
 # The shim of a static inline function, written after the module.
 anti_message(fault_shim_not_written
     FILES api.h "static inline int twice(int n) { return n * 2; }\n"
@@ -720,10 +698,10 @@ anti_message(fault_out_not_made
     ERR "anti: cannot make ../out")
 # The list of the values of an array or an object of the JSON reader,
 # list_add of jsontree.c, whose values and names take memory of their own.
-# The array of `functions` takes the fifteenth and the sixteenth, and the
-# object around it the seventeenth and the eighteenth.
-foreach(case "array_values|15|17" "array_names|16|17"
-             "object_values|17|18" "object_names|18|18")
+# The array of `functions` takes the thirteenth and the fourteenth, and the
+# object around it the fifteenth and the sixteenth.
+foreach(case "array_values|13|17" "array_names|14|17"
+             "object_values|15|18" "object_names|16|18")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 count)
@@ -734,65 +712,3 @@ foreach(case "array_values|15|17" "array_names|16|17"
         ARGS bind api.json -o ../out
         ERR "anti: api.json is not JSON: out of memory at line 1, column ${column}")
 endforeach()
-# T152: the library file of anti bind --header stops part of the way,
-# driver_library_header of driver.c. The fourth read meets the end of
-# the file. A build of the project writes the library file.
-function(build_the_library)
-    execute_process(COMMAND "${ANTI}" build --runtime "${RUNTIME}"
-                    WORKING_DIRECTORY "${PROJECT}" RESULT_VARIABLE status
-                    OUTPUT_QUIET ERROR_QUIET)
-    if(NOT status EQUAL 0)
-        message(FATAL_ERROR "anti build of the library ended with ${status}")
-    endif()
-endfunction()
-anti_message(fault_header_read_partway
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-    SETUP build_the_library
-    FAULT read:4:EACCES
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o ../out
-    ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
-# The search for the imports of the library file reads it again,
-# driver_find_libraries of driver_search.c, and the fifth read fails.
-anti_message(fault_header_imports_unread
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-    SETUP build_the_library
-    FAULT read:5:EACCES
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o ../out
-    ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
-# The load of the library file the search found, driver_load_libraries
-# of driver_search.c, whose first read is the seventh.
-anti_message(fault_header_library_unloaded
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-    SETUP build_the_library
-    FAULT read:7:EACCES
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o ../out
-    ERR "antic: cannot read dist/${HOST}/dev/com/example/one.antl")
-# The header of the library file, unit_library_header of units.c, whose
-# first read is the one that fails.
-anti_message(fault_header_unread
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-    SETUP build_the_library
-    FAULT read:1:EACCES
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o ../out
-    ERR "anti: cannot read dist/${HOST}/dev/com/example/one.antl")
-# The directory of the header that cannot be made, where a file stands,
-# and the header that cannot be written, where a directory of its name
-# stands, bind_header of bind.c.
-anti_message(header_out_under_a_file
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-          blocker "A file where a directory belongs.\n"
-    SETUP build_the_library
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o blocker/out
-    ERR "anti: blocker is a file where a directory belongs")
-anti_message(header_not_written
-    FILES anti.toml "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n"
-          src/com/example/one.anti "//! The smallest library.\n\n/// One.\nexport fn one() -> c_int\n{\n\treturn 1;\n}\n"
-    DIRECTORIES out/one.h
-    SETUP build_the_library
-    ARGS bind --header dist/${HOST}/dev/com/example/one.antl -o out
-    ERR "anti: cannot write out/one.h")

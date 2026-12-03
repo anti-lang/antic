@@ -38,7 +38,6 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |
 | `anti bind <api.json>\|--clang <header>...` | Write a binding module and, when needed, a shim |
-| `anti bind --header <file.antl>` | Write a C header from a library file without the source |
 | `anti license [--project [--notice]] [--from <binary>] [--from-archive <library>]` | Print or write licence and attribution text |
 | `anti symbols inventory <dir>` | Fold the symbols archives of a deployment into one |
 | `anti symbols check <dir>` | Report per binary whether its symbols are present, stale or missing |
@@ -313,11 +312,9 @@ A binding uses the C types of Anti, such as `c_int` and `c_char`, so it reads li
 
 A `static inline` function of a C header has no symbol. When the header has such functions, `anti bind` writes `shim_<name>.c` next to the binding, with an exported wrapper of the same name for each. Shim and binding come from one run of the generator, so they always match.
 
-The option `--probe` writes the ABI probe as `probe_<name>.c` and `probe_<name>.anti`. Each prints the size and the alignment of every bound record, and per field the bytes of an object that holds only that field set. The two programs print the same lines when antic lays the records out as C does. [Chapter 18]({{% relref "/programming/writing-a-compiler/18-structs-and-arrays" %}}) runs the probe of `tests/abi` in the test suite.
-
 ## Libraries for C
 
-The option `--lib` of `anti build` turns a library project into a library for C. A project that defines `main` is refused, because the C program owns the process. Both forms write `<name>.h` next to the library, where `<name>` is the last segment of the package name, and `anti bind --header <name>.antl` writes the same header from a library file alone.
+The option `--lib` of `anti build` turns a library project into a library for C. A project that defines `main` is refused, because the C program owns the process. Both forms write `<name>.h` next to the library, where `<name>` is the last segment of the package name.
 
 | Target | `--lib static` | `--lib shared` |
 |---|---|---|

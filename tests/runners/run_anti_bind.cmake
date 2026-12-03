@@ -3,7 +3,7 @@
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime directory
 #   WORK      a directory for the output
-#   CASE      header, clang, headers, escaped_path, raymath, raylib,
+#   CASE      clang, headers, escaped_path, raymath, raylib,
 #             raylib_shipped, api, refusals, api_malformed, clang_malformed,
 #             ast_malformed,
 #             api_typedef_chain, clang_typedef_chain, clang_of_the_tree,
@@ -11,9 +11,7 @@
 #             cast_types, struct_literal_ranges, clang_sides, macro_sides,
 #             ast_sides, ast_refusals, tag_beside_function,
 #             probe_anonymous_member, unnamed_bitfield or write_sides
-#   SOURCES   tests/clib, for the case header
-#   HEADERS   tests/clib/headers, the headers that antic --lib writes
-#   BIND      tests/bind, the fixtures of the other cases
+#   BIND      tests/bind, the fixtures and the probes of the cases
 #   ABI       tests/abi, whose abi_raymath.expected the case raymath reads
 #   RAYLIB    the pinned raylib source
 #   RAYLIB_HEADERS, RAYLIB_DEFINES
@@ -49,9 +47,11 @@ string(REPLACE "," ";" raylib_defines "${RAYLIB_DEFINES}")
 foreach(header IN LISTS raylib_headers)
     list(APPEND raylib_bind "${RAYLIB}/src/${header}")
 endforeach()
+set(raylib_definitions "")
 foreach(define IN LISTS raylib_defines)
-    list(APPEND raylib_bind -D "${define}")
+    list(APPEND raylib_definitions -D "${define}")
 endforeach()
+list(APPEND raylib_bind ${raylib_definitions})
 
 # Fail unless file holds the bytes of expected.
 function(expect_file file expected)
@@ -84,17 +84,15 @@ function(compile_binding name module)
                 "${WORK}/src/${dir}/${name}.anti")
 endfunction()
 
-# Build the two probes that anti bind wrote, run both and compare their
-# output byte for byte. include is the directory of the header, and the
-# arguments after it are more options of the C compiler.
+# Build the two ABI probes of the binding <name>, run both and compare their
+# output byte for byte. The probes are sources of tests/bind, and probe.h
+# there states what they print. include is the directory of the header, and
+# the arguments after it are more options of the C compiler.
 function(compare_probes name include)
-    # The probe of C prints through the streams of C, which Windows opens
-    # in text mode, so it takes binary_stdio.h as every C test file does.
     tool_run("" ${CC} ${ANTIC_C_WARNINGS} -std=c11 -I "${include}" ${ARGN}
-                ${HOST_LINK} -include "${CMAKE_CURRENT_LIST_DIR}/../binary_stdio.h"
-                -o "${WORK}/probe_c" "${WORK}/out/probe_${name}.c")
+                ${HOST_LINK} -o "${WORK}/probe_c" "${BIND}/probe_${name}.c")
     antic_build(--runtime "${RUNTIME}" -I "${WORK}/lib"
-                -o "${WORK}/probe_anti" "${WORK}/out/probe_${name}.anti")
+                -o "${WORK}/probe_anti" "${BIND}/probe_${name}.anti")
     program_output(c_hex c_status "${WORK}/probe_c.out" "${WORK}/probe_c")
     program_output(anti_hex anti_status "${WORK}/probe_anti.out"
                    "${WORK}/probe_anti")
@@ -107,6 +105,41 @@ function(compare_probes name include)
     endif()
     if(c_hex STREQUAL "")
         message(FATAL_ERROR "the probe of ${name} printed nothing")
+    endif()
+endfunction()
+
+# Fail unless the probe of the binding <work>/out/<name>.anti holds every
+# struct and union of it, and every field that is no pointer and no function
+# value. The headers of raylib follow the pin of raylib, so a new pin may add
+# a struct that the probe does not hold yet. The label of a field is its name
+# in C, without the `_` after a word of Anti.
+function(expect_probed name)
+    file(READ "${WORK}/out/${name}.anti" binding)
+    file(READ "${BIND}/probe_${name}.anti" probe)
+    string(REGEX MATCHALL "\npub [a-z ]*(struct|union) [A-Za-z0-9_]+[^\n]*\n{\n[^}]*}"
+           records "${binding}")
+    set(count 0)
+    foreach(record IN LISTS records)
+        string(REGEX MATCH "(struct|union) ([A-Za-z0-9_]+)" head "${record}")
+        set(owner "${CMAKE_MATCH_2}")
+        set(labels "${owner} size")
+        string(REGEX MATCHALL "\t[A-Za-z0-9_]+: [^?*f]" fields "${record}")
+        foreach(field IN LISTS fields)
+            string(REGEX MATCH "[A-Za-z0-9_]+" field "${field}")
+            string(REGEX REPLACE "_$" "" field "${field}")
+            list(APPEND labels "${owner}.${field}\"")
+        endforeach()
+        foreach(label IN LISTS labels)
+            math(EXPR count "${count} + 1")
+            string(FIND "${probe}" "\"${label}" at)
+            if(at EQUAL -1)
+                message(FATAL_ERROR "tests/bind/probe_${name}.anti and "
+                                    "probe_${name}.c lack `${label}`")
+            endif()
+        endforeach()
+    endforeach()
+    if(count EQUAL 0)
+        message(FATAL_ERROR "the binding ${name} holds no struct")
     endif()
 endfunction()
 
@@ -178,50 +211,12 @@ if(NOT CMAKE_C_OUTPUT_EXTENSION)
     set(CMAKE_C_OUTPUT_EXTENSION ".o")
 endif()
 
-if(CASE STREQUAL "header")
-    # The header of each library file equals the header that antic --lib
-    # writes for the same module, which tests/clib/headers holds.
-    foreach(name geo shapes canvas failing tuples variants
-            nested forms never)
-        antic_build(-c --runtime "${RUNTIME}" -I "${SOURCES}" -o
-                    "${WORK}/${name}.antl"
-                    "${SOURCES}/com/example/${name}.anti")
-        tool_run("" "${ANTI}" bind --header "${WORK}/${name}.antl" -o "${WORK}/out"
-                    --runtime "${RUNTIME}" -I "${SOURCES}")
-        file(READ "${WORK}/out/${name}.h" got)
-        file(READ "${HEADERS}/${name}.h" wanted)
-        expect_same_text("${name}.h, against ${HEADERS}/${name}.h," "${wanted}"
-                         "${got}")
-    endforeach()
-    # M26 of the second audit: the header takes the last segment of the module
-    # path, whatever the library file is called and however its path is
-    # written. A Windows host names it with backslashes as well.
-    file(MAKE_DIRECTORY "${WORK}/renamed")
-    file(COPY_FILE "${WORK}/geo.antl" "${WORK}/renamed/other.antl")
-    set(spellings "${WORK}/renamed/other.antl")
-    if(HOST MATCHES "^windows-")
-        file(TO_NATIVE_PATH "${WORK}/renamed/other.antl" native)
-        list(APPEND spellings "${native}")
-    endif()
-    foreach(library IN LISTS spellings)
-        file(REMOVE_RECURSE "${WORK}/renamed-out")
-        tool_run("" "${ANTI}" bind --header "${library}" -o "${WORK}/renamed-out"
-                    --runtime "${RUNTIME}" -I "${SOURCES}")
-        file(GLOB written RELATIVE "${WORK}/renamed-out" "${WORK}/renamed-out/*")
-        if(NOT written STREQUAL "geo.h")
-            message(FATAL_ERROR "${library} gave ${written}, not geo.h")
-        endif()
-        file(READ "${WORK}/renamed-out/geo.h" got)
-        file(READ "${HEADERS}/geo.h" wanted)
-        expect_same_text("the header of ${library}, against geo.h,"
-                         "${wanted}" "${got}")
-    endforeach()
-elseif(CASE STREQUAL "clang")
+if(CASE STREQUAL "clang")
     # tests/bind/layout.h holds one of each form. The module, the shim and
     # the warnings are fixed, the module compiles, the two probes agree and
     # the inline functions answer through the shim.
     tool_run("" "${ANTI}" bind --clang "${BIND}/layout.h" --module bindtest.layout
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     file(WRITE "${WORK}/warnings" "${tool_stderr}")
     expect_file("${WORK}/out/layout.anti" "${BIND}/layout.anti.expected")
     expect_file("${WORK}/out/shim_layout.c" "${BIND}/shim_layout.c.expected")
@@ -237,7 +232,7 @@ elseif(CASE STREQUAL "forms")
     # and the warnings are fixed, the module compiles and the two probes
     # agree.
     tool_run("" "${ANTI}" bind --clang "${BIND}/forms.h" -I "${BIND}/include"
-                --module bindtest.forms --probe -o "${WORK}/out"
+                --module bindtest.forms -o "${WORK}/out"
                 --runtime "${RUNTIME}")
     file(WRITE "${WORK}/warnings" "${tool_stderr}")
     expect_file("${WORK}/out/forms.anti" "${BIND}/forms.anti.expected")
@@ -259,7 +254,7 @@ elseif(CASE STREQUAL "functions")
     # leaves out. The module, the shim and the warnings are fixed, the
     # module compiles and the two probes agree.
     tool_run("" "${ANTI}" bind --clang "${BIND}/functions.h"
-                --module bindtest.functions --probe -o "${WORK}/out"
+                --module bindtest.functions -o "${WORK}/out"
                 --runtime "${RUNTIME}")
     file(WRITE "${WORK}/warnings" "${tool_stderr}")
     expect_file("${WORK}/out/functions.anti"
@@ -275,10 +270,10 @@ elseif(CASE STREQUAL "headers")
     # in order in one translation unit. The module holds the struct of the
     # first once and the functions and the constant of both, the comment
     # of the module and the line of the command name both headers, a
-    # warning names the header of its macro, the shim and the probe of C
-    # include both, the module compiles and the two probes agree.
+    # warning names the header of its macro, the shim includes both, the
+    # module compiles and the two probes agree.
     tool_run("" "${ANTI}" bind --clang "${BIND}/pair_first.h"
-                "${BIND}/pair_second.h" --module bindtest.pair --probe
+                "${BIND}/pair_second.h" --module bindtest.pair
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     if(NOT tool_stdout STREQUAL "bind: bindtest.pair from pair_first.h and pair_second.h, 3 functions and a shim, 3 warnings\n")
         message(FATAL_ERROR "anti bind of two headers printed\n${tool_stdout}")
@@ -295,7 +290,7 @@ elseif(CASE STREQUAL "huge_enum")
     # probes agree on the layout of the struct. T117 of
     # docs/audit/tests-findings.md.
     tool_run("" "${ANTI}" bind --clang "${BIND}/huge.h" --module bindtest.huge
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(huge bindtest.huge)
     compare_probes(huge "${BIND}")
 elseif(CASE STREQUAL "nested_enum")
@@ -316,22 +311,17 @@ elseif(CASE STREQUAL "words")
     # skipped. The module and the warnings are fixed, the module compiles
     # and the two probes agree.
     tool_run("" "${ANTI}" bind --clang "${BIND}/words.h" --module bindtest.words
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     file(WRITE "${WORK}/warnings" "${tool_stderr}")
     expect_file("${WORK}/out/words.anti" "${BIND}/words.anti.expected")
     expect_file("${WORK}/warnings" "${BIND}/words.warnings")
     compile_binding(words bindtest.words)
     compare_probes(words "${BIND}")
 elseif(CASE STREQUAL "unsigned_bitfield")
-    # A bitfield of one bit of size_t holds 1, so the two probes set it and
-    # agree, as for every unsigned type. M339 of docs/audit/summary.md.
+    # A bitfield of one bit of size_t, which the two probes set to 1 and
+    # agree on.
     tool_run("" "${ANTI}" bind --clang "${BIND}/bits.h" --module bindtest.bits
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
-    file(READ "${WORK}/out/probe_bits.c" probe)
-    string(FIND "${probe}" "dump(\"Bits.one\"" at)
-    if(at EQUAL -1)
-        message(FATAL_ERROR "the probe sets no Bits.one\n${probe}")
-    endif()
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(bits bindtest.bits)
     compare_probes(bits "${BIND}")
 elseif(CASE STREQUAL "fixed_enum")
@@ -339,7 +329,7 @@ elseif(CASE STREQUAL "fixed_enum")
     # two probes agree on the structs that hold one. T137 of
     # docs/audit/tests-findings.md.
     tool_run("" "${ANTI}" bind --clang "${BIND}/fixed.h" --module bindtest.fixed
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     file(READ "${WORK}/out/fixed.anti" module)
     foreach(line "pub enum Small: c_uchar" "pub enum Wide: c_ulonglong")
         string(FIND "${module}" "${line}" at)
@@ -374,13 +364,14 @@ elseif(CASE STREQUAL "escaped_path")
     expect_file("${WORK}/out/layout.anti" "${BIND}/layout.anti.expected")
     expect_file("${WORK}/warnings" "${BIND}/layout.warnings")
 elseif(CASE STREQUAL "raymath")
-    # raymath of the pinned raylib, read through clang. Its probe agrees
+    # raymath of the pinned raylib, read through clang. Its probes agree
     # with C, and the functions of tests/abi/abi_raymath.anti called
     # through the generated binding and its shim print what the
     # hand-written binding prints.
     tool_run("" "${ANTI}" bind --clang "${RAYLIB}/src/raymath.h"
-                --module bindtest.raymath --probe -o "${WORK}/out"
+                --module bindtest.raymath -o "${WORK}/out"
                 --runtime "${RUNTIME}")
+    expect_probed(raymath)
     compile_binding(raymath bindtest.raymath)
     compare_probes(raymath "${RAYLIB}/src")
     file(STRINGS "${ABI}/abi_raymath.expected" lines)
@@ -397,7 +388,7 @@ elseif(CASE STREQUAL "raylib")
     # frameworks and its Linux libraries, turns the colour macros into
     # constants of Color, holds the functions of raymath, rcamera and rlgl
     # and no shim, and its two probes agree.
-    tool_run("" "${ANTI}" bind --clang ${raylib_bind} --probe
+    tool_run("" "${ANTI}" bind --clang ${raylib_bind}
                 -o "${WORK}/out" --runtime "${RUNTIME}")
     if(EXISTS "${WORK}/out/shim_raylib.c")
         message(FATAL_ERROR "anti.raylib needs a shim, which no library of "
@@ -415,20 +406,20 @@ elseif(CASE STREQUAL "raylib")
             message(FATAL_ERROR "raylib.anti holds no line `${line}`")
         endif()
     endforeach()
+    expect_probed(raylib)
     compile_binding(raylib anti.raylib --anti-internal)
-    compare_probes(raylib "${RAYLIB}/src")
+    compare_probes(raylib "${RAYLIB}/src" ${raylib_definitions})
 elseif(CASE STREQUAL "raylib_shipped")
     # anti.raylib of the runtime archive, which the build wrote, against
     # C. The probe of Anti names the module without -I, so it reads
     # std/anti/raylib.antl of the archive, and the two probes agree over
-    # every struct of the four headers.
-    tool_run("" "${ANTI}" bind --clang ${raylib_bind} --probe
-                -o "${WORK}/out" --runtime "${RUNTIME}")
+    # every struct of the four headers, which the case raylib checks that
+    # they hold.
     if(NOT EXISTS "${RUNTIME}/std/anti/raylib.antl")
         message(FATAL_ERROR "the runtime archive holds no anti.raylib")
     endif()
     file(MAKE_DIRECTORY "${WORK}/lib")
-    compare_probes(raylib "${RAYLIB}/src")
+    compare_probes(raylib "${RAYLIB}/src" ${raylib_definitions})
 elseif(CASE STREQUAL "api")
     # A description in the format of rlparser, a part of raylib_api.json,
     # binds as anti.raylib with its frameworks and compiles. The file of
@@ -578,7 +569,7 @@ elseif(CASE STREQUAL "api_malformed")
             {\"name\": \"SMALL\", \"type\": \"COLOR\",
              \"value\": \"CLITERAL(Pair){ 2, 1 }\"}],
         \"enums\": 5, \"callbacks\": {\"x\": 1}}")
-    tool_run("" "${ANTI}" bind "${api}" --probe -o "${WORK}/out")
+    tool_run("" "${ANTI}" bind "${api}" -o "${WORK}/out")
     string(REGEX REPLACE "[ \n]+" " " said "${tool_stderr}")
     foreach(warning "the define `MINUS` is skipped" "the define `OPEN` is skipped"
             "the define `NEG` is skipped" "the define `HUGE` is skipped"
@@ -1214,31 +1205,28 @@ elseif(CASE STREQUAL "probe_anonymous_member")
          "    struct { int x; int y; };\n    union { float f; int i; };\n"
          "    int z;\n};\nvoid take(struct Outer *o);\n")
     tool_run("" "${ANTI}" bind --clang "${WORK}/anon.h" --module bindtest.anon
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(anon bindtest.anon)
     compare_probes(anon "${WORK}")
 elseif(CASE STREQUAL "unnamed_bitfield")
     # T439: an unnamed bitfield of C that is not zero-width binds as a
     # field of its own name, since `_` is the zero-width bitfield of Anti.
-    # The probes give it no value, as C names it not, and walk past it in
-    # a record that another holds. The module compiles and the two probes
-    # agree.
+    # The probes give it no value, as C names it not. The module compiles
+    # and the two probes agree.
     file(WRITE "${WORK}/gap.h" "struct Gap { int : 3; int b; };\n"
          "struct Nest { struct Gap g; };\n"
          "void take_gap(struct Gap *g, struct Nest *n);\n")
     tool_run("" "${ANTI}" bind --clang "${WORK}/gap.h" --module bindtest.gap
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(gap bindtest.gap)
     compare_probes(gap "${WORK}")
 elseif(CASE STREQUAL "write_sides")
-    # The sides of the writer of a module and of its probes that a header
-    # or a description reaches: a pointer to a `va_list` and to a type
-    # Anti has no form for, an array at the end of a struct and an unnamed
-    # bitfield of such a type, which leave their struct out, an anonymous
-    # member of a record that another holds, a function of `...` alone, a
-    # result of an array, a struct that holds itself, records that hold no
-    # value reached twice inside one record and a chain of records deeper
-    # than the walk of a probe goes.
+    # The sides of the writer of a module that a header or a description
+    # reaches: a pointer to a `va_list` and to a type Anti has no form for,
+    # an array at the end of a struct and an unnamed bitfield of such a
+    # type, which leave their struct out, an anonymous member of a record
+    # that another holds, a function of `...` alone and a result of an
+    # array.
     file(WRITE "${WORK}/forms.h" "#include <stdarg.h>\n"
          "struct Flex { int n; int data[]; };\n"
          "struct Wide { int n; __int128 : 3; };\n"
@@ -1268,27 +1256,14 @@ elseif(CASE STREQUAL "write_sides")
     file(WRITE "${WORK}/nested.h" "struct Inner { struct { int x; }; int a; };\n"
          "struct Wrap { struct Inner i; };\nvoid take_wrap(struct Wrap *w);\n")
     tool_run("" "${ANTI}" bind --clang "${WORK}/nested.h" --module bindtest.nested
-                --probe -o "${WORK}/out" --runtime "${RUNTIME}")
+                -o "${WORK}/out" --runtime "${RUNTIME}")
     compile_binding(nested bindtest.nested)
     compare_probes(nested "${WORK}")
-    # D0 to D65 nest 65 records below D0, one more than the walk enters.
-    set(chain "")
-    foreach(i RANGE 0 64)
-        math(EXPR next "${i} + 1")
-        string(APPEND chain ", {\"name\": \"D${i}\", \"fields\": [{\"name\": \"d\", \"type\": \"D${next}\"}]}")
-    endforeach()
     string(CONCAT api "{\"functions\": ["
         "{\"name\": \"many\", \"returnType\": \"int\", \"params\": [{\"type\": \"...\", \"name\": \"args\"}]}, "
-        "{\"name\": \"four\", \"returnType\": \"int[4]\", \"params\": []}], "
-        "\"structs\": [{\"name\": \"Self\", \"fields\": [{\"name\": \"s\", \"type\": \"Self\"}, {\"name\": \"n\", \"type\": \"int\"}]}, "
-        "{\"name\": \"Hollow\", \"fields\": [{\"name\": \"p\", \"type\": \"void *\"}]}, "
-        "{\"name\": \"Empty\", \"fields\": [{\"name\": \"q\", \"type\": \"int *\"}]}, "
-        "{\"name\": \"Holder\", \"fields\": [{\"name\": \"a\", \"type\": \"Hollow\"}, {\"name\": \"b\", \"type\": \"Empty\"}, "
-        "{\"name\": \"c\", \"type\": \"Empty\"}, {\"name\": \"n\", \"type\": \"int\"}]}, "
-        "{\"name\": \"Top\", \"fields\": [{\"name\": \"h\", \"type\": \"Holder\"}]}"
-        "${chain}, {\"name\": \"D65\", \"fields\": [{\"name\": \"n\", \"type\": \"int\"}]}]}")
+        "{\"name\": \"four\", \"returnType\": \"int[4]\", \"params\": []}], \"structs\": []}")
     file(WRITE "${WORK}/api.json" "${api}")
-    tool_run("" "${ANTI}" bind "${WORK}/api.json" --probe -o "${WORK}/out")
+    tool_run("" "${ANTI}" bind "${WORK}/api.json" -o "${WORK}/out")
     string(FIND "${tool_stderr}" "`four` is left out: Anti has no form for its result" at)
     if(at EQUAL -1)
         message(FATAL_ERROR "anti bind left `four` in\n${tool_stderr}")
@@ -1298,20 +1273,6 @@ elseif(CASE STREQUAL "write_sides")
     if(at EQUAL -1)
         message(FATAL_ERROR "api.anti holds no function `many`\n${module}")
     endif()
-    file(READ "${WORK}/out/probe_api.c" probe)
-    foreach(line "v.s.n = 1;" "dump(\"Holder.n\"" "v.h.n = 1;" "dump(\"D1.d\"")
-        string(FIND "${probe}" "${line}" at)
-        if(at EQUAL -1)
-            message(FATAL_ERROR "probe_api.c holds no `${line}`\n${probe}")
-        endif()
-    endforeach()
-    foreach(line "dump(\"Holder.a\"" "dump(\"Holder.b\"" "dump(\"Holder.c\""
-                 "dump(\"D0.d\"")
-        string(FIND "${probe}" "${line}" at)
-        if(NOT at EQUAL -1)
-            message(FATAL_ERROR "probe_api.c gives a value through `${line}`\n${probe}")
-        endif()
-    endforeach()
 else()
     message(FATAL_ERROR "unknown case ${CASE}")
 endif()

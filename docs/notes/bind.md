@@ -153,31 +153,28 @@ such a name are skipped with a warning.
 
 ## The probe
 
-`--probe` writes `probe_<library>.c` and `probe_<library>.anti`, the ABI
-probe of the addendum for every bound record. Each prints the size and the
-alignment of a record, and per field the bytes of an object cleared and
-given that one field. The field takes 1, `true` or the first enumerator
-that is not 0, reached through arrays and nested records. A pointer takes
-no value, since C and Anti write no pointer constant alike. The Anti probe
-finds the alignment as the offset of the record after one byte, which
-`tests/abi/probe.anti` does too. A record that C names only through its
-field takes `__typeof__` of that field, and an anonymous member is not
-probed. A field of an anonymous member is a field of the record in C, so
-the probe of C writes `v.x` where the probe of Anti writes `v.anon0.x`,
-by T438 of `docs/audit/tests-findings.md`. The C probe declares its object as `__typeof_unqual__` of the record, so
-a record of a const type takes the bytes of each field too.
+`tests/bind/` holds an ABI probe in C and one in Anti for every binding whose
+layout a test of `anti bind` compares. Each prints the size and the alignment
+of a record, and per field the bytes of an object cleared and given that one
+field. `--probe` of v1 wrote them, and v2 has no such option, so the two files
+are sources. `probe.h` there holds what the probes in C share.
+
+The field takes 1, `true` or the first enumerator that is not 0, reached through
+arrays and nested records. A pointer takes no value, since C and Anti write no
+pointer constant alike. The probe in Anti finds the alignment as the offset of
+the record after one byte, which `tests/abi/probe.anti` does too. A record that
+C names only through its field takes `__typeof__` of that field, and an
+anonymous member is not probed. A field of an anonymous member is a field of the
+record in C, so the probe of C writes `v.x` where the probe of Anti writes
+`v.anon0.x`, by T438 of `docs/audit/tests-findings.md`.
+
+`expect_probed` of `tests/runners/run_anti_bind.cmake` reads the bindings of the
+pinned raylib. It fails when the binding holds a struct, or a field that is no
+pointer, that the probe lacks. A new pin of raylib therefore brings its lines
+of the two probes with it.
 
 ## Output
 
 The module passes through the formatter of `anti fmt` before it is
 written. A binding committed into a tree that `anti fmt --check` guards
 then stands as the generator wrote it.
-
-## The header of a library
-
-`anti bind --header <name>.antl` writes the C header of a library file,
-`bind_header` of `bind.c`. It runs the driver call with which `antic --lib`
-writes its header, over the interfaces of the library file and its
-imports, so the two cannot drift. The test `anti_bind_header` compares
-their bytes. The module path comes from the package header of the library
-file, and the header takes the name of its last segment.

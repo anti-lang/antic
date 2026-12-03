@@ -2001,7 +2001,7 @@ The `anti` tool has twelve commands.
 | `anti check` | The front end on every source, with every warning as an error, and then the formatting. The first step that fails ends the run. `--targets all` runs the front end once per target. |
 | `anti doc` | One page per module and an index from the library files, as HTML or with `--markdown`. |
 | `anti fmt` | Writes the canonical form of each file, and `--check` reports a file that differs. |
-| `anti bind` | `anti bind <api.json>` and `anti bind --clang <header>...` write a binding module, with `--probe` the ABI probe. `anti bind --header <file.antl>` writes the C header of a library. |
+| `anti bind` | `anti bind <api.json>` and `anti bind --clang <header>...` write a binding module. |
 | `anti symbols` | `inventory`, `check` and `resolve` over the symbols archives of a deployment, see [Checks and debugging](#checks-and-debugging). |
 | `anti license` | Prints the licence texts of the package. `--project` and `--project --notice` print those of a project, `--from <binary>` reads a binary and `--from-archive <library>` a library. |
 

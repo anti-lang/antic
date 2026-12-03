@@ -17,7 +17,6 @@
 #include "files.h"
 #include "fmt.h"
 #include "manifest.h"
-#include "modpath.h"
 #include "project.h"
 #include "say.h"
 #include "target.h"

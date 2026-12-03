@@ -1,0 +1,53 @@
+//! The ABI probe in Anti of the header that the case probe_anonymous_member
+//! writes. It prints what `probe_anon.c` prints, from the binding.
+
+import bindtest.anon;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxOuter
+{
+	c: u8,
+	t: anon.Outer,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("Outer size %d align %d\n".ptr, size_of(anon.Outer) as c_int,
+		(size_of(BoxOuter) - size_of(anon.Outer)) as c_int);
+	let v0 = alloc(anon.Outer, 1) else { return 1; };
+	clear(v0 as *byte, size_of(anon.Outer));
+	v0.a = 1;
+	dump("Outer.a", v0 as *byte, size_of(anon.Outer));
+	clear(v0 as *byte, size_of(anon.Outer));
+	v0.anon0.x = 1;
+	dump("Outer.anon0", v0 as *byte, size_of(anon.Outer));
+	clear(v0 as *byte, size_of(anon.Outer));
+	v0.anon1.f = 1.0;
+	dump("Outer.anon1", v0 as *byte, size_of(anon.Outer));
+	clear(v0 as *byte, size_of(anon.Outer));
+	v0.z = 1;
+	dump("Outer.z", v0 as *byte, size_of(anon.Outer));
+	free(v0);
+	return 0;
+}

@@ -1,0 +1,60 @@
+//! The ABI probe in Anti of functions.h. It prints what `probe_functions.c`
+//! prints, from the binding.
+
+import bindtest.functions;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxFnBits
+{
+	c: u8,
+	t: functions.FnBits,
+}
+
+struct BoxFnHolder
+{
+	c: u8,
+	t: functions.FnHolder,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("FnBits size %d align %d\n".ptr, size_of(functions.FnBits) as c_int,
+		(size_of(BoxFnBits) - size_of(functions.FnBits)) as c_int);
+	let v0 = alloc(functions.FnBits, 1) else { return 1; };
+	clear(v0 as *byte, size_of(functions.FnBits));
+	v0.one = 1;
+	dump("FnBits.one", v0 as *byte, size_of(functions.FnBits));
+	clear(v0 as *byte, size_of(functions.FnBits));
+	v0.three = 1;
+	dump("FnBits.three", v0 as *byte, size_of(functions.FnBits));
+	free(v0);
+	printf("FnHolder size %d align %d\n".ptr, size_of(functions.FnHolder) as c_int,
+		(size_of(BoxFnHolder) - size_of(functions.FnHolder)) as c_int);
+	let v1 = alloc(functions.FnHolder, 1) else { return 1; };
+	clear(v1 as *byte, size_of(functions.FnHolder));
+	v1.grid[0][0] = 1;
+	dump("FnHolder.grid", v1 as *byte, size_of(functions.FnHolder));
+	free(v1);
+	return 0;
+}

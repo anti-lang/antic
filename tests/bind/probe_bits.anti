@@ -1,0 +1,47 @@
+//! The ABI probe in Anti of bits.h. It prints what `probe_bits.c` prints, from
+//! the binding.
+
+import bindtest.bits;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct BoxBits
+{
+	c: u8,
+	t: bits.Bits,
+}
+
+fn clear(p: *byte, n: int)
+{
+	let i = 0;
+	while i < n do {
+		p[i] = 0;
+		i += 1;
+	}
+}
+
+fn dump(name: str, p: *byte, n: int)
+{
+	printf("%s".ptr, name.ptr);
+	let i = 0;
+	while i < n do {
+		printf(" %02x".ptr, p[i] as c_int);
+		i += 1;
+	}
+	printf("\n".ptr);
+}
+
+fn main() -> int
+{
+	printf("Bits size %d align %d\n".ptr, size_of(bits.Bits) as c_int,
+		(size_of(BoxBits) - size_of(bits.Bits)) as c_int);
+	let v0 = alloc(bits.Bits, 1) else { return 1; };
+	clear(v0 as *byte, size_of(bits.Bits));
+	v0.one = 1;
+	dump("Bits.one", v0 as *byte, size_of(bits.Bits));
+	clear(v0 as *byte, size_of(bits.Bits));
+	v0.n = 1;
+	dump("Bits.n", v0 as *byte, size_of(bits.Bits));
+	free(v0);
+	return 0;
+}

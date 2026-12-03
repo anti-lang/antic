@@ -832,17 +832,6 @@ static void read_fields(struct reader *r, struct bind_record *rec,
                 }
                 anonymous = declare_record(r, item, text_cstr(&synth));
                 text_free(&synth);
-                /* C names an anonymous record through the field that holds
-                   it, and an anonymous member not at all. */
-                if (field != NULL && rec->c_name != NULL) {
-                    struct text c_name = {0};
-                    text_appendf(&c_name, "__typeof__(((%s *)0)->%s)",
-                                 rec->c_name, field);
-                    anonymous->c_name = bind_strdup(r->b, text_cstr(&c_name));
-                    text_free(&c_name);
-                } else {
-                    anonymous->c_name = NULL;
-                }
             }
             continue;
         }
@@ -869,7 +858,6 @@ static void read_fields(struct reader *r, struct bind_record *rec,
             struct text synth = {0};
             text_appendf(&synth, "anon%zu", anon++);
             f->name = bind_strdup(r->b, text_cstr(&synth));
-            f->anonymous = true;
             text_free(&synth);
             bind_warn(r->b, "an anonymous member of `%s` is the field `%s`",
                       rec->name, f->name);
@@ -953,16 +941,6 @@ static struct bind_record *declare_record(struct reader *r,
     }
     rec->complete = true;
     r->generation++;
-    {
-        struct text c_name = {0};
-        if (tagged) {
-            text_appendf(&c_name, "%s %s", is_union ? "union" : "struct", name);
-        } else {
-            text_append(&c_name, name);
-        }
-        rec->c_name = bind_strdup(r->b, text_cstr(&c_name));
-        text_free(&c_name);
-    }
     if (has_attribute(node, "PackedAttr", NULL)) {
         rec->packed = true;
     }
@@ -1184,7 +1162,6 @@ static void name_owned(struct reader *r, const struct json_value *node)
             refuse_type_name(r, name);
         }
         e->e->name = bind_strdup(r->b, name);
-        e->e->c_name = e->e->name;
         r->generation++;
     }
 }
@@ -1329,8 +1306,7 @@ static void settle_functions(struct reader *r)
    Anti has one name space, so a record whose name a function of the
    header has takes a trailing `_`, as `stat_`, by item 18 of "Answers of
    2026-11-19" in docs/decisions.md. Every type that names the record
-   reaches it through its record, so each spells the new name, and the
-   probe keeps the C name. */
+   reaches it through its record, so each spells the new name. */
 static void settle_record_names(struct reader *r)
 {
     struct bind_module *b = r->b;

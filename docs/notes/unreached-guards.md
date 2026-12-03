@@ -124,8 +124,7 @@ Q9 of the report of the second batch.
 | `write_library` | A lowering that fails while a library file is written. | A library file holds one module, and the checker refuses two signatures of one C function in a module first. |
 | `write_library` and `compile` | A library file of more than 2^32 entries. | No test input holds that many. |
 | `compile` | `--lib shared --bundle-runtime` at the marker of a bundled archive. | R132 refuses the pair before the compile. |
-| `library_interface` and `driver_library_header` | A library file that holds no module of its own name. | antic writes every library file with the module it is named after. |
-| `driver_library_header` | A header that fails for `anti bind --header`, and a failure of `sema_check` on an empty module. | `unit_library_header` reads the header first, and an empty module passes the check. |
+| `library_interface` | A library file that holds no module of its own name. | antic writes every library file with the module it is named after. |
 | `report_diagnostics` | The count of a warning that is not promoted. | `anti check` alone asks for the counts, and it passes `--warnings-as-errors`, which promotes every warning. |
 
 ## `src/anti/test.c`
@@ -587,8 +586,6 @@ The writer of a binding, sorted by batch 3i of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `declare` | A parameter of an array type in the shim. | clang gives every array parameter as the pointer C passes, and a description in the format of rlparser has no shim. |
-| `enum_named` | An enum type that the module does not hold. | The reader binds every enum that a type names. |
-| `settable_record` | A field without a name. | The reader names every anonymous member, as `anon0`. |
 
 ## `src/antic/sema_safety.c`
 
@@ -872,7 +869,7 @@ The units of `anti` and two commands that take the host, sorted by batch
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `unit_host`, `bind_header`, `doc_run` | A host that is none of the six targets. | `anti` builds for the six hosts alone, and `target_host` knows each. |
+| `unit_host`, `doc_run` | A host that is none of the six targets. | `anti` builds for the six hosts alone, and `target_host` knows each. |
 | `unit_report_cycle` | A unit of the cycle that imports no unit left. | Every unit left imports one that is left, or it would have been placed, so the walk meets a unit it met before. |
 | `write_formatted` | A binding that does not lex. | The writer of `anti bind` writes names, numbers and texts it quoted, which the lexer takes. |
 
@@ -1856,8 +1853,6 @@ numbers are those of the sources after the batch.
 | `doc_of` of `src/anti/bindwrite.c`, line 261 | An empty comment. | The reader of a description keeps no empty comment, and the reader of a header keeps no comment at all. |
 | `write_record` of `src/anti/bindwrite.c`, line 293 | A field without its C spelling. | Both readers record the C spelling of every field. |
 | `declare` of `src/anti/bindwrite.c`, lines 469 to 478 | An array type of a parameter of the shim, and a type without its spelling. | clang gives a parameter of an array its decayed type, a pointer, and every parameter has its spelling. |
-| `enum_named` and `settable` of `src/anti/bindwrite.c`, lines 601 and 708 | An enum of a field that the module does not hold. | Both readers record every enum that a field names, and a field names an enum of the module alone. |
-| `cut` of `src/anti/bindwrite.c`, line 613 | A path without its memory. | The walk appends to a path before it cuts it. |
 
 ## The sides of batch 3bc
 
@@ -2123,16 +2118,16 @@ Batch 3bq of the third phase read the default hash in
 `src/anti/bind.c`. It found T466 in `src/anti/bind.c` and T467 in
 `src/anti/project.c` and fixed both. The line numbers are those of the
 sources after the batch. The sides of `hash_member` at lines 492 and 493
-stand in the section of `src/antic/lower_hash.c`, and those of
-`bind_header` at line 42 and `write_formatted` at line 102 that a binding
-that does not lex reaches in the section of batch 3n.
+stand in the section of `src/antic/lower_hash.c`, and the
+one of `write_formatted` that a binding that does not lex reaches in the
+section of batch 3n.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `class_hash` of `src/antic/lower_hash.c`, line 204 | A level of the chain of a class that is no class. | The base of a class is a class, and the chain ends at `NULL` after `Object`. |
 | `hash_at` of `src/antic/lower_hash.c`, line 393 | A kind of part that the switch does not name. | `enum lower_part` has the kinds the switch names. |
 | `hash_member` of `src/antic/lower_hash.c`, line 496 | A kind of member that the switch does not name. | `enum lower_member` has the kinds the switch names. |
-| `write_formatted` of `src/anti/bind.c`, line 102 | A binding of no bytes. | `bind_write_module` and `bind_write_probe_anti` each write a comment first. |
+| `write_formatted` of `src/anti/bind.c`, line 102 | A binding of no bytes. | `bind_write_module` writes a comment first. |
 
 ## The sides of batch 3br
 

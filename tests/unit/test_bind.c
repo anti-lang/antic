@@ -281,8 +281,7 @@ static void json_messages(void)
 }
 
 /* `anti bind api_parts.json` in the process: the reader of the
-   description, the module it settles and the writer, with the probes in
-   C and in Anti. The module is the one tests/bind/ holds, which the test
+   description, the module it settles and the writer. The module is the one tests/bind/ holds, which the test
    anti_bind_api_parts compiles as well. */
 static void binds_description(void)
 {
@@ -294,14 +293,11 @@ static void binds_description(void)
     q.input = ANTIC_SOURCE_DIR "/tests/bind/api_parts.json";
     q.module = "bindtest.api_parts";
     q.out_dir = "bind-out";
-    q.probe = true;
     CHECK(bind_run(&q) == 0);
     CHECK(files_read("bind-out/api_parts.anti", &written));
     CHECK(files_read(ANTIC_SOURCE_DIR "/tests/bind/api_parts.anti.expected",
                      &expected));
     CHECK_STR(text_cstr(&written), text_cstr(&expected));
-    CHECK(files_exists("bind-out/probe_api_parts.c"));
-    CHECK(files_exists("bind-out/probe_api_parts.anti"));
     text_free(&written);
     text_free(&expected);
     q.input = "bind-out/none.json";
