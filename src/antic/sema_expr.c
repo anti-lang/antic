@@ -363,7 +363,7 @@ static void refuse_kept(struct checker *c, const struct expr *e)
     const struct symbol *sym = e->kind == EXPR_NAME ? e->symbol : NULL;
 
     if (e->kind == EXPR_FN && e->as.fn->capture_count > 0) {
-        const struct symbol *first = e->as.fn->captures[0].symbol;
+        const struct symbol *first = e->as.fn->captures[0];
         sema_error_at(c, e->pos, "a closure is never kept, and this one "
                       "captures `%.*s`", (int)first->name.length,
                       first->name.text);
@@ -466,8 +466,8 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
 /* DESIGN: the forms of one function type convert in one direction. A
    plain function takes the form of two words with the context `none`.
    Nothing converts to the plain form, so a function that is not kept
-   never reaches a place that keeps it. Returns -1 when got and expected are not
-   forms of one type, and else whether the conversion holds. */
+   never reaches a place that keeps it. Returns -1 when got and expected
+   are not forms of one type, and else whether the conversion holds. */
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
 {

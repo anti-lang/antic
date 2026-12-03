@@ -30,15 +30,6 @@ void lower_store_value(struct lowerer *l, const struct type *t,
         return;
     }
 
-    /* A named function in the place of two words for which the checker
-       marked no conversion is its code with the context `none`. */
-    if (lower_is_context(t) && !e->to_context && !lower_is_context(e->type)) {
-        struct ir_operand code = lower_expr(l, e);
-        ir_store(l->f, l->b, IR_PTR, code, address);
-        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
-                 lower_context_word(l, t, address));
-        return;
-    }
     if (lower_is_aggregate(t)) {
         lower_build_into(l, e, address);
         return;

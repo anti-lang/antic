@@ -487,7 +487,9 @@ static void check_for(struct verify *v, const struct stmt *s)
         }
         sym = element != NULL ? element : s->as.for_loop.names[0].symbol;
         need(v, sym->type != NULL &&
-                    (s->as.for_loop.by_pointer || types_holds_lent(sym->type)
+                    (s->as.for_loop.by_pointer ||
+                             (element != NULL &&
+                              types_holds_lent(element->type))
                          ? hooks->place
                          : hooks->current) != NULL);
     }

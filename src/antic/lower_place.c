@@ -563,9 +563,8 @@ void lower_store_constant(struct lowerer *l, const struct type *t,
     }
     /* A named function in the form of two words is its code with the
        context `none`, and `none` of a `?fn` two null words. The test
-       stands before that
-       of an aggregate, whose copy read the two words from a constant
-       that const_tree writes as one pointer, by T239 of
+       stands before that of an aggregate, whose copy read the two words
+       from a constant that const_tree writes as one pointer, by T239 of
        docs/audit/tests-findings.md. */
     if (t->kind == TYPE_FN && t->context) {
         ir_store(l->f, l->b, IR_PTR, lower_constant(l, v, IR_PTR), dest);

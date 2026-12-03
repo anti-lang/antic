@@ -163,7 +163,7 @@ static void bind_captures(struct lowerer *l, const struct item *it,
     context = lower_temp(l, l->f->params[l->f->param_count - 1].temp);
     agg = lower_captures_agg(l, it);
     for (i = 0; i < it->capture_count; i++) {
-        it->captures[i].symbol->ir = ir_load(
+        it->captures[i]->ir = ir_load(
             l->f, entry, IR_PTR,
             lower_offset_address(
                 l, context,
@@ -305,7 +305,7 @@ static uint32_t lower_captures_agg(struct lowerer *l, const struct item *it)
     size_t i;
 
     for (i = 0; i < it->capture_count; i++) {
-        names[i] = lower_cstr(&it->captures[i].symbol->name);
+        names[i] = lower_cstr(&it->captures[i]->name);
         fields[i].name = names[i];
         fields[i].type = ir_scalar(IR_PTR);
     }
@@ -398,7 +398,7 @@ struct ir_operand lower_closure(struct lowerer *l,
     record = lower_temp(l, ir_entry_slot(l->f, ir_aggregate(agg)));
     for (i = 0; i < it->capture_count; i++) {
         ir_store(l->f, l->b, IR_PTR,
-                 lower_temp(l, it->captures[i].symbol->ir),
+                 lower_temp(l, it->captures[i]->ir),
                  lower_offset_address(
                      l, record,
                      i == 0 ? lower_zero()

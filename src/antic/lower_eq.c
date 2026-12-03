@@ -538,9 +538,10 @@ static void compare_members(struct lowerer *l, const struct expr *e,
    descriptors tell. Every field of the chain is then compared as the
    default `==` of a struct compares a part. An `own` slice compares
    element by element and an `own` pointer by what it points at. The
-   sub-object of an interface and
-   a field that holds a union or a Match are passed over. A class whose module gives it `operator fn eq` compares through
-   it. */
+   sub-object of an interface and a field that holds a union or a Match
+   are passed over, and so are the caches of `anti.lang` that
+   types_is_lang_cache names. A class whose module gives it `operator fn
+   eq` compares through it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)
 {
     const struct type *t = it->symbol->type;

@@ -553,7 +553,8 @@ bool types_is_lang_error(const struct type *t)
     return lang_item(t, TYPE_CLASS, LANG_ERROR);
 }
 
-bool types_is_lang_cache(const struct type *owner, const struct struct_field *f)
+bool types_is_lang_cache(const struct type *owner,
+                         const struct struct_field *f)
 {
     static const struct name text = {LANG_CACHE_TEXT,
                                      sizeof LANG_CACHE_TEXT - 1};

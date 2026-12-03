@@ -1563,7 +1563,7 @@ static struct item *xi(struct clone *cl, struct item *it)
                it->capture_count * sizeof *n->captures);
         n->capture_capacity = it->capture_count;
         for (i = 0; i < it->capture_count; i++) {
-            n->captures[i].symbol = xsym(cl, it->captures[i].symbol);
+            n->captures[i] = xsym(cl, it->captures[i]);
         }
     }
     xparams(cl, n, it);

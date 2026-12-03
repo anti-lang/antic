@@ -831,7 +831,7 @@ static void io_item_body(struct io *io, struct item *it)
     io_item(io, &it->enclosing);
     array = it->captures;
     io_count(io, &array, &it->capture_count, sizeof *it->captures,
-             W_REF + W_BYTE + W_POS);
+             W_REF);
     it->captures = array;
     /* The writer reads the tree and changes none of it, so only the
        reader sets the room of the list it made. */
@@ -839,8 +839,7 @@ static void io_item_body(struct io *io, struct item *it)
         it->capture_capacity = it->capture_count;
     }
     for (i = 0; i < it->capture_count && !failed(io); i++) {
-        struct capture *c = &it->captures[i];
-        io_sym(io, &c->symbol);
+        io_sym(io, &it->captures[i]);
     }
 }
 

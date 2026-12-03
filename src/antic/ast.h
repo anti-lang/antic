@@ -66,7 +66,7 @@ struct type_expr {
     /* The marks of a parameter of a function type. `keep fn(E)` holds
        the one C function pointer. */
     bool keep;
-    bool lent;                      /* a tuple part `lent *T` of a value hook */
+    bool lent;                      /* `lent *T` in the tuple of a hook */
     struct type *type;              /* set by semantic analysis */
 };
 
@@ -661,13 +661,6 @@ struct param {
     bool keep;
 };
 
-/* DESIGN: a variable of an enclosing function that an anonymous function
-   uses. The closure reaches it by reference through its context, which
-   holds one address per capture in this order. */
-struct capture {
-    struct symbol *symbol;
-};
-
 enum item_kind {
     ITEM_FN,
     ITEM_EXTERN_FN,
@@ -774,7 +767,10 @@ struct item {
        uses. A parameter written without a type takes it from the
        target. */
     struct item *enclosing;
-    struct capture *captures;
+    /* DESIGN: a variable of an enclosing function that an anonymous
+       function uses. The closure reaches it by reference through its
+       context, which holds one address per capture in this order. */
+    struct symbol **captures;
     size_t capture_count;
     size_t capture_capacity;
     /* A copy of a generic of another module: the path of that module.

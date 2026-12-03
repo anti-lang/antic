@@ -20,26 +20,26 @@ const struct item *sema_named_function(const struct checker *c)
     return it;
 }
 
-/* The capture of sym in the anonymous function it, added when it is not
-   there yet.
+/* Add sym to the captures of the anonymous function it, unless it is
+   there already.
    DESIGN: the list lives in the arena, as the item does. A copy of a
    generic and an item read from a library file hold a list of the arena
    as well, so realloc can grow none of them, and a list of the heap had
    no owner to free it. A grown list leaves the old one in the arena. */
-static struct capture *capture_in(struct checker *c, struct item *it,
-                                  struct symbol *sym)
+static void capture_in(struct checker *c, struct item *it,
+                       struct symbol *sym)
 {
     size_t i;
 
     for (i = 0; i < it->capture_count; i++) {
-        if (it->captures[i].symbol == sym) {
-            return &it->captures[i];
+        if (it->captures[i] == sym) {
+            return;
         }
     }
     if (it->capture_count == it->capture_capacity) {
         size_t capacity = it->capture_capacity == 0 ? 4
                                                     : it->capture_capacity * 2;
-        struct capture *grown =
+        struct symbol **grown =
             types_alloc_array(c->arena, capacity, sizeof *grown);
 
         if (it->capture_count > 0) {
@@ -49,9 +49,7 @@ static struct capture *capture_in(struct checker *c, struct item *it,
         it->captures = grown;
         it->capture_capacity = capacity;
     }
-    memset(&it->captures[it->capture_count], 0, sizeof *it->captures);
-    it->captures[it->capture_count].symbol = sym;
-    return &it->captures[it->capture_count++];
+    it->captures[it->capture_count++] = sym;
 }
 
 /* DESIGN: a variable an anonymous function names from another frame is
@@ -130,7 +128,7 @@ const struct symbol *sema_held_deepest(const struct expr *e)
         return NULL;
     }
     for (i = 0; i < e->as.fn->capture_count; i++) {
-        deepest = deeper_of(deepest, e->as.fn->captures[i].symbol);
+        deepest = deeper_of(deepest, e->as.fn->captures[i]);
     }
     return deepest;
 }

@@ -28,12 +28,6 @@ static unsigned spelled_now;
 static const struct type_spelling *quals_now;
 static size_t qual_count_now;
 
-/* The name of the type t as a page writes it. */
-static void doc_type_name(struct text *out, const struct type *t)
-{
-    types_name_doc(out, t, spelled_now, quals_now, qual_count_now);
-}
-
 static struct doc_entry *entry_add(struct doc_entry **list, size_t *count,
                                    size_t *capacity)
 {
@@ -239,7 +233,7 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
             text_appendf(out, "%.*s: ", (int)f->params[i].length,
                          f->params[i].text);
         }
-        doc_type_name(out, p);
+        types_name_doc(out, p, spelled_now, quals_now, qual_count_now);
     }
     if (f->variadic) {
         text_append(out, f->param_count > 0 || f->self ? ", ..." : "...");
@@ -250,7 +244,8 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
     }
     if (result != NULL) {
         text_append(out, " -> ");
-        doc_type_name(out, result);
+        types_name_doc(out, result, spelled_now, quals_now,
+                       qual_count_now);
     }
     if (f->type->may_fail) {
         text_append(out, " may fail");
@@ -336,7 +331,8 @@ static void type_signature(struct text *out, const struct name *name,
         text_appendf(out, "pub enum %.*s", (int)name->length, name->text);
         if (t->base != NULL) {
             text_append(out, ": ");
-            doc_type_name(out, t->base);
+            types_name_doc(out, t->base, spelled_now, quals_now,
+                           qual_count_now);
         }
         break;
     case TYPE_CLASS:
@@ -357,7 +353,8 @@ static void type_signature(struct text *out, const struct name *name,
             /* The base stands as the header spells it, by the records of
                the item, by "Answers of 2026-11-23, second set" in
                docs/decisions.md. */
-            doc_type_name(out, t->base);
+            types_name_doc(out, t->base, spelled_now, quals_now,
+                           qual_count_now);
         }
         break;
     default:
@@ -399,7 +396,7 @@ static bool field_signature(struct text *out, const struct struct_field *f)
         text_append(out, "atomic ");
     }
     text_appendf(out, "%.*s: ", (int)f->name.length, f->name.text);
-    doc_type_name(out, f->type);
+    types_name_doc(out, f->type, spelled_now, quals_now, qual_count_now);
     if (f->bits > 0) {
         text_appendf(out, " : %u", (unsigned)f->bits);
     }
@@ -458,7 +455,8 @@ static void body_values(struct doc_entry *item, const struct type *t)
         text_appendf(&one->signature, "pub %s %.*s: ",
                      m->is_static ? "static atomic" : "const",
                      (int)m->name.length, m->name.text);
-        doc_type_name(&one->signature, m->symbol->type);
+        types_name_doc(&one->signature, m->symbol->type, spelled_now,
+                       quals_now, qual_count_now);
         if (!m->is_static) {
             const_value(&one->signature, m->symbol->value);
         }
@@ -560,7 +558,8 @@ static void alias_signature(struct doc_entry *one, const struct name *name,
 {
     text_appendf(&one->signature, "pub type %.*s = ", (int)name->length,
                  name->text);
-    doc_type_name(&one->signature, t);
+    types_name_doc(&one->signature, t, spelled_now, quals_now,
+                   qual_count_now);
     if (t->generic != NULL) {
         text_append_bytes(&one->copy_of_module, t->generic->module.text,
                           t->generic->module.length);
@@ -627,7 +626,8 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
     case SYMBOL_CONST:
         text_appendf(&one->signature, "pub const %.*s: ",
                      (int)sym->name.length, sym->name.text);
-        doc_type_name(&one->signature, sym->type);
+        types_name_doc(&one->signature, sym->type, spelled_now, quals_now,
+                       qual_count_now);
         const_value(&one->signature, sym->value);
         break;
     default:

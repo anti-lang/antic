@@ -395,8 +395,8 @@ static uint64_t type_id_of(const struct type *t)
 
     /* DESIGN: a Match holds slices of a searched text and has no `==`, so
        its type id is none. A Regex has one of its own, compared by its
-       text and its mode. `serialize` and `deserialize` pass over all of them, since no
-       text carries one. */
+       text and its mode. `serialize` and `deserialize` pass over all of
+       them, since no text carries one. */
     if (types_is_match(t)) {
         return TYPE_ID_NONE;
     }
