@@ -5,3 +5,9 @@ struct 1056 -1 1023
 pointer 9 -1 8
 alloc -1 3
 try -2 -1 20
+owning 50 -1 2
+alive 0
+generic 30 30 3
+defer 4 -1 20 312131
+fails -9 -1 20
+returns -5 -1 20
