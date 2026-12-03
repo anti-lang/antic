@@ -455,6 +455,11 @@ static uint64_t type_id(const struct type *t)
         on = on->base;
     }
     id = type_id_of(t) | (on != NULL ? type_id_of(on) << 8 : 0);
+    /* A handle holds the count of its words in the byte above. An `own
+       fn` is two. */
+    if (id == TYPE_ID_HANDLE) {
+        id |= (uint64_t)2 << 8;
+    }
     if (t->kind == TYPE_ARRAY) {
         uint64_t count = 1;
         const struct type *inner = t;

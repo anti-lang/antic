@@ -49,7 +49,7 @@ enum anti_type {
     ANTI_TYPE_CLASS,
     ANTI_TYPE_VARIANT,  /* carries its descriptor: the tag, then the cases. */
     ANTI_TYPE_OPTIONAL, /* a `?T` of a value: the value, then the flag. */
-    ANTI_TYPE_HANDLE,   /* two words, compared by identity. */
+    ANTI_TYPE_HANDLE,   /* compared by identity, of the words above. */
     ANTI_TYPE_REGEX,    /* the handle of a compiled pattern. */
     ANTI_TYPE_TUPLE     /* carries its descriptor, one record per part. */
 };

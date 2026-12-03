@@ -685,7 +685,7 @@ static void records_type_ids(void)
         {ANTI_TYPE_VARIANT, "Pick.descriptor"},
         {ANTI_TYPE_OPTIONAL | ANTI_TYPE_I32 << 8, "optional.?i32.descriptor"},
         /* An `own fn` is two words, compared by identity. */
-        {ANTI_TYPE_HANDLE, "(none)"},
+        {ANTI_TYPE_HANDLE | (uint64_t)2 << 8, "(none)"},
         /* A tuple carries a descriptor of its own, as a `?T` does. */
         {ANTI_TYPE_TUPLE, "tuple.(i32, str).descriptor"},
     };
