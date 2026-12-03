@@ -771,10 +771,6 @@ struct emitter {
        T174 of docs/audit/tests-findings.md. */
     const struct piece *tok;
     const struct piece *tok2;
-    /* The last token written, on this line or an earlier one, which a
-       comment after it leaves in place, by T335 of
-       docs/audit/tests-findings.md. */
-    const struct piece *last;
     bool prev_prefix;           /* the last piece is a prefix operator */
     struct frame *frames;
     size_t frame_count;
