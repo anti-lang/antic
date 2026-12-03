@@ -1,0 +1,22 @@
+//! A function literal in the body of a worker is part of that body, so it names
+//! no module variable either. [K-3]
+
+let calls: int = 0;
+
+fn apply(n: int, f: fn(int))
+{
+	f(n);
+}
+
+worker fn count(n: int) -> int
+{
+	apply(n, fn(k) {
+		calls += k;
+	});
+	return n;
+}
+
+fn main() -> int
+{
+	return count(1);
+}

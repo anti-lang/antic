@@ -1,0 +1,174 @@
+//! A module variable, read and written in each of these places: function,
+//! method, loop body, switch arm, if let, defer, catch handler, closure,
+//! generic body and a class at module level. Each place is a function of its
+//! own and prints one line. A pointer variable starts as `none`, a variable of
+//! a function type holds a named function, and `&` takes the address of a
+//! variable. [P-5] [S-6] [F-8]
+// done: P-5 generic dev_release
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+let calls: int = 0;
+pub let total: i32 = 100;
+let best: ?*Box = none;
+let step: fn(int) -> int = twice;
+let spare: ?fn(int) -> int = none;
+
+class Box
+{
+	pub n: int = 0,
+}
+
+fn twice(n: int) -> int
+{
+	return n * 2;
+}
+
+fn in_function(k: int) -> int
+{
+	calls += k;
+	return calls;
+}
+
+class Host
+{
+	pub base: int = 0,
+
+	pub fn in_method(self, k: int) -> int
+	{
+		calls = calls + self.base + k;
+		return calls;
+	}
+}
+
+fn in_loop(k: int) -> int
+{
+	for turn in 0..3 {
+		calls += turn + k;
+	}
+	return calls;
+}
+
+fn in_arm(k: int) -> int
+{
+	switch k {
+		0 => calls = 0,
+		else => calls -= k,
+	}
+	return calls;
+}
+
+fn hold(k: int) -> ?int
+{
+	if k < 0 {
+		return none;
+	}
+	return k;
+}
+
+fn in_if_let(start: int) -> int
+{
+	if let k = hold(start) {
+		calls *= k;
+	}
+	return calls;
+}
+
+fn in_defer(k: int) -> int
+{
+	{
+		defer calls += k;
+		calls = 1;
+	}
+	return calls;
+}
+
+fn always() may fail
+{
+	fail "always";
+}
+
+fn in_catch(k: int) -> int
+{
+	always() catch {
+		calls += k;
+	};
+	return calls;
+}
+
+fn apply(n: int, f: fn(int))
+{
+	f(n);
+}
+
+fn in_closure(k: int) -> int
+{
+	apply(k, fn(n) {
+		calls += n;
+	});
+	return calls;
+}
+
+fn in_generic<T>(k: int) -> int
+{
+	calls += size_of(T) as int + k;
+	return calls;
+}
+
+fn through_address(k: int) -> int
+{
+	let p = &calls;
+	*p = k;
+	return calls;
+}
+
+fn pointer_variable() -> int
+{
+	let before = 0;
+	if best == none {
+		before = 1;
+	}
+	best = alloc Box { n: 7 };
+	let n = 0;
+	if let b = best {
+		n = b.n;
+		delete(b);
+	}
+	best = none;
+	return before * 10 + n;
+}
+
+fn function_variables() -> int
+{
+	let r = step(3);
+	if spare == none {
+		r += 100;
+	}
+	spare = twice;
+	if let f = spare {
+		r += f(10);
+	}
+	return r;
+}
+
+fn main() -> int
+{
+	let host = Host { base: 1 };
+	printf("function %d\n".ptr, in_function(2) as c_int);
+	printf("method %d\n".ptr, host.in_method(3) as c_int);
+	printf("loop %d\n".ptr, in_loop(1) as c_int);
+	printf("arm %d\n".ptr, in_arm(4) as c_int);
+	printf("if_let %d\n".ptr, in_if_let(2) as c_int);
+	printf("defer %d\n".ptr, in_defer(5) as c_int);
+	printf("catch %d\n".ptr, in_catch(3) as c_int);
+	printf("closure %d\n".ptr, in_closure(4) as c_int);
+	printf("generic %d\n".ptr, in_generic<i32>(1) as c_int);
+	printf("address %d\n".ptr, through_address(42) as c_int);
+	total += 1;
+	printf("pub %d\n".ptr, total as c_int);
+	printf("pointer %d\n".ptr, pointer_variable() as c_int);
+	printf("functions %d\n".ptr, function_variables() as c_int);
+	return 0;
+}

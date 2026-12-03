@@ -1,0 +1,9 @@
+//! `export` takes no module variable, since C reads no variable of a module.
+//! [P-5]
+
+export let calls: int = 0;
+
+fn main() -> int
+{
+	return calls;
+}

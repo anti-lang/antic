@@ -326,7 +326,27 @@ const NAMES: [2]str = ["on", "off"];
 let m = Limits.MAX + BYTES;
 ```
 
-A module holds no variables. A `let` stands in a body alone, and at module level the parser refuses it with `expected an item`. State that outlives a call lives in an object, in a singleton or in a static field of a class. A static field must be `atomic`, so each read is a `load()` and each write a `store(v)` or an `add(n)`, and no two threads race on it. [Chapter 9]({{% relref "09-classes" %}}) covers static fields and singletons.
+A module declares variables. `let name: T = value;` at module level is a module variable, private to its module unless it is `pub`, and an importer reads and writes a `pub let` as `m.name`. Its value is a constant expression, or the name of a function where its type is a function type, and the object of the module holds it before `main` runs. A module variable holds no class value, and a variable of a pointer type is `?*T` and starts as `none`. The body of a worker names no module variable, since another thread runs it.
+
+```anti
+//! name: calls
+pub let calls: int = 0;
+
+fn count() -> int
+{
+	calls += 1;
+	return calls;
+}
+count();
+let n = calls;
+```
+
+```anti refused
+//! error: a module variable of a pointer type is `?*T`
+pub let best: *int = none;
+```
+
+A static field of a class must be `atomic`, so each read is a `load()` and each write a `store(v)` or an `add(n)`, and no two threads race on it. [Chapter 9]({{% relref "09-classes" %}}) covers static fields.
 
 ```anti
 //! name: counter

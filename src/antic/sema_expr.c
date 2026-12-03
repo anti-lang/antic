@@ -22,7 +22,8 @@ bool sema_is_place(const struct expr *e)
     switch (e->kind) {
     case EXPR_NAME:
         return e->symbol != NULL && (e->symbol->kind == SYMBOL_LOCAL ||
-                                     e->symbol->kind == SYMBOL_PARAM);
+                                     e->symbol->kind == SYMBOL_PARAM ||
+                                     sema_is_module_variable(e->symbol));
     case EXPR_UNARY:
         return e->as.unary.op == TOKEN_STAR;
     case EXPR_INDEX:
@@ -1637,6 +1638,12 @@ static struct type *check_name(struct checker *c, struct expr *e)
         c->deferring > sym->deferring) {
         sym->deferred = true;
     }
+    if (sema_is_module_variable(sym) &&
+        ((sym->type == NULL && sym->item != NULL &&
+          !sema_module_variable(c, sym)) ||
+         sema_refuse_worker_variable(c, e->pos, &e->as.name))) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (sym->kind == SYMBOL_CONST && sym->type == NULL) {
         struct const_value v;
         if (!sema_eval_const(c, e, &v)) {
@@ -1655,6 +1662,25 @@ static struct type *check_name(struct checker *c, struct expr *e)
         }
     }
     return sym->type != NULL ? sym->type : sema_builtin(c, TYPE_ERROR);
+}
+
+/* DESIGN: by `K-3` of docs/v2-spec.md the body of a worker, and a
+   function literal inside it, names no module variable. A function that
+   a worker calls may, and `K-9` makes no claim about it. */
+bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
+                                 const struct name *name)
+{
+    const struct item *body = c->ctx.function;
+
+    while (body != NULL && body->enclosing != NULL) {
+        body = body->enclosing;
+    }
+    if (body == NULL || !body->worker) {
+        return false;
+    }
+    sema_error_at(c, pos, "a worker does not name the module variable `%.*s`",
+                  (int)name->length, name->text);
+    return true;
 }
 
 /* `e[i]`, through the `index` hook or into an array, a slice, a

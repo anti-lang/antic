@@ -270,6 +270,12 @@ struct symbol *sema_declare(struct checker *c, enum symbol_kind kind,
     return sym;
 }
 
+bool sema_is_module_variable(const struct symbol *sym)
+{
+    return sym != NULL && sym->kind == SYMBOL_GLOBAL &&
+           (sym->item == NULL || !sym->item->is_static);
+}
+
 /* Whether sym is an item of a library that a direct import put into the
    module scope under its own name. */
 bool sema_direct_item(const struct symbol *sym)

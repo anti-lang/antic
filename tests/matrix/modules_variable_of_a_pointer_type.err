@@ -1,0 +1,1 @@
+modules_variable_of_a_pointer_type.anti:3:11: error: a module variable of a pointer type is `?*T`

@@ -153,9 +153,6 @@ G-7 dev_release
 G-7 json
 
 # Module variables
-P-5 libfile
-P-5 generic
-P-5 dev_release
 
 # Imports and visibility
 P-1 libfile

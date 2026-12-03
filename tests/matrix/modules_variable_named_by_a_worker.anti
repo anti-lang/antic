@@ -1,0 +1,14 @@
+//! The body of a worker names no module variable. [K-3]
+
+let calls: int = 0;
+
+worker fn count(n: int) -> int
+{
+	calls += n;
+	return n;
+}
+
+fn main() -> int
+{
+	return count(1);
+}

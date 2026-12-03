@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 130, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 131, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 131;
+    copy[4] = 132;
     refuses_file(copy, sizeof copy,
-                 "has format version 131, and antic reads version 130");
+                 "has format version 132, and antic reads version 131");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2241,6 +2241,88 @@ static void damaged_constants(void)
     ir_module_free(&program);
     compilation_close(&r);
 
+    text_free(&bytes);
+    compilation_close(&s);
+}
+
+static const char variable_source[] =
+    "pub class ZW { n: int = 0 }\n"
+    "pub struct ZS { p: *int, w: ZW }\n"
+    "pub let zv: ?*int = none;\n";
+
+/* The type of the module variable name of the file, or NULL when the file
+   is refused. */
+static const struct type *variable_type_of(const struct text *bytes,
+                                           struct compilation *s,
+                                           const char *name)
+{
+    struct ir_module program;
+    const struct interface *iface;
+    const struct type *found = NULL;
+    char error[160] = "";
+    size_t i;
+
+    ir_module_init(&program, &s->arena, "main");
+    iface = compilation_read(s, (const uint8_t *)bytes->data, bytes->length,
+                             &program, error, sizeof error);
+    for (i = 0; iface != NULL && i < iface->item_count; i++) {
+        if (iface->items[i]->kind == SYMBOL_GLOBAL &&
+            same_name(&iface->items[i]->name, name)) {
+            found = iface->items[i]->type;
+        }
+    }
+    ir_module_free(&program);
+    return found;
+}
+
+/* The record of a public module variable given each other type of the
+   table: a file that reads has a type `P-5` allows there, and never a
+   class value, a struct that holds one or a `*int`. */
+static void damaged_variables(void)
+{
+    struct compilation s;
+    struct text bytes = {0};
+    size_t at;
+    uint32_t own;
+    uint32_t i;
+    int refused = 0;
+
+    compilation_open(&s);
+    if (!build_library(&s, "zm", variable_source, &bytes)) {
+        compilation_close(&s);
+        return;
+    }
+    {
+        struct compilation t;
+        const struct type *type;
+        compilation_open(&t);
+        type = variable_type_of(&bytes, &t, "zv");
+        CHECK(type != NULL && type->kind == TYPE_POINTER && type->nullable);
+        compilation_close(&t);
+    }
+    at = name_end(&bytes, "zv", false);
+    own = u32_at(&bytes, at);
+    for (i = 0; i < 64; i++) {
+        struct compilation t;
+        struct text poked = {0};
+        const struct type *type;
+        if (i == own) {
+            continue;
+        }
+        text_append_bytes(&poked, bytes.data, bytes.length);
+        poke_u32((uint8_t *)poked.data + at, i);
+        compilation_open(&t);
+        type = variable_type_of(&poked, &t, "zv");
+        if (type == NULL) {
+            refused++;
+        } else {
+            CHECK(!types_holds_class(type) &&
+                  !(type->kind == TYPE_POINTER && !type->nullable));
+        }
+        compilation_close(&t);
+        text_free(&poked);
+    }
+    CHECK(refused > 0);
     text_free(&bytes);
     compilation_close(&s);
 }
@@ -5919,6 +6001,7 @@ void test_modules(void)
     damaged_records();
     damaged_fields();
     damaged_constants();
+    damaged_variables();
     damaged_relocations();
     damaged_signatures();
     pattern_lines();

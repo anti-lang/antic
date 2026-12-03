@@ -1782,3 +1782,49 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
     sema_leave(c, &saved);
     return ok;
 }
+
+/* DESIGN: a module variable, by `P-5` of docs/v2-spec.md. Its value is a
+   constant expression, which the object of the module holds before
+   `main` runs, or by `F-8` the name of a function where its type is a
+   function type. It holds no class value, whose base, tables and
+   defaults no constant carries. A pointer type is `?*T`, since no
+   constant gives a `*T` that is not `none`. The type is set before the
+   value is checked, so a body or a default that names the variable
+   before its turn finds it. */
+bool sema_module_variable(struct checker *c, struct symbol *sym)
+{
+    struct item *it = (struct item *)sym->item;
+    struct context saved;
+    struct type *t;
+    bool ok;
+
+    if (sym->state != EVAL_NONE) {
+        return sym->type != NULL && !sema_is_error(sym->type);
+    }
+    sym->state = EVAL_BUSY;
+    enter_const(c, sym, &saved);
+    t = sema_resolve_type(c, it->type);
+    ok = !sema_is_error(t);
+    if (ok && types_holds_class(t)) {
+        sema_error_at(c, it->type->pos,
+                      "a module variable holds no class value");
+        ok = false;
+    } else if (ok && t->kind == TYPE_POINTER && !t->nullable) {
+        sema_error_at(c, it->type->pos,
+                      "a module variable of a pointer type is `?*T`");
+        ok = false;
+    }
+    sym->type = ok ? t : sema_builtin(c, TYPE_ERROR);
+    ok = ok &&
+         sema_require(c, it->value, sema_check_expr(c, it->value, t), t);
+    /* A name of a function is no constant, so lowering writes the
+       address of the function from the expression. */
+    if (ok && !sema_names_function(c, it->value)) {
+        struct const_value *made = arena_alloc(c->arena, sizeof *made);
+        ok = sema_eval_const(c, it->value, made);
+        sym->value = ok ? made : NULL;
+    }
+    sym->state = EVAL_DONE;
+    sema_leave(c, &saved);
+    return ok;
+}

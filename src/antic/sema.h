@@ -24,7 +24,7 @@ enum symbol_kind {
     SYMBOL_EXTERN_FN,
     SYMBOL_STRUCT,
     SYMBOL_MODULE,  /* the name an import declares */
-    SYMBOL_GLOBAL,  /* a static atomic field of a class */
+    SYMBOL_GLOBAL,  /* a module variable or a static atomic field */
     SYMBOL_CONSTRAINT   /* `constraint Ordered = eq + lt;` */
 };
 
@@ -244,6 +244,9 @@ bool sema_place_view(const struct expr *e);
    copy pass reads again. The verifier of library files asks it of a
    callee without a type. */
 bool sema_is_hash_call(const struct expr *e);
+/* Whether sym is a module variable, of this module or of another. A
+   static atomic field is a global as well, which its item marks. */
+bool sema_is_module_variable(const struct symbol *sym);
 /* Whether fn has a body: here, in the runtime, or in the module whose
    library file declared it. */
 bool sema_has_body(const struct item *fn);

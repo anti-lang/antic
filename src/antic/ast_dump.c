@@ -850,6 +850,7 @@ static void dump_module(struct dumper *d, const struct module *module)
                             : it->kind == ITEM_CLASS     ? "class_decl"
                             : it->kind == ITEM_CONSTRAINT ? "constraint_decl"
                             : it->kind == ITEM_TYPE      ? "type_decl"
+                            : it->kind == ITEM_VAR       ? "var_decl"
                                                          : "const_decl";
         size_t start = begin(d, 0);
 
@@ -934,6 +935,7 @@ static void dump_module(struct dumper *d, const struct module *module)
             dump_members(d, it);
             break;
         case ITEM_CONST:
+        case ITEM_VAR:
             dump_type(d, 1, it->type);
             dump_expr(d, 1, it->value);
             break;

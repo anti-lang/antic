@@ -751,7 +751,8 @@ void test_parser(void)
         errors("fn f() { let worker = 1; }", e, 1);
     }
     {
-        static const struct expected_error e[] = {{1, 1, "expected an item"}};
+        /* A module variable names its type, by `P-5`. */
+        static const struct expected_error e[] = {{1, 7, "expected `:`"}};
         errors("let x = 1;\nfn g() {}\n", e, 1);
     }
     {

@@ -630,6 +630,14 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
                        qual_count_now);
         const_value(&one->signature, sym->value);
         break;
+    case SYMBOL_GLOBAL:
+        /* A module variable shows its type alone. Its value is where the
+           program starts, and the program changes it. */
+        text_appendf(&one->signature, "pub let %.*s: ",
+                     (int)sym->name.length, sym->name.text);
+        types_name_doc(&one->signature, sym->type, spelled_now, quals_now,
+                       qual_count_now);
+        break;
     default:
         type_signature(&one->signature, &sym->name, sym->type);
         body_entries(one, sym->type);

@@ -1,0 +1,10 @@
+//! A constant is no place to read a module variable, whose value changes. [P-5]
+
+let calls: int = 0;
+
+const START: int = calls;
+
+fn main() -> int
+{
+	return START;
+}

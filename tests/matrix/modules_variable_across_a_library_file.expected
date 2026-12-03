@@ -1,0 +1,7 @@
+exit 0
+read 3
+written 12 12
+bump 1
+copy 9
+copy 11
+bump 11

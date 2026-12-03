@@ -670,7 +670,8 @@ enum item_kind {
     ITEM_ENUM,
     ITEM_CLASS,
     ITEM_CONSTRAINT,                /* `constraint Ordered = eq + lt;` */
-    ITEM_TYPE                       /* `type People = List<Person>;` */
+    ITEM_TYPE,                      /* `type People = List<Person>;` */
+    ITEM_VAR                        /* `let calls: int = 0;` */
 };
 
 /* A function of a class body against the contracts of its chain. */
@@ -700,7 +701,7 @@ struct item {
        is then NULL. */
     bool never;
     struct block *body;             /* ITEM_FN */
-    struct type_expr *type;         /* ITEM_CONST, ITEM_TYPE */
+    struct type_expr *type;         /* ITEM_CONST, ITEM_TYPE, ITEM_VAR */
     /* The type parameters between `<` and `>` after the name of a
        function, a struct or a class. None for an item that is
        not generic. */
@@ -709,7 +710,7 @@ struct item {
     /* ITEM_CONSTRAINT: the set it names. */
     struct constraint_ref *constraints;
     size_t constraint_count;
-    struct expr *value;             /* ITEM_CONST */
+    struct expr *value;             /* ITEM_CONST, ITEM_VAR */
     bool packed;        /* ITEM_STRUCT, ITEM_UNION, ITEM_CLASS */
     struct expr *align;             /* the same three, or NULL */
     struct symbol *symbol;

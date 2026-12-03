@@ -517,6 +517,25 @@ static struct item *item_level(struct parser *p)
             return NULL;
         }
         return it;
+    case TOKEN_LET:
+        /* DESIGN: a module variable, by `P-5` of docs/v2-spec.md. C reads
+           no variable of a module, so the header declares none, by the
+           row "Module variables" of the definition of done. */
+        if (it->exported) {
+            parser_error_here(p, "`export` takes no module variable");
+            return NULL;
+        }
+        parser_next(p);
+        it->kind = ITEM_VAR;
+        if (!parser_expect_name(p, &it->name) ||
+            !parser_expect(p, TOKEN_COLON) ||
+            (it->type = parser_type(p)) == NULL ||
+            !parser_expect(p, TOKEN_ASSIGN) ||
+            (it->value = parser_expression(p)) == NULL ||
+            !parser_expect(p, TOKEN_SEMICOLON)) {
+            return NULL;
+        }
+        return it;
     case TOKEN_CONST:
         parser_next(p);
         it->kind = ITEM_CONST;

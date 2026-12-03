@@ -3273,6 +3273,16 @@ antic_modules_test(generic_atomic
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_atomic")
 
+# A generic function and a generic class of a library module that change
+# its module variables, one of them through a private function. The client
+# makes its copies from the library file, and so does a second library,
+# mid, whose library file then names the variables of the first.
+antic_modules_test(generic_variable
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_variable"
+    LIBRARIES tally mid
+    PROGRAM client
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_variable")
+
 # The `get` of a copy of a generic singleton of a library module. The
 # library file holds the copy of `int`, and the client and a second
 # library, mid, make the copy of `u8` each, which gives one instance.
@@ -7057,7 +7067,8 @@ endforeach()
 # nothing, a function of C that takes a function, the float constants of
 # the forms of float_literal and a base of `anti.lang` other than the
 # root. fields holds the four marks of a field that a page
-# writes, by 2 of the answers of 2026-11-23.
+# writes, by 2 of the answers of 2026-11-23. variables holds two public
+# module variables and a private one, which the page leaves out.
 foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "prose_markdown|--markdown|prose|com.example.prose.md|prose.expected.md"
              "wrapped_link||wrapped|com.example.wrapped.html|wrapped.expected.html"
@@ -7074,7 +7085,8 @@ foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "single_markdown|--markdown|single|com.example.single.md|single.expected.md"
              "foreign_markdown|--markdown|foreign|com.example.foreign.md|foreign.expected.md"
              "sides_markdown|--markdown|sides|com.example.sides.md|sides.expected.md"
-             "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md")
+             "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md"
+             "variables_markdown|--markdown|variables|com.example.variables.md|variables.expected.md")
     string(REPLACE "\\|" "!" pair "${pair}")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 case)

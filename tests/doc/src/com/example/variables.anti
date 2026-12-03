@@ -1,0 +1,17 @@
+//! Module variables. [P-5]
+
+/// The calls so far.
+pub let calls: int = 0;
+
+/// The best value, `none` until one is found.
+pub let best: ?*int = none;
+
+let hidden: int = 0;
+
+/// Count one call.
+pub fn count() -> int
+{
+	calls += 1;
+	hidden += 1;
+	return calls;
+}

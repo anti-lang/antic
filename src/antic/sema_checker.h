@@ -392,6 +392,10 @@ struct name sema_shared_name(struct arena *arena, const struct name *op,
 
 /* sema_expr.c */
 bool sema_is_place(const struct expr *e);
+/* Refuse the module variable name at pos in the body of a worker. Returns
+   whether it refused. */
+bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
+                                 const struct name *name);
 const struct struct_field *sema_bitfield_of(const struct expr *e);
 void sema_mark_address_taken(struct expr *e);
 bool sema_spell(struct text *out, const struct expr *e);
@@ -590,6 +594,10 @@ bool sema_names_function(struct checker *c, const struct expr *e);
 bool sema_refuse_uncarried_function(struct checker *c, const struct expr *e);
 bool sema_const_symbol(struct checker *c, struct symbol *sym,
                        struct pos use);
+
+/* Give the module variable sym its type and its value, once. Returns
+   whether both stand. */
+bool sema_module_variable(struct checker *c, struct symbol *sym);
 
 /* sema_stmt.c */
 bool sema_refuse_in_deferred(struct checker *c, struct pos pos,

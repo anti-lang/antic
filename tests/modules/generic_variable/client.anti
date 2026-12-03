@@ -1,0 +1,28 @@
+//! The client of the tally library: a copy of a generic function and of a
+//! generic class of the library, each of which changes a module variable of the
+//! library, and a function of the mid library, whose own copy of the generic
+//! function names the variables of the tally library. Each copy reaches the one
+//! variable of the library. [P-5] [G-10]
+// done: P-5 libfile generic
+
+import com.example.mid;
+import com.example.tally;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn main() -> int
+{
+	let a = tally.note<int>(4);
+	let b = tally.note<int>(5);
+	printf("note %d %d %d\n".ptr, (a + b) as c_int, tally.seen as c_int,
+		tally.count() as c_int);
+	let s = tally.Slot<int> { held: 0 };
+	s.put(6);
+	printf("put %d %d\n".ptr, s.held as c_int, tally.count() as c_int);
+	let m = mid.twice(7);
+	printf("mid %d %d %d\n".ptr, m as c_int, tally.seen as c_int,
+		tally.count() as c_int);
+	tally.seen = 0;
+	printf("written %d\n".ptr, tally.seen as c_int);
+	return 0;
+}

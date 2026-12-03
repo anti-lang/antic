@@ -1,0 +1,41 @@
+//! A generic function and a generic class of a library module that change a
+//! public and a private module variable, the second through a private function.
+//! The library file carries the checked tree of each, and every copy names the
+//! one variable of this module. [P-5] [G-10]
+
+/// The calls of `note` so far, which a client reads as `tally.seen`.
+pub let seen: int = 0;
+
+let hidden: int = 0;
+
+/// The calls of `note` and of `Slot.put` so far, which the private variable
+/// counts.
+pub fn count() -> int
+{
+	return hidden;
+}
+
+fn count_one()
+{
+	hidden += 1;
+}
+
+/// Count one call and give `x` back.
+pub fn note<T>(own x: T) -> T
+{
+	seen += 1;
+	count_one();
+	return x;
+}
+
+/// A place for one value, which counts each `put`.
+pub class Slot<T>
+{
+	pub held: T,
+
+	pub fn put(self, own x: T)
+	{
+		count_one();
+		self.held = x;
+	}
+}

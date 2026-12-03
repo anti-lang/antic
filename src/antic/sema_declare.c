@@ -387,6 +387,7 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     case ITEM_CLASS:
     case ITEM_TYPE: return SYMBOL_STRUCT;
     case ITEM_CONSTRAINT: return SYMBOL_CONSTRAINT;
+    case ITEM_VAR: return SYMBOL_GLOBAL;
     default: return SYMBOL_CONST;
     }
 }
@@ -1441,6 +1442,8 @@ void sema_declare_all_members(struct checker *c)
         struct item *it = module->items[i];
         if (it->symbol != NULL && it->kind == ITEM_CONST) {
             sema_const_symbol(c, it->symbol, it->name_pos);
+        } else if (it->symbol != NULL && it->kind == ITEM_VAR) {
+            sema_module_variable(c, it->symbol);
         }
     }
     for (i = 0; i < module->item_count; i++) {

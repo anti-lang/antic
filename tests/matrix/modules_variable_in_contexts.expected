@@ -1,0 +1,14 @@
+exit 0
+function 2
+method 6
+loop 12
+arm 8
+if_let 16
+defer 6
+catch 9
+closure 13
+generic 18
+address 42
+pub 101
+pointer 17
+functions 126

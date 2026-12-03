@@ -756,6 +756,10 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
                       "type");
         return sema_builtin(c, TYPE_ERROR);
     }
+    if (sema_is_module_variable(item) &&
+        sema_refuse_worker_variable(c, e->pos, &name)) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (!callee) {
         char shown[128];
         text_format(shown, sizeof shown, "%.*s.%.*s", (int)base.length,

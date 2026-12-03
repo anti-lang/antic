@@ -35,6 +35,9 @@
 _Static_assert(EXPR_TAKE == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 8, "raise ANTL_VERSION, then update this");
+/* A tree holds no module variable, which a copy names by its symbol, so
+   the reader of an item refuses the kind. */
+_Static_assert(ITEM_VAR == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
@@ -1223,7 +1226,10 @@ static void add_extern(struct io *io, const struct symbol *sym)
 static void put_extern(struct writer *w, struct io *io,
                        const struct symbol *sym)
 {
-    const struct item *it = sym->item;
+    /* A module variable carries no record of its item, and its reader
+       finds it by its name and its home. */
+    const struct item *it =
+        sym->item != NULL && sym->item->kind == ITEM_VAR ? NULL : sym->item;
     const char *home = home_of(io, sym);
     uint8_t lookup = LOOK_NONE;
 

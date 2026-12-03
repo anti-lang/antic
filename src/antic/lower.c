@@ -1445,6 +1445,8 @@ void lower_module(struct module *module, const char *module_name,
         size_t j;
         if (it->kind == ITEM_FN) {
             lower_function(&l, it);
+        } else if (it->kind == ITEM_VAR && it->symbol != NULL) {
+            lower_static_global(&l, it->symbol);
         }
         for (j = 0; j < it->member_count; j++) {
             if (it->members[j]->singleton_get) {

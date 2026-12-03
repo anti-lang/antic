@@ -1,0 +1,1 @@
+modules_variable_with_a_call_as_its_value.anti:9:18: error: a call is not a constant expression

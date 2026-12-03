@@ -1,0 +1,1 @@
+modules_variable_named_by_a_worker.anti:7:2: error: a worker does not name the module variable `calls`

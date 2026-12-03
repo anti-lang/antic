@@ -1,0 +1,13 @@
+//! A module variable holds no class value. [P-5]
+
+class Counter
+{
+	n: int = 0,
+}
+
+let counter: Counter = Counter { };
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,31 @@
+//! The library module of `modules_variable_across_a_library_file.anti`. It
+//! declares a public module variable, which the program reads and writes, and a
+//! private one, which a generic function and a function of the library change.
+//! Its C header declares the exported function alone, since `export` takes no
+//! module variable.
+
+/// The count the program reads and writes as `lib.count`.
+pub let count: int = 3;
+
+let hidden: int = 0;
+
+/// Add `n` to the private variable and give it.
+pub fn bump(n: int) -> int
+{
+	hidden += n;
+	return hidden;
+}
+
+/// Add the size of `T` to the private variable and give it. Each copy names the
+/// one variable of this module.
+pub fn bump_by<T>() -> int
+{
+	hidden += size_of(T) as int;
+	return hidden;
+}
+
+/// The public variable as C reads it, through a function.
+export fn current() -> int
+{
+	return count;
+}

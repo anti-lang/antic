@@ -144,7 +144,16 @@ struct ir_global *lower_static_global(struct lowerer *l,
     }
     if (g == NULL) {
         value = arena_alloc(m->arena, sizeof *value);
-        const_tree(l, sym->value, sym->type, value);
+        if (sym->value != NULL) {
+            const_tree(l, sym->value, sym->type, value);
+        } else {
+            /* A module variable of a function type that holds a named
+               function, by `F-8` of docs/v2-spec.md. */
+            value->kind = IR_CONST_FUNC;
+            value->scalar = IR_PTR;
+            value->global =
+                lower_callee_function(l, sym->item->value->symbol)->index;
+        }
         g = ir_global_add_value(m, l->module_name, name, value);
         g->mutable = true;
     }
@@ -261,6 +270,13 @@ static bool place_address(struct lowerer *l, const struct expr *e,
     /* A name narrowed from a `?T` reads the value at offset 0 of the
        variable, which lives where its declared type puts it. */
     case EXPR_NAME:
+        /* A module variable is a global, of this module or of another. */
+        if (sym->kind == SYMBOL_GLOBAL) {
+            p->address = lower_temp(
+                l, ir_addr(l->f, l->b,
+                           ir_global_op(lower_static_global(l, sym))));
+            return true;
+        }
         p->in_temp = !sym->address_taken && !lower_is_aggregate(sym->type) &&
                      !lower_is_aggregate(e->type);
         p->temp = sym->ir;

@@ -1403,6 +1403,11 @@ void antl_read_items(struct reader *r)
             sym->value = value;
             break;
         }
+        case SYMBOL_GLOBAL:
+            /* A public module variable. Its value stands in the object of
+               its module alone, and its type is one `P-5` allows. */
+            ok = antl_verify_variable_type(sym->type);
+            break;
         default:
             ok = false;
             break;

@@ -1,0 +1,16 @@
+//! A reference to a local stored into a module variable is refused, since the
+//! variable outlives the local. [M-12]
+
+let best: ?*int = none;
+
+fn keep()
+{
+	let n = 1;
+	best = &n;
+}
+
+fn main() -> int
+{
+	keep();
+	return 0;
+}

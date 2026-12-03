@@ -124,6 +124,7 @@ asks for it with `parser_is_word`:
 | `class C<T> inherits B { }` | `ITEM_CLASS` | `parser_item.c` |
 | `abstract`, `singleton`, `final` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
+| `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
 | `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
 | `type Name<T> = ...;` | `ITEM_TYPE` | `parser_item.c` |
 | `pub`, `internal`, `export` before an item | `enum visibility`, the export mark | `parser_item.c` |
@@ -416,9 +417,9 @@ column means that no source holds the row at all.
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 21 | 45 | 0 | 0 | 0 |
-| Modules | 16 | 26 | 0 | 0 | 0 |
+| Modules | 17 | 29 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 168 | 1381 | 12 | 1174 | 1 |
+| All | 169 | 1384 | 12 | 1174 | 1 |
 
 ### Flow
 
@@ -1349,6 +1350,7 @@ Where two rules meet, and where three do:
 | `import a.b.{x, y}` | `std/collection` | none |
 | `fn` at module level | module level `programs/alias_access`, generic `programs/caller_params`, `tests` block `programs/test_blocks`, library module `modules/access/com/example/ledger` | none |
 | `const` at module level | module level `programs/checker_context`, library module `modules/com/example/scale` | none |
+| `let` at module level, a module variable | module level `matrix/modules_variable_in_contexts`, generic `matrix/modules_variable_in_contexts`, library module `modules/generic_variable/com/example/tally` | none |
 | `pub` item | module level `programs/inherits_header`, generic `modules/access/com/example/ledger`, library module `modules/access/com/example/ledger` | none |
 | `export` item | module level `abi/abi_structs`, class body `clib/com/example/canvas`, library module `clib/com/example/geo`, generic `errors/generics` | none |
 | `extern fn` | module level `programs/alias_access`, library module `modules/chain/com/example/animal` | none |
@@ -1370,6 +1372,13 @@ stand in `tests/errors/` under the names `modules_*`. C stands in
 rows of the table are items and lines of a module, and the programs below
 hold what stands in a function.
 
+- `matrix/modules_variable_in_contexts` holds a module variable in ten
+  places, one function `in_<context>` each, with its address, a pointer
+  variable and two variables of a function type.
+  `modules_variable_across_a_library_file` holds the public and the
+  private variable of a library, the second changed by copies of a generic,
+  and `modules/generic_variable` holds the copies of a third module. The
+  refusals `matrix/modules_variable_*` hold the rules of `P-5` and `K-3`.
 - `matrix/modules_qualified_names`, `modules_extern_calls` and
   `modules_export_calls` hold their constructs in eleven places each, one
   function `in_<context>` and one line of output per place and input, as

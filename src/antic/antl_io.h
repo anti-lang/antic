@@ -273,6 +273,9 @@ bool antl_verify_tree(struct reader *r, const struct antl_tree *t);
 /* Whether sym, a symbol of another item that a tree names, is one the
    checker makes: its kind agrees with its type and its value. */
 bool antl_verify_extern(const struct symbol *sym);
+/* Whether t is a type a module variable may have: a value type, no class
+   value in it and no pointer that is not `?*T`. */
+bool antl_verify_variable_type(const struct type *t);
 /* Whether the constant c of the IR has a type the back end lays out as
    the value it holds. Its items are held one by one as they are read. */
 bool antl_verify_const(const struct ir_const *c);

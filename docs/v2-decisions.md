@@ -146,3 +146,6 @@ each, until Eddie reviews them.
   `B-7` and `TOOL-6` name no other combination, each command keeps the options
   it has, and antic refuses `--profile-generate` with `--profile-use` in the
   same words.
+- `[provisional]` `K-3`: a function literal in the body of a worker is part of that
+  body, so it names no module variable either. The literal runs on the thread of
+  the worker, as the body does.

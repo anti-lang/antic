@@ -1,0 +1,1 @@
+modules_variable_holds_a_reference_to_a_local.anti:9:9: error: a reference to `n` is stored into the global `best`, and `n` ends at line 10 [escaping-local]

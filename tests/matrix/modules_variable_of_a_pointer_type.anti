@@ -1,0 +1,8 @@
+//! A module variable of a pointer type is `?*T`, which starts as `none`. [P-5]
+
+let best: *int = none;
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,14 @@
+//! The value of a module variable is a constant expression, and a call is none.
+//! [P-5]
+
+fn start() -> int
+{
+	return 1;
+}
+
+let calls: int = start();
+
+fn main() -> int
+{
+	return calls;
+}
