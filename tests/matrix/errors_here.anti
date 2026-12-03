@@ -1,9 +1,9 @@
 //! `here` as an argument in each of these places: function, method, loop body,
-//! switch arm, if let, defer, catch handler, closure, worker, generic body,
-//! inner class. Each place is a function of its own that passes `here` to
-//! `note` and leaves the last parameter of `mark` to its default, which is
-//! `here` as well. Each line names the place, the line, the column and the
-//! function of the position.
+//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
+//! class at module level. Each place is a function of its own that passes
+//! `here` to `note` and leaves the last parameter of `mark` to its default,
+//! which is `here` as well. Each line names the place, the line, the column and
+//! the function of the position.
 
 import anti.lang;
 

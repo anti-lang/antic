@@ -1,10 +1,11 @@
 //! `fail` with a `str` that is no literal, by R017 of "Answers of 2026-10-18",
-//! in each of these places: switch arm, if let, worker, inner class, generic
-//! function, catch handler. The text is a parameter, an `f"..."`, a local whose
-//! bytes are freed before the error is read, a field and the result of a call.
-//! The error owns a copy of the text, and `dup` of the error copies it again.
-//! Each place is a function of its own that fails for some inputs and returns
-//! for the others. The program prints one line per place and input.
+//! in each of these places: switch arm, if let, worker, a class at module
+//! level, generic function, catch handler. The text is a parameter, an
+//! `f"..."`, a local whose bytes are freed before the error is read, a field
+//! and the result of a call. The error owns a copy of the text, and `dup` of
+//! the error copies it again. Each place is a function of its own that fails
+//! for some inputs and returns for the others. The program prints one line per
+//! place and input.
 
 import anti.lang;
 import anti.text;

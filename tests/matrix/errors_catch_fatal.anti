@@ -1,7 +1,7 @@
 //! `catch fatal` in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, inner
-//! class. Each place is a function of its own, with `catch fatal` on a call
-//! that gives a value, on one that gives none and on a pointer that may be
+//! arm, if let, defer, catch handler, closure, worker, generic body, a class at
+//! module level. Each place is a function of its own, with `catch fatal` on a
+//! call that gives a value, on one that gives none and on a pointer that may be
 //! `none`. No call fails here, so every line prints. The tests `errors_fatal_*`
 //! hold a `catch fatal` that ends the program.
 

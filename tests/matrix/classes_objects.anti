@@ -1,15 +1,15 @@
 //! A class literal, `alloc T { }`, `T(args)` and `alloc T(args)` with a
 //! `construct` that may fail, `delete`, `destroy` and the teardown at the end
 //! of a block, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, inner
-//! class. Each place is a function of its own, and the program prints one line
-//! per place and input. Every `construct` and every `destruct` counts itself,
-//! and the last two lines hold the counts. A `construct` that fails leaves no
-//! object. The `destruct` of its own class does not run, and the one of its
-//! base does, since the `construct` of the base finished, by R025 of the rules
-//! of 2026-10-13. A worker deletes no object, so the place worker holds the
-//! values alone, and a `defer` leaves the teardown of its local to the end of
-//! the block.
+//! arm, if let, defer, catch handler, closure, worker, generic body, a class at
+//! module level. Each place is a function of its own, and the program prints
+//! one line per place and input. Every `construct` and every `destruct` counts
+//! itself, and the last two lines hold the counts. A `construct` that fails
+//! leaves no object. The `destruct` of its own class does not run, and the one
+//! of its base does, since the `construct` of the base finished, by R025 of the
+//! rules of 2026-10-13. A worker deletes no object, so the place worker holds
+//! the values alone, and a `defer` leaves the teardown of its local to the end
+//! of the block.
 
 import anti.lang;
 

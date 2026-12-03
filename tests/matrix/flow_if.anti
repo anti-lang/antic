@@ -1,6 +1,6 @@
-//! An `if` without an `else`, in each of these places: if let, defer, inner
-//! class. Each place is a function of its own, and the program prints one line
-//! per place and input.
+//! An `if` without an `else`, in each of these places: if let, defer, a class
+//! at module level. Each place is a function of its own, and the program prints
+//! one line per place and input.
 
 import anti.lang;
 

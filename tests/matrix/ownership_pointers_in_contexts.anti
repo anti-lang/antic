@@ -1,10 +1,10 @@
 //! `dup`, the address `&x`, a read through `*p`, `none`, `??` and `to_slice`,
 //! each in these places: method, loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, generic body, inner class. Each place is a
-//! function of its own that fills a `Marks`, and the program prints one line
-//! per construct and place. A worker and a dispatched closure give one number,
-//! the sum of the six marks. A `Node` owns a `Leaf`, so `dup` copies both, and
-//! the line of `dup` adds 1000 when the copy holds a leaf of its own.
+//! handler, closure, worker, generic body, a class at module level. Each place
+//! is a function of its own that fills a `Marks`, and the program prints one
+//! line per construct and place. A worker and a dispatched closure give one
+//! number, the sum of the six marks. A `Node` owns a `Leaf`, so `dup` copies
+//! both, and the line of `dup` adds 1000 when the copy holds a leaf of its own.
 
 import anti.lang;
 

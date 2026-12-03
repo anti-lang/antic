@@ -1,8 +1,9 @@
 //! `catch { }` without a name in each of these places: function, method, loop
 //! body, switch arm, if let, defer, catch handler, closure, worker, generic
-//! body, inner class. Each place is a function of its own. One handler gives
-//! the value of an assignment with `yield`, one changes a local and reaches its
-//! end, and one is empty. The program prints one line per place and input.
+//! body, a class at module level. Each place is a function of its own. One
+//! handler gives the value of an assignment with `yield`, one changes a local
+//! and reaches its end, and one is empty. The program prints one line per place
+//! and input.
 
 // [E-5]
 

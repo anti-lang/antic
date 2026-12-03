@@ -1,8 +1,8 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
-//! closure, worker, inner class. Each place is a function of its own that
-//! forwards the error of `risky`, and the program prints one line per place and
-//! input. `try` stands after a `let`, after `return`, as a statement and inside
-//! an expression.
+//! closure, worker, a class at module level. Each place is a function of its
+//! own that forwards the error of `risky`, and the program prints one line per
+//! place and input. `try` stands after a `let`, after `return`, as a statement
+//! and inside an expression.
 
 // [E-4]
 

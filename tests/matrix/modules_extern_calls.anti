@@ -2,8 +2,8 @@
 //! `c_long`, one that takes a pointer and gives a `c_size_t`, a variadic one,
 //! and one held as a function value, in each of these places: function, method,
 //! loop body, switch arm, if let, defer, catch handler, closure, worker,
-//! generic body, inner class. Each place is a function of its own, and the
-//! program prints one line per place and input.
+//! generic body, a class at module level. Each place is a function of its own,
+//! and the program prints one line per place and input.
 
 import anti.lang;
 

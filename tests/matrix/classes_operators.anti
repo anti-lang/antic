@@ -2,9 +2,9 @@
 //! comparisons that `eq` and `lt` give, the default `==` of a struct and of a
 //! class value, and `hash`, in each of these places: function, method, loop
 //! body, switch arm, if let, defer, catch handler, closure, worker, generic
-//! body, inner class. Each place is a function of its own, and the program
-//! prints one line per place and input. `!=` is the opposite of `eq`, `>` swaps
-//! the operands of `lt`, and `<=` and `>=` derive from it.
+//! body, a class at module level. Each place is a function of its own, and the
+//! program prints one line per place and input. `!=` is the opposite of `eq`,
+//! `>` swaps the operands of `lt`, and `<=` and `>=` derive from it.
 
 import anti.lang;
 

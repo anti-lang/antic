@@ -1,11 +1,11 @@
 //! `type_name`, `equals` and `hash` of `Object` through a `*Object`, `dup` of a
 //! class value, and the field list that the default `serialize` reads, in each
 //! of these places: function, method, loop body, switch arm, if let, defer,
-//! catch handler, closure, worker, generic body, inner class. Each place is a
-//! function of its own, and the program prints one line per place and input.
-//! `construct` and `destruct` count the objects, and the last line holds the
-//! counts. `dup` runs no `construct`, so the end of the blocks tears down twice
-//! as many.
+//! catch handler, closure, worker, generic body, a class at module level. Each
+//! place is a function of its own, and the program prints one line per place
+//! and input. `construct` and `destruct` count the objects, and the last line
+//! holds the counts. `dup` runs no `construct`, so the end of the blocks tears
+//! down twice as many.
 
 import anti.lang;
 import anti.text;

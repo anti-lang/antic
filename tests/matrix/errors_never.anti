@@ -1,10 +1,10 @@
 //! A call of a function that returns `never` ends its path, in each of these
 //! places: function, method, loop body, switch arm, if let, the `else` of a
-//! `let`, catch handler, closure, worker, generic body and inner class. A
-//! function with a result may end in such a call, and a name tested for `none`
-//! before one is proved after it. Every call here takes the path that returns,
-//! and the last statement of `main` takes the one that does not: a generic
-//! function that returns `never` ends the program with status 8.
+//! `let`, catch handler, closure, worker, generic body and a class at module
+//! level. A function with a result may end in such a call, and a name tested
+//! for `none` before one is proved after it. Every call here takes the path
+//! that returns, and the last statement of `main` takes the one that does not:
+//! a generic function that returns `never` ends the program with status 8.
 
 import anti.lang;
 

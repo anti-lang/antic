@@ -1,7 +1,7 @@
 //! A `switch` with an arm that is a call and one that is an assignment, in each
-//! of these places: if let, defer, catch handler, closure, inner class. Each
-//! place is a function of its own, and the program prints one line per place
-//! and input.
+//! of these places: if let, defer, catch handler, closure, a class at module
+//! level. Each place is a function of its own, and the program prints one line
+//! per place and input.
 
 import anti.lang;
 

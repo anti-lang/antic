@@ -1,8 +1,8 @@
 //! A `switch` on a `char` without an `else`, by R009 of "Answers of
 //! 2026-10-18", in each of these places: switch arm, if let, defer, catch
-//! handler, closure, inner class. Each place is a function of its own, and the
-//! program prints one line per place and input. `kinds` takes the escapes and
-//! the largest scalar value.
+//! handler, closure, a class at module level. Each place is a function of its
+//! own, and the program prints one line per place and input. `kinds` takes the
+//! escapes and the largest scalar value.
 
 import anti.lang;
 

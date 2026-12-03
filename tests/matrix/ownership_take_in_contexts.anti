@@ -1,8 +1,8 @@
 //! `take(x.f)` in these places: loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, inner class. Each place takes the node out of the
-//! `own` field of a `Holder` and gives the value of the node plus 100 when the
-//! field holds `none` afterwards. Each `Node` counts the live nodes, so the
-//! last line shows that every node taken was freed once.
+//! handler, closure, worker, a class at module level. Each place takes the node
+//! out of the `own` field of a `Holder` and gives the value of the node plus
+//! 100 when the field holds `none` afterwards. Each `Node` counts the live
+//! nodes, so the last line shows that every node taken was freed once.
 
 import anti.lang;
 

@@ -1,10 +1,10 @@
 //! A call through a pointer to a base, a call through a pointer to an
 //! interface, a call on a sub-object, `self.super.f()` and a bound function, in
 //! each of these places: function, method, loop body, switch arm, if let,
-//! defer, catch handler, closure, worker, generic body, inner class. Each place
-//! is a function of its own, and the program prints one line per place and
-//! input. `Cube` replaces `area` of `Square` and calls the body it replaces, so
-//! a call through `*Shape` gives six squares.
+//! defer, catch handler, closure, worker, generic body, a class at module
+//! level. Each place is a function of its own, and the program prints one line
+//! per place and input. `Cube` replaces `area` of `Square` and calls the body
+//! it replaces, so a call through `*Shape` gives six squares.
 
 import anti.lang;
 

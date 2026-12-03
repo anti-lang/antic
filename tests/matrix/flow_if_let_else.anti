@@ -1,7 +1,7 @@
 //! An `if let` with an `else` for `none`, in each of these places: method, loop
-//! body, switch arm, defer, catch handler, closure, worker, inner class. Each
-//! place is a function of its own, and the program prints one line per place
-//! and input.
+//! body, switch arm, defer, catch handler, closure, worker, a class at module
+//! level. Each place is a function of its own, and the program prints one line
+//! per place and input.
 
 import anti.lang;
 

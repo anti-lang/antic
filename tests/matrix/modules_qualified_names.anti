@@ -2,8 +2,8 @@
 //! of the module and by the bare name of a direct import, a class of a direct
 //! import and a type by the name of its module, in each of these places:
 //! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, inner class. Each place is a function of its
-//! own, and the program prints one line per place and input.
+//! closure, worker, generic body, a class at module level. Each place is a
+//! function of its own, and the program prints one line per place and input.
 
 import anti.lang;
 import anti.text as tx;

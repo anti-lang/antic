@@ -1,7 +1,7 @@
 //! A `defer` that runs at the end of its block, in each of these places:
-//! method, if let, defer, catch handler, closure, worker, generic body, inner
-//! class. Each place is a function of its own, and the program prints one line
-//! per place and input.
+//! method, if let, defer, catch handler, closure, worker, generic body, a class
+//! at module level. Each place is a function of its own, and the program prints
+//! one line per place and input.
 
 import anti.lang;
 
