@@ -440,9 +440,12 @@ fn wrapped(n: int) -> int may fail
 
 fn three(total: *int) may fail
 {
-	*total += try half(8);
-	*total += try half(5);
-	*total += try half(100);
+	let a = try half(8);
+	*total += a;
+	let b = try half(5);
+	*total += b;
+	let c = try half(100);
+	*total += c;
 }
 
 fn main() -> int

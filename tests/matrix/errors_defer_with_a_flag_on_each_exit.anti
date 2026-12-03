@@ -40,7 +40,8 @@ fn build(stop: int, forward: bool, log: *int) -> int may fail
 			continue;
 		}
 		if i == stop && forward {
-			acc += try risky(stop + 2);
+			let more = try risky(stop + 2);
+			acc += more;
 		}
 		if i == stop {
 			fail "stopped";
