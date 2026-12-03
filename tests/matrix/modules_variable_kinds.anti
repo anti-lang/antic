@@ -1,0 +1,78 @@
+//! A module variable of each kind of value: a struct, an array, a tuple, an
+//! `f64`, an enum, a `?T` and a `bool`. The program reads and writes each in
+//! its own module and the same kinds of a library across its library file.
+//! [P-5]
+// done: P-5 libfile dev_release
+
+import matrix.modules_variable_kinds_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+enum Dir
+{
+	North,
+	East,
+	South,
+}
+
+let point: Point = Point { x: 1, y: 2 };
+let cells: [3]int = [1, 2, 3];
+let both: (int, bool) = (3, false);
+let scale: f64 = 1.5;
+let dir: Dir = Dir.East;
+let count: ?int = none;
+let ready: bool = false;
+
+fn own_module()
+{
+	point.x += 10;
+	cells[2] = 30;
+	both = (both.0 + 1, true);
+	scale = scale * 2.0;
+	dir = Dir.South;
+	count = 4;
+	ready = !ready;
+	let n = count ?? 0;
+	printf("struct %d %d\n".ptr, point.x as c_int, point.y as c_int);
+	printf("array %d %d %d\n".ptr, cells[0] as c_int, cells[1] as c_int,
+		cells[2] as c_int);
+	printf("tuple %d %d\n".ptr, both.0 as c_int, both.1 as c_int);
+	printf("f64 %.2f\n".ptr, scale);
+	printf("enum %d\n".ptr, dir as c_int);
+	printf("optional %d\n".ptr, n as c_int);
+	printf("bool %d\n".ptr, ready as c_int);
+}
+
+fn library()
+{
+	lib.spot.y += 20;
+	lib.row[0] = 40;
+	lib.pair = (lib.pair.0 * 2, false);
+	lib.ratio = lib.ratio + 0.25;
+	lib.hue = lib.Hue.Blue;
+	let before = lib.maybe ?? -1;
+	lib.maybe = 9;
+	lib.flag = true;
+	let after = lib.maybe ?? -1;
+	printf("struct %d %d\n".ptr, lib.spot.x as c_int, lib.spot.y as c_int);
+	printf("array %d %d %d\n".ptr, lib.row[0] as c_int, lib.row[1] as c_int,
+		lib.row[2] as c_int);
+	printf("tuple %d %d\n".ptr, lib.pair.0 as c_int, lib.pair.1 as c_int);
+	printf("f64 %.2f\n".ptr, lib.ratio);
+	printf("enum %d\n".ptr, lib.hue as c_int);
+	printf("optional %d %d\n".ptr, before as c_int, after as c_int);
+	printf("bool %d\n".ptr, lib.flag as c_int);
+}
+
+fn main() -> int
+{
+	own_module();
+	library();
+	return 0;
+}

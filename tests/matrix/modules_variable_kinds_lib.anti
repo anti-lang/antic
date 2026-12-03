@@ -1,0 +1,38 @@
+//! The library module of `modules_variable_kinds.anti`, with a public module
+//! variable of each kind of value that the program holds in its own module.
+
+/// A point of the library.
+pub struct Spot
+{
+	x: int,
+	y: int,
+}
+
+/// A colour of the library.
+pub enum Hue
+{
+	Red,
+	Green,
+	Blue,
+}
+
+/// A struct.
+pub let spot: Spot = Spot { x: 1, y: 2 };
+
+/// An array.
+pub let row: [3]int = [4, 5, 6];
+
+/// A tuple.
+pub let pair: (int, bool) = (7, true);
+
+/// A float.
+pub let ratio: f64 = 0.5;
+
+/// An enum.
+pub let hue: Hue = Hue.Green;
+
+/// An optional value.
+pub let maybe: ?int = none;
+
+/// A `bool`.
+pub let flag: bool = false;
