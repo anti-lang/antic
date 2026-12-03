@@ -20,7 +20,6 @@ import anti.lang;
 
 extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;
 extern fn anti_rt_mem_free(p: ?*byte);
-extern fn anti_rt_out_of_memory(size: int) -> never;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c_size_t) -> ?*byte;
 
 /// The largest `int`, which the bytes of a block never pass.
@@ -72,11 +71,10 @@ pub class LibcAllocator inherits Allocator
 		if LibcAllocator.one.compare_swap(none, made) {
 			return made;
 		}
+		// Another thread stored its own between the load and the swap, so
+		// the next call reads that one.
 		delete(made);
-		let other = LibcAllocator.one.load() else {
-			anti_rt_out_of_memory(0);
-		};
-		return other;
+		return LibcAllocator.shared();
 	}
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte

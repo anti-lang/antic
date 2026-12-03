@@ -1289,11 +1289,10 @@ pub class RaylibDisplay inherits Display
 		if RaylibDisplay.one.compare_swap(none, made) {
 			return made;
 		}
+		// Another thread stored its own between the load and the swap, so
+		// the next call reads that one.
 		delete(made);
-		let other = RaylibDisplay.one.load() else {
-			anti_rt_out_of_memory(0);
-		};
-		return other;
+		return RaylibDisplay.shared();
 	}
 
 	concrete fn prepare(self, flags: u32) -> bool
