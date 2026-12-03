@@ -1,7 +1,7 @@
-//! An enum as the key of a `HashMap`: every type meets `hash` and an enum meets
+//! An enum as the key of a `Map`: every type meets `hash` and an enum meets
 //! `eq`, so counting by colour needs no code of its own.
 
-import anti.collection.map.{HashMap};
+import anti.collection.map.{Map};
 import anti.io;
 import anti.text;
 
@@ -16,7 +16,7 @@ fn say(s: str)
 fn main() -> int
 {
 	let seen: [7]Color = [Color.Red, Color.Blue, Color.Red, Color.Green, Color.Red, Color.Blue, Color.Red];
-	let counts = HashMap<Color, int>.new();
+	let counts = Map<Color, int>.new();
 	for c in seen {
 		let n = counts.get(c) ?? 0;
 		counts.set(c, n + 1);

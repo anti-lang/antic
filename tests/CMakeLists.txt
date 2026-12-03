@@ -647,26 +647,26 @@ add_test(NAME unit_rt_oom_fs
         "-DCASES=fs_list"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-oom-fs"
         -P "${ANTIC_RUNNERS}/run_rt_oom.cmake")
-# The number of the walk order of a HashMap and the seed of the hashes when
-# the system gives no random bytes. hash.c builds with anti_rt_entropy
-# named after the stand-in of the test, which gives none.
-antic_rt_sources(draw_sources hash)
-antic_rt_sources(draw_platform_sources assert atomic utf platform_posix
+# The seed of the hashes when the system gives no random bytes. hash.c
+# builds with anti_rt_entropy named after the stand-in of the test, which
+# gives none.
+antic_rt_sources(seed_sources hash)
+antic_rt_sources(seed_platform_sources assert atomic utf platform_posix
     platform_windows)
-add_library(rt_hash_draw_runtime OBJECT ${draw_sources})
-target_compile_definitions(rt_hash_draw_runtime PRIVATE
+add_library(rt_hash_seed_runtime OBJECT ${seed_sources})
+target_compile_definitions(rt_hash_seed_runtime PRIVATE
     anti_rt_entropy=refused_entropy)
-add_executable(rt_hash_draw_tests unit/test_hash_draw.c
-    $<TARGET_OBJECTS:rt_hash_draw_runtime> ${draw_platform_sources})
-target_include_directories(rt_hash_draw_tests PRIVATE ../src/rt)
-target_link_libraries(rt_hash_draw_tests PRIVATE Threads::Threads
+add_executable(rt_hash_seed_tests unit/test_hash_seed.c
+    $<TARGET_OBJECTS:rt_hash_seed_runtime> ${seed_platform_sources})
+target_include_directories(rt_hash_seed_tests PRIVATE ../src/rt)
+target_link_libraries(rt_hash_seed_tests PRIVATE Threads::Threads
     ${CMAKE_DL_LIBS})
-add_test(NAME unit_hash_draw COMMAND rt_hash_draw_tests)
+add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # The programs of the runtime above compile its files themselves, so a
 # coverage tree measures src/rt/ through them.
 antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests
-    rt_hash_draw_runtime rt_hash_draw_tests)
+    rt_hash_seed_runtime rt_hash_seed_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the
 # dev objects of the standard library, the checks of a dev build, the
@@ -1339,10 +1339,10 @@ antic_program_test(std_shared_dev
     OPTIONS "--dev"
     DEV ${collection_dev}
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-# The maps of anti.collection.map and the sets of anti.collection.set in
-# dev mode, with the object of each module beside those of the modules it
-# imports. The sets stand on the tables of the maps.
-foreach(name IN ITEMS map map_tuple hash_map set hash_set map_growth)
+# The map of anti.collection.map and the set of anti.collection.set in dev
+# mode, with the object of each module beside those of the modules it
+# imports. The set stands on the table of the map.
+foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
     antic_program_test(std_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
         OPTIONS "--dev"
@@ -1351,9 +1351,10 @@ foreach(name IN ITEMS map map_tuple hash_map set hash_set map_growth)
 endforeach()
 # The collections threads share, of anti.collection.concurrent, in dev
 # mode, and the copy of the walk they share with the synchronized ones. The
-# module stands on the maps, so the link names their object.
-foreach(name IN ITEMS concurrent_map concurrent_map_threads
-        concurrent_map_equal spsc_ring spsc_ring_threads snapshot_dup)
+# module stands on the map, so the link names its object.
+foreach(name IN ITEMS concurrent_map concurrent_map_order
+        concurrent_map_threads concurrent_map_equal spsc_ring
+        spsc_ring_threads snapshot_dup)
     antic_program_test(std_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
         OPTIONS "--dev"
@@ -1863,18 +1864,6 @@ antic_check_test(map_reserve_changed "was changed while"
 antic_check_test(map_shrink_changed "was changed while"
     "map_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_shrink_changed\\.anti:16"
     ON DEV lang mem text collection collection/map)
-antic_check_test(hash_map_reserve_changed "was changed while"
-    "hash_map_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at hash_map_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map)
-antic_check_test(hash_map_shrink_changed "was changed while"
-    "hash_map_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at hash_map_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map)
-antic_check_test(bitset_reserve_changed "was changed while"
-    "bitset_reserve_changed\\.anti:14: `seen` was changed while `for` walked it: changed at bitset_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map collection/set)
-antic_check_test(bitset_shrink_changed "was changed while"
-    "bitset_shrink_changed\\.anti:14: `seen` was changed while `for` walked it: changed at bitset_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map collection/set)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -1971,7 +1960,7 @@ foreach(name IN ITEMS parallel_size alloc_literal alloc_construct
         pattern_group_name_long
         send_closed send_closed_waiting take_in_refused error_text_refused
         trace_names_refused room_list room_list_reserve room_map
-        room_map_reserve room_hash_map room_bitset room_error_kept)
+        room_map_reserve room_error_kept)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
@@ -1982,8 +1971,7 @@ endforeach()
 # The place_ programs: a place function of a collection given a place
 # that holds no element stops the program with `Error.fatal`, finding
 # S315, one program for each class that fills the functions.
-foreach(name IN ITEMS place_list place_list_next place_map place_map_next
-        place_hash_map place_bitset)
+foreach(name IN ITEMS place_list place_list_next place_map place_map_next)
     add_test(NAME trap_${name}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}

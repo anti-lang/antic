@@ -8,8 +8,8 @@
 
 import anti.collection.concurrent.{ConcurrentMap};
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
-import anti.collection.set.{HashSet};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -42,21 +42,13 @@ fn main() -> int
 	let gone = mb.remove("c");
 	both("map", ma == mb, &ma, &mb);
 
-	let ha = HashMap<int, int>.new();
-	let hb = HashMap<int, int>.new(100);
-	for i in 0..20 {
-		ha.set(i, i);
-		hb.set(19 - i, 19 - i);
-	}
-	both("hash map", ha == hb, &ha, &hb);
-
-	let sa = HashSet<int>.new();
-	let sb = HashSet<int>.new();
+	let sa = Set<int>.new();
+	let sb = Set<int>.new();
 	sa.add(4);
 	sb.add(5);
 	sb.add(4);
 	let dropped = sb.remove(5);
-	both("hash set", sa == sb, &sa, &sb);
+	both("set", sa == sb, &sa, &sb);
 
 	let ca = ConcurrentMap<int, int>.new();
 	let cb = ConcurrentMap<int, int>.new(32);

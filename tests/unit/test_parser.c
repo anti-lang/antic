@@ -615,9 +615,9 @@ void test_parser(void)
     parses_to("import com.niese.geo as g;\nimport anti.text;\n",
               "import com.niese.geo as g\n"
               "import anti.text\n");
-    parses_to("import anti.collection.map.{Map, HashMap};\n"
+    parses_to("import anti.collection.map.{Map, MapWalk};\n"
               "import anti.regex.{Regex};\n",
-              "import anti.collection.map.{Map, HashMap}\n"
+              "import anti.collection.map.{Map, MapWalk}\n"
               "import anti.regex.{Regex}\n");
     parses_to("import geometry;\n"
               "import geometry as g;\n"

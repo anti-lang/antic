@@ -95,9 +95,9 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Thread-safe collections]({{% relref "14-concurrent-classes#thread-safe-collections" %}}) | `SyncList<int>` 160, `SyncMap<int, int>` 368, `ConcurrentMap<int, int>` 40, `SpscRing<int, 64>` 56 | those of the plain collection inside. `for x in c` copies every element into a snapshot | those of the hidden lock | one hidden lock per operation. `ConcurrentMap`: one `Mutex` of 16, all 16 at once for `find_one`, `update_one`, `remove_one` and the hash, and 32 for `==`. `SpscRing`: one atomic load and one atomic store, no lock | dev: the record of the order | one copy of the class per set of type arguments |
 | [The options of the runtime]({{% relref "15-runtime-options#the-options-of-the-runtime" %}}) | the names and the messages of the three options, in every program | 0 | 0 | 0 | at start: every argument | none |
 | [List]({{% relref "16-collections#list" %}}) | 112, and `size_of(T)` per element of capacity | 0 when empty, one block per growth, by doubling from 8 | `anti_rt_mem_alloc` and `anti_rt_mem_free` per growth | 0 | dev: the index of `l[i]` and `remove_at(i)`, and the overflow checks inside | one copy per element type: 60 functions for `List<int>` in dev and 39 in release |
-| [Map and HashMap]({{% relref "16-collections#map-and-hashmap" %}}) | 160 each. Per entry of capacity 56 for `Map<int, int>` and 48 for `HashMap<int, int>` | 0 when empty, one block per growth, none per entry | `anti_rt_hash_seed` when a map is made, `anti_rt_hash_bytes` per hash of a `str` key | one atomic load when a map is made. No lock | dev: those of the arithmetic inside | one copy per pair of `K` and `V` |
-| [Set, HashSet and BitSet]({{% relref "16-collections#set-hashset-and-bitset" %}}) | `Set<int>` and `HashSet<int>` 160, `BitSet` 112 | one block per growth | as the maps. 0 for a `BitSet` | one atomic load when a `Set` or a `HashSet` is made. 0 for a `BitSet` | none of its own | one copy per element type, and one `BitSet` |
-| [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | the iterator of a list 48 in the frame. 72 for the record of changes in every collection | 0 for a plain collection. A thread-safe collection copies its elements into a snapshot | `anti_rt_hash_draw` at the first walk of a `HashMap` or a `HashSet` | 0 | dev: the walk check, one compare per turn | none |
+| [Map]({{% relref "16-collections#map" %}}) | 160. Per entry of capacity 56 for `Map<int, int>` | 0 when empty, one block per growth, none per entry | `anti_rt_hash_seed` when a map is made, `anti_rt_hash_bytes` per hash of a `str` key | one atomic load when a map is made. No lock | dev: those of the arithmetic inside | one copy per pair of `K` and `V` |
+| [Set]({{% relref "16-collections#set" %}}) | 160, and the bytes of a map per element | one block per growth | as a map | one atomic load when a set is made. No lock | none of its own | one copy per element type |
+| [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | the iterator of a list 48 in the frame. 72 for the record of changes in every collection | 0 for a plain collection. A thread-safe collection copies its elements into a snapshot | 0 | 0 | dev: the walk check, one compare per turn | none |
 | [Hashing and its seed]({{% relref "16-collections#hashing-and-its-seed" %}}) | the seed: 8 per program | 0 | `anti_rt_hash_bytes` per hash of a `str`, `anti_rt_hash_seed` when a hashing collection is made | one atomic load in `anti_rt_hash_seed`. No lock | none | none |
 | [Order and equality]({{% relref "16-collections#order-and-equality" %}}) | 0 | 0, also for `sort` | 0. `==` of a class value and `<` are calls of `equals` and `lt` | 0 | none | none |
 | [The cost of each operation]({{% relref "16-collections#the-cost-of-each-operation" %}}) | one row per collection with its layout and its growth | per collection | per collection | 0 for the plain collections | per collection | per collection |
@@ -122,7 +122,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | `scalar_loop` | sums one buffer of a million integers 1,000 times, each pass with its own factor |
 | `objects` | 4,096 shapes of two classes take two calls through the table on each of 20,000 passes |
 | `builder` | one `text.Builder` collects 50,000 entries of a word, a number and a comma, 200 times over |
-| `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `HashMap<int, int>` |
+| `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `Map<int, int>` |
 
 The C twin of a program copies the data structures of the Anti program. `objects.c` has a table of function pointers per class. `builder.c` has a buffer that grows as the runtime's does. `map_work.c` has a hash table laid out as the one of `anti.collection.map`. The pinned clang compiles each twin at `-O2`.
 
@@ -143,7 +143,7 @@ The target builds the twins and runs `tests/runners/run_bench.cmake`. The runner
 |---|---|
 | Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6.2 |
 | Target | macos-arm64, at `armv8.5` |
-| Commit | `11bc8646` |
+| Commit | `11bc8646`, where `map_work` filled the `HashMap` that v2 does not have |
 | Mode | release, linked with full LTO. The C twin is built by the pinned clang at `-O2` |
 | Command | `cmake --build build/host --target bench` |
 | Runs | the median of 5 runs of each program and of 3 builds |

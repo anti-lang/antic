@@ -6,8 +6,8 @@
 //! pattern. It prints one sum of everything it computed. It has no C twin.
 
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
-import anti.collection.set.{HashSet, Set};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
 import anti.json;
 import anti.random;
 import anti.regex;
@@ -84,9 +84,9 @@ fn lists(r: *random.Random) -> int
 fn hashing(r: *random.Random) -> int
 {
 	let total = 0;
-	let counts = HashMap<int, int>.new();
+	let counts = Map<int, int>.new();
 	let ordered = Map<int, int>.new();
-	let seen = HashSet<int>.new();
+	let seen = Set<int>.new();
 	let kept = Set<int>.new();
 	for i in 0..60000 {
 		let k = draw(r, 20000);
@@ -109,7 +109,7 @@ fn hashing(r: *random.Random) -> int
 		counts.remove(k);
 		seen.remove(k);
 	}
-	let evens = HashSet<int>.new();
+	let evens = Set<int>.new();
 	for k in 0..20000 by 2 {
 		evens.add(k);
 	}
@@ -117,7 +117,7 @@ fn hashing(r: *random.Random) -> int
 	let either = seen.union(evens);
 	total = total +% counts.count +% seen.count +% both.count +% either.count;
 
-	let words = HashMap<str, int>.new();
+	let words = Map<str, int>.new();
 	let names = ["red", "green", "blue", "cyan", "magenta", "yellow"];
 	for i in 0..30000 {
 		let w = names[draw(r, 6)];

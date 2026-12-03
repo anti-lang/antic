@@ -1,10 +1,9 @@
-//! `count` of a collection is read from every module: of a `List`, a `Map`, a
-//! `HashMap`, a `Set`, a `HashSet` and a `BitSet`, in an expression, in a
-//! condition and as the bound of a loop.
+//! `count` of a collection is read from every module: of a `List`, a `Map` and
+//! a `Set`, in an expression, in a condition and as the bound of a loop.
 
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
-import anti.collection.set.{BitSet, HashSet, Set};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -24,21 +23,10 @@ fn main() -> int
 	ages.set(2, 20);
 	ages.set(1, 30);
 	printf("map %lld\n".ptr, ages.count);
-	let hashed = HashMap<int, int>.new();
-	hashed.set(1, 10);
-	printf("hash map %lld\n".ptr, hashed.count);
 	let seen = Set<int>.new();
 	seen.add(7);
 	seen.add(7);
 	seen.add(8);
 	printf("set %lld\n".ptr, seen.count);
-	let hash_set = HashSet<int>.new();
-	hash_set.add(7);
-	printf("hash set %lld\n".ptr, hash_set.count);
-	let bits = BitSet.new();
-	bits.add(3);
-	bits.add(40);
-	bits.add(3);
-	printf("bit set %lld\n".ptr, bits.count);
 	return 0;
 }

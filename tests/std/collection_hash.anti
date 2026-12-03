@@ -10,8 +10,8 @@
 
 import anti.collection.concurrent.{ConcurrentMap};
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
-import anti.collection.set.{BitSet, HashSet, Set};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -56,13 +56,6 @@ fn maps()
 	show("map in another order", a == b, a.hash() == b.hash());
 	b.set("two", 20);
 	show("map with another value", a == b, a.hash() == b.hash());
-	let h = HashMap<int, str>.new();
-	let k = HashMap<int, str>.new();
-	for i in 0..20 {
-		h.set(i, "v");
-		k.set(19 - i, "v");
-	}
-	show("hash map in another order", h == k, h.hash() == k.hash());
 	let c = ConcurrentMap<int, int>.new();
 	let w = ConcurrentMap<int, int>.new();
 	for i in 0..20 {
@@ -70,11 +63,11 @@ fn maps()
 		w.set(19 - i, 19 - i);
 	}
 	show("concurrent map in another order", c == w, c.hash() == w.hash());
-	let plain = HashMap<int, int>.new();
+	let plain = Map<int, int>.new();
 	for i in 0..20 {
 		plain.set(i, i + 0);
 	}
-	printf("concurrent map against hash map: hash alike %d\n".ptr,
+	printf("concurrent map against map: hash alike %d\n".ptr,
 		(c.hash() == plain.hash()) as c_int);
 }
 
@@ -89,20 +82,6 @@ fn sets()
 	show("set in another order", a == b, a.hash() == b.hash());
 	b.add("z");
 	show("set with more", a == b, a.hash() == b.hash());
-	let h = HashSet<int>.new();
-	let k = HashSet<int>.new();
-	for i in 0..20 {
-		k.add(19 - i);
-		h.add(i);
-	}
-	show("hash set in another order", h == k, h.hash() == k.hash());
-	let x = BitSet.new();
-	let y = BitSet.new();
-	x.add(3);
-	x.add(70);
-	y.add(70);
-	y.add(3);
-	show("bit set in another order", x == y, x.hash() == y.hash());
 }
 
 fn owners()

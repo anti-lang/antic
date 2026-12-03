@@ -19,7 +19,8 @@
 //! allocator of a collection, the `hash_` functions give the hashes of a
 //! collection in order and in any order, and `text_keys` with the `_entries`
 //! and `write_entry` functions write the entries of a map for `serialize`.
-//! `sort_stable` is the stable sort of the lists and the maps.
+//! `sort_stable` is the stable sort of the lists and of the keys a
+//! `ConcurrentMap` writes.
 
 import anti.lang;
 import anti.mem;
@@ -1137,7 +1138,7 @@ const RUN: int = 20;
 /// room of its own: runs of `RUN` elements by insertion, then merges of runs
 /// that double in length, each merged in place by rotations.
 ///
-/// `sort_with` of a list and the order of the keys a hashed collection writes
+/// `sort_with` of a list and the order of the keys a `ConcurrentMap` writes
 /// sort through it.
 ///
 /// PERF DECISION: a merge in place costs a factor of log n over a merge into a

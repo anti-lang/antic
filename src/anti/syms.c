@@ -537,12 +537,12 @@ static enum state state_of(const struct binary *b,
 }
 
 /* Write a string of TOML in quotes it does not hold. The subset of
-   src/anti/toml.c reads the bytes between the quotes as they stand, so a path of
-   Windows keeps its backslashes, and a name that holds `'` stands in double
-   quotes, by T336 of docs/audit/tests-findings.md. The subset knows no
-   escapes, so a value that holds both quotes or a line break has no form, and
-   the result is false, by item 16 of "Answers of 2026-11-19" in
-   docs/decisions.md. */
+   src/anti/toml.c reads the bytes between the quotes as they stand, so a
+   path of Windows keeps its backslashes, and a name that holds `'` stands
+   in double quotes, by T336 of docs/audit/tests-findings.md. The subset
+   knows no escapes, so a value that holds both quotes or a line break has
+   no form, and the result is false, by item 16 of "Answers of 2026-11-19"
+   in docs/decisions.md. */
 static bool toml_literal(struct text *out, const char *key, const char *value)
 {
     char quote = strchr(value, '\'') != NULL ? '"' : '\'';

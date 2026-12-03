@@ -1,1 +1,1 @@
-types_equality_of_two_maps_whose_values_have_no_eq.anti:21:5: error: `Half` has no `eq`, which `eq:Map` needs for `V`
+types_equality_of_two_maps_whose_values_have_no_eq.anti:21:5: error: `Half` has no `eq`, which `eq` needs for `V`

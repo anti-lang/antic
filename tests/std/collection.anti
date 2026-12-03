@@ -2,7 +2,7 @@
 //! deletes. The generic collections hold a `*Item` as any other value and never
 //! the object it points to, so nothing is cast back.
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
+import anti.collection.map.{Map};
 import anti.io;
 
 extern fn printf(fmt: ?*byte, ...) -> c_int;
@@ -50,7 +50,7 @@ fn main() -> int
 		return 7;
 	}
 
-	let numbers = HashMap<int, *Item>.new();
+	let numbers = Map<int, *Item>.new();
 	i = 0;
 	while i < 50 do {
 		numbers.set(i * 7, list[i]);

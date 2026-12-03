@@ -873,7 +873,7 @@ The choice among the forms that share or pack bytes:
 - A union reads the same bytes as another type and costs nothing beyond the access. It suits a C layout and the reinterpretation of bytes, as `Word` shows.
 - A value that holds one of a fixed set of kinds of data is a variant of this chapter. It costs the tag, one byte padded to the alignment of the cases. In return the checker refuses a read of the wrong case.
 - A bitfield saves bytes and costs three instructions per read and five per write in place of one. Its write is a load and a store of the whole unit, so two threads cannot write two bitfields of one unit. A field written often, or by more than one thread, is a plain field of its own width.
-- A set of flags whose count is known at run time alone is a `BitSet` of [chapter 16]({{% relref "16-collections" %}}).
+- A set of flags whose count is known at run time alone is a `Set<int>` of [chapter 16]({{% relref "16-collections" %}}).
 
 ### Pitfalls
 

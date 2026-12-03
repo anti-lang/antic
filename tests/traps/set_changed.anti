@@ -1,12 +1,12 @@
-//! A `HashSet<T>` that loses an element while a `for` walks it. `remove` counts
-//! the change, and the loop of a dev build stops at the next turn and names the
+//! A `Set<T>` that loses an element while a `for` walks it. `remove` counts the
+//! change, and the loop of a dev build stops at the next turn and names the
 //! set, the loop and the change.
 
-import anti.collection.set.{HashSet};
+import anti.collection.set.{Set};
 
 fn main() -> int
 {
-	let seen = HashSet<int>.new();
+	let seen = Set<int>.new();
 	seen.add(1);
 	seen.add(2);
 	for n in seen {

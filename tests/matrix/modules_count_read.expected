@@ -1,7 +1,4 @@
 exit 0
 list 3 3 1
 map 2
-hash map 1
 set 2
-hash set 1
-bit set 2

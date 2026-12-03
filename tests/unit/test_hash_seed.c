@@ -1,8 +1,5 @@
-/* The number a HashMap and a HashSet draw for the order of their walks,
-   and the seed of the hashes, when the system gives no random bytes. The
-   minor finding at map.anti:475 of the third audit found the walk order
-   at one fixed value then. The number then comes from the two clocks, so
-   two draws a moment apart differ.
+/* The seed of the hashes when the system gives no random bytes. It then
+   comes from the two clocks, so two seeds a moment apart differ.
 
    hash.c is compiled for this program with anti_rt_entropy named
    refused_entropy, which asks for nothing of the system and gives no
@@ -32,11 +29,14 @@ int refused_entropy(void *out, size_t count)
 
 int main(void)
 {
-    uint64_t first = anti_rt_hash_draw();
+    uint64_t first;
     uint64_t second;
 
+    anti_rt_hash_seed_start();
+    first = anti_rt_hash_seed();
     anti_rt_sleep(2000000);
-    second = anti_rt_hash_draw();
+    anti_rt_hash_seed_start();
+    second = anti_rt_hash_seed();
     CHECK(asked == 2);
     CHECK(first != 0);
     CHECK(second != 0);

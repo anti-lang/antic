@@ -120,15 +120,15 @@ import anti.text.{equal};
 
 Some forms of the language need a module of the standard library, and the message of each names the import. `may fail`, `here` and `catch` on a `?*T` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `destroy` and `delete` need `anti.mem`.
 
-`import anti.collection.map.{Map, HashMap};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `map.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
+`import anti.collection.map.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `map.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
 ```anti
-import anti.collection.map.{HashMap, Map};
+import anti.collection.map.{Map};
 import anti.io.{println};
 import anti.text.{Builder, equal};
 
 let ages = Map<str, int>.new();
-let seen = map.HashMap<str, bool>.new();
+let seen = map.Map<str, bool>.new();
 let b = Builder.new();
 b.append("one");
 if equal(b.text(), "one") && text.equal("a", "a") {
@@ -1798,7 +1798,7 @@ data.patch(x"80 10 20 30", x"FF", at: 2);
 
 ## Collections
 
-The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `HashMap<K, V>`, `Set<T>`, `HashSet<T>` and `BitSet`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return, is refused by `=` and is copied by `dup`, with room of its own. No pointer to an element leaves it except through a `lent` parameter: reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
+The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `Set<T>`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return, is refused by `=` and is copied by `dup`, with room of its own. No pointer to an element leaves it except through a `lent` parameter: reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1846,11 +1846,11 @@ let people = List<Person>.new(capacity: 1000);
 let ages = Map<str, int>.new(from: &arena);
 ```
 
-`Map` walks in insertion order, the same on every run. `HashMap` walks in an order that differs on every walk, so no program depends on it. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that a call on a list reaches as its own, and `map` names both its types, `scores.map<int, str>(f)`.
+`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that a call on a list reaches as its own, and `map` names both its types, `scores.map<int, str>(f)`.
 
 ```anti
 import anti.collection.list.{List};
-import anti.collection.set.{BitSet, Set};
+import anti.collection.set.{Set};
 
 let scores = List<int>.new();
 scores.push(3);
@@ -1861,9 +1861,6 @@ let labels = scores.map<int, str>(fn(n) { return "score"; });
 let seen = Set<str>.new();
 seen.add("Ann");
 let both = seen.union(Set<str>.new());
-let small = BitSet.new();
-small.add(3);
-for n in small { }
 ```
 
 A collection has `==` when its elements have `eq`, and a hash of its elements, so equal collections hash alike: a sequence in order, and a map or a set whatever the order of its entries. Its `equals` through `*Object` is its `==`.
@@ -1933,8 +1930,8 @@ The five modules under `anti.collection`, each with the `operator fn eq` and `op
 | Module | Public items |
 |---|---|
 | `anti.collection.list` | `List<T>`, `sort`, `sort_by`, `map` |
-| `anti.collection.map` | `Map<K, V>`, `HashMap<K, V>`, `EntryTable<E>`, `SlotTable<E>`, and the walks `MapWalk`, `MapKeys`, `MapValues`, `HashMapWalk`, `HashMapKeys` and `HashMapValues` |
-| `anti.collection.set` | `Set<T>`, `HashSet<T>`, `BitSet`, and the walks `SetWalk`, `HashSetWalk` and `BitWalk` |
+| `anti.collection.map` | `Map<K, V>`, `EntryTable<E>`, and the walks `MapWalk`, `MapKeys` and `MapValues` |
+| `anti.collection.set` | `Set<T>` and the walk `SetWalk<T>` |
 | `anti.collection.synchronized` | `SyncList<T>`, `SyncMap<K, V>`, `SyncSet<T>`, `sort`, `sort_by`, `map` |
 | `anti.collection.concurrent` | `ConcurrentMap<K, V>`, `SpscRing<T, N>` |
 

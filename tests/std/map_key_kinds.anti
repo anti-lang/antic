@@ -1,0 +1,93 @@
+//! The text of a `Map` per kind of key and of value.
+//!
+//! `serialize` writes a JSON object for keys of `str` and an array of pairs for
+//! every other kind: the integers of each width and sign, the floats, `char`,
+//! `bool` and a struct. The entries stand in the order they were set. `to_text`
+//! writes a struct as its fields.
+
+import anti.collection.map.{Map};
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn show(s: str)
+{
+	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	free(s.ptr);
+}
+
+/// A point, which has `==` and no `lt`, as a key.
+struct Point
+{
+	x: int,
+	y: int,
+}
+
+operator fn eq(a: Point, b: Point) -> bool
+{
+	return a.x == b.x && a.y == b.y;
+}
+
+fn main() -> int
+{
+	let names = Map<str, int>.new();
+	names.set("Cy", 7);
+	names.set("Ann", 41);
+	names.set("say \"hi\"", 2);
+	names.set("Bob", 30);
+	let numbers = Map<int, str>.new();
+	for i in 0..12 {
+		numbers.set(11 - i, "n");
+	}
+	let signed = Map<i8, bool>.new();
+	signed.set(3, true);
+	signed.set(-5, false);
+	signed.set(0, true);
+	let floats = Map<f64, int>.new();
+	floats.set(2.5, 1);
+	floats.set(-1.25, 2);
+	floats.set(0.5, 3);
+	let chars = Map<char, int>.new();
+	chars.set('z', 1);
+	chars.set('a', 2);
+	chars.set('m', 3);
+	let wide = Map<u64, i32>.new();
+	wide.set(18446744073709551615, -1);
+	wide.set(2, 2);
+	wide.set(9223372036854775808, 3);
+	let halves = Map<i32, str>.new();
+	halves.set(-7, "a");
+	halves.set(40, "b");
+	halves.set(-100, "c");
+	let small = Map<f32, str>.new();
+	small.set(3.5, "x");
+	small.set(-0.5, "y");
+	let flags = Map<bool, int>.new();
+	flags.set(true, 1);
+	flags.set(false, 0);
+	let points = Map<Point, int>.new();
+	points.set(Point { x: 1, y: 2 }, 3);
+	let out = text.Builder.new();
+	names.serialize(&out);
+	out.append("\n");
+	numbers.serialize(&out);
+	out.append("\n");
+	signed.serialize(&out);
+	out.append("\n");
+	floats.serialize(&out);
+	out.append("\n");
+	chars.serialize(&out);
+	out.append("\n");
+	wide.serialize(&out);
+	out.append("\n");
+	halves.serialize(&out);
+	out.append("\n");
+	small.serialize(&out);
+	out.append("\n");
+	flags.serialize(&out);
+	out.append("\n");
+	points.serialize(&out);
+	show(out.take());
+	show(points.to_text());
+	return 0;
+}

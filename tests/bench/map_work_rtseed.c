@@ -1,10 +1,7 @@
 /* map_work.c with its seed read at run time, from a volatile, so clang
    cannot fold mix(seed) as it does with the constant of the twin. The
    table, the keys and the line printed are those of map_work.c, which
-   SlotTable<E> of anti.collection.map follows: one zeroed block of a mark
-   per slot and the slots, linear probing, a key hashed by the finalizer of
-   MurmurHash3 and mixed with a seed, and growth before the live and the
-   removed entries reach half the slots. */
+   describes the table. */
 
 #include "../binary_stdio.h"
 #include <stdint.h>
@@ -14,7 +11,8 @@
 
 #define LIVE 0x8000000000000000u
 #define REMOVED 1u
-#define FIRST_SLOTS 16
+#define FIRST_ROOM 8
+#define FIRST_BUCKETS 16
 
 struct entry {
     int64_t key;
@@ -23,11 +21,13 @@ struct entry {
 
 struct table {
     unsigned char *block;
-    uint64_t *marks;
-    struct entry *slots;
-    int64_t size;
+    struct entry *entries;
+    uint64_t *hashes;
+    uint64_t *buckets;
+    int64_t used;
     int64_t count;
-    int64_t removed;
+    int64_t room;
+    int64_t bucket_count;
     uint64_t seed;
 };
 
@@ -49,25 +49,29 @@ static uint64_t marked(const struct table *t, int64_t key)
     return mix(mix((uint64_t)key) ^ mix(t->seed)) | LIVE;
 }
 
-static int64_t free_slot(const struct table *t, uint64_t h)
+/* Write the position at of the marked hash h into a free bucket. */
+static void place(struct table *t, uint64_t h, int64_t at)
 {
-    int64_t mask = t->size - 1;
+    int64_t mask = t->bucket_count - 1;
     int64_t i = (int64_t)(h & (uint64_t)mask);
-    while (t->marks[i] > REMOVED) {
+    while (t->buckets[2 * i] > REMOVED) {
         i = (i + 1) & mask;
     }
-    return i;
+    t->buckets[2 * i] = h;
+    t->buckets[2 * i + 1] = (uint64_t)at;
 }
 
-static int64_t slot_of(const struct table *t, uint64_t h, int64_t key)
+/* The bucket of key, or -1. */
+static int64_t bucket_of(const struct table *t, uint64_t h, int64_t key)
 {
-    if (t->marks == NULL) {
+    if (t->buckets == NULL) {
         return -1;
     }
-    int64_t mask = t->size - 1;
+    int64_t mask = t->bucket_count - 1;
     int64_t i = (int64_t)(h & (uint64_t)mask);
-    while (t->marks[i] != 0) {
-        if (t->marks[i] == h && t->slots[i].key == key) {
+    while (t->buckets[2 * i] != 0) {
+        if (t->buckets[2 * i] == h &&
+            t->entries[t->buckets[2 * i + 1]].key == key) {
             return i;
         }
         i = (i + 1) & mask;
@@ -75,30 +79,39 @@ static int64_t slot_of(const struct table *t, uint64_t h, int64_t key)
     return -1;
 }
 
-static void resize(struct table *t, int64_t size)
+/* Move the entries into new room for n, without the removed ones. */
+static void rebuild(struct table *t, int64_t n)
 {
     unsigned char *old = t->block;
-    uint64_t *old_marks = t->marks;
-    struct entry *old_slots = t->slots;
-    int64_t old_size = t->size;
-    size_t at_slots = (size_t)size * sizeof(uint64_t);
-    size_t total = at_slots + (size_t)size * sizeof(struct entry);
+    struct entry *old_entries = t->entries;
+    uint64_t *old_hashes = t->hashes;
+    int64_t old_used = t->used;
+    int64_t buckets = FIRST_BUCKETS;
+    while (buckets < 2 * n) {
+        buckets *= 2;
+    }
+    size_t at_hashes = (size_t)n * sizeof(struct entry);
+    size_t at_buckets = at_hashes + (size_t)n * sizeof(uint64_t);
+    size_t total = at_buckets + (size_t)buckets * 2 * sizeof(uint64_t);
     unsigned char *made = malloc(total);
     if (made == NULL) {
         exit(1);
     }
     memset(made, 0, total);
     t->block = made;
-    t->marks = (uint64_t *)(void *)made;
-    t->slots = (struct entry *)(void *)(made + at_slots);
-    t->size = size;
-    t->removed = 0;
-    for (int64_t i = 0; i < old_size; i++) {
-        uint64_t h = old_marks[i];
-        if (h > REMOVED) {
-            int64_t to = free_slot(t, h);
-            t->slots[to] = old_slots[i];
-            t->marks[to] = h;
+    t->entries = (struct entry *)(void *)made;
+    t->hashes = (uint64_t *)(void *)(made + at_hashes);
+    t->buckets = (uint64_t *)(void *)(made + at_buckets);
+    t->room = n;
+    t->bucket_count = buckets;
+    t->used = 0;
+    for (int64_t i = 0; i < old_used; i++) {
+        uint64_t h = old_hashes[i];
+        if (h != 0) {
+            t->entries[t->used] = old_entries[i];
+            t->hashes[t->used] = h;
+            place(t, h, t->used);
+            t->used += 1;
         }
     }
     free(old);
@@ -107,44 +120,43 @@ static void resize(struct table *t, int64_t size)
 static void set(struct table *t, int64_t key, int64_t value)
 {
     uint64_t h = marked(t, key);
-    int64_t found = slot_of(t, h, key);
+    int64_t found = bucket_of(t, h, key);
     if (found >= 0) {
-        t->slots[found].value = value;
+        t->entries[t->buckets[2 * found + 1]].value = value;
         return;
     }
-    if ((t->count + t->removed + 1) * 2 > t->size) {
-        int64_t size = t->size;
-        if (size < FIRST_SLOTS) {
-            size = FIRST_SLOTS;
-        } else if ((t->count + 1) * 4 > size) {
-            size *= 2;
+    if (t->used == t->room) {
+        if (t->room == 0) {
+            rebuild(t, FIRST_ROOM);
+        } else if ((t->used - t->count) * 4 >= t->room) {
+            rebuild(t, t->room);
+        } else {
+            rebuild(t, t->room * 2);
         }
-        resize(t, size);
     }
-    int64_t i = free_slot(t, h);
-    if (t->marks[i] == REMOVED) {
-        t->removed -= 1;
-    }
-    t->marks[i] = h;
-    t->slots[i].key = key;
-    t->slots[i].value = value;
+    t->entries[t->used].key = key;
+    t->entries[t->used].value = value;
+    t->hashes[t->used] = h;
+    place(t, h, t->used);
+    t->used += 1;
     t->count += 1;
 }
 
 /* The value under key, or `otherwise` when the table does not hold it. */
 static int64_t get(const struct table *t, int64_t key, int64_t otherwise)
 {
-    int64_t found = slot_of(t, marked(t, key), key);
-    return found < 0 ? otherwise : t->slots[found].value;
+    int64_t found = bucket_of(t, marked(t, key), key);
+    return found < 0 ? otherwise
+                     : t->entries[t->buckets[2 * found + 1]].value;
 }
 
 static void removekey(struct table *t, int64_t key)
 {
-    int64_t found = slot_of(t, marked(t, key), key);
+    int64_t found = bucket_of(t, marked(t, key), key);
     if (found >= 0) {
-        t->marks[found] = REMOVED;
+        t->hashes[t->buckets[2 * found + 1]] = 0;
+        t->buckets[2 * found] = REMOVED;
         t->count -= 1;
-        t->removed += 1;
     }
 }
 
@@ -157,7 +169,7 @@ int main(void)
 {
     uint64_t total = 0;
     for (int64_t r = 0; r < 20; r++) {
-        struct table m = {NULL, NULL, NULL, 0, 0, 0, seed_source};
+        struct table m = {.seed = seed_source};
         for (int64_t i = 0; i < 100000; i++) {
             set(&m, key_of(i, r), i);
         }

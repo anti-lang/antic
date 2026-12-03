@@ -1,12 +1,11 @@
-//! `Set<T>` and `BitSet` of `anti.collection.set` through every operation.
+//! `Set<T>` of `anti.collection.set` through every operation.
 //!
 //! A set keeps its elements in insertion order, which removals and the growth
-//! of the room leave as it was. A bit set walks its numbers in increasing
-//! order. Elements that own memory count the blocks alive, so heavy churn ends
-//! with none alive.
+//! of the room leave as it was. Elements that own memory count the blocks
+//! alive, so heavy churn ends with none alive.
 
 import anti.collection;
-import anti.collection.set.{BitSet, Set};
+import anti.collection.set.{Set};
 import anti.lang;
 import anti.mem;
 import anti.text;
@@ -350,99 +349,6 @@ fn churn()
 	show(f"after churn: {Owned.live.load()} blocks, {room} blocks of room");
 }
 
-fn bits()
-{
-	let b = BitSet.new();
-	show(f"empty: {b.count} {b.is_empty()}");
-	let first = b.add(5);
-	b.add(200);
-	b.add(0);
-	b.add(63);
-	b.add(64);
-	let again = b.add(5);
-	let negative = b.add(-1);
-	show(f"add {first} {again} {negative}, count {b.count}");
-	show(b.to_text());
-	let has = b.contains(63);
-	let lacks = b.contains(62);
-	let far = b.contains(100000);
-	let below = b.contains(-3);
-	let removed = b.remove(63);
-	let missing = b.remove(63);
-	let beyond = b.remove(5000);
-	show(f"contains {has} {lacks} {far} {below}, remove {removed} {missing} {beyond}");
-	let out = text.Builder.new();
-	for n in b {
-		out.append(f" {n}");
-	}
-	show(out.take());
-	let o = BitSet.new();
-	o.add(5);
-	o.add(64);
-	o.add(1000);
-	let common = b.intersect(o);
-	let only = b.minus(o);
-	let both = b.union(o);
-	let turned = o.union(b);
-	show(common.to_text());
-	show(only.to_text());
-	show(both.to_text());
-	show(f"union {both.count} {both == turned}");
-	let inside = common.is_subset(b);
-	let outside = o.is_subset(b);
-	show(f"is_subset {inside} {outside}");
-	let same = BitSet.new();
-	same.add(64);
-	same.add(5);
-	let eq = common == same;
-	same.add(7);
-	let differ = common == same;
-	show(f"eq {eq} {differ} {common != same}");
-	let evens = b.find_all(fn(n) {
-		return n % 2 == 0;
-	});
-	show(evens.to_text());
-	let gone = b.remove_all(fn(n) {
-		return n > 100;
-	});
-	show(f"remove_all {gone}: {b.count}");
-	let text_out = text.Builder.new();
-	b.serialize(&text_out);
-	show(text_out.take());
-	let c = dup(&b);
-	c.add(1);
-	show(c.to_text());
-	delete(c);
-	show(b.to_text());
-	b.clear();
-	show(f"clear: {b.count} {b.is_empty()}");
-}
-
-fn bit_room()
-{
-	let counting = Counting { };
-	{
-		let b = BitSet.new(1000, &counting);
-		for i in 0..1000 {
-			b.add(i);
-		}
-		show(f"bits with room: {counting.allocs} allocation, capacity {b.capacity()}");
-		b.add(1024);
-		show(f"past it: {counting.allocs} allocations, capacity {b.capacity()}");
-		b.remove_all(fn(n) {
-			return n >= 10;
-		});
-		b.shrink();
-		show(f"shrink: capacity {b.capacity()}, count {b.count}");
-		for i in 0..50000 {
-			b.add((i * 7919) % 20000);
-			b.remove((i * 104729) % 20000);
-		}
-		show(f"churn: {b.count}");
-	}
-	show(f"after the block: {counting.allocs - counting.frees} blocks");
-}
-
 fn main() -> int
 {
 	members();
@@ -451,7 +357,5 @@ fn main() -> int
 	room();
 	owned();
 	churn();
-	bits();
-	bit_room();
 	return 0;
 }

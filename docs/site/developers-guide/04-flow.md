@@ -957,7 +957,7 @@ The choice among the forms that pick one path:
 
 - A `switch` on an integer, a `char` or an enum of many arms is the cheaper form in a release build, where `opt` may make it a table. A chain of `if` tests the same values in the order written.
 - A `switch` on an enum or a variant without `else` lets a release build drop the test of the last arm, as the last section shows. The checker also refuses it when a new value or case has no arm.
-- A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `HashMap<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
+- A `switch` on a `str` of n arms costs up to n calls of `equal`. A text matched against many values is a lookup in a `Map<str, V>` of [chapter 16]({{% relref "16-collections" %}}), which hashes the text once.
 - A test of a range of values is an `in` in an `if` chain, since an arm holds one value.
 
 ### Pitfalls

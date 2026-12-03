@@ -1,7 +1,7 @@
 //! `union`, `intersect` and `minus` of two `Set<int>`, which keep the order of
-//! insertion, and a `BitSet` that walks its members in order.
+//! insertion.
 
-import anti.collection.set.{BitSet, Set};
+import anti.collection.set.{Set};
 import anti.io;
 import anti.text;
 
@@ -34,14 +34,5 @@ fn main() -> int
 	let i = a.intersect(b);
 	let m = a.minus(b);
 	say(f"{show(&u)} {show(&i)} {show(&m)} {i.is_subset(a)}");
-	let bits = BitSet.new();
-	bits.add(9);
-	bits.add(2);
-	bits.add(5);
-	let order = 0;
-	for n in bits {
-		order = order * 10 + n;
-	}
-	say(f"{order}");
 	return 0;
 }

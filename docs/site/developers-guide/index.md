@@ -41,7 +41,7 @@ Every feature section has five parts, in this order.
 13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `dispatch` and `join`, `parallel`, channels and `select`, atomics, `Mutex` and `sync`, waits under a lock, and what the checker refuses.
 14. [Concurrent classes]({{% relref "14-concurrent-classes" %}}): Synchronized and concurrent classes, the hidden lock, guarded fields and `sync` blocks. The lock order check of the checker and that of dev mode, the thread-safe collections.
 15. [Runtime options]({{% relref "15-runtime-options" %}}): The three options that the runtime of a program takes from its command line.
-16. [Collections]({{% relref "16-collections" %}}): `List`, `Map`, `HashMap`, `Set`, `HashSet` and `BitSet`. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
+16. [Collections]({{% relref "16-collections" %}}): `List`, `Map` and `Set`. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
 17. [C interop]({{% relref "17-c-interop" %}}): `extern fn`, the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib` and `--bundle-runtime`.
 18. [The tool]({{% relref "18-the-tool" %}}): Modules, imports and direct imports, visibility across modules, library files, `anti.toml`, dependencies and the lock file, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license`, `anti symbols`.
 19. [Tests]({{% relref "19-tests" %}}): `tests` blocks, `anti test`, expected output, and memory checks in tests.

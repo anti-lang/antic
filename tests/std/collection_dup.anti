@@ -10,8 +10,8 @@
 import anti.collection.{Copies};
 import anti.collection.concurrent.{ConcurrentMap, SpscRing};
 import anti.collection.list.{List};
-import anti.collection.map.{HashMap, Map};
-import anti.collection.set.{BitSet, HashSet, Set};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
 import anti.lang;
 import anti.mem;
 
@@ -99,10 +99,7 @@ class Every
 {
 	pub list: List<Item>,
 	pub map: Map<str, Item>,
-	pub hashed: HashMap<int, Item>,
 	pub set: Set<Item>,
-	pub hash_set: HashSet<Item>,
-	pub bits: BitSet,
 	pub copies: Copies<Item>,
 	pub shared: ConcurrentMap<int, Item>,
 	pub spsc: SpscRing<Item, 4>,
@@ -113,10 +110,7 @@ class Every
 		let e = Every {
 			list: List<Item>.new(0, from),
 			map: Map<str, Item>.new(0, from),
-			hashed: HashMap<int, Item>.new(0, from),
 			set: Set<Item>.new(0, from),
-			hash_set: HashSet<Item>.new(0, from),
-			bits: BitSet.new(0, from),
 			copies: Copies<Item>.new(0, from),
 			shared: ConcurrentMap<int, Item>.new(0, from),
 			spsc: SpscRing<Item, 4>.new(from),
@@ -124,10 +118,7 @@ class Every
 		for i in 1..n + 1 {
 			e.list.push(Item.of(i));
 			e.map.set(f_key(i), Item.of(i));
-			e.hashed.set(i, Item.of(i));
 			e.set.add(Item.of(i));
-			e.hash_set.add(Item.of(i));
-			e.bits.add(i);
 			e.copies.add(Item.of(i));
 			e.shared.set(i, Item.of(i));
 			e.spsc.push(Item.of(i));
@@ -138,7 +129,7 @@ class Every
 	/// The counts of the collections, in the order of the fields.
 	pub fn counts(self) -> str
 	{
-		return f"{self.list.count} {self.map.count} {self.hashed.count} {self.set.count} {self.hash_set.count} {self.bits.count} {self.copies.count} {self.shared.count()} {self.spsc.count()}";
+		return f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count} {self.shared.count()} {self.spsc.count()}";
 	}
 }
 

@@ -366,8 +366,8 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/collection.anti` | The interfaces of walking, the bases `Collection<T>` and `Indexed<T>`, the failures `NotOne` and `Changed`, `Snapshot<T>`, `Copies<T>`, the hashes, the writers of a map entry and the stable sort. |
 | `src/std/anti/collection/concurrent.anti` | `ConcurrentMap` and `SpscRing`. |
 | `src/std/anti/collection/list.anti` | `List<T>`, with `sort`, `sort_by` and `map`. |
-| `src/std/anti/collection/map.anti` | `Map` and `HashMap`, their two tables for any element, their walks and the sort of serialized texts. |
-| `src/std/anti/collection/set.anti` | `Set` and `HashSet` on the tables of the maps, and `BitSet`. |
+| `src/std/anti/collection/map.anti` | `EntryTable<E>`, `Map<K, V>` and its walks. |
+| `src/std/anti/collection/set.anti` | `Set<T>` on the table of the map. |
 | `src/std/anti/collection/synchronized.anti` | Three synchronized classes around a plain collection each, with a version per element. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
@@ -515,7 +515,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_float_read.c` | The reader and the writer of the text of a float in `src/rt/text.c`. |
 | `tests/unit/test_fmt.c` | `anti fmt` over two sources the parser would refuse. |
 | `tests/unit/test_fs.c` | `anti_rt_fs_read`. |
-| `tests/unit/test_hash_draw.c` | The number of the walk order of a hashed collection and the seed of the hashes when the system gives no random bytes. |
+| `tests/unit/test_hash_seed.c` | The seed of the hashes when the system gives no random bytes. |
 | `tests/unit/test_header.c` | The C header antic writes for a library, for owning structs. |
 | `tests/unit/test_interface.c` | The walks of `antic.h` that the commands of `anti` call in place of the lexer, the parser and the library reader, and the doc page of `docpage.c`. |
 | `tests/unit/test_ir.c` | The IR built by hand, its printed form and its verifier. |

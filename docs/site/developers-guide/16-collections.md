@@ -1,13 +1,13 @@
 ---
 title: "Collections"
-description: "The layout, the growth and the cost of each operation of List, the maps and the sets."
+description: "The layout, the growth and the cost of each operation of List, Map and Set."
 summary: "The collections of `anti.collection` with their layout and their growth, walking, hashing and its seed, order and equality, and one table with the cost of each operation, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 160
 tags: [compilers, programming-languages]
-keywords: [collections, List, Map, HashMap, Set, iteration, hashing]
+keywords: [collections, List, Map, Set, iteration, hashing]
 ---
 
 A collection is a generic class of the standard library that owns its elements. It is written in Anti and takes its memory from one allocator. Every collection is 96 bytes of shared header and the fields of its own layout. It holds its elements by value in blocks on the heap. The last section holds one table with the cost of each operation.
@@ -498,7 +498,7 @@ For a C++ programmer:
 - `clear` of a long list is quadratic. `shrink` after `clear`, or a new list, is the release of the room.
 - Growth moves every element, and no element address is stable.
 
-## Map and HashMap
+## Map
 
 ### What you know
 
@@ -506,7 +506,7 @@ For a C++ programmer:
 
 ### The feature
 
-`anti.collection.map` holds two maps. `Map<K, V>` walks its entries in the order their keys were first added, on every run and every machine. `HashMap<K, V>` keeps no order and walks in a new random order on every walk. Both find a key by its hash. The key type needs `==` and `hash`, which every type of [chapter 3]({{% relref "03-values" %}}) and every struct of them has by default.
+`Map<K, V>` of `anti.collection.map` walks its entries in the order their keys were first added, on every run and every machine. It finds a key by its hash. The key type needs `==` and `hash`, which every type of [chapter 3]({{% relref "03-values" %}}) and every struct of them has by default.
 
 | Operation | Result |
 |---|---|
@@ -523,17 +523,17 @@ For a C++ programmer:
 | `m.reserve(n)`, `m.shrink()` | room for `n` more entries in one allocation, and the room without the unused part |
 | `for (k, v) in m` | a walk of the entries |
 
-Both maps have the same operations and those of `Collection<T>`, whose element is the tuple `(K, V)`. `set` and `add` copy the key and take the value itself. A map has no `[]`.
+A map has the operations of `Collection<T>` as well, whose element is the tuple `(K, V)`. `set` and `add` copy the key and take the value itself. A map has no `[]`.
 
 A key never changes in place. The forms that lend a whole entry put back a key that the function replaced.
 
-A key that is removed from a `Map` and added again goes to the end of the order. A replaced value keeps its place.
+A key that is removed and added again goes to the end of the order. A replaced value keeps its place.
 
 ```anti
 //! name: maps
 import anti.io;
 import anti.mem;
-import anti.collection.map.{Map, HashMap};
+import anti.collection.map.{Map};
 
 class Counting inherits mem.Allocator
 {
@@ -580,13 +580,13 @@ fn main() -> int
 	}
 
 	let c = Counting { };
-	let squares = HashMap<int, int>.new(0, &c);
+	let squares = Map<int, int>.new(0, &c);
 	let seen = 0;
 	for i in 0..100 {
 		squares.set(i, i * i);
 		if c.taken != seen {
 			seen = c.taken;
-			line = f"HashMap set {i + 1}: {c.last} bytes, capacity {squares.capacity()}";
+			line = f"set {i + 1}: {c.last} bytes, capacity {squares.capacity()}";
 			io.println(line);
 			free(line.ptr);
 		}
@@ -599,19 +599,7 @@ fn main() -> int
 	line = f"keys add up to {sum}, 9 squared is {nine}, count {squares.count}";
 	io.println(line);
 	free(line.ptr);
-
-	let ordered = Map<int, int>.new(0, &c);
-	seen = c.taken;
-	for i in 0..100 {
-		ordered.set(i, i);
-		if c.taken != seen {
-			seen = c.taken;
-			line = f"Map set {i + 1}: {c.last} bytes, capacity {ordered.capacity()}";
-			io.println(line);
-			free(line.ptr);
-		}
-	}
-	line = f"sizes: Map {size_of(Map<int, int>)}, HashMap {size_of(HashMap<int, int>)}";
+	line = f"size of a map: {size_of(Map<int, int>)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -623,18 +611,13 @@ fn main() -> int
 Ann is 42
 Cy is 36
 Bob is 30
-HashMap set 1: 384 bytes, capacity 8
-HashMap set 9: 768 bytes, capacity 16
-HashMap set 17: 1536 bytes, capacity 32
-HashMap set 33: 3072 bytes, capacity 64
-HashMap set 65: 6144 bytes, capacity 128
+set 1: 448 bytes, capacity 8
+set 9: 896 bytes, capacity 16
+set 17: 1792 bytes, capacity 32
+set 33: 3584 bytes, capacity 64
+set 65: 7168 bytes, capacity 128
 keys add up to 4950, 9 squared is 81, count 100
-Map set 1: 448 bytes, capacity 8
-Map set 9: 896 bytes, capacity 16
-Map set 17: 1792 bytes, capacity 32
-Map set 33: 3584 bytes, capacity 64
-Map set 65: 7168 bytes, capacity 128
-sizes: Map 160, HashMap 160
+size of a map: 160
 ```
 
 `for (k, v) in m` gives a copy of the key and a copy of the value. `for (k, v) in &m` gives a copy of the key and lends the value, so `*v += 1` changes the map.
@@ -705,9 +688,7 @@ fn same(l: *List<int>, m: *Map<int, int>) -> bool
 
 ### How antic builds it
 
-The two maps have two layouts. Each is one block from the allocator, so `new(capacity)` and `reserve(n)` allocate once.
-
-A `Map<K, V>` inherits `EntryTable<(K, V)>`. Its block holds three arrays one after the other.
+A `Map<K, V>` inherits `EntryTable<(K, V)>`. Its room is one block from the allocator, so `new(capacity)` and `reserve(n)` allocate once. The block holds three arrays one after the other.
 
 | Part | Contents | Bytes |
 |---|---|---|
@@ -719,23 +700,14 @@ The number of buckets is a power of two, at least 16 and at least twice the capa
 
 A removed entry keeps its position with a hash of 0, and its bucket is marked removed. No other entry moves, so the order stays. The room is rebuilt when it is full. It is rebuilt in the same size when a quarter of it holds removed entries, and in twice the size otherwise.
 
-A `HashMap<K, V>` inherits `SlotTable<(K, V)>`. Its block holds a mark of 8 bytes per slot and then the slots, which hold the entries themselves.
+A marked hash is the hash of the key mixed with the seed of the map, with the top bit set. The top bit keeps it apart from 0, an empty bucket, and from 1, a removed one. The map reads the seed once, when it is made.
 
-| Part | Contents | Bytes |
-|---|---|---|
-| Marks | 0 for an empty slot, 1 for a removed one, the marked hash otherwise | `slots * 8` |
-| Slots | the tuples `(K, V)` | `slots * size_of((K, V))` |
+The object of a map is 160 bytes: the 96 bytes of `Collection<T>` and eight fields of 8 bytes. They are the entries, the hashes, the count of entries written, the seed, the block, the buckets, the capacity and the count of buckets.
 
-The number of slots is a power of two and starts at 16. The table grows before the live and the removed entries pass half the slots, so `capacity()` is half the slots. It grows to twice the slots when more than a quarter are live, and to the same number without the removed entries otherwise. A `HashMap<int, int>` of 16 slots is 16 times 24 bytes, the 384 of the output.
-
-A marked hash is the hash of the key mixed with the seed of the map, with the top bit set. The top bit keeps it apart from the marks 0 and 1. The map reads the seed once, when it is made.
-
-The object of each map is 160 bytes: the 96 bytes of `Collection<T>` and eight fields of 8 bytes. `Map` holds the entries, the hashes, the count of entries written, the seed, the block, the buckets, the capacity and the count of buckets. `HashMap` holds the marks, the slots, the count of slots, the seed and the block. Its last three fields are the count of removed slots, the count of walks and the random number of the walks.
-
-`get` of a `HashMap<int, int>` calls `find`, which opt kept as one function of the copy:
+`get` of a `Map<int, int>` calls `find`, which opt kept as one function of the copy:
 
 ```llvm excerpt=maps target=linux-x86_64 mode=release
-@"anti.collection.map.HashMap$3cint$2c$20int$3e.find"(ptr
+@"anti.collection.map.Map$3cint$2c$20int$3e.find"(ptr
 b0:
   %v4 = lshr i64 %p1, 33
   %v7 = xor i64 %v4, %p1
@@ -746,23 +718,23 @@ b0:
   %v27.i = add i64 %v25.i, -1
   %t15.01.i = and i64 %v27.i, %v8.i
 ...
-  %v54.i = icmp eq i64 %v387.i, %v8.i
+  %v60.i = icmp eq i64 %v418.i, %v8.i
 ...
-  %v60.i = add i64 %t15.06.i, 1
-  %t15.0.i = and i64 %v60.i, %v27.i
+  %v92.i = add i64 %t15.06.i, 1
+  %t15.0.i = and i64 %v92.i, %v27.i
 ...
-  %v40.not.i = icmp eq i64 %v38.i, 0
+  %v43.not.i = icmp eq i64 %v41.i, 0
 ```
 
 - The shift, the `xor` and the multiply open the hash of the `int` key, written inline. "Hashing and its seed" below holds the whole function.
 - The `or` sets the top bit, which makes the marked hash.
-- `add -1` turns the count of slots into the mask, and the `and` is the first slot of the probe.
-- The compare with the marked hash is the test of a slot. Only a slot with an equal mark reaches the compare of the keys.
-- The `add` of 1 and the `and` step to the next slot, and the compare with 0 ends the probe at an empty slot.
+- `add -1` turns the count of buckets into the mask, and the `and` is the first bucket of the probe.
+- The compare with the marked hash is the test of a bucket. Only a bucket with an equal hash reaches the compare of the keys.
+- The `add` of 1 and the `and` step to the next bucket, and the compare with 0 ends the probe at an empty bucket.
 
 The function mixes three times: the key, the seed, and the two together. That is six multiplies for a lookup of an `int` key, and no call.
 
-Where it lives: `src/std/anti/collection/map.anti`. `EntryTable<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `SlotTable<E>` holds `slot_of`, `put`, `free_slot`, `resize` and `shuffle`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
+Where it lives: `src/std/anti/collection/map.anti`. `EntryTable<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
 
 ### What it costs
 
@@ -770,23 +742,21 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 
 | Cost | Count |
 |---|---|
-| `size_of(Map<int, int>)`, `size_of(HashMap<int, int>)` | 160 each |
-| Bytes per entry of capacity, `Map<K, V>` | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
-| Bytes per entry of capacity, `HashMap<K, V>` | two slots: twice `size_of((K, V))` and 16. 48 for `HashMap<int, int>` |
+| `size_of(Map<int, int>)` | 160 |
+| Bytes per entry of capacity | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
 | Heap allocations | none for an empty map. One block per growth, and the old one is freed. No allocation per entry |
-| Growth | by doubling, from a capacity of 8. Every entry moves into the new block, a `Map` in its order |
+| Growth | by doubling, from a capacity of 8. Every entry moves into the new block, in its order |
 | `get`, `contains`, `set`, `add`, `remove`, `update` | one hash of the key, one mix with the seed, one probe |
-| The probe | one compare of 8 bytes per slot passed, and one compare of the keys per slot with an equal mark |
-| `set` and `add` of a new key | a second probe for a free slot, a copy of the key as `dup` makes it, and a copy of 64 bytes for the place of the call |
-| `remove` | marks the slot. No entry moves |
-| A walk of a `HashMap` | every slot, live or not. The first walk draws a number with `anti_rt_hash_draw` |
-| A walk of a `Map` | every entry written, removed ones included |
+| The probe | one compare of 8 bytes per bucket passed, and one compare of the keys per bucket with an equal hash |
+| `set` and `add` of a new key | a second probe for a free bucket, a copy of the key as `dup` makes it, and a copy of 64 bytes for the place of the call |
+| `remove` | marks the entry and its bucket. No entry moves |
+| A walk | every entry written, removed ones included |
 | Calls into the runtime | `anti_rt_hash_seed` when a map is made, and `anti_rt_hash_bytes` per hash of a `str` key |
 | Atomic operations | one load, inside `anti_rt_hash_seed`, when a map is made |
 | Locks | none |
 | Copies of code | one copy of the map, its table and `Collection<T>` per pair of `K` and `V` |
 
-`tests/bench/map_work.anti` fills a `HashMap<int, int>` with 100,000 keys, answers 500,000 lookups and removes 50,000 keys, 20 times over. `tests/bench/map_work.c` is the same program in C with a table laid out and grown the same way.
+`tests/bench/map_work.anti` fills a `Map<int, int>` with 100,000 keys, answers 500,000 lookups and removes 50,000 keys, 20 times over. `tests/bench/map_work.c` is the same program in C with a table laid out and grown the same way.
 
 | Program | C twin | Anti |
 |---|---:|---:|
@@ -796,13 +766,13 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 |---|---|
 | Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6 |
 | Target | macos-arm64 |
-| Commit | `1fb19e61` |
+| Commit | `1fb19e61`, where `map_work` filled the `HashMap` that v2 does not have |
 | Mode | release, linked with full LTO. The C twin is built by the pinned clang at `-O2` |
 | Command | `cmake --build build/host --target bench`, which runs `tests/runners/run_bench.cmake` |
 | Runs | the median of 5 runs of each program |
 | Load | another job ran on the machine during the run |
 
-`Map<K, V>` costs 8 bytes more per entry of capacity than `HashMap<K, V>` for `int` keys. It walks every entry ever written, removed ones included, until the next rebuild. It gives the same order on every run, which a program that writes its output or a test needs. `HashMap<K, V>` takes the fewer bytes and draws a new order at each walk.
+A walk passes over every entry ever written, removed ones included, until the next rebuild. It gives the same order on every run, which a program that writes its output or a test needs.
 
 ### Pitfalls
 
@@ -810,7 +780,7 @@ For a Java programmer:
 
 - `m.get(k)` gives a `?V` and never a null reference. `m.get(k) ?? 0` names the value for a missing key.
 - `set` is `put`, and `add` is `putIfAbsent`. `add` gives a `bool` and not the old value.
-- `Map` is the ordered one, as `LinkedHashMap`. `HashMap` changes its order from one walk to the next, also in one run.
+- A `Map` keeps the order of insertion, as `LinkedHashMap` does.
 
 For a C programmer:
 
@@ -821,18 +791,18 @@ For a C++ programmer:
 
 - No `operator[]` exists, and no lookup inserts a default value.
 - No pointer and no reference to an entry is stable. A growth moves every entry, and `read` and `modify` lend an entry for one call.
-- `==` of two maps compares the entries whatever their order, also for `Map`.
+- `==` of two maps compares the entries whatever their order.
 - `m.count` is a field, and `m.capacity()` is a call.
 
-## Set, HashSet and BitSet
+## Set
 
 ### What you know
 
-`HashSet` and `LinkedHashSet` of Java are maps without values. `std::unordered_set` of C++ allocates a node per element, and `std::bitset` and `std::vector<bool>` hold one bit per number. C has bit masks in an integer and tables written by hand.
+`HashSet` and `LinkedHashSet` of Java are maps without values. `std::unordered_set` of C++ allocates a node per element. C has tables written by hand.
 
 ### The feature
 
-`anti.collection.set` holds three sets. `Set<T>` keeps insertion order, and `HashSet<T>` keeps no order and walks in a new random order each time. They stand on the two tables of the maps. `BitSet` holds numbers from 0 up, one bit per number, and walks them in increasing order.
+`Set<T>` of `anti.collection.set` holds each element once and keeps the order of insertion. It stands on the table of the map.
 
 | Operation | Result |
 |---|---|
@@ -844,14 +814,14 @@ For a C++ programmer:
 | `a.is_subset(b)` | whether `b` holds every element of `a` |
 | `s.capacity()`, `s.reserve(n)`, `s.shrink()` | as for a map |
 
-The three have the same operations and those of `Collection<T>`. The element type of a `Set` and a `HashSet` needs `==` and `hash`. The element of a `BitSet` is an `int`. `capacity` of a `BitSet` is the number of bits, and `reserve(n)` makes room for the numbers below `n`.
+A set has the operations of `Collection<T>` as well. The element type needs `==` and `hash`.
 
 An element of a set never changes in place. The update forms and the forms that lend an element lend a copy, and the set drops the change. A walk gives copies.
 
 ```anti
 //! name: sets
 import anti.io;
-import anti.collection.set.{Set, HashSet, BitSet};
+import anti.collection.set.{Set};
 
 fn main() -> int
 {
@@ -876,7 +846,7 @@ fn main() -> int
 	free(t2.ptr);
 	free(t3.ptr);
 
-	let h = HashSet<int>.new();
+	let h = Set<int>.new();
 	for i in 0..10 {
 		h.add(i % 4);
 	}
@@ -885,21 +855,11 @@ fn main() -> int
 	for x in h {
 		sum += x;
 	}
-	line = f"hash set of {h.count}, sum {sum}, removed {gone}, has 3 {h.contains(3)}";
+	line = f"set of {h.count}, sum {sum}, removed {gone}, has 3 {h.contains(3)}";
 	io.println(line);
 	free(line.ptr);
 
-	let bits = BitSet.new();
-	bits.add(3);
-	bits.add(200);
-	bits.add(64);
-	let below = bits.add(-1);
-	let t = bits.to_text();
-	line = f"bits {t}, count {bits.count}, capacity {bits.capacity()}, add(-1) {below}";
-	io.println(line);
-	free(line.ptr);
-	free(t.ptr);
-	line = f"sizes: Set {size_of(Set<int>)}, HashSet {size_of(HashSet<int>)}, BitSet {size_of(BitSet)}";
+	line = f"size of a set: {size_of(Set<int>)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -908,9 +868,8 @@ fn main() -> int
 
 ```text output
 add again false, both ["blue"], all ["red", "green", "blue", "black"], rest ["red", "green"], subset true
-hash set of 3, sum 3, removed true, has 3 false
-bits [3, 64, 200], count 3, capacity 256, add(-1) false
-sizes: Set 160, HashSet 160, BitSet 112
+set of 3, sum 3, removed true, has 3 false
+size of a set: 160
 ```
 
 The checker refuses the following.
@@ -927,80 +886,33 @@ fn zero(s: *Set<int>)
 }
 ```
 
-```anti refused
-//! error: expected `int`, found `str`
-import anti.collection.set.{BitSet};
-
-fn mark(b: *BitSet)
-{
-	b.add("x");
-}
-```
-
-`add` of a `BitSet` gives `false` for a number below 0 and adds nothing.
-
 ### How antic builds it
 
-A `Set<T>` inherits `EntryTable<T>` and a `HashSet<T>` inherits `SlotTable<T>`. They have the blocks, the growth and the probe of the two maps, with the element in the place of the tuple.
+A `Set<T>` inherits `EntryTable<T>`. It has the block, the growth and the probe of a map, with the element in the place of the tuple.
 
-A `BitSet` inherits `Collection<int>` and adds two fields, the block of words and the count of words, 112 bytes in all. The number `n` is bit `n % 64` of word `n / 64`. `add` of a number past the room doubles the words until the number fits, starting from one word. The numbers 3, 64 and 200 of the example need 4 words, the capacity of 256.
-
-`contains` of a `BitSet` in a release build:
-
-```llvm excerpt=sets target=linux-x86_64 mode=release
-define internal noundef zeroext range(i8 0, 2) i8 @anti.collection.set.BitSet.contains(ptr
-b0:
-  %v1 = icmp slt i64 %p1, 0
-...
-  %v214 = lshr i64 %p1, 6
-  %v26 = getelementptr inbounds nuw i8, ptr %p0, i64 104
-  %v28 = load i64, ptr %v26, align 8
-  %v31.not = icmp slt i64 %v214, %v28
-...
-  %v55 = load i64, ptr %v53, align 8
-  %v7.i = and i64 %p1, 63
-  %0 = lshr i64 %v55, %v7.i
-```
-
-- `BitSet` is no generic, so the symbol carries no brackets and the program holds one copy of it.
-- The first compare refuses a number below 0.
-- The shift by 6 is the division by 64, the index of the word. The load at offset 104 reads the count of words, and the compare refuses a number past the room.
-- The last load reads the word, the `and` with 63 is the bit in it, and the shift brings that bit down.
-
-`union` of two `BitSet` values combines word by word with `|`, `intersect` with `&`, and `minus` with `& ~`. `count` of the result comes from a count of the set bits of each word.
-
-Where it lives: `src/std/anti/collection/set.anti`, with `resize`, `combined`, `next_bit` and `ones` of `BitSet`. The two tables stand in `src/std/anti/collection/map.anti`.
+Where it lives: `src/std/anti/collection/set.anti`. The table stands in `src/std/anti/collection/map.anti`.
 
 ### What it costs
 
 | Cost | Count |
 |---|---|
-| `size_of(Set<int>)`, `size_of(HashSet<int>)` | 160 each |
-| `size_of(BitSet)` | 112 |
-| Bytes per element of capacity, `Set<T>` | `size_of(T)` and 8, and at least 32 for its two buckets |
-| Bytes per element of capacity, `HashSet<T>` | two slots: twice `size_of(T)` and 16 |
-| Bytes of a `BitSet` | one bit per number up to the largest, in words of 8 bytes |
-| `add`, `remove`, `contains` of a `Set` and a `HashSet` | one hash, one mix with the seed, one probe |
-| `add`, `remove`, `contains` of a `BitSet` | one shift, one load and one mask. `add` copies 64 bytes for the place of the call |
-| `union`, `intersect`, `minus` | one new set and one lookup per element. A `BitSet` takes one operation per word |
-| A walk of a `BitSet` | one test per word, and one step per set bit |
-| Heap allocations | one block per growth. A `BitSet` doubles its words |
-| Atomic operations and locks | one atomic load when a `Set` or a `HashSet` is made, for the seed. None for a `BitSet` |
+| `size_of(Set<int>)` | 160 |
+| Bytes per element of capacity | `size_of(T)` and 8, and at least 32 for its two buckets |
+| `add`, `remove`, `contains` | one hash, one mix with the seed, one probe |
+| `union`, `intersect`, `minus` | one new set and one lookup per element |
+| Heap allocations | one block per growth |
+| Atomic operations and locks | one atomic load when a set is made, for the seed |
 | Checks | none of its own. The checks of dev mode stand in the arithmetic, under `--checks` and `--no-checks` |
-| Copies of code | one copy per element type of a `Set` and a `HashSet`, and one `BitSet` |
-
-A `BitSet` holds a number in one bit, against 32 bytes per element of capacity of a `HashSet<int>` and at least 48 of a `Set<int>`. It is the choice for numbers that are small and dense. Its room follows the largest number. A `Set<T>` keeps insertion order and a `HashSet<T>` takes fewer bytes per element.
+| Copies of code | one copy per element type |
 
 ### Pitfalls
 
 For a Java programmer:
 
 - `union`, `intersect` and `minus` give a new set. Neither operand changes, where `addAll` and `retainAll` change the receiver.
-- A `BitSet` of the one number 1,000,000 takes 16,384 words, 131,072 bytes. The room follows the largest number and not the count.
 
 For a C programmer:
 
-- A `BitSet` has no fixed width. It grows on `add`, and that `add` allocates.
 - A `Set<str>` compares the bytes of the texts and stores the views. The bytes must outlive the set.
 
 For a C++ programmer:
@@ -1031,8 +943,8 @@ A collection lends an element when a change in place cannot break it.
 | Collection | `for x in c` | `for x in &c` |
 |---|---|---|
 | `List`, `Copies` | a copy | a lent `*T` |
-| `Map`, `HashMap` | a copy of `(K, V)` | the key as a copy and the value as a lent `*V` |
-| `Set`, `HashSet`, `BitSet` | a copy | refused |
+| `Map` | a copy of `(K, V)` | the key as a copy and the value as a lent `*V` |
+| `Set` | a copy | refused |
 
 A type is walked through three hooks. `operator fn iter` gives an iterator. `operator fn next` moves an iterator on and gives `false` after the last element. `operator fn value` gives the element the iterator stands at. A type with `next` and `value` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. `it.to_slice()` collects what is left of any iterator into a slice on the heap, which the program frees with `free(s.ptr)`.
 
@@ -1241,11 +1153,11 @@ define internal noundef ptr @"anti.collection.IndexedWalk$3cint$3e.value"(ptr
 - The load reads the position, which stands at offset 40 of the iterator.
 - The shift by 3 turns the position into the offset of an `int`, and the last line is the address in the block.
 
-A walk of a `Map` steps over the entries in order and passes over the removed ones. A walk of a `HashMap` starts at a random slot and steps by a random odd stride. Such a stride reaches every slot of a table of a power of two once. `anti_rt_hash_draw` gives the random number at the first walk of the map. It takes 8 bytes of the random source of the system, or the two clocks when the system gives none. Each walk mixes them with the count of walks so far.
+A walk of a `Map` steps over the entries in order and passes over the removed ones.
 
 `to_slice` writes each value into memory from `anti_rt_grow`, which is `realloc` of the C library.
 
-Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `IndexedWalk<T>` stands in `src/std/anti/collection.anti`, and `Stride` with `advance` in `src/std/anti/collection/map.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
+Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `IndexedWalk<T>` stands in `src/std/anti/collection.anti`, and `MapWalk` in `src/std/anti/collection/map.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
 
 ### What it costs
 
@@ -1260,7 +1172,6 @@ Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `
 | `for x in c` | one copy of the element per turn, as `dup` makes it | the same |
 | `for x in &c` | no copy | no copy |
 | Every `push`, `pop`, `add` and `remove` | one add, and a copy of 64 bytes for the place of the change | the same |
-| The first walk of a `HashMap` or a `HashSet` | one call of `anti_rt_hash_draw` | the same |
 | `to_slice` | one `realloc` per growth of the slice | the same |
 | Atomic operations and locks | none | none |
 
@@ -1286,7 +1197,6 @@ For a C programmer:
 For a C++ programmer:
 
 - No `begin()` and `end()` pair exists. An iterator knows its own end, and `next()` gives `false` there.
-- Two walks of one `HashMap` give two orders. A test that prints a `HashMap` in a loop fails on its second run, by design of the walk.
 - A `for` over a set never lends. The element is the key of its slot, and a change would move it.
 
 ## Hashing and its seed
@@ -1314,12 +1224,12 @@ The hashing collections do not use `x.hash()` as it is. Each mixes it with a see
 
 The option `--anti.hash_seed=<n>` of every program fixes the seed. A test that needs the same buckets on every run passes it. [Chapter 15]({{% relref "15-runtime-options" %}}) holds the options of the runtime.
 
-The seed decides the buckets and never the order a program sees. A `Map` walks in insertion order, and a `HashMap` takes its order from another random number.
+The seed decides the buckets and never the order a program sees. A `Map` walks in insertion order.
 
 ```anti
 //! name: hashes
 import anti.io;
-import anti.collection.map.{HashMap};
+import anti.collection.map.{Map};
 import anti.collection.list.{List};
 
 export struct Point
@@ -1364,7 +1274,7 @@ fn main() -> int
 
 	let a = Name { text: "ann", shown: "Ann" };
 	let b = Name { text: "ann", shown: "ANN" };
-	let seen = HashMap<Name, int>.new();
+	let seen = Map<Name, int>.new();
 	seen.set(a, 1);
 	seen.set(b, 2);
 	let found = seen.get(a) ?? 0;
@@ -1501,7 +1411,6 @@ For a Java programmer:
 - A hash is 64 bits and unsigned. `x.hash()` is no `int`.
 - A class replaces `hash` with `concrete fn hash` and `equals` with `concrete fn equals`, both or neither. The checker refuses one without the other: `` `K` replaces `hash` without `equals` ``.
 - A struct with an `operator fn eq` of its own and no `operator fn hash` compiles, and keeps the default hash over every field. Two values that its `eq` holds equal then hash apart and land in two buckets, so such a struct declares both.
-- No program may rely on the order of a `HashMap`, not even inside one run.
 
 For a C programmer:
 
@@ -1533,9 +1442,9 @@ Every collection has `==` when its elements have it.
 | Collection | Two values are equal when |
 |---|---|
 | `List`, `Copies` | they hold equal elements in the same order |
-| `Map`, `HashMap`, `Set`, `HashSet`, `BitSet` | they hold equal entries, whatever the order |
+| `Map`, `Set` | they hold equal entries, whatever the order |
 
-Both operands have one type. A `Map<int, int>` and a `HashMap<int, int>` with the same entries do not compare.
+Both operands have one type. A `List<int>` and a `Set<int>` with the same elements do not compare.
 
 `sort` of a list is stable: elements that are equal under `<` keep their order.
 
@@ -1543,7 +1452,7 @@ Both operands have one type. A `Map<int, int>` and a `HashMap<int, int>` with th
 //! name: orders
 import anti.io;
 import anti.collection.list.{List};
-import anti.collection.map.{Map, HashMap};
+import anti.collection.map.{Map};
 
 export struct Version
 {
@@ -1611,11 +1520,8 @@ fn main() -> int
 	let b = Map<str, int>.new();
 	b.set("y", 2);
 	b.set("x", 1);
-	let ha = HashMap<str, int>.new();
-	ha.set("x", 1);
-	let hb = dup(ha);
 	let copy = dup(l);
-	line = f"maps in another order equal: {a == b}, a copy of a list: {copy == l}, of a hash map: {ha == hb}";
+	line = f"maps in another order equal: {a == b}, a copy of a list: {copy == l}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1625,7 +1531,7 @@ fn main() -> int
 ```text output
 lowest 1.9, newest 2.1
 by minor: 2.0 2.1 1.9
-maps in another order equal: true, a copy of a list: true, of a hash map: true
+maps in another order equal: true, a copy of a list: true
 ```
 
 `Version` declares `lt` alone. Its `==` is the default, and the two together meet `Ordered`.
@@ -1683,10 +1589,10 @@ fn before(a: (int, str), b: (int, str)) -> bool
 ```
 
 ```anti refused
-//! error: expected `HashMap<int, int>`, found `Map<int, int>`
-import anti.collection.map.{Map, HashMap};
+//! error: expected `Map<int, str>`, found `Map<int, int>`
+import anti.collection.map.{Map};
 
-fn same(m: *HashMap<int, int>, n: *Map<int, int>) -> bool
+fn same(m: *Map<int, str>, n: *Map<int, int>) -> bool
 {
 	return *m == *n;
 }
@@ -1781,10 +1687,7 @@ The table holds every plain collection of `anti.collection`. A count that holds 
 |---|---|---|---|---|---|---|
 | `List<T>` | one block of `T` | doubles from 8 and copies the block | `l[i]`: one copy | `push`: 1 store, amortized. `insert(i)`: moves `n - i` | `pop`: none moved. `remove_at(i)`: moves `n - i` | in order |
 | `Map<K, V>` | one block: entries, hashes, buckets | doubles from 8 and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, 1 append, amortized | marks the entry, none moved | insertion order |
-| `HashMap<K, V>` | one block: marks, slots | doubles from 16 slots and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, amortized | marks the slot, none moved | a new random order each time |
 | `Set<T>` | as `Map` | as `Map` | 1 hash, 1 probe | as `Map` | as `Map` | insertion order |
-| `HashSet<T>` | as `HashMap` | as `HashMap` | 1 hash, 1 probe | as `HashMap` | as `HashMap` | a new random order each time |
-| `BitSet` | one block of words | doubles its words | 1 shift, 1 load | 1 shift, 1 store | 1 shift, 1 store | increasing numbers |
 
 The operations of `Collection<T>` cost the same walk on every collection.
 
@@ -1802,4 +1705,4 @@ The operations of `Collection<T>` cost the same walk on every collection.
 | `==` | a walk of both, or a lookup per entry for a map and a set | none |
 | `hash` | a walk and the hash of each element | none |
 
-The one time of this chapter is that of `map_work` under "Map and HashMap". `tests/bench` holds no program for the other collections, so their costs stand as counts.
+The one time of this chapter is that of `map_work` under "Map". `tests/bench` holds no program for the other collections, so their costs stand as counts.

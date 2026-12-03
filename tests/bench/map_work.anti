@@ -1,10 +1,10 @@
-//! A map workload. On each of 20 rounds a `HashMap<int, int>` takes 100000
-//! keys, answers 400000 lookups of which three quarters miss, loses every other
-//! key and answers 100000 lookups again. `map_work.c` is the same program in C,
-//! with a table laid out and grown as `SlotTable<E>` of `anti.collection.map`
+//! A map workload. On each of 20 rounds a `Map<int, int>` takes 100000 keys,
+//! answers 400000 lookups of which three quarters miss, loses every other key
+//! and answers 100000 lookups again. `map_work.c` is the same program in C,
+//! with a table laid out and grown as `EntryTable<E>` of `anti.collection.map`
 //! does it.
 
-import anti.collection.map.{HashMap};
+import anti.collection.map.{Map};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -18,7 +18,7 @@ fn main() -> int
 {
 	let total = 0;
 	for r in 0..20 {
-		let m = HashMap<int, int>.new();
+		let m = Map<int, int>.new();
 		for i in 0..100000 {
 			m.set(key(i, r), i);
 		}

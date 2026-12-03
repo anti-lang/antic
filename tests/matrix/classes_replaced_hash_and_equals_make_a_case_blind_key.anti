@@ -1,7 +1,7 @@
 //! A class replaces `hash` and `equals` so two names that differ in case are
-//! one key of a `HashMap`, as `hashCode` and `equals` do in Java.
+//! one key of a `Map`, as `hashCode` and `equals` do in Java.
 
-import anti.collection.map.{HashMap};
+import anti.collection.map.{Map};
 import anti.io;
 import anti.text;
 
@@ -51,7 +51,7 @@ class Name
 
 fn main() -> int
 {
-	let ages = HashMap<Name, int>.new();
+	let ages = Map<Name, int>.new();
 	ages.set(Name { text: "Ann" }, 41);
 	ages.set(Name { text: "ANN" }, 42);
 	ages.set(Name { text: "bo" }, 7);
