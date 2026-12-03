@@ -102,7 +102,7 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 		let words = self.buckets else {
 			return -1;
 		};
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		let mask = self.bucket_count - 1;
 		let i = (h & (mask as u64)) as int;
 		while words[2 * i] != 0 do {
@@ -121,7 +121,7 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 	/// place.
 	protected fn entry(self, at: int) -> *E
 	{
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		return &entries[at];
 	}
 
@@ -136,8 +136,8 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 		if self.used == self.room_size {
 			self.make_room();
 		}
-		let entries = self.entries catch fatal;
-		let hashes = self.hashes catch fatal;
+		let entries = self.entries else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
 		let made = self.used;
 		hashes[made] = h;
 		self.place(h, made);
@@ -166,8 +166,8 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 	concrete fn take_place(self, at: int) -> (E, int)
 	{
 		self.check_place("take_place", at);
-		let entries = self.entries catch fatal;
-		let hashes = self.hashes catch fatal;
+		let entries = self.entries else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
 		self.forget(at);
 		hashes[at] = 0;
 		let after = self.live_after(at);
@@ -258,7 +258,7 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 	/// Write the position `at` of the marked hash `h` into its bucket.
 	fn place(self, h: u64, at: int)
 	{
-		let words = self.buckets catch fatal;
+		let words = self.buckets else { lang.missing(); };
 		let mask = self.bucket_count - 1;
 		let i = (h & (mask as u64)) as int;
 		while words[2 * i] != 0 && words[2 * i] != REMOVED do {
@@ -271,8 +271,8 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 	/// Mark the bucket of the entry at the position `at` removed.
 	fn forget(self, at: int)
 	{
-		let words = self.buckets catch fatal;
-		let hashes = self.hashes catch fatal;
+		let words = self.buckets else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
 		let h = hashes[at];
 		let mask = self.bucket_count - 1;
 		let i = (h & (mask as u64)) as int;
@@ -321,7 +321,7 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 				collection.room_times(n, 8));
 			let total = collection.room_plus(at_buckets,
 				collection.room_times(buckets, 16));
-			let made = self.from.alloc(total, collection.block_align<E>()) catch fatal;
+			let made = self.from.alloc(total, collection.block_align<E>()) else { lang.missing(); };
 			memset(made, 0, total as c_size_t);
 			self.entries = made as ?*E;
 			self.hashes = &made[at_hashes] as ?*u64;
@@ -339,12 +339,12 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 		let from_hashes = old_hashes else {
 			return;
 		};
-		let from_entries = old_entries catch fatal;
+		let from_entries = old_entries else { lang.missing(); };
 		let entries = self.entries else {
 			self.from.free(old);
 			return;
 		};
-		let hashes = self.hashes catch fatal;
+		let hashes = self.hashes else { lang.missing(); };
 		let i = 0;
 		while i < old_used do {
 			let h = from_hashes[i];
@@ -615,7 +615,7 @@ pub class MapWalk<K, V>
 
 	operator fn value(self) -> (K, lent *V)
 	{
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		return (dup(entries[self.at].0), &entries[self.at].1);
 	}
 }
@@ -649,7 +649,7 @@ pub class MapKeys<K, V>
 
 	operator fn value(self) -> K
 	{
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		return dup(entries[self.at].0);
 	}
 }
@@ -683,7 +683,7 @@ pub class MapValues<K, V>
 
 	operator fn value(self) -> lent *V
 	{
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		return &entries[self.at].1;
 	}
 }

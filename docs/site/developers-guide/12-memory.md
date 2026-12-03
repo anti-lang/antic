@@ -123,7 +123,7 @@ fn main() -> int
 	let h = make(5);
 	h.x += 1;
 	*y_of(h) = 7;
-	let raw = four(4) catch fatal;
+	let raw = four(4) else { return 1; };
 	for i in 0..4 {
 		raw[i] = i;
 	}
@@ -1002,7 +1002,7 @@ class Tag
 
 fn tag(from: *mem.Allocator, id: int) -> *Tag
 {
-	let raw = from.alloc(size_of(Tag), 8) catch fatal;
+	let raw = from.alloc(size_of(Tag), 8) else { io.exit(1); };
 	memset(raw, 0, size_of(Tag) as c_size_t);
 	let made = raw as *Tag;
 	*made = Tag { id: id };
@@ -1011,7 +1011,7 @@ fn tag(from: *mem.Allocator, id: int) -> *Tag
 
 fn point(from: *mem.Allocator, x: int) -> *Point
 {
-	let raw = from.alloc(size_of(Point), 8) catch fatal;
+	let raw = from.alloc(size_of(Point), 8) else { io.exit(1); };
 	let p = raw as *Point;
 	p.x = x;
 	p.y = 0;
@@ -1044,8 +1044,8 @@ fn main() -> int
 	line = f"100 points: sum {sum}, blocks taken {counting.taken - 2}, live {counting.live}";
 	io.println(line);
 	free(line.ptr);
-	let big = arena.alloc(8000, 8) catch fatal;
-	let wide = arena.alloc(64, 64) catch fatal;
+	let big = arena.alloc(8000, 8) else { return 1; };
+	let wide = arena.alloc(64, 64) else { return 1; };
 	line = f"after two more: live {counting.live}";
 	io.println(line);
 	free(line.ptr);
@@ -1298,11 +1298,9 @@ A checked program reports four kinds of error.
 A report ends the program with status 1. `anti run` and `anti test` put the report through the symbolizer of Anti, so each frame shows the function, the file and the line.
 
 ```anti
-import anti.lang;
-
 fn stale() -> int
 {
-	let p = alloc(int, 4) catch fatal;
+	let p = alloc(int, 4) else { return 0; };
 	p[0] = 7;
 	free(p);
 	return p[0];
@@ -1353,7 +1351,7 @@ export fn local(i: int) -> int
 
 fn main() -> int
 {
-	let p = alloc(int, 4) catch fatal;
+	let p = alloc(int, 4) else { return 1; };
 	for i in 0..4 {
 		write(p, i, i * i);
 	}

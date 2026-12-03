@@ -1,6 +1,6 @@
 /* The error channel in lowering. A call whose error a handler takes, the
-   handler and `catch fatal`, the guard of a `?*T`, `fail` with the origin
-   of its error, and a handled call as an operand. */
+   handler and `catch fatal`, `fail` with the origin of its error, and a
+   handled call as an operand. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -41,29 +41,23 @@ struct ir_operand lower_handled_operand(struct lowerer *l,
    the handler, so every exit of the handler deletes it: `yield`, the
    closing brace, `break`, `continue`, `return` and `fail`. `return e` and
    `fail e` hand it to the caller, which skips it as `return` skips the
-   local it hands on. A handler with a result to give takes handling,
-   which `yield` reads. */
-void lower_handler(struct lowerer *l, const struct handler *h,
-                   uint32_t error, const struct type *error_type,
-                   struct handling *handling)
+   local it hands on. `yield` reads handling, which holds the place of the
+   result. */
+static void lower_handler(struct lowerer *l, const struct handler *h,
+                          struct handling *handling)
 {
     struct defers scope;
 
     memset(&scope, 0, sizeof scope);
     scope.outer = l->defers;
     l->defers = &scope;
-    lower_push_error_action(l, h->symbol, error, error_type);
-    if (handling != NULL) {
-        handling->defers_at = scope.outer;
-        handling->outer = l->handling;
-        l->handling = handling;
-    }
-    if (h->kind == HANDLE_BLOCK) {
-        lower_block(l, h->body);
-    }
-    if (handling != NULL) {
-        l->handling = handling->outer;
-    }
+    lower_push_error_action(l, h->symbol, handling->error,
+                            handling->error_type);
+    handling->defers_at = scope.outer;
+    handling->outer = l->handling;
+    l->handling = handling;
+    lower_block(l, h->body);
+    l->handling = handling->outer;
     lower_run_defers(l, &scope, false);
     l->defers = scope.outer;
     free(scope.items);
@@ -117,6 +111,22 @@ bool lower_converts_in_place(const struct expr *e)
             e->as.alloc.value->kind == EXPR_CALL &&
             e->as.alloc.value->as.call.builds != NULL &&
             e->as.alloc.value->as.call.handler.kind != HANDLE_NONE);
+}
+
+/* Give sym, the name a handler binds, the error in the temporary error.
+   A closure in the handler captures the name by reference, so a name
+   whose address is taken gets a slot that holds the error. */
+static void bind_error(struct lowerer *l, struct symbol *sym,
+                       uint32_t error)
+{
+    if (sym == NULL) {
+        return;
+    }
+    if (sym->address_taken) {
+        lower_bind_value(l, sym, lower_temp(l, error));
+        return;
+    }
+    sym->ir = error;
 }
 
 /* DESIGN: a call that can fail gives a pointer. A pointer of `none` is
@@ -180,13 +190,13 @@ void lower_handle_converted(struct lowerer *l, const struct expr *call,
         break;
     case HANDLE_BLOCK:
         error = ir_unary(l->f, l->b, IR_COPY, IR_PTR, err);
-        lower_bind_error(l, h->symbol, error);
+        bind_error(l, h->symbol, error);
         scope.join = join;
         scope.out = out;
         scope.has_out = has_out;
         scope.error = error;
         scope.error_type = call->as.call.callee->type->result;
-        lower_handler(l, h, error, scope.error_type, &scope);
+        lower_handler(l, h, &scope);
         if (l->b != NULL) {
             ir_jump(l->f, l->b, join);
         }
@@ -200,90 +210,11 @@ void lower_handle_converted(struct lowerer *l, const struct expr *call,
     l->b = join;
 }
 
-/* Give sym, the name a handler binds, the error in the temporary error.
-   A closure in the handler captures the name by reference, so a name
-   whose address is taken gets a slot that holds the error. */
-void lower_bind_error(struct lowerer *l, struct symbol *sym, uint32_t error)
-{
-    if (sym == NULL) {
-        return;
-    }
-    if (sym->address_taken) {
-        lower_bind_value(l, sym, lower_temp(l, error));
-        return;
-    }
-    sym->ir = error;
-}
-
 /* Whether the expression is a call whose error a handler takes. */
 bool lower_is_handled_call(const struct expr *e)
 {
     return e->kind == EXPR_CALL && e->as.call.builds == NULL &&
            e->as.call.handler.kind != HANDLE_NONE;
-}
-
-/* `let m = p catch fatal` and `let m = p catch e { }`. The handler runs
-   when p is `none`, with an `anti.lang.NoneDereference` in hand, and it
-   leaves the block or gives the binding a pointer with `yield`. */
-void lower_pointer_guard(struct lowerer *l, const struct stmt *s)
-{
-    const struct symbol *sym = s->as.let.symbol;
-    struct ir_block *bad = lower_new_block(l);
-    struct ir_block *join = lower_new_block(l);
-    struct ir_operand place;
-
-    if (sym == NULL || l->b == NULL) {
-        return;
-    }
-    place = lower_temp(l, sym->ir);
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_EQ, IR_I8,
-                                      lower_temp(l,
-                                                 ir_load(l->f, l->b, IR_PTR,
-                                                         place)),
-                                      ir_int_op(IR_PTR, 0))),
-              bad, join);
-    l->b = bad;
-    lower_guard_missing(l, s, join);
-}
-
-/* The error forms of a `let` guard on the path where the value is `none`,
-   the current block, which ends at join. */
-void lower_guard_missing(struct lowerer *l, const struct stmt *s,
-                         struct ir_block *join)
-{
-    const struct handler *h = &s->as.let.guard;
-    const struct symbol *sym = s->as.let.symbol;
-    const struct type *error_type = s->as.let.guard_make->type->result;
-    struct ir_operand place = lower_temp(l, sym->ir);
-    struct ir_operand err;
-    struct handling scope;
-    uint32_t error;
-
-    /* The `none` path is the arm of a none guard, which the back end
-       weighs as cold. */
-    l->b->fail = IR_FAIL_GUARD;
-    err = lower_temp(
-        l, ir_call(l->f, l->b, IR_PTR,
-                   ir_func_op(lower_callee_function(l, s->as.let.guard_make)),
-                   NULL, 0));
-    if (h->kind == HANDLE_FATAL) {
-        call_fatal(l, err, error_type);
-        l->b = join;
-        return;
-    }
-    error = ir_unary(l->f, l->b, IR_COPY, IR_PTR, err);
-    lower_bind_error(l, h->symbol, error);
-    scope.join = join;
-    scope.out = place;
-    scope.has_out = true;
-    scope.error = error;
-    scope.error_type = error_type;
-    lower_handler(l, h, error, error_type, &scope);
-    if (l->b != NULL) {
-        ir_jump(l->f, l->b, join);
-    }
-    l->b = join;
 }
 
 /* DESIGN: the first `fail` of an error writes its position and, when

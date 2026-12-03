@@ -720,7 +720,7 @@ For a Java programmer:
 
 - `try` is not a block that guards a region. It marks one call and forwards its error.
 - A handler has no type list. One handler takes every error, and tests the class inside.
-- A handler whose value a `let`, an assignment or a guard takes ends every path in `yield`, `fail`, `return` or a call that returns `never`. The checker refuses one that can reach its end, since the name would hold no defined value. The handler of a call that stands as a statement may reach its end.
+- A handler whose value a `let` or an assignment takes ends every path in `yield`, `fail`, `return` or a call that returns `never`. The checker refuses one that can reach its end, since the name would hold no defined value. The handler of a call that stands as a statement may reach its end.
 
 For a C programmer:
 

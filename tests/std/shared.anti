@@ -16,6 +16,12 @@ import anti.mem.{Shared};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
 /// An object that says when it is torn down.
 class Circle
 {
@@ -45,7 +51,7 @@ class Bag<T> inherits collection.Collection<T>
 			self.items = self.moved(self.items, self.count, n);
 			self.size = n;
 		}
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		items[self.count] = x;
 		self.resized(1, at);
 	}
@@ -77,19 +83,19 @@ class Bag<T> inherits collection.Collection<T>
 
 	concrete fn lend_place(self, at: int, f: fn(lent *T))
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		f(&items[at]);
 	}
 
 	concrete fn copy_place(self, at: int) -> T
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		return self.copy_element(&items[at]);
 	}
 
 	concrete fn take_place(self, at: int) -> (T, int)
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		let after = -1;
 		if at + 1 < self.count {
 			after = at;
@@ -103,7 +109,7 @@ class Bag<T> inherits collection.Collection<T>
 	{
 		let i = self.count - 1;
 		while i >= 0 do {
-			let items = self.items catch fatal;
+			let items = self.items else { stop(); };
 			self.destroy_element(&items[i]);
 			i -= 1;
 		}
@@ -126,7 +132,7 @@ class BagWalk<T>
 
 	operator fn value(self) -> lent *T
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		return &items[self.at];
 	}
 }

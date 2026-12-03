@@ -1134,40 +1134,6 @@ static void check_step(struct checker *c, struct stmt *s, struct type *element)
     heederik_guardrail(c, step, &v);
 }
 
-/* Check the `catch` that guards a `?*T` in a `let`, and give the type
-   the binding holds. The handler runs when the pointer is `none`, with
-   an `anti.lang.NoneDereference` in hand, and it leaves the block or ends
-   with `yield`, as every handler does. */
-static struct type *check_pointer_guard(struct checker *c, struct stmt *s,
-                                        struct type *value)
-{
-    struct handler *h = &s->as.let.guard;
-    struct type *error;
-    struct scope scope;
-
-    if (sema_is_error(value)) {
-        return value;
-    }
-    if (!types_is_nullable(value) || types_is_maybe_match(value)) {
-        sema_error_at(c, h->pos, "`catch` here guards a `?*T`, found `%s`",
-                      sema_tn(value));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    s->as.let.guard_make = sema_null_pointer_maker(c, h->pos, value);
-    if (s->as.let.guard_make == NULL) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    error = s->as.let.guard_make->type->result;
-    if (h->kind != HANDLE_BLOCK) {
-        return types_without_none(c->types, value);
-    }
-    sema_enter_scope(c, &scope);
-    sema_declare_caught(c, h, error);
-    sema_check_handler(c, h, types_without_none(c->types, value), true);
-    sema_leave_scope(c, &scope);
-    return types_without_none(c->types, value);
-}
-
 /* The name of the function it in a message, into text: `f` in
    backquotes, or the anonymous function. */
 static void name_function(char *text, size_t size, const struct item *it)
@@ -1251,9 +1217,6 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
     t = sema_check_expr(c, s->as.let.value, NULL);
     c->let_value = let_value;
     sema_leave(c, &sized);
-    if (s->as.let.guard.kind != HANDLE_NONE) {
-        t = check_pointer_guard(c, s, t);
-    }
     sema_refuse_escaping_error(c, s->as.let.value);
     if (!sema_is_error(t) && t->kind == TYPE_VOID) {
         sema_error_at(c, s->as.let.value->pos,
@@ -1508,14 +1471,10 @@ static void mark_let_symbol(struct stmt *s, struct symbol *sym,
         s->as.let.value->as.alloc.value->as.call.builds != NULL) {
         sym->address_taken = true;
     }
-    /* A `catch` handler may put another pointer in the binding
-       with `yield`, so the binding needs a place of its own. So
-       does the value `let ... else` takes out of a `?T`, which
-       the path where it is there writes. */
-    if (s->as.let.guard.kind != HANDLE_NONE ||
-        (s->as.let.otherwise != NULL &&
-         s->as.let.value->type != NULL &&
-         s->as.let.value->type->kind == TYPE_OPTIONAL)) {
+    /* The value `let ... else` takes out of a `?T` needs a place of its
+       own, which the path where it is there writes. */
+    if (s->as.let.otherwise != NULL && s->as.let.value->type != NULL &&
+        s->as.let.value->type->kind == TYPE_OPTIONAL) {
         sym->address_taken = true;
     }
 }
@@ -1542,7 +1501,6 @@ static bool refuse_abstract_element(struct checker *c, struct pos pos,
 /* `let name = value;` and `let name: T = value;`. */
 static void check_let(struct checker *c, struct stmt *s)
 {
-    const struct expr *taker;
     const struct expr *let_value;
     struct type *declared;
     struct context sized;
@@ -1558,8 +1516,6 @@ static void check_let(struct checker *c, struct stmt *s)
                                       : NULL;
     /* `let m: *T = p else { }` names the type the binding has, and
        the value beside it is the `?*T` of the same element. */
-    taker = c->guard_taker;
-    c->guard_taker = s->as.let.value;
     let_value = c->let_value;
     c->let_value = s->as.let.value;
     if (s->as.let.otherwise != NULL && declared != NULL &&
@@ -1570,24 +1526,8 @@ static void check_let(struct checker *c, struct stmt *s)
     } else {
         t = sema_check_expr(c, s->as.let.value, declared);
     }
-    c->guard_taker = taker;
     c->let_value = let_value;
     sema_leave(c, &sized);
-    /* `let m = p catch fatal` and `let m = p catch e { }` guard the
-       pointer with the error forms. A call that gives a `?*T` keeps
-       its handler, and the `let` takes it over here. */
-    if (s->as.let.guard.kind == HANDLE_NONE) {
-        struct expr *guarded = s->as.let.value;
-        if (guarded->kind == EXPR_CALL &&
-            guarded->as.call.guards_pointer) {
-            s->as.let.guard = guarded->as.call.handler;
-            memset(&guarded->as.call.handler, 0,
-                   sizeof guarded->as.call.handler);
-        }
-    }
-    if (s->as.let.guard.kind != HANDLE_NONE) {
-        t = check_pointer_guard(c, s, t);
-    }
     /* `let m = p else { }` binds m as the `*T` of p's `?*T`. The
        block runs when p is `none` and leaves, so below the `let` the
        name holds a pointer on every path. */

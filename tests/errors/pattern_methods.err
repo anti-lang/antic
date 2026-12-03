@@ -11,5 +11,4 @@ pattern_methods.anti:36:31: error: `replace` takes a template `str` or a `fn(Mat
 pattern_methods.anti:37:10: error: `matches` takes 1 argument, found 2
 pattern_methods.anti:38:10: error: `split` takes 1 or 2 arguments, found 0
 pattern_methods.anti:39:30: error: this call cannot fail, and a match is tested with `if` or `let ... else`
-pattern_methods.anti:41:12: error: `catch` here guards a `?*T`, found `?Match`
-pattern_methods.anti:47:17: error: `Match` cannot hold `none`
+pattern_methods.anti:45:17: error: `Match` cannot hold `none`

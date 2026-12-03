@@ -8,6 +8,12 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
 class Leaf
 {
 	pub n: int = 0,
@@ -29,7 +35,7 @@ class Key
 
 	pub fn number(self) -> int
 	{
-		let l = self.leaf catch fatal;
+		let l = self.leaf else { stop(); };
 		return l.n;
 	}
 
@@ -68,9 +74,9 @@ fn main() -> int
 		slots.push(Slot.Plain { n: 5 });
 		check("pushed");
 		{
-			let last = slots.pop() catch fatal;
+			let last = slots.pop() else { stop(); };
 			printf("popped plain %d\n".ptr, (last is Slot.Plain) as c_int);
-			let gone = slots.pop() catch fatal;
+			let gone = slots.pop() else { stop(); };
 			printf("popped full %d\n".ptr, (gone is Slot.Full) as c_int);
 		}
 		check("pop");
@@ -89,7 +95,7 @@ fn main() -> int
 		}
 		check("dup");
 		{
-			let got = slots.get(0) catch fatal;
+			let got = slots.get(0) else { stop(); };
 			// The same, for the copy `get` gives.
 			Leaf.live.add(1);
 			printf("got full %d\n".ptr, (got is Slot.Full) as c_int);

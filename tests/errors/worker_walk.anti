@@ -1,6 +1,6 @@
 //! A `worker fn` deletes no object wherever the `delete` stands: in a function
 //! a struct literal or a tuple calls, in the body of `let ... else` and in the
-//! handler of a `let` that guards a pointer.
+//! handler of a failing call in a `let`.
 
 import anti.lang;
 
@@ -41,7 +41,7 @@ worker fn tally(part: []int) -> int
 		delete(c);
 		return 0;
 	};
-	let q = find(part) catch e {
+	let q = find(part) else {
 		let d = alloc Cell { n: 4 };
 		delete(d);
 		return 0;

@@ -128,6 +128,9 @@ struct compilation {
     /* The checker compiles the copies of the generics a module uses, as
        the driver has it do for a library. */
     bool compile_copies;
+    /* The package of the modules, whose `internal` items they share, or
+       NULL, where each module is a package of its own. */
+    const char *package;
 };
 
 /* Set up c, which needs no setup before. */

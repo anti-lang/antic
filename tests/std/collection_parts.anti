@@ -15,6 +15,12 @@ import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
 /// A test collection over the shared parts.
 class Bag<T> inherits collection.Collection<T>
 {
@@ -42,7 +48,7 @@ class Bag<T> inherits collection.Collection<T>
 		if self.count == self.size {
 			self.resize(self.grown(self.size, self.count + 1));
 		}
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		items[self.count] = x;
 		self.resized(1, at);
 	}
@@ -90,19 +96,19 @@ class Bag<T> inherits collection.Collection<T>
 
 	concrete fn lend_place(self, at: int, f: fn(lent *T))
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		f(&items[at]);
 	}
 
 	concrete fn copy_place(self, at: int) -> T
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		return self.copy_element(&items[at]);
 	}
 
 	concrete fn take_place(self, at: int) -> (T, int)
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		let after = -1;
 		if at + 1 < self.count {
 			after = at;
@@ -126,7 +132,7 @@ class Bag<T> inherits collection.Collection<T>
 	{
 		let i = self.count - 1;
 		while i >= 0 do {
-			let items = self.items catch fatal;
+			let items = self.items else { stop(); };
 			self.destroy_element(&items[i]);
 			i -= 1;
 		}
@@ -149,7 +155,7 @@ class BagWalk<T>
 
 	operator fn value(self) -> lent *T
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { stop(); };
 		return &items[self.at];
 	}
 }
@@ -206,14 +212,14 @@ class Tag
 
 	pub fn of(n: int) -> Tag
 	{
-		let p = alloc(int, 1) catch fatal;
+		let p = alloc(int, 1) else { stop(); };
 		p[0] = n;
 		return Tag { n: p };
 	}
 
 	concrete fn to_text(self) -> str
 	{
-		let p = self.n catch fatal;
+		let p = self.n else { stop(); };
 		if p[0] == 1 {
 			return "one";
 		}
@@ -437,12 +443,12 @@ fn owned()
 		tags.push(Tag.of(1));
 		show(tags.to_text());
 		let ones = tags.find_all(fn(t) {
-			let p = t.n catch fatal;
+			let p = t.n else { stop(); };
 			return p[0] == 1;
 		});
 		printf("copies %d, torn %d\n".ptr, ones.count as c_int, Tag.torn.load() as c_int);
 		let gone = tags.remove_all(fn(t) {
-			let p = t.n catch fatal;
+			let p = t.n else { stop(); };
 			return p[0] == 2;
 		});
 		printf("removed %d, torn %d\n".ptr, gone as c_int, Tag.torn.load() as c_int);

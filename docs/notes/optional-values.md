@@ -40,9 +40,8 @@ The choices of the passes for `?T` of any type. "Optional values" in
   the address of the value of the expression's own type.
 - `lower_optional_flag` reads the flag and `lower_set_optional` writes it,
   into each `?T` nested at offset 0 when the value is written there.
-- `let v = o else { }` and the guards of `catch` build `o` in a slot of its
-  own, test the flag and copy the value into `v` on the path where it is
-  there.
+- `let v = o else { }` builds `o` in a slot of its own, tests the flag and
+  copies the value into `v` on the path where it is there.
 - A local, a field or an assigned place of a `?T` of a class value that needs
   the teardown tests the flag before the teardown. `lower_clear_tables`
   clears the flag of an out place of that type.

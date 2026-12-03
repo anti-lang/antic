@@ -1,6 +1,5 @@
 //! A call takes one handler. A call in parentheses that carries one takes no
-//! second, so the `catch` after it guards the `int` the handled call gives, and
-//! is refused.
+//! second, so the `catch` after it in a `let` is refused.
 
 import anti.lang;
 

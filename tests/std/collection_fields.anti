@@ -17,6 +17,12 @@ import anti.text;
 extern fn printf(format: ?*byte, ...) -> c_int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
 /// An element that owns memory, with `==` and `hash` over its number. Its copy
 /// makes a block of its own, and every block counts in `Item.live`.
 class Item
@@ -33,7 +39,7 @@ class Item
 
 	pub fn value(self) -> int
 	{
-		let p = self.n catch fatal;
+		let p = self.n else { stop(); };
 		return p[0];
 	}
 
@@ -72,7 +78,7 @@ class Item
 /// A block that holds `n`, counted in `Item.live`.
 fn block(n: int) -> *int
 {
-	let p = alloc(int, 1) catch fatal;
+	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
 	Item.live.add(1);
 	return p;

@@ -196,14 +196,9 @@ void test_nullable(void)
                  "the `else` of a `let` follows a value of type `?*T` or "
                  "`?T`, found `int`");
 
-    /* `p catch fatal` and `p catch e { }` follow the error forms, with
-       the error `anti.lang.NoneDereference`. The class is an ordinary
-       imported one, so a module that writes the form imports it. */
-    body_rejects("    let p = maybe();\n    let m = p catch fatal;",
-                 "`catch` on a `?*T` gives an `anti.lang.NoneDereference`, so "
-                 "the module imports `anti.lang`");
-    body_rejects("    let n = 1 catch fatal;",
-                 "`catch` here guards a `?*T`, found `int`");
+    /* A `catch` follows a call that may fail, and a pointer is none. */
+    body_rejects("    let m = maybe() catch { return; };",
+                 "this call cannot fail, so it has no error to handle");
 
     /* alloc T { } and alloc T(args) give `*T`. alloc(T, n) gives `?*T`,
        because malloc does. */

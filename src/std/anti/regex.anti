@@ -215,7 +215,7 @@ pub class Matches
 	/// The match the walk stands at. `for` calls it after `next`.
 	operator fn value(self) -> Match
 	{
-		let m = anti_rt_regex_current(&self.current) catch fatal;
+		let m = anti_rt_regex_current(&self.current) else { lang.missing(); };
 		return *m;
 	}
 
@@ -605,7 +605,7 @@ pub class ByteMatches
 	/// The match the walk stands at. `for` calls it after `next`.
 	operator fn value(self) -> ByteMatch
 	{
-		let m = anti_rt_regex_current_bytes(&self.current) catch fatal;
+		let m = anti_rt_regex_current_bytes(&self.current) else { lang.missing(); };
 		return *m;
 	}
 

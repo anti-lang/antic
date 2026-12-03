@@ -102,21 +102,15 @@ fn main() -> int
 		io.println(text.from_c(found));
 	}
 
-	/* `p catch e { }` follows the error forms, with the error
-	   `anti.lang.NoneDereference`. The handler gives the binding a
-	   pointer with `yield`. */
+	/* `p ?? q` gives q where p is `none`, and `let ... else` binds a
+	   pointer that is there. */
 	let spare = alloc(byte, 4) else { return 5; };
-	let fallback = shape(false) catch e {
-		io.println(e.message);
-		yield one;
-	};
+	let fallback = shape(false) ?? one;
 	if fallback.n != 1 {
 		return 6;
 	}
-	io.println("caught");
-
-	/* `p catch fatal` on a pointer that is there gives that pointer. */
-	let kept = shape(true) catch fatal;
+	io.println("other side");
+	let kept = shape(true) else { return 7; };
 	delete(kept);
 
 	/* `alloc(T, n)` gives `?*T`, because `malloc` gives none. */

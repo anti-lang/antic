@@ -1,4 +1,4 @@
-//! A `catch` after a tuple that is no call guards no pointer.
+//! A `catch` after a tuple that is no call is refused.
 
 fn main() -> int
 {

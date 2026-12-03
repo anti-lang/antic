@@ -262,16 +262,12 @@ struct ir_inst {
 /* DESIGN: the failure arm of an assertion and the failure arm of a
    dev-mode check carry which one they are. The build that compiles the
    program drops each under its own switch. A library file holds both,
-   and the build that links decides. The arm of a none guard, the path of
-   `p catch fatal` and `p catch e { }` where p is `none`, carries its
-   kind as well. No switch drops it, since the program wrote it, and the
-   back end gives it the weights of a cold block as it gives the other
-   two. */
+   and the build that links decides. The back end gives each the weights
+   of a cold block. */
 enum ir_fail {
     IR_FAIL_NONE,
     IR_FAIL_ASSERT,     /* the failure arm of an assertion */
-    IR_FAIL_CHECK,      /* the failure arm of a dev-mode check */
-    IR_FAIL_GUARD       /* the arm of a none guard, never dropped */
+    IR_FAIL_CHECK       /* the failure arm of a dev-mode check */
 };
 
 struct ir_block {

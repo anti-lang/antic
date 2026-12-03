@@ -915,7 +915,6 @@ static void io_call(struct io *io, struct expr *e)
     io_expr(io, &e->as.call.out);
     io_type(io, &e->as.call.builds);
     io_bool(io, &e->as.call.on_heap);
-    io_bool(io, &e->as.call.guards_pointer);
     io_bool(io, &e->as.call.tested);
     io_cexpr(io, &e->as.call.pattern);
     io_bool(io, &e->as.call.hashes);
@@ -1110,8 +1109,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_expr(io, &s->as.let.value);
         io_sym(io, &s->as.let.symbol);
         io_block(io, &s->as.let.otherwise);
-        io_handler(io, &s->as.let.guard);
-        io_sym(io, &s->as.let.guard_make);
         io_bindings(io, &s->as.let.names, &s->as.let.name_count);
         break;
     case STMT_EXPR:

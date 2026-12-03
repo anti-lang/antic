@@ -2,8 +2,8 @@
 //! literal lacks as a field, by `group` and by `took_part`, a compiled pattern
 //! without a handler, a group field of a pattern that is no literal, a template
 //! that names a group the literal lacks, a replacement of another type, the
-//! counts of arguments, a `catch` on a call that cannot fail, a `catch` on a
-//! match, `?` before another name and `none` in a `Match`.
+//! counts of arguments, a `catch` on a call that cannot fail, `?` before
+//! another name and `none` in a `Match`.
 
 import anti.lang;
 import anti.regex;
@@ -37,8 +37,6 @@ fn templates(line: str) -> str
 	let d = line.matches(re"a", 1);
 	let e = line.split();
 	let f = line.matches(re"a") catch fatal;
-	let g = line.matches(re"a");
-	let h = g catch fatal;
 	return a;
 }
 

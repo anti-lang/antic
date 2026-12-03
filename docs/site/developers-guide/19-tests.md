@@ -565,11 +565,11 @@ The pages of this guide use a third form. A block that declares `main` is built 
 `anti test --memory-checks` compiles every module of the run with the option of [chapter 12]({{% relref "12-memory" %}}) and with the lines of `-g`. Each runner then reports a use after free, a double free, an access outside a heap block and, at its exit, the blocks it lost. The module `src/com/example/squares.anti` loses one block.
 
 ```anti
-import anti.lang;
+import anti.io;
 
 fn squares(n: int) -> *int
 {
-	let p = alloc(int, n) catch fatal;
+	let p = alloc(int, n) else { io.exit(1); };
 	for i in 0..n {
 		p[i] = i * i;
 	}

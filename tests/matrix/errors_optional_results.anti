@@ -50,13 +50,13 @@ fn counted_as_none(k: int) -> int
 	return o ?? -2;
 }
 
-fn handler_then_guard(k: int) -> int
+fn handler_then_else(k: int) -> int
 {
 	let o = opt(k) catch e {
 		yield -e.code;
 	};
-	let v = o catch e {
-		yield -e.code;
+	let v = o else {
+		return -1;
 	};
 	return v;
 }
@@ -89,9 +89,9 @@ fn main() -> int
 		let c = else_fails(k) catch e {
 			yield code_of(e);
 		};
-		printf("%d: try %d %d %d, none %d, guard %d, test %d\n".ptr, k as c_int,
+		printf("%d: try %d %d %d, none %d, else %d, test %d\n".ptr, k as c_int,
 			a as c_int, b as c_int, c as c_int, counted_as_none(k) as c_int,
-			handler_then_guard(k) as c_int, handler_then_test(k) as c_int);
+			handler_then_else(k) as c_int, handler_then_test(k) as c_int);
 	}
 	return 0;
 }

@@ -46,6 +46,7 @@ static void library_open(struct library *lib)
 {
     memset(lib, 0, sizeof *lib);
     compilation_open(&lib->front);
+    lib->front.package = "anti";
 }
 
 static void library_close(struct library *lib)
@@ -113,6 +114,7 @@ static bool library_load(struct library *lib, const char *name,
     sema_strip_generics(module, &lib->front.arena);
     lower_module(module, name, ir, false);
     sema_interface(module, name, &lib->front.arena, iface);
+    iface->package.name = lib->front.package;
     compilation_add(&lib->front, iface);
     return true;
 }

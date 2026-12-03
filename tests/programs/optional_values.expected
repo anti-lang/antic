@@ -9,9 +9,7 @@ coalesced -1
 if let 2
 if let none
 let else 1 2
-guarded 0
-the value is none
-yielded 70
+let else of a call 0
 parsed 42
 parsed empty none
 parsed bad none

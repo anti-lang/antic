@@ -257,7 +257,7 @@ pub final class Shared<T>
 	/// Another handle of the same object, which counts one more.
 	pub fn share(self) -> Shared<T>
 	{
-		let cell = self.cell catch fatal;
+		let cell = self.cell else { lang.missing(); };
 		cell.count.add(1);
 		return Shared<T> { cell: cell };
 	}
@@ -265,21 +265,21 @@ pub final class Shared<T>
 	/// The number of handles of the object at this moment.
 	pub fn count(self) -> int
 	{
-		let cell = self.cell catch fatal;
+		let cell = self.cell else { lang.missing(); };
 		return cell.count.load();
 	}
 
 	/// Lend the object to `f` for the call, to read it.
 	pub fn read(self, f: fn(lent *T))
 	{
-		let cell = self.cell catch fatal;
+		let cell = self.cell else { lang.missing(); };
 		f(&cell.value);
 	}
 
 	/// Lend the object to `f` for the call, to change it.
 	pub fn modify(self, f: fn(lent *T))
 	{
-		let cell = self.cell catch fatal;
+		let cell = self.cell else { lang.missing(); };
 		f(&cell.value);
 	}
 
@@ -291,7 +291,7 @@ pub final class Shared<T>
 		   bytes of this handle go into `to` first in both cases, its table
 		   among them. */
 		memcpy(to as ?*byte, self as ?*byte, size_of(Shared<T>) as c_size_t);
-		let cell = self.cell catch fatal;
+		let cell = self.cell else { lang.missing(); };
 		cell.count.add(1);
 	}
 

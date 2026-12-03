@@ -1942,13 +1942,13 @@ foreach(name IN ITEMS place_list place_list_next place_list_take place_map
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
-# fatal_none: `catch fatal` on a `none` pointer runs the function of
+# fatal_call: `catch fatal` on a call that fails runs the function of
 # `error.on_fatal`, prints the error and exits with 1, in release mode,
-# where the guard calls `Error.fatal` directly and ends with unreachable.
-add_test(NAME trap_fatal_none
+# where the error path calls `Error.fatal` directly and ends with unreachable.
+add_test(NAME trap_fatal_call
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
-        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/fatal_none.anti"
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/fatal_call.anti"
         "-DSTATUS=1"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap.cmake")
@@ -3045,8 +3045,8 @@ antic_modules_test(direct
     WORK "${CMAKE_CURRENT_BINARY_DIR}/direct")
 
 # `may fail` over a module boundary: the library file records the flag, so
-# the program handles the error, `try` forwards it and `undo` runs on the
-# fail path alone.
+# the program handles the error, `try` forwards it and `defer` runs on the
+# fail path as well.
 antic_modules_test(failing
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/failing"
     LIBRARIES counter
@@ -4631,7 +4631,7 @@ antic_warnings_test(warning_unused_result
 # reports nothing.
 antic_warnings_test(warning_catch_shadow
     "--runtime,${ANTIC_RUNTIME_DIR},--dev,-S,-o,${CMAKE_CURRENT_BINARY_DIR}/catch_shadow.s,catch_shadow.anti"
-    "catch_shadow.anti:21:25: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:25:21: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:28:17: warning: `e` shadows the outer `e` [shadowed-catch]")
+    "catch_shadow.anti:21:25: warning: `e` shadows the outer `e` [shadowed-catch];catch_shadow.anti:24:17: warning: `e` shadows the outer `e` [shadowed-catch]")
 add_test(NAME silent_catch_no_shadow
     COMMAND antic --runtime "${ANTIC_RUNTIME_DIR}" -S
             -o "${CMAKE_CURRENT_BINARY_DIR}/catch_exits.s"
@@ -4796,7 +4796,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "construct_sets|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_sets.s,construct_sets.anti"
         "construct_forms|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_forms.s,construct_forms.anti"
         "construct_unknown|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_unknown.s,construct_unknown.anti"
-        "catch_place|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/catch_place.s,catch_place.anti"
         "failing|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/failing.s,failing.anti"
         "own_moves|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_moves.s,own_moves.anti"
         "own_params|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_params.s,own_params.anti"
@@ -5808,7 +5807,7 @@ foreach(case "types|symbolic||symbolic.types|${DUMP}/symbolic.anti"
         "llvm|doubling|linux-x86_64|doubling.linux-x86_64.ll|--lib,shared,--runtime,${ANTIC_RUNTIME_DIR},-I,${CMAKE_CURRENT_SOURCE_DIR}/clib,${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/doubling.anti"
         "llvm|doubling|macos-arm64|doubling.macos-arm64.ll|--lib,shared,--runtime,${ANTIC_RUNTIME_DIR},-I,${CMAKE_CURRENT_SOURCE_DIR}/clib,${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/doubling.anti"
         "llvm|doubling|windows-arm64|doubling.windows-arm64.ll|--lib,shared,--runtime,${ANTIC_RUNTIME_DIR},-I,${CMAKE_CURRENT_SOURCE_DIR}/clib,${CMAKE_CURRENT_SOURCE_DIR}/clib/com/example/doubling.anti"
-        "llvm|fatal_guard|macos-arm64|fatal_guard.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/fatal_guard.anti"
+        "llvm|fatal_call|macos-arm64|fatal_call.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/fatal_call.anti"
         "llvm|effects|linux-x86_64|effects.dev.linux-x86_64.ll|--dev,--cpu,v2,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/effects.anti"
         "llvm|tables|macos-arm64|tables.macos-arm64.ll|--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/tables.anti"
         "llvm|params|macos-arm64|params.dev.macos-arm64.ll|--dev,--runtime,${ANTIC_RUNTIME_DIR},${DUMP}/params.anti"

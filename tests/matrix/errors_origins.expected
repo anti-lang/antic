@@ -10,4 +10,3 @@ generic: 1 2 errors_origins.in_generic<int> errors_origins errors_origins.anti
 closure: 1 3 errors_origins.in_closure.0 errors_origins errors_origins.anti
 handler: 1
 no fail: 0 0 [] []
-guard: 0 1 the pointer is none

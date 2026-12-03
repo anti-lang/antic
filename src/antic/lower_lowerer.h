@@ -16,7 +16,7 @@
    - lower_desc.c the descriptors, the tables and the records of classes,
      structs and interfaces.
    - lower_expr.c expressions and calls.
-   - lower_error.c the error channel of calls, `fail` and the guards.
+   - lower_error.c the error channel of calls and `fail`.
    - lower_worker.c `parallel` and `dispatch`.
    - lower_sync.c channels.
    - lower_stmt.c statements, loops and the exits of a block.
@@ -579,7 +579,6 @@ struct ir_operand lower_to_interface(struct lowerer *l, const struct expr *e,
                                     struct ir_operand v, bool may_be_none);
 
 /* lower_error.c */
-void lower_bind_error(struct lowerer *l, struct symbol *sym, uint32_t error);
 
 /* The value of the call e, whose error a handler takes, written into a
    slot of the frame whose tables are zeroed first. An aggregate is the
@@ -602,12 +601,6 @@ void lower_convert_in_place(struct lowerer *l, const struct expr *value,
 /* Whether e converts to its interface in its slot. */
 bool lower_converts_in_place(const struct expr *e);
 bool lower_is_handled_call(const struct expr *e);
-void lower_handler(struct lowerer *l, const struct handler *h,
-                   uint32_t error, const struct type *error_type,
-                   struct handling *handling);
-void lower_pointer_guard(struct lowerer *l, const struct stmt *s);
-void lower_guard_missing(struct lowerer *l, const struct stmt *s,
-                         struct ir_block *join);
 void lower_fail(struct lowerer *l, const struct stmt *s);
 
 /* lower_worker.c */

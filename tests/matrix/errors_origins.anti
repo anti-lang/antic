@@ -144,12 +144,5 @@ fn main() -> int
 	printf("no fail: %d %d [%s] [%s]\n".ptr, made.at.line as c_int,
 		made.at.column as c_int, made.at.function.ptr, made.at.file.ptr);
 	delete(made);
-	let missing: ?*int = none;
-	let seven = 7;
-	let p = missing catch e {
-		printf("guard: %d %d %s\n".ptr, e.at.line as c_int, e.code as c_int,
-			e.message.ptr);
-		yield &seven;
-	};
-	return *p - 7;
+	return 0;
 }

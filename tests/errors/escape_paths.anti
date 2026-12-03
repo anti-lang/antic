@@ -98,9 +98,7 @@ fn guard_between(q: ?*int) -> int
 {
 	let c = Counter { };
 	let job = dispatch &c -> bump(1);
-	let m = q catch {
-		yield &c.n;
-	};
+	let m = q ?? &c.n;
 	return join(job) + *m;
 }
 
@@ -130,7 +128,7 @@ fn guard_returns(q: ?*int) -> int
 {
 	let c = Counter { };
 	let job = dispatch &c -> bump(1);
-	let m = q catch {
+	let m = q else {
 		return 0;
 	};
 	return join(job) + *m;
@@ -141,9 +139,7 @@ fn nested_handlers(n: int, q: ?*int) -> int
 	let c = Counter { };
 	let job = dispatch &c -> bump(1);
 	let k = checked(n) catch {
-		let m = q catch {
-			yield &c.n;
-		};
+		let m = q ?? &c.n;
 		let j = checked(*m) catch {
 			yield 1;
 		};

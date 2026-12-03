@@ -750,14 +750,14 @@ pub abstract class Indexed<T> inherits Collection<T>
 	concrete fn lend_place(self, at: int, f: fn(lent *T))
 	{
 		self.check_place("lend_place", at);
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		f(&items[at]);
 	}
 
 	concrete fn copy_place(self, at: int) -> T
 	{
 		self.check_place("copy_place", at);
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		return self.copy_element(&items[at]);
 	}
 
@@ -766,7 +766,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	concrete fn take_place(self, at: int) -> (T, int)
 	{
 		self.check_place("take_place", at);
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		let after = -1;
 		if at + 1 < self.count {
 			after = at;
@@ -811,7 +811,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 			self.give_back(self.items);
 			self.items = none;
 		} else {
-			let made = self.moved(self.items, self.count, n) catch fatal;
+			let made = self.moved(self.items, self.count, n) else { lang.missing(); };
 			self.items = made;
 		}
 		self.capacity = n;
@@ -833,8 +833,8 @@ pub abstract class Indexed<T> inherits Collection<T>
 		if self.count == 0 {
 			return;
 		}
-		let items = self.items catch fatal;
-		let room = self.room(self.count) catch fatal;
+		let items = self.items else { lang.missing(); };
+		let room = self.room(self.count) else { lang.missing(); };
 		let i = 0;
 		while i < self.count do {
 			room[i] = self.copy_element(&items[i]);
@@ -881,7 +881,7 @@ pub class IndexedWalk<T>
 
 	operator fn value(self) -> lent *T
 	{
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		return &items[self.at];
 	}
 }
@@ -924,7 +924,7 @@ pub class Copies<T> inherits Indexed<T>
 		if self.count == self.capacity {
 			self.grow();
 		}
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		items[self.count] = x;
 		self.resized(1, at);
 	}

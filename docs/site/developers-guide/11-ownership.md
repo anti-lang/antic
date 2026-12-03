@@ -74,7 +74,7 @@ class Sprite
 
 fn sprite(atlas: *Texture, n: int) -> *Sprite
 {
-	let raw = alloc(byte, n) catch fatal;
+	let raw = alloc(byte, n) else { io.exit(1); };
 	for i in 0..n {
 		raw[i] = 0;
 	}
@@ -119,7 +119,7 @@ fn main() -> int
 	s.shadow = sprite(&atlas, 2);
 	brighten(s, 3);
 	each(s, fn(p) { brighten(p, 1); });
-	let shadow = s.shadow catch fatal;
+	let shadow = s.shadow else { return 1; };
 	let line = f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {Sprite.live.load()}";
 	io.println(line);
 	free(line.ptr);
@@ -349,7 +349,7 @@ fn main() -> int
 	for i in 1..4 {
 		c.push_front(i);
 	}
-	let first = c.pop_front() catch fatal;
+	let first = c.pop_front() else { return 1; };
 	let line = f"popped {first.value}, {c.count()} left, its next none: {first.next == none}";
 	io.println(line);
 	free(line.ptr);
@@ -445,7 +445,7 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 `own` reaches the code through two functions that antic writes for every class: a teardown named `<Class>.destroy` and a copy named `<Class>.copy`. The table of the class holds both. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
-define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #0 {
+define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #2 {
 b0:
   %v1.i = atomicrmw sub ptr @owners.Sprite.live, i64 1 seq_cst, align 8
   %v2 = getelementptr i8, ptr %p0, i64 24
@@ -586,7 +586,7 @@ class Box
 
 	pub fn make(n: int) -> Box
 	{
-		let cell = alloc(int, 1) catch fatal;
+		let cell = alloc(int, 1) else { io.exit(1); };
 		*cell = n * 10;
 		return Box { data: cell, n: n };
 	}
@@ -635,7 +635,7 @@ fn main() -> int
 	let line = f"n {n}, c {c.n} {*c.data}, d {d.n} {*d.data}, next {next(k)} of {k}";
 	io.println(line);
 	free(line.ptr);
-	let cell = alloc(int, 1) catch fatal;
+	let cell = alloc(int, 1) else { return 1; };
 	let p = alloc Box { data: cell, n: 4 };
 	let q = dup(p);
 	q.n = 5;
@@ -925,12 +925,12 @@ The message of a refused copy names what makes the type owning. A class with a `
 A move is a copy of the bytes and one store. The store writes zero into the table pointer of the local, which is the first word of every class value.
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
-    memcopy %11, %0, moves.Box
+    memcopy %10, %0, moves.Box
     store ptr 0, %0
-    %12 = call i64 @moves.consume(%11)
+    %11 = call i64 @moves.consume(%10)
 ```
 
-- `%0` is the slot of `a` in the frame of `main`, and `%11` is a second slot of the same frame.
+- `%0` is the slot of `a` in the frame of `main`, and `%10` is a second slot of the same frame.
 - `memcopy` copies the 24 bytes of the `Box` into the second slot, which the call takes.
 - `store ptr 0, %0` clears the table pointer of `a`. The local now holds no value.
 
@@ -942,7 +942,7 @@ The LLVM module shows the same three steps.
   call void @llvm.memcpy.p0.p0.i64(ptr %v12, ptr %v13, i64 24, i1 false)
   %v14 = load ptr, ptr %t0, align 8
   store ptr null, ptr %v14, align 8
-  %v15 = load ptr, ptr %t7, align 8
+  %v15 = load ptr, ptr %t6, align 8
   %v16 = call i64 (ptr) @moves.consume(ptr byval([24 x i8]) align 8 %v15)
 ```
 
@@ -976,12 +976,12 @@ The end of `main` calls the teardown of a local outright, or tests the local fir
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
     call void @moves.Box.destroy(%2, 0)
-    %122 = load ptr %1
-    %123 = ne i8 %122, 0
-    branch %123, b11, b12
-b11:
+    %129 = load ptr %1
+    %130 = ne i8 %129, 0
+    branch %130, b19, b20
+b19:
     call void @moves.Box.destroy(%1, 0)
-    jump b12
+    jump b20
 ```
 
 `%2` is `c`, which never moves, and its teardown is called outright. `%1` is `b`, which moved into `pass`. The test finds zero at run time, and the branch passes over the call.
@@ -989,14 +989,14 @@ b11:
 `dup(c)` copies the bytes and then lets the copy function of the class replace what the class owns.
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
-    memcopy %24, %2, moves.Box
+    memcopy %23, %2, moves.Box
 ...
-    call void @moves.Box.copy(%2, %24)
-    memcopy %3, %24, moves.Box
+    call void @moves.Box.copy(%2, %23)
+    memcopy %3, %23, moves.Box
 ```
 
 ```llvm excerpt=moves target=linux-x86_64 mode=release
-define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #8 {
+define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #5 {
 b0:
   tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(24) %p1, ptr noundef nonnull align 1 dereferenceable(24) %p0, i64 24, i1 false)
   %v3 = getelementptr i8, ptr %p0, i64 8
@@ -1866,7 +1866,7 @@ fn main() -> int
 	let c = Counter { };
 	let job = dispatch &c -> bump(5);
 	let after = join(job);
-	let p = h.p catch fatal;
+	let p = h.p else { return 1; };
 	let line = f"x {*p}, squares {total(nums[0..4])}, counter {after}";
 	io.println(line);
 	free(line.ptr);
@@ -2363,20 +2363,20 @@ define internal { i64, i64 } @"anti.mem.Shared$3cshared.Circle$3e.share"(ptr nof
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
   %v3 = load ptr, ptr %v1, align 8
-  %v7 = icmp eq ptr %v3, null
-  br i1 %v7, label %b1, label %b2
+  %v5 = icmp eq ptr %v3, null
+  br i1 %v5, label %b1, label %b2
 ...
 b2:
-  %v16 = getelementptr inbounds nuw i8, ptr %v3, i64 8
-  %v18 = atomicrmw add ptr %v16, i64 1 seq_cst, align 8
+  %v10 = getelementptr inbounds nuw i8, ptr %v3, i64 8
+  %v12 = atomicrmw add ptr %v10, i64 1 seq_cst, align 8
   %0 = ptrtoint ptr %v3 to i64
-  %v32 = insertvalue { i64, i64 } { i64 ptrtoint (ptr @"anti.mem.Shared$3cshared.Circle$3e.table$3awritten" to i64), i64 poison }, i64 %0, 1
-  ret { i64, i64 } %v32
+  %v24 = insertvalue { i64, i64 } { i64 ptrtoint (ptr @"anti.mem.Shared$3cshared.Circle$3e.table$3awritten" to i64), i64 poison }, i64 %0, 1
+  ret { i64, i64 } %v24
 ```
 
 - The name is `Shared<shared.Circle>.share` with the two brackets escaped. It is the copy of the generic for `Circle`, in the module of the program.
 - `%v3` is the pointer to the cell, loaded from offset 8 of the handle.
-- The compare with null guards a handle that was torn down already. The branch `b1`, not shown, ends the program with a `NoneDereference`.
+- The compare with null guards a handle that was torn down already. The branch `b1`, not shown, ends the program through `Error.fatal`.
 - `atomicrmw add` at offset 8 of the cell is the count going up, one atomic instruction with the order `seq_cst`.
 - The `insertvalue` builds the new handle in two registers: its table pointer and the same cell pointer. No memory is allocated.
 

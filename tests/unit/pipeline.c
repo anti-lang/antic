@@ -235,6 +235,7 @@ struct module *compilation_check(struct compilation *c, const char *name,
     tokens = &c->tokens[c->token_lists++];
     memset(&in, 0, sizeof in);
     in.module_name = name;
+    in.package = c->package;
     in.libraries = c->libraries;
     in.library_count = c->library_count;
     in.types = &c->types;

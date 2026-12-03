@@ -185,7 +185,9 @@ fn copied()
 		kept = dup(e);
 	};
 	free(built.ptr);
-	let k = kept catch fatal;
+	let k = kept else {
+		return;
+	};
 	failed("copy", k);
 	delete(k);
 }

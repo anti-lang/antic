@@ -1,5 +1,5 @@
-//! The `catch` after `alloc` of a literal guards a pointer that may be `none`,
-//! and `alloc` gives one that is never `none`.
+//! `alloc` of a literal calls no `construct` that may fail, so no `catch`
+//! follows it.
 
 struct Point
 {

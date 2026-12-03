@@ -72,10 +72,6 @@ static struct stmt *let_or_const(struct parser *p)
             (s->as.let.value = parser_expression(p)) == NULL) {
             return NULL;
         }
-        if (parser_check(p, TOKEN_CATCH) &&
-            !parser_read_handler(p, &s->as.let.guard)) {
-            return NULL;
-        }
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
     }
     if (!parser_expect_name(p, &s->as.let.name)) {
@@ -97,14 +93,8 @@ static struct stmt *let_or_const(struct parser *p)
     }
     /* `let n = f(args) catch e { ... };` handles the error of the call
        that gives n its value. The call reads that `catch` itself, in
-       parentheses as well, and the checker takes it over as a guard where
-       the call cannot fail. `alloc T(args)` carries the handler of the
-       `construct` it runs. A `catch` here stands after anything else and
-       guards a `?*T`, and the checker refuses a value that is neither. */
-    if (parser_check(p, TOKEN_CATCH) &&
-        !parser_read_handler(p, &s->as.let.guard)) {
-        return NULL;
-    }
+       parentheses as well. `alloc T(args)` carries the handler of the
+       `construct` it runs. */
     /* `let m = p else { }` binds m as `*T` and runs the block when p is
        `none`. The block leaves the block the `let` stands in, so the
        name below it is bound on every path. */
@@ -561,15 +551,7 @@ static struct stmt *expression_statement(struct parser *p,
            call that fills the place, as the `let` of the same call
            does, and the call reads that `catch` itself. The two forms
            of a failing call stand wherever the call stands, so neither
-           `try` nor `catch` has a statement it is missing from. A
-           `catch` after anything else guards a pointer and binds the
-           one it proved, which an assignment has no name for. */
-        if (parser_check(p, TOKEN_CATCH)) {
-            parser_error_here(p, "`catch` stands after a call here, "
-                                 "and a `catch` that guards a pointer "
-                                 "stands in a `let`");
-            return NULL;
-        }
+           `try` nor `catch` has a statement it is missing from. */
     } else {
         if (!parser_check(p, TOKEN_SEMICOLON)) {
             parser_expect(p, TOKEN_SEMICOLON);

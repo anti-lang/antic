@@ -1,9 +1,8 @@
 //! The ways a handler of a value may end, by decision 20: `yield`, `return`,
 //! `fail`, `break`, `continue` and a call that never returns. Each stands in
-//! the handler of a `let`, and the handler of an assignment, of a pointer guard
-//! and of a value guard end with `yield`. The handler of a call statement may
-//! reach its end, since the statement drops the value. The last handler ends
-//! the program with status 4.
+//! the handler of a `let`, and the handler of an assignment ends with `yield`.
+//! The handler of a call statement may reach its end, since the statement drops
+//! the value. The last handler ends the program with status 4.
 
 import anti.lang;
 
@@ -127,24 +126,6 @@ fn assigned(n: int) -> int
 	return v;
 }
 
-fn guarded_pointer(n: int) -> int
-{
-	let seven = 7;
-	let eight = 8;
-	let p = find(n, &seven) catch e {
-		yield &eight;
-	};
-	return *p;
-}
-
-fn guarded_value(n: int) -> int
-{
-	let v = maybe(n) catch e {
-		yield -1;
-	};
-	return v;
-}
-
 fn dropped(n: int) -> int
 {
 	let seen = 0;
@@ -190,10 +171,6 @@ fn main() -> int
 		by_yield_in_every_arm(1) as c_int, by_yield_in_every_arm(3) as c_int,
 		by_yield_in_every_arm(4) as c_int);
 	printf("assignment %d %d\n".ptr, assigned(1) as c_int, assigned(3) as c_int);
-	printf("pointer guard %d %d\n".ptr, guarded_pointer(1) as c_int,
-		guarded_pointer(3) as c_int);
-	printf("value guard %d %d\n".ptr, guarded_value(1) as c_int,
-		guarded_value(3) as c_int);
 	printf("dropped %d %d\n".ptr, dropped(1) as c_int, dropped(3) as c_int);
 	printf("never %d\n".ptr, by_never(1) as c_int);
 	return by_never(4);

@@ -16,7 +16,6 @@ one path kept live 0
 deleted 4
 break 1
 break live 0
-guard 60
 return 70
 deleted 7
-guard and return live 0
+return live 0

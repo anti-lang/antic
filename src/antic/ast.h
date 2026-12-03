@@ -179,7 +179,7 @@ enum handler_kind {
     HANDLE_TRY
 };
 
-/* `catch e { }` on a call or on a `let`. */
+/* `catch e { }` on a call. */
 struct handler {
     enum handler_kind kind;
     struct name name;               /* the error, empty in `catch { }` */
@@ -322,9 +322,6 @@ struct expr {
                `construct` with the arguments. */
             struct type *builds;
             bool on_heap;
-            /* The call cannot fail and gives a `?*T`, so its `catch`
-               guards the pointer and the `let` takes it over. */
-            bool guards_pointer;
             /* `s.matches(r)` stands where a condition is read and is
                only tested, so it asks for no groups. Set by the checker
                before it checks the call. */
@@ -550,13 +547,6 @@ struct stmt {
             /* `let m = p else { }`: the block that runs when p is
                `none`, and which leaves the block the `let` stands in. */
             struct block *otherwise;
-            /* `let m = p catch fatal` and `let m = p catch e { }`: the
-               handler that runs when p is `none`, with the error
-               `anti.lang.NoneDereference`. */
-            struct handler guard;
-            /* `anti.lang.NoneDereference.new`, which the guard calls to
-               build the error it hands the handler. */
-            struct symbol *guard_make;
             /* `let (a, b) = e;`: the names that take the elements of the
                tuple apart. The list is empty in the one-name form, and
                the `let` then binds `name` itself. A destructuring binds

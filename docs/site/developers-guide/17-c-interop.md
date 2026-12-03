@@ -69,8 +69,8 @@ extern fn getenv(name: ?*byte) -> ?*byte;
 
 fn by_value(a: ?*byte, b: ?*byte) -> c_int
 {
-	let x = a as ?*i32 catch fatal;
-	let y = b as ?*i32 catch fatal;
+	let x = a as ?*i32 else { return 0; };
+	let y = b as ?*i32 else { return 0; };
 	if *x < *y {
 		return -1;
 	}
@@ -235,8 +235,8 @@ export fn report(n: c_int, ratio: f64) -> c_int
 
 fn by_value(a: ?*byte, b: ?*byte) -> c_int
 {
-	let x = a as ?*i32 catch fatal;
-	let y = b as ?*i32 catch fatal;
+	let x = a as ?*i32 else { return 0; };
+	let y = b as ?*i32 else { return 0; };
 	return *x - *y;
 }
 
@@ -425,8 +425,8 @@ export fn checked(n: c_int) -> c_int may fail
 
 fn by_value(a: ?*byte, b: ?*byte) -> c_int
 {
-	let x = a as ?*i32 catch fatal;
-	let y = b as ?*i32 catch fatal;
+	let x = a as ?*i32 else { return 0; };
+	let y = b as ?*i32 else { return 0; };
 	return *x - *y;
 }
 
@@ -540,15 +540,13 @@ A call from C needs no exported name. `sort4` hands `qsort` the address of `by_v
 
 ```asm excerpt=geometry target=linux-x86_64 mode=release
 <geometry.by_value>:
-pushq %rbp
-movq %rsp, %rbp
+xorl %eax, %eax
 testq %rdi, %rdi
 je
 testq %rsi, %rsi
 je
 movl (%rdi), %eax
 subl (%rsi), %eax
-popq %rbp
 retq
 ...
 <sort4>:
@@ -559,9 +557,9 @@ jmp
 ```
 
 - C passes the two pointers in `rdi` and `rsi`, the first two integer registers, and `by_value` reads them there. Anti and C agree on the registers, so `qsort` needs no stub.
-- The two tests against zero are the `catch fatal` of the two conversions. A null pointer from C jumps to the end, which calls `NoneDereference.new` and then `Error.fatal`, and the program stops.
+- The two tests against zero are the `else` of the two conversions. A null pointer from C jumps to the `retq`, with the 0 of the `xorl` in `eax`.
 - The two loads and the `subl` are `*x - *y`, and the result leaves in `eax`, where `qsort` reads it.
-- `pushq %rbp` and `popq %rbp` keep the frame pointer, which the stack traces of [chapter 6]({{% relref "06-errors" %}}) walk.
+- `by_value` calls nothing, so it keeps no frame pointer.
 - `sort4` loads the address of `by_value` into `rcx`, the fourth argument, sets the count and the size to 4, and jumps to `qsort`.
 
 The C program below calls the library that "Libraries for C" builds from the module `geometry`.

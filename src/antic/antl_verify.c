@@ -896,8 +896,6 @@ static struct seen walk_stmt(struct verify *v, const struct stmt *s,
         join(&r, walk_typex(v, s->as.let.type, d));
         join(&r, walk_expr(v, s->as.let.value, d));
         join(&r, walk_block(v, s->as.let.otherwise, d));
-        bind(v, s->as.let.guard.symbol);
-        join(&r, walk_block(v, s->as.let.guard.body, d));
         break;
     case STMT_EXPR:
         join(&r, walk_expr(v, s->as.expr, d));

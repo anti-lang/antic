@@ -1,7 +1,7 @@
 ---
 title: "Optionals"
 description: "Nullable pointers, ?T of any type and its layout, narrowing, if let, let ... else, ?? and the refusals of the checker."
-summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else`, `??` and the guards of `catch`, each with how antic builds it and what it costs."
+summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else` and `??`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -487,20 +487,17 @@ Java reads an `Optional` with `isPresent` and `get`, `orElse` and `map`. C++ has
 
 ### The feature
 
-Four forms read a `?*T` or a `?T`. Each evaluates the optional once.
+Three forms read a `?*T` or a `?T`. Each evaluates the optional once.
 
 | Form | What it does |
 |---|---|
 | `if let x = e { }` | binds `x` to the value in the block when `e` is not `none`. `else if let` and `else` continue the chain |
 | `let x = e else { };` | binds `x` to the value for the rest of the block. The `else` block runs on `none` and leaves the enclosing block |
 | `e ?? d` | gives the value of `e`, or `d` when `e` is `none`. `d` is evaluated only then |
-| `e catch fatal`, `e catch err { }` | ends the program, or runs the handler, when `e` is `none` |
 
 `if let` and `let ... else` bind a new name, so they also read a field or the result of a call, which narrowing does not reach.
 
-`try` is no fifth form. It forwards an error, and a value that may be `none` carries none, so the checker refuses `try` on an optional and names the two forms that fit. A function that forwards a missing value as an error writes `let x = e else { fail "missing"; };`.
-
-`e catch` on an optional turns `none` into an error of the class `anti.lang.NoneDereference`. Its code is 1, and its message is `the pointer is none` for a `?*T` and `the value is none` for a `?T` of a value. `catch fatal` prints it and ends the program. `catch err { }` binds it, and the handler ends with `yield v` or leaves, as the handler of a failing call does.
+`try` is no fourth form, and neither is `catch`. It forwards an error, and a value that may be `none` carries none, so the checker refuses `try` on an optional and names the two forms that fit. A function that forwards a missing value as an error writes `let x = e else { fail "missing"; };`.
 
 ```anti
 //! name: rd
@@ -548,11 +545,7 @@ fn main() -> int
 	let h = find(1) else {
 		return 1;
 	};
-	let k = lookup(1, &origin) catch fatal;
-	let m = lookup(2, &origin) catch err {
-		yield &origin;
-	};
-	let line = f"a {a}, b {b}, c {c.x}, h {h}, k {k.y}, m {m.y}";
+	let line = f"a {a}, b {b}, c {c.x}, h {h}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sum {sum(1, 1)} {sum(2, 1)} {sum(2, 2)}";
@@ -563,7 +556,7 @@ fn main() -> int
 ```
 
 ```text output
-a 10, b -1, c 7, h 10, k 8, m 8
+a 10, b -1, c 7, h 10
 sum 10 10 -1
 ```
 
@@ -642,9 +635,11 @@ export fn or_default(v: ?int, d: int) -> int
 	return v ?? d;
 }
 
-export fn must(p: ?*int) -> int
+export fn read(p: ?*int) -> int
 {
-	let q = p catch fatal;
+	let q = p else {
+		return -1;
+	};
 	return *q;
 }
 ```
@@ -681,25 +676,7 @@ retq
 
 In the release build the optional arrives in two registers, the value in `rdi` and the flag in the low byte of `rsi`. `testb` tests the flag and `cmoveq` takes the default when it is 0. The branch is gone.
 
-```llvm excerpt=reads target=linux-x86_64 mode=release
-b0:
-  %v3 = icmp eq ptr %p0, null
-  br i1 %v3, label %b1, label %b2, !prof
-...
-b1:                                               ; preds = %b0
-  %v7 = tail call ptr @anti.lang.NoneDereference.new()
-  tail call void @anti.lang.Error.fatal(ptr %v7)
-  unreachable
-...
-b2:                                               ; preds = %b0
-  %v12 = load i64, ptr %p0, align 8
-```
-
-This is `must`. The guard is the compare with null. `b1` is the `none` path: it allocates a `NoneDereference` and calls `Error.fatal`, which does not return. The `!prof` on the branch marks that path as unlikely. `b2` reads through the pointer.
-
-`catch err { }` on an optional builds the same `NoneDereference`, binds it to `err` and deletes it when the handler ends.
-
-Where it lives: `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if let`. `coalesce` of `src/antic/lower_expr.c` writes `??`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`, and `lower_pointer_guard` and `lower_guard_missing` of `src/antic/lower_error.c` the guard of a `catch`. `NoneDereference` is in `src/std/anti/lang.anti`.
+Where it lives: `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if let`. `coalesce` of `src/antic/lower_expr.c` writes `??`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`.
 
 ### What it costs
 
@@ -708,10 +685,7 @@ Where it lives: `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if le
 | `if let` | one copy of the whole `?T` into the new name, one load of the flag, one branch | one test, and the copy where `opt` keeps it |
 | `let ... else` | one copy of the whole `?T` into a slot, one test, one branch, one copy of the value into the new name | the same, where `opt` keeps the copies |
 | `e ?? d` | one test, one branch | one test, and a conditional move where both sides are cheap |
-| `e catch fatal`, value there | one test, one branch not taken | the same |
-| `e catch fatal`, `none` | one heap allocation of the error, then the program ends | the same |
-| `e catch err { }`, `none` | one heap allocation and one `anti_rt_delete` of the error | the same |
-| Heap allocations when the value is there | 0 | 0 |
+| Heap allocations | 0 | 0 |
 | Checks inserted | none | none |
 
 ```anti
@@ -737,14 +711,12 @@ b0:
 
 In a dev build `if let x = v` copies the 16 bytes of a `?int` into the slot of `x`, `%1`, and reads the flag and the value there. `let x = v else` copies the 16 bytes into a slot and then the 8 bytes of the value into `x`. For a `?T` of a large struct each copy has the size of the struct. A test of the name `v` itself, with narrowing, copies nothing and reads the value in place.
 
-`e catch err { }` allocates an error object of at least 128 bytes on the `none` path. Where `none` is expected, `??`, `if let` and `let ... else` handle it without an allocation.
-
 The choice among the forms follows what the code does on `none`:
 
 - A default value is `??`, one test and often a conditional move.
 - An early exit from the function or the loop is `let ... else`, which leaves a plain name for the rest of the block.
 - Two paths that both go on are `if let` with an `else`.
-- A missing value that is a defect of the program is `catch fatal`, which costs nothing until it happens.
+- A missing value that is a defect of the program is a `let ... else` whose block ends the program, which costs nothing until it happens.
 - A walk through a chain of pointers is a `while p != none do { }` that narrows `p` in its body, one test per link.
 
 ### Pitfalls
@@ -758,7 +730,7 @@ For a Java programmer:
 For a C programmer:
 
 - `let q = p else { return 0; };` is the early return after `if (!p)`, with `q` a pointer that cannot be `none` afterwards.
-- `p catch fatal` is an `assert(p)` that stays in a release build, since it is a rule of the program and not a check.
+- `let q = p else { io.exit(1); };` is an `assert(p)` that stays in a release build, since it is a rule of the program and not a check.
 - The block of `let ... else` must leave. One that falls through is refused.
 
 For a C++ programmer:

@@ -329,8 +329,7 @@ bool llvm_emit_names_table(const struct ir_module *m)
 }
 
 /* The metadata of a branch whose one side is the failure arm of an
-   assertion or a check, or the arm of a none guard, which marks that side
-   cold. */
+   assertion or a check, which marks that side cold. */
 void llvm_emit_branch_weights(struct emitter *e, uint32_t then_block,
                               uint32_t else_block)
 {

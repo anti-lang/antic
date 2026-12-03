@@ -1000,21 +1000,6 @@ static bool leave_stmt(void *data, const struct stmt *s)
             return false;
         }
         break;
-    case STMT_LET:
-        if (s->as.let.guard.kind == HANDLE_BLOCK && !scan->in_handler) {
-            struct leave_scan inner = *scan;
-            struct ast_visitor v = {leave_expr, leave_stmt, NULL};
-
-            v.data = scan;
-            ast_walk_expr(&v, s->as.let.value);
-            ast_walk_block(&v, s->as.let.otherwise);
-            inner.in_handler = true;
-            v.data = &inner;
-            ast_walk_block(&v, s->as.let.guard.body);
-            scan->leaves = scan->leaves || inner.leaves;
-            return false;
-        }
-        break;
     default:
         break;
     }
@@ -1209,7 +1194,6 @@ static void walk_let(struct escape_walk *w, const struct stmt *s)
     if (s->as.let.otherwise != NULL) {
         walk_block(w, s->as.let.otherwise, true);
     }
-    walk_handler(w, &s->as.let.guard);
     if (s->as.let.name_count == 0) {
         if (s->as.let.symbol != NULL) {
             at = declare(w, s->as.let.symbol, w->depth, w->ends);

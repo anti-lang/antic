@@ -46,7 +46,7 @@ pub class List<T> inherits collection.Indexed<T>
 		if self.count == self.capacity {
 			self.grow();
 		}
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		items[self.count] = x;
 		self.resized(1, at);
 	}
@@ -69,7 +69,7 @@ pub class List<T> inherits collection.Indexed<T>
 		if self.count == self.capacity {
 			self.grow();
 		}
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		let slots = []T { ptr: items, len: self.count + 1 };
 		let slot = &slots[i];
 		if i < self.count {
@@ -104,7 +104,7 @@ pub class List<T> inherits collection.Indexed<T>
 		self.destroy_element(self.element(i));
 		let p = self.element(i);
 		memset(p as ?*byte, 0, size_of(T) as c_size_t);
-		let items = self.items catch fatal;
+		let items = self.items else { lang.missing(); };
 		items[i] = x;
 	}
 
@@ -171,7 +171,7 @@ pub class List<T> inherits collection.Indexed<T>
 		let out = List<T> { from: collection.allocator(from) };
 		let i = 0;
 		while i < self.count do {
-			let items = self.items catch fatal;
+			let items = self.items else { lang.missing(); };
 			if test(items[i]) {
 				out.push(self.copy_element(&items[i]));
 			}

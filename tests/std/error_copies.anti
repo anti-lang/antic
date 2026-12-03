@@ -12,6 +12,12 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
 /// The message of `e` on a line of its own after `name`.
 fn show(name: str, e: *lang.Error)
 {
@@ -47,7 +53,7 @@ fn caught()
 		kept = dup(e);
 	};
 	let other = collection.NotOne.found("drop_one", 0);
-	let copy = kept catch fatal;
+	let copy = kept else { stop(); };
 	show("kept", copy);
 	show("other", other);
 	printf("kept count: %d\n".ptr, (copy as *collection.NotOne).count as c_int);

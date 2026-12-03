@@ -805,8 +805,6 @@ The error paths of lowering, sorted by batch 3m of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `lower_handle_error` | A call without a handler. | The checker refuses a call that may fail without a handler. |
-| `lower_pointer_guard` | A guard without a symbol, or one after the end of a path. | The checker gives every `let` its symbol, and lowering writes no statement after the end of a path. |
-| `lower_guard_missing` | A handler of a guard that ends without leaving the block. | `check_pointer_guard` of `sema_stmt.c` holds the handler to leave the block or end with `yield`, as every handler does. |
 
 ## `src/antic/sema_operator.c`
 
@@ -1796,13 +1794,10 @@ line numbers are those of the sources after the batch.
 | `lower_construct` of `src/antic/lower_class.c`, line 643 | `T(args)` of a class without a `construct`. | The checker refuses it with `` `T` has no `construct` with arguments, so a literal builds it ``. |
 | `lower_construct` of `src/antic/lower_class.c`, line 659 | An argument past the parameters of `construct`. | The checker refuses a call with more arguments than parameters. |
 | `lower_construct` of `src/antic/lower_class.c`, line 680 | A block that ended at the call of a `construct` that may fail. | A `construct` gives nothing or `?*Error`, so its call ends no block. |
-| `lower_handler` of `src/antic/lower_error.c`, lines 57 and 65 | A handler without the handling of a result. | Its two callers pass the handling of the call or of the guard. |
 | `lower_convert_in_place` of `src/antic/lower_error.c`, line 116 | No value, and a block that ended. | A `let` holds a value, and `lower_handle_converted` passes one it checked. `lower_let_value` of `src/antic/lower_stmt.c` calls it after a `construct` that cannot fail, on the block of the `let`, and `lower_handle_converted` on the success path of the call. |
 | `lower_converts_in_place` of `src/antic/lower_error.c`, lines 128 and 131 | A handled call without an out pointer, and `alloc` of a call that builds no class. | A call that may fail and gives a pointer writes it through its out pointer. `alloc` of a call takes a class with arguments alone, and the checker refuses the rest with `` `alloc` of one object takes a literal or a class with arguments ``. |
 | `lower_handle_converted` of `src/antic/lower_error.c`, line 169 | A conversion to an interface without an out pointer. | A value that converts to an interface is a pointer, which the out pointer of the call carries. |
 | `lower_handle_converted` of `src/antic/lower_error.c`, the arm of `HANDLE_NONE` | A call without a handler. | The checker refuses a call that may fail without a handler. |
-| `lower_pointer_guard` of `src/antic/lower_error.c`, line 262 | A guard without its name, and a block that ended. | The checker gives every `let` a symbol, `let _` among them, and lowering drops a statement after the end of its path. |
-| `lower_guard_missing` of `src/antic/lower_error.c`, line 310 | A handler of a guard that reaches its end. | The checker refuses it with `` the handler of a value can reach its end without `yield` ``. |
 | `lower_fail` of `src/antic/lower_error.c`, line 392 | A `fail` without the class of the error or without `capture`. | `sema_resolve_origin` refuses a `fail` where `anti.lang` lacks either, and a refused program is not lowered. |
 
 ## The sides of batch 3bd

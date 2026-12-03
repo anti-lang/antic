@@ -1175,39 +1175,10 @@ static bool variadic_ok(const struct type *t)
 static struct type *check_type_member(struct checker *c, struct expr *e,
                                       struct type *t);
 
-/* DESIGN: `p catch fatal` and `p catch e { }` on a `?*T` follow the
-   error forms, and the error is `anti.lang.NoneDereference`. The class is
-   an ordinary imported one, so the module that writes the form imports
-   `anti.lang` as it does for every other error it names. The guard of a
-   `?T` of a value takes the maker `of_value`, whose message is `the value
-   is none`, by R020 of "Rules of 2026-10-13". */
-struct symbol *sema_null_pointer_maker(struct checker *c, struct pos pos,
-                                       const struct type *guarded)
-{
-    static const struct name module = {LANG_MODULE, sizeof LANG_MODULE - 1};
-    static const struct name class_name = {
-        LANG_NONE_DEREFERENCE, sizeof LANG_NONE_DEREFERENCE - 1};
-    static const struct name of_pointer = {"new", 3};
-    static const struct name of_value = {"of_value", 8};
-    const struct name *maker =
-        guarded->kind == TYPE_OPTIONAL ? &of_value : &of_pointer;
-    struct symbol *sym = sema_std_item(c, &module, &class_name, false);
-    const struct item *m = sym != NULL ? sema_find_member(sym->type,
-                                                          maker) : NULL;
-
-    if (m == NULL || m->symbol == NULL || m->symbol->type == NULL) {
-        sema_error_at(c, pos, "`catch` on a `?*T` gives an `" LANG_MODULE "."
-                      LANG_NONE_DEREFERENCE "`, so the module imports `"
-                      LANG_MODULE "`");
-        return NULL;
-    }
-    return m->symbol;
-}
-
 /* DESIGN: `fail "text";` is `fail Error.new(0, "text");`. Code zero means
    "no code", and `fatal` turns it into exit status 1. The statement keeps
-   the maker rather than a rewritten call, as the pointer guard does.
-   Lowering then emits one direct call and the checker resolves one name. */
+   the maker rather than a rewritten call. Lowering then emits one direct
+   call and the checker resolves one name. */
 struct symbol *sema_error_maker(struct checker *c, struct pos pos)
 {
     static const struct name maker = {"new", 3};
@@ -1311,8 +1282,8 @@ struct type *sema_caught_error(struct checker *c, struct type *result)
 /* Declare the name the handler h binds, in the scope entered last, as a
    read-only local of type t that holds the caught error. A handler
    without a name declares nothing. */
-void sema_declare_caught(struct checker *c, struct handler *h,
-                         struct type *t)
+static void declare_caught(struct checker *c, struct handler *h,
+                           struct type *t)
 {
     if (h->name.length == 0) {
         return;
@@ -1411,8 +1382,8 @@ static void refuse_handler_end(struct checker *c, const struct handler *h,
    each `yield` belongs to the innermost handler that holds it. With value
    set the handler gives the value that something takes, and must not
    reach its end. */
-void sema_check_handler(struct checker *c, struct handler *h,
-                        struct type *yields, bool value)
+static void check_handler(struct checker *c, struct handler *h,
+                          struct type *yields, bool value)
 {
     struct handler_state outer = c->handler;
     size_t first = c->diags->count;
@@ -1504,12 +1475,12 @@ static struct type *check_handled(struct checker *c, struct expr *e,
            success. The handler runs on the failure alone, so the error it
            binds is the `*Error` of that result and needs no check of its
            own. */
-        sema_declare_caught(c, h, sema_caught_error(c, fn->result));
+        declare_caught(c, h, sema_caught_error(c, fn->result));
         /* The value of an expression statement is taken by nothing,
            and its handler may reach its end. */
-        sema_check_handler(c, h, yields,
-                           result->kind != TYPE_VOID &&
-                               !sema_is_error(result) && c->discarded != e);
+        check_handler(c, h, yields,
+                      result->kind != TYPE_VOID && !sema_is_error(result) &&
+                          c->discarded != e);
         sema_leave_scope(c, &scope);
         return result;
     }
@@ -2115,14 +2086,10 @@ void sema_refuse_try_on_optional(struct checker *c, struct pos at)
                   "`none` has none: use `let ... else` or `??`");
 }
 
-/* The type of a call of fn that cannot fail, whose handler, if it has
-   one, guards a `?*T` result. */
+/* The type of a call of fn that cannot fail, which takes no handler. */
 static struct type *unfailing_result(struct checker *c, struct expr *e,
                                      const struct type *fn)
 {
-    /* A call that cannot fail may still give a `?*T`, and a `catch` on
-       it guards the pointer rather than an error. The `let` that holds
-       it takes the handler over, so the two forms read alike. */
     if (e->as.call.handler.kind == HANDLE_TRY &&
         types_is_nullable(fn->result)) {
         sema_refuse_try_on_optional(c, e->as.call.handler.pos);
@@ -2136,22 +2103,9 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.call.handler.kind != HANDLE_NONE) {
-        if (!types_is_nullable(fn->result)) {
-            sema_error_at(c, e->as.call.handler.pos,
-                          "this call cannot fail, so it has no error to "
-                          "handle");
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        /* A guard binds the pointer it proved, and only a `let` has a
-           name for it. Anywhere else the handler had no taker, and the
-           lowering read a handler of a call that cannot fail. */
-        if (e != c->guard_taker) {
-            sema_error_at(c, e->as.call.handler.pos,
-                          "this call cannot fail, and a `catch` that guards "
-                          "the pointer it gives stands in a `let`");
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        e->as.call.guards_pointer = true;
+        sema_error_at(c, e->as.call.handler.pos,
+                      "this call cannot fail, so it has no error to handle");
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* The match of a pattern literal knows its groups. */
     if (e->as.call.pattern != NULL && types_is_maybe_match(fn->result)) {

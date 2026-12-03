@@ -21,10 +21,6 @@ fn main() -> int
 	let n = value(2) catch e {
 		yield 0;
 	};
-	let p: ?*int = none;
-	let held = p catch e {
-		yield &n;
-	};
 	touch(3) catch e {
 		return 1;
 	};

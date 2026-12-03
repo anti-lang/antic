@@ -192,7 +192,6 @@ void ast_walk_stmt(const struct ast_visitor *v, const struct stmt *s)
     case STMT_CONST:
         ast_walk_expr(v, s->as.let.value);
         ast_walk_block(v, s->as.let.otherwise);
-        ast_walk_block(v, s->as.let.guard.body);
         return;
     case STMT_EXPR:
         ast_walk_expr(v, s->as.expr);

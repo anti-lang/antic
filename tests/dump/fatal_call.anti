@@ -1,0 +1,28 @@
+// `catch fatal` on a call that fails, and a function that never returns. The
+// error path calls `Error.fatal` directly and ends with `unreachable`, and the
+// declaration of each function that never returns carries `noreturn cold`.
+
+import anti.lang;
+
+extern fn anti_rt_exit(status: c_int) -> never;
+
+extern fn size(p: ?*byte) -> int;
+
+pub fn checked(p: ?*byte) -> int may fail
+{
+	if p == none {
+		fail "none";
+	}
+	return size(p);
+}
+
+pub fn pick(p: ?*byte) -> int
+{
+	let n = checked(p) catch fatal;
+	return n;
+}
+
+pub fn stop(code: int) -> never
+{
+	anti_rt_exit(code as c_int);
+}

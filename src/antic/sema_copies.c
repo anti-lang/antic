@@ -1430,7 +1430,6 @@ static struct stmt *xs(struct clone *cl, struct stmt *s)
         n->as.let.type = xt(cl, s->as.let.type);
         n->as.let.symbol = xsym(cl, s->as.let.symbol);
         n->as.let.otherwise = xb(cl, s->as.let.otherwise);
-        xh(cl, &n->as.let.guard, &s->as.let.guard);
         n->as.let.names = xbind(cl, s->as.let.names, s->as.let.name_count);
         break;
     case STMT_EXPR:
@@ -1636,9 +1635,9 @@ static void walk_plain(struct copies *k, struct item *it)
 }
 
 /* The calls of generics that the default `==` and hash of the class it
-   holds, and the `operator fn hash` its hash calls, name their copies. A field is the only place that reaches a copy
-   of a collection when no statement of the program compares or hashes
-   one. */
+   holds, and the `operator fn hash` its hash calls, name their copies. A
+   field is the only place that reaches a copy of a collection when no
+   statement of the program compares or hashes one. */
 static void walk_defaults(struct copies *k, struct item *it)
 {
     struct clone cl;

@@ -428,7 +428,7 @@ b0:
 ...
   tail call fastcc void @"anti.collection.Indexed$3cint$3e.grow"(
 ...
-  store i64 %p1, ptr %v39, align 8
+  store i64 %p1, ptr %v33, align 8
 ...
   %v10.i = getelementptr inbounds nuw i8, ptr %p0, i64 24
 ...
@@ -442,7 +442,7 @@ b0:
 - The address at offset 24 is the count of `changes`, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
 - The `memcpy` of 64 bytes writes the place of the call into `changes`. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
 
-Between the growth and the store, the function tests `items` against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `self.items catch fatal`.
+Between the growth and the store, the function tests `items` against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `let items = self.items else { lang.missing(); };`.
 
 Where it lives: `src/std/anti/collection/list.anti`. `Indexed<T>` with `grow`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room`, `moved` and `close_gap`, stand in `src/std/anti/collection.anti`.
 
@@ -716,15 +716,15 @@ b0:
 ...
   %v8.i = or i64 %v46.i.i, -9223372036854775808
 ...
-  %v27.i = add i64 %v25.i, -1
-  %t15.01.i = and i64 %v27.i, %v8.i
+  %v23.i = add i64 %v21.i, -1
+  %t13.01.i = and i64 %v23.i, %v8.i
 ...
-  %v60.i = icmp eq i64 %v418.i, %v8.i
+  %v56.i = icmp eq i64 %v378.i, %v8.i
 ...
-  %v92.i = add i64 %t15.06.i, 1
-  %t15.0.i = and i64 %v92.i, %v27.i
+  %v86.i = add i64 %t13.06.i, 1
+  %t13.0.i = and i64 %v86.i, %v23.i
 ...
-  %v43.not.i = icmp eq i64 %v41.i, 0
+  %v39.not.i = icmp eq i64 %v37.i, 0
 ```
 
 - The shift, the `xor` and the multiply open the hash of the `int` key, written inline. "Hashing and its seed" below holds the whole function.
@@ -1145,10 +1145,10 @@ A release build drops the compare and the call of `anti_rt_walk_changed`, with t
 ```llvm excerpt=walks target=linux-x86_64 mode=release
 define internal noundef ptr @"anti.collection.IndexedWalk$3cint$3e.value"(ptr
 ...
-  %v16 = getelementptr inbounds nuw i8, ptr %p0, i64 40
-  %v18 = load i64, ptr %v16, align 8
-  %v21 = shl i64 %v18, 3
-  %v24 = getelementptr i8, ptr %v3, i64 %v21
+  %v10 = getelementptr inbounds nuw i8, ptr %p0, i64 40
+  %v12 = load i64, ptr %v10, align 8
+  %v15 = shl i64 %v12, 3
+  %v18 = getelementptr i8, ptr %v3, i64 %v15
 ```
 
 - The load reads the position, which stands at offset 40 of the iterator.

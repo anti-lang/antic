@@ -147,9 +147,6 @@ struct checker {
     struct handler_state handler;   /* the handler under check */
     bool saw_fail;              /* the body holds a `fail` or a `try` */
     const struct expr *top_call; /* the first statement's call, or NULL */
-    /* The call whose `catch` the `let` checked now takes over when the
-       call cannot fail and gives a `?*T`, or NULL. */
-    const struct expr *guard_taker;
     /* The call of the expression statement checked now, whose value
        nothing takes, or NULL. */
     const struct expr *discarded;
@@ -509,18 +506,12 @@ struct symbol *sema_module_function(const struct checker *c,
                                     const struct type *s,
                                     const struct name *name);
 bool sema_implemented_in(const struct type *t, const struct type *iface);
-struct symbol *sema_null_pointer_maker(struct checker *c, struct pos pos,
-                                       const struct type *guarded);
 struct symbol *sema_error_maker(struct checker *c, struct pos pos);
 struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
                                      bool takes);
 void sema_resolve_origin(struct checker *c, struct stmt *s);
 struct type *sema_caught_error(struct checker *c, struct type *result);
 void sema_refuse_try_on_optional(struct checker *c, struct pos at);
-void sema_check_handler(struct checker *c, struct handler *h,
-                        struct type *yields, bool value);
-void sema_declare_caught(struct checker *c, struct handler *h,
-                         struct type *t);
 bool sema_in_failing_function(const struct checker *c);
 void sema_refuse_escaping_error(struct checker *c, const struct expr *e);
 struct type *sema_interface_named(struct checker *c,

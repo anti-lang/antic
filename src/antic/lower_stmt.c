@@ -972,11 +972,10 @@ static void destructure(struct lowerer *l, const struct stmt *s)
     }
 }
 
-/* DESIGN: `let v = o else { }` and `let v = o catch ...` on a `?T` of a
-   value build o in a slot of its own and test its flag. The path where
-   it is there copies the value into v. The other runs the `else` or the
-   handler, which leaves or gives v a value with `yield`. v is torn down
-   from there on, as any local of its type is. */
+/* DESIGN: `let v = o else { }` on a `?T` of a value builds o in a slot of
+   its own and tests its flag. The path where it is there copies the value
+   into v. The other runs the `else`, which leaves. v is torn down from
+   there on, as any local of its type is. */
 static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
 {
     struct symbol *sym = s->as.let.symbol;
@@ -1010,13 +1009,9 @@ static void lower_let_unwrap(struct lowerer *l, const struct stmt *s)
     }
     ir_jump(l->f, l->b, rest);
     l->b = missing;
-    if (s->as.let.otherwise != NULL) {
-        lower_block(l, s->as.let.otherwise);
-        if (l->b != NULL) {
-            ir_jump(l->f, l->b, rest);
-        }
-    } else {
-        lower_guard_missing(l, s, rest);
+    lower_block(l, s->as.let.otherwise);
+    if (l->b != NULL) {
+        ir_jump(l->f, l->b, rest);
     }
     l->b = rest;
     if (sema_needs_teardown(sym->type)) {
@@ -1082,14 +1077,13 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
         }
         return;
     }
-    if ((s->as.let.otherwise != NULL ||
-         s->as.let.guard.kind != HANDLE_NONE) &&
+    if (s->as.let.otherwise != NULL &&
         s->as.let.value->type->kind == TYPE_OPTIONAL) {
         lower_let_unwrap(l, s);
         return;
     }
     /* A function with its context is an aggregate that may be `none`, so
-       the guard and the `else` below read it as well. */
+       the `else` below reads it as well. */
     if (lower_is_aggregate(sym->type)) {
         lower_build_into(l, s->as.let.value, lower_temp(l, sym->ir));
         lower_clear_moved(l, s->as.let.value);
@@ -1113,12 +1107,6 @@ static void lower_let_value(struct lowerer *l, const struct stmt *s)
             sym->ir = ir_unary(l->f, l->b, IR_COPY,
                                lower_ir_type_of(sym->type), v);
         }
-    }
-    /* `let m = p catch fatal` and `let m = p catch e { }` guard the
-       pointer with the error forms. The error is built on the `none`
-       path alone, so the pointer that is there costs one comparison. */
-    if (s->as.let.guard.kind != HANDLE_NONE) {
-        lower_pointer_guard(l, s);
     }
     /* `let m = p else { }` is the one check of the nullable rules that
        emits anything. It emits what the program wrote: a comparison
@@ -1807,7 +1795,6 @@ static void reserve_stmt(struct lowerer *l, struct ir_block *entry,
             }
         }
         reserve_call_handler(l, entry, s->as.let.value);
-        reserve_handler(l, entry, &s->as.let.guard);
         if (s->as.let.otherwise != NULL) {
             lower_reserve_slots(l, entry, s->as.let.otherwise);
         }

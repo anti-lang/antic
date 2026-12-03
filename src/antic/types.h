@@ -268,8 +268,8 @@ struct type {
     bool unfilled;
     /* TYPE_PARAM: the declaration, the hooks its constraints give and
        the interfaces they name. The hooks hold one bit per entry of the
-       hook table. The item is the generic that declares it. A `constraint` holds its set
-       in a TYPE_PARAM as well. */
+       hook table. The item is the generic that declares it. A
+       `constraint` holds its set in a TYPE_PARAM as well. */
     const struct type_param *param;
     const struct item *declared_by;
     uint32_t hooks;                 /* and TYPE_PARAM_FLOAT */
@@ -419,18 +419,16 @@ struct type *types_object(struct types *types);
 /* DESIGN: `anti.lang` is the root of the standard library and imports
    nothing, so every module can name its classes without a cycle. The
    compiler knows these of them by name: `Error`, which a failing function
-   returns, `NoneDereference`, the error of a `catch` on a `?*T`,
-   `SourceLocation`, the value of `here`, and `StackTrace`, whose `capture` a
-   `fail` calls. It declares the others of the module itself, as the list
-   lang_declared of types.c names them: `Object`, the root of every class
-   chain, `Job`, which `dispatch` gives, the channel, `Regex` and
+   returns, `SourceLocation`, the value of `here`, and `StackTrace`, whose
+   `capture` a `fail` calls. It declares the others of the module itself, as
+   the list lang_declared of types.c names them: `Object`, the root of every
+   class chain, `Job`, which `dispatch` gives, the channel, `Regex` and
    `ByteRegex`, and `Match` and `ByteMatch`. The names are defined here and
    nowhere else, and so are the fields of them that the compiler writes. */
 #define LANG_MODULE "anti.lang"
 #define LANG_OBJECT "Object"
 #define LANG_JOB "Job"
 #define LANG_ERROR "Error"
-#define LANG_NONE_DEREFERENCE "NoneDereference"
 #define LANG_SOURCE_LOCATION "SourceLocation"
 #define LANG_STACK_TRACE "StackTrace"
 #define LANG_TRACE_CAPTURE "capture"

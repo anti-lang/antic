@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 123, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 124, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 124;
+    copy[4] = 125;
     refuses_file(copy, sizeof copy,
-                 "has format version 124, and antic reads version 123");
+                 "has format version 125, and antic reads version 124");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1706,7 +1706,7 @@ static void damaged_files(void)
     /* A block whose failure kind names nothing. The kind opens the block,
        after the temporaries and the count of blocks. */
     memcpy(copy, scale_antl, sizeof copy);
-    copy[sizeof copy - TAIL + 10] = IR_FAIL_GUARD + 1;
+    copy[sizeof copy - TAIL + 10] = IR_FAIL_CHECK + 1;
     refuses_file(copy, sizeof copy, NULL);
     /* A module path with a NUL inside, which a C string would cut to
        `sc`. The path starts at byte 46. */

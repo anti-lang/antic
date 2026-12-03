@@ -110,14 +110,6 @@ fn by_break() -> int
 	return n;
 }
 
-/// A move of the error a `catch` on a pointer binds.
-fn by_guard(p: ?*Holder) may fail
-{
-	let h = p catch e {
-		fail lang.Error.wrap(60, "guard", e);
-	};
-}
-
 /// A wrap returned as a value, which `return` hands to the caller.
 fn by_return() -> ?*lang.Error
 {
@@ -142,14 +134,11 @@ fn main() -> int
 	check("one path kept");
 	printf("break %d\n".ptr, by_break() as c_int);
 	check("break");
-	by_guard(none) catch e {
-		printf("guard %d\n".ptr, e.code as c_int);
-	};
 	let r = by_return() else {
 		return 1;
 	};
 	printf("return %d\n".ptr, r.code as c_int);
 	delete(r);
-	check("guard and return");
+	check("return");
 	return a;
 }

@@ -196,7 +196,7 @@ pub class SetWalk<T>
 
 	operator fn value(self) -> T
 	{
-		let entries = self.entries catch fatal;
+		let entries = self.entries else { lang.missing(); };
 		return dup(entries[self.at]);
 	}
 }

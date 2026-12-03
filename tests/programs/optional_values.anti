@@ -158,16 +158,11 @@ fn main() -> int
 	let p = origin(true) else { return 5; };
 	io.println(f"let else {p.x} {p.y}");
 
-	/* `catch` guards a `?T` as it guards a `?*T`, and a failing call
-	   that gives a `?T` counts a failure as `none` with a handler that
-	   yields it. */
-	let guarded = find(items[0..3], 3) catch fatal;
-	io.println(f"guarded {guarded}");
-	let yielded = find(items[0..3], 7) catch e {
-		io.println(e.message);
-		yield 70;
-	};
-	io.println(f"yielded {yielded}");
+	let found = find(items[0..3], 3) else { return 6; };
+	io.println(f"let else of a call {found}");
+
+	/* A failing call that gives a `?T` counts a failure as `none` with a
+	   handler that yields it. */
 	let one = parsed("1") catch {
 		yield none;
 	};

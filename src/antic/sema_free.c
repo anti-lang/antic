@@ -356,7 +356,6 @@ static void walk_let(struct free_walk *w, const struct stmt *s)
         state_join(&ok, &w->now);
         state_take(&w->now, &ok);
     }
-    walk_handler(w, &s->as.let.guard);
 }
 
 /* DESIGN: `=` gives the field a new value. Into an `own` field of `self`

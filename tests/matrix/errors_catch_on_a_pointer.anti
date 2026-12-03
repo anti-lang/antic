@@ -1,0 +1,15 @@
+//! `catch` after a pointer that may be `none`. A handler follows a call that
+//! may fail, and `let ... else` binds the pointer or leaves.
+
+// [S-12]
+
+fn read(p: ?*int) -> int
+{
+	let q = p catch fatal;
+	return *q;
+}
+
+fn main() -> int
+{
+	return read(none);
+}

@@ -696,7 +696,7 @@ static void read_body(struct reader *r, struct ir_module *program,
         uint32_t count;
         uint8_t fail_kind;
         fail_kind = antl_get_u8(r);
-        if (fail_kind > IR_FAIL_GUARD) {
+        if (fail_kind > IR_FAIL_CHECK) {
             antl_damaged(r);
         }
         f->blocks[i]->fail = (enum ir_fail)fail_kind;
