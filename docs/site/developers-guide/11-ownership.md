@@ -33,7 +33,7 @@ A class value or a struct value held inline in a field is part of the object and
 
 `own` stands on a pointer or a slice field of a class and nowhere else among fields. A `str` is immutable and shared, an inline value is owned already, and a struct takes no `own` field.
 
-The checker follows the pointer of an `own` field as far as one function shows it. A local stored there moves into the field, so one local cannot fill two `own` fields. The address of a local stored into an object that a parameter or `self` reaches is refused by the safety check `escaping-local`. What one function cannot see compiles: the address of a local stored into an object the function allocated, and a plain pointer parameter stored into an `own` field, which the caller may have filled with the address of its local. The teardown then frees memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds both checks.
+A local stored in an `own` field moves into the field. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. The address of a local stored into an object that a parameter or `self` reaches is refused by the safety check `escaping-local`. What one function cannot see compiles: the address of a local stored into an object the function allocated, and a plain pointer parameter stored into an `own` field, which the caller may have filled with the address of its local. The teardown then frees memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
 
 `lent` before a pointer parameter or a slice parameter says that the pointer is valid during the call alone. The function reads and changes through it. It hands the pointer on to another `lent` parameter and to nothing else.
 
@@ -1987,7 +1987,7 @@ fn run(wait: bool) -> int
 
 The job of `run` is joined on one path alone, and the other returns while the worker may still write `c`.
 
-**A use after the end.** `delete` and `destroy` end an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read, a write and a second `delete` of memory that is free, with the line of each. Dev mode and release mode run on with whatever the memory holds.
+**A use after the end.** `delete` and `destroy` end an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete_from` of the runtime. Dev mode and release mode run on with whatever the memory holds.
 
 `=` into an `own` field of `self` tears the old value down first. After `delete(self.one)` in the same function no value is left there, so the `=` that follows tears nothing down. The same holds after `destroy` of the field and after a move of it. The compiler follows the paths of the function for this, in the order they run.
 
@@ -2147,7 +2147,8 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 |---|---|---|
 | A reference to a local read after its block ends | nothing | nothing, since the memory checks cover the heap alone |
 | A read or a write of an object after `delete` | nothing | reported as a use after free |
-| A second `delete` | nothing | reported as a double free |
+| A second `delete` | nothing | ends the program with a report of a SEGV in `anti_rt_delete_from` |
+| A second `free` | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 | A `Handle<T>` of a `Pool<T>` whose element is gone | `none` from `get`, in every mode | the same |
 

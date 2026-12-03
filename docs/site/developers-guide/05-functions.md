@@ -293,7 +293,7 @@ For a C++ programmer:
 
 - Anti has no reference parameters. `*T` is the form, and it cannot be `none`.
 - No overloading and no templates by overload. A generic function of [chapter 10]({{% relref "10-generics" %}}) takes the place of an overload set.
-- `own` on a parameter is a move that the checker enforces: the caller cannot name the argument afterwards.
+- `own` on a parameter is a move without a word at the call. The compiler refuses no use of the argument after it, as C++ refuses none after `std::move`.
 
 ## Defaults and source locations
 

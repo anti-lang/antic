@@ -21,11 +21,8 @@
    thread-safe. sema_escape.c refuses a reference to a local that would
    outlive the local. sema_free.c finds the `=` into an `own` field of
    `self` that `delete`, `destroy` or a move left dead, which tears
-   nothing down. sema_uninit.c refuses a read of
-   an element of `alloc(T, n)` before a path wrote it, and sema_index.c
-   an index out of range on every path that reaches it. sema_lock.c
-   refuses a cycle in the graph of lock orders. sema_generic.c
-   checks generics, and sema_copies.c compiles their copies. sema_hash.c
+   nothing down. sema_lock.c refuses a cycle in the graph of lock orders.
+   sema_generic.c checks generics, and sema_copies.c compiles their copies. sema_hash.c
    checks hashing and the default `==`, and sema_pattern.c the pattern
    literals and their calls. sema_export.c checks what crosses to C and
    writes the interface of a module, and sema_doc.c the doc warnings,

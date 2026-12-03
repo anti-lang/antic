@@ -5057,9 +5057,9 @@ static bool struct_reads(const struct scale_struct *s,
 }
 
 /* The marks of a struct of the type table: a thread safety of three
-   values, flags of five bits and the one mark of a field, its hidden lock. A constant
-   of the body has a type of the table and a value of that type, and a
-   field that takes a function by default names one. */
+   values, flags of five bits and the one mark of a field, its hidden lock.
+   A constant of the body has a type of the table and a value of that
+   type, and a field that takes a function by default names one. */
 static void damaged_struct_entries(void)
 {
     struct scale_struct plain = {0, 0, 0, false, 0, 0, VIS_PUB};

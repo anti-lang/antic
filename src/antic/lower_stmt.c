@@ -792,9 +792,9 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
        call, by T278 of docs/audit/tests-findings.md. */
     bool handled = lower_is_handled_call(value) && value->as.call.out != NULL &&
                    value->to_iface == NULL;
-    /* DESIGN: E2 of "Compile-time checks of 2026-10-20". An `own` field
-       of `self` that `delete`, `destroy` or a move left dead holds no
-       value, and `=` tears nothing down there. */
+    /* DESIGN: an `own` field of `self` that `delete`, `destroy` or a move
+       left dead holds no value, and `=` tears nothing down there.
+       sema_free.c marks the statement. */
     const struct struct_field *own =
         s->as.assign.op == TOKEN_ASSIGN && !s->as.assign.tears_nothing
             ? lower_own_field(target)

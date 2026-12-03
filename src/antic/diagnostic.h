@@ -12,9 +12,10 @@
 
 /* DESIGN: every warning and every safety check has a stable name, printed
    at the end of its message. The table of src/antic/warnings.c is the
-   one place that spells the names. docs/notes/warnings.md lists them with their meaning and their
-   fix, and the test `warning_names` holds the two lists equal. An error
-   has no name, and `allow` reaches a warning alone. */
+   one place that spells the names. docs/notes/warnings.md lists them with
+   their meaning and their fix, and the test `warning_names` holds the two
+   lists equal. An error has no name, and `allow` reaches a warning
+   alone. */
 enum diag_name {
     NAME_NONE,
     NAME_SHADOWED_CATCH,

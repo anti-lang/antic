@@ -1,8 +1,8 @@
 /* Checks a pattern literal. It compiles the pattern through the PCRE2
    wrapper of the runtime, numbers its groups, and reads it into a tree
-   for the least length of a match. It also reads the pieces of a replacement template as the
-   runtime does, so the checker reaches the runtime through this file
-   alone. */
+   for the least length of a match. It also reads the pieces of a
+   replacement template as the runtime does, so the checker reaches the
+   runtime through this file alone. */
 
 #include "pattern.h"
 

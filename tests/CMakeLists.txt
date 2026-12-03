@@ -6566,7 +6566,7 @@ add_test(NAME anti_test_classes
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-classes"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The forms that each compile-time check of 2026-10-20 lets through, in a
+# The forms that the compile-time checks left of 2026-10-20 let through, in a
 # `tests` block, as anti_test_flow holds the constructs of the flow area.
 # The refusals of the checks there are the cases checks_*_in_a_tests_block
 # of tests/errors.

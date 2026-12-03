@@ -43,9 +43,10 @@ under "Generics and collections" in `docs/decisions.md` hold the decisions.
   argument is never lent.
 - `sema_note_move` of `sema_value.c` reads the `own` list of the function. The error a handler binds
   moves as before. Any other local or parameter moves through
-  `sema_move_local`, which refuses the four moves the text order cannot
-  follow and records `moved`, `moved_to` and `moved_by` on the symbol. A name
-  of a moved symbol is refused where it is resolved.
+  `sema_move_local`. It refuses the move of a local that a closure captured or
+  that a `defer` or an `undo` names, and a move inside a closure. It marks the
+  name with `moves` and the symbol with `moved`, which lowering reads. No check
+  refuses a name of a moved symbol.
 - `moves_own_param` makes `=` and `let` from an `own` parameter a move when
   its value owns memory or its type holds a type parameter. A copy of a
   generic reads those marks from its generic and is never checked again.

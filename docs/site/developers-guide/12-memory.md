@@ -10,7 +10,7 @@ tags: [compilers, programming-languages]
 keywords: [pointers, slices, views, aliasing, bounds checks, allocator, AddressSanitizer, memory checks]
 ---
 
-A pointer is one machine address, and a slice is an address and a length. `alloc` is a call of `malloc` and `free` a call of `free`. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, an index it proves out of range. `--memory-checks` puts a call of AddressSanitizer before every load and store through a pointer.
+A pointer is one machine address, and a slice is an address and a length. `alloc` is a call of `malloc` and `free` a call of `free`. A dev build checks every index of an array, a slice and a `str` against its length, and a release build drops that check. The checker refuses, in every mode, a constant index outside a fixed array. `--memory-checks` puts a call of AddressSanitizer before every load and store through a pointer.
 
 ## Pointers
 
