@@ -13,9 +13,10 @@
 # it has no runtime of AddressSanitizer. The module that links gets the
 # options hook and the function that marks the blocks of the runtime as
 # kept, except on Windows, whose runtime has no leak check. On every
-# other host a build with the option reports a read after free, a double
-# free and a write past the end of a heap block, each ending the program
-# with status 1, and on macOS and Linux a leak. The clean case compiles a
+# other host a build with the option reports a read after free, a read and
+# a write after delete, a double free and a write past the end of a heap
+# block, each ending the program with status 1, and on macOS and Linux a
+# leak. The clean case compiles a
 # pattern literal and runs the worker pool, and runs to its end with the
 # leak check on and no report. On macOS each report names the function
 # of the program that made the error.
@@ -102,11 +103,12 @@ antic_build(--memory-checks --runtime "${RUNTIME}" -o
 # The names of the frames come from the symbolizer of the runtime, which
 # has one on macOS alone. `anti run` puts the report through Anti's
 # symbolizer on the other hosts, which run_anti_memory_checks.cmake checks.
-# Release mode inlines each case into main, so the frame names main,
-# under the name anti.rt.main that shares its address. See the entry on
-# inlined frames in docs/decisions.md.
-foreach(case read_after_free free_twice write_past_end kept)
-    set(in_${case} "in anti\\.rt\\.main")
+# Release mode may inline a case into main, so the frame names the case or
+# main, under the name anti.rt.main that shares its address. See the entry
+# on inlined frames in docs/decisions.md.
+foreach(case read_after_free read_after_delete write_after_delete free_twice
+        write_past_end kept)
+    set(in_${case} "(in anti\\.rt\\.main|in memory_checks\\.${case})")
 endforeach()
 function(reports case)
     program_expect("memory checks ${case}" COMMAND "${program}" ${case}
@@ -128,6 +130,14 @@ reports(use_after_free
     "ERROR: AddressSanitizer: heap-use-after-free"
     "READ of size 8"
     "#0 0x[0-9a-f]+ ${in_read_after_free}")
+reports(use_after_delete
+    "ERROR: AddressSanitizer: heap-use-after-free"
+    "READ of size 8"
+    "#0 0x[0-9a-f]+ ${in_read_after_delete}")
+reports(write_after_delete
+    "ERROR: AddressSanitizer: heap-use-after-free"
+    "WRITE of size 8"
+    "#0 0x[0-9a-f]+ ${in_write_after_delete}")
 reports(double_free
     "ERROR: AddressSanitizer: attempting double-free"
     "${in_free_twice}")

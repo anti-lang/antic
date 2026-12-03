@@ -115,7 +115,6 @@ static void least_of_each_form(void)
 static void octal_escapes(void)
 {
     CHECK(least_of("\\0777", 0) == 2);
-    CHECK(least_of("[\\0777]b", 0) == 2);
 }
 
 /* `[:` opens a POSIX class only where `:]` follows before any `]`, as

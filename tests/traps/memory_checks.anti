@@ -1,9 +1,9 @@
-//! Each case makes one memory error that `--memory-checks` finds while the
-//! program runs: a read after `free`, a second `free` of one block, a write
-//! past the end of a heap block and a block that is never freed. The argument
-//! names the case. `clean` makes none, so a build with the checks runs it to
-//! its end and reports nothing. It also compiles a pattern literal and runs the
-//! worker pool, whose blocks the runtime keeps until exit.
+//! Each case makes one error that `--memory-checks` finds in a run: a read
+//! after `free`, a read and a write after `delete`, a second `free`, a write
+//! past a heap block and a block that is never freed. The argument names the
+//! case. `clean` makes none, so a build with the checks runs it to its end and
+//! reports nothing. It compiles a pattern literal and runs the worker pool as
+//! well, whose blocks the runtime keeps until exit.
 
 import anti.regex;
 import anti.text;
@@ -50,6 +50,26 @@ fn kept() -> *Cell
 	return alloc Cell { n: 7 };
 }
 
+class Node
+{
+	pub n: int = 0,
+}
+
+fn read_after_delete() -> int
+{
+	let p = alloc Node { n: 7 };
+	delete(p);
+	return p.n;
+}
+
+fn write_after_delete() -> int
+{
+	let p = alloc Node { n: 7 };
+	delete(p);
+	p.n = 8;
+	return 0;
+}
+
 worker fn total(chunk: []int) -> int
 {
 	let sum = 0;
@@ -79,6 +99,8 @@ fn main(args: []str, env: []str) -> int
 	let status = 0;
 	switch args[1] {
 		"use_after_free" => status = read_after_free(),
+		"use_after_delete" => status = read_after_delete(),
+		"write_after_delete" => status = write_after_delete(),
 		"double_free" => status = free_twice(),
 		"overflow" => status = write_past_end(),
 		"leak" => status = kept().n - 7,

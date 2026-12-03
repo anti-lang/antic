@@ -246,6 +246,42 @@ class Box
 	}
 }
 
+class Pair
+{
+	pub own one: *Key,
+	pub own two: *Key,
+
+	/// Each branch ends another field, so both count as ended after the join.
+	/// The function deletes the one that its branch left alone.
+	pub fn another_field_in_each_branch(self, first: bool)
+	{
+		let one = self.one;
+		let two = self.two;
+		if first {
+			delete(self.one);
+		} else {
+			delete(self.two);
+		}
+		self.one = alloc Key { n: 33 };
+		self.two = alloc Key { n: 34 };
+		if first {
+			delete(two);
+		} else {
+			delete(one);
+		}
+	}
+}
+
+fn pair(n: int, first: bool)
+{
+	printf("%d:".ptr, n as c_int);
+	let p = alloc Pair { one: alloc Key { n: n }, two: alloc Key { n: 35 } };
+	p.another_field_in_each_branch(first);
+	printf(" holds %d %d, end".ptr, p.one.n as c_int, p.two.n as c_int);
+	delete(p);
+	printf("\n".ptr);
+}
+
 fn box(n: int) -> *Box
 {
 	printf("%d:".ptr, n as c_int);
@@ -331,5 +367,7 @@ fn main() -> int
 	b = box(23);
 	b.defer_that_ends_it_first();
 	done(b);
+	pair(24, true);
+	pair(25, false);
 	return 0;
 }
