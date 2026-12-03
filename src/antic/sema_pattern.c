@@ -288,7 +288,7 @@ static bool method_call(struct checker *c, struct expr *e, bool bytes)
         }
         base = function ? "replace_fn" : "replace";
     } else if (sema_name_is(&field->as.field.name, "matches") &&
-               e->as.call.tested && !e->as.call.handler.none) {
+               e->as.call.tested) {
         base = "matched";
     }
     text_format(name, sizeof name, "%s%s%s", bytes ? "bytes_" : "", base,

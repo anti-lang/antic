@@ -1,8 +1,9 @@
-//! `catch none` counts a failure as `none`, where the result can be `none`. The
-//! error is deleted on the way out, as every handler deletes the error it
-//! holds, which `Counted` checks. A success gives its result unchanged. A call
-//! that gives `*T` counts as `none` where the `let` names `?*T`, and a call
-//! through a value of a failing function type takes the form as well.
+//! A handler that yields `none` counts a failure as `none`, where the result
+//! can be `none`. The error is deleted on the way out, as every handler deletes
+//! the error it holds, which `Counted` checks. A success gives its result
+//! unchanged. A call that gives `*T` counts as `none` where the `let` names
+//! `?*T`, and a call through a value of a failing function type takes the
+//! handler as well.
 
 import anti.lang;
 
@@ -65,21 +66,33 @@ fn report(name: str, own b: ?*Box)
 
 fn main() -> int
 {
-	let failed = find(-1) catch none;
+	let failed = find(-1) catch {
+		yield none;
+	};
 	report("failed", failed);
-	let found = find(3) catch none;
+	let found = find(3) catch {
+		yield none;
+	};
 	report("found", found);
-	let widened: ?*Box = make(-2) catch none;
+	let widened: ?*Box = make(-2) catch {
+		yield none;
+	};
 	report("widened", widened);
-	let made: ?*Box = make(4) catch none;
+	let made: ?*Box = make(4) catch {
+		yield none;
+	};
 	report("made", made);
 	let through: fn(int) -> ?*Box may fail = find;
-	let called = through(-5) catch none;
+	let called = through(-5) catch {
+		yield none;
+	};
 	report("through", called);
 	let assigned: ?*Box = none;
-	assigned = find(-6) catch none;
+	assigned = find(-6) catch {
+		yield none;
+	};
 	report("assigned", assigned);
-	find(-7) catch none;
+	find(-7) catch { };
 	printf("dropped live %d\n".ptr, Counted.live.load() as c_int);
 	return 0;
 }

@@ -44,7 +44,9 @@ fn else_fails(k: int) -> int may fail
 
 fn counted_as_none(k: int) -> int
 {
-	let o = opt(k) catch none;
+	let o = opt(k) catch {
+		yield none;
+	};
 	return o ?? -2;
 }
 

@@ -1,8 +1,8 @@
 //! A `construct` that may fail, on the heap and as a value, with a handler,
-//! `try`, `fail e`, `catch fatal` and `catch none`. A `construct` that fails
-//! leaves no object behind: `destruct` does not run on it, and the `undo` of
-//! the `construct` frees what it had taken. A derived `construct` forwards the
-//! error of its base, and the test
+//! `try`, `fail e`, `catch fatal` and a handler that yields `none`. A
+//! `construct` that fails leaves no object behind: `destruct` does not run on
+//! it, and the `undo` of the `construct` frees what it had taken. A derived
+//! `construct` forwards the error of its base, and the test
 //! `errors_derived_construct_fails_after_its_base` holds one that fails itself.
 //! `Part` counts itself alive, so each line prints what the call gave and the
 //! parts alive after it.
@@ -98,7 +98,9 @@ fn failed_again(n: int) -> int may fail
 
 fn counted_as_none(n: int) -> int
 {
-	let m: ?*Machine = alloc Machine(n) catch none;
+	let m: ?*Machine = alloc Machine(n) catch {
+		yield none;
+	};
 	if let made = m {
 		let got = made.n;
 		delete(made);

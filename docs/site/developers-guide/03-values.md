@@ -1544,7 +1544,7 @@ fn main() -> int
 		say(f"bytes found {b.all.len} at {b.pre.len}");
 	}
 	let r = Regex.compile(r"\d+") catch fatal;
-	let k = line.matches(r) catch none;
+	let k = line.matches(r) catch { yield none; };
 	if let hit = k {
 		say(f"compiled {hit.all}");
 	}
@@ -1564,7 +1564,7 @@ compiled 2026
 Regex 8, Match 96, ?Match 104
 ```
 
-`replace` and `to_slice` give new memory, which `say` and `free(parts.ptr)` give back. The pieces of `split` are slices of `line` and own nothing. `catch none` turns a failure of the compiled pattern into no match.
+`replace` and `to_slice` give new memory, which `say` and `free(parts.ptr)` give back. The pieces of `split` are slices of `line` and own nothing. The handler that yields `none` turns a failure of the compiled pattern into no match.
 
 The checker refuses each of the following.
 

@@ -188,10 +188,6 @@ struct handler {
     struct pos at;                  /* `catch`, or `try` */
     struct block *body;             /* HANDLE_BLOCK */
     struct symbol *symbol;          /* the error the handler binds */
-    /* `catch none`: a HANDLE_BLOCK whose body the parser wrote as
-       `yield none;`. The checker refuses it where the result cannot be
-       `none`. */
-    bool none;
 };
 
 /* Written by the checker for `for x in e` over a collection or an

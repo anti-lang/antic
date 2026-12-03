@@ -1,0 +1,24 @@
+//! `catch none`. `catch` takes a name, a block or `fatal`, and `none` is none
+//! of them. A handler that counts a failure as `none` is `catch { yield none;
+//! }`.
+
+// [E-5]
+
+import anti.lang;
+
+fn find(n: int) -> ?int may fail
+{
+	if n < 0 {
+		fail "negative";
+	}
+	return n;
+}
+
+fn main() -> int
+{
+	let a = find(1) catch none;
+	if a == none {
+		return 1;
+	}
+	return 0;
+}

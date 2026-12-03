@@ -4,7 +4,7 @@
 //! are `all`, `pre`, `post` and `count`, `group` and `took_part` by number and
 //! by name, and for a pattern literal each group as a field. A pattern compiled
 //! at run time makes the call fail with `TooExpensive` at the match limit, and
-//! `catch none` counts that as no match.
+//! a handler that yields `none` counts that as no match.
 
 import anti.lang;
 import anti.io;
@@ -136,7 +136,7 @@ fn passing()
 }
 
 /// A pattern compiled at run time: the call may fail, the groups are read by
-/// `group` alone, and `catch none` counts the failure as no match.
+/// `group` alone, and the handler counts the failure as no match.
 fn compiled() may fail
 {
 	let r = try Regex.compile(r"(?<key>\w+):(\d+)");
@@ -152,8 +152,10 @@ fn compiled() may fail
 	}
 	let slow = try Regex.compile(r"(*LIMIT_MATCH=1000)^(\w+\s?)*$");
 	let text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
-	let counted = text.matches(slow) catch none;
-	flag("catch none", counted == none);
+	let counted = text.matches(slow) catch {
+		yield none;
+	};
+	flag("yielded none", counted == none);
 	let caught = text.matches(slow) catch e {
 		if e is *regex.TooExpensive {
 			io.println("too expensive");

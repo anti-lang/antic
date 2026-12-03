@@ -389,12 +389,13 @@ A call of a function that may fail takes one of these forms.
 | `f() catch e { }` | runs the handler with the error bound to `e` |
 | `f() catch { }` | runs the handler and binds no name |
 | `f() catch fatal` | prints the error and ends the program |
-| `f() catch none` | gives `none` in place of a result that can be `none` |
 | `try { } catch e { }` | handles every failing call of the block in one handler |
 
 `try` stands wherever the call stands, inside an expression as well: `return try half(a) + try half(b);`. It is refused outside a function that may fail.
 
 A handler follows a `let`, an assignment or a call statement. It does not follow a call inside a larger expression. Where the call gives a result, the handler supplies one with `yield v;`, or leaves the block with `return`, `break`, `continue` or `fail`. A handler of a call without a result ends with `yield;` or at its brace.
+
+A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
 The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. So does passing it to an `own` parameter, as `Error.wrap` does with its cause, and so does `delete(e)`. The handler names the error no more after either. The name of the error ends with the handler.
 
@@ -443,7 +444,7 @@ fn main() -> int
 	let b = half(3) catch { yield 7; };
 	let c = 5;
 	c = half(3) catch { yield 8; };
-	let d = find(-1) catch none;
+	let d = find(-1) catch { yield none; };
 	let s = both(4) catch { yield -1; };
 	let w = wrapped(3) catch e { yield e.code; };
 	let total = 0;
@@ -483,23 +484,6 @@ fn half(n: int) -> int may fail
 fn caller() -> int
 {
 	let h = try half(1);
-	return h;
-}
-```
-
-```anti refused
-//! error: `catch none` needs a result that can be `none`, and this call gives `int`
-fn half(n: int) -> int may fail
-{
-	if n < 0 {
-		fail "negative";
-	}
-	return n >> 1;
-}
-
-fn caller() -> int
-{
-	let h = half(1) catch none;
 	return h;
 }
 ```
@@ -640,7 +624,6 @@ Every form is the compare of the last section, followed by another block.
 | `try` | the `undo` and `defer` statements of the blocks left, then `ret` with the error |
 | `catch e { }` | the handler, then `anti_rt_delete` of the error at each exit |
 | `catch fatal` | a call of `Error.fatal`, which does not return |
-| `catch none` | a store of null into the result, then `anti_rt_delete` |
 | `try { } catch` | a jump to the one handler block, which every call of the block shares |
 
 A release build keeps the compare and the branch after every call it does not inline.
@@ -713,7 +696,6 @@ Where it lives: `sema_call.c` of `src/antic/` checks the forms and the `yield`, 
 | `try` | one compare and one branch per call | the same, two instructions on x86-64 and one on arm64 |
 | A handler that does not run | one compare and one branch | the same |
 | A handler that runs | its body, and one `anti_rt_delete` | the same |
-| `catch none` | one store of null and one `anti_rt_delete` on failure | the same |
 | A `try` block | one compare and one branch per failing call in it | the same |
 | Code size | the `defer` statements of the blocks left, once per `try` | the same, and `opt` may merge the exits |
 | Heap allocations | 0 | 0 |
@@ -728,7 +710,7 @@ The forms differ in where the error goes, and their cost on the path without an 
 | `try f()` | to the caller | the deferred statements, one return |
 | `f() catch e { }` | into the handler, deleted at its end | the handler and one `anti_rt_delete` |
 | `try { } catch e { }` | into one handler for the block | the same, with one handler block in the code |
-| `f() catch none` | dropped, the result is `none` | one store and one `anti_rt_delete` |
+| `f() catch { yield none; }` | dropped, the result is `none` | one store and one `anti_rt_delete` |
 | `f() catch fatal` | printed, and the program ends | the print and the exit |
 
 `try` is the form where the caller can decide better. A handler is the form where the function has the answer, such as a default value. A `try` block is the form for a group of calls that share one answer. It holds the handler once, where a `catch` per call holds one copy per call.

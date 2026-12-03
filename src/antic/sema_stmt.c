@@ -1222,11 +1222,6 @@ static struct type *check_pointer_guard(struct checker *c, struct stmt *s,
     if (sema_is_error(value)) {
         return value;
     }
-    if (h->none) {
-        sema_error_at(c, h->pos, "`catch none` counts a failure as `none`, "
-                      "and a `catch` on a pointer guards no failure");
-        return sema_builtin(c, TYPE_ERROR);
-    }
     if (!types_is_nullable(value) || types_is_maybe_match(value)) {
         sema_error_at(c, h->pos, "`catch` here guards a `?*T`, found `%s`",
                       sema_tn(value));
@@ -1408,11 +1403,6 @@ static void check_try(struct checker *c, struct stmt *s)
     struct context at = c->ctx;
     struct context saved;
 
-    if (h->none) {
-        sema_error_at(c, h->pos, "`catch none` needs a result that can "
-                      "be `none`, and a `try` block gives none");
-        return;
-    }
     /* The handler stands outside the block, so a failing call there
        reaches the `try` around this one. */
     at.in_try = &record;

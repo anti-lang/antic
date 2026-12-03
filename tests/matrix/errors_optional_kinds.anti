@@ -1,8 +1,8 @@
 //! A `may fail` function that gives a `?T`, for each kind of `T`. Its call
 //! fails, gives `none` or gives a value. A handler yields another value for the
-//! failure and `if let` binds what is there. `catch none` counts the failure as
-//! `none`, and `let ... else` binds the value or leaves. Each line prints both
-//! for one of the three outcomes.
+//! failure and `if let` binds what is there. A handler that yields `none`
+//! counts the failure as `none`, and `let ... else` binds the value or leaves.
+//! Each line prints both for one of the three outcomes.
 
 import anti.lang;
 
@@ -136,7 +136,9 @@ fn seen_i8(k: int, a: i8, b: i8)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_i8(k, a) catch none;
+	let p = opt_i8(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("i8 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -167,7 +169,9 @@ fn seen_i16(k: int, a: i16, b: i16)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_i16(k, a) catch none;
+	let p = opt_i16(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("i16 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -198,7 +202,9 @@ fn seen_i32(k: int, a: i32, b: i32)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_i32(k, a) catch none;
+	let p = opt_i32(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("i32 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -229,7 +235,9 @@ fn seen_i64(k: int, a: i64, b: i64)
 		first = ((v / 1000000) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_i64(k, a) catch none;
+	let p = opt_i64(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("i64 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -260,7 +268,9 @@ fn seen_int(k: int, a: int, b: int)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_int(k, a) catch none;
+	let p = opt_int(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("int %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -291,7 +301,9 @@ fn seen_u8(k: int, a: u8, b: u8)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_u8(k, a) catch none;
+	let p = opt_u8(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("u8 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -322,7 +334,9 @@ fn seen_u16(k: int, a: u16, b: u16)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_u16(k, a) catch none;
+	let p = opt_u16(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("u16 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -353,7 +367,9 @@ fn seen_u32(k: int, a: u32, b: u32)
 		first = ((v / 1000000) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_u32(k, a) catch none;
+	let p = opt_u32(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("u32 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -384,7 +400,9 @@ fn seen_u64(k: int, a: u64, b: u64)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_u64(k, a) catch none;
+	let p = opt_u64(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("u64 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -415,7 +433,9 @@ fn seen_uint(k: int, a: uint, b: uint)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_uint(k, a) catch none;
+	let p = opt_uint(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("uint %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -446,7 +466,9 @@ fn seen_byte(k: int, a: byte, b: byte)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_byte(k, a) catch none;
+	let p = opt_byte(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("byte %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -477,7 +499,9 @@ fn seen_f32(k: int, a: f32, b: f32)
 		first = ((v * 2.0) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_f32(k, a) catch none;
+	let p = opt_f32(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("f32 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -508,7 +532,9 @@ fn seen_f64(k: int, a: f64, b: f64)
 		first = ((v * 4.0) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_f64(k, a) catch none;
+	let p = opt_f64(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("f64 %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -539,7 +565,9 @@ fn seen_bool(k: int, a: bool, b: bool)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_bool(k, a) catch none;
+	let p = opt_bool(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("bool %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -570,7 +598,9 @@ fn seen_char(k: int, a: char, b: char)
 		first = ((v == 'x') as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_char(k, a) catch none;
+	let p = opt_char(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("char %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -601,7 +631,9 @@ fn seen_str(k: int, a: str, b: str)
 		first = (v.len as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_str(k, a) catch none;
+	let p = opt_str(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("str %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -632,7 +664,9 @@ fn seen_slice(k: int, a: []int, b: []int)
 		first = (v.len as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_slice(k, a) catch none;
+	let p = opt_slice(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("slice %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -663,7 +697,9 @@ fn seen_array(k: int, a: [3]int, b: [3]int)
 		first = (v[2] as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_array(k, a) catch none;
+	let p = opt_array(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("fixed array %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -694,7 +730,9 @@ fn seen_pointer(k: int, a: *int, b: *int)
 		first = (*v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_pointer(k, a) catch none;
+	let p = opt_pointer(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("pointer %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -725,7 +763,9 @@ fn seen_tuple(k: int, a: (int, int), b: (int, int))
 		first = (v.1 as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_tuple(k, a) catch none;
+	let p = opt_tuple(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("tuple %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -756,7 +796,9 @@ fn seen_struct(k: int, a: Point, b: Point)
 		first = (v.y as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_struct(k, a) catch none;
+	let p = opt_struct(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("struct %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -787,7 +829,9 @@ fn seen_packed(k: int, a: Record, b: Record)
 		first = (v.n as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_packed(k, a) catch none;
+	let p = opt_packed(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("packed struct %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -818,7 +862,9 @@ fn seen_union(k: int, a: Word, b: Word)
 		first = (v.n as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_union(k, a) catch none;
+	let p = opt_union(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("union %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -849,7 +895,9 @@ fn seen_enum(k: int, a: Level, b: Level)
 		first = (v as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_enum(k, a) catch none;
+	let p = opt_enum(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("enum %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -880,7 +928,9 @@ fn seen_variant(k: int, a: Shape, b: Shape)
 		first = ((v is Shape.Circle) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_variant(k, a) catch none;
+	let p = opt_variant(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("variant %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -911,7 +961,9 @@ fn seen_function(k: int, keep a: Op, keep b: Op)
 		first = (v(5) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_function(k, a) catch none;
+	let p = opt_function(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("function value %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -942,7 +994,9 @@ fn seen_failing(k: int, keep a: Risky, keep b: Risky)
 		first = (result_of(v) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_failing(k, a) catch none;
+	let p = opt_failing(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("may-fail function value %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -973,7 +1027,9 @@ fn seen_channel(k: int, a: chan int, b: chan int)
 		first = (mark_of(v) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_channel(k, a) catch none;
+	let p = opt_channel(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("channel %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -1004,7 +1060,9 @@ fn seen_class(k: int, a: Plain, b: Plain)
 		first = (v.n as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_class(k, a) catch none;
+	let p = opt_class(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("class %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -1035,7 +1093,9 @@ fn seen_atomic(k: int, a: *Gauge, b: *Gauge)
 		first = (v.n.load() as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_atomic(k, a) catch none;
+	let p = opt_atomic(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("class with an atomic field %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;
@@ -1066,7 +1126,9 @@ fn seen_interface(k: int, a: *Named, b: *Named)
 		first = (v.id() as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_interface(k, a) catch none;
+	let p = opt_interface(k, a) catch {
+		yield none;
+	};
 	let w = p else {
 		printf("interface %d: %d none\n".ptr, k as c_int, first as c_int);
 		return;

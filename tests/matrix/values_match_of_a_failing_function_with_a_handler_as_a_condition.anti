@@ -1,35 +1,40 @@
-//! A `matches` of a compiled pattern whose failure `catch none` counts as
-//! `none` stands as a condition, in `if`, after `!`, `&&` and `||`.
+//! A match that a function that may fail gives, whose handler yields `none` for
+//! the failure, stands as a condition, in `if`, after `!`, `&&` and `||`.
 
 import anti.lang;
 import anti.regex;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
+fn first(line: str, r: Regex) -> ?Match may fail
+{
+	return try line.matches(r);
+}
+
 fn in_if(r: Regex)
 {
-	if "baaa".matches(r) catch none {
+	if first("baaa", r) catch { yield none; } {
 		printf("if: matched\n".ptr);
 	}
 }
 
 fn after_not(r: Regex)
 {
-	if !("b".matches(r) catch none) {
+	if !(first("b", r) catch { yield none; }) {
 		printf("not: no match\n".ptr);
 	}
 }
 
 fn after_and(r: Regex)
 {
-	if true && ("aa".matches(r) catch none) {
+	if true && (first("aa", r) catch { yield none; }) {
 		printf("and: matched\n".ptr);
 	}
 }
 
 fn after_or(r: Regex)
 {
-	if false || ("a".matches(r) catch none) {
+	if false || (first("a", r) catch { yield none; }) {
 		printf("or: matched\n".ptr);
 	}
 }

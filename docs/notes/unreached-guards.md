@@ -955,7 +955,7 @@ hold the probes that reached no side.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `check_handled` | A call that may fail whose result has no type, beside `catch none` and in an expression statement. | A result type that had its message stops the check before the call: the type of a signature ends the check of the bodies, and a local of that type gives no call. |
+| `check_handled` | A call that may fail whose result has no type, in an expression statement. | A result type that had its message stops the check before the call: the type of a signature ends the check of the bodies, and a local of that type gives no call. |
 | `names_param` | A parameter whose type is a case of a variant. | A case of a generic variant has no type syntax, `Maybe<T>.Some` does not parse, and a case of a variant that is not generic names no parameter. |
 | `float_as_literal` | A float below 1 in magnitude, and a last digit 0. | A float that `as` converts to an integer type has a magnitude of 1 or more, since `trunc` gives 0 for a smaller one, which fits every type. The fewest digits that read back as the float end in no 0, or fewer would. |
 | `xfor` | A slice or an array in the place of a parameter that a loop walks. | A slice and an array meet no `iter`, so no copy holds one there. |

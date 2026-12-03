@@ -72,8 +72,10 @@ fn main() -> int
 		yield none;
 	};
 	show("failed alloc", d);
-	let f: ?*Base = make(-1) catch none;
-	show("catch none", f);
+	let f: ?*Base = make(-1) catch {
+		yield none;
+	};
+	show("failed base", f);
 	let g: ?*Counter = make(3) catch e {
 		yield none;
 	};

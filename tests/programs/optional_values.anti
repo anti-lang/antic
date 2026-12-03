@@ -159,7 +159,8 @@ fn main() -> int
 	io.println(f"let else {p.x} {p.y}");
 
 	/* `catch` guards a `?T` as it guards a `?*T`, and a failing call
-	   that gives a `?T` counts a failure as `none` with `catch none`. */
+	   that gives a `?T` counts a failure as `none` with a handler that
+	   yields it. */
 	let guarded = find(items[0..3], 3) catch fatal;
 	io.println(f"guarded {guarded}");
 	let yielded = find(items[0..3], 7) catch e {
@@ -167,11 +168,17 @@ fn main() -> int
 		yield 70;
 	};
 	io.println(f"yielded {yielded}");
-	let one = parsed("1") catch none;
+	let one = parsed("1") catch {
+		yield none;
+	};
 	show("parsed", one);
-	let blank = parsed("") catch none;
+	let blank = parsed("") catch {
+		yield none;
+	};
 	show("parsed empty", blank);
-	let bad = parsed("bad") catch none;
+	let bad = parsed("bad") catch {
+		yield none;
+	};
 	show("parsed bad", bad);
 
 	/* A `?T` of a tuple, a text and a `bool`. */

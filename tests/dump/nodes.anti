@@ -75,7 +75,6 @@ fn handlers(v: int) -> int may fail
 	let d = risky(v) catch {
 		yield;
 	};
-	let e = risky(v) catch none;
 	try {
 		risky(v);
 	} catch err {

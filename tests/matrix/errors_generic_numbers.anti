@@ -139,7 +139,9 @@ fn maybe<T>(k: int, own v: T) -> ?T may fail
 
 fn chosen<T>(k: int, own a: T, own b: T) -> T
 {
-	let o = maybe<T>(k, a) catch none;
+	let o = maybe<T>(k, a) catch {
+		yield none;
+	};
 	return o ?? b;
 }
 

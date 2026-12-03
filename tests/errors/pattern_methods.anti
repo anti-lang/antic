@@ -20,7 +20,9 @@ fn fields(r: Regex, line: str) -> int
 	let c = m.group(5);
 	let d = m.took_part("day");
 	let e = line.matches(r);
-	let f = line.matches(r) catch none;
+	let f = line.matches(r) catch {
+		yield none;
+	};
 	if f != none {
 		let g = f.year;
 	}

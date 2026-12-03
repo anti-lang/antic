@@ -631,15 +631,6 @@ fn read(n: int) -> int may fail
 }
 ```
 
-```anti refused
-//! error: `catch none` counts a failure as `none`, and a `catch` on a pointer guards no failure
-fn read(p: ?*int) -> int
-{
-	let q = p catch none;
-	return 0;
-}
-```
-
 ### How antic builds it
 
 Every form is one test and a branch. For a `?*T` the test compares the pointer with 0, and for a `?T` it loads the flag.

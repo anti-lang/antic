@@ -309,24 +309,6 @@ bool parser_read_handler(struct parser *p, struct handler *out,
         out->kind = HANDLE_FATAL;
         return true;
     }
-    /* DESIGN: `catch none` counts a failure as `none`. It is the handler
-       `catch { yield none; }`, which deletes the error on its way out as
-       every handler does, so the parser writes that block and the
-       checker refuses it where the result cannot be `none`. */
-    if (parser_check(p, TOKEN_NONE)) {
-        const struct token *t = parser_next(p);
-        struct stmt *yield = new_stmt(p, STMT_YIELD, t);
-        yield->as.yielded = parser_new_expr(p, EXPR_NONE, t);
-        out->kind = HANDLE_BLOCK;
-        out->none = true;
-        out->body = parser_node(p, sizeof *out->body);
-        out->body->pos = parser_pos_of(t);
-        out->body->end = parser_pos_of(t);
-        out->body->stmts = parser_node(p, sizeof *out->body->stmts);
-        out->body->stmts[0] = yield;
-        out->body->count = 1;
-        return true;
-    }
     out->kind = HANDLE_BLOCK;
     if (parser_peek(p)->kind == TOKEN_IDENT) {
         out->pos = parser_pos_of(parser_peek(p));

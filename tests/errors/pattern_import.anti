@@ -12,5 +12,7 @@ fn main() -> int
 
 fn search(r: Regex, s: str)
 {
-	let m = s.matches(r) catch none;
+	let m = s.matches(r) catch {
+		yield none;
+	};
 }

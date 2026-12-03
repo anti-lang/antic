@@ -719,7 +719,6 @@ static void io_handler(struct io *io, struct handler *h)
     io_pos(io, &h->at);
     io_block(io, &h->body);
     io_sym(io, &h->symbol);
-    io_bool(io, &h->none);
 }
 
 static void io_iteration(struct io *io, struct iteration *it)

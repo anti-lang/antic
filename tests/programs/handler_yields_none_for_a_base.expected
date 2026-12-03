@@ -3,7 +3,7 @@ call 1
 failed call none
 alloc 2
 failed alloc none
-catch none none
+failed base none
 interface 4
 interface alloc 6
 interface failed none
