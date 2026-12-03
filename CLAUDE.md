@@ -1477,6 +1477,20 @@ not re-open a settled decision without asking Eddie.
   injection, 229 in 33 s for the commit of T470, 132 in 30 s for its fix,
   8606 in 1221 s for the changes after the review and 8606 in 1463 s for the
   rule that removes a runtime archive.
+  The steps M4, D3 and D2 of sprint 2 of v2 measured `host` once for the
+  three, in the same three parts, up to test 8195: 353 s, 276 s and 364 s
+  before the push. They ran each sanitizer suite in the six parts of `asan`,
+  the last up to test 8193: `asan` 241 s, 172 s, 262 s, 172 s, 129 s and
+  574 s, `ubsan` 246 s, 174 s, 261 s, 173 s, 132 s and 590 s. `./c test
+  changed` ran beside another coder. M4 ran 8606 tests in 2168 s and 8606 in
+  1702 s for the changes after the review. D3 ran 8468 in 1349 s for the
+  deletion of simd, 8433 in 1503 s for that of `f16`, 8365 in 1350 s for that
+  of the flags form, saturation, `mul_high` and `<<%`, 2385 in 55 s for the
+  commit of T472, 131 in 86 s for its fix, 8370 in 1429 s for the changes
+  after the review and 224 in 49 s for the float literal of the dump. D2 ran
+  8523 in 2247 s for the deletion of hooks and tracing, 8484 in 1255 s for
+  that of reflection, 8432 in 1641 s for the cut of the runtime configuration
+  and 8195 in 1838 s for the changes after the review and the rebase.
   A suite past 9 minutes gets
   faster tests, never fewer: see
   "Repository layout" in `docs/decisions.md`.
@@ -1887,13 +1901,13 @@ The work orders of v1 and what each session built stand in this section of
   section "State" of `CLAUDE.md` on `main` describes that tree, and
   `git show main:CLAUDE.md` prints it. Each step of v2 changes the tree it
   describes, and `docs/v2-feature-ledger.md` says where each feature goes.
-- Sprint 1 defined the core. Sprint 2 has built the steps M1, M2
-  and D1.
-- 8606 ctest tests pass on the development Mac, and two of them, the
+- Sprint 1 defined the core. Sprint 2 has built the steps M1, M2,
+  M4, D1, D2 and D3.
+- 8195 ctest tests pass on the development Mac, and two of them, the
   `mimalloc_environment` tests, skip there, since they need a Linux host.
   `tests/known-failures.txt` holds the line of T138 alone, which carries
   `host=windows`.
-  The ASan and the UBSan builds run 8604 each
+  The ASan and the UBSan builds run 8193 each
   with the same skips, without
   the `no_paths` test, which needs a build that no sanitizer wrote paths
   into, and without `antic_message_license_text_with_a_nul_byte`, which
