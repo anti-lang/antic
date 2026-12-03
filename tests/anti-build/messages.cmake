@@ -1069,14 +1069,41 @@ anti_message(fault_out_of_memory
     ERR "anti: out of memory")
 # Q3 of "Answers of 2026-11-09, third set": memory that runs out in the
 # code of antic that anti runs names anti, in alloc.c. The fourth
-# allocation is one of the reader of TOML of the runtime, which reads the
-# manifest and names the bytes, and the tenth one of antic itself.
+# allocation is the first of the reader of TOML, which reads the manifest
+# and names the bytes, and the tenth one of antic itself. The three after
+# the fourth are the list of the keys, the first key and its value. The
+# manifest of two units holds the names of the tables before the second
+# header in a table of their own.
 anti_message(fault_out_of_memory_in_the_manifest_reader
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT alloc:4:ENOMEM
     STATUS 70
     ARGS build ${tools}
     ERR "anti: out of memory for 88 bytes")
+anti_message(fault_out_of_memory_for_the_keys_of_the_manifest
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    FAULT alloc:5:ENOMEM
+    STATUS 70
+    ARGS build ${tools}
+    ERR "anti: out of memory for 640 bytes")
+anti_message(fault_out_of_memory_for_a_key_of_the_manifest
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    FAULT alloc:6:ENOMEM
+    STATUS 70
+    ARGS build ${tools}
+    ERR "anti: out of memory for 13 bytes")
+anti_message(fault_out_of_memory_for_a_value_of_the_manifest
+    FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
+    FAULT alloc:7:ENOMEM
+    STATUS 70
+    ARGS build ${tools}
+    ERR "anti: out of memory for 16 bytes")
+anti_message(fault_out_of_memory_for_the_tables_of_the_manifest
+    FILES anti.toml "[[unit]]\na = 1\n[[unit]]\nb = 2\n"
+    FAULT alloc:8:ENOMEM
+    STATUS 70
+    ARGS build ${tools}
+    ERR "anti: out of memory for 2048 bytes")
 anti_message(fault_out_of_memory_in_the_code_of_antic
     FILES anti.toml "${manifest_package}" ${app_source} "${app_text}"
     FAULT alloc:10:ENOMEM

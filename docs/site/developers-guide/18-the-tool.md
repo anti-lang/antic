@@ -598,7 +598,7 @@ A library project without the module whose path is the package name builds, with
 
 A key the tool does not know is not reported. `colour = "red"` under `[package]` builds as if it were not there.
 
-Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of `src/rt/toml.c`, which `anti.toml` shares.
+Where it lives: `src/anti/manifest.c` reads the manifest with the TOML parser of `src/anti/toml.c`.
 
 ## Dependencies and the lock file
 

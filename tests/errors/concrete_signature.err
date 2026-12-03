@@ -9,7 +9,7 @@ concrete_signature.anti:79:29: error: `concrete fn label` returns `i32`, and `Na
 concrete_signature.anti:84:21: error: `concrete fn Named::tag` takes no parameter besides `self`, and `Named.tag` takes 1
 concrete_signature.anti:97:31: error: `concrete fn to_text` returns `int`, and `Object.to_text` returns `str`
 concrete_signature.anti:105:35: error: `out` of `concrete fn serialize` has type `*Point`, and `Object.serialize` takes `*Builder`
-concrete_signature.anti:112:32: error: `line` of `concrete fn write` has type `int`, and `Sink.write` takes `str`
-concrete_signature.anti:137:21: error: `concrete fn Named::radius` of `Disc` fills no abstract function
-concrete_signature.anti:142:14: error: `concrete fn spin` does not take `self`, and `Round.spin` does
-concrete_signature.anti:123:7: error: `Disc` lacks `concrete fn radius`
+concrete_signature.anti:117:28: error: `p` of `concrete fn free` has type `int`, and `Allocator.free` takes `?*byte`
+concrete_signature.anti:142:21: error: `concrete fn Named::radius` of `Disc` fills no abstract function
+concrete_signature.anti:147:14: error: `concrete fn spin` does not take `self`, and `Round.spin` does
+concrete_signature.anti:128:7: error: `Disc` lacks `concrete fn radius`

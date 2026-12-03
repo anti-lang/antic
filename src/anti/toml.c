@@ -1,18 +1,15 @@
 /* The TOML subset of every TOML file of Anti. It is one pass over the
    text that writes a flat list of keys.
 
-   DESIGN: the runtime holds the parser, so one parser serves every reader:
-   the module anti.toml, which is a face over this list, and anti for the
-   manifest, the lock file, the index of a repository and the files
-   `anti symbols` reads.
+   DESIGN: one parser serves every reader of anti: the manifest, the lock
+   file, the index of a repository and the files `anti symbols` reads.
 
    DESIGN: memory that runs out stops the run through
    anti_rt_out_of_memory, by decision 4 of "Decisions of 2026-10-11" in
    docs/decisions.md, so a text the reader could not keep never reads as
-   a text outside the subset. The runtime defines the function in mem.c,
-   and antic and anti in src/antic/rt_memory.c, where it ends the run as
-   every allocation of the compiler does. T139 of
-   docs/audit/tests-findings.md. */
+   a text outside the subset. src/antic/rt_memory.c defines the function
+   for antic and anti, where it ends the run as every allocation of the
+   compiler does. T139 of docs/audit/tests-findings.md. */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -33,7 +30,6 @@ struct pair {
     char *value;
     int64_t key_length;
     int64_t value_length;
-    int64_t line;
     int64_t shape;      /* an enum anti_toml_shape */
 };
 
@@ -69,7 +65,6 @@ struct reader {
     const unsigned char *bytes;
     int64_t len;
     int64_t pos;
-    int64_t line;
     char table[256];
     size_t table_length;
     /* The pairs and empties the document held when the table of the
@@ -102,10 +97,7 @@ static void skip_blank(struct reader *r)
 {
     while (!at_end(r)) {
         unsigned char c = r->bytes[r->pos];
-        if (c == ' ' || c == '\t' || c == '\r') {
-            r->pos++;
-        } else if (c == '\n') {
-            r->line++;
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
             r->pos++;
         } else if (c == '#') {
             while (!at_end(r) && r->bytes[r->pos] != '\n') {
@@ -167,14 +159,13 @@ static void add(struct anti_toml *doc, struct reader *r, const char *key,
     pair->value = keep(value, value_length);
     pair->key_length = key_length;
     pair->value_length = value_length;
-    pair->line = r->line;
     pair->shape = r->quoted ? ANTI_TOML_STRING : ANTI_TOML_VALUE;
     doc->count++;
 }
 
 /* Note the empty array or table at path, which holds no pair. */
-static void add_empty(struct anti_toml *doc, struct reader *r,
-                      const char *path, int64_t length, int64_t shape)
+static void add_empty(struct anti_toml *doc, const char *path,
+                      int64_t length, int64_t shape)
 {
     struct pair *pair = next_pair(&doc->empties, doc->empty_count,
                                   &doc->empty_capacity);
@@ -183,7 +174,6 @@ static void add_empty(struct anti_toml *doc, struct reader *r,
     pair->value = keep("", 0);
     pair->key_length = length;
     pair->value_length = 0;
-    pair->line = r->line;
     pair->shape = shape;
     doc->empty_count++;
 }
@@ -194,8 +184,7 @@ static void end_table(struct anti_toml *doc, struct reader *r)
 {
     if (r->table_length > 0 &&
         doc->count + doc->empty_count == r->table_start) {
-        add_empty(doc, r, r->table, (int64_t)r->table_length,
-                  ANTI_TOML_TABLE);
+        add_empty(doc, r->table, (int64_t)r->table_length, ANTI_TOML_TABLE);
     }
 }
 
@@ -487,7 +476,7 @@ static void read_inline_table(struct reader *r, struct anti_toml *doc,
         if (peek(r) == '}') {
             r->pos++;
             if (doc->count + doc->empty_count == start) {
-                add_empty(doc, r, path, (int64_t)strlen(path),
+                add_empty(doc, path, (int64_t)strlen(path),
                           ANTI_TOML_TABLE);
             }
             return;
@@ -555,7 +544,7 @@ static void read_array(struct reader *r, struct anti_toml *doc,
         if (peek(r) == ']') {
             r->pos++;
             if (index == 0) {
-                add_empty(doc, r, path, (int64_t)strlen(path),
+                add_empty(doc, path, (int64_t)strlen(path),
                           ANTI_TOML_ARRAY);
             }
             return;
@@ -634,7 +623,7 @@ static void read_pair(struct reader *r, struct anti_toml *doc)
     add(doc, r, path, written, value, value_length);
 }
 
-struct anti_toml *anti_rt_toml_read(const unsigned char *bytes, int64_t len)
+struct anti_toml *toml_read(const unsigned char *bytes, int64_t len)
 {
     struct anti_toml *doc = ANTI_FAULT(ALLOC, NULL, calloc(1, sizeof *doc));
     struct reader r;
@@ -645,7 +634,6 @@ struct anti_toml *anti_rt_toml_read(const unsigned char *bytes, int64_t len)
     memset(&r, 0, sizeof r);
     r.bytes = bytes;
     r.len = len;
-    r.line = 1;
     while (!r.failed) {
         skip_blank(&r);
         if (at_end(&r)) {
@@ -660,48 +648,39 @@ struct anti_toml *anti_rt_toml_read(const unsigned char *bytes, int64_t len)
             r.failed = 1;
         }
     }
-    anti_rt_toml_free(doc);
+    toml_free(doc);
     return NULL;
 }
 
-int64_t anti_rt_toml_count(const struct anti_toml *doc)
+int64_t toml_count(const struct anti_toml *doc)
 {
-    return doc == NULL ? 0 : (int64_t)doc->count;
+    return (int64_t)doc->count;
 }
 
 static struct anti_text text_of(const char *bytes, int64_t length)
 {
     struct anti_text text;
 
-    text.ptr = (const unsigned char *)(bytes == NULL ? "" : bytes);
-    text.len = bytes == NULL ? 0 : length;
+    text.ptr = (const unsigned char *)bytes;
+    text.len = length;
     return text;
 }
 
-struct anti_text anti_rt_toml_key(const struct anti_toml *doc, int64_t index)
+struct anti_text toml_key(const struct anti_toml *doc, int64_t index)
 {
-    if (doc == NULL || index < 0 || index >= (int64_t)doc->count) {
-        return text_of(NULL, 0);
-    }
     return text_of(doc->pairs[index].key, doc->pairs[index].key_length);
 }
 
-struct anti_text anti_rt_toml_value(const struct anti_toml *doc, int64_t index)
+struct anti_text toml_value(const struct anti_toml *doc, int64_t index)
 {
-    if (doc == NULL || index < 0 || index >= (int64_t)doc->count) {
-        return text_of(NULL, 0);
-    }
     return text_of(doc->pairs[index].value, doc->pairs[index].value_length);
 }
 
-int64_t anti_rt_toml_find(const struct anti_toml *doc,
+int64_t toml_find(const struct anti_toml *doc,
                           const unsigned char *path, int64_t len)
 {
     size_t i;
 
-    if (doc == NULL) {
-        return -1;
-    }
     for (i = 0; i < doc->count; i++) {
         if (doc->pairs[i].key_length == len &&
             memcmp(doc->pairs[i].key, path, (size_t)len) == 0) {
@@ -742,29 +721,18 @@ static int64_t shape_in(const struct pair *pairs, size_t count,
     return ANTI_TOML_NONE;
 }
 
-int64_t anti_rt_toml_shape(const struct anti_toml *doc,
+int64_t toml_shape(const struct anti_toml *doc,
                            const unsigned char *path, int64_t len)
 {
     int64_t shape;
 
-    if (doc == NULL) {
-        return ANTI_TOML_NONE;
-    }
     shape = shape_in(doc->pairs, doc->count, path, len);
     return shape != ANTI_TOML_NONE
                ? shape
                : shape_in(doc->empties, doc->empty_count, path, len);
 }
 
-int64_t anti_rt_toml_line(const struct anti_toml *doc, int64_t index)
-{
-    if (doc == NULL || index < 0 || index >= (int64_t)doc->count) {
-        return 0;
-    }
-    return doc->pairs[index].line;
-}
-
-void anti_rt_toml_free(struct anti_toml *doc)
+void toml_free(struct anti_toml *doc)
 {
     size_t i;
 

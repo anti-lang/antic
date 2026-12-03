@@ -6,7 +6,7 @@
    tests/runners/run_alloc_oom.cmake checks the exit. A helper that comes back
    prints what it returned and ends with status 0. The helper runtime is
    anti_rt_out_of_memory of src/antic/rt_memory.c, through which
-   src/rt/toml.c and src/rt/regex.c stop antic and anti, and which ends the
+   src/rt/regex.c and src/anti/toml.c stop antic and anti, and which ends the
    run through alloc_out_of_memory_for with the size. */
 
 #include <stdint.h>

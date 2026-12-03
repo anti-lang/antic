@@ -322,7 +322,7 @@ static uint64_t map_text(const struct text *map)
 static bool load_deployment(const struct zip_archive *z, const char *path,
                             const struct text *index, struct symbol_units *out)
 {
-    struct anti_toml *doc = anti_rt_toml_read(
+    struct anti_toml *doc = toml_read(
         (const unsigned char *)index->data, (int64_t)index->length);
     struct text table = {0};
     size_t first = out->count;
@@ -333,9 +333,9 @@ static bool load_deployment(const struct zip_archive *z, const char *path,
         say_anti("%s holds a broken %s\n", path, INDEX_NAME);
         return false;
     }
-    for (n = 0; n < anti_rt_toml_count(doc); n++) {
-        const char *key = (const char *)anti_rt_toml_key(doc, n).ptr;
-        const char *value = (const char *)anti_rt_toml_value(doc, n).ptr;
+    for (n = 0; n < toml_count(doc); n++) {
+        const char *key = (const char *)toml_key(doc, n).ptr;
+        const char *value = (const char *)toml_value(doc, n).ptr;
         const char *field = strrchr(key, '.');
         const char *name = key + 7;
         struct symbol_unit *u;
@@ -345,7 +345,7 @@ static bool load_deployment(const struct zip_archive *z, const char *path,
             field == key + 6) {
             say_anti("%s holds the key %s in %s outside a module "
                      "table\n", path, key, INDEX_NAME);
-            anti_rt_toml_free(doc);
+            toml_free(doc);
             text_free(&table);
             return false;
         }
@@ -373,7 +373,7 @@ static bool load_deployment(const struct zip_archive *z, const char *path,
             text_append(&u->source, value);
         }
     }
-    anti_rt_toml_free(doc);
+    toml_free(doc);
     text_free(&table);
     for (i = 0; i < z->count; i++) {
         const char *name = text_cstr(&z->items[i].name);
@@ -537,7 +537,7 @@ static enum state state_of(const struct binary *b,
 }
 
 /* Write a string of TOML in quotes it does not hold. The subset of
-   src/rt/toml.c reads the bytes between the quotes as they stand, so a path of
+   src/anti/toml.c reads the bytes between the quotes as they stand, so a path of
    Windows keeps its backslashes, and a name that holds `'` stands in double
    quotes, by T336 of docs/audit/tests-findings.md. The subset knows no
    escapes, so a value that holds both quotes or a line break has no form, and

@@ -132,7 +132,7 @@ and the pass over the whole program.
 | `src/antic/reach.h` | The interface of `reach.c`. |
 | `src/antic/rt_abi.c` | The tables behind `rt_abi.h`: the functions of the runtime that generated code calls and the records it writes. |
 | `src/antic/rt_abi.h` | The contract with the runtime: the functions generated code calls and the records it writes. |
-| `src/antic/rt_memory.c` | The end of a run whose memory ran out in `src/rt/toml.c` or `src/rt/regex.c`, for antic and anti. |
+| `src/antic/rt_memory.c` | The end of a run whose memory ran out in `src/rt/regex.c` or `src/anti/toml.c`, for antic and anti. |
 | `src/antic/whole.c` | The class model, devirtualisation, the merge of copies, the singleton check, the table facts and `whole_program`, which runs the passes. |
 | `src/antic/whole.h` | The passes over the IR of the whole program and the class model they share. |
 | `src/antic/whole_parts.h` | What the two files of the pass over the whole program share, each under the file that defines it. |
@@ -276,6 +276,8 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/syms.h` | The interface of `syms.c`. |
 | `src/anti/test.c` | `anti test`, the runner of the `tests` block of each module. |
 | `src/anti/test.h` | The interface of `test.c`. |
+| `src/anti/toml.c` | One pass over a subset of TOML that gives a flat list of dotted keys. |
+| `src/anti/toml.h` | A read of the TOML subset every TOML file of Anti needs. |
 | `src/anti/units.c` | The modules of a run in the order of their imports, the options every compile starts from, the reader of a library header and the links of the library files. |
 | `src/anti/units.h` | The interface of `units.c`. |
 | `src/anti/zip.c` | The writer and the reader of a zip archive, with a decoder of deflate. |
@@ -347,8 +349,6 @@ reads as well says so in its row.
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool behind `parallel`, `dispatch` and `join`. |
 | `src/rt/threads.h` | The calls of `parallel`, `dispatch` and `join`. |
-| `src/rt/toml.c` | One pass over a subset of TOML that gives a flat list of dotted keys. |
-| `src/rt/toml.h` | A read of the TOML subset every TOML file of Anti needs. |
 | `src/rt/trace.c` | The module and the build id of a frame, the text of a trace and the choice of a symbol reader. |
 | `src/rt/trace.h` | The layouts and the calls behind `anti.lang.StackTrace`. |
 | `src/rt/utf.c` | UTF-8 and UTF-16 conversion and the split of a Windows command line. |
@@ -376,7 +376,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/collection/sorted.anti` | `SortedMap` and `SortedSet` over one B-tree in one block. |
 | `src/std/anti/collection/synchronized.anti` | Four synchronized classes around a plain collection each, with a version per element. |
 | `src/std/anti/collection/tree.anti` | `Tree<T>`, a hierarchy on the slots of the pool. |
-| `src/std/anti/config.anti` | The settings of the program: the interface `Config` and `FileConfig`. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
@@ -384,7 +383,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/json.anti` | Writing and reading the members of the JSON that `serialize` writes. |
 | `src/std/anti/lang.anti` | The root that imports nothing: the types the compiler knows by name, `Error` with its text, the trace of a stack and the hash seed. |
 | `src/std/anti/license.anti` | The licence notice of the program. |
-| `src/std/anti/log.anti` | Levelled logging: sinks, the interface `Logger` and the logger of the program. |
 | `src/std/anti/math.anti` | The functions of the C library, the scalar helpers of raymath and five constants, generic over `Float`. |
 | `src/std/anti/mem.anti` | The interface `Allocator`, its two implementations, and `Shared<T>`. |
 | `src/std/anti/os.anti` | Signals, and the three per-user directories of the platform. |
@@ -392,7 +390,6 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
-| `src/std/anti/toml.anti` | Reading the TOML subset into a flat `Document`. |
 
 ## The recipes of the native libraries, `src/native/`
 
@@ -559,7 +556,7 @@ Each holds one case per message of a command, which
 | `tests/unit/test_sync.c` | The rules of locking and channels in the checker. |
 | `tests/unit/test_target.c` | The mangled names, the C names and the block labels of `target.c`, and the target of the host. |
 | `tests/unit/test_text.c` | The text buffer of antic and the cut of a long line of a message. |
-| `tests/unit/test_toml.c` | The TOML subset of `src/rt/toml.c`. |
+| `tests/unit/test_toml.c` | The TOML subset of `src/anti/toml.c`. |
 | `tests/unit/test_tool_platform.c` | The platform layer of antic and `anti` on the host. |
 | `tests/unit/test_types.c` | The type table and the pointer sets of `ptrset.c`. |
 | `tests/unit/test_units.c` | The modules of a run of `src/anti/units.c`: the options, the file of a module, one module read and the order of the imports. |

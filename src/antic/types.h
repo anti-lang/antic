@@ -850,8 +850,8 @@ void types_name_spelled(struct text *out, const struct type *t,
                         unsigned spelled);
 /* DESIGN: by 1 of "Answers of 2026-11-23" in docs/decisions.md, a page
    of `anti doc` writes a type of another module as the declaration of
-   its item spells it, `*log.Logger`. The item records the module before
-   the name of each such type, as the alias of an import or the last
+   its item spells it, `*random.Random`. The item records the module
+   before the name of each such type, as the alias of an import or the last
    segment of its path, and the library file carries the records beside
    the bits of enum types_spelling. module and name are the path and the
    name of the type, of its generic for a copy, and qualifier what the

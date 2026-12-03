@@ -643,7 +643,7 @@ Mark a function that can fail with `may fail`. It leaves on one of two channels:
 <!-- overview: context, docs-style:ignore
 ```anti
 import anti.fs;
-import anti.log;
+import anti.io;
 import anti.text;
 struct Config { size: int }
 fn parse(f: *fs.File) -> Config may fail { return Config { size: try fs.size(f) }; }
@@ -655,7 +655,7 @@ let path = "anti.toml";
 -->
 ```anti
 let n = text.parse_int(s) catch e {
-	log.warn(f"bad number {s}");
+	io.eprintln("a bad number");
 	yield 0;
 };
 
@@ -1916,14 +1916,12 @@ free(s.ptr);
 
 ```anti
 import anti.fs;
-import anti.log;
 
 let f = fs.open("app.log", fs.Mode.Append) catch fatal;
 fs.close(f) catch fatal;
-log.logger().set_level(log.Level.Warn);
 ```
 
-The 20 modules, with their public items and the functions among them that may fail:
+The 17 modules, with their public items and the functions among them that may fail:
 
 | Module | Public items | May fail |
 |---|---|---|
@@ -1937,11 +1935,8 @@ The 20 modules, with their public items and the functions among them that may fa
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.random` | `Random` | |
 | `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `Changed`, `Snapshot<T>`, `allocator`, `equal`, the hashing helpers `hash_in_order`, `hash_in_order_by`, `hash_in_any_order`, `hash_sum` and `hash_of_sum`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection, `set_if_version` of `Pool`, of the synchronized collections and of `ConcurrentMap`, and `find_one_versioned` of the synchronized ones |
-| `anti.toml` | `Document`, `int_value`, `bool_value` | `Document.read`, `Document.open` |
-| `anti.config` | `Config`, `FileConfig`, `current`, `read` | `read` |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
-| `anti.log` | `Level`, `Format`, `Sink`, `StderrSink`, `FileSink`, `CallbackSink`, `Logger` with `set_name`, `set_level` and `set_format`, `SinkLogger`, `Log`, `logger`, `set`, `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `level_name`, `level_of` | `FileSink.new` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator`, `Shared<T>` | |
 | `anti.raylib` | every function, struct, enum and constant of `raylib.h`, `rlgl.h`, `raymath.h` and `rcamera.h` of raylib 6.0, one module in which raymath and rcamera take the types of raylib, which `anti bind --clang` writes during the build. A program that imports it links raylib, miniaudio and the system libraries of raylib with no option | |
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |

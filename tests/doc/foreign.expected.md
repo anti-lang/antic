@@ -5,7 +5,7 @@ A function whose parameter has a type of another module.
 ## note
 
 ```anti
-pub fn note(to: *log.Logger)
+pub fn note(to: *random.Random)
 ```
 
 Write nothing to `to`.
@@ -16,11 +16,11 @@ Write nothing to `to`.
 pub struct Held
 ```
 
-Hold an allocator, a list of loggers and a configuration.
+Hold an allocator, a list of generators and a failure.
 
 - `from: ?*m.Allocator`
-- `loggers: ?*list.List<*log.Logger>`
-- `config: ?*Config`
+- `generators: ?*list.List<*random.Random>`
+- `failure: ?*SystemError`
 
 ## Keeper
 
@@ -28,20 +28,20 @@ Hold an allocator, a list of loggers and a configuration.
 pub class Keeper
 ```
 
-Take a logger and give back its allocator.
+Take a generator and give back its allocator.
 
 - `n: int`
 
-- `pub fn with(self, to: *log.Logger, from: *m.Allocator) -> *m.Allocator`
+- `pub fn with(self, to: *random.Random, from: *m.Allocator) -> *m.Allocator`
   The allocator of `to`.
 
 ## Quiet
 
 ```anti
-pub abstract class Quiet inherits log.Logger
+pub abstract class Quiet inherits random.Random
 ```
 
-A logger of its own.
+A generator of its own.
 
 ## Counting
 
@@ -54,8 +54,8 @@ An allocator of its own.
 ## Still
 
 ```anti
-pub abstract class Still inherits Config
+pub abstract class Still inherits SystemError
 ```
 
-A configuration of its own.
+A failure of its own.
 

@@ -1,12 +1,12 @@
 //! A mixed workload, the program of condition C1 in
-//! `docs/work-order-llvm-optimization.md`. It does work in eleven modules of
-//! the standard library, so its object shows the growth of code that the five
-//! small programs of `tests/bench` cannot show. On each of 6 rounds it sorts
-//! and filters lists, counts in hash maps and sets, queries sorted maps and
-//! sets, slides a window over a deque and a ring, finds the shortest paths of a
-//! grid with a priority queue, keeps particles in a pool and a tree, sieves
-//! primes in a bit set, writes and reads JSON and TOML, and matches a pattern.
-//! It prints one sum of everything it computed. It has no C twin.
+//! `docs/work-order-llvm-optimization.md`. It does work in ten modules of the
+//! standard library, so its object shows the growth of code that the five small
+//! programs of `tests/bench` cannot show. On each of 6 rounds it sorts and
+//! filters lists, counts in hash maps and sets, queries sorted maps and sets,
+//! slides a window over a deque and a ring, finds the shortest paths of a grid
+//! with a priority queue, keeps particles in a pool and a tree, sieves primes
+//! in a bit set, writes and reads JSON, and matches a pattern. It prints one
+//! sum of everything it computed. It has no C twin.
 
 import anti.collection.deque.{Deque};
 import anti.collection.grid.{Grid};
@@ -22,7 +22,6 @@ import anti.json;
 import anti.random;
 import anti.regex;
 import anti.text;
-import anti.toml;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -439,37 +438,6 @@ fn texts(r: *random.Random) -> int
 	return total;
 }
 
-/// Writes a TOML document and reads values back by their paths.
-fn config(r: *random.Random) -> int
-{
-	let total = 0;
-	let b = text.Builder.new();
-	b.append("name = \"mixed\"\nquiet = false\n");
-	for t in 0..40 {
-		b.append("\n[[stage]]\nindex = ");
-		b.append_int(t);
-		b.append("\nweight = ");
-		b.append_int(draw(r, 1000));
-		b.append("\nlabel = \"stage\"\n");
-	}
-	let doc = toml.Document.read(b.text()) catch fatal;
-	let path = text.Builder.new();
-	for round in 0..20 {
-		for t in 0..40 {
-			path.clear();
-			path.append("stage.");
-			path.append_int(t);
-			path.append(".weight");
-			total = total +% doc.int_of(path.text(), 0);
-		}
-		total = total +% doc.len();
-		if !doc.bool_of("quiet", true) {
-			total = total +% 1;
-		}
-	}
-	return total;
-}
-
 /// Matches a pattern over a text of words and numbers.
 fn patterns(r: *random.Random) -> int
 {
@@ -507,7 +475,6 @@ fn main() -> int
 		total = total +% paths(&r);
 		total = total +% objects(&r);
 		total = total +% texts(&r);
-		total = total +% config(&r);
 		total = total +% patterns(&r);
 	}
 	printf("%lld\n".ptr, total);

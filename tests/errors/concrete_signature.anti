@@ -3,7 +3,7 @@
 //! difference is the message.
 
 import anti.lang;
-import anti.log;
+import anti.mem;
 import anti.text;
 
 class Point
@@ -107,9 +107,14 @@ class Sheet
 	}
 }
 
-class Quiet inherits log.Sink
+class Quiet inherits mem.Allocator
 {
-	concrete fn write(self, line: int)
+	concrete fn alloc(self, size: int, align: int) -> ?*byte
+	{
+		return none;
+	}
+
+	concrete fn free(self, p: int)
 	{
 	}
 }

@@ -1,0 +1,6 @@
+exit 0
+fs-slice.out: sliced
+fs-slice.out-not-this: no file
+fs-été.out: wide one
+wide two
+refused

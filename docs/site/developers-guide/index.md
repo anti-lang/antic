@@ -54,5 +54,5 @@ No chapter covers the subjects below. The overview is `docs/anti-syntax-overview
 
 | Subject | Where it stands |
 |---|---|
-| The modules of the standard library that no chapter uses, `anti.json`, `anti.args`, `anti.fs`, `anti.log` and `anti.os` among them | "Standard library" of the overview |
+| The modules of the standard library that no chapter uses, `anti.json`, `anti.args`, `anti.fs` and `anti.os` among them | "Standard library" of the overview |
 | `target.os`, wire formats and named arguments, which are not built | the overview marks each as not built |

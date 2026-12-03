@@ -1,0 +1,59 @@
+//! The path of a function of `anti.fs` is the bytes of its `str`. A slice of a
+//! longer text opens the file its own bytes name, since no NUL follows it, and
+//! a path outside ASCII names the same file to every function. A path in a
+//! directory that is not there fails.
+
+import anti.fs;
+import anti.io;
+import anti.text;
+
+/// The bytes of `s`, which share its memory.
+fn bytes_of(s: str) -> []byte
+{
+	return []byte { ptr: s.ptr, len: s.len };
+}
+
+/// Append `line` to the file at `path`.
+fn append(path: str, line: str) may fail
+{
+	let file = try fs.open(path, fs.Mode.Append);
+	try fs.write(file, bytes_of(line));
+	try fs.close(file);
+}
+
+/// Print the bytes of the file at `path`, or that there is none.
+fn show(path: str)
+{
+	io.print(path);
+	io.print(": ");
+	let bytes = fs.read_file(path) catch {
+		io.println("no file");
+		return;
+	};
+	io.print(text.from_bytes(bytes));
+	free(bytes.ptr);
+}
+
+fn main() -> int
+{
+	let both = "fs-slice.out-not-this";
+	let sliced = text.slice(both, 0, 12);
+	fs.remove(sliced) catch ignored { };
+	fs.remove(both) catch ignored { };
+	append(sliced, "sliced\n") catch fatal;
+	show(sliced);
+	show(both);
+
+	let wide = "fs-\u{e9}t\u{e9}.out";
+	fs.remove(wide) catch ignored { };
+	append(wide, "wide one\n") catch fatal;
+	append(wide, "wide two\n") catch fatal;
+	show(wide);
+
+	append("fs-missing/fs.out", "lost\n") catch {
+		io.println("refused");
+	};
+	fs.remove(sliced) catch fatal;
+	fs.remove(wide) catch fatal;
+	return 0;
+}

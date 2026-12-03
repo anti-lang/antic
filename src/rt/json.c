@@ -1,8 +1,8 @@
 /* The JSON scanner that Object.deserialize and anti bind share.
 
    DESIGN: the runtime holds the scanner because Object.deserialize runs
-   inside a program. anti links the same file, as it links src/rt/toml.c, so
-   one scanner reads the JSON of both. It reads text from outside the
+   inside a program. anti links the same file, so one
+   scanner reads the JSON of both. It reads text from outside the
    program in both uses. Every read checks at against end first. Malformed
    input is refused with false, never with an abort. */
 

@@ -1,7 +1,7 @@
-//! A direct import of an item of every module of the standard library. The
-//! program reaches the items of eight of them by their bare names. `text` of
-//! `anti.license` would clash with the module `anti.text`, so that one is a
-//! plain import.
+//! A direct import of an item of every module of the standard library but
+//! `anti.graphics` and `anti.raylib`, which link raylib. The program reaches
+//! the items of seven of them by their bare names. `text` of `anti.license`
+//! would clash with the module `anti.text`, so that one is a plain import.
 
 import anti.args.{MISSING_VALUE, UNKNOWN_OPTION};
 import anti.collection.{Iterable};
@@ -17,21 +17,19 @@ import anti.collection.set.{BitSet, Set};
 import anti.collection.sorted.{SortedMap};
 import anti.collection.synchronized.{SyncList};
 import anti.collection.tree.{Tree};
-import anti.config.{Config};
 import anti.error.{SystemError};
 import anti.fs.{File};
 import anti.io.{println};
 import anti.json.{write_int};
 import anti.lang.{Error};
 import anti.license;
-import anti.log.{Level};
+import anti.math.{sqrt};
 import anti.mem.{Allocator};
 import anti.os.{INTERRUPT};
 import anti.random.{Random};
 import anti.regex.{BadPattern};
 import anti.text.{equal};
 import anti.time.{as_seconds, seconds};
-import anti.toml.{Document};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

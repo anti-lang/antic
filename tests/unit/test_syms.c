@@ -444,17 +444,17 @@ static void index_value(const char *archive, const char *field,
         }
     }
     zip_archive_free(&z);
-    doc = anti_rt_toml_read((const unsigned char *)index.data,
+    doc = toml_read((const unsigned char *)index.data,
                             (int64_t)index.length);
     CHECK(doc != NULL);
-    for (n = 0; doc != NULL && n < anti_rt_toml_count(doc); n++) {
-        const char *key = (const char *)anti_rt_toml_key(doc, n).ptr;
+    for (n = 0; doc != NULL && n < toml_count(doc); n++) {
+        const char *key = (const char *)toml_key(doc, n).ptr;
         if (files_ends_with(key, field)) {
-            text_append(out, (const char *)anti_rt_toml_value(doc, n).ptr);
+            text_append(out, (const char *)toml_value(doc, n).ptr);
         }
     }
     if (doc != NULL) {
-        anti_rt_toml_free(doc);
+        toml_free(doc);
     }
     text_free(&index);
 }

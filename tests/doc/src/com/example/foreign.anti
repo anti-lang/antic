@@ -1,37 +1,37 @@
 //! A function whose parameter has a type of another module.
 
 import anti.collection.list;
-import anti.log;
+import anti.random;
 import anti.mem as m;
-import anti.config.{Config};
+import anti.error.{SystemError};
 
 /// Write nothing to `to`.
-pub fn note(to: *log.Logger)
+pub fn note(to: *random.Random)
 {
 }
 
-/// Hold an allocator, a list of loggers and a configuration.
+/// Hold an allocator, a list of generators and a failure.
 pub struct Held
 {
 	from: ?*m.Allocator,
-	loggers: ?*list.List<*log.Logger>,
-	config: ?*Config,
+	generators: ?*list.List<*random.Random>,
+	failure: ?*SystemError,
 }
 
-/// Take a logger and give back its allocator.
+/// Take a generator and give back its allocator.
 pub class Keeper
 {
 	pub n: int = 0,
 
 	/// The allocator of `to`.
-	pub fn with(self, to: *log.Logger, from: *m.Allocator) -> *m.Allocator
+	pub fn with(self, to: *random.Random, from: *m.Allocator) -> *m.Allocator
 	{
 		return from;
 	}
 }
 
-/// A logger of its own.
-pub abstract class Quiet inherits log.Logger
+/// A generator of its own.
+pub abstract class Quiet inherits random.Random
 {
 }
 
@@ -40,7 +40,7 @@ pub abstract class Counting inherits m.Allocator
 {
 }
 
-/// A configuration of its own.
-pub abstract class Still inherits Config
+/// A failure of its own.
+pub abstract class Still inherits SystemError
 {
 }

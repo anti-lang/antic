@@ -399,9 +399,9 @@ Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is
   sanitizer suites 407 of 407 with `cmake --preset asan` and `ubsan` and no other option.
   Windows passed 388 of 388 and skipped `sysroot_digest`, which a Windows host always
   skips. `emit_identity` passed on both.
-- The `std_toml` segmentation fault of `d32dd31` is fixed. It was never the error path:
+- The segmentation fault of `d32dd31` is fixed. It was never the error path:
   antic supplied the out pointer of a `catch` binding over stack storage it never zeroed,
-  and the `=` in `Document.read` tore down whatever the frame held. `docs/decisions.md`
+  and the `=` in the function that may fail tore down whatever the frame held. `docs/decisions.md`
   holds it under "Object model", and `program_out_slot` pins it on every host.
 - `trap_table` reads the two labels with `table[._]run:` and `table[._]main:`. Each host
   spells them its own way: `table.run:` on ELF, `_table.run:` on Mach-O and

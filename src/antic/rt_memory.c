@@ -1,5 +1,5 @@
-/* The end of a run whose memory ran out in a file of the runtime that
-   antic and anti build in, src/rt/toml.c and src/rt/regex.c.
+/* The end of a run whose memory ran out in src/rt/regex.c, a file of the
+   runtime that antic and anti build in, or in src/anti/toml.c.
 
    DESIGN: those files stop through anti_rt_out_of_memory, which the
    runtime defines in src/rt/mem.c. The tools take the definition below

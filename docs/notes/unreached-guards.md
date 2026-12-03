@@ -664,7 +664,7 @@ The entry points of the checker, sorted by batch 3k of the third phase.
 | `resolve_type_inner` | A constant where a type stands, `TYPEX_CONST`. | The parser and the check of a generic argument refuse a constant where a type stands, so no such node reaches the resolution of a type. |
 | `function_type_of` | A function with `self` whose owner has no type yet. | The functions of a class body get their types after the class itself is declared. |
 
-## `src/rt/toml.c`
+## `src/anti/toml.c`
 
 The reader of the TOML subset, sorted by batch 3k of the third phase.
 
@@ -672,7 +672,6 @@ The reader of the TOML subset, sorted by batch 3k of the third phase.
 |---|---|---|
 | `next_pair`, `grow_names` | A room whose double does not fit a `size_t`. | A document of that many pairs does not fit in memory before. |
 | `read_header` | A name of a `[[table]]` and its number that do not fit the buffer of the table. | `read_header` refuses a name within 24 bytes of the size of the buffer, and the number takes 21 at most. |
-| `anti_rt_toml_shape` | A document that is `NULL`. | `anti` calls it with a document it read, and `anti.toml` does not call it. |
 
 ## `src/antic/ast_dump.c`
 
@@ -1113,7 +1112,7 @@ the sections of `lower_stmt.c` and `antl_read_ir.c` above keep theirs.
 Batch 3y of the third phase sorted the sides of the conditions of
 `src/antic/ir_verify.c`, which no batch had chosen by their branches, and
 some of those of `src/antic/header.c`, `src/anti/licensing.c` and
-`src/rt/toml.c`. The rows of the sections of `header.c` and `toml.c`
+`src/anti/toml.c`. The rows of the sections of `header.c` and `toml.c`
 above keep theirs.
 
 | Function | What it guards against | Why no input reaches it |
@@ -1159,14 +1158,14 @@ byte but the quote and the line break.
 
 Batch 3ab of the third phase read the readers of `src/rt/`, `src/anti/`
 and `src/antic/` for an entry that a missing key or an empty element ends
-or drops, and fixed T304 to T308 in `src/rt/conf.c`, `src/anti/syms.c`, `src/anti/manifest.c` and `src/rt/toml.c`.
+or drops, and fixed T304 to T308 in `src/rt/conf.c`, `src/anti/syms.c`, `src/anti/manifest.c` and `src/anti/toml.c`.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `read_elements` of `src/rt/registry.c` | An element of a slice without the comma before it. | The scan before it counted the elements with their commas, and it fails the text without one. |
 | `syms_map_lookup` of `src/anti/syms.c` | A name of a line of the map that is blank to its start. | `cursor_blank` passed the blanks before the name, so its first byte is no blank. |
 
-Two sides of `src/rt/toml.c` are left unsorted. One is a comment that runs
+Two sides of `src/anti/toml.c` are left unsorted. One is a comment that runs
 to the end of the text without its line break. The other is a header cut
 short after its name.
 

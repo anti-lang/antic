@@ -51,7 +51,7 @@ bool manifest_digest_valid(const char *digest);
 
 struct anti_toml;
 
-/* The value of the key path of a TOML document, as src/rt/toml.c gives
+/* The value of the key path of a TOML document, as toml.c gives
    it, or NULL when the document has no such key. An empty value is an
    empty string. The text belongs to the document. Every reader of
    `anti.toml`, `anti.lock` and a repository index looks a key up here. */

@@ -91,7 +91,7 @@ The costs are the same in dev and in release.
 | Bytes in the program | the names and the messages of the three options, in every program |
 | Allocations, locks, atomic operations | 0 |
 
-The options set the runtime alone. The settings of a program's own go through the modules of the standard library: `anti.args` for its command line and `anti.config` for a file of its own. A setting that never changes after the build is a constant, which costs nothing at run time.
+The options set the runtime alone. The settings of a program's own go through its own command line, which the module `anti.args` reads. A setting that never changes after the build is a constant, which costs nothing at run time.
 
 ### Pitfalls
 

@@ -1,6 +1,6 @@
-//! Every module of the standard library, imported under an alias. The program
-//! reaches an item of eight of them by the alias, and the last segment of no
-//! path names a module.
+//! Every module of the standard library but `anti.graphics` and `anti.raylib`,
+//! which link raylib, imported under an alias. The program reaches an item of
+//! seven of them by the alias, and the last segment of no path names a module.
 
 import anti.lang as a_lang;
 import anti.io as a_io;
@@ -12,11 +12,9 @@ import anti.os as a_os;
 import anti.fs as a_fs;
 import anti.random as a_random;
 import anti.collection as a_collection;
-import anti.toml as a_toml;
-import anti.config as a_config;
 import anti.args as a_args;
 import anti.json as a_json;
-import anti.log as a_log;
+import anti.math as a_math;
 import anti.mem as a_mem;
 import anti.regex as a_regex;
 import anti.collection.list as c_list;

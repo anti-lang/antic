@@ -2,8 +2,8 @@
    repositories and the dependencies, with the grammar of a name, a version and
    a digest that the manifest, the lock file and an index share.
 
-   DESIGN: the tool reads the manifest with the runtime's TOML reader,
-   the one the module `anti.toml` reads with. */
+   DESIGN: the tool reads the manifest with the TOML reader of toml.c, the
+   one the lock file and an index are read with. */
 
 #include "manifest.h"
 
@@ -136,7 +136,7 @@ bool manifest_version_valid(const char *version)
 enum opened { OPENED, OPENED_MISSING, OPENED_NO_TOML };
 
 /* Read the manifest at path into *doc, which the caller frees with
-   anti_rt_toml_free when the result is OPENED. A file that is no TOML is
+   toml_free when the result is OPENED. A file that is no TOML is
    reported here, and a missing one is the caller's to report. */
 static enum opened open_manifest(const char *path, struct anti_toml **doc)
 {
@@ -147,7 +147,7 @@ static enum opened open_manifest(const char *path, struct anti_toml **doc)
         text_free(&bytes);
         return OPENED_MISSING;
     }
-    *doc = anti_rt_toml_read((const unsigned char *)bytes.data,
+    *doc = toml_read((const unsigned char *)bytes.data,
                              (int64_t)bytes.length);
     text_free(&bytes);
     if (*doc == NULL) {
@@ -159,10 +159,10 @@ static enum opened open_manifest(const char *path, struct anti_toml **doc)
 
 const char *manifest_value(const struct anti_toml *doc, const char *key)
 {
-    int64_t at = anti_rt_toml_find(doc, (const unsigned char *)key,
+    int64_t at = toml_find(doc, (const unsigned char *)key,
                                    (int64_t)strlen(key));
 
-    return at < 0 ? NULL : (const char *)anti_rt_toml_value(doc, at).ptr;
+    return at < 0 ? NULL : (const char *)toml_value(doc, at).ptr;
 }
 
 /* The value of one key of the manifest, or NULL when the key is missing
@@ -209,7 +209,7 @@ static bool shapes_valid(const char *path, const struct anti_toml *doc)
     for (i = 0; i < sizeof keys / sizeof *keys; i++) {
         const char *key = keys[i].key;
         const char *dot = strchr(key, '.');
-        int64_t shape = anti_rt_toml_shape(doc, (const unsigned char *)key,
+        int64_t shape = toml_shape(doc, (const unsigned char *)key,
                                            (int64_t)strlen(key));
         if (shape != ANTI_TOML_NONE && shape != keys[i].shape) {
             say_anti("%s: [%.*s] %s needs %s\n", path, (int)(dot - key), key,
@@ -247,7 +247,7 @@ bool manifest_layout_read(const char *path, struct text *src,
     layout_of(doc, src, test, build);
     if (opened == OPENED) {
         text_of_key(doc, "package.name", package);
-        anti_rt_toml_free(doc);
+        toml_free(doc);
     }
     return opened != OPENED_NO_TOML;
 }
@@ -278,7 +278,7 @@ static void array_of_key(const struct anti_toml *doc, const char *key,
         const char *value;
         int64_t shape;
         text_appendf(&path, "%s.%zu", key, *count);
-        shape = anti_rt_toml_shape(doc, (const unsigned char *)text_cstr(&path),
+        shape = toml_shape(doc, (const unsigned char *)text_cstr(&path),
                                    (int64_t)path.length);
         value = manifest_value(doc, text_cstr(&path));
         text_free(&path);
@@ -305,7 +305,7 @@ static void array_of_key(const struct anti_toml *doc, const char *key,
    reader keeps every key that way, so the text is the string. */
 static const char *key_at(const struct anti_toml *doc, int64_t index)
 {
-    struct anti_text key = anti_rt_toml_key(doc, index);
+    struct anti_text key = toml_key(doc, index);
 
     return (const char *)key.ptr;
 }
@@ -348,12 +348,12 @@ static bool read_tables(const char *path, const struct anti_toml *doc,
 {
     static const char repositories[] = "repositories.";
     static const char dependencies[] = "dependencies.";
-    int64_t count = anti_rt_toml_count(doc);
+    int64_t count = toml_count(doc);
     int64_t i;
 
     for (i = 0; i < count; i++) {
         const char *key = key_at(doc, i);
-        struct anti_text value = anti_rt_toml_value(doc, i);
+        struct anti_text value = toml_value(doc, i);
         if (strncmp(key, repositories, sizeof repositories - 1) == 0) {
             const char *alias = key + sizeof repositories - 1;
             m->repositories = files_resize(m->repositories,
@@ -442,7 +442,7 @@ bool manifest_read(const char *path, struct manifest *out)
        form needs one, although `anti publish` is not built. It names a
        publication target, so a value that is no string is refused with
        a name as well. */
-    publish = anti_rt_toml_shape(doc, (const unsigned char *)PUBLISH_KEY,
+    publish = toml_shape(doc, (const unsigned char *)PUBLISH_KEY,
                                  (int64_t)strlen(PUBLISH_KEY));
     if (out->name.length == 0 && publish != ANTI_TOML_NONE) {
         say_anti("%s: [package] publish needs a `name`, the package it "
@@ -516,7 +516,7 @@ bool manifest_read(const char *path, struct manifest *out)
     ok = true;
 
 done:
-    anti_rt_toml_free(doc);
+    toml_free(doc);
     if (!ok) {
         manifest_free(out);
     }

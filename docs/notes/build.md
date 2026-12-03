@@ -14,9 +14,8 @@ and writes `anti.lock`, and `src/anti/build.c` compiles. A build reads the
 manifest, checks the compiler version it asks for, resolves the graph, reads
 the modules under the source directory and then builds each target.
 
-The reader of the manifest is `src/rt/toml.c`, the one parser that the module
-`anti.toml` shares. It gained inline tables for this
-step. A dependency is written `{ version = "1.2.4", repo = "ff" }`, and the
+The reader of the manifest is `src/anti/toml.c`, the one parser that every
+reader of TOML in the tool shares. It gained inline tables for this step. A dependency is written `{ version = "1.2.4", repo = "ff" }`, and the
 modules of a version of an index are an array of them.
 
 ## Where a file lands

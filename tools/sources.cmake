@@ -2,9 +2,9 @@
 # CMakeLists.txt builds from these lists and tools/pack-anti.cmake compiles
 # the programs of a package from them, so the two compile the same files.
 # DESIGN: the packer once took a glob of src/antic and src/anti. The anti
-# it compiled lacked src/rt/json.c, src/rt/symbols.c and src/rt/toml.c,
-# which the CMake build had added, and did not link. One list leaves
-# nothing to fall out of step.
+# it compiled lacked src/rt/json.c and src/rt/symbols.c, which the CMake
+# build had added, and did not link. One list leaves nothing to fall out
+# of step.
 
 # The compiler, which the unit tests, antic and anti link. The files of
 # src/rt/ in it are the code that the runtime and the host share.
@@ -119,8 +119,8 @@ set(ANTIC_CORE_INCLUDE_DIRS src/antic)
 
 set(ANTIC_MAIN_SOURCES src/antic/main.c)
 
-# anti reads anti.toml, JSON and the symbols of a binary with the readers
-# of the runtime in src/rt. src/rt/symbols.c stands in the compiler, which
+# anti reads JSON and the symbols of a binary with the readers of the
+# runtime in src/rt. src/rt/symbols.c stands in the compiler, which
 # reads the dSYM of a release program with it. The unit tests link
 # ANTI_CORE_SOURCES, every file of anti but its main.
 set(ANTI_MAIN_SOURCES src/anti/main.c)
@@ -151,9 +151,9 @@ set(ANTI_CORE_SOURCES
     src/anti/symmap.c
     src/anti/syms.c
     src/anti/test.c
+    src/anti/toml.c
     src/anti/units.c
     src/anti/zip.c
-    src/rt/json.c
-    src/rt/toml.c)
+    src/rt/json.c)
 set(ANTI_SOURCES ${ANTI_MAIN_SOURCES} ${ANTI_CORE_SOURCES})
 set(ANTI_INCLUDE_DIRS src/rt)

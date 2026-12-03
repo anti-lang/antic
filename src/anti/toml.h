@@ -1,5 +1,5 @@
-#ifndef ANTI_RT_TOML_H
-#define ANTI_RT_TOML_H
+#ifndef ANTI_TOML_H
+#define ANTI_TOML_H
 
 /* A read of the TOML subset that every TOML file of Anti needs. It holds
    bare keys and quoted keys, `[table]` headers, `[[table]]` arrays,
@@ -9,8 +9,8 @@
    its quotes. Comments run from `#` to the end of the line.
 
    The document is a flat list of keys, each the path of its value with a
-   dot between the parts. A repeated `[[sink]]` numbers its entries, so
-   the first holds `sink.0.kind`, and an array numbers its elements the
+   dot between the parts. A repeated `[[unit]]` numbers its entries, so
+   the first holds `unit.0.name`, and an array numbers its elements the
    same way. An inline table writes one key per pair under the path of the
    table, so `a = { b = 1 }` holds `a.b`, and an array of inline tables
    holds `a.0.b`. */
@@ -22,25 +22,25 @@
 struct anti_toml;
 
 /* Read the document. Returns NULL when the text is not the subset. The
-   caller frees the document with anti_rt_toml_free. */
-struct anti_toml *anti_rt_toml_read(const unsigned char *bytes, int64_t len);
+   caller frees the document with toml_free. */
+struct anti_toml *toml_read(const unsigned char *bytes, int64_t len);
 
 /* The number of keys the document holds. */
-int64_t anti_rt_toml_count(const struct anti_toml *doc);
+int64_t toml_count(const struct anti_toml *doc);
 
-/* The path of the key at index, or an empty text past the end. */
-struct anti_text anti_rt_toml_key(const struct anti_toml *doc, int64_t index);
+/* The path of the key at index, which is below the count. */
+struct anti_text toml_key(const struct anti_toml *doc, int64_t index);
 
-/* The value of the key at index, as the document writes it, with the
-   quotes of a string removed. */
-struct anti_text anti_rt_toml_value(const struct anti_toml *doc,
+/* The value of the key at index, which is below the count, as the document
+   writes it, with the quotes of a string removed. */
+struct anti_text toml_value(const struct anti_toml *doc,
                                     int64_t index);
 
 /* The index of the key `path`, or -1 when the document has none. */
-int64_t anti_rt_toml_find(const struct anti_toml *doc,
+int64_t toml_find(const struct anti_toml *doc,
                           const unsigned char *path, int64_t len);
 
-/* The shape of the value at a path, which anti_rt_toml_shape gives. */
+/* The shape of the value at a path, which toml_shape gives. */
 enum anti_toml_shape {
     ANTI_TOML_NONE,     /* the document names nothing at the path */
     ANTI_TOML_STRING,   /* a string in quotes */
@@ -52,14 +52,11 @@ enum anti_toml_shape {
 
 /* The shape of the value at `path`, an enum anti_toml_shape. An empty
    array or table holds no key, and its shape is still found. */
-int64_t anti_rt_toml_shape(const struct anti_toml *doc,
+int64_t toml_shape(const struct anti_toml *doc,
                            const unsigned char *path, int64_t len);
-
-/* The line the value of the key at index came from, counting from 1. */
-int64_t anti_rt_toml_line(const struct anti_toml *doc, int64_t index);
 
 /* Free the document and every key and value it holds. A NULL doc does
    nothing. */
-void anti_rt_toml_free(struct anti_toml *doc);
+void toml_free(struct anti_toml *doc);
 
 #endif
