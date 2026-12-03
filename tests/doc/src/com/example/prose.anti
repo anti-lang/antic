@@ -18,12 +18,12 @@
 //! -x starts no item, and `f(x`, `Zeta`, `_under`, `x9`, `a.9b`, `{x}` and `a{`
 //! are code.
 
-//#! The note of the module, which the developer's page holds.
+//#! An ordinary comment, by [L-3], which no page holds.
 
 /// Adds one to `n`. The block of its example never closes.
 /// ```anti
 /// let two = add(1);
-//# The note of `add`.
+//# An ordinary comment beside `add`.
 pub fn add(n: int) -> int
 {
 	return n + 1;

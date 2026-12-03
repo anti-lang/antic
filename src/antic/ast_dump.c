@@ -824,7 +824,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
         }
         end(d, start, type);
         dump_doc(d, depth + 1, "doc", &params[i].doc);
-        dump_doc(d, depth + 1, "note", &params[i].note);
         /* An enum value carries a name and no type. */
         if (params[i].type != NULL) {
             dump_type(d, depth + 1, params[i].type);
@@ -953,7 +952,6 @@ static void dump_module(struct dumper *d, const struct module *module)
     size_t j;
 
     dump_doc(d, 0, "module_doc", &module->doc);
-    dump_doc(d, 0, "module_note", &module->note);
     for (i = 0; i < module->import_count; i++) {
         const struct import *imp = &module->imports[i];
         text_appendf(d->out, "import %.*s", (int)imp->module.length,
@@ -996,7 +994,6 @@ static void dump_module(struct dumper *d, const struct module *module)
         end(d, start,
             it->kind == ITEM_STRUCT || it->kind == ITEM_UNION ? NULL : type);
         dump_doc(d, 1, "doc", &it->doc);
-        dump_doc(d, 1, "note", &it->note);
         if (it->packed) {
             simple(d, 1, "packed", NULL);
         }
@@ -1067,7 +1064,6 @@ static void dump_module(struct dumper *d, const struct module *module)
                 label_name(d, "case", NULL, &one->name);
                 end(d, at, NULL);
                 dump_doc(d, 2, "doc", &one->doc);
-                dump_doc(d, 2, "note", &one->note);
                 dump_params(d, 2, "field", one->fields, one->field_count,
                             payload);
             }

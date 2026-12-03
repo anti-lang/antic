@@ -89,8 +89,8 @@ The literals of the lexer:
 - Strings by the table `string_prefixes`: `"..."`, `r"..."`, `b"..."`,
   `br"..."`, `f"..."`, `rf"..."`, `x"..."` and `re"..."`. Every form but
   `x"..."` takes `#` delimiters. `fr"` is refused with a message of its own.
-- The comments, the doc comment `///`, the module doc comment `//!` and the
-  notes `//#` and `//#!`, each in a line form and a block form.
+- The comments, the doc comment `///` and the module doc comment `//!`, each
+  in a line form and a block form.
 
 ### Contextual words
 
@@ -114,7 +114,7 @@ asks for it with `parser_is_word`:
 
 | Form | Node kind | Built in |
 |---|---|---|
-| `//!` and `//#!` at the top of the file | the doc of the module | `parser.c` |
+| `//!` at the top of the file | the doc of the module | `parser.c` |
 | `allow(...)` at the top of the file | a clause | `parser.c` |
 | `import a.b;`, `import a.b as c;`, `import a.b.{x, y};` | an import | `parser.c` |
 | `link framework "Name";`, `link linux "Name";` | a link line | `parser.c` |
@@ -1551,7 +1551,6 @@ Where two rules meet, and where three do:
 | variadic `extern fn` | `programs/alias_access` | none |
 | module doc comment `//!` | `programs/alias_access` | none |
 | doc comment `///` | `programs/alias_access` | none |
-| note `//#` | `modules/blocks/com/example/geo` | none |
 | `import a.b as c` | `std/sync_equal` | none |
 | `internal` item | `modules/internal/com/example/core` | none |
 | `link framework` | `anti-build/clock/src/com/example/cf` | none |

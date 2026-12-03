@@ -20,10 +20,6 @@ lead to pages.
 -x starts no item, and `f(x`, `Zeta`, `_under`, `x9`, `a.9b`, `{x}` and `a{`
 are code.
 
-## Internals
-
-The note of the module, which the developer's page holds.
-
 ## add
 
 ```anti
@@ -34,8 +30,4 @@ Adds one to `n`. The block of its example never closes.
 ```anti
 let two = add(1);
 ```
-
-### Internals
-
-The note of `add`.
 

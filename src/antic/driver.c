@@ -278,7 +278,7 @@ static bool module_name(const struct options *o, struct text *out,
     }
     /* The warning stands at the top of the file, where a clause of the
        whole file covers it. */
-    if (o->library && !o->front_end && diags != NULL &&
+    if (o->library && !o->front_end &&
         modpath_segments(text_cstr(out)) == 1) {
         diagnostics_warn(diags, NAME_SINGLE_SEGMENT_PATH, 1, 1,
                          "the module path `%s` has one segment, which is "
@@ -1589,113 +1589,19 @@ done:
     return iface;
 }
 
-/* DESIGN: `anti doc` builds user docs from the public interface of one
-   module and nothing else. The interface of a library file and the
-   interface of its source are then the same structure. The command
-   renders that one structure, so the doc-equivalence test of
-   docs/tooling.md measures the library file and not the renderer. Dev
-   docs need the private items and the `//#` notes, which live in the
-   syntax tree alone. tree is filled for a source input and left NULL for
-   a library file. What the interface points at lives in arena, types and
-   program. */
-static const struct interface *interface_of(const struct options *o,
-                                            struct arena *arena,
-                                            struct types *types,
-                                            struct ir_module *program,
-                                            struct module **tree)
-{
-    struct diagnostics diags = {0};
-    struct token_list tokens = {0};
-    struct module *parsed = NULL;
-    struct interface *iface = NULL;
-    const struct interface **libraries = NULL;
-    struct paths paths = {0};
-    struct text source = {0};
-    struct text module = {0};
-    struct sema_inputs in;
-    char *kept;
-    char *kept_module;
-    size_t length = strlen(o->input);
-    bool library_file = length > strlen(ANTL_SUFFIX) &&
-                        strcmp(o->input + length - strlen(ANTL_SUFFIX),
-                               ANTL_SUFFIX) == 0;
-
-    *tree = NULL;
-    types_init(types, arena);
-    if (library_file) {
-        return library_interface(o, arena, types, program);
-    }
-    if (!read_source(o->input, &source)) {
-        goto done;
-    }
-    /* The names of the interface point into the source, which outlives
-       the call in the memory pool and not in this buffer. */
-    kept = arena_alloc(arena, source.length + 1);
-    memcpy(kept, text_cstr(&source), source.length + 1);
-    if (!lexer_lex(kept, source.length, arena, &diags, &tokens) ||
-        !parser_parse(kept, &tokens, arena, &diags, &parsed)) {
-        report_diagnostics(o, &diags);
-        goto done;
-    }
-    drop_test_blocks(parsed, false);
-    if (!module_name(o, &module, NULL)) {
-        goto done;
-    }
-    if (!driver_find_libraries(o, parsed, arena, &paths)) {
-        goto done;
-    }
-    libraries = alloc_zeroed(paths.count + 1, sizeof *libraries);
-    if (!driver_load_libraries(&paths, text_cstr(&module), parsed, o->input,
-                               arena, types, program, libraries)) {
-        goto done;
-    }
-    /* The types of the module name its path. A page reads the module of
-       the generic a copy names, so the path lives as long as they do. */
-    kept_module = arena_alloc(arena, module.length + 1);
-    memcpy(kept_module, text_cstr(&module), module.length + 1);
-    memset(&in, 0, sizeof in);
-    in.module_name = kept_module;
-    in.package = o->package_name;
-    in.libraries = libraries;
-    in.library_count = paths.count;
-    in.types = types;
-    in.arena = arena;
-    in.diags = &diags;
-    if (!sema_check(parsed, &in, false)) {
-        warnings_apply(parsed, &diags, 0, false);
-        report_diagnostics(o, &diags);
-        goto done;
-    }
-    sema_strip_generics(parsed, arena);
-    warnings_apply(parsed, &diags, 0, false);
-    report_diagnostics(o, &diags);
-    iface = arena_alloc(arena, sizeof *iface);
-    sema_interface(parsed, kept_module, arena, iface);
-    *tree = parsed;
-
-done:
-    free((void *)libraries);
-    free((void *)paths.items);
-    lexer_token_list_free(&tokens);
-    diagnostics_free(&diags);
-    text_free(&source);
-    text_free(&module);
-    return iface;
-}
-
 bool driver_interface(const struct options *options, driver_interface_use use,
                       void *data)
 {
     struct arena arena = {0};
     struct types types;
     struct ir_module program;
-    struct module *tree = NULL;
     const struct interface *iface;
 
+    types_init(&types, &arena);
     ir_module_init(&program, &arena, "");
-    iface = interface_of(options, &arena, &types, &program, &tree);
+    iface = library_interface(options, &arena, &types, &program);
     if (iface != NULL) {
-        use(iface, tree, data);
+        use(iface, data);
     }
     ir_module_free(&program);
     arena_free(&arena);

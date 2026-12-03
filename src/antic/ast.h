@@ -791,7 +791,6 @@ struct param {
     struct type_expr *type;
     struct symbol *symbol;
     struct doc_text doc;            /* fields only */
-    struct doc_text note;           /* fields only */
     struct expr *bits;              /* the width of a bitfield, or NULL */
     /* A field default, an enum value or the default of a parameter. */
     struct expr *value;
@@ -837,7 +836,6 @@ struct variant_case {
     struct name name;
     struct pos pos;
     struct doc_text doc;            /* the /// text */
-    struct doc_text note;           /* the //# text */
     struct param *fields;
     size_t field_count;
 };
@@ -902,7 +900,6 @@ struct item {
     size_t case_count;
     struct symbol *symbol;
     struct doc_text doc;            /* the /// text */
-    struct doc_text note;           /* the //# text */
     struct item **members;          /* the functions and constants of a body */
     size_t member_count;
     enum fn_contract contract;      /* ITEM_FN */
@@ -1046,7 +1043,6 @@ struct module {
        types the file writes, which its messages follow. */
     unsigned spelled;
     struct doc_text doc;            /* the `//!` text */
-    struct doc_text note;           /* the `//#!` text */
     struct import *imports;
     size_t import_count;
     struct item **items;

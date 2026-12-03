@@ -36,7 +36,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti test [--release] [--memory-checks] <file.anti>...` | Compile each module with its `tests` and `fixtures` blocks, write a runner and run it |
 | `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
-| `anti doc [--dev] [--private] [--markdown] [<file.antl>...]` | Write user docs or developer docs |
+| `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |
 | `anti bind <api.json>\|--clang <header>...` | Write a binding module and, when needed, a shim |
 | `anti bind --header <file.antl>` | Write a C header from a library file without the source |
 | `anti license [--project [--notice]] [--from <binary>] [--from-archive <library>]` | Print or write licence and attribution text |
@@ -235,7 +235,7 @@ Each module of a project compiles into its own `.antl` file. The file holds thes
 4. The public interface: its types, its items with the `///` text of each, and the checked tree of every generic.
 5. The lowered, unoptimised IR of every function body.
 
-A library file never stores a `//#` note or an ordinary comment. [Chapter 9]({{% relref "/programming/writing-a-compiler/09-modules-and-library-files" %}}) describes the format. The tool hands the fields of the manifest to the driver as the options of antic below would.
+A library file never stores an ordinary comment. [Chapter 9]({{% relref "/programming/writing-a-compiler/09-modules-and-library-files" %}}) describes the format. The tool hands the fields of the manifest to the driver as the options of antic below would.
 
 | Manifest | Option of antic |
 |---|---|
@@ -274,16 +274,14 @@ The line breaks of the author stand where no rule moves them, and no rule reflow
 
 ### Doc comment markers
 
-Comments run from `//` to the end of the line or from `/*` to `*/`, and block comments do not nest. Four markers attach documentation to the syntax tree, and each has a line form and a block form that give the same text.
+Comments run from `//` to the end of the line or from `/*` to `*/`, and block comments do not nest. Two markers attach documentation to the syntax tree, and each has a line form and a block form that give the same text.
 
-| Line form | Block form | Attaches to | Audience |
-|---|---|---|---|
-| `///` | `/** */` | The next item or field | Whoever can see the item |
-| `//!` | `/*! */` | The module | The module's user |
-| `//#` | `/*# */` | The next item | Developers of the library |
-| `//#!` | `/*#! */` | The module | Developers of the library |
+| Line form | Block form | Attaches to |
+|---|---|---|
+| `///` | `/** */` | The next item or field |
+| `//!` | `/*! */` | The module |
 
-Visibility decides the audience of `///`. On a `pub` item it documents the contract for the user of the library, and on a private item it documents the item for its developer. A `//#` note records an implementation detail, such as the invariant of a struct or the reason for an algorithm. The `//!` text is the user's guide to the module, and `//#!` is the developer's guide. [Chapter 4]({{% relref "/programming/writing-a-compiler/04-lexer" %}}) defines both forms in the lexer.
+Visibility decides the audience of `///`. On a `pub` item it documents the contract for the user of the library, and on a private item it documents the item for its developer. The `//!` text is the guide to the module. An ordinary comment records an implementation detail, such as the invariant of a struct or the reason for an algorithm. [Chapter 4]({{% relref "/programming/writing-a-compiler/04-lexer" %}}) defines both forms in the lexer.
 
 A block of one line holds its text between the opener and `*/`. Over more than one line the text starts on the line after the opener and ends on the line before `*/`. Text on a delimiter line is a lexical error. A fenced code block inside a block comment must not contain `*/`, so such an item takes the line form.
 
@@ -301,16 +299,9 @@ Headings, emphasis, tables, images, numbered lists and HTML are outside the subs
 
 ### Documentation generator
 
-The command `anti doc` writes user docs, and `anti doc --dev` writes developer docs.
+The command `anti doc` writes the pages from library files, as in `anti doc tree.antl`, because the interface holds the doc text. A source it is given is compiled to its library file first. A library user needs neither the source nor an online copy, and the standard library documents itself from the package. A page shows the `pub` items of a module alone.
 
-| Marker | On a public item | On a private item |
-|---|---|---|
-| `///` | User docs and developer docs | Developer docs |
-| `//#` | Developer docs | Developer docs |
-
-User docs need only a library file, as in `anti doc tree.antl`, because the interface holds the doc text. A page built from a library file equals the page built from the source. A library user needs neither the source nor an online copy, and the standard library documents itself from the package. Developer docs need the source, and `--dev` refuses a library file. The option `--private` adds private items to the user docs and needs the source as well.
-
-The output is one HTML page per module with an index page, or Markdown with `--markdown` for a Hugo site. The HTML carries eight class names and no styling: `doc`, `index`, `item`, `signature`, `code`, `fields`, `members` and `internals`. A fenced `anti` block of a doc comment becomes a `pre` of class `code`.
+The output is one HTML page per module with an index page, or Markdown with `--markdown` for a Hugo site. The HTML carries seven class names and no styling: `doc`, `index`, `item`, `signature`, `code`, `fields` and `members`. A fenced `anti` block of a doc comment becomes a `pre` of class `code`.
 
 ## Bindings
 

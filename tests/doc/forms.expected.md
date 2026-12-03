@@ -136,7 +136,7 @@ pub class Part
 
 A part another class holds.
 
-- `pub n: int`
+- `n: int`
   A count.
 
 ## Base
@@ -147,7 +147,7 @@ pub class Base
 
 A base.
 
-- `pub n: int`
+- `n: int`
   A number.
 
 - `pub fn get(self) -> int`
@@ -161,12 +161,9 @@ pub final class Leaf inherits Base
 
 A class with every kind of field.
 
-- `implements named: Named`
-- `use part: Part`
-  A part whose functions the class takes.
-- `pub own next: ?*Part`
+- `own next: ?*Part`
   An owned pointer.
-- `pub low: u8 : 3`
+- `low: u8 : 3`
   Three bits.
 
 - `pub concrete fn name(self) -> str`
@@ -179,9 +176,6 @@ pub synchronized class Locked
 
 Holds a number under the lock of the object.
 
-- `n: int`
-- `(lock): Object lock`
-
 - `pub fn get(self) -> int`
   Runs under the lock of its object.
   The number.
@@ -193,8 +187,6 @@ pub concurrent class Counted
 ```
 
 A class of atomic fields.
-
-- `atomic n: int`
 
 ## printf
 

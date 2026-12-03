@@ -127,7 +127,6 @@ Q9 of the report of the second batch.
 | `library_interface` and `driver_library_header` | A library file that holds no module of its own name. | antic writes every library file with the module it is named after. |
 | `driver_library_header` | A header that fails for `anti bind --header`, and a failure of `sema_check` on an empty module. | `unit_library_header` reads the header first, and an empty module passes the check. |
 | `report_diagnostics` | The count of a warning that is not promoted. | `anti check` alone asks for the counts, and it passes `--warnings-as-errors`, which promotes every warning. |
-| `module_name` | A library file read without a list of diagnostics. | `interface_of`, the one caller without a list, reads a source for a doc page, and a library file takes another path. |
 
 ## `src/anti/test.c`
 
@@ -774,7 +773,6 @@ The pages of `anti doc`, sorted by batch 3l of the third phase.
 |---|---|---|
 | `const_value` | A constant without a value. | The check gives every constant a value or refuses the module, and the reader reads one for every constant the file carries. |
 | `variant_cases` | A variant without the enum of its tags. | The checker gives every variant that enum as its base, and the reader reads it with the variant. |
-| `tree_item` | An item without a symbol or a type, or one of a `tests` or `fixtures` block. | `anti doc` builds without `--tests`, so the parser drops both blocks, and the check gives every item it keeps a symbol and a type or refuses the module. |
 
 ## `src/antic/ir.c`
 
@@ -1666,7 +1664,6 @@ the batch, at `0ff649a3`.
 | `doc_type_name` of `src/antic/docpage.c`, line 35 | No type. | Every caller passes the type of a field, a parameter, a result, a constant or a base, which the checker gives each. |
 | `declared_result` and `declared_params` of `src/antic/docpage.c`, lines 130 and 144 | A function with the out pointer and no parameter. | The out pointer is itself a parameter of the type. |
 | `declared_result` of `src/antic/docpage.c`, line 134 | A function type without a result. | Every function type carries one, `void` where the declaration writes none. |
-| `declared_params` of `src/antic/docpage.c`, line 147 | A count without `self`. | Every caller passes `false`, and `body_entries` reads `self` from the count the declaration wrote. |
 | `type_params` of `src/antic/docpage.c`, line 214 | A type parameter without its record. | The checker gives every type parameter of a struct, a class and a variant its record, and the library file carries it. |
 | `fn_signature` of `src/antic/docpage.c`, line 256 | More names than the type has parameters. | The count the declaration wrote never exceeds the parameters of its type, which hold `self` and the out pointer besides. |
 | `fn_signature` of `src/antic/docpage.c`, line 261 | A parameter of a bound function. | No declaration writes the type of a bound function. `let f = c.area;` gives it to a local alone. |
@@ -1680,7 +1677,6 @@ the batch, at `0ff649a3`.
 | `body_values` and `body_entries` of `src/antic/docpage.c`, lines 528, 529, 594 and 595 | A member without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |
 | `constraint_signature` of `src/antic/docpage.c`, lines 648 and 652 | A constraint without its set, and a set without its declaration. | The checker gives every constraint its set, which names the item that declares it, and the reader of a library file does the same. |
 | `interface_item` of `src/antic/docpage.c`, line 684 | An item of the interface without its type. | The interface of a module is written after a check without an error, where every item has its type. |
-| `tree_items` of `src/antic/docpage.c`, line 825 | Two items that start on one line. | Every source of a test stands in the canonical form, which `fmt_canonical` checks, and that form starts each item on a line of its own. |
 | `build_page` of `src/antic/docpage.c`, line 877 | An interface without its doc text. | `sema_interface` of `src/antic/sema_export.c` writes an empty text for a module without `//!`, and the reader reads the text the file carries. |
 | `lower_table_index` of `src/antic/lower_desc.c`, line 42 | A function the table of the class lacks. | Every caller asks for a function the checker found in the chain of the class. |
 | `lower_note_table_read` and `foreign_class` of `src/antic/lower_desc.c`, lines 75 and 101 | A class with a base that the compiler declares. | `anti.lang.Object` is the one class the compiler declares, and it has no base. |

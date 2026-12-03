@@ -153,7 +153,6 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
         }
         memset(&field, 0, sizeof field);
         field.doc = parser_doc_before(p, TOKEN_DOC);
-        field.note = parser_doc_before(p, TOKEN_NOTE);
         field.pos = parser_pos_of(parser_peek(p));
         if (parser_check(p, TOKEN_INHERITS)) {
             parser_inherits_in_body(p, it);
@@ -254,7 +253,6 @@ static bool variant_case(struct parser *p, struct variant_case *one)
 
     memset(one, 0, sizeof *one);
     one->doc = parser_doc_before(p, TOKEN_DOC);
-    one->note = parser_doc_before(p, TOKEN_NOTE);
     one->pos = parser_pos_of(parser_peek(p));
     if (!parser_expect_name(p, &one->name)) {
         return false;
@@ -266,7 +264,6 @@ static bool variant_case(struct parser *p, struct variant_case *one)
         struct param field;
         memset(&field, 0, sizeof field);
         field.doc = parser_doc_before(p, TOKEN_DOC);
-        field.note = parser_doc_before(p, TOKEN_NOTE);
         field.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &field.name) ||
             !parser_expect(p, TOKEN_COLON) ||
@@ -356,7 +353,6 @@ static struct item *struct_item(struct parser *p, struct item *it)
         struct param field;
         memset(&field, 0, sizeof field);
         field.doc = parser_doc_before(p, TOKEN_DOC);
-        field.note = parser_doc_before(p, TOKEN_NOTE);
         field.pos = parser_pos_of(parser_peek(p));
         if (!parser_struct_field_only(p, it)) {
             free(fields.data);
@@ -413,7 +409,6 @@ static struct item *enum_item(struct parser *p, struct item *it)
         struct param value;
         memset(&value, 0, sizeof value);
         value.doc = parser_doc_before(p, TOKEN_DOC);
-        value.note = parser_doc_before(p, TOKEN_NOTE);
         value.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &value.name) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
@@ -454,7 +449,6 @@ static struct item *item_level(struct parser *p)
 
     it->pos = parser_pos_of(start);
     it->doc = parser_doc_before(p, TOKEN_DOC);
-    it->note = parser_doc_before(p, TOKEN_NOTE);
     it->exported = parser_accept(p, TOKEN_EXPORT);
     it->pub = it->exported || parser_accept(p, TOKEN_PUB);
     it->vis = it->pub ? VIS_PUB : VIS_PRIVATE;

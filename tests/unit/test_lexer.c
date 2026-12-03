@@ -186,14 +186,10 @@ static void docs(const char *source, const char *expected)
     CHECK(l.ok);
     for (i = 0; i < l.tokens.count; i++) {
         const struct token *t = &l.tokens.items[i];
-        if (t->kind != TOKEN_DOC && t->kind != TOKEN_MODULE_DOC &&
-            t->kind != TOKEN_NOTE && t->kind != TOKEN_MODULE_NOTE) {
+        if (t->kind != TOKEN_DOC && t->kind != TOKEN_MODULE_DOC) {
             continue;
         }
-        text_append(&out, t->kind == TOKEN_DOC          ? "doc:"
-                          : t->kind == TOKEN_MODULE_DOC ? "module_doc:"
-                          : t->kind == TOKEN_NOTE       ? "note:"
-                                                        : "module_note:");
+        text_append(&out, t->kind == TOKEN_DOC ? "doc:" : "module_doc:");
         for (k = 0; k < t->value.text.length; k++) {
             char c = t->value.text.bytes[k] == '\n' ? '|'
                                                     : t->value.text.bytes[k];
@@ -334,11 +330,16 @@ void test_lexer(void)
          "doc:Dot product.||    indented\n");
     /* One line holds the opener, the text and the closer. */
     docs("/" "** Dot product. */\nfn f() {}", "doc:Dot product.\n");
-    docs("/" "*!  Guide.  */\n/" "*# Keep. */\nfn f() {}",
-         "module_doc:Guide.\nnote:Keep.\n");
+    docs("/" "*!  Guide.  */\nfn f() {}", "module_doc:Guide.\n");
     docs("/" "** */\nfn f() {}", "doc:\n");
+    /* [L-3]: `//#` and `//#!` are ordinary comments, in both forms. One
+       between two lines of a doc comment ends the first, as `//` does. */
     docs("//! Guide.\n//#! Build notes.\n//# Invariant.\nstruct S { a: int }",
-         "module_doc:Guide.\nmodule_note:Build notes.\nnote:Invariant.\n");
+         "module_doc:Guide.\n");
+    docs("/" "*#! Build notes. */\n/" "*# Invariant. */\nstruct S { a: int }",
+         "");
+    docs("/// One.\n//# Between.\n/// Two.\nfn f() {}", "doc:One.\ndoc:Two.\n");
+    error("fn f() {}\n/" "*# Open.", 2, 1, "unterminated block comment");
     /* A line of a doc comment that ends with CR and LF holds no CR. */
     docs("/// Dot\r\n/// product.\r\nfn f() {}", "doc:Dot|product.\n");
     /* The last line of a source is a doc comment without a line end. */
@@ -347,7 +348,7 @@ void test_lexer(void)
        comments. */
     docs("/" "*!\n  Guide.\n*/\n/" "*#!\n  Notes.\n*/\n/" "*#\n  Keep.\n*/\n"
          "fn f() {}",
-         "module_doc:Guide.\nmodule_note:Notes.\nnote:Keep.\n");
+         "module_doc:Guide.\n");
     /* Four slashes, an empty block and three stars stay ordinary. */
     docs("//// rule\n/**/\n/*** banner */\nfn f() {}", "");
     /* A block of more than one line whose lines end with CR and LF holds
@@ -357,11 +358,11 @@ void test_lexer(void)
     docs("/" "** Gives a * b. *" "/\nfn f() {}", "doc:Gives a * b.\n");
     /* A block of one line that the source ends inside never ends. */
     error("fn f() {}\n/" "** Last.", 2, 1, "unterminated block comment");
-    /* The category that `--dump-tokens` prints for the kinds of literal
-       and of note that its tests of a whole source do not hold. */
+    /* The category that `--dump-tokens` prints for the kinds that its
+       tests of a whole source do not hold. */
     CHECK_STR(lexer_token_category(TOKEN_BYTES), "string_lit");
     CHECK_STR(lexer_token_category(TOKEN_FORMAT), "string_lit");
-    CHECK_STR(lexer_token_category(TOKEN_MODULE_NOTE), "doc");
+    CHECK_STR(lexer_token_category(TOKEN_MODULE_DOC), "doc");
     {
         static const enum token_kind k[] = {
             TOKEN_FN, TOKEN_IDENT, TOKEN_LPAREN, TOKEN_RPAREN, TOKEN_ARROW,

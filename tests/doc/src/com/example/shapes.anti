@@ -19,8 +19,8 @@
 //! [mail](mailto:a@example.com), [far](//example.com/far) and
 //! [hidden](java	script:alert).
 
-//#! The module is one file. `helper` and `Canvas.secret` are the two items no
-//#! reader of the library sees.
+// The module is one file. `helper` and `Canvas.secret` are the two functions no
+// reader of the library sees.
 
 import anti.lang;
 
@@ -91,8 +91,6 @@ pub class Canvas
 	}
 }
 
-//# The area is four times the radius, which is close enough for the test and
-//# wrong everywhere else.
 /// The area of `c`, rounded down.
 pub fn area(c: Circle) -> int
 {

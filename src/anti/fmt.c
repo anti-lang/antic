@@ -1491,11 +1491,8 @@ static void wrap_doc(const char *text, size_t length, size_t used,
     }
 }
 
-/* The bytes of the marker that opens a doc comment, three or four. */
-static size_t marker_length(const char *s)
-{
-    return s[2] == '#' && s[3] == '!' ? 4 : 3;
-}
+/* The bytes of the marker that opens a doc comment. */
+#define DOC_MARKER 3
 
 /* Whether a line holds whitespace alone. */
 static bool blank_line(const char *s, size_t length)
@@ -1621,7 +1618,6 @@ static void flush_doc_line(struct emitter *e)
 static void emit_doc(struct emitter *e, const struct piece *p)
 {
     const char *src = e->src + p->offset;
-    size_t marker = marker_length(src);
     bool block = src[1] == '*';
     size_t used = e->depth * TAB_COLUMNS;
     struct text text = {0};
@@ -1635,14 +1631,14 @@ static void emit_doc(struct emitter *e, const struct piece *p)
         strip_gutter(&text);
         wrap_doc(text_cstr(&text), text.length, used, &wrapped);
     } else {
-        wrap_doc(text_cstr(&text), text.length, used + marker + 1, &wrapped);
+        wrap_doc(text_cstr(&text), text.length, used + DOC_MARKER + 1, &wrapped);
     }
     s = text_cstr(&wrapped);
     if (block && p->line == p->end_line &&
         newlines_in(s, 0, wrapped.length) == 0 &&
-        used + marker + 1 + columns_of(s, wrapped.length) + 3 <=
+        used + DOC_MARKER + 1 + columns_of(s, wrapped.length) + 3 <=
             WRAP_COLUMNS) {
-        text_append_bytes(&e->line, src, marker);
+        text_append_bytes(&e->line, src, DOC_MARKER);
         if (wrapped.length > 0) {
             text_append(&e->line, " ");
             text_append_bytes(&e->line, s, wrapped.length);
@@ -1654,7 +1650,7 @@ static void emit_doc(struct emitter *e, const struct piece *p)
         return;
     }
     if (block) {
-        text_append_bytes(&e->line, src, marker);
+        text_append_bytes(&e->line, src, DOC_MARKER);
         flush(e);
     }
     for (i = 0; i <= wrapped.length;) {
@@ -1663,7 +1659,7 @@ static void emit_doc(struct emitter *e, const struct piece *p)
             end++;
         }
         if (!block) {
-            text_append_bytes(&e->line, src, marker);
+            text_append_bytes(&e->line, src, DOC_MARKER);
             if (end > i) {
                 text_append(&e->line, " ");
             }
@@ -1682,8 +1678,7 @@ static void emit_doc(struct emitter *e, const struct piece *p)
 
 static bool is_doc(enum token_kind kind)
 {
-    return kind == TOKEN_DOC || kind == TOKEN_MODULE_DOC ||
-           kind == TOKEN_NOTE || kind == TOKEN_MODULE_NOTE;
+    return kind == TOKEN_DOC || kind == TOKEN_MODULE_DOC;
 }
 
 /* An ordinary comment of its own line, written at the indent of the

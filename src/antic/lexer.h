@@ -28,8 +28,6 @@ enum token_kind {
     /* Doc comments, the text in value.text */
     TOKEN_DOC,
     TOKEN_MODULE_DOC,
-    TOKEN_NOTE,
-    TOKEN_MODULE_NOTE,
 
     /* Keywords */
     TOKEN_AS, TOKEN_BREAK, TOKEN_CONST, TOKEN_CONTINUE, TOKEN_DO,

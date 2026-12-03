@@ -50,8 +50,8 @@ static int usage(FILE *out)
           "                 [<file.anti>...]\n"
           "       anti check [--targets all] [--work <dir>] [-I <dir>]\n"
           "                  [--runtime <dir>] [<file.anti>...]\n"
-          "       anti doc [--dev] [--private] [--markdown] [-o <dir>]\n"
-          "                [--work <dir>] [-I <dir>] [--runtime <dir>]\n"
+          "       anti doc [--markdown] [-o <dir>] [--work <dir>] [-I <dir>]\n"
+          "                [--runtime <dir>]\n"
           "                [<file.anti>|<file.antl>...]\n"
           "       anti fmt [--check] [<file.anti>...]\n"
           "       anti bind <api.json>|--clang <header>... [-o <dir>]\n"
@@ -117,13 +117,10 @@ static int usage(FILE *out)
           "every source under the directories that `[layout]` of anti.toml\n"
           "names.\n"
           "\n"
-          "doc writes one page per module and an index of them. User docs\n"
-          "come from the public interface alone, so a library file is\n"
-          "enough and a page built from one reads as the page built from\n"
-          "the source. --dev writes the developer's docs, which need the\n"
-          "source and carry the private items and the `//#` notes.\n"
-          "--private keeps the private items in the user docs and needs\n"
-          "the source as well. The pages are plain semantic HTML with a\n"
+          "doc writes one page per module and an index of them. A page comes\n"
+          "from the public interface of a library file, so no source is\n"
+          "needed. A source is compiled to its library file in the work\n"
+          "directory first. The pages are plain semantic HTML with a\n"
           "fixed set of class names and no styling, or Markdown with\n"
           "--markdown, which passes the doc text through unchanged.\n"
           "\n"
@@ -580,17 +577,11 @@ static int doc_command(int argc, char **argv)
     size_t count = 0;
     size_t root_count = 0;
     enum doc_form form = DOC_HTML;
-    bool dev = false;
-    bool private_items = false;
     int status;
     int i;
 
     for (i = 2; i < argc; i++) {
-        if (strcmp(argv[i], "--dev") == 0) {
-            dev = true;
-        } else if (strcmp(argv[i], "--private") == 0) {
-            private_items = true;
-        } else if (strcmp(argv[i], "--markdown") == 0) {
+        if (strcmp(argv[i], "--markdown") == 0) {
             form = DOC_MARKDOWN;
         } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
             out = argv[++i];
@@ -650,8 +641,6 @@ static int doc_command(int argc, char **argv)
     request.package = package.length > 0 ? text_cstr(&package) : NULL;
     request.runtime = runtime;
     request.form = form;
-    request.dev = dev;
-    request.private_items = private_items;
     status = doc_run(&request);
 
 done:

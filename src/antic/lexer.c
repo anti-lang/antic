@@ -352,26 +352,20 @@ static bool validate(struct lexer *lx)
     return true;
 }
 
+/* The bytes of every doc marker. */
+#define DOC_MARKER 3
+
 /* The doc marker of the comment that starts ahead bytes from the current
    position, or TOKEN_EOF for an ordinary comment. Four slashes, an empty
    block comment and a third star stay ordinary. */
-static enum token_kind doc_marker(const struct lexer *lx, size_t ahead,
-                                  size_t *length)
+static enum token_kind doc_marker(const struct lexer *lx, size_t ahead)
 {
     bool block = at(lx, ahead + 1) == '*';
     int c = at(lx, ahead + 2);
     int d = at(lx, ahead + 3);
 
-    *length = 3;
     if (at(lx, ahead) != '/' || (at(lx, ahead + 1) != '/' && !block)) {
         return TOKEN_EOF;
-    }
-    if (c == '#' && d == '!') {
-        *length = 4;
-        return TOKEN_MODULE_NOTE;
-    }
-    if (c == '#') {
-        return TOKEN_NOTE;
     }
     if (c == '!') {
         return TOKEN_MODULE_DOC;
@@ -451,7 +445,7 @@ static void take_line(struct lexer *lx, size_t from, struct text *raw)
 
 /* DESIGN: consecutive lines with one marker form one token, and a line
    without it ends the token, so a blank line separates two comments. */
-static void line_doc(struct lexer *lx, enum token_kind kind, size_t marker)
+static void line_doc(struct lexer *lx, enum token_kind kind)
 {
     size_t start = lx->pos;
     int line = lx->line;
@@ -460,9 +454,9 @@ static void line_doc(struct lexer *lx, enum token_kind kind, size_t marker)
 
     for (;;) {
         size_t next = 1;
-        size_t length;
         size_t from;
-        while (marker-- > 0) {
+        int i;
+        for (i = 0; i < DOC_MARKER; i++) {
             advance(lx);
         }
         from = lx->pos;
@@ -476,13 +470,12 @@ static void line_doc(struct lexer *lx, enum token_kind kind, size_t marker)
         while (at(lx, next) == ' ' || at(lx, next) == '\t') {
             next++;
         }
-        if (at(lx, next + 1) != '/' || doc_marker(lx, next, &length) != kind) {
+        if (at(lx, next + 1) != '/' || doc_marker(lx, next) != kind) {
             break;
         }
         while (next-- > 0) {
             advance(lx);
         }
-        marker = length;
         text_append(&raw, "\n");
     }
     push_doc(lx, kind, start, line, column, &raw);
@@ -513,15 +506,15 @@ static bool skip_block(struct lexer *lx, size_t skip)
    the line before the closer. A line then holds text or a delimiter, and
    the block form gives the text of the line form.
    This reads the text of the comment that opens at start, at line and
-   column, after its marker of marker bytes, into raw. It returns false
+   column, after its marker, into raw. It returns false
    after the error of a comment that never ends, or of text beside the
    opener or the closer of a comment of more than one line. */
 static bool block_doc_text(struct lexer *lx, size_t start, int line,
-                           int column, size_t marker, struct text *raw)
+                           int column, struct text *raw)
 {
     size_t i;
 
-    for (i = 0; i < marker; i++) {
+    for (i = 0; i < DOC_MARKER; i++) {
         advance(lx);
     }
     while (is_blank(at(lx, 0))) {
@@ -547,7 +540,7 @@ static bool block_doc_text(struct lexer *lx, size_t start, int line,
         if (skip_block(lx, 0)) {
             error_at(lx, line, column,
                      "doc comment text starts on the line after `%.*s`",
-                     (int)marker, lx->src + start);
+                     DOC_MARKER, lx->src + start);
         } else {
             error_at(lx, line, column, "unterminated block comment");
         }
@@ -586,14 +579,14 @@ static bool block_doc_text(struct lexer *lx, size_t start, int line,
     return true;
 }
 
-static void block_doc(struct lexer *lx, enum token_kind kind, size_t marker)
+static void block_doc(struct lexer *lx, enum token_kind kind)
 {
     size_t start = lx->pos;
     int line = lx->line;
     int column = lx->column;
     struct text raw = {0};
 
-    if (block_doc_text(lx, start, line, column, marker, &raw)) {
+    if (block_doc_text(lx, start, line, column, &raw)) {
         push_doc(lx, kind, start, line, column, &raw);
     }
     text_free(&raw);
@@ -605,10 +598,9 @@ static void skip_trivia(struct lexer *lx)
 {
     for (;;) {
         int c = at(lx, 0);
-        size_t marker;
         if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
             advance(lx);
-        } else if (c != '/' || doc_marker(lx, 0, &marker) != TOKEN_EOF) {
+        } else if (c != '/' || doc_marker(lx, 0) != TOKEN_EOF) {
             return;
         } else if (at(lx, 1) == '/') {
             while (at(lx, 0) != -1 && at(lx, 0) != '\n') {
@@ -1473,14 +1465,13 @@ static void lex_token(struct lexer *lx)
     int column = lx->column;
     int c = at(lx, 0);
     enum token_kind doc;
-    size_t marker;
     const struct string_prefix *prefix;
 
-    doc = doc_marker(lx, 0, &marker);
+    doc = doc_marker(lx, 0);
     if (doc != TOKEN_EOF && at(lx, 1) == '/') {
-        line_doc(lx, doc, marker);
+        line_doc(lx, doc);
     } else if (doc != TOKEN_EOF) {
-        block_doc(lx, doc, marker);
+        block_doc(lx, doc);
     } else if ((prefix = string_start(lx)) != NULL) {
         if (prefix->form == FORM_INTERPOLATED ||
             prefix->form == FORM_RAW_INTERPOLATED) {
@@ -1574,8 +1565,6 @@ const char *lexer_token_kind_name(enum token_kind kind)
     case TOKEN_RESERVED: return "reserved word";
     case TOKEN_DOC:
     case TOKEN_MODULE_DOC: return "doc comment";
-    case TOKEN_NOTE:
-    case TOKEN_MODULE_NOTE: return "developer note";
     default: break;
     }
     if (names[kind][0] == '\0') {
@@ -1604,9 +1593,7 @@ const char *lexer_token_category(enum token_kind kind)
     case TOKEN_PATTERN: return "string_lit";
     case TOKEN_RESERVED: return "keyword";
     case TOKEN_DOC:
-    case TOKEN_MODULE_DOC:
-    case TOKEN_NOTE:
-    case TOKEN_MODULE_NOTE: return "doc";
+    case TOKEN_MODULE_DOC: return "doc";
     case TOKEN_EOF: return "eof";
     case TOKEN_ERROR: return "error";
     default: break;

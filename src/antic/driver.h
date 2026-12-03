@@ -221,23 +221,18 @@ bool driver_linux_libraries(const char *const *paths, size_t count,
                             size_t *name_count);
 
 struct interface;
-struct module;
 
-/* The use of the public interface of a module: the interface, the syntax
-   tree of a source input or NULL for a library file, and the data of the
-   caller. Both live until the function returns. */
+/* The use of the public interface of a module: the interface, which lives
+   until the function returns, and the data of the caller. */
 typedef void (*driver_interface_use)(const struct interface *iface,
-                                     struct module *tree, void *data);
+                                     void *data);
 
-/* Hand the public interface of options->input, which is a source file or
-   a library file, to use with data. antic_doc_page of docpage.c builds
-   the page of `anti doc` from it, the same structure whichever of the two
-   it was given. The doc-equivalence test of docs/tooling.md then measures
-   the library file. anti calls antic_doc_page and never this function,
-   whose interface is a structure of the checker. The memory, the types
-   and the IR the interface points at stay inside the call. Dev docs read
-   the tree for the private items and the `//#` notes. Returns false, and
-   does not call use, when the module cannot be read or does not check. */
+/* Hand the public interface of the library file options->input to use
+   with data. antic_doc_page of docpage.c builds the page of `anti doc`
+   from it. anti calls antic_doc_page and never this function, whose
+   interface is a structure of the checker. The memory, the types and the
+   IR the interface points at stay inside the call. Returns false, and does
+   not call use, when the file or an import of it cannot be read. */
 bool driver_interface(const struct options *options, driver_interface_use use,
                       void *data);
 

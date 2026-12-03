@@ -116,17 +116,16 @@ bool antic_outline(const char *path, const char *source, size_t length,
                    struct arena *arena, struct antic_outline *out);
 
 /* DESIGN: `anti doc` renders a page from these records and nothing of the
-   checker. antic builds them from the public interface of a module, or
-   from its syntax tree for dev docs and `--private`, and keeps the
-   tables of the interface that a backtick name resolves against. Every
-   text is a copy, so the page outlives the module it was built from. */
+   checker. antic builds them from the public interface of a library file
+   and keeps the tables of the interface that a backtick name resolves
+   against. Every text is a copy, so the page outlives the module it was
+   built from. */
 
 /* One documented item, or one field or function of a body. */
 struct doc_entry {
     struct text signature;          /* the declaration, without its body */
     struct text name;               /* the anchor and the heading */
     struct text doc;                /* the `///` text */
-    struct text note;               /* the `//#` text, dev docs alone */
     struct doc_entry *fields;       /* the fields or the values of a body */
     size_t field_count;
     size_t field_capacity;
@@ -146,7 +145,6 @@ struct doc_entry {
 struct doc_page {
     struct text module;
     struct text doc;                /* the `//!` text */
-    struct text note;               /* the `//#!` text */
     struct doc_entry *items;
     size_t item_count;
     size_t item_capacity;
@@ -158,22 +156,12 @@ struct doc_page {
     size_t import_count;
 };
 
-/* What a page shows. */
-enum doc_items {
-    DOC_ITEMS_PUBLIC,               /* the public interface */
-    DOC_ITEMS_PRIVATE,              /* every item of the source */
-    DOC_ITEMS_DEV                   /* every item and the `//#` notes */
-};
-
 struct options;
 
-/* Build the page of options->input, a source or a library file, which
-   the front end checks as --front-end does. DOC_ITEMS_PRIVATE and
-   DOC_ITEMS_DEV need a source. Returns false when the module cannot be
-   read or does not check, and the reason is printed. The caller frees out
-   with antic_doc_page_free, whether the call succeeded or not. */
-bool antic_doc_page(const struct options *options, enum doc_items items,
-                    struct doc_page *out);
+/* Build the page of the library file options->input. Returns false when
+   the file cannot be read, and the reason is printed. The caller frees
+   out with antic_doc_page_free, whether the call succeeded or not. */
+bool antic_doc_page(const struct options *options, struct doc_page *out);
 
 /* Release every record of page that antic_doc_page wrote and leave page
    empty, so a page the call left half built is freed as well. */

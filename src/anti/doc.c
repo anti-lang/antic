@@ -1,13 +1,11 @@
 /* `anti doc`: the documentation generator of docs/tooling.md.
 
-   DESIGN: user docs are built from the public interface of a module and
-   nothing else. A library file alone is then enough, and a reader needs
-   no source. The same structure comes out of the source, which is what
-   the doc-equivalence test of docs/tooling.md compares. Dev docs need
-   the syntax tree, because the private items and the `//#` notes live
-   nowhere else. `--private` reads the tree for the same reason.
+   DESIGN: by TOOL-9 of docs/v2-spec.md a page is built from a library
+   file and nothing else, so a reader needs no source. The command
+   compiles a source it is given to its library file first, so the page of
+   a source is the page of its library file.
 
-   The output is plain semantic HTML with the eight class names below and
+   The output is plain semantic HTML with the seven class names below and
    no styling. `--markdown` writes Markdown instead and passes the doc
    text through unchanged, for a Hugo site to render. */
 
@@ -31,7 +29,7 @@
 
 /* DESIGN: the fixed set of class names of the output, which the entry
    under "Names and publication" in docs/decisions.md asks for. The
-   stylesheet of the site addresses these eight and nothing else. A page
+   stylesheet of the site addresses these seven and nothing else. A page
    carries no styling of its own. */
 #define DOC_CLASS_PAGE "doc"
 #define DOC_CLASS_INDEX "index"
@@ -39,7 +37,6 @@
 #define DOC_CLASS_SIGNATURE "signature"
 #define DOC_CLASS_FIELDS "fields"
 #define DOC_CLASS_MEMBERS "members"
-#define DOC_CLASS_INTERNALS "internals"
 #define DOC_CLASS_CODE "code"
 
 /* The sentence at each function of a synchronized class that runs under
@@ -518,7 +515,6 @@ static void warn_open_fences(const char *source, const struct doc_entry *e)
     size_t i;
 
     warn_open_fence(source, &e->doc, &e->name);
-    warn_open_fence(source, &e->note, &e->name);
     for (i = 0; i < e->field_count; i++) {
         warn_open_fences(source, &e->fields[i]);
     }
@@ -642,18 +638,6 @@ static void entry_page(struct text *out, const struct doc_entry *e,
     entry_list(out, e->fields, e->field_count, DOC_CLASS_FIELDS, page, form);
     entry_list(out, e->members, e->member_count, DOC_CLASS_MEMBERS, page,
                form);
-    if (e->note.length > 0) {
-        if (form == DOC_HTML) {
-            text_append(out,
-                        "<section class=\"" DOC_CLASS_INTERNALS "\">\n"
-                        "<h3>Internals</h3>\n");
-            doc_body(out, &e->note, page, form);
-            text_append(out, "</section>\n");
-        } else {
-            text_append(out, "### Internals\n\n");
-            doc_body(out, &e->note, page, form);
-        }
-    }
     if (form == DOC_HTML) {
         text_append(out, "</section>\n");
     }
@@ -677,18 +661,6 @@ static void page_render(struct text *out, const struct doc_page *p,
         text_appendf(out, "# %s\n\n", text_cstr(&p->module));
     }
     doc_body(out, &p->doc, p, form);
-    if (p->note.length > 0) {
-        if (form == DOC_HTML) {
-            text_append(out,
-                        "<section class=\"" DOC_CLASS_INTERNALS "\">\n"
-                        "<h2>Internals</h2>\n");
-            doc_body(out, &p->note, p, form);
-            text_append(out, "</section>\n");
-        } else {
-            text_append(out, "## Internals\n\n");
-            doc_body(out, &p->note, p, form);
-        }
-    }
     for (i = 0; i < p->item_count; i++) {
         entry_page(out, &p->items[i], p, form);
     }
@@ -790,12 +762,11 @@ static bool is_library(const char *path)
     return files_ends_with(path, ANTL_SUFFIX);
 }
 
-/* DESIGN: a module of the project that imports another needs that
-   module's interface file, which `antic -c` is what writes. The command
-   writes one per source into the work directory, in the order the
-   imports ask for. A search root of its own reads them back. `anti
-   check` writes the same files for the same reason, and they are the
-   only thing the run writes beside the pages. */
+/* DESIGN: a page is built from a library file, and a module of the
+   project that imports another needs the one of that module. The command
+   writes one per source into the work directory, as `antic -c` does, in
+   the order the imports ask for. A search root of its own reads them back.
+   They are the only thing the run writes beside the pages. */
 static bool write_interfaces(const char *const *sources, size_t count,
                              const struct options *base, const char *work,
                              struct unit *units, size_t *order)
@@ -895,22 +866,13 @@ int doc_run(const struct doc_request *r)
     }
     for (i = 0; i < r->source_count; i++) {
         struct options o = base;
-        enum doc_items items = r->dev             ? DOC_ITEMS_DEV
-                               : r->private_items ? DOC_ITEMS_PRIVATE
-                                                  : DOC_ITEMS_PUBLIC;
-        o.input = r->sources[i];
-        if ((r->dev || r->private_items) && is_library(r->sources[i])) {
-            say_anti("%s: %s needs the source\n", r->sources[i],
-                     r->dev ? "--dev" : "--private");
-            status = 1;
-            goto done;
-        }
-        if (!antic_doc_page(&o, items, &pages[i])) {
+        o.input = is_library(r->sources[i]) ? r->sources[i]
+                                            : text_cstr(&units[i].library);
+        if (!antic_doc_page(&o, &pages[i])) {
             status = 1;
             goto done;
         }
         warn_open_fence(r->sources[i], &pages[i].doc, NULL);
-        warn_open_fence(r->sources[i], &pages[i].note, NULL);
         for (j = 0; j < pages[i].item_count; j++) {
             warn_open_fences(r->sources[i], &pages[i].items[j]);
         }

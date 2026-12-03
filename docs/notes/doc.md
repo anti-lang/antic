@@ -1,38 +1,29 @@
 # The doc command
 
-The choices inside `anti doc`. The decisions it follows are under "The doc
-command" in `docs/decisions.md`, and the specification is "Documentation
-generator" in `docs/tooling.md` with "Doc comment forms" and "Doc markup" in
-`docs/tooling-addendum.md`.
+The choices inside `anti doc`. The rule is `TOOL-9` of `docs/v2-spec.md`, and
+the decisions the command follows are under "The doc command" in
+`docs/decisions.md`.
 
-## One structure, two inputs
+## One input
 
-`driver_interface` of `src/antic/driver.c` reads a source file or a library file and
-hands one `struct interface` to a function of its caller. A source is lexed, parsed and checked, and
-`sema_interface` builds the interface of the check. A library file is loaded
-with its imports and the interface it carries is taken. The renderer sees the
-same structure whichever of the two it was given, so the doc-equivalence test
-of `docs/tooling.md` measures the library file and not the renderer.
+A page comes from a library file. `write_interfaces` of `src/anti/doc.c`
+compiles a source to its library file in the work directory first, so the page
+of a source is the page of its library file. v1 built a second page from the
+checked source, for `--dev` and `--private`, which v2 has not.
 
-The names of an interface built from a source point into the source bytes, so
-`driver_interface` copies them into the memory pool before the lexer runs. The
-pool outlives the reading and the buffer does not. The pool, the type table and
-the IR module the interface points at belong to the call, which frees them after
-the function returns.
-
-Dev docs and `--private` need the private items and the `//#` notes, which the
-interface never carries. They read the syntax tree that the same call gives
-back, and they refuse a library file.
+`driver_interface` of `src/antic/driver.c` loads the library file with its
+imports and hands its `struct interface` to a function of its caller. The pool,
+the type table and the IR module the interface points at belong to the call,
+which frees them after the function returns.
 
 ## The model between the two
 
 A collector fills a list of `struct doc_entry`, one per item, with the entries
-of a body below it. Each entry holds the declaration as text, the anchor, the
-`///` text and the `//#` text. Two collectors fill it: one from the interface
-and one from the syntax tree. Two renderers read it, one per form, and the
-signature is built once per entry.
+of a body below it. Each entry holds the declaration as text, the anchor and the
+`///` text. Two renderers read it, one per form, and the signature is built once
+per entry.
 
-The collectors stand in `src/antic/docpage.c` and the renderers in
+The collector stands in `src/antic/docpage.c` and the renderers in
 `src/anti/doc.c`. `antic_doc_page` of `src/antic/antic.h` calls
 `driver_interface`, whose call of `build_page` fills a `struct doc_page` with
 copies of every text before the module is freed. The page also holds the names of the items
@@ -40,11 +31,10 @@ of the interface and the paths of its imports, which a backtick name resolves
 against. `anti` then reads nothing of the checker, which the test
 `anti_interface` holds.
 
-A function of a class body takes its parameter names from the symbol where a
-library file supplied them. A source supplies them on the item. Whether the
-function takes `self` is computed and never guessed. The type carries one
-parameter more than the declaration wrote, and both inputs carry the count of
-the declaration.
+A function of a class body takes its parameter names from its symbol. Whether
+it takes `self` is computed and never guessed. The type carries one parameter
+more than the declaration wrote, and the library file carries the count of the
+declaration.
 
 ## What the library file gained
 
@@ -63,8 +53,7 @@ writes `byte`. One type node stands for every name of a type, so
 parameters, the result, the fields, the cases, the base and the member
 declarations of an item write. A function body is not read. The interface
 keeps them per item, and the library file carries them as a word after the
-flags of an item, which keeps the page of a library file the page of its
-source. A name of C wins over the other names of its type, and an enum
+flags of an item. A name of C wins over the other names of its type, and an enum
 without a base reads `c_int`, the base the specification gives it. The
 format version was 85 then.
 

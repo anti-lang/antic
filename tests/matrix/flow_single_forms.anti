@@ -1,10 +1,9 @@
-//! Forms the parser reads in one place each: a note of the module, a `transient
-//! atomic` field, the marks `keep` and `keep own` before a function type in a
-//! list of types, `else if let` after a plain `if`, a `<` before a parenthesis
-//! and before a bracket, a precision of two digits, a `let` with `else`
-//! declared as `*T` and as a function type, and `==` on two functions. The
-//! program prints one line per form.
-//#! The forms stand in one program, since each needs no more than a line.
+//! Forms the parser reads in one place each: a `transient atomic` field, the
+//! marks `keep` and `keep own` before a function type in a list of types, `else
+//! if let` after a plain `if`, a `<` before a parenthesis and before a bracket,
+//! a precision of two digits, a `let` with `else` declared as `*T` and as a
+//! function type, and `==` on two functions. The program prints one line per
+//! form.
 
 import anti.lang;
 import anti.text;

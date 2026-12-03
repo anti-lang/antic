@@ -514,7 +514,8 @@ void test_parser(void)
               "    return_stmt\n");
 
     /* Doc comments attach to the item or field that follows them, and
-       module docs to the module. Text of two comments of one marker joins
+       module docs to the module. `//#` and `//#!` are ordinary comments,
+       which no node holds. Text of two comments of one marker joins
        with a blank line. A comment before anything else is dropped. */
     parses_to("//! Guide.\n"
               "//#! Notes.\n"
@@ -534,11 +535,9 @@ void test_parser(void)
               "/// Second.\n"
               "const K: int = 1;\n",
               "module_doc \"Guide.\"\n"
-              "module_note \"Notes.\"\n"
               "import geometry\n"
               "pub function f\n"
               "  doc \"Adds.\"\n"
-              "  note \"Fast \\\"path\\\".\"\n"
               "  block\n"
               "struct_decl P\n"
               "  doc \"A point.\\n\\n    Two fields.\"\n"

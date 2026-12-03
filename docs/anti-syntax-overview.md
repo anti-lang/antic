@@ -67,7 +67,7 @@ fn main() -> int
 hello
 ```
 
-`main` has one of three signatures: `fn main() -> int`, `fn main(args: []str) -> int`, `fn main(args: []str, env: []str) -> int`. Comments are `//` to the end of the line and `/* */`, which do not nest. `///` documents the next item and `//!` the module, and `//#` and `//#!` do the same for the developers of a library. The block forms `/** */`, `/*! */`, `/*# */` and `/*#! */` mean the same. `////`, `/**/` and a comment that opens with `/***` stay ordinary comments.
+`main` has one of three signatures: `fn main() -> int`, `fn main(args: []str) -> int`, `fn main(args: []str, env: []str) -> int`. Comments are `//` to the end of the line and `/* */`, which do not nest. `///` documents the next item and `//!` the module, and the block forms `/** */` and `/*! */` mean the same. `////`, `/**/` and a comment that opens with `/***` stay ordinary comments, and so do `//#` and `//#!`. A doc comment where no item follows it is ignored.
 
 ```anti
 /*! The squares of the program. */
@@ -78,7 +78,7 @@ pub fn area(n: int) -> int { return n * n; }
 /** The perimeter of a square of side `n`. */
 pub fn perimeter(n: int) -> int { return 4 * n; }
 
-//# The side of the test square, for the developers of the module.
+// The side of the test square.
 fn side() -> int { return 2; }
 
 //// An ordinary comment.
@@ -2003,7 +2003,7 @@ The `anti` tool has twelve commands.
 | `anti sdk import <bundle>` | Unpacks that bundle into the sysroot of Anti on any host, for a program that names a framework. |
 | `anti test` | Compiles each module with `--tests`, writes the runner, links it and runs it. `--release` and `--memory-checks`. In a project without `-I` it writes or reuses the library files of the modules of the project first, of the release build with `--release`, and without a file it tests every module of `src/` that declares a test. A dev run links the objects of `anti build`, and a second run whose inputs did not change compiles nothing. |
 | `anti check` | The front end on every source, with every warning as an error, and then the formatting. The first step that fails ends the run. `--targets all` runs the front end once per target. |
-| `anti doc` | One page per module and an index, as HTML or with `--markdown`. `--dev` and `--private` read the syntax tree for the private items and the notes. |
+| `anti doc` | One page per module and an index from the library files, as HTML or with `--markdown`. |
 | `anti fmt` | Writes the canonical form of each file, and `--check` reports a file that differs. |
 | `anti bind` | `anti bind <api.json>` and `anti bind --clang <header>...` write a binding module, with `--probe` the ABI probe. `anti bind --header <file.antl>` writes the C header of a library. |
 | `anti symbols` | `inventory`, `check` and `resolve` over the symbols archives of a deployment, see [Checks and debugging](#checks-and-debugging). |

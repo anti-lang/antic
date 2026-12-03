@@ -129,7 +129,7 @@ type Owner = fn(keep own fn(int) -> int);
 
 variant Shape
 {
-	//# The note of a case.
+	/// The doc of a case.
 	Circle { r: int },
 	Empty,
 }

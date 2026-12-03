@@ -62,14 +62,12 @@ Java reads its source as Unicode and takes letters of any script in a name. C an
 
 The lexer reads the source as UTF-8 and skips a byte order mark at its start. The positions of a message count from the byte after it. Identifiers are ASCII letters, digits and `_`, and a name may not start with a digit. UTF-8 stands in literals and comments alone. A CR LF line end inside the text of a literal reads as LF. A file saved on Windows then gives the same `str` as on Linux. A NUL byte is refused in a name, in the code and in the text of a `str` literal. It may stand in a byte literal and in a comment.
 
-Comments are `//` to the end of the line and `/* */`. A block comment does not nest, so the first `*/` ends it. Six markers make a comment a doc comment, which is a token of its own and reaches the documentation that `anti doc` writes.
+Comments are `//` to the end of the line and `/* */`. A block comment does not nest, so the first `*/` ends it. Two markers make a comment a doc comment, which is a token of its own and reaches the documentation that `anti doc` writes.
 
 | Line form | Block form | Documents |
 |---|---|---|
-| `///` | `/** */` | the next item, for the users of a module |
-| `//!` | `/*! */` | the module, for its users |
-| `//#` | `/*# */` | the next item, for the developers of a library |
-| `//#!` | `/*#! */` | the module, for its developers |
+| `///` | `/** */` | the next item |
+| `//!` | `/*! */` | the module |
 
 `////`, `/**/` and a comment that opens with `/***` stay ordinary comments.
 
@@ -83,7 +81,7 @@ pub fn area(n: int) -> int { return n * n; }
 /** The perimeter of a square of side `n`. */
 pub fn perimeter(n: int) -> int { return 4 * n; }
 
-//# The side of the test square, for the developers of the module.
+// The side of the test square.
 fn side() -> int { return 2; }
 
 //// An ordinary comment.
@@ -123,7 +121,7 @@ pub class Square
 	/// The side, in metres.
 	pub side: int = 1,
 
-	//# Kept for the tests of the module.
+	/// The area, in square metres.
 	pub fn area(self) -> int
 	{
 		// The product of the two sides.
@@ -139,7 +137,7 @@ pub class Square
 6:2   keyword  pub
 6:6   ident    side
 ...
-8:2   doc      //# Kept for the tests of the module.
+8:2   doc      /// The area, in square metres.
 9:2   keyword  pub
 9:6   keyword  fn
 9:9   ident    area
@@ -148,19 +146,19 @@ pub class Square
 12:3  keyword  return
 ```
 
-- The doc comment of `side` is one token of the kind `doc` that holds the whole comment, and so is the note `//#` of `area`. The parser keeps the two apart, as the doc text and the note of an item.
+- The doc comment of `side` is one token of the kind `doc` that holds the whole comment, and so is the one of `area`.
 - `pub`, `fn` and `int` are keywords and `side` and `area` names.
 - The ordinary comment of line 11 gives no token, so the `{` of the body and the `return` of line 12 stand on two adjacent lines of the dump.
 
-The text of a `///` and a `//!` comment travels in the library file of the module, which `anti doc` reads to write the pages of the users. A `//#` note stays in the source: `anti doc --dev` reads it from there, and the library file holds none. `antic -c --strip-docs` writes the library file without the doc text.
+The text of a `///` and a `//!` comment travels in the library file of the module, which `anti doc` reads to write its pages. `antic -c --strip-docs` writes the library file without the doc text.
 
-Where it lives: `lexer_lex`, `skip_trivia`, `doc_marker` and `word_kind` of `src/antic/lexer.c`. `parser_doc_before` of `src/antic/parser.c` attaches a doc comment or a note to its item, and `put_doc` of `src/antic/antl_write.c` writes the doc text into the library file.
+Where it lives: `lexer_lex`, `skip_trivia`, `doc_marker` and `word_kind` of `src/antic/lexer.c`. `parser_doc_before` of `src/antic/parser.c` attaches a doc comment to its item, and `put_doc` of `src/antic/antl_write.c` writes the doc text into the library file.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| A comment, a doc comment, a note | no byte of the program and no instruction | the same |
+| A comment, a doc comment | no byte of the program and no instruction | the same |
 | Bytes at run time | none: the source text makes no value, so no `size_of` applies | none |
 | Heap allocations, calls into the runtime, atomic operations, locks, checks | none | none |
 | The library file | the text of every `///` and `//!` comment. The file of `com.example.units` of [chapter 18]({{% relref "18-the-tool#library-files" %}}) is 828 bytes, and 676 with `--strip-docs` | the same |
@@ -169,7 +167,6 @@ Where it lives: `lexer_lex`, `skip_trivia`, `doc_marker` and `word_kind` of `src
 The comment forms differ in who reads them, not in what they cost the program.
 
 - `///` and `//!` document an item and a module for the users of a library. Their text reaches the pages of `anti doc` and the library file that ships.
-- `//#` and `//#!` hold what the developers of a library need and its users do not. Their text stays in the source and reaches the pages of `anti doc --dev` alone.
 - `//` and `/* */` are notes for the reader of the source and reach no page.
 
 ### Pitfalls

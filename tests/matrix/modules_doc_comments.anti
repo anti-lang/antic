@@ -1,9 +1,11 @@
-//! The four comments of documentation: `//!` for the module and `///` for the
-//! item that follows, `//#!` and `//#` the same for the developers of a
-//! library. Each `///` and `//#` stands before an item of every kind and before
-//! the members of a class, and changes nothing a program does.
-//#! A note on the module for its developers.
+//! The two comments of documentation, `//!` for the module and `///` for the
+//! item that follows. `//#!` and `//#` are ordinary comments. Each `///` and
+//! `//#` stands before an item of every kind and before the members of a class,
+//! and changes nothing a program does. A `//#` stands inside an expression and
+//! a statement as well, where no doc comment documents anything.
+//#! An ordinary comment.
 
+// [L-3]
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -141,7 +143,7 @@ fn main() -> int
 	let w = Word { whole: 0x0102 };
 	let l = Level.High;
 	let s = Shape.Dot { r: 4 };
-	let row: Row = [5, 6];
+	let row: Row = [5, /*# in a literal */ 6]; //# after a statement
 	let c = Counter { };
 	let named: *Named = &c.named;
 	printf("%lld %lld %lld %d %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,

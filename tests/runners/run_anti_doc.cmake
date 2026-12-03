@@ -7,10 +7,10 @@
 #   FIXTURE  the directory that holds src/ and the expected pages
 #   WORK     a directory for the pages this run writes
 #
-# The run covers the doc-equivalence test of docs/tooling.md, which asks
-# that `anti doc` on a library file equal `anti doc` on the source for the
-# public interface. It also covers the four doc markers, the Markdown
-# subset in both forms and the refusal of a library file under --dev.
+# [TOOL-9]
+# The run writes the pages and the index of two modules, as HTML and as
+# Markdown, from the sources and from the library files, which give the same
+# pages.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -40,7 +40,7 @@ function(same_file got expected what)
     expect_same_text("${what}, against ${expected}," "${b}" "${a}")
 endfunction()
 
-# User docs from the two sources.
+# The pages of the two sources.
 run_doc("-I;${SRC};--work;${WORK}/w1;-o;${WORK}/user;${SHAPES};${APP}"
         status text)
 if(NOT status EQUAL 0)
@@ -51,8 +51,7 @@ same_file("${WORK}/user/com.example.shapes.html"
 same_file("${WORK}/user/index.html" "${FIXTURE}/index.expected.html"
           "the index")
 
-# The same two modules as library files. `anti doc` on one equals
-# `anti doc` on the source for the public interface.
+# The same two modules as library files, which give the same pages.
 antic_build(-c --runtime "${RUNTIME}" -I "${SRC}" -o
             "${WORK}/lib/com/example/shapes.antl" "${SHAPES}")
 antic_build(-c --runtime "${RUNTIME}" -I "${SRC}" -I "${WORK}/lib" -o
@@ -92,53 +91,15 @@ endif()
 same_file("${WORK}/md/com.example.shapes.md" "${FIXTURE}/shapes.expected.md"
           "the Markdown page")
 
-# An `internal` item stands in the developer docs and not in the user
-# docs, which the object model asks for.
+# An `internal` item stands in the library file, for the modules of its
+# package, and in no page. A private item stands in neither.
 file(READ "${WORK}/user/com.example.shapes.html" page)
-string(FIND "${page}" "START" at)
-if(NOT at LESS 0)
-    message(FATAL_ERROR "the user docs carry the internal item")
-endif()
-
-# Dev docs carry the private items and the `//#` notes.
-run_doc("--dev;-I;${SRC};--work;${WORK}/w4;-o;${WORK}/dev;${SHAPES};${APP}"
-        status text)
-if(NOT status EQUAL 0)
-    message(FATAL_ERROR "doc --dev failed with ${status}\n${text}")
-endif()
-same_file("${WORK}/dev/com.example.shapes.html"
-          "${FIXTURE}/shapes.dev.expected.html" "the developer's page")
-
-# `--private` keeps the private items in the user docs and writes no
-# Internals section, which the `//#` notes fill.
-run_doc("--private;-I;${SRC};--work;${WORK}/w5;-o;${WORK}/private;${SHAPES}"
-        status text)
-if(NOT status EQUAL 0)
-    message(FATAL_ERROR "doc --private failed with ${status}\n${text}")
-endif()
-file(READ "${WORK}/private/com.example.shapes.html" page)
-foreach(name helper secret private_note START)
+foreach(name START helper secret private_note)
     string(FIND "${page}" "${name}" at)
-    if(at LESS 0)
-        message(FATAL_ERROR "--private left out ${name}")
+    if(NOT at LESS 0)
+        message(FATAL_ERROR "the page carries ${name}")
     endif()
 endforeach()
-string(FIND "${page}" "internals" at)
-if(NOT at LESS 0)
-    message(FATAL_ERROR "--private wrote an Internals section")
-endif()
-
-# A library file holds no private item and no note, so both options
-# refuse one rather than write a page that is short of them.
-run_doc("--dev;--work;${WORK}/w6;-o;${WORK}/refused;${WORK}/lib/com/example/shapes.antl"
-        status text)
-if(status EQUAL 0)
-    message(FATAL_ERROR "--dev took a library file")
-endif()
-string(FIND "${text}" "needs the source" at)
-if(at LESS 0)
-    message(FATAL_ERROR "--dev on a library file said: ${text}")
-endif()
 
 # M14 of the first audit. A library file from a repository names its own module
 # path and its item names. A module path that is not the grammar of one becomes

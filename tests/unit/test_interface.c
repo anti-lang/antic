@@ -39,18 +39,9 @@ static void builtin_types(void)
 }
 
 static const char outline_source[] =
-    "//! Guide.\n"
-    "//#! Notes.\n"
     "import geometry;\n"
     "import anti.text;\n"
-    "/// Adds.\n"
-    "//# Fast.\n"
     "pub fn f(a: int) {}\n"
-    "/// A point.\n"
-    "struct P {\n"
-    "    /// Across.\n"
-    "    x: int,\n"
-    "}\n"
     "fn main() -> int { return 0; }\n"
     "fixtures {\n"
     "    fn setup() {}\n"
@@ -110,11 +101,12 @@ static void library_headers(void)
     arena_free(&arena);
 }
 
-/* The page of a source: the doc text of the module and of each public
-   item, and the private items only where the page asks for them. */
+/* The page of a library file: the doc text of the module and of each
+   public item, and no private item. */
 static void doc_pages(void)
 {
     static const char path[] = "doc_page.anti";
+    static const char library[] = "doc_page.antl";
     static const char source[] = "//! The answers.\n"
                                  "/// The answer.\n"
                                  "pub fn answer() -> int { return 42; }\n"
@@ -131,9 +123,14 @@ static void doc_pages(void)
     CHECK(fclose(f) == 0);
     memset(&o, 0, sizeof o);
     o.input = path;
+    o.output = library;
+    o.library = true;
+    o.front_end = true;
     CHECK(target_host(&o.target));
     o.cpu = cpu_default(o.target);
-    CHECK(antic_doc_page(&o, DOC_ITEMS_PUBLIC, &page));
+    CHECK(driver_run(&o) == 0);
+    o.input = library;
+    CHECK(antic_doc_page(&o, &page));
     CHECK_STR(text_cstr(&page.module), "doc_page");
     CHECK_STR(text_cstr(&page.doc), "The answers.");
     CHECK(page.item_count == 1);
@@ -143,45 +140,12 @@ static void doc_pages(void)
     }
     antic_doc_page_free(&page);
     CHECK(page.item_count == 0);
-    CHECK(antic_doc_page(&o, DOC_ITEMS_PRIVATE, &page));
-    CHECK(page.item_count == 2);
+
+    /* A file that is missing has no page. The message goes to the
+       standard error, which unit_interface_messages compares. */
+    o.input = "none";
+    CHECK(!antic_doc_page(&o, &page));
     antic_doc_page_free(&page);
-}
-
-/* A doc page of a source that is missing, that does not lex, parse or
-   check, or whose file name is no module name. The first `anti doc`
-   compiles every source, so no command reaches these. Each message goes
-   to the standard error, which unit_interface_messages compares. */
-static void doc_page_refused(const char *path, const char *source)
-{
-    struct options o;
-    struct doc_page page = {0};
-
-    if (source != NULL) {
-        FILE *f = platform_open(path, true);
-        CHECK(f != NULL);
-        if (f == NULL) {
-            return;
-        }
-        CHECK(fwrite(source, 1, strlen(source), f) == strlen(source));
-        CHECK(fclose(f) == 0);
-    }
-    memset(&o, 0, sizeof o);
-    o.input = path;
-    CHECK(target_host(&o.target));
-    o.cpu = cpu_default(o.target);
-    CHECK(!antic_doc_page(&o, DOC_ITEMS_PUBLIC, &page));
-    antic_doc_page_free(&page);
-}
-
-static void doc_page_refusals(void)
-{
-    doc_page_refused("none", NULL);
-    doc_page_refused("lexes.anti", "//! A.\nfn f() -> int { return 1 $ 2; }\n");
-    doc_page_refused("parses.anti", "fn main( -> int\n{\n\treturn 0;\n}\n");
-    doc_page_refused("Bad-Name.anti", "//! A.\n");
-    doc_page_refused("checks.anti",
-                     "//! A.\n\n/// F.\npub fn f() -> int\n{\n\treturn true;\n}\n");
 }
 
 void test_interface(void)
@@ -191,5 +155,4 @@ void test_interface(void)
     outlines();
     library_headers();
     doc_pages();
-    doc_page_refusals();
 }

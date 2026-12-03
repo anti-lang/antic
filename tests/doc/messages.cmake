@@ -17,12 +17,6 @@ anti_message(work_in_the_layout
           out "A file where the build directory belongs.\n"
     ARGS doc --runtime "${RUNTIME}"
     ERR "anti: out is a file where a directory belongs")
-foreach(items dev private)
-    anti_message(${items}_of_a_library
-        FILES one.antl "A library file, which holds the public interface alone.\n"
-        ARGS doc --${items} -o "${WORK}/pages" --runtime "${RUNTIME}" one.antl
-        ERR "anti: one.antl: --${items} needs the source")
-endforeach()
 # Q8 of "Answers of 2026-11-10": a file whose name is its suffix alone has
 # no name, and anti doc takes the kind of a file from its suffix.
 anti_message(library_file_named_by_its_suffix
@@ -113,12 +107,12 @@ set(fault_manifest "[package]\nname = \"com.example\"\nversion = \"0.1.0\"\n")
 set(fault_library "//! The smallest library.\n\n/// One.\npub fn one() -> int\n{\n\treturn 1;\n}\n")
 anti_message(fault_page_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:9:EACCES
+    FAULT open:11:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/com.example.one.html")
 anti_message(fault_index_not_written
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:10:EACCES
+    FAULT open:12:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "anti: cannot write pages/index.html")
 # T153: the work directory beside the pages, which anti doc leaves without
@@ -189,24 +183,24 @@ anti_message(fault_library_directory_not_made
 # driver.c.
 anti_message(fault_source_unopened
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
-    FAULT open:8:EACCES
+    FAULT open:6:EACCES
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot open src/com/example/one.anti")
 # The page of a module that imports another reads the library file of the
-# import that the compile wrote before, interface_of of driver.c. The
-# search for it reads it with the thirty-second read, and the load with
-# the thirty-fourth.
+# import that the compile wrote before, library_interface of driver.c. The
+# search for it reads it with the thirty-eighth read, and the load with the
+# forty-second.
 set(fault_importer "//! Two.\n\nimport com.example.one;\n\n/// Two.\npub fn two() -> int\n{\n\treturn one.one() + 1;\n}\n")
 anti_message(fault_page_import_unfound
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:32:EIO
+    FAULT read:38:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 anti_message(fault_page_import_unloaded
     FILES anti.toml "${fault_manifest}" src/com/example/one.anti "${fault_library}"
           src/com/example/two.anti "${fault_importer}"
-    FAULT read:34:EIO
+    FAULT read:42:EIO
     ARGS doc -o pages --runtime "${RUNTIME}"
     ERR "antic: cannot read build/doc-work/com/example/one.antl")
 

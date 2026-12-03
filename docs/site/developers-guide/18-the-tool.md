@@ -1020,7 +1020,7 @@ The command writes `docs/index.html` and `docs/com.example.units.html`. The page
 </main>
 ```
 
-The page is plain HTML with eight class names and no styling: `doc`, `index`, `item`, `signature`, `code`, `fields`, `members` and `internals`. A site gives them a style of its own.
+The page is plain HTML with seven class names and no styling: `doc`, `index`, `item`, `signature`, `code`, `fields` and `members`. A site gives them a style of its own.
 
 Three facts of the page follow from how the tool reads a module.
 
@@ -1032,21 +1032,11 @@ Three facts of the page follow from how the tool reads a module.
 |---|---|
 | `-o <dir>` | the directory of the pages, `doc` in the build directory of `[layout]` without it |
 | `--markdown` | write Markdown, with each signature and each example as an `anti` block |
-| `--private` | keep the items that are not `pub` |
-| `--dev` | the developer's pages: the private items and the `//#` notes of the source |
 | `<file.anti>`, `<file.antl>` | document those modules. Without one, the modules of the project |
 
-The user pages come from the public interface alone, which a library file carries. `anti doc units.antl` writes the same bytes as `anti doc` over the source, so a package without source has its documentation. `--private` and `--dev` need the source.
+The pages come from the library files, which carry the public interface. `anti doc` compiles a source to its library file first, so `anti doc units.antl` writes the same bytes as `anti doc` over the source, and a package without source has its documentation.
 
-```sh
-anti doc --dev -o docs dist/macos-arm64/dev/com/example/units.antl
-```
-
-```text
-anti: dist/macos-arm64/dev/com/example/units.antl: --dev needs the source
-```
-
-A module with three `pub` items and two private ones gives 3 sections without an option and 5 with `--private` or `--dev`.
+A module with three `pub` items and two private ones gives 3 sections.
 
 `anti build --strip-docs` leaves the doc text out of the library files, and a page from such a file holds the signatures alone.
 

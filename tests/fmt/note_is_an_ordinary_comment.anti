@@ -1,0 +1,11 @@
+//! `//#` and `//#!` are ordinary comments, so `anti fmt` leaves each where it
+//! stands and as it is written.
+//#! A line of an ordinary comment that goes on past the eightieth column, which a doc comment never does.
+
+//# a   comment   whose   spaces   stay
+/*# and its block form */
+fn main() -> int
+{
+	let x = 1; //# after a statement
+	return x /*# in an expression */ - 1;
+}

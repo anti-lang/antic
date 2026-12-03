@@ -1,6 +1,6 @@
-/* The page of `anti doc`, built from the public interface of a module or
-   from its syntax tree. antic.h holds the records and the DESIGN of the
-   split: anti renders them and reads nothing of the checker. */
+/* The page of `anti doc`, built from the public interface of a library
+   file. antic.h holds the records and the DESIGN of the split: anti
+   renders them and reads nothing of the checker. */
 
 #include "antic.h"
 
@@ -20,16 +20,13 @@
    R178 of "Rules of 2026-10-13" a page writes a type as the declaration
    of its item spells it. One type node stands for every name of a type,
    so the item records which names its declaration writes, and the
-   library file carries them, which keeps the page of a library file the
-   page of its source. A variable of the file, since every writer of a
-   signature reads it, and anti writes one page at a time. */
+   library file carries them. A variable of the file, since every writer
+   of a signature reads it, and anti writes one page at a time. */
 static unsigned spelled_now;
 /* The records of the types of other modules that the same declaration
-   spells with their module, by 1 of "Answers of 2026-11-23". tree_quals
-   holds those of an item of the syntax tree, which the page frees. */
+   spells with their module, by 1 of "Answers of 2026-11-23". */
 static const struct type_spelling *quals_now;
 static size_t qual_count_now;
-static struct type_spelling *tree_quals;
 
 /* DESIGN: a page writes a declaration as the source writes it, where the
    `own` of an owned function value stands before the name, `own f:` and
@@ -73,7 +70,6 @@ static void entry_free(struct doc_entry *e)
     text_free(&e->signature);
     text_free(&e->name);
     text_free(&e->doc);
-    text_free(&e->note);
     text_free(&e->copy_of_module);
     text_free(&e->copy_of);
 }
@@ -96,7 +92,6 @@ void antic_doc_page_free(struct doc_page *page)
     free(page->imports);
     text_free(&page->module);
     text_free(&page->doc);
-    text_free(&page->note);
     memset(page, 0, sizeof *page);
 }
 
@@ -115,18 +110,6 @@ static bool name_is(const struct name *n, const char *s)
     return n->length == strlen(s) && memcmp(n->text, s, n->length) == 0;
 }
 
-/* The word a declaration wrote for the visibility of an item. A private
-   item carries none, and only dev docs and `--private` show one. */
-static const char *visibility_word(enum visibility vis)
-{
-    switch (vis) {
-    case VIS_PUB: return "pub ";
-    case VIS_INTERNAL: return "internal ";
-    case VIS_PROTECTED: return "protected ";
-    default: return "";
-    }
-}
-
 /* The result a declaration wrote. A `may fail` function returns `?*Error`
    and writes its result through the out pointer, so the result of the
    declaration is what that pointer points at. */
@@ -141,16 +124,13 @@ static const struct type *declared_result(const struct type *t)
                                                              : NULL;
 }
 
-/* The number of parameters a declaration wrote: the parameters of the
-   type without `self` and without the out pointer of `may fail`. */
-static size_t declared_params(const struct type *t, bool self)
+/* The parameters of the type without the out pointer of `may fail`, with
+   `self` among them where the function takes it. */
+static size_t declared_params(const struct type *t)
 {
-    size_t n = t->param_count;
-
-    if (t->may_fail && t->has_out && n > 0) {
-        n--;
-    }
-    return self && n > 0 ? n - 1 : n;
+    return t->may_fail && t->has_out && t->param_count > 0
+               ? t->param_count - 1
+               : t->param_count;
 }
 
 /* Whether keyword declares a function of C, whose parameters of function
@@ -162,8 +142,7 @@ static bool c_function(const char *keyword)
 
 /* DESIGN: a generic shows its type parameters after its name, each with
    its constraints as the declaration wrote them, `<T: lt + eq, N: int>`.
-   The library file carries them in the public interface. A page built
-   from it then writes what the page built from the source writes. */
+   The library file carries them in the public interface. */
 static void constraint_list(struct text *out, const struct constraint_ref *refs,
                             size_t count)
 {
@@ -244,8 +223,7 @@ struct fn_shown {
    of the function, the name, the mark and the type of every parameter,
    the result and `may fail`. It carries no default value, no `own` and no
    body. The library file keeps the first set for every function and the
-   rest for some. A page built from the file reads as the page built from
-   the source. */
+   rest for some. */
 static void fn_signature(struct text *out, const struct fn_shown *f)
 {
     const struct type *result = declared_result(f->type);
@@ -373,26 +351,25 @@ static void const_value(struct text *out, const struct const_value *v)
 }
 
 /* The declaration of a struct, a union, a class, an enum or a variant. */
-static void type_signature(struct text *out, const char *lead,
-                           const struct name *name, const struct type *t)
+static void type_signature(struct text *out, const struct name *name,
+                           const struct type *t)
 {
     switch (t->kind) {
     case TYPE_ENUM:
-        text_appendf(out, "%senum %.*s", lead, (int)name->length, name->text);
+        text_appendf(out, "pub enum %.*s", (int)name->length, name->text);
         if (t->base != NULL) {
             text_append(out, ": ");
             doc_type_name(out, t->base);
         }
         break;
     case TYPE_VARIANT:
-        text_appendf(out, "%svariant %.*s", lead, (int)name->length,
-                     name->text);
+        text_appendf(out, "pub variant %.*s", (int)name->length, name->text);
         type_params(out, t);
         break;
     case TYPE_CLASS:
         /* `singleton` stands where the header writes it, as `abstract`
            and `final` do, by T411 of docs/audit/tests-findings.md. */
-        text_appendf(out, "%s%s%s%s%sclass %.*s", lead,
+        text_appendf(out, "pub %s%s%s%sclass %.*s",
                      t->has_abstract ? "abstract " : "",
                      t->is_final ? "final " : "",
                      t->is_singleton ? "singleton " : "",
@@ -414,12 +391,11 @@ static void type_signature(struct text *out, const char *lead,
         }
         break;
     default:
+        text_append(out, "pub ");
         if (t->packed) {
-            text_appendf(out, "%spacked ", lead);
+            text_append(out, "packed ");
         } else if (t->align > 0) {
-            text_appendf(out, "%salign(%" PRIu64 ") ", lead, t->align);
-        } else {
-            text_append(out, lead);
+            text_appendf(out, "align(%" PRIu64 ") ", t->align);
         }
         text_appendf(out, "%s %.*s", t->is_union ? "union" : "struct",
                      (int)name->length, name->text);
@@ -433,14 +409,10 @@ static void type_signature(struct text *out, const char *lead,
    wrote. DESIGN: by 2 of "Answers of 2026-11-23" in docs/decisions.md a
    page writes the two marks `atomic` and `mutable` after `own`. The library
    file carries each of them. */
-static bool field_signature(struct text *out, const struct struct_field *f,
-                            bool with_visibility)
+static bool field_signature(struct text *out, const struct struct_field *f)
 {
     if (f->form == FIELD_BASE || f->form == FIELD_TABLE) {
         return false;
-    }
-    if (with_visibility) {
-        text_append(out, visibility_word(f->vis));
     }
     if (f->form == FIELD_USE) {
         text_append(out, "use ");
@@ -530,11 +502,9 @@ static void enum_values(struct doc_entry *item, const struct type *t)
    its declaration writes it, and a constant with its value as a constant
    of a module shows it. A library file carries those another module may
    name with their doc text, in the order of the body, and the page takes
-   each group from the members apart, so the page of a library file is
-   the page of its source. They were left out, by
-   T264 of docs/audit/tests-findings.md. */
-static void body_values(struct doc_entry *item, const struct type *t,
-                        bool all)
+   each group from the members apart. They were left out, by T264 of
+   docs/audit/tests-findings.md. */
+static void body_values(struct doc_entry *item, const struct type *t)
 {
     size_t i;
 
@@ -542,13 +512,13 @@ static void body_values(struct doc_entry *item, const struct type *t,
         const struct item *m = t->members[i];
         struct doc_entry *one;
         if (m->kind != ITEM_CONST || m->symbol == NULL ||
-            m->symbol->type == NULL || (!all && m->vis != VIS_PUB)) {
+            m->symbol->type == NULL || m->vis != VIS_PUB) {
             continue;
         }
         one = entry_add(&item->members, &item->member_count,
                         &item->member_capacity);
         text_append_bytes(&one->name, m->name.text, m->name.length);
-        text_appendf(&one->signature, "%s%s %.*s: ", visibility_word(m->vis),
+        text_appendf(&one->signature, "pub %s %.*s: ",
                      m->is_static ? "static atomic" : "const",
                      (int)m->name.length, m->name.text);
         doc_type_name(&one->signature, m->symbol->type);
@@ -560,13 +530,10 @@ static void body_values(struct doc_entry *item, const struct type *t,
 }
 
 /* The fields, the constants, the static fields and the functions of a
-   body. all takes every one of them, which dev docs and `--private` ask
-   for, and user docs take the `pub` ones alone. */
-static void body_entries(struct doc_entry *item, const struct type *t, bool all)
+   body that are `pub`. */
+static void body_entries(struct doc_entry *item, const struct type *t)
 {
-    struct name *names;
     size_t i;
-    size_t j;
 
     if (t->kind == TYPE_ENUM) {
         enum_values(item, t);
@@ -578,18 +545,17 @@ static void body_entries(struct doc_entry *item, const struct type *t, bool all)
     }
     /* DESIGN: a struct body carries no visibility marker, and every
        field of one is readable and writable everywhere, which the object
-       model says. A class body marks its fields, so user docs take the
+       model says. A class body marks its fields, so a page takes the
        `pub` ones of a class and every field of a struct. */
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        bool marked = t->kind == TYPE_CLASS;
         struct doc_entry *one;
-        if (!all && marked && f->vis != VIS_PUB) {
+        if (t->kind == TYPE_CLASS && f->vis != VIS_PUB) {
             continue;
         }
         one = entry_add(&item->fields, &item->field_count,
                         &item->field_capacity);
-        if (!field_signature(&one->signature, f, all && marked)) {
+        if (!field_signature(&one->signature, f)) {
             item->field_count--;
             text_free(&one->signature);
             continue;
@@ -597,7 +563,7 @@ static void body_entries(struct doc_entry *item, const struct type *t, bool all)
         text_append_bytes(&one->name, f->name.text, f->name.length);
         doc_copy(&one->doc, &f->doc);
     }
-    body_values(item, t, all);
+    body_values(item, t);
     for (i = 0; i < t->member_count; i++) {
         const struct item *m = t->members[i];
         struct fn_shown shown = {0};
@@ -611,59 +577,47 @@ static void body_entries(struct doc_entry *item, const struct type *t, bool all)
             m->symbol->type == NULL || m->type_param_count > 0) {
             continue;
         }
-        if (!all && m->vis != VIS_PUB) {
+        if (m->vis != VIS_PUB) {
             continue;
         }
         /* `self` stands where the type carries a parameter the
-           declaration did not write. The count of the declaration comes
-           from the library file and from the source alike, so the
-           question is answered and never guessed. */
+           declaration did not write. The library file carries the count
+           of the declaration, so the question is answered and never
+           guessed. */
         params = m->param_count;
-        self = declared_params(m->symbol->type, false) > params;
+        self = declared_params(m->symbol->type) > params;
         one = entry_add(&item->members, &item->member_count,
                         &item->member_capacity);
         text_append_bytes(&one->name, m->name.text, m->name.length);
         one->locked = t->safety == SAFETY_SYNCHRONIZED && self &&
-                      m->vis != VIS_PRIVATE && !name_is(&m->name, "construct") &&
+                      !name_is(&m->name, "construct") &&
                       !name_is(&m->name, "destruct");
-        text_append(&one->signature, visibility_word(m->vis));
+        text_append(&one->signature, "pub ");
         if (m->contract == FN_ABSTRACT) {
             text_append(&one->signature, "abstract ");
         } else if (m->contract == FN_CONCRETE) {
             text_append(&one->signature, "concrete ");
         }
-        /* The library file keeps the names on the symbol and the source
-           on the item, and the two lists carry the same names. */
-        names = NULL;
-        if (params > 0) {
-            names = alloc_zeroed(params, sizeof *names);
-            for (j = 0; j < params; j++) {
-                names[j] = m->symbol->params != NULL ? m->symbol->params[j]
-                                                     : m->params[j].name;
-            }
-        }
         shown.lead = "";
         shown.keyword = "fn";
         shown.name = &m->name;
         shown.type = m->symbol->type;
-        shown.params = names;
+        shown.params = m->symbol->params;
         shown.param_count = params;
         shown.self = self;
         fn_signature(&one->signature, &shown);
-        free(names);
         doc_copy(&one->doc, &m->doc);
     }
 }
 
 /* `constraint Name = a + b`, whose set its type holds with the
    constraints the declaration wrote. */
-static void constraint_signature(struct text *out, const char *lead,
-                                 const struct name *name,
+static void constraint_signature(struct text *out, const struct name *name,
                                  const struct type *set)
 {
     const struct item *it = set != NULL ? set->declared_by : NULL;
 
-    text_appendf(out, "%sconstraint %.*s = ", lead, (int)name->length,
+    text_appendf(out, "pub constraint %.*s = ", (int)name->length,
                  name->text);
     if (it != NULL) {
         constraint_list(out, it->constraints, it->constraint_count);
@@ -671,10 +625,10 @@ static void constraint_signature(struct text *out, const char *lead,
 }
 
 /* `type Name = T`. A name of a copy of a generic links to the generic. */
-static void alias_signature(struct doc_entry *one, const char *lead,
-                            const struct name *name, const struct type *t)
+static void alias_signature(struct doc_entry *one, const struct name *name,
+                            const struct type *t)
 {
-    text_appendf(&one->signature, "%stype %.*s = ", lead, (int)name->length,
+    text_appendf(&one->signature, "pub type %.*s = ", (int)name->length,
                  name->text);
     doc_type_name(&one->signature, t);
     if (t->generic != NULL) {
@@ -686,14 +640,12 @@ static void alias_signature(struct doc_entry *one, const char *lead,
 }
 
 /* One item of the public interface. DESIGN: an `internal` item stands in
-   the interface marked as internal, and the object model puts it in the
-   developer docs. The user docs of a library leave it out, whichever of
-   the two inputs they were built from. */
+   the interface marked as internal, for the modules of its package. The
+   page of a library leaves it out. */
 static void interface_item(struct doc_page *p, const struct symbol *sym)
 {
     struct fn_shown fn = {0};
     struct doc_entry *one;
-    const char *lead = "pub ";
     struct name shown;
     const char *colon;
 
@@ -715,146 +667,44 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
         shown.length = (size_t)(colon - shown.text);
     }
     if (sym->alias) {
-        alias_signature(one, lead, &sym->name, sym->type);
+        alias_signature(one, &sym->name, sym->type);
         return;
     }
     switch (sym->kind) {
     case SYMBOL_FN:
-        fn.lead = lead;
+        fn.lead = "pub ";
         fn.keyword = sym->worker ? "worker fn" : "fn";
         fn.name = &shown;
         fn.generic = sym->item;
         fn.type = sym->type;
         fn.params = sym->params;
-        fn.param_count = declared_params(sym->type, false);
+        fn.param_count = declared_params(sym->type);
         fn_signature(&one->signature, &fn);
         break;
     case SYMBOL_EXTERN_FN:
-        fn.lead = lead;
+        fn.lead = "pub ";
         fn.keyword = "extern fn";
         fn.name = &sym->name;
         fn.type = sym->type;
         fn.params = sym->params;
-        fn.param_count = declared_params(sym->type, false);
+        fn.param_count = declared_params(sym->type);
         fn.variadic = sym->variadic;
         fn_signature(&one->signature, &fn);
         break;
     case SYMBOL_CONSTRAINT:
-        constraint_signature(&one->signature, lead, &sym->name, sym->type);
+        constraint_signature(&one->signature, &sym->name, sym->type);
         break;
     case SYMBOL_CONST:
-        text_appendf(&one->signature, "%sconst %.*s: ", lead,
+        text_appendf(&one->signature, "pub const %.*s: ",
                      (int)sym->name.length, sym->name.text);
         doc_type_name(&one->signature, sym->type);
         const_value(&one->signature, sym->value);
         break;
     default:
-        type_signature(&one->signature, lead, &sym->name, sym->type);
-        body_entries(one, sym->type, false);
+        type_signature(&one->signature, &sym->name, sym->type);
+        body_entries(one, sym->type);
         break;
     }
-}
-
-/* One item of the syntax tree, which carries the private items and the
-   `//#` notes. */
-static void tree_item(struct doc_page *p, const struct item *it, bool notes)
-{
-    const struct symbol *sym = it->symbol;
-    struct fn_shown fn = {0};
-    struct doc_entry *one;
-    const char *lead;
-    size_t i;
-
-    if (sym == NULL || sym->type == NULL || it->block != BLOCK_NONE) {
-        return;
-    }
-    spelled_now = types_item_spelled(it);
-    free(tree_quals);
-    qual_count_now = types_item_qualifiers(it, sym->type, &tree_quals);
-    quals_now = tree_quals;
-    one = entry_add(&p->items, &p->item_count, &p->item_capacity);
-    /* An `operator fn` that shares its name is headed by the name of its
-       symbol, `eq:Point`, as the page of the interface heads it, T173 of
-       docs/audit/tests-findings.md. */
-    if (it->kind == ITEM_FN && it->is_operator) {
-        text_append_bytes(&one->name, sym->name.text, sym->name.length);
-    } else {
-        text_append_bytes(&one->name, it->name.text, it->name.length);
-    }
-    doc_copy(&one->doc, &it->doc);
-    if (notes) {
-        doc_copy(&one->note, &it->note);
-    }
-    lead = visibility_word(it->vis);
-    switch (it->kind) {
-    case ITEM_TYPE:
-        alias_signature(one, lead, &it->name, sym->type);
-        break;
-    case ITEM_CONSTRAINT:
-        constraint_signature(&one->signature, lead, &it->name, sym->type);
-        break;
-    case ITEM_FN:
-    case ITEM_EXTERN_FN: {
-        struct name *names = NULL;
-        if (it->param_count > 0) {
-            names = alloc_zeroed(it->param_count, sizeof *names);
-            for (i = 0; i < it->param_count; i++) {
-                names[i] = it->params[i].name;
-            }
-        }
-        fn.lead = lead;
-        fn.keyword = it->kind == ITEM_EXTERN_FN ? "extern fn"
-                     : it->worker               ? "worker fn"
-                                                : "fn";
-        fn.name = &it->name;
-        fn.generic = it;
-        fn.type = sym->type;
-        fn.params = names;
-        fn.param_count = it->param_count;
-        fn.variadic = it->variadic;
-        fn_signature(&one->signature, &fn);
-        free(names);
-        break;
-    }
-    case ITEM_CONST:
-        text_appendf(&one->signature, "%sconst %.*s: ", lead,
-                     (int)it->name.length, it->name.text);
-        doc_type_name(&one->signature, sym->type);
-        const_value(&one->signature, sym->value);
-        break;
-    default:
-        type_signature(&one->signature, lead, &it->name, sym->type);
-        body_entries(one, sym->type, true);
-        break;
-    }
-}
-
-/* The items of the tree in the order of the source, those the checker
-   took out among them: the generics, every `type` and every
-   `constraint`. */
-static void tree_items(struct doc_page *p, const struct module *tree, bool notes)
-{
-    size_t i = 0;
-    size_t k = 0;
-
-    while (i < tree->item_count || k < tree->stripped_count) {
-        const struct item *a = i < tree->item_count ? tree->items[i] : NULL;
-        const struct item *b =
-            k < tree->stripped_count ? tree->stripped[k] : NULL;
-        if (b != NULL &&
-            (a == NULL || b->pos.line < a->pos.line ||
-             (b->pos.line == a->pos.line && b->pos.column < a->pos.column))) {
-            tree_item(p, b, notes);
-            k++;
-        } else {
-            tree_item(p, a, notes);
-            i++;
-        }
-    }
-    free(tree_quals);
-    tree_quals = NULL;
-    quals_now = NULL;
-    qual_count_now = 0;
 }
 
 /* The tables a backtick name resolves against, copied from the
@@ -876,45 +726,24 @@ static void link_tables(struct doc_page *p, const struct interface *iface)
     p->import_count = iface->import_count;
 }
 
-/* The page being built and the items it holds. */
-struct page_build {
-    struct doc_page *out;
-    enum doc_items items;
-};
-
-/* Write the page of iface, or of tree for the private items. */
-static void build_page(const struct interface *iface, struct module *tree,
-                       void *data)
+/* Write the page of iface into data, a struct doc_page. */
+static void build_page(const struct interface *iface, void *data)
 {
-    const struct page_build *b = data;
-    struct doc_page *out = b->out;
+    struct doc_page *out = data;
     size_t i;
 
     text_append(&out->module, iface->module);
     link_tables(out, iface);
-    if (tree != NULL && b->items != DOC_ITEMS_PUBLIC) {
-        doc_copy(&out->doc, &tree->doc);
-        if (b->items == DOC_ITEMS_DEV) {
-            doc_copy(&out->note, &tree->note);
-        }
-        tree_items(out, tree, b->items == DOC_ITEMS_DEV);
-    } else {
-        if (iface->doc != NULL) {
-            text_append(&out->doc, iface->doc);
-        }
-        for (i = 0; i < iface->item_count; i++) {
-            interface_item(out, iface->items[i]);
-        }
+    if (iface->doc != NULL) {
+        text_append(&out->doc, iface->doc);
+    }
+    for (i = 0; i < iface->item_count; i++) {
+        interface_item(out, iface->items[i]);
     }
 }
 
-bool antic_doc_page(const struct options *options, enum doc_items items,
-                    struct doc_page *out)
+bool antic_doc_page(const struct options *options, struct doc_page *out)
 {
-    struct page_build build;
-
     memset(out, 0, sizeof *out);
-    build.out = out;
-    build.items = items;
-    return driver_interface(options, build_page, &build);
+    return driver_interface(options, build_page, out);
 }

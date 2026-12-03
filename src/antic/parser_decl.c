@@ -344,7 +344,6 @@ static struct item *member_level(struct parser *p, const struct item *owner)
 
     m->pos = parser_pos_of(parser_peek(p));
     m->doc = parser_doc_before(p, TOKEN_DOC);
-    m->note = parser_doc_before(p, TOKEN_NOTE);
     m->owner = owner;
     m->exported = parser_accept(p, TOKEN_EXPORT);
     m->pub = m->exported || parser_accept(p, TOKEN_PUB);

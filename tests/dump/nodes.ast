@@ -337,7 +337,7 @@ type_decl Owner
         type int
 variant_decl Shape
   case Circle
-    note "The note of a case."
+    doc "The doc of a case."
     field r
       type int
   case Empty

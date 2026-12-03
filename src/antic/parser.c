@@ -215,8 +215,7 @@ void *parser_node(struct parser *p, size_t size)
 
 static bool is_doc(enum token_kind kind)
 {
-    return kind == TOKEN_DOC || kind == TOKEN_MODULE_DOC ||
-           kind == TOKEN_NOTE || kind == TOKEN_MODULE_NOTE;
+    return kind == TOKEN_DOC || kind == TOKEN_MODULE_DOC;
 }
 
 /* DESIGN: the grammar rules never see a doc comment. Items, fields and
@@ -742,7 +741,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     p.last = count - 1;
     p.origin = origin;
     m->doc = parser_doc_before(&p, TOKEN_MODULE_DOC);
-    m->note = parser_doc_before(&p, TOKEN_MODULE_NOTE);
 
     while (parser_check(&p, TOKEN_IMPORT) || parser_clause_ahead(&p, 0)) {
         struct import imp;

@@ -7094,6 +7094,14 @@ add_expect_test(fmt_comment_before_block_brace STATUS 0
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/comment_before_block_brace.anti")
 
+# [L-3]: `//#` and `//#!` are ordinary comments. A line past 80 columns is
+# wrapped in no case, and one inside an expression stays on its line, where
+# a doc comment takes a line of its own.
+add_expect_test(fmt_note_is_an_ordinary_comment STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/note_is_an_ordinary_comment.anti")
+
 # An ordinary comment between a value and a binary operator. The source is
 # in the canonical form, and fmt_canonical passes over it until `anti fmt`
 # agrees: finding T174 of docs/audit/tests-findings.md.
@@ -7251,9 +7259,8 @@ add_test(NAME anti_check
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/check"
         -P "${ANTIC_RUNNERS}/run_anti_check.cmake")
 
-# The documentation generator: the pages of the fixture, the doc
-# equivalence of docs/tooling.md, the two forms and the two options that
-# need the source.
+# The documentation generator: the pages of the fixture from the sources
+# and from the library files, in the two forms.
 add_executable(antl_rename doc/antl_rename.c)
 target_link_libraries(antl_rename PRIVATE antic_core)
 add_test(NAME anti_doc
@@ -7269,10 +7276,9 @@ add_test(NAME anti_doc
 # The page of a module that holds one item per form the fixture above
 # lacks: the constants of each kind, the modifiers of a struct and of a
 # class, the fields of a class and the signatures of a function. Its doc
-# text holds the names anti doc links and the ones it leaves as text. The
-# user docs are HTML, and --private shows the fields that are not `pub`.
+# text holds the names anti doc links and the ones it leaves as text.
 foreach(pair "html||com.example.forms.html|forms.expected.html"
-             "private|--markdown\\|--private|com.example.forms.md|forms.private.expected.md")
+             "markdown|--markdown|com.example.forms.md|forms.expected.md")
     string(REPLACE "\\|" "!" pair "${pair}")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 case)
@@ -7299,8 +7305,8 @@ endforeach()
 # stands in capitals, a link to a page beside this one and a code block
 # that never closes. It holds the links that a page writes as links or
 # leaves as text by their targets, a line that starts with `-` and is no
-# item, and code spans that are no names. Its developer's page in Markdown holds the note of the
-# module and the note of an item. wrapped holds a link that anti fmt
+# item, and code spans that are no names. Its page in Markdown closes the
+# code block at the end of the text. wrapped holds a link that anti fmt
 # breaks after a word of its text. operators holds two `operator fn eq`
 # that share their name, each headed by its name and its type. marks has
 # no doc text of its module, so the index names it alone, and its item
@@ -7317,8 +7323,8 @@ endforeach()
 # an exponent, T410. single holds a singleton class, T411. foreign holds
 # types that other modules declare, which the source spells with the last
 # segment of an import, with its alias and bare under a direct import,
-# T412, in the user docs and with --private. Its three classes name a
-# base that way, by the second set of the answers of 2026-11-23. sides holds the forms that no other page holds: a
+# T412. Its three classes name a base that way, by the second set of the
+# answers of 2026-11-23. sides holds the forms that no other page holds: a
 # name of a type that is no copy, a function that may fail and gives
 # nothing, a function of C that takes a function, the float constants of
 # the forms of float_literal, a base of `anti.lang` other than the root,
@@ -7326,10 +7332,9 @@ endforeach()
 # those that do not. fields holds the four marks of a field that a page
 # writes, by 2 of the answers of 2026-11-23.
 foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
-             "prose_dev|--markdown\\|--dev|prose|com.example.prose.md|prose.dev.expected.md"
+             "prose_markdown|--markdown|prose|com.example.prose.md|prose.expected.md"
              "wrapped_link||wrapped|com.example.wrapped.html|wrapped.expected.html"
              "operators_html||operators|com.example.operators.html|operators.expected.html"
-             "operators_private|--markdown\\|--private|operators|com.example.operators.md|operators.private.expected.md"
              "marks_html||marks|com.example.marks.html|marks.expected.html"
              "marks_markdown|--markdown|marks|com.example.marks.md|marks.expected.md"
              "marks_index||marks|index.html|marks.index.expected.html"
@@ -7341,10 +7346,8 @@ foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "huge_markdown|--markdown|huge|com.example.huge.md|huge.expected.md"
              "single_markdown|--markdown|single|com.example.single.md|single.expected.md"
              "foreign_markdown|--markdown|foreign|com.example.foreign.md|foreign.expected.md"
-             "foreign_private|--markdown\\|--private|foreign|com.example.foreign.md|foreign.private.expected.md"
              "sides_markdown|--markdown|sides|com.example.sides.md|sides.expected.md"
-             "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md"
-             "sides_private|--markdown\\|--private|sides|com.example.sides.md|sides.private.expected.md")
+             "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md")
     string(REPLACE "\\|" "!" pair "${pair}")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 case)
