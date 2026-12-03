@@ -42,7 +42,7 @@ struct parser {
     int depth;                      /* levels entered by parser_descend */
     int reach;                      /* deepest level of the chain's tree */
     struct list *clauses;           /* every `allow` */
-    enum fn_block block;            /* the test block being read */
+    bool in_tests;                  /* the `tests` block is being read */
     /* DESIGN: `>>` closes two lists of type arguments. The inner list
        takes the first `>` and sets half, and the outer list takes the
        second and moves past the token. angles counts the lists open. */

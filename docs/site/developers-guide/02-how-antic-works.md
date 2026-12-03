@@ -46,7 +46,7 @@ The checker runs the safety checks and two warnings of the program as well. A sa
 
 A build with `--memory-checks` adds one step after the layout, `memcheck_function` of `src/antic/memcheck.c`. [Chapter 12]({{% relref "12-memory" %}}) describes it.
 
-The parser keeps the `tests` and `fixtures` blocks of a file under `--tests` alone. Every other build drops both right after parsing, in `drop_test_blocks` of `src/antic/driver.c`.
+The parser keeps the `tests` block of a file under `--tests` alone. Every other build drops it right after parsing, in `drop_test_blocks` of `src/antic/driver.c`.
 
 The checker makes one compiled copy of each generic for each set of type arguments the module uses. The function `sema_strip_generics` then removes the generics, so lowering and every later step see no type parameter.
 
@@ -87,7 +87,7 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
+The keywords are reserved everywhere: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The names of the built-in types are keywords as well, `int` and `str` among them, and so are the C types from `c_char` to `c_wchar`. `thread` is reserved, and no rule of the grammar takes it.
 
 ```anti refused
 //! error: expected identifier

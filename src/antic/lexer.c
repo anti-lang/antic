@@ -106,7 +106,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_TRY] = {"try", CAT_KEYWORD},
     [TOKEN_YIELD] = {"yield", CAT_KEYWORD},
     [TOKEN_TESTS] = {"tests", CAT_KEYWORD},
-    [TOKEN_FIXTURES] = {"fixtures", CAT_KEYWORD},
     [TOKEN_FAIL] = {"fail", CAT_KEYWORD},
     [TOKEN_UNDO] = {"undo", CAT_KEYWORD},
     [TOKEN_HERE] = {"here", CAT_KEYWORD},

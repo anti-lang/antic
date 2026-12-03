@@ -103,8 +103,6 @@ struct antic_outline {
     size_t import_count;
     const char **tests;             /* the names the `tests` block declares */
     size_t test_count;
-    bool setup;                     /* the `fixtures` block declares setup */
-    bool teardown;                  /* and teardown */
     bool has_main;                  /* the module declares `fn main` */
 };
 

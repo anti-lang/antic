@@ -21,7 +21,7 @@
    lines. strict is --warnings-as-errors, which decides whether a warning
    stops the file, and checked is --memory-checks, which decides whether
    the object carries the checks. tests is --tests, which keeps the
-   `tests` and `fixtures` blocks of a source. */
+   `tests` block of a source. */
 struct cache_flags {
     enum target target;
     enum cpu_level cpu;

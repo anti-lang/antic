@@ -1,18 +1,18 @@
 ---
 title: "Tests"
-description: "tests and fixtures blocks, anti test, expected output and memory checks in tests."
-summary: "The `tests` and `fixtures` blocks of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and `--memory-checks` in tests."
+description: "tests blocks, anti test, expected output and memory checks in tests."
+summary: "The `tests` block of a module with how antic builds them and what they cost, `anti test`, how a test states the expected output, and `--memory-checks` in tests."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 190
 tags: [compilers, programming-languages]
-keywords: [unit tests, fixtures, test runner, expected output, memory checks]
+keywords: [unit tests, test runner, expected output, memory checks]
 ---
 
-A module holds its tests beside its code, in a `tests` block, and the helpers of those tests in a `fixtures` block. `anti test` compiles a module with both blocks, writes a runner that calls every test, links it and runs it. Every other build drops the two blocks after parsing, so a program and a library file hold nothing of them. Every command of this chapter was run on macos-arm64 with Anti 0.2.0 at commit `11bc8646`, and the page shows its output as the tool printed it.
+A module holds its tests beside its code, in a `tests` block. `anti test` compiles a module with the block, writes a runner that calls every test, links it and runs it. Every other build drops the block after parsing, so a program and a library file hold nothing of it. Every command of this chapter was run on macos-arm64 with Anti 0.2.0 at commit `11bc8646`, and the page shows its output as the tool printed it.
 
-## tests and fixtures blocks
+## tests blocks
 
 ### What you know
 
@@ -20,7 +20,7 @@ JUnit keeps a test in a class of its own, in a second source tree, and finds the
 
 ### The feature
 
-`tests { }` and `fixtures { }` are blocks at module level. A module has at most one of each, and both hold functions and nothing else.
+`tests { }` is a block at module level. A module has at most one, and it holds functions and nothing else.
 
 ```anti
 //! name: purse
@@ -65,32 +65,20 @@ fn largest(a: int, b: int) -> int
 	return b;
 }
 
-fixtures
+fn filled(n: int) -> Purse
 {
-	fn filled(n: int) -> Purse
-	{
-		let p = Purse.new();
-		for i in 0..n {
-			p.add(i + 1);
-		}
-		return p;
+	let p = Purse.new();
+	for i in 0..n {
+		p.add(i + 1);
 	}
-
-	fn setup()
-	{
-		io.println("setup");
-	}
-
-	fn teardown()
-	{
-		io.println("teardown");
-	}
+	return p;
 }
 
 tests
 {
 	fn total_adds_every_coin()
 	{
+		io.println("four coins");
 		let p = filled(4);
 		let t = p.total();
 		assert(t == 10);
@@ -112,16 +100,15 @@ tests
 }
 ```
 
-The rules of the two blocks follow.
+The rules of the block follow.
 
 - Every `fn` of `tests` is a test. It takes no parameters and returns nothing, and its name is the name the report prints. The tests of a module run in the order the block writes them.
-- Every `fn` of `fixtures` is a helper. It takes any parameters and returns any type. A test and another fixture of the module call it by its name. The runner never calls one by itself.
-- `setup` and `teardown` are two names of `fixtures`. The runner calls `setup` before every test of the module and `teardown` after every test that returned. Both take no arguments, since the runner passes none.
-- Both blocks see every private item of their module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its four levels.
+- A helper of the tests is a private function of the module, as `filled` is. It takes any parameters and returns any type.
+- The block sees every private item of its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its four levels.
 - A test states what it expects with `assert`. A condition that calls a function is the warning `assert-call`, so a test binds the result to a local first, as `t`, `first_two` and `m` above.
 - A test calls another test as it calls any function of the module.
 
-The checker refuses a second block of either kind.
+The compiler refuses a second block.
 
 ```anti refused
 //! error: a module has at most one `tests` block
@@ -153,7 +140,7 @@ tests
 A test takes no parameter and returns nothing. The same message refuses a test marked `may fail`, since such a function returns an error.
 
 ```anti refused
-//! error: a `tests` function takes no parameters and returns nothing, because the runner calls it
+//! error: a `tests` function takes no parameters and returns nothing
 tests
 {
 	fn adds(n: int)
@@ -163,7 +150,7 @@ tests
 ```
 
 ```anti refused
-//! error: a `tests` function takes no parameters and returns nothing, because the runner calls it
+//! error: a `tests` function takes no parameters and returns nothing
 fn half(n: int) -> int may fail
 {
 	if n % 2 != 0 {
@@ -184,41 +171,27 @@ tests
 
 A test of a failing function takes a handler. `let h = half(4) catch fatal;` ends the run with the error when `half` fails.
 
-`setup` and `teardown` belong to `fixtures`.
+Code outside the block cannot call into it. The test build accepts the module below, and every other build refuses it, since the test is gone before the checker runs.
 
 ```anti refused
-//! error: `setup` and `teardown` belong to `fixtures`, which runs them around every test
+//! error: unknown name `first`
 tests
 {
-	fn setup()
+	fn first()
 	{
 	}
 }
-```
 
-Code outside the two blocks cannot call into them. The test build accepts the module below, and every other build refuses it, since the fixture is gone before the checker runs.
-
-```anti refused
-//! error: unknown name `two`
-fixtures
+fn again()
 {
-	fn two() -> int
-	{
-		return 2;
-	}
-}
-
-fn doubled() -> int
-{
-	return two() * 2;
+	first();
 }
 ```
 
-Three more cases follow.
+Two more cases follow.
 
-- A `setup` or a `teardown` with a parameter compiles. The runner then fails to compile, with "`setup` takes 1 argument, found 0" at a line of the runner.
 - A block inside a function is a syntax error, "expected an expression", since `tests` is a keyword.
-- `pub` before a function of a block is accepted and changes nothing.
+- `pub` before a function of the block is accepted and changes nothing.
 
 ### How antic builds it
 
@@ -228,7 +201,7 @@ A test is an ordinary function of its module, and it lands in the object of the 
 - An `assert` is a compare and a branch. The passing path goes on. The failing path calls `anti_rt_assert_failed` with the text the compiler built, which prints `FAIL <name>` and the text and calls `abort`.
 - The process ends at that `abort`, so the later tests of the module do not run. `anti test` reads the status of the process and counts the module as failed.
 
-Neither block reaches a build other than `anti test`. The parser turns each function of a block into an ordinary function of the module and records the block it came from. Without `--tests` the driver removes those functions before the checker runs, with their `allow` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
+The block reaches no build other than `anti test`. The parser turns each of its functions into an ordinary function of the module and marks it as one of the block. Without `--tests` the driver removes those functions before the checker runs, with their `allow` clauses, so no later pass sees a test. With `--tests` it keeps them and makes each one public, so that the runner, a module of its own, calls them by name.
 
 `anti test` passes `--tests` on every compile of a run. The dev module of the block `purse` holds the test below.
 
@@ -260,7 +233,7 @@ The runner is Anti source that `anti test` writes, one file per module. The runn
 
 ```text
 //! The runner `anti test` wrote for one module.
-import com.example.change;
+import com.example.change as tested;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 extern fn anti_rt_test_running(name: ?*byte, length: int);
@@ -268,20 +241,20 @@ extern fn anti_rt_test_running(name: ?*byte, length: int);
 fn main() -> int
 {
 	anti_rt_test_running("com.example.change.ten_is_two_fives".ptr, 35);
-	change.ten_is_two_fives();
+	tested.ten_is_two_fives();
 	printf("ok %.*s\n".ptr, 35 as c_int, "com.example.change.ten_is_two_fives".ptr);
 	anti_rt_test_running("com.example.change.seven_is_three_twos".ptr, 38);
-	change.seven_is_three_twos();
+	tested.seven_is_three_twos();
 	printf("ok %.*s\n".ptr, 38 as c_int, "com.example.change.seven_is_three_twos".ptr);
 	anti_rt_test_running("com.example.change.nine_is_three_threes".ptr, 39);
-	change.nine_is_three_threes();
+	tested.nine_is_three_threes();
 	printf("ok %.*s\n".ptr, 39 as c_int, "com.example.change.nine_is_three_threes".ptr);
 	anti_rt_test_running(none, 0);
 	return 0;
 }
 ```
 
-The module path of a runner is `anti.test.<module>`, with each dot of the module written as `_`. The compiler refuses a library of a program under the root `anti.`, so the two never clash. A module with `setup` gets the call `<module>.setup();` before each test and `<module>.teardown();` after it.
+The module path of a runner is `anti.test.<module>`, with each dot of the module written as `_`. The compiler refuses a library of a program under the root `anti.`, so the two never clash.
 
 `anti_rt_test_running` stores the address and the length of the name in two words of the runtime, under a lock of the runtime that guards the pair. A worker of the test that fails while the runner names the next test then reads one name whole. `anti_rt_assert_failed` takes the same lock to read the pair. With a name set it prints `FAIL <name>` and then the text of the assertion to the standard error, and calls `abort`. Without one, in a program that is no runner, it prints the text alone. A test that returns reaches the `printf` that prints `ok <name>`.
 
@@ -294,20 +267,20 @@ The mode decides how the runner is built.
 | The runner | one object, linked with the objects above | one whole program of the runner and every module it reaches |
 | Assertions and dev checks | on | off |
 
-Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, `sema_check_test_block` of `src/antic/sema_stmt.c` and `from_test_block` of `src/antic/sema_call.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` and `anti_rt_assert_failed` are in `src/rt/assert.c`.
+Where it lives: `test_block` and `parser_parse` of `src/antic/parser.c`, `drop_test_blocks` of `src/antic/driver.c`, `sema_check_test_fn` of `src/antic/sema_stmt.c` and `from_test_block` of `src/antic/sema_call.c`. `write_runner`, `compile_imports` and `test_run` of `src/anti/test.c` build a run. `anti_rt_test_running` and `anti_rt_assert_failed` are in `src/rt/assert.c`.
 
 ### What it costs
 
-A build without `--tests` pays nothing for the two blocks. The module `purse` was compiled with `-S` for linux-x86_64, once as written and once with both blocks deleted. The two assembly files are equal byte for byte in dev mode and in release mode. So are the two library files that `antic -c` writes, at 18,185 bytes each for the block as this page shows it. The test `anti_test` of the suite checks that no name of a block reaches the assembly or the library file.
+A build without `--tests` pays nothing for the block. The module `purse` was compiled with `-S` for linux-x86_64, once as written and once with the block deleted. The two assembly files are equal byte for byte in dev mode and in release mode. So are the two library files that `antic -c` writes, at 15,945 bytes each for the block as this page shows it. The test `anti_test` of the suite checks that no name of the block reaches the assembly or the library file.
 
 A test build holds what the excerpt and the runner show.
 
 | Cost | Count |
 |---|---|
-| Code of a test | one function per test and per fixture, as for any function of the module |
+| Code of a test | one function per test, as for any function of the module |
 | An `assert` of a dev run | one compare, one branch and one text in the read-only data. The call of `anti_rt_assert_failed` runs on the failing path alone |
 | An `assert` of a run with `--release` | nothing. The condition is removed with it |
-| The runner, per test | one call of `anti_rt_test_running`, one call of the test and one `printf`. One call of `setup` and one of `teardown` where the module declares them |
+| The runner, per test | one call of `anti_rt_test_running`, one call of the test and one `printf` |
 | The runtime | two words, 16 bytes, for the name of the running test, and one lock of the runtime that guards them |
 | Heap allocations of the runner | none of its own. `printf` belongs to the C library |
 | Atomic operations and locks | one take and one release of that lock per test, and one more pair in a failed assertion |
@@ -333,7 +306,7 @@ A `tests` block is the form for a function whose result a test computes and comp
 For a Java programmer:
 
 - No annotation marks a test and no reflection finds one. Every function of `tests` is a test, and the runner calls each by its name in the order written.
-- A failed assertion ends the process of its module. The later tests of that module do not run, and `teardown` does not run after the failure.
+- A failed assertion ends the process of its module. The later tests of that module do not run.
 - `assert` prints the text of its condition and not the two values. `assert(n == 4)` reports `n == 4`, without what `n` held.
 - A test reaches every private member of its module without a second class in the same package.
 
@@ -346,7 +319,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A fixture is a function and not a class. `setup` and `teardown` hold no members, so state that two tests share stands in a module-level variable or is returned by a fixture.
+- No fixture class exists. Two tests share state through a private function that makes it, or through a module-level variable.
 - No `friend` declaration is needed for a private member of a class of the same module.
 - Nothing unwinds when an assertion fails. A `defer` and a `destruct` of the test do not run.
 
@@ -373,17 +346,12 @@ The command reads `anti.toml` of the current directory when there is one. It tak
 
 ### A run
 
-The module of the first section stands in a project as `src/com/example/purse.anti`. The run prints the lines of `setup` and `teardown`, one `ok` line per test and one line of totals.
+The module of the first section stands in a project as `src/com/example/purse.anti`. The run prints the line of the first test, one `ok` line per test and one line of totals.
 
 ```text
-setup
-teardown
+four coins
 ok com.example.purse.total_adds_every_coin
-setup
-teardown
 ok com.example.purse.sum_stops_at_n
-setup
-teardown
 ok com.example.purse.largest_takes_the_second
 anti test: 3 tests in 1 modules, 0 modules failed
 ```

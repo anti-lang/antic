@@ -88,7 +88,7 @@ bool parser_read_clause(struct parser *p)
     enum diag_name name;
 
     memset(&c, 0, sizeof c);
-    c.block = p->block;
+    c.in_tests = p->in_tests;
     c.pos = parser_pos_of(word);
     parser_next(p);
     first = last = parser_peek(p);

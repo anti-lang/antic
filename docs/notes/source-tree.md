@@ -274,7 +274,7 @@ One file per command, and the code the commands share. Every file but
 | `src/anti/symmap.h` | The interface of `symmap.c`. |
 | `src/anti/syms.c` | `anti symbols inventory`, `check` and `resolve`. |
 | `src/anti/syms.h` | The interface of `syms.c`. |
-| `src/anti/test.c` | `anti test`, the runner of the `tests` and `fixtures` blocks of each module. |
+| `src/anti/test.c` | `anti test`, the runner of the `tests` block of each module. |
 | `src/anti/test.h` | The interface of `test.c`. |
 | `src/anti/units.c` | The modules of a run in the order of their imports, the options every compile starts from, the reader of a library header and the links of the library files. |
 | `src/anti/units.h` | The interface of `units.c`. |

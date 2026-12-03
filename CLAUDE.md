@@ -1830,7 +1830,7 @@ The matrix, by decision 28 of "Decisions of 2026-10-11":
   `--lib static`, compares it and compiles it as C. These two are the
   contexts "across a library file" and "C header" of the definition of
   done of `docs/v2-spec.md`. `harness_library_file` holds both.
-- No build of the matrix keeps a `tests` or a `fixtures` block.
+- No build of the matrix keeps a `tests` block.
   `anti_test_flow` runs a module of `tests/anti-test/` through
   `tests/runners/run_anti_test_module.cmake` for it.
 

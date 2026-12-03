@@ -89,7 +89,7 @@ line. A warning stands at a position, so the pass that applies the clauses
 compares positions and needs no tree. `src/antic/warnings.c` holds the pass,
 and the driver runs it after the checker.
 
-A clause of a `tests` or `fixtures` block goes with the block, so a build that
+A clause of a `tests` block goes with the block, so a build that
 drops the block does not report the clause as unused.
 
 ## Unused clauses

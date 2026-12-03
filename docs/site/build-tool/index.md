@@ -33,7 +33,7 @@ The table holds every command that `anti --help` lists, and the test `build_tool
 | `anti build --lib static [--bundle-runtime]` | Static library and header, then print the link line |
 | `anti build --lib shared [--soname]` | Shared library and header, with an import library on Windows |
 | `anti run [--release]` | Build for the host, then run the program |
-| `anti test [--release] [--memory-checks] <file.anti>...` | Compile each module with its `tests` and `fixtures` blocks, write a runner and run it |
+| `anti test [--release] [--memory-checks] <file.anti>...` | Compile each module with its `tests` block, write a runner and run it |
 | `anti check [--targets all]` | Front end and formatting |
 | `anti fmt [--check]` | Format source files in place, or list the files that differ |
 | `anti doc [--markdown] [<file.antl>...]` | Write the documentation pages |

@@ -6,12 +6,12 @@
 #   MODULES   the directory that holds com/example/*.anti
 #   WORK      a directory for the library files, the objects and the runner
 #
-# The run covers the five things the blocks promise: a module with both
-# blocks, a fixture two tests share, `setup` and `teardown` around every
-# test, a module whose tests reach another module, and the report of a
-# failed assertion with its file and its line.
-# It then compiles the same module without --tests and shows that no name
-# of either block reaches the assembly or the library file.
+# The run covers what the block promises: every function of it is a test
+# that runs once and in order, two tests share a private function of the
+# module, the tests of a module reach another module, and a failed assertion
+# is reported with its file and its line. It then compiles the same module
+# without --tests and shows that no name of the block reaches the assembly or
+# the library file.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -51,25 +51,24 @@ function(refuse text needle what)
     endif()
 endfunction()
 
-# A module with both blocks. Both tests take the one fixture, and setup
-# and teardown run around each of them.
+# A module whose tests share one private function. Every function of the
+# block is a test, which runs once and where it stands, whatever its name.
 run_tests(com/example/stack.anti OFF status text)
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "anti test failed with ${status}\n${text}")
 endif()
-expect("${text}" "ok com.example.stack.push_grows" "the first test")
-expect("${text}" "ok com.example.stack.top_is_last" "the second test")
-string(REGEX MATCHALL "setup" setups "${text}")
-list(LENGTH setups setup_count)
-if(NOT setup_count EQUAL 2)
-    message(FATAL_ERROR "setup ran ${setup_count} times, expected 2\n${text}")
+expect("${text}" "the first
+ok com.example.stack.setup
+ok com.example.stack.push_grows
+ok com.example.stack.top_is_last
+the last
+ok com.example.stack.teardown
+" "the four tests")
+run_tests(com/example/stack.anti ON status text)
+if(NOT status EQUAL 0)
+    message(FATAL_ERROR "anti test --release failed with ${status}\n${text}")
 endif()
-string(REGEX MATCHALL "teardown" teardowns "${text}")
-list(LENGTH teardowns teardown_count)
-if(NOT teardown_count EQUAL 2)
-    message(FATAL_ERROR
-        "teardown ran ${teardown_count} times, expected 2\n${text}")
-endif()
+expect("${text}" "ok com.example.stack.teardown" "the last test in release mode")
 
 # A module whose tests reach another module. A dev build compiles one
 # module into its own object, so the runner links an object of every
@@ -89,7 +88,7 @@ if(status EQUAL 0)
 endif()
 expect("${text}" "ok com.example.failing.two_is_two" "the passing test")
 expect("${text}" "FAIL com.example.failing.two_is_three" "the failing test")
-expect("${text}" "com/example/failing.anti:25: assertion failed: n == 3"
+expect("${text}" "com/example/failing.anti:24: assertion failed: n == 3"
        "the position of the assertion")
 
 # --release runs the same tests with the assertions off, so the module
@@ -101,19 +100,19 @@ if(NOT status EQUAL 0)
 endif()
 refuse("${text}" "FAIL" "the release run")
 
-# A build that is not `anti test` drops both blocks. Neither the assembly
-# nor the library file holds a name of either.
+# A build that is not `anti test` drops the block. Neither the assembly nor
+# the library file holds a name of it.
 antic_build(--runtime "${RUNTIME}" -I "${MODULES}" -S -o "${WORK}/plain.s"
             "${MODULES}/com/example/stack.anti")
 file(READ "${WORK}/plain.s" assembly)
-foreach(name push_grows top_is_last full_stack setup teardown)
+foreach(name push_grows top_is_last setup teardown)
     refuse("${assembly}" "${name}" "the assembly without --tests")
 endforeach()
 
 antic_build(--runtime "${RUNTIME}" -I "${MODULES}" -c -o "${WORK}/plain.antl"
             "${MODULES}/com/example/stack.anti")
 file(READ "${WORK}/plain.antl" library HEX)
-foreach(name push_grows top_is_last full_stack)
+foreach(name push_grows top_is_last setup teardown)
     string(HEX "${name}" needle)
     refuse("${library}" "${needle}" "the library file without --tests")
 endforeach()

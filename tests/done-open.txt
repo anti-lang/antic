@@ -209,7 +209,3 @@ LIB-14 json
 # anti.graphics, anti.audio
 LIB-16 libfile
 LIB-16 dev_release
-
-# tests blocks
-TOOL-5 generic
-TOOL-5 dev_release

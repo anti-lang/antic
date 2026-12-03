@@ -1,4 +1,4 @@
-module_doc "A module with a `tests` and a `fixtures` block. Under `--tests` the syntax\ntree holds the functions of both, which are public."
+module_doc "A module with a `tests` block. Under `--tests` the syntax tree holds the\nfunctions of the block, which are public, and the helper stays private."
 function twice
   param x
     type int
@@ -16,10 +16,11 @@ pub function doubles
         call
           ident twice
           int_lit 2
-        int_lit 4
-pub function base
+        call
+          ident base
+function base
   result
     type int
   block
     return_stmt
-      int_lit 1
+      int_lit 4

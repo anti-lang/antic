@@ -1181,7 +1181,6 @@ static bool item_word(enum token_kind kind)
     switch (kind) {
     case TOKEN_CLASS:
     case TOKEN_ENUM:
-    case TOKEN_FIXTURES:
     case TOKEN_FN:
     case TOKEN_STRUCT:
     case TOKEN_TESTS:

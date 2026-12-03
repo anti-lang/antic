@@ -84,10 +84,9 @@
 #       builds the named block with one more option of antic, so that a
 #       document shows what the option changes in the code: `checks` is
 #       --checks, `no-checks` is --no-checks and `memory-checks` is
-#       --memory-checks. `tests` is --tests,
-#       which keeps the `tests` and `fixtures` blocks of the block, `debug`
-#       is -g, and `cpu-<level>` is --cpu <level>, as in `cpu-v1`. A dump
-#       takes no option.
+#       --memory-checks. `tests` is --tests, which keeps the `tests` block,
+#       `debug` is -g, and `cpu-<level>` is --cpu <level>, as in `cpu-v1`. A
+#       dump takes no option.
 #   ```tokens excerpt=<id> target=<target> mode=<dev|release>
 #   ```ast excerpt=<id> target=<target> mode=<dev|release>
 #   ```types excerpt=<id> target=<target> mode=<dev|release>
@@ -298,7 +297,7 @@ function(spec_program out module exe wanted run)
     set(${out} "" PARENT_SCOPE)
 endfunction()
 
-set(item_start "^(import|pub|internal|const|fn|extern|export|struct|packed|union|enum|variant|class|abstract|final|singleton|worker|link|tests|fixtures|constraint|type|operator|synchronized|concurrent)( |$)")
+set(item_start "^(import|pub|internal|const|fn|extern|export|struct|packed|union|enum|variant|class|abstract|final|singleton|worker|link|tests|constraint|type|operator|synchronized|concurrent)( |$)")
 set(checked 0)
 set(skipped 0)
 set(programs 0)

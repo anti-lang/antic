@@ -44,7 +44,7 @@ Every feature section has five parts, in this order.
 16. [Collections]({{% relref "16-collections" %}}): `List`, `Map`, `HashMap`, `Set`, `Deque`, `Ring`, `Grid`, `Pool`, `Tree`, `PriorityQueue`, `BitSet` and the sorted ones. Their layout, their growth and the cost of each operation in one table. Walking, the change check of dev mode, hashing and its seed, order and equality.
 17. [C interop]({{% relref "17-c-interop" %}}): `extern fn`, the C types, the ABI of a call, `anti bind`, `link`, and libraries for C with `--lib` and `--bundle-runtime`.
 18. [The tool]({{% relref "18-the-tool" %}}): Modules, imports and direct imports, visibility across modules, library files, `anti.toml`, dependencies and the lock file, `anti build` and its cache, `anti check`, `anti fmt`, `anti doc`, `anti license`, `anti symbols`.
-19. [Tests]({{% relref "19-tests" %}}): `tests` and `fixtures` blocks, `anti test`, expected output, and memory checks in tests.
+19. [Tests]({{% relref "19-tests" %}}): `tests` blocks, `anti test`, expected output, and memory checks in tests.
 20. [Targets]({{% relref "20-targets" %}}): The six targets, `--target` and `--cpu` and the processor levels, cross-building and script mode. `-g` and debugging, the build id, and what a release build does with LLVM.
 21. [Performance]({{% relref "21-performance" %}}): One table of the cost of every feature of the guide, with a link to its section. Measuring with `tests/bench`, `--profile-generate` and `--profile-use`. Which checks a release keeps, and what turning them off gives up.
 

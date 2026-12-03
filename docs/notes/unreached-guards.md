@@ -1374,8 +1374,7 @@ The sides left unsorted, which a test can reach or no probe of the batch
 reached. In `src/antic/ir_print.c` a symbolic operation of one operand,
 which `lower_sym_of` of `src/antic/lower_expr.c` writes for a unary `-` or
 `~`, an aggregate constant of no items and an operand of kind `IR_NONE` in a listing. In
-`antic_outline` of `src/antic/antic.c` a function after `main` and a
-function of a `fixtures` block after `setup` or `teardown`.
+`antic_outline` of `src/antic/antic.c` a function after `main`.
 
 ## The sides of batch 3al
 
@@ -2161,8 +2160,8 @@ asks for in `src/antic/antic.c` and the worker pool of the runtime in
 `src/rt/threads.c`. It found no defect and changed neither file. The
 batch reaches the three sides of `outline_functions` and
 `antic_outline` of `src/antic/antic.c` that the section of batch 3ak
-names as unsorted: a function after `main`, a function of a `fixtures`
-block after `teardown` and a source that does not lex.
+names as unsorted, a function after `main` and a source that does not lex
+among them.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|

@@ -1,9 +1,8 @@
 /* The parser of a module and the helpers its files share: the stream of
    tokens, the errors and the depth of nesting, the lists, the doc comments
    and the recovery after an error. parser_parse reads the imports, the
-   clauses of the whole file, the `link` lines and the
-   `tests` and `fixtures` blocks, and hands every other item to
-   parser_item. */
+   clauses of the whole file, the `link` lines and the `tests` block, and
+   hands every other item to parser_item. */
 
 #include "parser.h"
 
@@ -626,13 +625,12 @@ static void push_item(struct parser *p, struct list *items, struct item *it)
     parser_list_push(items, &it);
 }
 
-/* DESIGN: `tests { }` and `fixtures { }` hold functions and nothing else.
-   Each one becomes an ordinary module function carrying the block it was
-   written in, so every pass after this one reads a module of functions.
-   The build that is not `anti test` drops them before checking, which is
-   how a dev build, a release build and a `.antl` contain none of it. */
-static bool test_block(struct parser *p, struct list *items,
-                       enum fn_block which)
+/* DESIGN: `tests { }` holds functions and nothing else. Each one becomes
+   an ordinary module function with the mark in_tests, so every pass after
+   this one reads a module of functions. The build that is not `anti test`
+   drops them before checking, which is how a dev build, a release build
+   and a `.antl` contain none of it. */
+static bool test_block(struct parser *p, struct list *items)
 {
     parser_next(p);
     if (!parser_expect(p, TOKEN_LBRACE)) {
@@ -640,20 +638,19 @@ static bool test_block(struct parser *p, struct list *items,
     }
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
         struct item *it;
-        p->block = which;
+        p->in_tests = true;
         it = parser_item(p);
-        p->block = BLOCK_NONE;
+        p->in_tests = false;
         if (it == NULL) {
             return false;
         }
         if (it->kind != ITEM_FN) {
             diagnostics_add(p->diags, it->pos.line, it->pos.column,
-                            "`%s` holds functions and nothing else",
-                            which == BLOCK_TESTS ? "tests" : "fixtures");
+                            "`tests` holds functions and nothing else");
             p->ok = false;
             return false;
         }
-        it->block = which;
+        it->in_tests = true;
         parser_list_push(items, &it);
     }
     return parser_expect(p, TOKEN_RBRACE);
@@ -722,7 +719,7 @@ bool parser_parse(const char *source, const struct token_list *tokens,
 {
     struct list clauses = {NULL, 0, 0, sizeof(struct clause)};
     struct parser p = {source, NULL, tokens->items, NULL, 0, 0, arena,
-                       diags, false, true, false, 0, 0, &clauses, BLOCK_NONE,
+                       diags, false, true, false, 0, 0, &clauses, false,
                        false, 0, false};
     struct module *m = arena_alloc(arena, sizeof *m);
     struct list imports = {NULL, 0, 0, sizeof(struct import)};
@@ -733,7 +730,6 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     size_t *origin = alloc_zeroed(tokens->count, sizeof *origin);
     size_t count;
     bool saw_tests = false;
-    bool saw_fixtures = false;
 
     count = parser_keep_tokens(tokens->items, tokens->count, kept, origin);
     m->spelled = spelled_names(kept, count);
@@ -765,19 +761,15 @@ bool parser_parse(const char *source, const struct token_list *tokens,
     while (!parser_check(&p, TOKEN_EOF)) {
         size_t before = p.pos;
         struct item *it;
-        if (parser_check(&p, TOKEN_TESTS) || parser_check(&p, TOKEN_FIXTURES)) {
-            bool is_tests = parser_check(&p, TOKEN_TESTS);
-            bool *seen = is_tests ? &saw_tests : &saw_fixtures;
-            if (*seen) {
+        if (parser_check(&p, TOKEN_TESTS)) {
+            if (saw_tests) {
                 diagnostics_add(diags, parser_peek(&p)->line,
                                 parser_peek(&p)->column,
-                                "a module has at most one `%s` block",
-                                is_tests ? "tests" : "fixtures");
+                                "a module has at most one `tests` block");
                 p.ok = false;
             }
-            *seen = true;
-            if (!test_block(&p, &items,
-                            is_tests ? BLOCK_TESTS : BLOCK_FIXTURES)) {
+            saw_tests = true;
+            if (!test_block(&p, &items)) {
                 recover_item(&p, before);
             }
             continue;

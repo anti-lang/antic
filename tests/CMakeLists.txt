@@ -5099,8 +5099,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "generic_constant_of_another_type|--front-end,generic_constant_of_another_type.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"
         "escape_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},escape_paths.anti"
-        "tests_setup|--front-end,--tests,tests_setup.anti"
-        "tests_teardown|--front-end,--tests,tests_teardown.anti"
         "tests_may_fail|--front-end,--tests,--runtime,${ANTIC_RUNTIME_DIR},tests_may_fail.anti"
         "tests_block_holds_a_struct|--front-end,--tests,tests_block_holds_a_struct.anti"
         "tests_block_twice|--front-end,--tests,tests_block_twice.anti"
@@ -5112,8 +5110,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "checks_lock_order_in_a_tests_block|--front-end,--tests,checks_lock_order_in_a_tests_block.anti"
         "checks_blocking_under_lock_in_a_tests_block|--front-end,--tests,--warnings-as-errors,checks_blocking_under_lock_in_a_tests_block.anti"
         "checks_unused_result_in_a_tests_block|--front-end,--tests,--warnings-as-errors,checks_unused_result_in_a_tests_block.anti"
-        "fixtures_block_holds_a_struct|--front-end,--tests,fixtures_block_holds_a_struct.anti"
-        "fixtures_block_twice|--front-end,--tests,fixtures_block_twice.anti"
         "hex_escape_short|--front-end,hex_escape_short.anti"
         "tuple_element_hexadecimal|--front-end,tuple_element_hexadecimal.anti"
         "assert_message_is_a_variable|--front-end,assert_message_is_a_variable.anti")
@@ -5760,7 +5756,7 @@ antic_dump_test(ast format
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/format.anti")
 
 # R153 of "Rules of 2026-10-13" in docs/decisions.md: under --tests the
-# tree holds the functions of the `tests` and the `fixtures` block.
+# tree holds the functions of the `tests` block.
 antic_dump_test(ast test_blocks
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/test_blocks.ast"
     ARGS --tests "${CMAKE_CURRENT_SOURCE_DIR}/dump/test_blocks.anti")
@@ -6251,8 +6247,8 @@ foreach(case
         COMMAND "$<TARGET_FILE:anti>" ${words} ${option})
 endforeach()
 
-# The `tests` and `fixtures` blocks, the runner of `anti test` and the
-# proof that every other build drops both blocks.
+# The `tests` block, the runner of `anti test` and the proof that every
+# other build drops the block.
 add_test(NAME anti_test
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"
@@ -6340,9 +6336,9 @@ add_test(NAME anti_reuse_test_dev_damaged
         "-DHOST=${ANTIC_HOST_TARGET}"
         -P "${ANTIC_RUNNERS}/run_anti_reuse.cmake")
 
-# The constructs of the flow area in a `tests` block and in a `fixtures`
-# block, which no program of tests/matrix reaches: every build but
-# `anti test` drops both blocks. docs/notes/test-matrix.md names the cells.
+# The constructs of the flow area in a `tests` block and in the helpers it
+# calls, which no program of tests/matrix reaches: every build but
+# `anti test` drops the block. docs/notes/test-matrix.md names the cells.
 add_test(NAME anti_test_flow
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"
@@ -6385,8 +6381,8 @@ add_test(NAME anti_test_main_module
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-main-module"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The constructs of the values area in a `tests` block and in a `fixtures`
-# block, as anti_test_flow holds those of the flow area.
+# The constructs of the values area in a `tests` block and in its
+# helpers, as anti_test_flow holds those of the flow area.
 add_test(NAME anti_test_values
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"
@@ -6396,8 +6392,8 @@ add_test(NAME anti_test_values
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-values"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The constructs of the ownership area in a `tests` block and in a
-# `fixtures` block, as anti_test_flow holds those of the flow area.
+# The constructs of the ownership area in a `tests` block and in its
+# helpers, as anti_test_flow holds those of the flow area.
 add_test(NAME anti_test_ownership
     COMMAND "${CMAKE_COMMAND}"
         "-DANTI=$<TARGET_FILE:anti>"
@@ -6407,8 +6403,8 @@ add_test(NAME anti_test_ownership
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-ownership"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The constructs of the errors area in a `tests` block and in a `fixtures`
-# block, as anti_test_flow holds those of the flow area. A test takes no
+# The constructs of the errors area in a `tests` block and in its
+# helpers, as anti_test_flow holds those of the flow area. A test takes no
 # `may fail`, which error_tests_may_fail holds.
 add_test(NAME anti_test_errors
     COMMAND "${CMAKE_COMMAND}"
@@ -6419,8 +6415,8 @@ add_test(NAME anti_test_errors
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-errors"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The constructs of the threads area in a `tests` block and in a `fixtures`
-# block, as anti_test_flow holds those of the flow area. The workers stand
+# The constructs of the threads area in a `tests` block and in its
+# helpers, as anti_test_flow holds those of the flow area. The workers stand
 # at module level.
 add_test(NAME anti_test_threads
     COMMAND "${CMAKE_COMMAND}"
@@ -6431,8 +6427,8 @@ add_test(NAME anti_test_threads
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-test-threads"
         -P "${ANTIC_RUNNERS}/run_anti_test_module.cmake")
 
-# The constructs of the classes area in a `tests` block and in a
-# `fixtures` block, as anti_test_flow holds those of the flow area. The
+# The constructs of the classes area in a `tests` block and in its
+# helpers, as anti_test_flow holds those of the flow area. The
 # classes stand at module level, since a block holds functions alone.
 add_test(NAME anti_test_classes
     COMMAND "${CMAKE_COMMAND}"

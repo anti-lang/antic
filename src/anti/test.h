@@ -45,9 +45,9 @@ struct test_request {
     const struct build_tested *tested;
 };
 
-/* Compile each module of r with its `tests` and `fixtures` blocks, write
-   a runner that calls every test of the module, link it and run it.
-   Returns the exit status of anti. */
+/* Compile each module of r with its `tests` block, write a runner that
+   calls every test of the module, link it and run it. Returns the exit
+   status of anti. */
 int test_run(const struct test_request *r);
 
 #endif

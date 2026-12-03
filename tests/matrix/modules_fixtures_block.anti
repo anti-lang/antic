@@ -1,0 +1,8 @@
+//! `fixtures` before a brace at module level opens no block.
+
+fn main() -> int
+{
+	return 0;
+}
+
+fixtures { }

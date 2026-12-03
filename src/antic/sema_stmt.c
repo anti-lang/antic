@@ -2900,25 +2900,15 @@ void sema_check_main(struct checker *c, struct item *it)
 }
 
 /* DESIGN: every `fn` in `tests` is a test, so it takes no parameters and
-   returns nothing: the runner calls it and reads its asserts. A `fn` in
-   `fixtures` may take and return anything and is never run by itself.
-   `setup` and `teardown` run before and after every test of the module,
-   which only `fixtures` declares. */
-void sema_check_test_block(struct checker *c, struct item *it)
+   returns nothing: the runner calls it and reads its asserts. A helper is
+   a private function of the module, by TOOL-5 of docs/v2-spec.md. */
+void sema_check_test_fn(struct checker *c, struct item *it)
 {
-    struct type *t = it->symbol->type;
+    const struct type *t = it->symbol->type;
 
-    if (it->block == BLOCK_TESTS &&
-        (t->param_count != 0 || t->result->kind != TYPE_VOID)) {
+    if (t->param_count != 0 || t->result->kind != TYPE_VOID) {
         sema_error_at(c, it->name_pos, "a `tests` function takes no parameters "
-                      "and returns nothing, because the runner calls it");
-        return;
-    }
-    if (it->block == BLOCK_TESTS &&
-        (sema_name_is(&it->name, "setup") ||
-         sema_name_is(&it->name, "teardown"))) {
-        sema_error_at(c, it->name_pos, "`setup` and `teardown` belong to "
-                      "`fixtures`, which runs them around every test");
+                      "and returns nothing");
     }
 }
 

@@ -35,7 +35,7 @@ static int usage(FILE *out)
           "  --dev                compile the module alone into its object,\n"
           "                       and link it when it defines main. The\n"
           "                       input may be a library file instead\n"
-          "  --tests              keep the `tests` and `fixtures` blocks,\n"
+          "  --tests              keep the `tests` block,\n"
           "                       which every other build drops\n"
           "  --lib static|shared  write a library for C and its header\n"
           "  --bundle-runtime     put the runtime into the static library\n"

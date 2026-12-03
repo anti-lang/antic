@@ -160,8 +160,6 @@ bool unit_read(const char *source, const char *const *roots,
     }
     out->parsed = true;
     out->has_main = outline.has_main;
-    out->setup = outline.setup;
-    out->teardown = outline.teardown;
     out->tests = files_array(outline.test_count + 1, sizeof *out->tests);
     for (i = 0; i < outline.test_count; i++) {
         size_t n = strlen(outline.tests[i]);

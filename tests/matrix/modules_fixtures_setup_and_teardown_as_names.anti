@@ -1,0 +1,30 @@
+//! `fixtures`, `setup` and `teardown` name a constant, a function, a field, a
+//! parameter and a local, as every identifier does.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+const fixtures: int = 1;
+
+struct Stage
+{
+	setup: int,
+	teardown: int,
+}
+
+fn setup(fixtures: int) -> Stage
+{
+	let teardown = fixtures * 2;
+	return Stage { setup: fixtures, teardown: teardown };
+}
+
+fn teardown(s: Stage) -> int
+{
+	return s.setup + s.teardown;
+}
+
+fn main() -> int
+{
+	let stage = setup(fixtures + 10);
+	printf("%lld %lld %lld\n".ptr, stage.setup, stage.teardown, teardown(stage));
+	return 0;
+}

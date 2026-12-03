@@ -1502,7 +1502,7 @@ The runtime takes three options from the command line of a program and removes t
 
 ## Tests
 
-A `tests` block per module holds tests, a `fixtures` block holds their helpers, and a module has at most one of each. Both see the module's private items and are compiled only by `anti test`.
+A module has at most one `tests` block, which holds its tests. A helper of the tests is a private function of the module. The block sees the module's private items and is compiled only by `anti test`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1516,38 +1516,34 @@ class Stack
 ```
 -->
 ```anti
-fixtures
+fn full_stack() -> *Stack
 {
-	fn full_stack() -> *Stack
-	{
-		let s = Stack.new(4);
-		s.push(1);
-		return s;
-	}
+	let s = Stack.new(4);
+	s.push(1);
+	return s;
 }
 
 tests
 {
 	fn push_grows()
 	{
-		let s = Stack.new(4);
-		s.push(1);
+		let s = full_stack();
 		assert(s.top == 1);
 	}
 }
 ```
 
-A function of a `tests` block takes no parameters and returns nothing, because the runner calls it:
+A function of a `tests` block takes no parameters and returns nothing:
 
 ```anti refused
-//! error: a `tests` function takes no parameters and returns nothing, because the runner calls it
+//! error: a `tests` function takes no parameters and returns nothing
 tests
 {
 	fn adds(n: int) { }
 }
 ```
 
-`setup` and `teardown` in `fixtures` run before and after every test of the module. `anti test` compiles each module with `--tests`, writes a runner that calls its tests, links it and runs it. The dev run links an object of every module the one under test imports, so a module of the standard library carries a `tests` block too. It prints `ok <module>.<test>` for a test that returned, and a failed assertion prints `FAIL <module>.<test>` and then the file and the line. `anti test --release` runs the same tests with the checks and the assertions off. In a project, `anti test` without `-I` finds the library files of the modules of the project itself, as a build of `anti build` in the same mode writes them, and without a file it tests every module of `src/` that declares a test. `anti test --release` reads the release library files.
+`anti test` compiles each module with `--tests`, writes a runner that calls its tests, links it and runs it. The dev run links an object of every module the one under test imports, so a module of the standard library carries a `tests` block too. It prints `ok <module>.<test>` for a test that returned, and a failed assertion prints `FAIL <module>.<test>` and then the file and the line. `anti test --release` runs the same tests with the checks and the assertions off. In a project, `anti test` without `-I` finds the library files of the modules of the project itself, as a build of `anti build` in the same mode writes them, and without a file it tests every module of `src/` that declares a test. `anti test --release` reads the release library files.
 
 ## C interop
 
@@ -2017,7 +2013,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 | `-g` | The line of every statement, and the debug sections kept at the link. |
 | `-I <dir>`, `--runtime <dir>` | A search root of the imports, and the directory that holds `lib/<target>/` and the standard library. |
 | `--dev` | Dev mode: the module alone into its object, linked when it defines `main`. Without it a build is a release build. |
-| `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` and `fixtures` blocks kept. |
+| `--front-end`, `--tests` | The lexer, the parser and the checker alone, and the `tests` block kept. |
 | `--checks`, `--no-checks`, `--asserts`, `--no-asserts` | The run-time checks and the assertions, against the mode. |
 | `--memory-checks` | The checks of AddressSanitizer at every load and store. |
 | `--target <name>`, `--cpu <level>` | The target and the processor level, see [Processor levels](#processor-levels). |
@@ -2041,7 +2037,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fixtures fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch chan class concrete const constraint continue defer delete destroy dispatch do dup else enum export extern fail fallthrough false fn for free here if implements import inherits internal is join join_all let none parallel protected pub recv return select self send singleton size_of static struct super switch sync tests true try type undo union use variant while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
 Contextual words: `packed align by in final own transient operator mutable snapshot keep concurrent synchronized allow lent`, `guarded by` after a field's type, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` and `destroy` name a member after `.` alone: `self.super` and `m.destroy()` of a Mutex.
 

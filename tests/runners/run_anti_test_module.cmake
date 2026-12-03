@@ -1,7 +1,7 @@
 # One module of tests/anti-test under `anti test`, in dev mode. The run
-# compiles the `tests` and the `fixtures` block of the module, links the
-# runner and runs it. It passes when every test passed and the output is
-# the bytes of <module>.expected: one `ok` line per test and the count.
+# compiles the `tests` block of the module, links the runner and runs it. It
+# passes when every test passed and the output is the bytes of
+# <module>.expected: one `ok` line per test and the count.
 #
 #   cmake -DANTI=<anti> -DRUNTIME=<runtime directory>
 #         -DMODULES=<tests/anti-test> -DMODULE=<com/example/name>

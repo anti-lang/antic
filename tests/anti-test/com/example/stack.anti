@@ -1,4 +1,9 @@
-//! A module with both blocks, whose two tests share one fixture.
+//! A module whose tests share one helper, a private function. The first and the
+//! last test have names that v1 called around every test. They are tests as any
+//! other and run where they stand.
+
+// [TOOL-5] [TOOL-6]
+// done: TOOL-5 dev_release
 
 pub class Stack
 {
@@ -29,30 +34,22 @@ pub class Stack
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-fixtures
+/// The stack both tests take, with two values pushed.
+fn full_stack() -> Stack
 {
-	/// The fixture both tests take, with two values pushed.
-	fn full_stack() -> Stack
-	{
-		let s = Stack.new();
-		s.push(1);
-		s.push(2);
-		return s;
-	}
-
-	fn setup()
-	{
-		printf("setup\n".ptr);
-	}
-
-	fn teardown()
-	{
-		printf("teardown\n".ptr);
-	}
+	let s = Stack.new();
+	s.push(1);
+	s.push(2);
+	return s;
 }
 
 tests
 {
+	fn setup()
+	{
+		printf("the first\n".ptr);
+	}
+
 	fn push_grows()
 	{
 		let s = full_stack();
@@ -65,5 +62,10 @@ tests
 		let s = full_stack();
 		let v = s.top();
 		assert(v == 2);
+	}
+
+	fn teardown()
+	{
+		printf("the last\n".ptr);
 	}
 }

@@ -56,7 +56,7 @@ static void paths(void)
 }
 
 /* One module read from its source under a root: its path, its imports,
-   its tests and fixtures, its main and its interface file. */
+   its tests, its main and its interface file. */
 static void reads(void)
 {
     static const char *const roots[] = {"units-src"};
@@ -67,13 +67,10 @@ static void reads(void)
                  "fn main() -> int { return 0; }\n"
                  "tests {\n"
                  "    fn adds() {}\n"
-                 "}\n"
-                 "fixtures {\n"
-                 "    fn setup() {}\n"
                  "}\n");
     CHECK(unit_read("units-src/com/example/app.anti", roots, 1, "units-work",
                     &u));
-    CHECK(u.parsed && u.has_main && u.setup && !u.teardown);
+    CHECK(u.parsed && u.has_main);
     CHECK_STR(text_cstr(&u.path), "com.example.app");
     CHECK_STR(text_cstr(&u.library), "units-work/com/example/app.antl");
     CHECK(u.import_count == 1);
@@ -89,8 +86,8 @@ static void reads(void)
     unit_free(&u);
 }
 
-/* A function after `main` leaves the module a program, and a function
-   of the fixtures after `teardown` leaves both fixtures found. */
+/* A function after `main` leaves the module a program. A `main` in the
+   `tests` block is a test and makes none. */
 static void reads_after(void)
 {
     static const char *const roots[] = {"units-src"};
@@ -98,14 +95,19 @@ static void reads_after(void)
 
     write_source("units-src/com/example", "units-src/com/example/later.anti",
                  "fn main() -> int { return 0; }\n"
-                 "fn later() -> int { return 1; }\n"
-                 "fixtures {\n"
-                 "    fn teardown() {}\n"
-                 "    fn setup() {}\n"
-                 "}\n");
+                 "fn later() -> int { return 1; }\n");
     CHECK(unit_read("units-src/com/example/later.anti", roots, 1, NULL, &u));
-    CHECK(u.parsed && u.has_main && u.setup && u.teardown);
+    CHECK(u.parsed && u.has_main);
     CHECK(u.test_count == 0);
+    unit_free(&u);
+    write_source("units-src/com/example", "units-src/com/example/inner.anti",
+                 "fn later() -> int { return 1; }\n"
+                 "tests {\n"
+                 "    fn main() {}\n"
+                 "}\n");
+    CHECK(unit_read("units-src/com/example/inner.anti", roots, 1, NULL, &u));
+    CHECK(u.parsed && !u.has_main);
+    CHECK(u.test_count == 1);
     unit_free(&u);
 }
 

@@ -43,9 +43,6 @@ static const char outline_source[] =
     "import anti.text;\n"
     "pub fn f(a: int) {}\n"
     "fn main() -> int { return 0; }\n"
-    "fixtures {\n"
-    "    fn setup() {}\n"
-    "}\n"
     "tests {\n"
     "    fn adds() {}\n"
     "    fn subtracts() {}\n"
@@ -65,8 +62,6 @@ static void outlines(void)
         CHECK_STR(o.imports[1], "anti.text");
     }
     CHECK(o.has_main);
-    CHECK(o.setup);
-    CHECK(!o.teardown);
     CHECK(o.test_count == 2);
     if (o.test_count == 2) {
         CHECK_STR(o.tests[0], "adds");

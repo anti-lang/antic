@@ -1,4 +1,4 @@
-/* `anti test`: the runner of the `tests` and `fixtures` blocks.
+/* `anti test`: the runner of the `tests` blocks.
 
    DESIGN: the tool reads each module with the compiler's own lexer and
    parser. The test names then come from the syntax tree that antic
@@ -379,7 +379,6 @@ done:
    docs/audit/tests-findings.md. */
 static void write_runner(const struct test_unit *u, struct text *out)
 {
-    const char *last = RUNNER_ALIAS;
     size_t i;
 
     text_append(out, "//! The runner `anti test` wrote for one module.\n");
@@ -395,13 +394,7 @@ static void write_runner(const struct test_unit *u, struct text *out)
                      u->unit.tests[i]);
         text_appendf(out, "\tanti_rt_test_running(\"%s\".ptr, %zu);\n",
                      text_cstr(&name), name.length);
-        if (u->unit.setup) {
-            text_appendf(out, "\t%s.setup();\n", last);
-        }
-        text_appendf(out, "\t%s.%s();\n", last, u->unit.tests[i]);
-        if (u->unit.teardown) {
-            text_appendf(out, "\t%s.teardown();\n", last);
-        }
+        text_appendf(out, "\t" RUNNER_ALIAS ".%s();\n", u->unit.tests[i]);
         text_appendf(out, "\tprintf(\"ok %%.*s\\n\".ptr, %zu as c_int, "
                           "\"%s\".ptr);\n",
                      name.length, text_cstr(&name));

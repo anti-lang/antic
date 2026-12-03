@@ -71,9 +71,9 @@ struct options {
        which has no such runtime, refuses it. It turns -g on, so a report
        names the function and the line of each frame. */
     bool memory_checks;
-    /* DESIGN: --tests keeps the `tests` and `fixtures` blocks and is what
-       `anti test` passes. Every other build drops them after parsing, so
-       no later pass sees them and no object or `.antl` carries them. */
+    /* DESIGN: --tests keeps the `tests` block and is what `anti test`
+       passes. Every other build drops it after parsing, so no later pass
+       sees it and no object or `.antl` carries it. */
     bool tests;
     /* DESIGN: dev mode keeps assertions and release mode drops them,
        because dev compiles one module and release the whole program.

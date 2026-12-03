@@ -1,5 +1,5 @@
-//! A module with a `tests` and a `fixtures` block. Under `--tests` the syntax
-//! tree holds the functions of both, which are public.
+//! A module with a `tests` block. Under `--tests` the syntax tree holds the
+//! functions of the block, which are public, and the helper stays private.
 
 fn twice(x: int) -> int
 {
@@ -10,14 +10,11 @@ tests
 {
 	fn doubles()
 	{
-		assert(twice(2) == 4);
+		assert(twice(2) == base());
 	}
 }
 
-fixtures
+fn base() -> int
 {
-	fn base() -> int
-	{
-		return 1;
-	}
+	return 4;
 }

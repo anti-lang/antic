@@ -856,10 +856,6 @@ enum item_kind {
 /* A function of a class body against the contracts of its chain. */
 enum fn_contract { FN_PLAIN, FN_ABSTRACT, FN_CONCRETE };
 
-/* The module-level block an ITEM_FN was written in. `anti test`
-   compiles both, and every other build drops them. */
-enum fn_block { BLOCK_NONE, BLOCK_TESTS, BLOCK_FIXTURES };
-
 struct item {
     enum item_kind kind;
     struct pos pos;
@@ -903,7 +899,7 @@ struct item {
     struct item **members;          /* the functions and constants of a body */
     size_t member_count;
     enum fn_contract contract;      /* ITEM_FN */
-    enum fn_block block;            /* ITEM_FN: `tests` or `fixtures` */
+    bool in_tests;                  /* ITEM_FN: a function of `tests` */
     bool has_self;                  /* ITEM_FN: self is its first parameter */
     struct symbol *self;            /* ITEM_FN: the symbol of self */
     const char *runtime;            /* ITEM_FN of the root: its C symbol. */
@@ -1032,9 +1028,9 @@ struct clause {
     struct pos pos;                 /* of the word */
     struct pos from;
     struct pos to;
-    /* The `tests` or `fixtures` block it stands in, which every build
-       but `anti test` drops with the clause. */
-    enum fn_block block;
+    /* It stands in the `tests` block, which every build but `anti test`
+       drops with the clause. */
+    bool in_tests;
 };
 
 struct module {

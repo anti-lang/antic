@@ -1,8 +1,9 @@
 //! Every construct of the classes area in a function of a `tests` block and in
-//! a function of a `fixtures` block. `anti test` compiles both, and each test
-//! asserts what its constructs compute. The classes stand at module level,
-//! since a block holds functions and nothing else.
+//! a private function the tests call, a helper. `anti test` compiles both, and
+//! each test asserts what its constructs compute. The classes stand at module
+//! level, since a block holds functions and nothing else.
 
+// done: TOOL-5 generic
 import anti.lang;
 import anti.text;
 
@@ -296,164 +297,161 @@ class Watched
 	}
 }
 
-fixtures
+fn helper_calls(k: int) -> int
 {
-	fn fix_calls(k: int) -> int
-	{
-		let acc = 0;
-		let sq = Square { side: k };
-		let cu = Cube { side: k };
-		let shape: *Shape = &cu;
-		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
-		return acc;
-	}
+	let acc = 0;
+	let sq = Square { side: k };
+	let cu = Cube { side: k };
+	let shape: *Shape = &cu;
+	let named: *Named = &sq;
+	let bound = shape.twice;
+	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	return acc;
+}
 
-	fn fix_objects(k: int) -> int
-	{
-		let acc = 0;
-		let part = Part { n: k };
-		let heap = alloc Part { n: k + 1 };
-		let whole = alloc Whole(k + 2) catch fatal;
-		let local = Whole(k + 3) catch fatal;
-		let bad = alloc Whole(0 - k) catch {
-			acc += 1000;
-			yield alloc Whole { m: 0 };
-		};
-		acc += part.n + heap.n + whole.m + local.m + bad.m;
-		delete(heap);
-		delete(whole);
-		delete(bad);
-		destroy(&local);
-		return acc;
-	}
+fn helper_objects(k: int) -> int
+{
+	let acc = 0;
+	let part = Part { n: k };
+	let heap = alloc Part { n: k + 1 };
+	let whole = alloc Whole(k + 2) catch fatal;
+	let local = Whole(k + 3) catch fatal;
+	let bad = alloc Whole(0 - k) catch {
+		acc += 1000;
+		yield alloc Whole { m: 0 };
+	};
+	acc += part.n + heap.n + whole.m + local.m + bad.m;
+	delete(heap);
+	delete(whole);
+	delete(bad);
+	destroy(&local);
+	return acc;
+}
 
-	fn fix_conversions(k: int) -> int
-	{
-		let acc = 0;
-		let sq = Square { side: k };
-		let ci = Circle { side: k };
-		let shape: *Shape = &sq;
-		let other: *Shape = &ci;
-		let named: *Named = &sq;
-		if shape is *Square {
-			acc += 1;
-		}
-		if other is *Square {
-			acc += 10;
-		}
-		let back = shape as *Square;
-		acc += back.side * 100;
-		let found = other as? *Square;
-		if found == none {
-			acc += 2000;
-		}
-		let whole = named as *Square;
-		if whole == shape {
-			acc += 10000;
-		}
-		if named == shape {
-			acc += 100000;
-		}
-		if other != shape {
-			acc += 1000000;
-		}
-		return acc;
+fn helper_conversions(k: int) -> int
+{
+	let acc = 0;
+	let sq = Square { side: k };
+	let ci = Circle { side: k };
+	let shape: *Shape = &sq;
+	let other: *Shape = &ci;
+	let named: *Named = &sq;
+	if shape is *Square {
+		acc += 1;
 	}
+	if other is *Square {
+		acc += 10;
+	}
+	let back = shape as *Square;
+	acc += back.side * 100;
+	let found = other as? *Square;
+	if found == none {
+		acc += 2000;
+	}
+	let whole = named as *Square;
+	if whole == shape {
+		acc += 10000;
+	}
+	if named == shape {
+		acc += 100000;
+	}
+	if other != shape {
+		acc += 1000000;
+	}
+	return acc;
+}
 
-	fn fix_statics(k: int) -> int
-	{
-		let acc = 0;
-		Counter.total.add(k);
-		let settings = Settings.get();
-		settings.last = k;
-		acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
-		return acc;
-	}
+fn helper_statics(k: int) -> int
+{
+	let acc = 0;
+	Counter.total.add(k);
+	let settings = Settings.get();
+	settings.last = k;
+	acc += Counter.step(k) + Counter.STEP + settings.base + Settings.get().last - k;
+	return acc;
+}
 
-	fn fix_operators(k: int) -> int
-	{
-		let acc = 0;
-		let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
-		let back = -vec;
-		let twice = 2;
-		let m = Money { cents: k } + Money { cents: 5 } * twice;
-		acc += vec.x + m.cents - back.y;
-		let above = vec > back;
-		let below = back <= vec;
-		let near = Money { cents: 31 } == Money { cents: 30 + k };
-		let far = Money { cents: 31 } != Money { cents: 41 };
-		let more = m >= Money { cents: k };
-		let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
-		let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
-		let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
-		let called = m.add(m).cents == 2 * m.cents;
-		for i, flag in[above, below, near, far, more, same, other, hashed, called] {
-			if flag {
-				acc += 1000 << i;
-			}
+fn helper_operators(k: int) -> int
+{
+	let acc = 0;
+	let vec = Vec { x: k, y: 1 } + Vec { x: 1, y: k };
+	let back = -vec;
+	let twice = 2;
+	let m = Money { cents: k } + Money { cents: 5 } * twice;
+	acc += vec.x + m.cents - back.y;
+	let above = vec > back;
+	let below = back <= vec;
+	let near = Money { cents: 31 } == Money { cents: 30 + k };
+	let far = Money { cents: 31 } != Money { cents: 41 };
+	let more = m >= Money { cents: k };
+	let same = Plain { a: k, b: 2 } == Plain { a: k, b: 2 };
+	let other = Plain { a: k, b: 2 } != Plain { a: k, b: 3 };
+	let hashed = Vec { x: k, y: 2 }.hash() == Vec { x: k, y: 2 }.hash();
+	let called = m.add(m).cents == 2 * m.cents;
+	for i, flag in[above, below, near, far, more, same, other, hashed, called] {
+		if flag {
+			acc += 1000 << i;
 		}
-		return acc;
 	}
+	return acc;
+}
 
-	fn fix_generics(k: int) -> int
-	{
-		let acc = 0;
-		let big = larger<int>(k, 3);
-		let numbers = [k, 2, 3];
-		let sum = total<int>(numbers[0..3], 0);
-		let fits = checked<int>(k, 0) catch {
-			yield 0 - 1;
-		};
-		let low = checked<int>(k, 100) catch {
-			yield 0 - 1;
-		};
-		let stack = Stack<int, 4>(0);
-		stack.push(k);
-		stack.push(k + 1);
-		let maybe = Maybe<int>.Some { value: k };
-		let got = 0;
-		switch maybe {
-			Some s => got = s.value,
-			Nothing => got = 0 - 1,
-		}
-		let steps = Steps { };
-		let drained = drain<int>(&steps, 3, 0);
-		acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
-		return acc;
+fn helper_generics(k: int) -> int
+{
+	let acc = 0;
+	let big = larger<int>(k, 3);
+	let numbers = [k, 2, 3];
+	let sum = total<int>(numbers[0..3], 0);
+	let fits = checked<int>(k, 0) catch {
+		yield 0 - 1;
+	};
+	let low = checked<int>(k, 100) catch {
+		yield 0 - 1;
+	};
+	let stack = Stack<int, 4>(0);
+	stack.push(k);
+	stack.push(k + 1);
+	let maybe = Maybe<int>.Some { value: k };
+	let got = 0;
+	switch maybe {
+		Some s => got = s.value,
+		Nothing => got = 0 - 1,
 	}
+	let steps = Steps { };
+	let drained = drain<int>(&steps, 3, 0);
+	acc += big + sum + fits + low + stack.top() + stack.room() + got + drained;
+	return acc;
+}
 
-	fn fix_root(k: int) -> int
-	{
-		let acc = 0;
-		let first = Watched { n: k };
-		let second = dup(first);
-		let one: *Object = &first;
-		let two: *Object = &second;
-		let same = one.equals(two) && one.hash() == two.hash();
-		second.n += 1;
-		let differs = !one.equals(two);
-		let named = text.equal(one.type_name(), "Watched");
-		let out = text.Builder.new();
-		one.serialize(&out);
-		let listed = is_watched(out.text(), k);
-		for i, flag in[same, differs, named, listed] {
-			if flag {
-				acc += 100 << i;
-			}
+fn helper_root(k: int) -> int
+{
+	let acc = 0;
+	let first = Watched { n: k };
+	let second = dup(first);
+	let one: *Object = &first;
+	let two: *Object = &second;
+	let same = one.equals(two) && one.hash() == two.hash();
+	second.n += 1;
+	let differs = !one.equals(two);
+	let named = text.equal(one.type_name(), "Watched");
+	let out = text.Builder.new();
+	one.serialize(&out);
+	let listed = is_watched(out.text(), k);
+	for i, flag in[same, differs, named, listed] {
+		if flag {
+			acc += 100 << i;
 		}
-		return acc;
 	}
+	return acc;
 }
 
 tests
 {
-	fn calls_in_fixtures()
+	fn calls_in_a_helper()
 	{
-		let first = fix_calls(1);
+		let first = helper_calls(1);
 		assert(first == 220);
-		let second = fix_calls(2);
+		let second = helper_calls(2);
 		assert(second == 276);
 	}
 
@@ -470,11 +468,11 @@ tests
 		assert(acc == 368);
 	}
 
-	fn objects_in_fixtures()
+	fn objects_in_a_helper()
 	{
-		let first = fix_objects(1);
+		let first = helper_objects(1);
 		assert(first == 1010);
-		let second = fix_objects(2);
+		let second = helper_objects(2);
 		assert(second == 1014);
 	}
 
@@ -498,11 +496,11 @@ tests
 		assert(acc == 1018);
 	}
 
-	fn conversions_in_fixtures()
+	fn conversions_in_a_helper()
 	{
-		let first = fix_conversions(1);
+		let first = helper_conversions(1);
 		assert(first == 1112101);
-		let second = fix_conversions(2);
+		let second = helper_conversions(2);
 		assert(second == 1112201);
 	}
 
@@ -540,11 +538,11 @@ tests
 		assert(acc == 1112301);
 	}
 
-	fn statics_in_fixtures()
+	fn statics_in_a_helper()
 	{
-		let first = fix_statics(1);
+		let first = helper_statics(1);
 		assert(first == 15);
-		let second = fix_statics(2);
+		let second = helper_statics(2);
 		assert(second == 18);
 	}
 
@@ -559,11 +557,11 @@ tests
 		assert(acc == 21);
 	}
 
-	fn operators_in_fixtures()
+	fn operators_in_a_helper()
 	{
-		let first = fix_operators(1);
+		let first = helper_operators(1);
 		assert(first == 511015);
-		let second = fix_operators(2);
+		let second = helper_operators(2);
 		assert(second == 511018);
 	}
 
@@ -593,11 +591,11 @@ tests
 		assert(acc == 511021);
 	}
 
-	fn generics_in_fixtures()
+	fn generics_in_a_helper()
 	{
-		let first = fix_generics(1);
+		let first = helper_generics(1);
 		assert(first == 20);
-		let second = fix_generics(2);
+		let second = helper_generics(2);
 		assert(second == 24);
 	}
 
@@ -629,11 +627,11 @@ tests
 		assert(acc == 28);
 	}
 
-	fn root_in_fixtures()
+	fn root_in_a_helper()
 	{
-		let first = fix_root(1);
+		let first = helper_root(1);
 		assert(first == 1500);
-		let second = fix_root(2);
+		let second = helper_root(2);
 		assert(second == 1500);
 	}
 

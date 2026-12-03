@@ -1258,8 +1258,8 @@ static void check_free_functions(struct checker *c)
             !sema_is_error(it->symbol->type)) {
             sema_check_main(c, it);
         }
-        if (it->block != BLOCK_NONE && !sema_is_error(it->symbol->type)) {
-            sema_check_test_block(c, it);
+        if (it->in_tests && !sema_is_error(it->symbol->type)) {
+            sema_check_test_fn(c, it);
         }
     }
 }

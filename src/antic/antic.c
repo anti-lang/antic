@@ -93,8 +93,8 @@ static const char *pool_name(struct arena *arena, const struct name *name)
     return copy;
 }
 
-/* The functions of the blocks of a module: `fn main`, the tests of its
-   `tests` block and the setup and teardown of its `fixtures` block. */
+/* Whether the module declares `fn main`, and the names its `tests` block
+   declares. */
 static void outline_functions(const struct module *tree, struct arena *arena,
                               struct antic_outline *out)
 {
@@ -107,13 +107,10 @@ static void outline_functions(const struct module *tree, struct arena *arena,
         if (it->kind != ITEM_FN) {
             continue;
         }
-        if (it->block == BLOCK_NONE) {
-            out->has_main = out->has_main || named(&it->name, "main");
-        } else if (it->block == BLOCK_FIXTURES) {
-            out->setup = out->setup || named(&it->name, "setup");
-            out->teardown = out->teardown || named(&it->name, "teardown");
-        } else {
+        if (it->in_tests) {
             tests[out->test_count++] = pool_name(arena, &it->name);
+        } else {
+            out->has_main = out->has_main || named(&it->name, "main");
         }
     }
     out->tests = tests;

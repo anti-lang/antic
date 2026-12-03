@@ -758,7 +758,7 @@ void sema_check_block(struct checker *c, struct block *b);
 bool sema_set_index(struct checker *c, struct stmt *s);
 void sema_check_function(struct checker *c, struct item *it);
 void sema_check_main(struct checker *c, struct item *it);
-void sema_check_test_block(struct checker *c, struct item *it);
+void sema_check_test_fn(struct checker *c, struct item *it);
 /* Whether the last statement of b returns on every path, the form the
    rule of the missing `return` reads. */
 bool sema_block_returns(const struct block *b);

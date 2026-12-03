@@ -422,17 +422,16 @@ const struct type *sema_checking_class(const struct checker *c)
     return owner != NULL && owner->symbol != NULL ? owner->symbol->type : NULL;
 }
 
-/* DESIGN: a `tests` or `fixtures` block is part of the module it stands
-   in. It sees every private item of that module, the insides of its
-   classes included. The rule stands under "Tests and fixtures" of
-   docs/anti-language-additions.md. It reaches a class of the module
-   being compiled alone. A level of another module is checked as ever,
-   and no block reaches into a library. */
+/* DESIGN: the `tests` block is part of the module it stands in. It sees
+   every private item of that module, the insides of its classes included,
+   by TOOL-5 of docs/v2-spec.md. It reaches a class of the module being
+   compiled alone. A level of another module is checked as ever, and no
+   block reaches into a library. */
 static bool from_test_block(const struct checker *c, const struct type *t)
 {
     const struct item *named = sema_named_function(c);
 
-    return named != NULL && named->block != BLOCK_NONE && t != NULL &&
+    return named != NULL && named->in_tests && t != NULL &&
            types_same_name(&t->module, &c->module_name);
 }
 

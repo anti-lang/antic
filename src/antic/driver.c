@@ -208,8 +208,8 @@ bool driver_write_file(const char *path, const struct text *content)
     return ok;
 }
 
-/* DESIGN: the two blocks are compiled only by `anti test`. Their functions
-   are ordinary module functions by now, each carrying its own block, so
+/* DESIGN: the `tests` block is compiled only by `anti test`. Its functions
+   are ordinary module functions by now, each with the mark in_tests, so
    dropping them here is one pass over the item list. Every pass
    after this one reads a module that never held them. No object, no
    `.antl` and no header can carry one. */
@@ -219,14 +219,14 @@ static void drop_test_blocks(struct module *tree, bool keep)
     size_t i;
     size_t j;
 
-    /* DESIGN: under `--tests` the two blocks stay and their functions are
+    /* DESIGN: under `--tests` the block stays and its functions are
        public, so the runner module that `anti test` writes calls them by
        name. Nothing else compiles them, so the name reaches no other
        build. */
     if (keep) {
         for (i = 0; i < tree->item_count; i++) {
             struct item *it = tree->items[i];
-            if (it->block != BLOCK_NONE) {
+            if (it->in_tests) {
                 it->pub = true;
                 it->vis = VIS_PUB;
             }
@@ -234,7 +234,7 @@ static void drop_test_blocks(struct module *tree, bool keep)
         return;
     }
     for (i = 0; i < tree->item_count; i++) {
-        if (tree->items[i]->block == BLOCK_NONE) {
+        if (!tree->items[i]->in_tests) {
             tree->items[kept++] = tree->items[i];
         }
     }
@@ -242,7 +242,7 @@ static void drop_test_blocks(struct module *tree, bool keep)
     /* A clause of a dropped block goes with it, so it does not read as
        one that silences nothing. */
     for (i = j = 0; i < tree->clause_count; i++) {
-        if (tree->clauses[i].block == BLOCK_NONE) {
+        if (!tree->clauses[i].in_tests) {
             tree->clauses[j++] = tree->clauses[i];
         }
     }
