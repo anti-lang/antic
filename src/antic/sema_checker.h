@@ -101,10 +101,6 @@ struct scope {
     struct context outer;       /* the context sema_leave_scope puts back */
 };
 
-/* Where a `lent` pointer is refused, for the message. LENT_TO_C is an
-   argument of an `extern fn`, where it is not refused. */
-enum lent_use { LENT_STORED, LENT_RETURNED, LENT_PASSED, LENT_TO_C };
-
 /* The handler a `yield` belongs to: the innermost `catch` handler that
    holds it, by R015 of "Rules of 2026-10-13". */
 struct handler_state {
@@ -161,9 +157,6 @@ struct checker {
     int const_depth;            /* constants evaluated inside each other */
     int alias_depth;            /* `type` lines resolved inside each other */
     int set_depth;              /* `constraint` sets resolved likewise */
-    /* What a `lent` pointer refused where it stands would be: stored,
-       returned or passed on. The message of the refusal names it. */
-    enum lent_use lent_use;
     /* The callee of the call checked now, which may name a generic
        function without its arguments. */
     const struct expr *callee;
@@ -355,8 +348,6 @@ struct type *sema_imported_struct(struct checker *c,
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t);
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              bool owned, struct pos pos);
-struct type *sema_lent_form(struct checker *c, struct type *t, bool lent,
-                            bool owned, struct pos pos);
 struct symbol *sema_std_function(struct checker *c, struct pos pos,
                                  const char *what, const struct name *module,
                                  const char *text, size_t count);
@@ -407,7 +398,6 @@ bool sema_spell(struct text *out, const struct expr *e);
 struct type *sema_usable_pointer(struct checker *c, const struct expr *e,
                                  struct type *t);
 struct type *sema_whole_optional(struct type *t, struct expr *e);
-void sema_refuse_lent_tuple(struct checker *c, const struct expr *e);
 bool sema_require(struct checker *c, struct expr *e, struct type *got,
                   struct type *expected);
 /* The checked call of the hook name on base with count arguments, in the

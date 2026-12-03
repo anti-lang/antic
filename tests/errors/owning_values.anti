@@ -23,11 +23,6 @@ fn keep(p: Pair)
 	take(p);
 }
 
-fn lent_destroyed(lent p: *Pair)
-{
-	destroy(p);
-}
-
 fn deleted(p: Pair)
 {
 	delete(&p);

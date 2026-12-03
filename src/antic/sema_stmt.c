@@ -523,15 +523,12 @@ static struct type *check_index_target(struct checker *c,
 }
 
 /* Mark sym, the element variable of the `for` s over a sequence. It is
-   a copy of each element in the form `for x in e`. It is lent for one
-   turn in the form `for x in &e`. */
+   a copy of each element in the form `for x in e`, and a pointer to it in
+   the form `for x in &e`. */
 static void mark_walked(const struct stmt *s, struct symbol *sym)
 {
-    if (sym == NULL || s->as.for_loop.over == NULL) {
-        return;
-    }
-    if (s->as.for_loop.by_pointer) {
-        sym->lent_turn = true;
+    if (sym == NULL || s->as.for_loop.over == NULL ||
+        s->as.for_loop.by_pointer) {
         return;
     }
     sym->copy_of.text = s->as.for_loop.over_text.bytes;
@@ -543,9 +540,9 @@ static void mark_walked(const struct stmt *s, struct symbol *sym)
    `for (k, v) in e` every name is a read-only copy of its part, as the
    variable of `for x in e` is. In the form `for (k, v) in &e` the iterator
    decides: a value `(K, lent *V)` gives a read-only copy of the key and a
-   lent pointer to the value, in whatever places the parts stand. An
-   element lent whole, `lent *(A, B)`, as a slice lends each one, gives a
-   lent pointer to every part. The whole element lives in a symbol of no
+   pointer to the value, in whatever places the parts stand. An element
+   given whole, `*(A, B)`, as a slice gives each one, gives a pointer to
+   every part. The whole element lives in a symbol of no
    scope that lowering binds and the names read. */
 static void bind_pattern(struct checker *c, struct stmt *s,
                          struct type *element)
@@ -597,17 +594,15 @@ static void bind_pattern(struct checker *c, struct stmt *s,
             sema_declare(c, SYMBOL_LOCAL, &names[i].name, names[i].pos,
                          "`%.*s` is already declared in this block");
         if (whole_lent && !sema_is_error(part)) {
-            part = types_lent(c->types, types_pointer(c->types, part));
+            part = types_pointer(c->types, part);
         }
         if (sym == NULL) {
             continue;
         }
-        sym->type = part;
+        sym->type = types_unlent(c->types, part);
         sym->read_only = true;
         names[i].symbol = sym;
-        if (types_is_lent(part)) {
-            sym->lent_turn = true;
-        } else {
+        if (!whole_lent && !types_is_lent(part)) {
             sym->copy_of.text = s->as.for_loop.over_text.bytes;
             sym->copy_of.length = s->as.for_loop.over_text.length;
             sym->walked_part = lent;
@@ -1075,10 +1070,8 @@ static void check_destructuring_let(struct checker *c, struct stmt *s)
         sema_error_at(c, s->as.let.value->pos,
                       "a destructuring takes a tuple, found `%s`", sema_tn(t));
         t = sema_builtin(c, TYPE_ERROR);
-    } else if (types_holds_lent(t)) {
-        sema_refuse_lent_tuple(c, s->as.let.value);
-        t = sema_builtin(c, TYPE_ERROR);
     } else {
+        t = types_unlent_parts(c->types, t);
         sema_refuse_owned_copy(c, s->as.let.value, t);
     }
     value = arena_alloc(c->arena, sizeof *value);
@@ -1348,10 +1341,8 @@ static void check_let(struct checker *c, struct stmt *s)
     } else if (!sema_is_error(t) && t->kind == TYPE_VOID) {
         sema_require(c, s->as.let.value, t, sema_builtin(c, TYPE_I64));
         t = sema_builtin(c, TYPE_ERROR);
-    } else if (types_holds_lent(t)) {
-        sema_refuse_lent_tuple(c, s->as.let.value);
-        t = sema_builtin(c, TYPE_ERROR);
     } else {
+        t = types_unlent_parts(c->types, types_unlent(c->types, t));
         sema_bind_value(c, s->as.let.value, s->as.let.name, t);
     }
     if (sema_refuse_abstract_value(c, s->as.let.name_pos, "this local",
@@ -1417,8 +1408,7 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
     } else if (!sema_is_error(over)) {
         element = over->element;
         if (s->as.for_loop.by_pointer) {
-            element = types_lent(c->types,
-                                 types_pointer(c->types, element));
+            element = types_pointer(c->types, element);
         }
     } else {
         element = over;
@@ -1510,7 +1500,8 @@ static void check_for(struct checker *c, struct stmt *s)
                                 s->as.for_loop.names[0].pos,
                                 "`%.*s` is already declared in this block");
         if (loop_var != NULL) {
-            loop_var->type = element;
+            loop_var->type = types_unlent_parts(
+                c->types, types_unlent(c->types, element));
             loop_var->read_only = true;
             /* The element holds a closure that the collection holds. */
             loop_var->holds = s->as.for_loop.over != NULL
@@ -1919,9 +1910,7 @@ static void check_stmt_kind(struct checker *c, struct stmt *s)
             struct type *given =
                 sema_check_expr(c, s->as.return_value, result);
             bool held;
-            c->lent_use = LENT_RETURNED;
             held = sema_require(c, s->as.return_value, given, result);
-            c->lent_use = LENT_STORED;
             /* DESIGN: `return` of a local or a parameter moves it, and
                the function tears it down no more. Any other value that
                already stands somewhere, a field, `*p` or an element,

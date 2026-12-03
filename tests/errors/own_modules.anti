@@ -1,23 +1,11 @@
-//! The `own` and `lent` parameters of `com.example.parts` reach this module
-//! through the library file. A function that may keep its parameter does not go
-//! where a part is lent, a part that stays where it is does not move into
-//! `take`, and a lent part does not pass on to a function that may keep it.
+//! The `own` parameters of `com.example.parts` reach this module through the
+//! library file. A part that stays where it is does not move into `take`.
 
 import com.example.parts;
 
-fn keeps(p: *parts.Part)
-{
-}
-
-fn lends_to_a_keeper(p: *parts.Part)
-{
-	parts.lend(p, keeps);
-}
-
-fn passes_on(lent p: *parts.Part)
+fn passes_on(p: *parts.Part)
 {
 	parts.take(*p);
-	keeps(p);
 }
 
 fn main() -> int

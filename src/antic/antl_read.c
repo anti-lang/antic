@@ -500,23 +500,15 @@ static struct type *read_pointer(struct reader *r, uint32_t at)
     return t;
 }
 
-/* A slice of an element written before it, with its `lent` mark. */
+/* A slice of an element written before it. */
 static struct type *read_slice(struct reader *r, uint32_t at)
 {
     struct type *element = antl_type_ref(r, at);
-    uint8_t lent = antl_get_u8(r);
-    struct type *t = NULL;
 
-    if (lent > 1) {
-        antl_damaged(r);
+    if (element == NULL || r->failed) {
+        return NULL;
     }
-    if (element != NULL && !r->failed) {
-        t = types_slice(r->types, element);
-        if (lent != 0) {
-            t = types_lent(r->types, t);
-        }
-    }
-    return t;
+    return types_slice(r->types, element);
 }
 
 /* The element of a `?T` is never a `*U` or a `fn(...)`, which would make

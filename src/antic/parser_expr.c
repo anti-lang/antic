@@ -238,7 +238,6 @@ static struct expr *anonymous_fn(struct parser *p, const struct token *at)
         struct param param;
         memset(&param, 0, sizeof param);
         parser_fn_param_marks(p, &param.keep);
-        param.lent = parser_lent_mark(p);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &param.name) ||
             (parser_accept(p, TOKEN_COLON) &&

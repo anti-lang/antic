@@ -341,7 +341,7 @@ elseif(CASE STREQUAL "forms")
 elseif(CASE STREQUAL "views")
     # More forms of a header that no other library holds: an enum, an
     # optional result, types that name themselves, a field named as a
-    # macro of <stdint.h>, a lent parameter, the error in a signature, an
+    # macro of <stdint.h>, a pointer parameter, the error in a signature, an
     # interface of a base class, a protected field, a packed type of a
     # class and a class with a construct and a destruct. The header compiles
     # as C++17 as well.

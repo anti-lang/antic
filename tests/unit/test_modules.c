@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 129, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 130, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1412,7 +1412,7 @@ static const struct item *generic_of(const struct interface *lib,
 
 /* Every mark the checker leaves on a generic survives the library file.
    The declaration and its symbol keep `operator`, a parameter keeps
-   `lent`, and the receiver of a nested hash call keeps `prechecked`. A
+   `keep`, and the receiver of a nested hash call keeps `prechecked`. A
    copy hands that receiver to the checker again as it stands. */
 static void keeps_generic_marks(void)
 {
@@ -1434,8 +1434,8 @@ static void keeps_generic_marks(void)
                   "pub operator fn eq<T: eq>(a: Box<T>, b: Box<T>) -> bool {\n"
                   "    return a.v == b.v;\n"
                   "}\n"
-                  "pub fn peek<T>(lent p: *T) -> T {\n"
-                  "    return *p;\n"
+                  "pub fn peek<T>(keep f: fn(*T) -> T, p: *T) -> T {\n"
+                  "    return f(p);\n"
                   "}\n"
                   "pub struct Name { n: int }\n"
                   "pub operator fn hash(a: Name) -> u64 {\n"
@@ -1454,7 +1454,7 @@ static void keeps_generic_marks(void)
     eq = generic_of(lib, "eq");
     CHECK(eq != NULL && eq->is_operator && eq->symbol->is_operator);
     peek = generic_of(lib, "peek");
-    CHECK(peek != NULL && peek->param_count == 1 && peek->params[0].lent);
+    CHECK(peek != NULL && peek->param_count == 2 && peek->params[0].keep);
     mixed = generic_of(lib, "mixed");
     if (mixed != NULL && mixed->body != NULL && mixed->body->count == 1 &&
         mixed->body->stmts[0]->kind == STMT_RETURN) {
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 130;
+    copy[4] = 131;
     refuses_file(copy, sizeof copy,
-                 "has format version 130, and antic reads version 129");
+                 "has format version 131, and antic reads version 130");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2944,9 +2944,11 @@ static void type_chain(struct text *b, uint32_t n, uint8_t kind)
         put_u8(b, kind);
         switch (kind) {
         case TYPE_POINTER:
-        case TYPE_SLICE:
             put_u32(b, below);
             put_u8(b, 0);               /* no marks */
+            break;
+        case TYPE_SLICE:
+            put_u32(b, below);
             break;
         case TYPE_ARRAY:
             put_u32(b, below);

@@ -1,6 +1,6 @@
 //! A reference to a local in every place where it does not outlive the local: a
 //! local of the same block and of an inner block, an argument of a call and of
-//! a `lent` parameter, a part of a local of the same block, a local that a
+//! a pointer parameter, a part of a local of the same block, a local that a
 //! closure captures for a plain parameter, and memory the function allocated.
 
 import anti.io;
@@ -22,7 +22,7 @@ fn read(p: *int) -> int
 	return *p;
 }
 
-fn read_lent(lent p: *int) -> int
+fn read_lent(p: *int) -> int
 {
 	return *p;
 }

@@ -408,7 +408,7 @@ iterator 48 bytes
 
 `List<int>` of the example is the growing sequence of `anti.collection`, which [chapter 16]({{% relref "16-collections" %}}) describes. A collection is any type with `operator fn iter(self)`, which gives a new iterator on each call. An iterator is any type with `operator fn next(self) -> bool` and `operator fn value(self) -> T`. `for x in c` calls `iter` once, then `next` before each turn and `value` at the head of each turn. `for x in it` walks an iterator in its place. A type of the program takes part by declaring the three hooks, and "Walking a collection" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) shows one.
 
-`for x in e` copies each element, and the loop tears the copy down at the end of each turn, on every exit of the body. `for x in &e` copies nothing. Over a collection it binds what the `value` of the iterator returns, a `lent *T` for a list. [Chapter 11]({{% relref "11-ownership" %}}) describes lent pointers.
+`for x in e` copies each element, and the loop tears the copy down at the end of each turn, on every exit of the body. `for x in &e` copies nothing. Over a collection it binds what the `value` of the iterator returns, a `lent *T` for a list, as a plain pointer.
 
 A collection must not change its size while a loop walks it. A dev build stops the program when it does, with a message that names the collection, the loop and the place of the change. `remove_all(test)` of a collection removes elements while it walks.
 

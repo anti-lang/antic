@@ -1,5 +1,5 @@
 //! Each kind of owning value as an argument: to a parameter that takes the
-//! value, to a pointer, to a `lent` pointer and to an `own` parameter, which
+//! value, to two functions that take a pointer and to an `own` parameter, which
 //! takes the local over and tears it down. A fresh value passed to a parameter
 //! that is not `own` is torn down when the call returns. Each line prints what
 //! the functions read and the values alive.
@@ -112,7 +112,7 @@ fn look_counted(p: *Counted) -> int
 	return (*p).n;
 }
 
-fn lend_counted(lent p: *Counted) -> int
+fn lend_counted(p: *Counted) -> int
 {
 	return (*p).n;
 }
@@ -152,7 +152,7 @@ fn look_key(p: *Key) -> int
 	return (*p).n;
 }
 
-fn lend_key(lent p: *Key) -> int
+fn lend_key(p: *Key) -> int
 {
 	return (*p).n;
 }
@@ -192,7 +192,7 @@ fn look_pair(p: *Pair) -> int
 	return (*p).k.n;
 }
 
-fn lend_pair(lent p: *Pair) -> int
+fn lend_pair(p: *Pair) -> int
 {
 	return (*p).k.n;
 }
@@ -232,7 +232,7 @@ fn look_tuple(p: *(Key, int)) -> int
 	return (*p).0.n;
 }
 
-fn lend_tuple(lent p: *(Key, int)) -> int
+fn lend_tuple(p: *(Key, int)) -> int
 {
 	return (*p).0.n;
 }
@@ -272,7 +272,7 @@ fn look_maybe(p: *?Key) -> int
 	return ((*p) != none) as int;
 }
 
-fn lend_maybe(lent p: *?Key) -> int
+fn lend_maybe(p: *?Key) -> int
 {
 	return ((*p) != none) as int;
 }
@@ -311,7 +311,7 @@ fn look_row(p: *[2]Key) -> int
 	return (*p)[0].n;
 }
 
-fn lend_row(lent p: *[2]Key) -> int
+fn lend_row(p: *[2]Key) -> int
 {
 	return (*p)[0].n;
 }

@@ -144,7 +144,7 @@ pub abstract class Collection<T>
 	abstract fn next_place(self, at: int) -> int;
 
 	/// Lend the element at the place `at` to `f`, which may change it.
-	abstract fn lend_place(self, at: int, f: fn(lent *T));
+	abstract fn lend_place(self, at: int, f: fn(*T));
 
 	/// A copy of the element at the place `at`, which owns what it holds.
 	abstract fn copy_place(self, at: int) -> T;
@@ -197,7 +197,7 @@ pub abstract class Collection<T>
 
 	/// Run `change` on every element that `test` accepts, in place, and give
 	/// their number.
-	pub fn update_all(self, test: fn(T) -> bool, change: fn(lent *T)) -> int
+	pub fn update_all(self, test: fn(T) -> bool, change: fn(*T)) -> int
 	{
 		let n = 0;
 		let at = self.first_place();
@@ -213,7 +213,7 @@ pub abstract class Collection<T>
 
 	/// Run `change` on the first element that `test` accepts, in place. Gives
 	/// `false` when no element matches.
-	pub fn update_first(self, test: fn(T) -> bool, change: fn(lent *T)) -> bool
+	pub fn update_first(self, test: fn(T) -> bool, change: fn(*T)) -> bool
 	{
 		let at = self.first_match(test);
 		if at < 0 {
@@ -227,7 +227,7 @@ pub abstract class Collection<T>
 	///
 	/// It fails with `NotOne` and changes nothing when no element or more than
 	/// one matches.
-	pub fn update_one(self, test: fn(T) -> bool, change: fn(lent *T)) may fail
+	pub fn update_one(self, test: fn(T) -> bool, change: fn(*T)) may fail
 	{
 		let at = try self.one_match("update_one", test);
 		self.lend_place(at, change);
@@ -342,7 +342,7 @@ pub abstract class Collection<T>
 	/// each pair of them in order. A collection module gives its class `==`
 	/// with `equal`, which passes `==` of the elements.
 	pub fn equal_by(self, other: *Collection<T>,
-		same: fn(lent *T, lent *T) -> bool) -> bool
+		same: fn(*T, *T) -> bool) -> bool
 	{
 		if self.count != other.count {
 			return false;
@@ -726,7 +726,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 		return at + 1;
 	}
 
-	concrete fn lend_place(self, at: int, f: fn(lent *T))
+	concrete fn lend_place(self, at: int, f: fn(*T))
 	{
 		self.check_place("lend_place", at);
 		let items = self.items else { lang.missing(); };
@@ -922,7 +922,7 @@ const RUN: int = 20;
 /// PERF DECISION: a merge in place costs a factor of log n over a merge into a
 /// second buffer. It allocates nothing, so a sort never fails and never takes
 /// room from the allocator of the list.
-internal fn sort_stable<T>(s: []T, less: fn(lent *T, lent *T) -> bool)
+internal fn sort_stable<T>(s: []T, less: fn(*T, *T) -> bool)
 {
 	let n = s.len;
 	let a = 0;
@@ -947,7 +947,7 @@ internal fn sort_stable<T>(s: []T, less: fn(lent *T, lent *T) -> bool)
 
 /// Sort the elements from `a` up to `b` of `s` by insertion.
 fn insertion<T>(s: []T, a: int, b: int,
-	less: fn(lent *T, lent *T) -> bool)
+	less: fn(*T, *T) -> bool)
 {
 	let i = a + 1;
 	while i < b do {
@@ -963,7 +963,7 @@ fn insertion<T>(s: []T, a: int, b: int,
 /// Merge the sorted runs from `a` up to `m` and from `m` up to `b` of `s` in
 /// place, the SymMerge of Kim and Kutzner, 2004.
 fn merge<T>(s: []T, a: int, m: int, b: int,
-	less: fn(lent *T, lent *T) -> bool)
+	less: fn(*T, *T) -> bool)
 {
 	if m - a == 1 {
 		let i = m;

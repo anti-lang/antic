@@ -138,7 +138,6 @@ bool parser_header_clauses(struct parser *p);
 bool parser_is_fn_mark(const struct parser *p, size_t at);
 void parser_fn_param_marks(struct parser *p, bool *keep);
 bool parser_result_type(struct parser *p, struct item *it);
-bool parser_lent_mark(struct parser *p);
 bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
                    bool *has_self, struct param **out, size_t *count);
 void parser_may_fail_after(struct parser *p, struct item *it);

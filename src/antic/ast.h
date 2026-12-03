@@ -66,7 +66,7 @@ struct type_expr {
     /* The marks of a parameter of a function type. `keep fn(E)` holds
        the one C function pointer. */
     bool keep;
-    bool lent;                      /* `lent *T`: valid for the call alone */
+    bool lent;                      /* a tuple part `lent *T` of a value hook */
     struct type *type;              /* set by semantic analysis */
 };
 
@@ -659,9 +659,6 @@ struct param {
     bool writable;                  /* `mutable`: a singleton field to write */
     /* A parameter of function type that stores its argument. */
     bool keep;
-    /* `lent` before a pointer parameter: the pointer is valid only during
-       the call. */
-    bool lent;
 };
 
 /* DESIGN: a variable of an enclosing function that an anonymous function

@@ -1,9 +1,9 @@
 //! Slices and views: a slice of an array with constant bounds and with bounds
 //! the program computes, a slice of a slice, an empty slice, a slice of a
-//! `str`, a slice literal over memory of `alloc`, a `lent` slice and a slice of
-//! owning values, which stay with their array. A write through a slice reaches
-//! the array, and a view by `as` reads the bytes of a number. Each line prints
-//! what it reads through the slice.
+//! `str`, a slice literal over memory of `alloc`, a slice parameter and a slice
+//! of owning values, which stay with their array. A write through a slice
+//! reaches the array, and a view by `as` reads the bytes of a number. Each line
+//! prints what it reads through the slice.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -50,7 +50,7 @@ fn sum(s: []int) -> int
 	return total;
 }
 
-fn sum_lent(lent s: []int) -> int
+fn sum_lent(s: []int) -> int
 {
 	let total = 0;
 	for i in 0..s.len {

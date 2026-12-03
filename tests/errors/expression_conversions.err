@@ -1,4 +1,3 @@
-expression_conversions.anti:64:11: error: the pointer is lent for the call and cannot be stored
 expression_conversions.anti:65:15: error: expected `int`, found `*Circle`
 expression_conversions.anti:73:14: error: `a` holds a function that is not kept and cannot be stored
 expression_conversions.anti:84:15: error: expected `int`, found `*Circle`

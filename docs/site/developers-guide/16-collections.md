@@ -48,7 +48,7 @@ Every collection has the operations of its base `Collection<T>`.
 | `a == b`, `c.hash()` | equality and the hash, when the elements have them |
 | `for x in c` | a walk of the elements |
 
-`test` is a `fn(T) -> bool` and receives a copy of the element. `change` is a `fn(lent *T)` and receives a pointer that is valid for the call.
+`test` is a `fn(T) -> bool` and receives a copy of the element. `change` is a `fn(*T)` and receives a pointer to the element.
 
 A list adds the operations of a sequence.
 
@@ -208,20 +208,6 @@ fn zero(l: *List<int>)
 	for x in l {
 		x = 0;
 	}
-}
-```
-
-```anti refused
-//! error: `v` is lent for the call and cannot be stored
-import anti.collection.list.{List};
-
-fn keep(l: *List<int>) -> ?*int
-{
-	let p: ?*int = none;
-	l.read(0, fn(v) {
-		p = v;
-	});
-	return p;
 }
 ```
 
@@ -934,9 +920,9 @@ For a C++ programmer:
 | Form | What the body receives |
 |---|---|
 | `for x in c` | a copy of each element. The body may not assign to `x` |
-| `for x in &c` | a pointer to each element, lent for one turn of the loop |
+| `for x in &c` | a pointer to each element |
 | `for (k, v) in m` | a copy of each key and of each value of a map |
-| `for (k, v) in &m` | a copy of each key, and a lent pointer to each value |
+| `for (k, v) in &m` | a copy of each key, and a pointer to each value |
 | `for k in m.keys()`, `for v in m.values()` | copies of the keys, and the values |
 
 A collection lends an element when a change in place cannot break it.
@@ -1063,20 +1049,6 @@ fn numbered(l: *List<int>)
 {
 	for i, x in l {
 	}
-}
-```
-
-```anti refused
-//! error: `x` is lent for one turn of the loop and cannot be stored
-import anti.collection.list.{List};
-
-fn keep(l: *List<int>) -> ?*int
-{
-	let p: ?*int = none;
-	for x in &l {
-		p = x;
-	}
-	return p;
 }
 ```
 
@@ -1659,7 +1631,7 @@ Where it lives: `sema_equals` and `sema_default_eq` of `src/antic/sema_hash.c`, 
 
 `==` and `<` insert no check in either mode.
 
-`sort` of a type with `operator fn lt` calls `lt` once per compare, or inlines it. `sort_by(key)` calls `key` twice per compare, each on a copy of an element, and suits a key that is one field. `sort_with(less)` calls `less` once per compare with two lent pointers and copies nothing, the form for an element of many bytes. The default `==` compares every field. An `operator fn eq` compares the parts that make the value, and a key of a map that carries data beside its key declares one, as `Name` of "Hashing and its seed" does.
+`sort` of a type with `operator fn lt` calls `lt` once per compare, or inlines it. `sort_by(key)` calls `key` twice per compare, each on a copy of an element, and suits a key that is one field. `sort_with(less)` calls `less` once per compare with two pointers and copies nothing, the form for an element of many bytes. The default `==` compares every field. An `operator fn eq` compares the parts that make the value, and a key of a map that carries data beside its key declares one, as `Name` of "Hashing and its seed" does.
 
 ### Pitfalls
 

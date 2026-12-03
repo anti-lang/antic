@@ -36,7 +36,7 @@ class Pair<T> inherits collection.Collection<T>
 		return at + 1;
 	}
 
-	concrete fn lend_place(self, at: int, f: fn(lent *T))
+	concrete fn lend_place(self, at: int, f: fn(*T))
 	{
 		f(&self.items[at]);
 	}

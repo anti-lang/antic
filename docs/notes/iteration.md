@@ -25,7 +25,8 @@ and iteration" in `docs/decisions.md`.
   variable of `for x in e`, and `bind_pattern` then gives each name its
   part from the address of the element. An element lent whole gives the
   address of each part, and any other element the value of each part, a
-  copy or the lent pointer it holds. No pair is built, and only the
+  copy or the pointer it holds, which each name takes in its plain form.
+  No pair is built, and only the
   element is torn down.
 - A `value` that returns a tuple with lent parts sets `place` to the call,
   and `current` to `*` over it, a node the checker alone writes. Lowering
@@ -70,8 +71,8 @@ decisions stand under "Generics and collections" in `docs/decisions.md`.
   the counts, and three give the pointer, the length and the line of the last
   change. The fields are marked `promoted`, so the visibility of the
   program does not apply to them.
-- `mark_walked` gives the element variable `copy_of`, the source of the walked
-  expression, or `lent_turn`. `walked_copy` of `check_assign` follows a place
+- `mark_walked` gives the element variable of `for x in e` `copy_of`, the
+  source of the walked expression. `walked_copy` of `check_assign` follows a place
   through fields and array elements to such a variable and stops at a pointer
   or a slice.
 - `walk_check` of `lower_for_hooks` writes the comparison in the test before

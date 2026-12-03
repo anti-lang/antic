@@ -2,10 +2,10 @@
 //! Each gets its one message: a class pointer where an `int`, a `*int` or a
 //! `?fn()` is expected, a `?int` where a `?str` or a `str` is, a `?*H` where an
 //! `int` or a `*int` is, a `?fn()` where an `fn(int)` is, a match where an
-//! `int` is, a pointer that may be `none` where a `*H` is, a lent pointer where
-//! an `int` is, a function a local holds where a field keeps one, conversions
-//! that `as` and `is` do not take, `!` of a name that is not there, `&` of an
-//! element of a call, and a lent pointer read through `*` and stored.
+//! `int` is, a pointer that may be `none` where a `*H` is, a pointer parameter
+//! where an `int` is, a function a local holds where a field keeps one,
+//! conversions that `as` and `is` do not take, `!` of a name that is not there,
+//! and `&` of an element of a call. A pointer read through `*` is stored, and
 //! `destroy(*pp)` of the object a pointer reaches is taken.
 
 import anti.lang;
@@ -59,7 +59,7 @@ fn pair() -> [2]int
 	return [1, 2];
 }
 
-fn lent_parts(h: *Holder, lent p: *Circle) -> int
+fn pointer_parts(h: *Holder, p: *Circle) -> int
 {
 	h.held = &(*p);
 	let x: int = p;

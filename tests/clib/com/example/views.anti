@@ -140,7 +140,7 @@ export fn half(n: i32) -> ?i32
 }
 
 /// The value of a link that the caller keeps.
-export fn value_of(lent l: *Link) -> i32
+export fn value_of(l: *Link) -> i32
 {
 	return l.value;
 }

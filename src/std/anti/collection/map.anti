@@ -97,7 +97,7 @@ pub abstract class EntryTable<E> inherits collection.Collection<E>
 
 	/// The position of the entry of the marked hash `h` that `same` accepts, or
 	/// -1.
-	protected fn position(self, h: u64, same: fn(lent *E) -> bool) -> int
+	protected fn position(self, h: u64, same: fn(*E) -> bool) -> int
 	{
 		let words = self.buckets else {
 			return -1;
@@ -446,7 +446,7 @@ pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
 
 	/// Run `change` on the value under `k`, in place. Gives `false` when the
 	/// map does not hold `k`.
-	pub fn update(self, k: K, change: fn(lent *V)) -> bool
+	pub fn update(self, k: K, change: fn(*V)) -> bool
 	{
 		let found = self.find(k);
 		if found < 0 {
@@ -459,14 +459,14 @@ pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
 
 	/// Lend the value under `k` to `f`. Gives `false` when the map does not
 	/// hold `k`.
-	pub fn read(self, k: K, f: fn(lent *V)) -> bool
+	pub fn read(self, k: K, f: fn(*V)) -> bool
 	{
 		return self.update(k, f);
 	}
 
 	/// Lend the value under `k` to `f`, which may change it. Gives `false` when
 	/// the map does not hold `k`.
-	pub fn modify(self, k: K, f: fn(lent *V)) -> bool
+	pub fn modify(self, k: K, f: fn(*V)) -> bool
 	{
 		return self.update(k, f);
 	}
@@ -492,7 +492,7 @@ pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
 			self.watch());
 	}
 
-	concrete fn lend_place(self, at: int, f: fn(lent *(K, V)))
+	concrete fn lend_place(self, at: int, f: fn(*(K, V)))
 	{
 		self.check_place("lend_place", at);
 		lend_entry(self.entry(at), f);
@@ -702,7 +702,7 @@ fn next_entry(hashes: ?*u64, at: int, used: int) -> int
 }
 
 /// Lend the entry at `e` to `f`, and put back its key when `f` changed it.
-fn lend_entry<K: eq, V>(e: *(K, V), f: fn(lent *(K, V)))
+fn lend_entry<K: eq, V>(e: *(K, V), f: fn(*(K, V)))
 {
 	let key = dup(e.0);
 	f(e);

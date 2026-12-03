@@ -1,6 +1,6 @@
 //! Classes that own memory, which the test `modules_owned` holds and extends in
 //! a program. Each prints when it is destroyed. A function takes a part with an
-//! `own` parameter, and two lend one with `lent`. Two more lend a slice.
+//! `own` parameter, and two lend one for the call. Two more lend a slice.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -50,25 +50,25 @@ pub fn take(own p: Part)
 }
 
 /// Lend the part p to f for the call.
-pub fn lend(p: *Part, f: fn(lent *Part))
+pub fn lend(p: *Part, f: fn(*Part))
 {
 	f(p);
 }
 
 /// Count the lent part p one up.
-pub fn grow(lent p: *Part)
+pub fn grow(p: *Part)
 {
 	p.n += 1;
 }
 
 /// Lend the numbers xs to f for the call.
-pub fn lend_numbers(xs: []int, f: fn(lent []int))
+pub fn lend_numbers(xs: []int, f: fn([]int))
 {
 	f(xs);
 }
 
 /// The sum of the lent numbers xs.
-pub fn total(lent xs: []int) -> int
+pub fn total(xs: []int) -> int
 {
 	let sum = 0;
 	for x in xs {

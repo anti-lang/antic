@@ -1,0 +1,31 @@
+//! A slice of an array field in a function of a class, with constant bounds and
+//! with bounds the function computes.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Row
+{
+	pub cells: [4]int = [1, 2, 3, 4],
+
+	pub fn sum_of(self, from: int, to: int) -> int
+	{
+		let total = 0;
+		for x in self.cells[from..to] {
+			total += x;
+		}
+		return total;
+	}
+
+	pub fn middle(self) -> int
+	{
+		let part = self.cells[1..3];
+		return part[0] * 10 + part[1];
+	}
+}
+
+fn main() -> int
+{
+	let r = Row { };
+	printf("slice %d %d\n".ptr, r.sum_of(0, 4) as c_int, r.middle() as c_int);
+	return 0;
+}

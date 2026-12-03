@@ -1,9 +1,4 @@
 exit 0
--- lent
-array 12
-array_repeat 2
-let 3
-assign 27
 -- generic
 call 4 5
 assign 2

@@ -1,46 +1,35 @@
-# Own and lent parameters
+# Own parameters and the lent result
 
-The choices of the passes for "Ownership at a call" and "Lending". The two
-sections of `docs/anti-language-additions.md` hold the rules, and the entries
-under "Generics and collections" in `docs/decisions.md` hold the decisions.
+The choices of the passes for "Ownership at a call" of
+`docs/anti-language-additions.md`, and for the `lent` result of an
+iterator. The entries under "Generics and collections" in
+`docs/decisions.md` hold the decisions.
 
 ## Types
 
 - `lent *T` is a `TYPE_POINTER` with `lent` set, interned beside `*T` and
-  `?*T`. `types_lent` and `types_unlent` give one form from the other, and
-  `types_without_none` keeps the mark. The type printer writes `lent *T`.
-- A function type names the lent form among its parameters, so `fn(lent *T)`
-  and `fn(*T)` are two types and nothing converts between them.
-- `lent []T` is a `TYPE_SLICE` with `lent` set, and `types_is_lent` holds for
-  both kinds. Every rule of the checker keys on `types_is_lent`, so a lent
-  slice meets the refusals of a lent pointer. Slicing a slice gives its own
-  type, so a part of a lent slice is lent.
-- `&` of a place, `ptr` of a slice and a slice of an array give the lent
-  form when `through_lent` of `sema_expr.c` finds a lent pointer or a lent
-  slice on the path of the place. `sema_require` lets a lent pointer or
-  slice go to a parameter of an `extern fn`, which the checker marks with
-  `LENT_TO_C` while it checks the argument.
+  `?*T`. It is the result of `operator fn value` alone, and a part of a
+  tuple of that result, `(K, lent *V)`, which marks the element in place of
+  an iterator. `types_lent` and `types_unlent` give one form from the other,
+  and the type printer writes `lent *T`. The mark stays until step B4 and the
+  library build `iter`, `next` and `refs()`, by rows 64 and 66 of
+  `docs/v2-feature-ledger.md`.
+- `sema_require` takes a lent pointer and a tuple that holds one as their
+  plain forms, so every place past the loop sees a plain pointer. The
+  variable of `for x in &e` and the names of `for (k, v) in &m` take the
+  plain form as well.
 
 ## Parser
 
-- `lent` is a contextual word before the name of a parameter of a named or
-  an anonymous function. It stands as well before the type of a parameter
-  of a function type, before the type of a result, `-> lent *T`, and before
-  an element of a tuple type, `(K, lent *V)`. Followed by `,` or `)` in a
-  type list it is a type name.
+- `lent` is a contextual word before the type of a result, `-> lent *T`,
+  and before an element of a tuple type, `(K, lent *V)`. The checker refuses
+  either outside the result of `operator fn value`. Followed by `,` or `)`
+  in a type list it is a type name, and it is a name everywhere else.
 
 ## Checker
 
-- `sema_lent_form` gives a parameter marked `lent` the lent form, and
-  refuses the mark on a type that is no pointer, with `own` and in an
-  `extern fn`.
-- `sema_require` refuses a lent pointer where a plain pointer is expected and
-  compares the two forms as `*T` everywhere else. `c->lent_use` names what the
-  refusal is: a store, a `return` or an argument. The object of a call of a
-  class is never required, so it takes a lent pointer.
-- `as` of a lent pointer gives the lent form, `dup` the plain one, and
-  `delete` and `destroy` refuse it. `unify` takes the plain form, so a type
-  argument is never lent.
+- `unify` takes the plain form of a lent pointer, so a type argument is never
+  lent.
 - `sema_note_move` of `sema_value.c` reads the `own` list of the function. The error a handler binds
   moves as before. Any other local or parameter moves through
   `sema_move_local`. It refuses the move of a local that a closure captured or
@@ -69,8 +58,7 @@ under "Generics and collections" in `docs/decisions.md` hold the decisions.
 ## Library file
 
 - The byte after the element of a pointer type holds `?` in bit 0 and `lent`
-  in bit 1. The tree of a generic carries `lent` on a parameter and a type
-  expression, and the moves, the loops, the captures and `own` of a symbol.
-  Both came in with format version 64. The byte after the element of a slice
-  type is 1 for `lent []T`, which came in with version 67. `ANTL_VERSION` of
-  `src/antic/antl.h` gives the version of today.
+  in bit 1. The tree of a generic carries `lent` on a part of a tuple type,
+  and the moves, the loops, the captures and `own` of a symbol. A slice type
+  holds no byte after its element. `ANTL_VERSION` of `src/antic/antl.h` gives
+  the version of today.

@@ -663,8 +663,6 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
         params[i] = sema_param_form(c, sema_resolve_type(c, t->params[i]),
                                     t->params[i]->keep, false,
                                     t->params[i]->pos);
-        params[i] = sema_lent_form(c, params[i], t->params[i]->lent, false,
-                                   t->params[i]->pos);
         if (sema_is_error(params[i])) {
             return params[i];
         }
@@ -794,38 +792,6 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
         return sema_builtin(c, TYPE_ERROR);
     }
     return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
-}
-
-/* DESIGN: `lent` marks a pointer parameter whose pointer is valid only
-   during the call, and the parameter then has the type `lent *T`. A slice
-   parameter takes `lent []T` under the same rules. The
-   function may pass it on to another `lent` parameter and keeps it
-   nowhere, which the checker enforces through the type as it enforces
-   `keep`. It does not stand with `own`, which takes the object over,
-   and an `extern fn` refuses it, since C keeps what it likes. */
-struct type *sema_lent_form(struct checker *c, struct type *t, bool lent,
-                            bool owned, struct pos pos)
-{
-    if (!lent || sema_is_error(t)) {
-        return t;
-    }
-    if (t->kind != TYPE_POINTER && t->kind != TYPE_SLICE) {
-        sema_error_at(c, pos, "`lent` marks a pointer or slice parameter, and "
-                      "this one is `%s`", sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (owned) {
-        sema_error_at(c, pos, "`own` and `lent` do not stand together, since "
-                      "a lent %s stays with its owner",
-                      t->kind == TYPE_SLICE ? "slice" : "pointer");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (c->ctx.plain_fns) {
-        sema_error_at(c, pos, "an `extern fn` takes no `lent` parameter, "
-                      "since C may keep the pointer");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    return types_lent(c->types, t);
 }
 
 /* Resolve t and record the result in the node for later stages. A
@@ -1047,9 +1013,6 @@ static struct type *function_type_of(struct checker *c, struct item *it)
             c, sema_resolve_type(c, it->params[i].type), it->params[i].keep,
             it->params[i].owned && it->params[i].type->kind == TYPEX_FN,
             it->params[i].pos);
-        params[i + extra] =
-            sema_lent_form(c, params[i + extra], it->params[i].lent,
-                           it->params[i].owned, it->params[i].pos);
         sema_leave(c, &saved);
         if (sema_is_error(params[i + extra])) {
             return params[i + extra];

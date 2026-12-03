@@ -124,7 +124,7 @@ pub class Set<T: eq + hash> inherits map.EntryTable<T>
 			self.watch());
 	}
 
-	concrete fn lend_place(self, at: int, f: fn(lent *T))
+	concrete fn lend_place(self, at: int, f: fn(*T))
 	{
 		self.check_place("lend_place", at);
 		let copy = self.copy_element(self.entry(at));

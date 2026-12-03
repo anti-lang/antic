@@ -1,54 +1,12 @@
 //! The constructs of the values area with the kinds of value that have rules of
-//! their own: a lent pointer, a value of a type parameter, an optional value
-//! and a call that may fail. The parts are `lent`, `generic`, `optional`,
-//! `may_fail`. Each is a function with the comment of its subject before it,
-//! and a line `-- <part>` stands before its output.
+//! their own: a value of a type parameter, an optional value and a call that
+//! may fail. The parts are `generic`, `optional`, `may_fail`. Each is a
+//! function with the comment of its subject before it, and a line `-- <part>`
+//! stands before its output.
 
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
-
-// A lent pointer in the constructs of the values area that take one: an array
-// literal, an array repeat, a slice literal over such an array, a `let` and an
-// assignment to a local. Each is a function of its own.
-
-fn in_array(lent p: *int, lent q: *int) -> int
-{
-	let xs = [p, q];
-	return *xs[0] * 10 + *xs[1];
-}
-
-fn in_repeat(lent p: *int) -> int
-{
-	let xs = [p; 3];
-	*xs[2] += 1;
-	return *xs[0];
-}
-
-fn in_let(lent p: *int) -> int
-{
-	let kept = p;
-	return *kept + 1;
-}
-
-fn in_assign(lent p: *int, lent q: *int) -> int
-{
-	let kept = p;
-	kept = q;
-	*kept += 5;
-	return *p * 10 + *q;
-}
-
-fn lent_part() -> int
-{
-	let a = 1;
-	let b = 2;
-	printf("array %lld\n".ptr, in_array(&a, &b));
-	printf("array_repeat %lld\n".ptr, in_repeat(&a));
-	printf("let %lld\n".ptr, in_let(&a));
-	printf("assign %lld\n".ptr, in_assign(&a, &b));
-	return 0;
-}
 
 // A value of a type parameter in an assignment, as the argument and the result
 // of a call, and under the operators its constraint gives it. `Number` gives
@@ -232,8 +190,6 @@ fn may_fail_part() -> int
 
 fn main(args: []str) -> int
 {
-	printf("-- lent\n".ptr);
-	lent_part();
 	printf("-- generic\n".ptr);
 	generic_part();
 	printf("-- optional\n".ptr);

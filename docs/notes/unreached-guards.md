@@ -401,7 +401,7 @@ The types of a compilation, sorted by batch 3g of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `types_copy_of_parts` | A type that holds no lent part, which it gives back as it is. | The one caller tests `types_holds_lent` first. |
-| `types_fn_form`, `types_fn_owned` and `types_fn_never` | An operand that is NULL, no function type or a bound function, which each gives back as it is. | Every caller passes a function type it built or tested, and a bound function takes neither the form of two words nor `own`. |
+| `types_fn_form` and `types_fn_never` | An operand that is NULL, no function type or a bound function, which each gives back as it is. | Every caller passes a function type it built or tested, and a bound function takes neither the form of two words nor `own`. |
 | `types_member_level` and `types_holds_entry` | A member that no level of the chain declares. | Every caller passes a member that a lookup on the same chain found. |
 | `types_make_declared` | A name that no type of `anti.lang` that the compiler declares has. | The reader of a library file looked the name up before, and a damaged file stops there. |
 | `types_signature` | An operand that is no function type. | Every caller passes the type of a function. |
@@ -916,9 +916,8 @@ suite misses are the guards of their rows above.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `sema_is_place`, `sema_mark_address_taken`, `refuse_lent`, `refuse_ending`, `sema_whole_optional` | A name without a symbol. | The checker gives every name it resolves its symbol, and a name it does not resolve had its message, after which the caller returns. |
-| `sema_bitfield_of`, `through_lent`, `destroy_of_local`, `refuse_ending` | A base or an operand without a type. | Each runs after the check of its operand, which gives every node a type. |
-| `is_fn_dup`, `owned_fn` | An object node of another operation, and a value of no type. | The callers pass a value of a function type, which `delete` and `destroy` never give. |
+| `sema_is_place`, `sema_mark_address_taken`, `refuse_ending`, `sema_whole_optional` | A name without a symbol. | The checker gives every name it resolves its symbol, and a name it does not resolve had its message, after which the caller returns. |
+| `sema_bitfield_of`, `destroy_of_local`, `refuse_ending` | A base or an operand without a type. | Each runs after the check of its operand, which gives every node a type. |
 | `sema_error_maker`, `sema_error_text_maker`, `trace_capture`, `sema_resolve_origin` | A class of `anti.lang` that lacks the function the compiler calls, or a field of `Error` that is not there. | The library file of `anti.lang` of the runtime archive has each, and a module without the import gets the message of the import first. |
 | `write_interfaces` | A source that does not parse, in the loop that compiles the interface files. | The first loop returns for one, by T123. |
 

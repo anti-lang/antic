@@ -94,7 +94,7 @@ class Bag<T> inherits collection.Collection<T>
 		return at + 1;
 	}
 
-	concrete fn lend_place(self, at: int, f: fn(lent *T))
+	concrete fn lend_place(self, at: int, f: fn(*T))
 	{
 		let items = self.items else { stop(); };
 		f(&items[at]);

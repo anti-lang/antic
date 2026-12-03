@@ -1,3 +1,1 @@
-own_modules.anti:14:16: error: expected `fn(lent *Part)`, found `fn(*Part)`
-own_modules.anti:19:13: error: `Part` has `own` fields, and a value that stays where it is does not move into `take`, use `dup`
-own_modules.anti:20:8: error: `p` is lent for the call and passes on to a `lent` parameter alone
+own_modules.anti:8:13: error: `Part` has `own` fields, and a value that stays where it is does not move into `take`, use `dup`

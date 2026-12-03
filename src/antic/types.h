@@ -128,14 +128,16 @@ struct type {
        emitted for the difference, and the checks are the ones the
        program wrote. */
     bool nullable;                  /* TYPE_POINTER and TYPE_FN: `?*T` */
-    /* DESIGN: `lent *T` is the pointer a `lent` parameter takes, valid
-       only during the call. It is a form of the pointer, as `?*T` is, so
-       a function type that lends names it among its parameters and the
-       checker refuses it where `*T` is kept, as it refuses a function of
-       two words at a `keep` place. It has the layout of `*T`. `lent []T`
-       is the slice of a `lent` parameter under the same rules, with the
-       layout of `[]T`. */
-    bool lent;                      /* TYPE_POINTER, TYPE_SLICE: `lent` */
+    /* DESIGN: `lent *T` is the result of `operator fn value` alone, and
+       a part of a tuple of that result. It marks the element in place of
+       an iterator, so `for x in &e` binds the pointer, `for x in e`
+       copies what it points at, and `for (k, v) in m` and `&m` do the
+       same with each part. The mark stays until step B4 and the library
+       build `iter`, `next` and `refs()`, by rows 64 and 66 of
+       docs/v2-feature-ledger.md, since the collections walk in place
+       through it today. It has the layout of `*T`, and every other
+       place takes it as a plain pointer. */
+    bool lent;                      /* TYPE_POINTER: `lent` */
     uint64_t length;                /* TYPE_ARRAY, 0 when symbolic */
     const struct symbolic *length_of; /* TYPE_ARRAY, a symbolic length */
     struct type **params;           /* TYPE_FN */
@@ -292,11 +294,9 @@ struct type *types_pointer(struct types *types, struct type *element);
 /* `?*T`, the pointer that may hold `none`. */
 struct type *types_pointer_nullable(struct types *types,
                                     struct type *element);
-/* The `lent` form of the pointer or slice t, and t itself for any other
-   type. */
+/* The `lent` form of the pointer t, and t itself for any other type. */
 struct type *types_lent(struct types *types, struct type *t);
-/* The pointer or slice t without `lent`, and t itself for any other
-   type. */
+/* The pointer t without `lent`, and t itself for any other type. */
 struct type *types_unlent(struct types *types, struct type *t);
 /* t with every function of the form of two words that a tuple or an
    array of it holds as its part in the plain form. A bound function
@@ -305,8 +305,8 @@ struct type *types_unlent(struct types *types, struct type *t);
    held to the rules of `keep` as the closure is, by T369 of
    docs/audit/tests-findings.md. */
 struct type *types_plain_parts(struct types *types, struct type *t);
-/* Whether t is a `lent` pointer or slice. A NULL t and every other type
-   are not. */
+/* Whether t is a `lent` pointer. A NULL t and every other type are
+   not. */
 bool types_is_lent(const struct type *t);
 /* Whether t is a tuple with a lent pointer among its parts, which the
    `operator fn value` of an iterator alone gives. */

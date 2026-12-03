@@ -1,7 +1,7 @@
 ---
 title: "Ownership"
-description: "own, lent, dup, moves, take, teardown, temporaries, the rules at a call and the safety check escaping-local."
-summary: "`own` and `lent`, `dup`, moves and `take`, teardown and temporaries, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
+description: "own, dup, moves, take, teardown, temporaries, the rules at a call and the safety check escaping-local."
+summary: "`own`, `dup`, moves and `take`, teardown and temporaries, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -12,7 +12,7 @@ keywords: [ownership, borrowing, move semantics, dup, teardown]
 
 Every value that holds memory has one owner, and the owner frees it. A value on the stack is torn down at the end of its block, and an object on the heap is freed by `delete`. The checker refuses a copy that would give memory two owners, so a copy is always written as `dup`. Ownership costs no byte per value. It costs one store per move and one test per teardown of a local that may have moved.
 
-## own and lent
+## own
 
 ### What you know
 
@@ -35,18 +35,7 @@ A class value or a struct value held inline in a field is part of the object and
 
 A local stored in an `own` field moves into the field. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. The address of a local stored into an object that a parameter or `self` reaches is refused by the safety check `escaping-local`. What one function cannot see compiles: the address of a local stored into an object the function allocated, and a plain pointer parameter stored into an `own` field, which the caller may have filled with the address of its local. The teardown then frees memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
 
-`lent` before a pointer parameter or a slice parameter says that the pointer is valid during the call alone. The function reads and changes through it. It hands the pointer on to another `lent` parameter and to nothing else.
-
-- A lent pointer is not stored in a field, in a global or in a local of a plain pointer type.
-- It is not returned.
-- It does not go to a plain parameter, an `own` parameter or `delete`.
-- A closure captures it by reference, since a closure never outlives the call.
-- A pointer or a slice derived from a lent one is lent too: `&p.field`, `s.ptr`, `&s[i]` and `s[a..b]`.
-- `let q = p;` gives a lent local, which follows the same rules.
-
-The one exit of a lent pointer is an argument of an `extern fn`. C cannot be checked, and whether C keeps the pointer is the contract of that function.
-
-Any pointer goes where a lent one is expected. `fn(lent *T)` and `fn(*T)` are two function types, and neither converts to the other. An anonymous function takes `lent` from the parameter it is passed to. `for p in &s` gives each element as a pointer lent for one turn of the loop. `dup(p)` of a lent pointer gives a new object, which belongs to the function that made it.
+A pointer parameter or a slice parameter without `own` borrows what the caller passes, and the function reads and changes through it. `for p in &s` gives each element of a slice as a pointer. `dup(p)` of a pointer parameter gives a new object, which belongs to the function that made it.
 
 ```anti
 //! name: owners
@@ -82,14 +71,14 @@ fn sprite(atlas: *Texture, n: int) -> *Sprite
 	return alloc Sprite { pixels: []byte { ptr: raw, len: n }, atlas: atlas };
 }
 
-fn brighten(lent s: *Sprite, by: byte)
+fn brighten(s: *Sprite, by: byte)
 {
 	for p in &s.pixels {
 		*p += by;
 	}
 }
 
-fn sum(lent pixels: []byte) -> int
+fn sum(pixels: []byte) -> int
 {
 	let total = 0;
 	for b in pixels {
@@ -98,7 +87,7 @@ fn sum(lent pixels: []byte) -> int
 	return total;
 }
 
-fn each(s: *Sprite, f: fn(lent *Sprite))
+fn each(s: *Sprite, f: fn(*Sprite))
 {
 	f(s);
 	let shadow = s.shadow;
@@ -162,138 +151,6 @@ class Texture
 class Sprite
 {
 	own atlas: Texture,
-}
-```
-
-```anti refused
-//! error: `p` is lent for the call and cannot be stored
-class Person
-{
-	pub age: int = 0,
-}
-
-class Room
-{
-	pub who: ?*Person = none,
-}
-
-fn enter(lent p: *Person, r: *Room)
-{
-	r.who = p;
-}
-```
-
-```anti refused
-//! error: `p` is lent for the call and cannot be returned
-class Person
-{
-	pub age: int = 0,
-}
-
-fn same(lent p: *Person) -> *Person
-{
-	return p;
-}
-```
-
-```anti refused
-//! error: `p` is lent for the call and passes on to a `lent` parameter alone
-class Person
-{
-	pub age: int = 0,
-}
-
-fn plain(p: *Person)
-{
-}
-
-fn pass(lent p: *Person)
-{
-	plain(p);
-}
-```
-
-```anti refused
-//! error: the object is lent for the call and stays with its owner, so `delete` does not take it
-class Person
-{
-	pub age: int = 0,
-}
-
-fn end(lent p: *Person)
-{
-	delete(p);
-}
-```
-
-```anti refused
-//! error: the pointer is lent for the call and cannot be returned
-class Person
-{
-	pub age: int = 0,
-}
-
-fn age_of(lent p: *Person) -> *int
-{
-	return &p.age;
-}
-```
-
-```anti refused
-//! error: the slice is lent for the call and cannot be returned
-fn head(lent xs: []int) -> []int
-{
-	return xs[0..1];
-}
-```
-
-```anti refused
-//! error: `own` and `lent` do not stand together, since a lent pointer stays with its owner
-class Person
-{
-	pub age: int = 0,
-}
-
-fn both(own lent p: *Person)
-{
-}
-```
-
-```anti refused
-//! error: `lent` marks a pointer or slice parameter, and this one is `int`
-fn count(lent n: int) -> int
-{
-	return n;
-}
-```
-
-```anti refused
-//! error: an `extern fn` takes no `lent` parameter, since C may keep the pointer
-extern fn c_take(lent p: ?*byte);
-```
-
-```anti refused
-//! error: expected `fn(lent *Person)`, found `fn(*Person)`
-class Person
-{
-	pub age: int = 0,
-}
-
-fn run(f: fn(lent *Person))
-{
-	let one = Person { };
-	f(&one);
-}
-
-fn grow(p: *Person)
-{
-	p.age += 1;
-}
-
-fn main() -> int
-{
-	run(grow);
-	return 0;
 }
 ```
 
@@ -430,7 +287,7 @@ A local, a parameter and any other value that is no field are refused as well: e
 
 ### How antic builds it
 
-`own` and `lent` are facts of the checker. Neither changes the layout of a value, and `lent` leaves no trace in the code.
+`own` is a fact of the checker. It does not change the layout of a value.
 
 ```llvm excerpt=owners target=linux-x86_64 mode=dev
 define hidden void @owners.brighten(ptr noundef nonnull dereferenceable(56) %p0, i8 zeroext noundef %p1) #0 {
@@ -440,7 +297,7 @@ define hidden noundef i64 @owners.sum(i64 %p0.0, i64 %p0.1) #0 {
 define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 {
 ```
 
-`brighten` takes a `lent *Sprite` and `drop` an `own *Sprite`, since a function deletes only what it received as `own`. Both parameters are the same `ptr` with the same facts. The `own` of `drop` adds no `noalias`, since a plain pointer may reach the object that the function took over. The `lent []byte` of `sum` is the two words of every slice, the address in `%p0.0` and the length in `%p0.1`.
+`brighten` takes a `*Sprite` and `drop` an `own *Sprite`, since a function deletes only what it received as `own`. Both parameters are the same `ptr` with the same facts. The `own` of `drop` adds no `noalias`, since a plain pointer may reach the object that the function took over. The `[]byte` of `sum` is the two words of every slice, the address in `%p0.0` and the length in `%p0.1`.
 
 `own` reaches the code through two functions that antic writes for every class: a teardown named `<Class>.destroy` and a copy named `<Class>.copy`. The table of the class holds both. `delete(s)` is one call, `anti_rt_delete(s, descriptor)`. The runtime reads the teardown from the table of the object and calls it, then frees the object.
 
@@ -483,7 +340,7 @@ b0:
 - `head` stands at offset 8 of `self`. The load reads the node, and the store leaves `none` behind before anything else runs.
 - The test against `null` is the `else` of the `let`, which returns `none` for an empty list.
 
-Where it lives: `sema_lent_form` of `src/antic/sema.c`. `sema_check_take` of `src/antic/sema_value.c` checks `take`, and `lower_take` of `src/antic/lower_owning.c` writes it. `sema_require` and `through_lent` of `src/antic/sema_expr.c` refuse the uses of a lent pointer. `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete`, `anti_rt_delete_from` and `anti_rt_give` of `src/rt/object.c`.
+Where it lives: `sema_check_take` of `src/antic/sema_value.c` checks `take`, and `lower_take` of `src/antic/lower_owning.c` writes it. `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete`, `anti_rt_delete_from` and `anti_rt_give` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -492,7 +349,6 @@ Where it lives: `sema_lent_form` of `src/antic/sema.c`. `sema_check_take` of `sr
 | Bytes `own` adds to a field | 0 | 0 |
 | Bytes of an `own` pointer field | 8 | 8 |
 | Bytes of an `own` slice field | 16 | 16 |
-| Bytes and instructions `lent` adds | 0 | 0 |
 | Teardown of an `own` pointer to a class | one `anti_rt_delete_from`, one indirect call of the teardown, one `free`, one store of `none` | the same |
 | Teardown of an `own` slice of bytes | one `anti_rt_give`, one `free`, one store of `none` | the same |
 | `take(x.f)` | one load, one store of `none` | the same |
@@ -512,7 +368,7 @@ Three forms hold a part of an object, and the counts above choose between them.
 | `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete_from`, an indirect call, one `free` |
 | `p: *T` without `own` | 8 | 0 | none |
 
-A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that `take` moves to another owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example. `lent` costs nothing over a plain pointer parameter, so a parameter that the function does not store takes it for the check alone.
+A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that `take` moves to another owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example.
 
 ### Pitfalls
 
@@ -526,14 +382,12 @@ For a C programmer:
 - `own` frees with the object. A `free` of the same field in `destruct` frees it twice. Memory that a class gives back its own way, with `fclose` or a function of a library, stands in a field without `own`.
 - `=` to an `own` field frees what the field held. After a `delete` of an `own` field of `self`, the `=` frees nothing. Through any other object, a `delete` or a `free` of the old value before the `=` frees it twice.
 - An `own` field takes memory of `alloc`. The address of a local stored into an object that a parameter or `self` reaches is refused. Stored into an object the function allocated itself, it compiles, and the teardown frees a stack address.
-- A `lent` parameter cannot be saved for later, not even in a local of the plain pointer type.
 
 For a C++ programmer:
 
 - An `own` field is a `unique_ptr` without the wrapper type: the field is 8 bytes, the class teardown frees it, and `=` deletes the old object as `reset` does.
 - `std::move` of a `unique_ptr` field is `take(x.f)`. A plain `=` from one `own` field into another is refused, where C++ would copy the pointer and free it twice.
-- `lent` is checked. A reference parameter of C++ may be stored by the callee, and the checker refuses the same store of a `lent` pointer.
-- A plain `*T` parameter is not lent. The function may store it, and the caller keeps the object alive.
+- A plain `*T` parameter may be stored by the function, and the caller keeps the object alive.
 
 ## dup and moves
 
@@ -1071,7 +925,7 @@ Three forms give a function a value of an owning type, and the rows above choose
 - A move copies the bytes of the value and clears one table, with no allocation. It is the form for a value that changes owner. Such a value goes into a collection, a field or another object, or the callee tears it down.
 - `dup` allocates once per `own` field, and once more for the object of `dup(p)`. It is the form for two values that live on apart, and the one form of the three that costs heap memory.
 
-`take(x.f)` of [own and lent]({{% relref "11-ownership#own-and-lent" %}}) is the move out of a field, one load and one store. `dup` of the field would allocate a copy.
+`take(x.f)` of [own]({{% relref "11-ownership#own" %}}) is the move out of a field, one load and one store. `dup` of the field would allocate a copy.
 
 ### Pitfalls
 
@@ -1501,7 +1355,6 @@ The word before a parameter says who owns the argument after the call. No word m
 |---|---|---|---|
 | `b: Box` | the bytes of the value | the caller | read it, change its own bytes, pass it to a parameter of the same kind, copy it with `dup(b)` |
 | `p: *Box` | the address | no one, at this call | read and change the object, store the pointer, return it, but neither `delete` nor `destroy` it |
-| `lent p: *Box` | the address | no one, at this call | read and change the object, pass the pointer to a `lent` parameter |
 | `own b: Box` | the value itself, by a move | the function, at every exit | everything a local allows: bind it, store it, return it, pass it on |
 | `own p: *Box` | the address, and the caller uses its name no more | no one by itself | everything, and `delete(p)` is the function's to write |
 
@@ -1555,7 +1408,7 @@ fn bump(p: *Box)
 	p.n += 1;
 }
 
-fn grow(lent p: *Box)
+fn grow(p: *Box)
 {
 	p.n += 10;
 }
@@ -1704,7 +1557,7 @@ define hidden void @calls.larger(ptr sret([24 x i8]) align 8 %sret, ptr byval([2
 ```
 
 - `look` and `consume` receive a `Box` by value. A value of 24 bytes passes in the memory of the stack on linux-x86_64, which `byval` says. The plain parameter and the `own` one have the same type.
-- `bump` and `grow` receive a pointer. `nonnull` and `dereferenceable(24)` come from the type `*Box`, and `lent` adds nothing.
+- `bump` and `grow` receive a pointer. `nonnull` and `dereferenceable(24)` come from the type `*Box`.
 - `end` receives an `own` pointer, with the facts of a `*Box`. It is not `noalias`, since a plain pointer may reach the same object while the call runs.
 - `larger` returns a `Box` through the pointer `%sret`, which the caller passes.
 
@@ -1760,14 +1613,13 @@ The lowering is the same in dev and in release. The table gives what it writes f
 |---|---|---|
 | `b: Box` | one copy of 24 bytes | nothing |
 | `p: *Box` | one register | nothing |
-| `lent p: *Box` | one register | nothing |
 | `own b: Box` from a local | one copy of 24 bytes into a slot, one store of zero, one copy of 24 bytes | per exit one load, one compare, one branch, one call of `Box.destroy` |
 | `own b: Box` from a fresh value | one copy of 24 bytes | the same |
 | `own p: *Box` | one register | nothing: `delete` is written by hand |
 
 No kind of parameter allocates, calls the runtime at the call, or takes a lock. The 24 bytes are the cost of passing a class value of that size and fall to two registers for a value of 16 bytes.
 
-The table chooses the parameter. A pointer, plain or `lent`, is one register for a value of any size, and is the form for a function that reads or changes the caller's value. `lent` adds the check that the function keeps nothing and costs nothing. A plain value parameter copies the bytes and suits a small value that the function changes as a scratch copy. `own b: Box` costs the copy and a teardown at each exit, and is the form for a function that keeps the value or ends it. `own p: *Box` costs one register and is the form for a function that stores the object in an `own` field or deletes it.
+The table chooses the parameter. A pointer is one register for a value of any size, and is the form for a function that reads or changes the caller's value. A plain value parameter copies the bytes and suits a small value that the function changes as a scratch copy. `own b: Box` costs the copy and a teardown at each exit, and is the form for a function that keeps the value or ends it. `own p: *Box` costs one register and is the form for a function that stores the object in an `own` field or deletes it.
 
 ### Pitfalls
 
@@ -1780,7 +1632,7 @@ For a C programmer:
 
 - A class value passed without `own` is not torn down by the callee. A `destroy(&b)` there would end what the caller still owns.
 - `own p: *Box` frees nothing by itself. A function that takes it and returns without `delete(p)` leaks the object.
-- A plain `p: *Box` may be stored by the function. The signature does not say so, and `lent` is the word that forbids it.
+- A plain `p: *Box` may be stored by the function. The signature does not say so.
 
 For a C++ programmer:
 

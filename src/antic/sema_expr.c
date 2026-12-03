@@ -380,116 +380,6 @@ static void refuse_kept(struct checker *c, const struct expr *e)
     }
 }
 
-/* The variable that the place or the address e starts from, or NULL. */
-static const struct symbol *root_of(const struct expr *e)
-{
-    for (;;) {
-        switch (e->kind) {
-        case EXPR_NAME:
-            return e->symbol;
-        case EXPR_FIELD:
-            e = e->as.field.base;
-            break;
-        case EXPR_INDEX:
-            e = e->as.index.base;
-            break;
-        case EXPR_SLICE:
-            e = e->as.slice.base;
-            break;
-        case EXPR_UNARY:
-            e = e->as.unary.operand;
-            break;
-        default:
-            return NULL;
-        }
-    }
-}
-
-/* DESIGN: a pointer or a slice derived from a lent one is lent as well:
-   `&p.field`, `&s[i]` and `&(*p)`, `s.ptr`, a part of a lent slice and a
-   slice of an array that a lent pointer reaches. The place e is derived
-   when its path passes through a lent pointer or a lent slice. A pointer
-   the object holds in a field is its own value and not derived. */
-static bool through_lent(const struct expr *e)
-{
-    for (;;) {
-        const struct type *base;
-        switch (e->kind) {
-        case EXPR_FIELD:
-            base = e->as.field.base->type;
-            if (base == NULL || types_is_lent(base)) {
-                return base != NULL;
-            }
-            if (base->kind == TYPE_POINTER) {
-                return false;
-            }
-            e = e->as.field.base;
-            break;
-        case EXPR_INDEX:
-            base = e->as.index.base->type;
-            if (base == NULL || types_is_lent(base)) {
-                return base != NULL;
-            }
-            if (base->kind != TYPE_ARRAY) {
-                return false;
-            }
-            e = e->as.index.base;
-            break;
-        case EXPR_UNARY:
-            return e->as.unary.op == TOKEN_STAR &&
-                   types_is_lent(e->as.unary.operand->type);
-        default:
-            return false;
-        }
-    }
-}
-
-/* Refuse the `lent` pointer e where a pointer is kept. */
-static void refuse_lent(struct checker *c, const struct expr *e)
-{
-    static const char *const uses[] = {
-        [LENT_STORED] = "cannot be stored",
-        [LENT_RETURNED] = "cannot be returned",
-        [LENT_PASSED] = "passes on to a `lent` parameter alone",
-        [LENT_TO_C] = "passes on to a `lent` parameter alone",
-    };
-    const struct symbol *root = root_of(e);
-
-    if (e->kind == EXPR_NAME && e->symbol != NULL && e->symbol->lent_turn) {
-        sema_error_at(c, e->pos, "`%.*s` is lent for one turn of the loop "
-                      "and %s", (int)e->as.name.length, e->as.name.text,
-                      uses[c->lent_use]);
-    } else if (e->kind == EXPR_NAME) {
-        sema_error_at(c, e->pos, "`%.*s` is lent for the call and %s",
-                      (int)e->as.name.length, e->as.name.text,
-                      uses[c->lent_use]);
-    } else {
-        sema_error_at(c, e->pos, "the %s is lent for %s and %s",
-                      e->type != NULL && e->type->kind == TYPE_SLICE
-                          ? "slice"
-                          : "pointer",
-                      root != NULL && root->lent_turn
-                          ? "one turn of the loop"
-                          : "the call",
-                      uses[c->lent_use]);
-    }
-}
-
-/* DESIGN: a tuple that holds a lent pointer is the value of an iterator,
-   bound by its loop. It is never stored, returned or passed on as a
-   whole. Each part keeps the rules of its own type. */
-void sema_refuse_lent_tuple(struct checker *c, const struct expr *e)
-{
-    if (e->kind == EXPR_NAME) {
-        sema_error_at(c, e->pos, "`%.*s` holds a lent pointer, and a tuple "
-                      "that holds one is bound by its loop alone",
-                      (int)e->as.name.length, e->as.name.text);
-        return;
-    }
-    sema_error_at(c, e->pos, "the value holds a lent pointer, and a tuple "
-                  "that holds one is bound by its loop alone");
-}
-
 /* DESIGN: `destroy(&c)` of a local counts as moving `c` out. The block
    then skips its teardown, and a `destroy` in one branch is a move in one
    branch, as for every move. `destroy` of a part of a local, `&s.k`, is
@@ -654,28 +544,16 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if (sema_is_error(got) || sema_is_error(expected)) {
         return !sema_is_error(got);
     }
-    /* DESIGN: a `lent` pointer goes where a `lent` pointer is expected,
-       and nowhere else a pointer is kept. Any pointer goes where a `lent`
-       one is expected, since lending promises the callee less. Past that
-       the two forms follow the rules of `*T`. */
-    /* The result of `operator fn value` takes the tuple it declares. */
-    if (types_holds_lent(got) && got != expected) {
-        sema_refuse_lent_tuple(c, e);
-        return false;
+    /* A `lent` pointer of the result of `operator fn value`, or a tuple
+       that holds one, follows the rules of `*T` past the loop. */
+    if (types_holds_lent(got) || types_holds_lent(expected)) {
+        return sema_require(c, e, types_unlent_parts(c->types, got),
+                            types_unlent_parts(c->types, expected));
     }
     if (got != expected &&
         (got->kind == TYPE_TUPLE || got->kind == TYPE_ARRAY) &&
         types_plain_parts(c->types, got) == expected) {
         refuse_unkept_parts(c, e);
-        return false;
-    }
-    /* DESIGN: the one exit of a lent pointer or slice is an argument of an
-       `extern fn`. C cannot be checked, and whether it keeps what it takes
-       is its contract, as for every pointer given to C. */
-    if (types_is_lent(got) && !types_is_lent(expected) &&
-        (expected->kind == TYPE_POINTER || expected->kind == TYPE_SLICE) &&
-        c->lent_use != LENT_TO_C) {
-        refuse_lent(c, e);
         return false;
     }
     if (types_is_lent(got) || types_is_lent(expected)) {
@@ -939,9 +817,7 @@ static struct type *check_unary(struct checker *c, struct expr *e,
             return sema_builtin(c, TYPE_ERROR);
         }
         sema_mark_address_taken(operand);
-        return through_lent(operand)
-                   ? types_lent(c->types, types_pointer(c->types, t))
-                   : types_pointer(c->types, t);
+        return types_pointer(c->types, t);
     default:
         return sema_builtin(c, TYPE_ERROR);
     }
@@ -1927,8 +1803,7 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
 /* DESIGN: R083 of "Answers of 2026-10-18". A function deletes or
    destroys only what it received as `own`. A parameter without `own`
    belongs to the caller, as `p` and as `&p`, and a part of a singleton
-   lives as long as the singleton, which outlives the program. A lent
-   parameter keeps the message of a lent pointer. A part of
+   lives as long as the singleton, which outlives the program. A part of
    any other value is the business of its owner, whose `own` fields the
    program may end. Returns whether the operand of e is refused. */
 static bool refuse_ending(struct checker *c, const struct expr *e,
@@ -1941,8 +1816,7 @@ static bool refuse_ending(struct checker *c, const struct expr *e,
         place = place->as.unary.operand;
     }
     if (place->kind == EXPR_NAME && place->symbol != NULL &&
-        place->symbol->kind == SYMBOL_PARAM && !place->symbol->own_param &&
-        !types_is_lent(place->type)) {
+        place->symbol->kind == SYMBOL_PARAM && !place->symbol->own_param) {
         sema_error_at(c, place->pos, "`%.*s` belongs to the caller, so `%s` "
                       "does not take it. Mark it `own` to take it over",
                       (int)place->symbol->name.length,
@@ -2079,12 +1953,6 @@ static struct type *check_object(struct checker *c, struct expr *e)
        argument so. */
     if (e->as.object.op == TOKEN_DESTROY && t->kind == TYPE_POINTER &&
         t->element->kind != TYPE_CLASS) {
-        if (types_is_lent(t)) {
-            sema_error_at(c, e->as.object.operand->pos, "the object is "
-                          "lent for the call and stays with its owner, "
-                          "so `%s` does not take it", what);
-            return sema_builtin(c, TYPE_ERROR);
-        }
         return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
                                          : sema_builtin(c, TYPE_VOID);
     }
@@ -2097,14 +1965,6 @@ static struct type *check_object(struct checker *c, struct expr *e)
         sema_error_at(c, e->as.object.operand->pos,
                       "`%s` needs a class pointer, found `%s`", what,
                       sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* A lent object stays with its owner, and `dup` makes one that
-       belongs to no one yet. */
-    if (e->as.object.op != TOKEN_DUP && types_is_lent(t)) {
-        sema_error_at(c, e->as.object.operand->pos, "the object is lent "
-                      "for the call and stays with its owner, so `%s` "
-                      "does not take it", what);
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.object.op == TOKEN_DUP) {
@@ -2171,13 +2031,8 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return sema_check_anonymous(c, e, expected);
     case EXPR_BINARY:
         return sema_check_binary(c, e, expected);
-    /* A pointer converted from a `lent` one is lent as well. */
     case EXPR_CAST:
-        t = check_cast(c, e);
-        return !e->as.cast.test && e->as.cast.operand->type != NULL &&
-                       types_is_lent(e->as.cast.operand->type)
-                   ? types_lent(c->types, t)
-                   : t;
+        return check_cast(c, e);
     case EXPR_CALL:
         if (e->as.call.callee->kind == EXPR_FIELD && check_collect(c, e)) {
             return e->type != NULL ? e->type : sema_builtin(c, TYPE_ERROR);
@@ -2212,9 +2067,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                 return sema_builtin(c, TYPE_ERROR);
             }
             sema_mark_address_taken(e->as.slice.base);
-            return through_lent(e->as.slice.base)
-                       ? types_lent(c->types, types_slice(c->types, t->element))
-                       : types_slice(c->types, t->element);
+            return types_slice(c->types, t->element);
         }
         if (t->kind == TYPE_SLICE) {
             return t;

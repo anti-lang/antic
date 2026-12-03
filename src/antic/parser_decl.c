@@ -87,18 +87,6 @@ bool parser_result_type(struct parser *p, struct item *it)
     return (it->result = parser_type(p)) != NULL;
 }
 
-/* `lent name`: the pointer the parameter takes is valid only during the
-   call. `lent` is a contextual word, so a parameter may carry that name. */
-bool parser_lent_mark(struct parser *p)
-{
-    if (parser_is_word(p, parser_peek(p), "lent") &&
-        parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-        parser_next(p);
-        return true;
-    }
-    return false;
-}
-
 /* A parenthesised list of name: type pairs, each with an optional
    `= value`, into *out and *count. When allow_variadic is set, an
    ellipsis token may end the list. Returns false on a syntax error, so an
@@ -151,7 +139,6 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
             param.owned = true;
         }
         parser_fn_param_marks(p, &param.keep);
-        param.lent = parser_lent_mark(p);
         param.pos = parser_pos_of(parser_peek(p));
         if (!parser_expect_name(p, &param.name) ||
             !parser_expect(p, TOKEN_COLON) ||

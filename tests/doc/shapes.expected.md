@@ -96,7 +96,7 @@ The width and the height of `c`.
 ## widest
 
 ```anti
-pub fn widest(lent list: []Circle) -> int
+pub fn widest(list: []Circle) -> int
 ```
 
 The largest radius of the circles `list` lends.

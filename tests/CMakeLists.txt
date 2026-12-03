@@ -811,8 +811,8 @@ antic_program_test(program_walk_forms_dev
     WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The default hash in dev mode, which writes it in each module apart, and
 # the patterns of `for`.
-foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_derived
-        lent_tuples owning_values destroy_locals temporaries owning_destruct
+foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_tuples
+        owning_values destroy_locals temporaries owning_destruct
         statement_temps literal_moves generic_moves caller_params
         owning_locals owned_buffers)
     antic_program_test(program_${name}_dev
@@ -4100,8 +4100,8 @@ add_expect_test(error_final_modules STATUS 1
 set_tests_properties(error_final_modules PROPERTIES
     FIXTURES_REQUIRED sealed_antl)
 
-# The `own` and `lent` parameters of a library reach the importer through
-# the library file.
+# The `own` parameters of a library reach the importer through the library
+# file.
 file(MAKE_DIRECTORY "${LIBS}/owned/com/example")
 add_test(NAME antl_parts
     COMMAND antic -c -I "${MODULES}/owned"
@@ -4703,11 +4703,8 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "deref_new|-S,-o,${LISTINGS}/deref_new.s,deref_new.anti"
         "collection_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_copy.s,collection_copy.anti"
         "collection_objects|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/collection_objects.s,collection_objects.anti"
-        "lent_params|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/lent_params.s,lent_params.anti"
-        "lent_slices|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/lent_slices.s,lent_slices.anti"
         "index_several|-S,-o,${LISTINGS}/index_several.s,index_several.anti"
         "for_patterns|-S,-o,${LISTINGS}/for_patterns.s,for_patterns.anti"
-        "lent_derived|-S,-o,${LISTINGS}/lent_derived.s,lent_derived.anti"
         "owning_values|-S,-o,${LISTINGS}/owning_values.s,owning_values.anti"
         "destroy_locals|-S,-o,${LISTINGS}/destroy_locals.s,destroy_locals.anti"
         "lent_tuples|-S,-o,${LISTINGS}/lent_tuples.s,lent_tuples.anti"

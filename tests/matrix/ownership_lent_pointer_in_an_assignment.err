@@ -1,1 +1,0 @@
-ownership_lent_pointer_in_an_assignment.anti:12:6: error: `p` is lent for the call and cannot be stored

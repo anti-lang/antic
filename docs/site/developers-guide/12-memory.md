@@ -62,7 +62,7 @@ A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not
 
 `free` takes memory that `alloc` gave. It runs no teardown. An object of a class that owns something ends with `delete(p)`, which [chapter 11]({{% relref "11-ownership" %}}) holds.
 
-The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free`, `delete` or `destroy` compiles and is an error of the program. `--memory-checks` reports it at run time. `lent` of [chapter 11]({{% relref "11-ownership" %}}) is the checked form for a pointer that must not outlive a call.
+The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free`, `delete` or `destroy` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
 ```anti refused
 //! error: a reference to `x` is returned, and `x` ends at line
@@ -358,7 +358,7 @@ A Java array is an object with its length, checked at every index. A C array dec
 | `s.ptr` and `s.len` | the two parts of a slice. `s.ptr` is a `?*T` |
 | `s[i]` | the element `i`, to read or to assign |
 | `for x in s` | a copy of each element |
-| `for x in &s` | a pointer to each element, lent for one turn |
+| `for x in &s` | a pointer to each element |
 | `for i, x in s` | the index and a copy of each element |
 
 A part of a slice **aliases** the slice it came from. Both refer to the same elements, and a write through one is read through the other. No form copies the elements of a slice. An array converts to a slice by `a[0..a.len]` alone, and a slice never converts to an array.

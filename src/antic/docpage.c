@@ -235,16 +235,6 @@ static void fn_signature(struct text *out, const struct fn_shown *f)
         if (p->kind == TYPE_FN && !p->bound && !c_function(f->keyword)) {
             text_append(out, !p->context ? "keep " : "");
         }
-        /* `lent` stands before the name, as the declaration writes it. */
-        if (types_is_lent(p) && f->params != NULL &&
-            f->params[i].length > 0) {
-            struct type bare = *p;
-            bare.lent = false;
-            text_appendf(out, "lent %.*s: ", (int)f->params[i].length,
-                         f->params[i].text);
-            doc_type_name(out, &bare);
-            continue;
-        }
         if (f->params != NULL && f->params[i].length > 0) {
             text_appendf(out, "%.*s: ", (int)f->params[i].length,
                          f->params[i].text);

@@ -250,7 +250,6 @@ static struct type *anonymous_type(struct checker *c, struct item *it,
                           "function type", (int)p->name.length, p->name.text);
             return NULL;
         }
-        params[i] = sema_lent_form(c, params[i], p->lent, p->owned, p->pos);
         if (sema_is_error(params[i])) {
             return NULL;
         }

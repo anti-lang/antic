@@ -337,7 +337,7 @@ uint8_t louder(uint8_t l);
 /** A value that may be none. */
 struct anti_opt_i32 half(int32_t n);
 /** The value of a link that the caller keeps. */
-int32_t value_of(/* lent */ Link * /* non-null */ l);
+int32_t value_of(Link * /* non-null */ l);
 /** The larger of the two limits. */
 int32_t limit_of(Limits l);
 /** The result of a function that may fail, or zero. */

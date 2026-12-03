@@ -1,5 +1,5 @@
 //! The two forms of a walk. `for x in e` gives a copy of each element. The form
-//! `for x in &e` lends each element for one turn, and the loop changes the
+//! `for x in &e` gives a pointer to each element, and the loop changes the
 //! element in place through it. Both hold for an array, a slice and a
 //! collection whose iterator lends its elements through `value`.
 
@@ -38,7 +38,7 @@ class PeopleIter
 	}
 }
 
-fn older(lent p: *Person)
+fn older(p: *Person)
 {
 	p.age += 10;
 }

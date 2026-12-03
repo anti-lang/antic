@@ -1,12 +1,6 @@
-//! `for x in &e` lends each element for one turn of the loop, and the checker
-//! refuses every place that would keep the pointer. An iterator lends its
-//! elements through a `value` that gives a `lent` pointer, and a `value` of any
-//! other type gives copies alone.
-
-class Holder
-{
-	pub held: ?*int = none,
-}
+//! An iterator gives its elements in place through a `value` that gives a
+//! `lent` pointer, and a `value` of any other type gives copies alone, which
+//! `for x in &e` refuses. `lent` stands before the result of that hook alone.
 
 class Numbers
 {
@@ -32,32 +26,6 @@ class NumbersIter
 	operator fn value(self) -> int
 	{
 		return self.of.items[self.at];
-	}
-}
-
-fn plain(p: *int)
-{
-}
-
-fn stored(h: *Holder, values: []int)
-{
-	for v in &values {
-		h.held = v;
-	}
-}
-
-fn returned(values: []int) -> *int
-{
-	for v in &values {
-		return v;
-	}
-	return &values[0];
-}
-
-fn passed(values: []int)
-{
-	for i, v in &values {
-		plain(v);
 	}
 }
 

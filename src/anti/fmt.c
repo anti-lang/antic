@@ -922,8 +922,8 @@ static bool ends_value(const struct piece *p)
 }
 
 /* Whether the piece written last is the `lent` of a result, `-> lent *T`,
-   or of a parameter of a function type, `fn(lent *T)` and `fn(lent []T)`,
-   which opens the type after it. */
+   or of a part of a tuple, `(K, lent *V)`, which opens the type after
+   it. */
 static bool last_is_lent(const struct emitter *e)
 {
     return e->tok != NULL && e->tok->kind == PIECE_TOKEN &&

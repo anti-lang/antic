@@ -181,9 +181,6 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         text_append(d->out, t->nullable ? "?fn" : "fn");
         end(d, start, NULL);
         for (i = 0; i < t->param_count; i++) {
-            if (t->params[i]->lent) {
-                simple(d, depth + 1, "lent", NULL);
-            }
             dump_type(d, depth + 1, t->params[i]);
         }
         if (t->never) {
@@ -732,9 +729,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
         }
         if (params[i].keep) {
             simple(d, depth + 1, "keep", NULL);
-        }
-        if (params[i].lent) {
-            simple(d, depth + 1, "lent", NULL);
         }
         if (params[i].value != NULL) {
             simple(d, depth + 1, "default", NULL);

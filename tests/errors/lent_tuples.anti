@@ -1,6 +1,6 @@
-//! A tuple may hold a lent pointer only as the value of an iterator, bound by
-//! its loop. It is never stored, returned or passed on as a whole, and a part
-//! that the value gives as a copy changes no element.
+//! A tuple holds a lent pointer only as the value of an iterator, and `lent`
+//! stands before a pointer part of that value alone. A part that the value
+//! gives as a copy changes no element.
 
 class Split
 {
@@ -62,25 +62,9 @@ fn outside() -> (int, lent *int)
 	return (n, &n);
 }
 
-fn take(t: (int, *int))
-{
-}
-
-fn hold<T>(x: T) -> T
-{
-	return dup(x);
-}
-
 fn walks(m: *Split) -> int
 {
-	for e in &m {
-		let kept = e;
-		take(e);
-		hold(e);
-		return e;
-	}
 	let it = m.iter();
-	let t = it.value();
 	let typed: (int, lent *int) = it.value();
 	for (k, v) in &m {
 		k = 3;

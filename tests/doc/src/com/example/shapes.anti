@@ -97,7 +97,7 @@ pub fn bounds(c: Circle) -> (int, int)
 }
 
 /// The largest radius of the circles `list` lends.
-pub fn widest(lent list: []Circle) -> int
+pub fn widest(list: []Circle) -> int
 {
 	let most = 0;
 	for c in list {

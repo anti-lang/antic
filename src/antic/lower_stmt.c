@@ -216,7 +216,7 @@ static void bind_pattern(struct lowerer *l, const struct stmt *s,
         struct symbol *name = s->as.for_loop.names[i].symbol;
         struct ir_operand part = lower_offset_address(
             l, at, lower_field_offset(l, tuple, &tuple->fields[i].name));
-        if (types_is_lent(tuple->params[i]) && !types_is_lent(name->type)) {
+        if (types_is_lent(tuple->params[i]) && !s->as.for_loop.by_pointer) {
             part = lower_temp(l, ir_load(l->f, l->b, IR_PTR, part));
         }
         if (s->as.for_loop.element->type->kind == TYPE_POINTER) {
@@ -299,7 +299,7 @@ static void lower_for_hooks(struct lowerer *l, const struct stmt *s)
        collection, as the copy of a slice element does. A value with lent
        parts gives the loop the parts it receives by value. The teardown
        of the value leaves its pointers alone. */
-    if ((it->place == NULL || types_holds_lent(sym->type)) &&
+    if ((it->place == NULL || types_holds_lent(it->place->type)) &&
         sema_needs_teardown(sym->type)) {
         push_exit_action(l, NULL, sym);
     }

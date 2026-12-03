@@ -771,7 +771,6 @@ static void io_sym_body(struct io *io, struct symbol *s)
     io_bool(io, &s->address_taken);
     io_bool(io, &s->read_only);
     io_name(io, &s->copy_of);
-    io_bool(io, &s->lent_turn);
     io_bool(io, &s->walked_part);
     io_bool(io, &s->worker);
     io_bool(io, &s->may_fail);
@@ -804,7 +803,6 @@ static void io_params(struct io *io, struct param **list, size_t *count)
         io_sym(io, &p->symbol);
         io_bool(io, &p->owned);
         io_bool(io, &p->keep);
-        io_bool(io, &p->lent);
     }
 }
 
@@ -1786,7 +1784,6 @@ static void io_root(struct io *io, struct item *fn)
         io_sym(io, &fn->params[i].symbol);
         io_bool(io, &fn->params[i].owned);
         io_bool(io, &fn->params[i].keep);
-        io_bool(io, &fn->params[i].lent);
     }
     io_bool(io, &fn->has_self);
     io_sym(io, &fn->self);

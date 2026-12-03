@@ -37,7 +37,7 @@ The word before `fn` sets who may call it.
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 
-Three words mark a parameter. `own` takes the argument over, and the caller no longer has it. `lent` borrows a pointer or a slice for the call and keeps no copy. [Chapter 11]({{% relref "11-ownership" %}}) describes both. `keep` marks a parameter of function type that the function stores. A later section describes it.
+Two words mark a parameter. `own` takes the argument over, and the caller no longer has it. [Chapter 11]({{% relref "11-ownership" %}}) describes it. `keep` marks a parameter of function type that the function stores. A later section describes it.
 
 `main` is `fn main() -> int`, `fn main(args: []str) -> int` or `fn main(args: []str, env: []str) -> int`. Its result is the exit status of the program.
 
@@ -270,7 +270,6 @@ How a parameter takes its argument decides the cost of a call:
 | `b: Box`, a value above 16 bytes | the whole value, 40 bytes for a `Box` | keeps its value, unchanged |
 | `b: *Box` | one pointer | sees every change of the callee |
 | `own p: *Point` | one pointer | no longer names the value |
-| `lent p: *Point` | one pointer | keeps the value, and the callee kept no copy of the pointer |
 
 A small struct is cheapest by value, and the callee cannot change the caller's copy. A struct above 16 bytes that the callee only reads is cheaper behind a pointer, 8 bytes in place of its size.
 

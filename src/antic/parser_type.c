@@ -63,8 +63,8 @@ static bool scan_list(const struct parser *p, struct angle_scan *s)
     }
 }
 
-/* Whether the token at the scan is the word `lent` before a type, as the
-   tuple and the parameter of a function type read it below. */
+/* Whether the token at the scan is the word `lent` before a type, as a
+   tuple reads it below. */
 static bool scan_lent(const struct parser *p, size_t at)
 {
     enum token_kind next = parser_peek_at(p, at + 1)->kind;
@@ -395,24 +395,14 @@ static struct type_expr *type_level(struct parser *p)
         }
         while (!parser_check(p, TOKEN_RPAREN)) {
             bool keep = false;
-            bool lent = false;
             struct type_expr *param;
             parser_fn_param_marks(p, &keep);
-            /* `fn(lent *T)`: `lent` is a contextual word, so a type of
-               that name still stands alone in the list. */
-            if (parser_is_word(p, parser_peek(p), "lent") &&
-                parser_peek_at(p, 1)->kind != TOKEN_COMMA &&
-                parser_peek_at(p, 1)->kind != TOKEN_RPAREN) {
-                parser_next(p);
-                lent = true;
-            }
             param = parser_type(p);
             if (param == NULL) {
                 free(params.data);
                 return NULL;
             }
             param->keep = keep;
-            param->lent = lent;
             parser_list_push(&params, &param);
             if (!parser_accept(p, TOKEN_COMMA)) {
                 break;

@@ -3,8 +3,8 @@
 //! `try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous
 //! function with a result, a pattern and `delete` and `destroy` with an
 //! allocator. Then the marks the parser reads that a later stage decides on: an
-//! `own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep
-//! own` of a function type, `as?` against `as` and the pattern of a `for`. The
+//! `own` parameter, `lent` before a tuple element, `?fn`, `may fail` and `keep`
+//! of a function type, `as?` against `as` and the pattern of a `for`. The
 //! parser takes the file and the checker would refuse it, so `--dump-ast` is
 //! its one use.
 
@@ -12,7 +12,7 @@ import anti.lang;
 
 type Keeper = fn(keep fn(int) -> int) -> int;
 type Runner = fn(fn(int) -> int) -> int;
-type Lender = fn(lent *int) -> int;
+type Lender = fn(*int) -> int;
 type Stopper = fn() -> never;
 type Maybe = ?int;
 
@@ -38,7 +38,7 @@ class Tagged
 		return 2;
 	}
 
-	fn kept(self, keep f: fn(int) -> int, g: fn(int) -> int, lent p: *int) -> int
+	fn kept(self, keep f: fn(int) -> int, g: fn(int) -> int, p: *int) -> int
 	{
 		return 3;
 	}

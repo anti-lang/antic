@@ -1613,9 +1613,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
         struct expr *arg = e->as.call.args[i];
         struct type *got = sema_check_kept(c, arg, fn->params[i + 1],
                                            sema_owned_param(m->symbol, i + 1));
-        c->lent_use = LENT_PASSED;
         ok = sema_require(c, arg, got, fn->params[i + 1]) && ok;
-        c->lent_use = LENT_STORED;
         sema_note_move(c, m->symbol, i + 1, arg);
     }
     if (!ok) {
@@ -2160,11 +2158,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
                                  ? g->prechecked[i]
                                  : sema_check_kept(c, arg, fn->params[i],
                                                    sema_owned_param(sym, i));
-            c->lent_use = sym != NULL && sym->kind == SYMBOL_EXTERN_FN
-                              ? LENT_TO_C
-                              : LENT_PASSED;
             ok = sema_require(c, arg, t, fn->params[i]) && ok;
-            c->lent_use = LENT_STORED;
             if (sym != NULL && sym->worker) {
                 sema_refuse_worker_closure(c, arg, fn->params[i]);
             }
@@ -2525,8 +2519,7 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
         return types_pointer_nullable(c->types, sema_builtin(c, TYPE_U8));
     }
     if (sema_name_is(name, "ptr") && base->kind == TYPE_SLICE) {
-        struct type *ptr = types_pointer_nullable(c->types, base->element);
-        return base->lent ? types_lent(c->types, ptr) : ptr;
+        return types_pointer_nullable(c->types, base->element);
     }
     if (e->as.field.element) {
         sema_error_at(c, e->pos, "`%s` is not a tuple, so it has no element "

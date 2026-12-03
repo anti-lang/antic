@@ -1856,8 +1856,8 @@ static void unify(struct type *param, struct type *arg,
         }
         arg = types_plain_parts(map->types, arg);
         /* A type argument is never `lent`, so a lent pointer at a
-           parameter of a type parameter meets the rule of `lent` there.
-           So does a tuple that holds one. */
+           parameter of a type parameter gives its plain form. So does a
+           tuple that holds one. */
         arg = types_unlent_parts(map->types, types_unlent(map->types, arg));
         for (i = 0; i < map->count; i++) {
             if (map->params[i] == param && map->args[i] == NULL &&
