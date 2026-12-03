@@ -1,13 +1,13 @@
 ---
 title: "Ownership"
-description: "own, lent, dup, moves, take, teardown, temporaries, the rules at a call, the safety check escaping-local, Shared<T> and its counts."
-summary: "`own` and `lent`, `dup`, moves and `take`, teardown and temporaries, the rules at a call, the safety check `escaping-local`, and `Shared<T>` of `anti.mem` with its atomic count, each with how antic builds it and what it costs."
+description: "own, lent, dup, moves, take, teardown, temporaries, the rules at a call and the safety check escaping-local."
+summary: "`own` and `lent`, `dup`, moves and `take`, teardown and temporaries, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 110
 tags: [compilers, programming-languages]
-keywords: [ownership, borrowing, move semantics, dup, teardown, reference counting, Shared]
+keywords: [ownership, borrowing, move semantics, dup, teardown]
 ---
 
 Every value that holds memory has one owner, and the owner frees it. A value on the stack is torn down at the end of its block, and an object on the heap is freed by `delete`. The checker refuses a copy that would give memory two owners, so a copy is always written as `dup`. Ownership costs no byte per value. It costs one store per move and one test per teardown of a local that may have moved.
@@ -504,16 +504,15 @@ Where it lives: `sema_lent_form` of `src/antic/sema.c`. `sema_check_take` of `sr
 
 The example allocates four blocks, two sprites and two pixel buffers. `drop(s)` frees all four with one `delete` in the source. No option turns the test for a zero table off.
 
-Four forms hold a part of an object, and the counts above choose between them.
+Three forms hold a part of an object, and the counts above choose between them.
 
 | Form | Bytes in the object | Heap allocations | Teardown |
 |---|---|---|---|
 | a class or struct value held inline | the size of the value | 0 | a direct call of the part's teardown, or nothing for a part that owns nothing |
 | `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete_from`, an indirect call, one `free` |
 | `p: *T` without `own` | 8 | 0 | none |
-| `Shared<T>` of [Shared objects]({{% relref "11-ownership#shared-objects" %}}) | 16 | 1 per object | an atomic subtract per handle |
 
-A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that `take` moves to another owner, that holds a derived class, or that is the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example. `Shared<T>` is the form for an object with more than one owner. `lent` costs nothing over a plain pointer parameter, so a parameter that the function does not store takes it for the check alone.
+A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that `take` moves to another owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example. `lent` costs nothing over a plain pointer parameter, so a parameter that the function does not store takes it for the check alone.
 
 ### Pitfalls
 
@@ -2119,7 +2118,7 @@ The check costs compile time alone. What the compiler lets pass, the run-time to
 | A second `free` | nothing | reported as a double free |
 | A node that the `own` field of `halfdead` leaks | nothing | reported as a leak at exit, on macOS and Linux. The runtime of AddressSanitizer of Windows has no leak check |
 
-A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address. An object reached from many places goes under `Shared<T>`. Each costs what its section counts.
+A refusal asks for a change of the code. A value that must outlive its block goes to the heap with `alloc` and into an `own` field. A function returns a value in place of its address. Each costs what its section counts.
 
 ### Pitfalls
 
@@ -2138,308 +2137,3 @@ For a C++ programmer:
 - The check sees one function. A reference that a callee stores into memory it allocated passes, as the dangling reference of a lambda capture passes in C++.
 - A use of a moved local compiles and reads what the move left, as a read of a moved-from object does.
 - Nothing overrules the check. Code that is right and that the check refuses takes another form.
-
-## Shared objects
-
-### What you know
-
-`std::shared_ptr<T>` of C++ counts its owners in a control block, and every copy of the pointer changes the count without a word in the source. Java's collector finds the objects that nothing reaches, cycles included, at a time of its own choosing. C counts by hand with a pair of functions such as `retain` and `release`.
-
-### The feature
-
-`anti.mem.Shared<T>` gives one object more than one owner. Each owner holds a **handle**, and the object holds the number of its handles.
-
-| Operation | What it does |
-|---|---|
-| `Shared<T>.new(value)` | takes `value`, moves it to the heap and gives the first handle, with the count 1 |
-| `h.share()` | gives another handle of the same object and adds 1 to the count |
-| `dup(h)` | the same as `h.share()` |
-| `h.count()` | the number of handles at this moment |
-| `h.read(f)` and `h.modify(f)` | call `f` with the object as a `lent *T` |
-| the teardown of a handle | subtracts 1, and destroys and frees the object when the handle was the last |
-
-A handle is a class value that owns something. Every rule of the chapter holds for it. `=` refuses to copy one, a handle moves into an `own` parameter, and a local handle is torn down at the end of its block. A collection of handles, `List<Shared<T>>`, counts one for each element and gives each count back when the element goes.
-
-No pointer to the object leaves a handle. `read` and `modify` lend it for one call, so the pointer cannot be stored. The two functions differ in name alone, and both lend a pointer that may change the object.
-
-The count is atomic. The handles of one object may be made, used and torn down on more than one thread at once. The object itself is not locked, so no two threads may change it at once.
-
-Two objects that each hold a handle of the other are never freed. Each keeps the count of the other at 1 or above. The fix is a plain pointer for one of the two links.
-
-```anti
-//! name: shared
-import anti.io;
-import anti.text;
-import anti.collection.list.{List};
-import anti.mem.{Shared};
-
-class Circle
-{
-	pub r: int = 0,
-
-	fn destruct(self)
-	{
-		let line = f"  destruct circle {self.r}";
-		io.println(line);
-		free(line.ptr);
-	}
-}
-
-fn radius(c: *Shared<Circle>) -> int
-{
-	let r = 0;
-	c.read(fn(p) { r = p.r; });
-	return r;
-}
-
-fn main() -> int
-{
-	let c = Shared<Circle>.new(Circle { r: 2 });
-	let shapes = List<Shared<Circle>>.new();
-	shapes.push(c.share());
-	shapes.push(c.share());
-	let line = f"count {c.count()}, radius {radius(&c)}";
-	io.println(line);
-	free(line.ptr);
-	c.modify(fn(p) { p.r = 3; });
-	{
-		let other = dup(c);
-		line = f"count {other.count()} in the block";
-		io.println(line);
-		free(line.ptr);
-	}
-	shapes.clear();
-	line = f"count {c.count()}, radius {radius(&c)}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Shared<Circle> {size_of(Shared<Circle>)}, Circle {size_of(Circle)}";
-	io.println(line);
-	free(line.ptr);
-	io.println("end of main");
-	return 0;
-}
-```
-
-```text output
-count 3, radius 2
-count 4 in the block
-count 1, radius 3
-sizes: Shared<Circle> 16, Circle 16
-end of main
-  destruct circle 3
-```
-
-The count reaches 4 inside the block and falls back when `other` is torn down. `shapes.clear()` tears down two handles. The circle is destroyed once, when `c`, the last handle, goes at the end of `main`.
-
-The next program builds a cycle. `a` and `b` each hold a handle of the other, and neither `destruct` runs.
-
-```anti
-//! name: cycle
-import anti.io;
-import anti.text;
-import anti.mem.{Shared};
-
-class Node
-{
-	pub name: str = "",
-	pub peer: ?Shared<Node> = none,
-
-	fn destruct(self)
-	{
-		io.println(self.name);
-	}
-}
-
-fn main() -> int
-{
-	let a = Shared<Node>.new(Node { name: "  destruct a" });
-	let b = Shared<Node>.new(Node { name: "  destruct b" });
-	let lone = Shared<Node>.new(Node { name: "  destruct lone" });
-	a.modify(fn(p) { p.peer = b.share(); });
-	b.modify(fn(p) { p.peer = a.share(); });
-	let line = f"counts {a.count()} {b.count()} {lone.count()}";
-	io.println(line);
-	free(line.ptr);
-	io.println("end of main");
-	return 0;
-}
-```
-
-```text output
-counts 2 2 1
-end of main
-  destruct lone
-```
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `Shared<Circle>` has `own` fields, use `dup` instead of `=`
-import anti.mem.{Shared};
-
-class Circle
-{
-	pub r: int = 0,
-}
-
-fn main() -> int
-{
-	let a = Shared<Circle>.new(Circle { r: 1 });
-	let b = a;
-	return 0;
-}
-```
-
-```anti refused
-//! error: `p` is lent for the call and cannot be stored
-import anti.mem.{Shared};
-
-class Circle
-{
-	pub r: int = 0,
-}
-
-class Keeper
-{
-	pub last: ?*Circle = none,
-}
-
-fn main() -> int
-{
-	let a = Shared<Circle>.new(Circle { r: 1 });
-	let k = Keeper { };
-	a.read(fn(p) { k.last = p; });
-	return 0;
-}
-```
-
-### How antic builds it
-
-`Shared<T>` is a class of the standard library, written in Anti. A handle is the table pointer and one `own` pointer to a cell. The cell is an object on the heap that holds the count and the value.
-
-```anti
-class Cell<T>
-{
-	pub atomic count: int,
-	pub value: T,
-}
-```
-
-`share()` adds 1 to the count of the cell and builds a second handle that points at the same cell.
-
-```llvm excerpt=shared target=linux-x86_64 mode=release
-define internal { i64, i64 } @"anti.mem.Shared$3cshared.Circle$3e.share"(ptr nofree noundef nonnull readonly captures(none) dereferenceable(16) %p0) #1 {
-b0:
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v3 = load ptr, ptr %v1, align 8
-  %v5 = icmp eq ptr %v3, null
-  br i1 %v5, label %b1, label %b2
-...
-b2:
-  %v10 = getelementptr inbounds nuw i8, ptr %v3, i64 8
-  %v12 = atomicrmw add ptr %v10, i64 1 seq_cst, align 8
-  %0 = ptrtoint ptr %v3 to i64
-  %v24 = insertvalue { i64, i64 } { i64 ptrtoint (ptr @"anti.mem.Shared$3cshared.Circle$3e.table$3awritten" to i64), i64 poison }, i64 %0, 1
-  ret { i64, i64 } %v24
-```
-
-- The name is `Shared<shared.Circle>.share` with the two brackets escaped. It is the copy of the generic for `Circle`, in the module of the program.
-- `%v3` is the pointer to the cell, loaded from offset 8 of the handle.
-- The compare with null guards a handle that was torn down already. The branch `b1`, not shown, ends the program through `Error.fatal`.
-- `atomicrmw add` at offset 8 of the cell is the count going up, one atomic instruction with the order `seq_cst`.
-- The `insertvalue` builds the new handle in two registers: its table pointer and the same cell pointer. No memory is allocated.
-
-The teardown of a handle is its `destruct`, which a release build inlines into the `destroy` of the class.
-
-```llvm excerpt=shared target=linux-x86_64 mode=release
-define internal void @"anti.mem.Shared$3cshared.Circle$3e.destroy"(
-...
-b2.i:
-  store ptr null, ptr %v1.i, align 8
-  %v13.i = getelementptr inbounds nuw i8, ptr %v3.i, i64 8
-  %v15.i = atomicrmw sub ptr %v13.i, i64 1 seq_cst, align 8
-  %v17.i = icmp eq i64 %v15.i, 1
-  br i1 %v17.i, label %b3.i,
-...
-b3.i:
-  tail call void @anti_rt_delete(ptr nonnull %v3.i, ptr nonnull @"anti.mem.Cell$3cshared.Circle$3e.descriptor$3awritten")
-```
-
-- The `store` writes `none` into the handle, so the teardown of its `own` field, which follows `destruct`, frees nothing.
-- `atomicrmw sub` takes 1 from the count and gives the value the count held before.
-- When that value was 1, the handle was the last. `anti_rt_delete` then tears down the cell, which runs the `destruct` of the `Circle`, and frees it.
-
-The two count operations are one instruction each on x86-64.
-
-```asm excerpt=shared target=linux-x86_64 mode=release
-<anti.mem.Shared$3cshared.Circle$3e.destroy>:
-...
-movq 0x8(%rdi), %rdi
-testq %rdi, %rdi
-je 0x37 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x37>
-movq $0x0, 0x8(%rbx)
-lock
-decq 0x8(%rdi)
-jne 0x37 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x37>
-```
-
-`lock decq 0x8(%rdi)` is the count going down, and `jne` reads its zero flag. `share()` holds `lock incq 0x8(%rdx)` at the same place.
-
-linux-arm64 defaults to the level `armv8.0`, which has no atomic add in one instruction. The count is a loop there.
-
-```asm excerpt=shared target=linux-arm64 mode=release
-<anti.mem.Shared$3cshared.Circle$3e.destroy>:
-...
-cbz x0, 0x44 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x44>
-add x8, x0, #0x8
-str xzr, [x19, #0x8]
-ldaxr x9, [x8]
-subs x9, x9, #0x1
-stlxr w10, x9, [x8]
-cbnz w10, 0x24 <anti.mem.Shared$3cshared.Circle$3e.destroy+0x24>
-```
-
-`ldaxr` loads the count and marks the address, `stlxr` stores the new count if no other thread wrote in between, and `cbnz` tries again otherwise. [Chapter 20]({{% relref "20-targets" %}}) holds the levels at which arm64 has the one instruction.
-
-Where it lives: `Shared` and `Cell` of `src/std/anti/mem.anti`. The atomic operations of a field are in [chapter 13]({{% relref "13-threads" %}}).
-
-### What it costs
-
-The costs are the same in dev and in release.
-
-| Cost | Count |
-|---|---|
-| Bytes of a handle, `size_of(Shared<Circle>)` | 16: the table pointer and the cell pointer |
-| Bytes of the cell on the heap | 32 for a `Circle` of 16: the table pointer, the count and the value |
-| `Shared<T>.new(value)` | one `malloc` of the cell, plain stores of the count and the value, no atomic operation on the count |
-| `share()` | one atomic add, no allocation |
-| `dup(h)` | one atomic add, no allocation |
-| `count()` | one atomic load |
-| `read(f)` and `modify(f)` | one test for `none`, one indirect call of `f`, no atomic operation, no lock |
-| The teardown of a handle | one atomic subtract, one `anti_rt_delete_from` of a field that holds `none` |
-| The teardown of the last handle | one `anti_rt_delete` on top: the teardown of the value and one `free` |
-| Locks | 0 |
-| Copies of code | one copy of `Shared<T>` and of `Cell<T>` per type argument, as [chapter 10]({{% relref "10-generics" %}}) counts |
-
-A plain pointer and an `own` field cost none of this. A program pays for the count where it writes `Shared`, and nowhere else. One owner with an `own` field and plain pointers or `lent` parameters for the others costs 8 bytes per holder and no atomic operation, and is the better form wherever one holder outlives the rest. `Shared<T>` is the form for an object whose last holder is known at run time alone, such as one that two threads or two collections hold.
-
-The cell holds the value in place, so the object and its count are one allocation.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A cycle of handles leaks. No collector finds it.
-- `let b = a;` of a handle is refused. A second handle is written as `a.share()`.
-- The object is destroyed at the moment the last handle goes, on the thread that held it.
-
-For a C programmer:
-
-- No `release` is written. The teardown of the handle at the end of its block subtracts.
-- The object is reached through `read` and `modify` alone, and the pointer they lend cannot be kept.
-
-For a C++ programmer:
-
-- No weak handle exists. A back link is a plain pointer, and the program keeps it valid.
-- Every change of the count stands in the source as `share()` or `dup`. Passing a handle to an `own` parameter moves it and changes no count.
-- The atomic count makes the handles safe to share between threads. Nothing guards the object, as with `shared_ptr`.

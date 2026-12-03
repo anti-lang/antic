@@ -1,0 +1,9 @@
+//! `anti.mem` declares no `Shared<T>`, since values own nothing by `M-1`. A
+//! direct import of the name gets the one message of a name the module lacks.
+
+import anti.mem.{Shared};
+
+fn main() -> int
+{
+	return 0;
+}

@@ -989,8 +989,7 @@ places a value goes. `tests/matrix/` holds its sources under the names
 - `matrix/ownership_slices_and_views` holds slices and views by `as`. Three
   trap tests of `tests/traps/` hold the bounds of decision 24.
 - `matrix/ownership_allocators` holds `anti.mem` with `delete(p, from)` and
-  `destroy(p, from)`. `matrix/ownership_shared_handles` holds a handle of
-  `Shared<T>`, `matrix/ownership_generic_values` a value of a type
+  `destroy(p, from)`. `matrix/ownership_generic_values` holds a value of a type
   parameter and `matrix/ownership_collection_values` a `List` of owning
   values, each in every place a value goes.
 

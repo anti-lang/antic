@@ -354,7 +354,7 @@ pub class Error
 	/// Take a copy of `message` that this error owns, ended by a NUL as the
 	/// text of a literal is. When the memory for it runs out, the program stops
 	/// with a message.
-	fn keep(self, message: str)
+	protected fn keep(self, message: str)
 	{
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
@@ -370,7 +370,7 @@ pub class Error
 	/// message.
 	///
 	/// The copy that the compiler writes for `Error` ends with this call.
-	fn own_copied_text(self, from: *Error)
+	protected fn own_copied_text(self, from: *Error)
 	{
 		/* DESIGN: `kept` is transient, so the copy starts without it and
 		   its `message` borrows the bytes of `from`. It takes bytes of its

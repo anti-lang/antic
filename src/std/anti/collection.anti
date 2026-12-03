@@ -60,28 +60,6 @@ pub abstract class Iterator<T>
 {
 }
 
-/// The bytes of the message of a `NotOne`.
-///
-/// DESIGN: an error keeps its message in a `str`, which `dup` copies as a
-/// pointer. The error and its copies therefore share one `Message` through a
-/// count, and the last of them to go frees the bytes. By S318 of the third
-/// audit: the copy read the bytes after the error it copied freed them.
-class Message
-{
-	bytes: ?*byte = none,
-
-	/// The first handle of the bytes of `text`, which the message takes.
-	pub fn of(text: str) -> mem.Shared<Message>
-	{
-		return mem.Shared<Message>.new(Message { bytes: text.ptr });
-	}
-
-	fn destruct(self)
-	{
-		free(self.bytes);
-	}
-}
-
 /// The failure of a `_one` form, which found no element or more than one.
 ///
 /// `count` holds the number of elements that matched, and the message names the
@@ -90,9 +68,6 @@ pub class NotOne inherits lang.Error
 {
 	/// The number of elements that matched, 0 or more than 1.
 	pub count: int = 0,
-	/// The bytes of the message, which the error shares with every copy `dup`
-	/// makes of it.
-	made: ?mem.Shared<Message> = none,
 
 	/// The failure of the form named `form`, which found `count` elements.
 	pub fn found(form: str, count: int) -> *NotOne
@@ -104,8 +79,12 @@ pub class NotOne inherits lang.Error
 		} else {
 			message = f"`{form}` found {count} elements where it needs exactly one";
 		}
-		e.message = message;
-		e.made = Message.of(message);
+		/* DESIGN: the error keeps a copy of its message that it owns, and
+		   the copy that `dup` makes of it takes bytes of its own, through
+		   `own_copied_text` of `lang.Error`. By S318 of the third audit:
+		   the copy read the bytes after the error it copied freed them. */
+		e.keep(message);
+		free(message.ptr);
 		return e;
 	}
 }

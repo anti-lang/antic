@@ -1362,13 +1362,6 @@ foreach(case "list|list" "fields|list,map,set")
         DEV ${collection_dev} ${modules}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# Shared<T> in dev mode. Its copies come from the library file of anti.mem
-# into the module of the program, beside those of anti.collection.
-antic_program_test(std_shared_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/shared.anti"
-    OPTIONS "--dev"
-    DEV ${collection_dev}
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 # The map of anti.collection.map and the set of anti.collection.set in dev
 # mode, with the object of each module beside those of the modules it
 # imports. The set stands on the table of the map.
@@ -4798,7 +4791,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "overloads|--front-end,overloads.anti"
         "direct_imports|--front-end,--runtime,${ANTIC_RUNTIME_DIR},direct_imports.anti"
         "walk_interfaces|--front-end,--runtime,${ANTIC_RUNTIME_DIR},walk_interfaces.anti"
-        "shared_handles|--front-end,--runtime,${ANTIC_RUNTIME_DIR},shared_handles.anti"
         "generic_copies|-S,-o,${LISTINGS}/generic_copies.s,generic_copies.anti"
         "copies_deep|-S,-o,${LISTINGS}/copies_deep.s,copies_deep.anti"
         "copies_deep_front_end|--front-end,copies_deep_front_end.anti"

@@ -717,9 +717,10 @@ static void copy_field(struct lowerer *l, const struct type *up,
 
 /* DESIGN: an `anti.lang.Error` may own the bytes of its message, in a
    field that is `transient`. Its copy at to borrows them from the error at
-   self, so a function of the class gives the copy bytes of its own. No
-   function of a class below `Error` makes one that owns them, so the copy
-   of that class alone calls it. */
+   self, so a function of the class gives the copy bytes of its own. A
+   class below `Error` may own them as well, as `NotOne` of
+   `anti.collection` does, so the copy of every class whose chain holds
+   `Error` calls it. */
 static void copy_error_text(struct lowerer *l, const struct type *t,
                             struct ir_operand self, struct ir_operand to)
 {
@@ -781,8 +782,10 @@ void lower_class_copy(struct lowerer *l, const struct type *t)
             copy_field(l, up, &up->fields[i], self, to);
         }
     }
-    if (types_is_lang_error(t)) {
-        copy_error_text(l, t, self, to);
+    for (up = t; up != NULL; up = up->base) {
+        if (types_is_lang_error(up)) {
+            copy_error_text(l, up, self, to);
+        }
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }
