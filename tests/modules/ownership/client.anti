@@ -25,7 +25,6 @@ fn plain()
 		ownership.leaf_n(copy.leaf) as c_int, (copy.leaf != p.leaf) as c_int);
 	printf("none %d\n".ptr, ownership.run_none(p) as c_int);
 	printf("?? %d\n".ptr, ownership.run_none_or(p, copy) as c_int);
-	printf("p?.x %d\n".ptr, ownership.run_chain(p) as c_int);
 	printf("destroy %d\n".ptr, ownership.run_destroy(copy) as c_int);
 	printf("delete %d\n".ptr, ownership.run_delete(p) as c_int);
 	printf("&x and *p %d\n".ptr, ownership.run_address_and_read(4) as c_int);
@@ -58,11 +57,6 @@ fn generic()
 	printf("generic ?? %d %d\n".ptr,
 		ownership.gen_none_or<ownership.Node>(none, &twin).n as c_int,
 		ownership.gen_none_or<ownership.Node>(&q[1], &twin).n as c_int);
-	let far = ownership.Slot<*ownership.Node> { held: &twin };
-	let reached = ownership.gen_chain<ownership.Node>(&far);
-	let nothing = ownership.gen_chain<ownership.Node>(none);
-	printf("generic p?.x %d %d\n".ptr, (reached == &twin) as c_int,
-		(nothing == none) as c_int);
 	printf("generic destroy %d\n".ptr,
 		ownership.gen_destroy<ownership.Node>(&q[1]) as c_int);
 	printf("generic free %d\n".ptr,

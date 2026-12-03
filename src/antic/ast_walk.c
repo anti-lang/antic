@@ -147,10 +147,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         }
         ast_walk_expr(v, e->as.format.take);
         return;
-    case EXPR_OPTIONAL:
-        ast_walk_expr(v, e->as.optional.base);
-        ast_walk_expr(v, e->as.optional.access);
-        return;
     case EXPR_SYNC_OP:
         ast_walk_expr(v, e->as.sync_op.target);
         ast_walk_expr(v, e->as.sync_op.value);

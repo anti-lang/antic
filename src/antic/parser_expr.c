@@ -747,8 +747,8 @@ static struct expr *index_link(struct parser *p, struct expr *e,
     return outer;
 }
 
-/* The link `.name`, `?.name` or `.0` after e, at the token t of the
-   `.` or `?.` read before. NULL after an error. */
+/* The link `.name` or `.0` after e, at the token t of the `.` read
+   before. NULL after an error. */
 static struct expr *field_link(struct parser *p, struct expr *e,
                                const struct token *t)
 {
@@ -756,7 +756,6 @@ static struct expr *field_link(struct parser *p, struct expr *e,
 
     outer->pos = e->pos;
     outer->as.field.base = e;
-    outer->as.field.optional = t->kind == TOKEN_QUESTION_DOT;
     /* An element of a tuple is its number, and the field it names is
        `_0` upwards. */
     if (parser_check(p, TOKEN_INT)) {
@@ -814,8 +813,7 @@ static struct expr *postfix_links(struct parser *p)
             }
         } else if (parser_accept(p, TOKEN_LBRACKET)) {
             outer = index_link(p, e, t);
-        } else if (parser_accept(p, TOKEN_DOT) ||
-                   parser_accept(p, TOKEN_QUESTION_DOT)) {
+        } else if (parser_accept(p, TOKEN_DOT)) {
             outer = field_link(p, e, t);
         } else {
             return e;

@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 35, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_TAKE == 34, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_SELECT == 18, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 9, "raise ANTL_VERSION, then update this");
@@ -917,7 +917,6 @@ static void io_call(struct io *io, struct expr *e)
     io_type(io, &e->as.call.builds);
     io_bool(io, &e->as.call.on_heap);
     io_bool(io, &e->as.call.guards_pointer);
-    io_bool(io, &e->as.call.optional);
     io_bool(io, &e->as.call.tested);
     io_cexpr(io, &e->as.call.pattern);
     io_bool(io, &e->as.call.hashes);
@@ -1014,7 +1013,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_u32(io, &e->as.field.enum_value);
         io_bool(io, &e->as.field.promoted);
         io_bool(io, &e->as.field.element);
-        io_bool(io, &e->as.field.optional);
         break;
     case EXPR_STRUCT_LIT:
         io_name(io, &e->as.struct_lit.module);
@@ -1075,11 +1073,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         break;
     case EXPR_FORMAT:
         io_format(io, e);
-        break;
-    case EXPR_OPTIONAL:
-        io_expr(io, &e->as.optional.base);
-        io_sym(io, &e->as.optional.bound);
-        io_expr(io, &e->as.optional.access);
         break;
     case EXPR_SYNC_OP:
         IO_ENUM(io, e->as.sync_op.op, SYNC_CHAN_DELETE);

@@ -50,13 +50,6 @@ fn coalesced() -> int
 	return a + b + c;
 }
 
-fn chained() -> int
-{
-	let p = origin();
-	let v: int = p?.x;
-	return v;
-}
-
 fn narrowed() -> int
 {
 	let n = find(3);

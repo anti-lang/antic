@@ -1,4 +1,4 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `p?.x`,\n`to_slice` of an iterator, a call whose error the `catch` of its block\ntakes, and the bound names of a `switch` on a variant and of a `select` and\n`take` of an `own` field."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `to_slice` of\nan iterator, a call whose error the `catch` of its block takes, and the\nbound names of a `switch` on a variant and of a `select` and `take` of an\n`own` field."
 import anti.lang
 variant_decl Shape         Shape
   case Circle
@@ -97,21 +97,6 @@ function atomics           fn(*Hits) -> int
                 ident h    *Hits
     return_stmt
       int_lit 0            int
-function optional          fn(?*Node) -> int
-  param p                  ?*Node
-    type ?*
-      type Node
-  result
-    type int
-  block
-    let_stmt next          *Node
-      optional             ?*Node
-        ident p            ?*Node
-        field next         ?*Node
-          ident <object>   *Node
-    return_stmt
-      field n              int
-        ident next         *Node
 function collected         fn(*CountIter) -> int
   param it                 *CountIter
     type *

@@ -1,8 +1,8 @@
 //! The rules of "Optional values" at run time.
 //!
 //! `?T` is a T or `none` for a value of any type, the value and one flag byte.
-//! It compares with `none`, narrows after a test, and works with `if let`,
-//! `??`, `?.` and the `else` of a `let`. `?*T` stays one pointer.
+//! It compares with `none`, narrows after a test, and works with `if let`, `??`
+//! and the `else` of a `let`. `?*T` stays one pointer.
 
 import anti.io;
 import anti.text;
@@ -187,25 +187,25 @@ fn main() -> int
 		io.println(f"bool {f}");
 	}
 
-	/* `?.` on a `?T` of a struct gives the `?*U` of a pointer field. */
+	/* A pointer field of a `?T` of a struct, read after a test. */
 	let tail = alloc Link { value: 9, next: none };
 	let head: ?Link = Link { value: 8, next: tail };
-	let missing: ?Link = none;
-	let after = head?.next else { return 6; };
-	io.println(f"link {after.value}");
-	if missing?.next != none {
-		return 7;
+	if head == none {
+		return 6;
 	}
+	let after = head.next else { return 7; };
+	io.println(f"link {after.value}");
 	free(tail);
 
-	/* A `?T` of a class value, called through `?.` in place. */
+	/* A `?T` of a class value, called in place after a test. */
 	let c = counter(true);
-	let bumped = c?.bump() else { return 8; };
-	io.println(f"bumped {bumped.n}");
-	let again = c?.bump() else { return 9; };
-	io.println(f"again {again.n}");
-	let none_counter = counter(false);
-	if none_counter?.bump() != none || none_counter != none {
+	if c != none {
+		let bumped = c.bump();
+		io.println(f"bumped {bumped.n}");
+		let again = c.bump();
+		io.println(f"again {again.n}");
+	}
+	if counter(false) != none {
 		return 10;
 	}
 	let kept = c else { return 11; };

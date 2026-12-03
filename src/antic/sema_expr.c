@@ -1,8 +1,7 @@
 /* The checks of expressions: places, literals, the unary operators, the
    conversions a value makes where it stands, to a base, an interface or
    a type with `none`, the forms of a function value, iteration, casts,
-   interpolation, `?.` and the dispatch over the kinds of an
-   expression. */
+   interpolation and the dispatch over the kinds of an expression. */
 
 #include <math.h>
 #include <stdint.h>
@@ -292,15 +291,6 @@ bool sema_spell(struct text *out, const struct expr *e)
     if (e->kind == EXPR_FIELD && sema_spell(out, e->as.field.base)) {
         text_appendf(out, ".%.*s", (int)e->as.field.name.length,
                      e->as.field.name.text);
-        return true;
-    }
-    /* `p?.x`, which the checker holds as the field it reads on p. */
-    if (e->kind == EXPR_OPTIONAL &&
-        e->as.optional.access->kind == EXPR_FIELD &&
-        sema_spell(out, e->as.optional.base)) {
-        text_appendf(out, "?.%.*s",
-                     (int)e->as.optional.access->as.field.name.length,
-                     e->as.optional.access->as.field.name.text);
         return true;
     }
     return false;
@@ -1703,8 +1693,6 @@ static const struct name hidden_builder = {"<builder>", 9};
 
 const struct name sema_hidden_value = {"<value>", 7};
 
-static const struct name hidden_object = {"<object>", 8};
-
 /* The name of the literal in a message. */
 const char *sema_format_name(const struct expr *e)
 {
@@ -1997,98 +1985,6 @@ static struct type *check_format(struct checker *c, struct expr *e)
 }
 
 /* The kinds of an expression */
-
-/* DESIGN: `p?.x` and `p?.f(args)` give `none` when p is `none` and the
-   field or the call otherwise. The checker binds p to a local of type
-   `*T` in a scope of its own and checks the field or the call on it, so
-   every rule of `.` applies unchanged. A `?T` of a value binds the
-   address of the value it holds, so a call changes that value and no
-   copy. The result is the `?*U` of a pointer field or result, and
-   anything else is refused, as "Small things" of the additions says. A
-   function value follows the pointer rule. A chain `p?.a?.b` checks each
-   `?.` on the `?*U` the one before gave. */
-static struct type *check_optional(struct checker *c, struct expr *e)
-{
-    struct expr *access = sema_new_node(c, e->kind, e->pos);
-    struct expr *field = e->kind == EXPR_CALL ? e->as.call.callee : e;
-    struct expr *base = field->as.field.base;
-    struct name name = field->as.field.name;
-    const char *call = e->kind != EXPR_CALL        ? ""
-                       : e->as.call.arg_count == 0 ? "()"
-                                                   : "(...)";
-    struct type *t = sema_check_expr(c, base, NULL);
-    struct expr *read;
-    struct symbol *bound;
-    struct type *result;
-    struct scope scope;
-
-    if (sema_is_error(t)) {
-        return t;
-    }
-    if ((t->kind != TYPE_POINTER && t->kind != TYPE_OPTIONAL) ||
-        !t->nullable) {
-        sema_error_at(c, base->pos, "`?.` follows a value of type `?*T` or "
-                      "`?T`, found `%s`", sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    *access = *e;
-    if (e->kind == EXPR_CALL) {
-        field = sema_new_node(c, EXPR_FIELD, field->pos);
-        *field = *e->as.call.callee;
-        access->as.call.callee = field;
-        access->as.call.optional = true;
-    } else {
-        field = access;
-    }
-    read = sema_new_node(c, EXPR_NAME, base->pos);
-    read->as.name = hidden_object;
-    field->as.field.base = read;
-    field->as.field.optional = false;
-    sema_enter_scope(c, &scope);
-    bound = sema_declare(c, SYMBOL_LOCAL, &hidden_object, base->pos,
-                         "`%.*s` is already declared");
-    if (bound == NULL) {
-        sema_leave_scope(c, &scope);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    bound->type = t->kind == TYPE_OPTIONAL
-                      ? types_pointer(c->types, t->element)
-                      : types_without_none(c->types, t);
-    /* The call after `?.` of an expression statement gives a value that
-       nothing takes, as the statement does. */
-    if (c->discarded == e) {
-        c->discarded = access;
-    }
-    /* So does the `let` that takes over the `catch` of the call. */
-    if (c->guard_taker == e) {
-        c->guard_taker = access;
-    }
-    result = sema_check_expr(c, access, NULL);
-    sema_leave_scope(c, &scope);
-    if (sema_is_error(result)) {
-        return result;
-    }
-    /* The message spells the field or the call as `.` reads it. */
-    if (result->kind != TYPE_POINTER &&
-        (result->kind != TYPE_FN || result->bound)) {
-        struct text spelling = {0};
-        if (sema_spell(&spelling, base)) {
-            text_append(&spelling, ".");
-        }
-        text_appendf(&spelling, "%.*s%s", (int)name.length, name.text, call);
-        sema_error_at(c, e->pos, "`?.` on `%s`, which is not a pointer",
-                      text_cstr(&spelling));
-        text_free(&spelling);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    memset(&e->as, 0, sizeof e->as);
-    e->kind = EXPR_OPTIONAL;
-    e->as.optional.base = base;
-    e->as.optional.bound = bound;
-    e->as.optional.access = access;
-    return types_is_nullable(result) ? result
-                                    : types_with_none(c->types, result);
-}
 
 /* A name that stands as a value. */
 static struct type *check_name(struct checker *c, struct expr *e)
@@ -2664,10 +2560,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
                    ? types_lent(c->types, t)
                    : t;
     case EXPR_CALL:
-        if (e->as.call.callee->kind == EXPR_FIELD &&
-            e->as.call.callee->as.field.optional) {
-            return check_optional(c, e);
-        }
         if (e->as.call.callee->kind == EXPR_FIELD && check_collect(c, e)) {
             return e->type != NULL ? e->type : sema_builtin(c, TYPE_ERROR);
         }
@@ -2721,12 +2613,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     case EXPR_FIELD:
-        if (e->as.field.optional) {
-            return check_optional(c, e);
-        }
         return sema_check_field(c, e);
-    case EXPR_OPTIONAL:
-        return e->type;
     case EXPR_STRUCT_LIT:
         return check_struct_lit(c, e, expected);
     case EXPR_SLICE_LIT: {

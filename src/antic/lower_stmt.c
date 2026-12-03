@@ -1843,9 +1843,6 @@ static void reserve_call_handler(struct lowerer *l, struct ir_block *entry,
     if (e->kind == EXPR_ALLOC && e->as.alloc.value != NULL) {
         e = e->as.alloc.value;
     }
-    if (e->kind == EXPR_OPTIONAL) {
-        e = e->as.optional.access;
-    }
     if (e->kind == EXPR_CALL) {
         reserve_handler(l, entry, &e->as.call.handler);
     }

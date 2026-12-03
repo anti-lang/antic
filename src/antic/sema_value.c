@@ -256,17 +256,13 @@ static bool reads_existing(const struct expr *e)
 }
 
 /* Whether the value of e is one that already lives somewhere, which a
-   copy gives a second owner: what reads_existing names, `a ?? b` where
-   either side is such a value and `p?.x`. T397 of
-   docs/audit/tests-findings.md. */
+   copy gives a second owner: what reads_existing names, and `a ?? b` where
+   either side is such a value. T397 of docs/audit/tests-findings.md. */
 bool sema_copies_existing(const struct expr *e)
 {
     if (e->kind == EXPR_BINARY && e->as.binary.op == TOKEN_QUESTION_QUESTION) {
         return sema_copies_existing(e->as.binary.left) ||
                sema_copies_existing(e->as.binary.right);
-    }
-    if (e->kind == EXPR_OPTIONAL) {
-        return sema_copies_existing(e->as.optional.access);
     }
     if (e->kind == EXPR_CAST && !e->as.cast.test && e->type != NULL &&
         e->type == e->as.cast.operand->type) {
@@ -344,7 +340,6 @@ void sema_refuse_own_field_copy(struct checker *c,
                                 const struct expr *value,
                                 const struct expr *target)
 {
-    const struct expr *read = value;
     const struct type *s;
     const struct struct_field *from;
     struct text spelled = {0};
@@ -353,25 +348,21 @@ void sema_refuse_own_field_copy(struct checker *c,
     if (into == NULL || !into->owned) {
         return;
     }
-    /* `a ?? b` gives the pointer of either side, and `p?.f` reads the
-       field f, so each is refused where the field it reads would be,
-       T397 of docs/audit/tests-findings.md. */
+    /* `a ?? b` gives the pointer of either side, so each is refused where
+       the field it reads would be, T397 of docs/audit/tests-findings.md. */
     if (value->kind == EXPR_BINARY &&
         value->as.binary.op == TOKEN_QUESTION_QUESTION) {
         sema_refuse_own_field_copy(c, into, value->as.binary.left, target);
         sema_refuse_own_field_copy(c, into, value->as.binary.right, target);
         return;
     }
-    if (value->kind == EXPR_OPTIONAL) {
-        read = value->as.optional.access;
-    }
-    if (read->kind != EXPR_FIELD || value->type == NULL ||
+    if (value->kind != EXPR_FIELD || value->type == NULL ||
         sema_is_error(value->type) || sema_type_owns(value->type) ||
-        read->as.field.base->type == NULL) {
+        value->as.field.base->type == NULL) {
         return;
     }
-    s = sema_struct_of(read->as.field.base->type);
-    from = s != NULL ? types_find_field(s, &read->as.field.name) : NULL;
+    s = sema_struct_of(value->as.field.base->type);
+    from = s != NULL ? types_find_field(s, &value->as.field.name) : NULL;
     if (from == NULL || !from->owned) {
         return;
     }

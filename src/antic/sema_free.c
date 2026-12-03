@@ -231,8 +231,8 @@ static void revive(struct free_walk *w, const struct struct_field *f)
     }
 }
 
-/* A path that may not run, the right operand of `&&`, `||` and `??` and
-   the access of `p?.x`: the walk joins the state before it. */
+/* A path that may not run, the right operand of `&&`, `||` and `??`: the
+   walk joins the state before it. */
 static void walk_maybe(struct free_walk *w, const struct expr *e)
 {
     struct state before = state_copy(&w->now);
@@ -343,10 +343,6 @@ static bool visit_expr(void *data, const struct expr *e)
         return false;
     case EXPR_OBJECT:
         walk_object(w, e);
-        return false;
-    case EXPR_OPTIONAL:
-        walk_expr(w, e->as.optional.base);
-        walk_maybe(w, e->as.optional.access);
         return false;
     /* The field holds `none` after `take`, which is a value of its own,
        so `=` tears down the `none` and the field is alive again. */

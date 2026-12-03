@@ -1672,9 +1672,7 @@ static void check_let(struct checker *c, struct stmt *s)
     /* `let m: *T = p else { }` names the type the binding has, and
        the value beside it is the `?*T` of the same element. */
     taker = c->guard_taker;
-    c->guard_taker = s->as.let.value->kind == EXPR_OPTIONAL
-                         ? s->as.let.value->as.optional.access
-                         : s->as.let.value;
+    c->guard_taker = s->as.let.value;
     let_value = c->let_value;
     c->let_value = s->as.let.value;
     if (s->as.let.otherwise != NULL && declared != NULL &&
@@ -1690,13 +1688,9 @@ static void check_let(struct checker *c, struct stmt *s)
     sema_leave(c, &sized);
     /* `let m = p catch fatal` and `let m = p catch e { }` guard the
        pointer with the error forms. A call that gives a `?*T` keeps
-       its handler, and the `let` takes it over here. So does the
-       call after a `?.`, which gives a `?*T` in every case. */
+       its handler, and the `let` takes it over here. */
     if (s->as.let.guard.kind == HANDLE_NONE) {
         struct expr *guarded = s->as.let.value;
-        if (guarded->kind == EXPR_OPTIONAL) {
-            guarded = guarded->as.optional.access;
-        }
         if (guarded->kind == EXPR_CALL &&
             guarded->as.call.guards_pointer) {
             s->as.let.guard = guarded->as.call.handler;

@@ -1,0 +1,22 @@
+//! `p?.next` on a pointer that may be `none`. No operator starts with `?` after
+//! a value, so the statement ends there, and `if let` reads the field.
+
+// [L-14]
+
+struct Node
+{
+	next: ?*Node,
+}
+
+fn second(p: ?*Node) -> ?*Node
+{
+	return p ?.next;
+}
+
+fn main() -> int
+{
+	if second(none) == none {
+		return 0;
+	}
+	return 1;
+}

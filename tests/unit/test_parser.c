@@ -725,10 +725,10 @@ void test_parser(void)
         errors("struct S { x: int ) } import anti.text;\n", e, 2);
     }
     /* `??` binds tighter than the comparisons and groups from the
-       right. `?.` stands where `.` stands, before a field or a call. */
+       right. */
     parses_to("fn f() -> bool\n"
               "{\n"
-              "    return a ?? b ?? c == d && p?.next?.go(1) != none;\n"
+              "    return a ?? b ?? c == d && p.next.go(1) != none;\n"
               "}\n",
               "function f\n"
               "  result\n"
@@ -745,8 +745,8 @@ void test_parser(void)
               "          ident d\n"
               "        equality !=\n"
               "          call\n"
-              "            optional_field go\n"
-              "              optional_field next\n"
+              "            field go\n"
+              "              field next\n"
               "                ident p\n"
               "            int_lit 1\n"
               "          none\n");

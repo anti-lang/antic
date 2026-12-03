@@ -252,7 +252,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` and chaining `?.` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`, and `v is Shape.Circle` on a variant, `geo.Shape.Circle` for a variant of another module. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operators on classes](#operators-on-classes) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -281,7 +281,6 @@ let b = 2;
 let c = 'q';
 let fallback = Node { value: 0, next: none };
 let maybe: ?*Node = none;
-let node: ?*Node = &fallback;
 let shape = Shape.Empty;
 ```
 -->
@@ -290,7 +289,6 @@ let q = a / b;
 let neg = -a;
 let w = a +% b;
 let p = maybe ?? &fallback;
-let v = node?.next?.next;
 let addr = &a;
 let back = *addr;
 if c >= 'a' && c < 'z' { }
@@ -1194,7 +1192,7 @@ if n.next != none {
 
 ## Optional values
 
-`?T` is a `T` or `none`, for a value of any type, and follows every rule of `?*T`. It compares with `none`, narrows after a test, and works with `if let`, `let ... else`, `??`, `?.` and the guards of `catch`, and it is used as a `T` only after a test proves it holds one. `none` means that nothing is there, which is normal, and a failure is `may fail`: `map.get(key)` gives `?V`, and `text.parse_int(s)` stays `may fail`. A `?T` of a value type is the value and one flag byte, padded to the type's alignment, and `?*T` and `?fn(...)` stay one pointer. `?Match` is a `?T` of `Match`. The C header writes `?T` as `struct anti_opt_<T>` with `value` and `has`, and a user type name stands after its length there, `anti_opt_4Spot`.
+`?T` is a `T` or `none`, for a value of any type, and follows every rule of `?*T`. It compares with `none`, narrows after a test, and works with `if let`, `let ... else`, `??` and the guards of `catch`, and it is used as a `T` only after a test proves it holds one. `none` means that nothing is there, which is normal, and a failure is `may fail`: `map.get(key)` gives `?V`, and `text.parse_int(s)` stays `may fail`. A `?T` of a value type is the value and one flag byte, padded to the type's alignment, and `?*T` and `?fn(...)` stay one pointer. `?Match` is a `?T` of `Match`. The C header writes `?T` as `struct anti_opt_<T>` with `value` and `has`, and a user type name stands after its length there, `anti_opt_4Spot`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1946,7 +1944,7 @@ Keywords: `abstract alloc as assert atomic break catch chan class concrete const
 
 Contextual words: `packed align by in final own transient operator mutable snapshot keep allow lent`, `fatal` and `none` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 
-Tokens beside the operators of C: `:: => -> .. ... ?* ?? ?.`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
+Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
 

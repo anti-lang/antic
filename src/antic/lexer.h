@@ -77,7 +77,7 @@ enum token_kind {
        among the operators because they were added here, and a library
        file stores the kind of an operator, so no kind moves. */
     TOKEN_ATOMIC, TOKEN_DISPATCH, TOKEN_JOIN, TOKEN_JOIN_ALL,
-    TOKEN_QUESTION_QUESTION, TOKEN_QUESTION_DOT,
+    TOKEN_QUESTION_QUESTION,
     /* The wrapping operators `+% -% *%`. */
     TOKEN_PLUS_WRAP, TOKEN_MINUS_WRAP, TOKEN_STAR_WRAP,
     /* Their compound assignments, `+%= -%= *%=`, from

@@ -1277,11 +1277,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_FORMAT:
         xformat(cl, n, e);
         break;
-    case EXPR_OPTIONAL:
-        n->as.optional.base = xe(cl, e->as.optional.base);
-        n->as.optional.bound = xsym(cl, e->as.optional.bound);
-        n->as.optional.access = xe(cl, e->as.optional.access);
-        break;
     case EXPR_SYNC_OP:
         n->as.sync_op.target = xe(cl, e->as.sync_op.target);
         n->as.sync_op.value = xe(cl, e->as.sync_op.value);

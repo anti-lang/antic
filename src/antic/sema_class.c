@@ -1664,16 +1664,6 @@ static void set_by_base(const struct required *r, const struct expr *e,
     }
 }
 
-/* The call that carries the handler of a statement: the value itself,
-   or the call after a `?.`. */
-static const struct expr *handled_call(const struct expr *e)
-{
-    if (e->kind == EXPR_OPTIONAL) {
-        e = e->as.optional.access;
-    }
-    return e->kind == EXPR_CALL ? e : NULL;
-}
-
 /* The handler of a failing call runs on a path of its own. What it
    assigns does not count after the call. */
 static void sets_handler(struct checker *c, const struct required *r,
@@ -1717,16 +1707,14 @@ static bool sets_stmt(struct checker *c, const struct required *r,
         return true;
     case STMT_EXPR:
         set_by_base(r, s->as.expr, set);
-        if (handled_call(s->as.expr) != NULL) {
-            sets_handler(c, r, &handled_call(s->as.expr)->as.call.handler,
-                         set);
+        if (s->as.expr->kind == EXPR_CALL) {
+            sets_handler(c, r, &s->as.expr->as.call.handler, set);
         }
         /* A call of a function that returns `never` ends the path. */
         return !sema_calls_never(s);
     case STMT_LET:
-        if (s->as.let.value != NULL && handled_call(s->as.let.value) != NULL) {
-            sets_handler(c, r, &handled_call(s->as.let.value)->as.call.handler,
-                         set);
+        if (s->as.let.value != NULL && s->as.let.value->kind == EXPR_CALL) {
+            sets_handler(c, r, &s->as.let.value->as.call.handler, set);
         }
         return true;
     case STMT_IF:

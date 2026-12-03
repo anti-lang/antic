@@ -15,11 +15,6 @@ const NOTHING: ?*int = none;
 class Counter
 {
 	pub n: int = 0,
-
-	pub fn next_of(self, k: int) -> ?*Counter
-	{
-		return none;
-	}
 }
 
 struct Pair
@@ -189,13 +184,6 @@ fn join_right_of_coalesce(q: ?*int) -> ?*int
 	let c = Counter { };
 	let job = dispatch &c -> bump(1);
 	return q ?? twice(join(job));
-}
-
-fn join_after_optional_call(r: ?*Counter) -> ?*Counter
-{
-	let c = Counter { };
-	let job = dispatch &c -> bump(1);
-	return r?.next_of(join(job));
 }
 
 fn closure_returns_outer() -> int

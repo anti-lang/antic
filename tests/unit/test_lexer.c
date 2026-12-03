@@ -388,13 +388,13 @@ void test_lexer(void)
               "|| | |= ^ ^= ~ + += * *= / /= % %= , :: : ; [ ] ( ) { }",
               k, sizeof k / sizeof k[0]);
     }
-    /* `??` and `?.` are one token each, as `?*` is, and a lone `?`
-       stays one. */
+    /* `??` is one token, as `?*` is, and a lone `?` stays one, before a
+       `.` as well. */
     {
         static const enum token_kind k[] = {
             TOKEN_IDENT, TOKEN_QUESTION_QUESTION, TOKEN_IDENT,
-            TOKEN_QUESTION_DOT, TOKEN_IDENT, TOKEN_QUESTION_STAR, TOKEN_IDENT,
-            TOKEN_AS, TOKEN_QUESTION, TOKEN_STAR, TOKEN_IDENT};
+            TOKEN_QUESTION, TOKEN_DOT, TOKEN_IDENT, TOKEN_QUESTION_STAR,
+            TOKEN_IDENT, TOKEN_AS, TOKEN_QUESTION, TOKEN_STAR, TOKEN_IDENT};
         kinds("a ?? b?.c ?*d as? *e", k, sizeof k / sizeof k[0]);
     }
     /* The wrapping operators are one token each. A `%` after the plain

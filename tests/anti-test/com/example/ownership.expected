@@ -14,10 +14,8 @@ ok com.example.ownership.none_in_a_helper
 ok com.example.ownership.none_in_tests
 ok com.example.ownership.none_or_in_a_helper
 ok com.example.ownership.none_or_in_tests
-ok com.example.ownership.chain_in_a_helper
-ok com.example.ownership.chain_in_tests
 ok com.example.ownership.to_slice_in_a_helper
 ok com.example.ownership.to_slice_in_tests
 ok com.example.ownership.take_in_a_helper
 ok com.example.ownership.take_in_tests
-anti test: 22 tests in 1 modules, 0 modules failed
+anti test: 20 tests in 1 modules, 0 modules failed

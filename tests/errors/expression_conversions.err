@@ -10,7 +10,7 @@ expression_conversions.anti:90:15: error: expected `int`, found `?*H`
 expression_conversions.anti:91:16: error: expected `*int`, found `?*H`
 expression_conversions.anti:92:19: error: expected `fn(int)`, found `?fn()`
 expression_conversions.anti:93:14: error: the value may be `none`, check it or use `?*T`
-expression_conversions.anti:95:19: error: the value may be `none`, check it or use `?*T`
+expression_conversions.anti:95:19: error: `p` may be `none`, check it or use `?*T`
 expression_conversions.anti:99:16: error: expected `int`, found `?Match`
 expression_conversions.anti:101:17: error: expected `int`, found `Match`
 expression_conversions.anti:103:11: error: unknown name `missing`

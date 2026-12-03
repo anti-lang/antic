@@ -2,11 +2,11 @@
 //! Each gets its one message: a class pointer where an `int`, a `*int` or a
 //! `?fn()` is expected, a `?int` where a `?str` or a `str` is, a `?*H` where an
 //! `int` or a `*int` is, a `?fn()` where an `fn(int)` is, a match where an
-//! `int` is, a field of a call through `?.`, a lent pointer where an `int` is,
-//! a function a local holds where an `own fn` is, conversions that `as` and
-//! `is` do not take, `!` of a name that is not there, `&` of an element of a
-//! call, and a lent pointer read through `*` and stored. `destroy(*pp)` of the
-//! object a pointer reaches is taken.
+//! `int` is, a pointer that may be `none` where a `*H` is, a lent pointer where
+//! an `int` is, a function a local holds where an `own fn` is, conversions that
+//! `as` and `is` do not take, `!` of a name that is not there, `&` of an
+//! element of a call, and a lent pointer read through `*` and stored.
+//! `destroy(*pp)` of the object a pointer reaches is taken.
 
 import anti.lang;
 import anti.regex;
@@ -90,9 +90,9 @@ fn main() -> int
 	let g: int = find();
 	let i: *int = find();
 	let j: fn(int) = maybe_fn();
-	let k: *H = find()?.h;
+	let k: *H = find();
 	let p: ?*Circle = &c;
-	let l: *Circle = p?.get();
+	let l: *Circle = p;
 	let m = regex.matches("abc", re"b") catch {
 		return 1;
 	};

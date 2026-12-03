@@ -327,9 +327,6 @@ static void definite_joins(const struct expr *e, struct join_keys *keys)
         definite_joins(e->as.cast.operand, keys);
         return;
     case EXPR_CALL:
-        if (e->as.call.optional) {
-            return;
-        }
         for (i = 0; i < e->as.call.arg_count; i++) {
             definite_joins(e->as.call.args[i], keys);
         }

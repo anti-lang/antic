@@ -1,11 +1,11 @@
-//! `dup`, the address `&x`, a read through `*p`, `none`, `??`, `p?.x` and
-//! `to_slice`, each in these places: method, loop body, switch arm, if let,
-//! defer, undo, catch handler, closure, worker, dispatch or parallel, select
-//! arm, generic body, nested type. Each place is a function of its own that
-//! fills a `Marks`, and the program prints one line per construct and place. A
-//! worker and a dispatched closure give one number, the sum of the seven marks.
-//! A `Node` owns a `Leaf`, so `dup` copies both, and the line of `dup` adds
-//! 1000 when the copy holds a leaf of its own.
+//! `dup`, the address `&x`, a read through `*p`, `none`, `??` and `to_slice`,
+//! each in these places: method, loop body, switch arm, if let, defer, undo,
+//! catch handler, closure, worker, dispatch or parallel, select arm, generic
+//! body, nested type. Each place is a function of its own that fills a `Marks`,
+//! and the program prints one line per construct and place. A worker and a
+//! dispatched closure give one number, the sum of the six marks. A `Node` owns
+//! a `Leaf`, so `dup` copies both, and the line of `dup` adds 1000 when the
+//! copy holds a leaf of its own.
 
 import anti.lang;
 
@@ -47,7 +47,6 @@ struct Marks
 	copied: int,
 	nothing: int,
 	other: int,
-	chained: int,
 	walked: int,
 }
 
@@ -86,12 +85,12 @@ fn failing(k: int) -> int may fail
 
 fn sum(m: *Marks) -> int
 {
-	return m.address + m.read + m.copied + m.nothing + m.other + m.chained + m.walked;
+	return m.address + m.read + m.copied + m.nothing + m.other + m.walked;
 }
 
 fn clear() -> Marks
 {
-	return Marks { address: 0, read: 0, copied: 0, nothing: 0, other: 0, chained: 0, walked: 0 };
+	return Marks { address: 0, read: 0, copied: 0, nothing: 0, other: 0, walked: 0 };
 }
 
 class Places
@@ -119,7 +118,6 @@ class Places
 			let empty: ?*Node = none;
 			m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 			m.other = (maybe(&node, false) ?? &node).n + 1;
-			m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 			let all = Count { at: k + self.base, end: k + self.base + 3 }.to_slice();
 			m.walked = all[0] + all[1] + all[2] + all.len * 100;
 			free(all.ptr);
@@ -143,7 +141,6 @@ class Places
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: k + self.base, end: k + self.base + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -174,7 +171,6 @@ fn in_loop(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing += (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other += (maybe(&node, false) ?? &node).n + 1;
-		m.chained += leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: k + i, end: k + i + 3 }.to_slice();
 		m.walked += all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -203,7 +199,6 @@ fn in_switch(k: int, m: *Marks)
 			let empty: ?*Node = none;
 			m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 			m.other = (maybe(&node, false) ?? &node).n + 1;
-			m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 			let all = Count { at: k, end: k + 3 }.to_slice();
 			m.walked = all[0] + all[1] + all[2] + all.len * 100;
 			free(all.ptr);
@@ -232,7 +227,6 @@ fn in_if_let(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: v, end: v + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -260,7 +254,6 @@ fn in_defer(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: k, end: k + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -287,7 +280,6 @@ fn in_undo(k: int, m: *Marks) may fail
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: k, end: k + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -314,7 +306,6 @@ fn in_catch(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: k + d, end: k + d + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -345,7 +336,6 @@ fn in_closure(k: int, m: *Marks)
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: v, end: v + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -375,7 +365,6 @@ worker fn tally(part: []int) -> int
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: v, end: v + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -432,7 +421,6 @@ fn in_dispatch(k: int) -> int
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
-		m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 		let all = Count { at: v, end: v + 3 }.to_slice();
 		m.walked = all[0] + all[1] + all[2] + all.len * 100;
 		free(all.ptr);
@@ -466,7 +454,6 @@ fn in_select(c: chan int, k: int, m: *Marks)
 			let empty: ?*Node = none;
 			m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 			m.other = (maybe(&node, false) ?? &node).n + 1;
-			m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 			let all = Count { at: *v, end: *v + 3 }.to_slice();
 			m.walked = all[0] + all[1] + all[2] + all.len * 100;
 			free(all.ptr);
@@ -474,7 +461,7 @@ fn in_select(c: chan int, k: int, m: *Marks)
 	}
 }
 
-/// The generic body holds the seven and the same of a `T`: the address of its
+/// The generic body holds the six and the same of a `T`: the address of its
 /// parameter, a copy of what the address points at and `??` on `?*T`.
 fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 {
@@ -493,7 +480,6 @@ fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 	let empty: ?*Node = none;
 	m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 	m.other = (maybe(&node, false) ?? &node).n + 1;
-	m.chained = leaf_n(maybe(&node, true)?.leaf) + leaf_n(maybe(&node, false)?.leaf);
 	let all = Count { at: k, end: k + 3 }.to_slice();
 	m.walked = all[0] + all[1] + all[2] + all.len * 100;
 	free(all.ptr);
@@ -513,7 +499,6 @@ fn show(place: str, m: *Marks)
 	printf("dup in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.copied as c_int);
 	printf("none in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.nothing as c_int);
 	printf("?? in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.other as c_int);
-	printf("p?.x in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.chained as c_int);
 	printf("to_slice in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.walked as c_int);
 	*m = clear();
 }
@@ -540,8 +525,8 @@ fn main() -> int
 	show("catch handler", &m);
 	in_closure(8, &m);
 	show("closure", &m);
-	printf("the seven in a worker: %d\n".ptr, in_worker(9) as c_int);
-	printf("the seven in a dispatch: %d\n".ptr, in_dispatch(10) as c_int);
+	printf("the six in a worker: %d\n".ptr, in_worker(9) as c_int);
+	printf("the six in a dispatch: %d\n".ptr, in_dispatch(10) as c_int);
 	let c = chan int(1);
 	in_select(c, 12, &m);
 	show("select arm", &m);

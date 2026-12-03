@@ -3,12 +3,11 @@
 //! and on a struct that is no iterator, `is` with a type that is no case, a
 //! case of another variant, of a name that is no variant and of a module that
 //! is not there, on a value and on a name that is not there, an interpolation
-//! of a pointer, formats an integer does not take, `?.` before a function that
-//! is not called, literals of a module and of a function, `dup` of a bound
-//! function, `none` where a type parameter stands, a tuple and arrays of a name
-//! that is not there, and `try` before a name that is not there. A singleton
-//! names its own literal in its body, and `as` converts between two parameters
-//! that `Float` constrains.
+//! of a pointer, formats an integer does not take, literals of a module and of
+//! a function, `dup` of a bound function, `none` where a type parameter stands,
+//! a tuple and arrays of a name that is not there, and `try` before a name that
+//! is not there. A singleton names its own literal in its body, and `as`
+//! converts between two parameters that `Float` constrains.
 
 import anti.lang;
 import anti.text;
@@ -119,8 +118,6 @@ fn main() -> int
 	let fe = f"{n:e}";
 	let ff = f"{n:f}";
 	let k = K { };
-	let kp: ?*K = &k;
-	let bound = kp?.get;
 	let lm = nope.X { };
 	let lf = f { };
 	let du = dup(k.get);

@@ -1297,7 +1297,7 @@ static bool const_index(struct checker *c, struct expr *e,
 }
 
 /* Evaluate a checked expression into *out. Returns false where the
-   expression holds a form no constant may, such as a call or `?.`, and
+   expression holds a form no constant may, such as a call, and
    reports most of them as `... is not a constant expression`. */
 bool sema_eval_const(struct checker *c, struct expr *e,
                      struct const_value *out)
@@ -1408,9 +1408,6 @@ bool sema_eval_const(struct checker *c, struct expr *e,
         return fail_const(c, e, "`to_slice`");
     case EXPR_FN:
         return fail_const(c, e, "an anonymous function");
-    /* The field or the call reads through a pointer. */
-    case EXPR_OPTIONAL:
-        return fail_const(c, e, "`?.`");
     }
     return false;
 }

@@ -159,13 +159,6 @@ fn helper_none_or(k: int) -> int
 		+(maybe(&node, true) ?? &other).n;
 }
 
-fn helper_chain(k: int) -> int
-{
-	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-	return leaf_n(maybe(&node, true)?.leaf) * 100
-		+leaf_n(maybe(&node, false)?.leaf);
-}
-
 fn helper_to_slice(k: int) -> int
 {
 	let all = Count { at: k, end: k + 3 }.to_slice();
@@ -316,21 +309,6 @@ tests
 		assert(got18 == 31);
 		let got19 = (maybe(&node, true) ?? &other).n;
 		assert(got19 == 30);
-	}
-
-	fn chain_in_a_helper()
-	{
-		let got20 = helper_chain(8);
-		assert(got20 == 899);
-	}
-
-	fn chain_in_tests()
-	{
-		let node = Node { n: 40, leaf: alloc Leaf { n: 41 } };
-		let got21 = leaf_n(maybe(&node, true)?.leaf);
-		assert(got21 == 41);
-		let got22 = leaf_n(maybe(&node, false)?.leaf);
-		assert(got22 == -1);
 	}
 
 	fn to_slice_in_a_helper()

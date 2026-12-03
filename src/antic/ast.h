@@ -130,7 +130,6 @@ enum expr_kind {
     EXPR_JOIN,                      /* join(job) and join_all(jobs) */
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
-    EXPR_OPTIONAL,                  /* `p?.x` and `p?.f(args)`, checked */
     EXPR_SYNC_OP,                   /* an operation of a channel */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
@@ -331,9 +330,6 @@ struct expr {
             /* The call cannot fail and gives a `?*T`, so its `catch`
                guards the pointer and the `let` takes it over. */
             bool guards_pointer;
-            /* The call stands after `?.`, which gives a `?*T` whatever
-               the call gives, so a `catch` may guard that. */
-            bool optional;
             /* `s.matches(r)` stands where a condition is read and is
                only tested, so it asks for no groups. Set by the checker
                before it checks the call. */
@@ -390,7 +386,6 @@ struct expr {
             uint32_t enum_value;    /* the index of an enum value, plus 1 */
             bool promoted;          /* the checker wrote it, not the program */
             bool element;           /* `t.0`, which names the field `_0` */
-            bool optional;          /* `p?.x`, until the checker reads it */
         } field;
         struct {
             struct name module;     /* empty when unqualified */
@@ -470,14 +465,6 @@ struct expr {
         /* `it.to_slice()`: the iterator and the loop over it, which
            collects every value into new memory. */
         struct iteration collect;   /* EXPR_COLLECT */
-        /* The checker's form of `p?.x` and `p?.f(args)`. bound holds the
-           value of base, and access is the field or the call that reads
-           it when it is not `none`. */
-        struct {
-            struct expr *base;
-            struct symbol *bound;
-            struct expr *access;
-        } optional;                 /* EXPR_OPTIONAL */
         /* The channel an operation reads, the value that `send` puts
            and the capacity of `chan T(n)`, and the element type that
            `chan T(n)` names. */

@@ -888,8 +888,7 @@ static void check_dispatch(struct escape_walk *w, const struct expr *e)
 
 /* Whether e joins the job sym whenever it is evaluated: `join(sym)`, or
    an operand, a cast, an argument or a part of an `f"..."` that does.
-   The right side of `&&`, `||` and `??` and a call after `?.` may not
-   run. */
+   The right side of `&&`, `||` and `??` may not run. */
 static bool joins(const struct expr *e, const struct symbol *sym)
 {
     size_t i;
@@ -914,7 +913,7 @@ static bool joins(const struct expr *e, const struct symbol *sym)
     case EXPR_CAST:
         return joins(e->as.cast.operand, sym);
     case EXPR_CALL:
-        for (i = 0; !e->as.call.optional && i < e->as.call.arg_count; i++) {
+        for (i = 0; i < e->as.call.arg_count; i++) {
             if (joins(e->as.call.args[i], sym)) {
                 return true;
             }

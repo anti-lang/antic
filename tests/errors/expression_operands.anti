@@ -1,9 +1,8 @@
 //! Operands that the checker refuses, one mistake per line. Each gets its one
-//! message: a `dup` of a union and of a channel, `?.` after an `int` and on a
-//! field of a call that is no pointer, a slice whose bound or base is no name
-//! of the program, `alloc` with a count of text, a tuple of one element too
-//! many, an array literal, a conversion and an interpolation of a name that is
-//! not there, and `try` before a local that may be `none`.
+//! message: a `dup` of a union and of a channel, a slice whose bound or base is
+//! no name of the program, `alloc` with a count of text, a tuple of one element
+//! too many, an array literal, a conversion and an interpolation of a name that
+//! is not there, and `try` before a local that may be `none`.
 
 import anti.lang;
 import anti.text;
@@ -14,16 +13,6 @@ union Bits
 	f: f64,
 }
 
-struct Holder
-{
-	n: int,
-}
-
-fn make() -> ?*Holder
-{
-	return none;
-}
-
 fn main() -> int
 {
 	let u = Bits { i: 1 };
@@ -31,8 +20,6 @@ fn main() -> int
 	let m = chan int(1);
 	let w = dup(m);
 	let n = 3;
-	let x = n?.p;
-	let y = make()?.n;
 	let s = [1, 2];
 	let z = s[0..missing_high];
 	let q = missing_base[0..1];

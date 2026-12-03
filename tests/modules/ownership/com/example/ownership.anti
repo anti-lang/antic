@@ -231,16 +231,6 @@ pub fn gen_none_or<T>(p: ?*T, other: *T) -> *T
 	return p ?? other;
 }
 
-pub fn run_chain(p: *Node) -> int
-{
-	return leaf_n(maybe(p, true)?.leaf) * 100 + leaf_n(maybe(p, false)?.leaf);
-}
-
-pub fn gen_chain<T>(p: ?*Slot<*T>) -> ?*T
-{
-	return p?.held;
-}
-
 pub fn run_to_slice(k: int) -> []int
 {
 	return Count { at: k, end: k + 3 }.to_slice();

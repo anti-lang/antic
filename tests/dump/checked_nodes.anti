@@ -1,8 +1,8 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
-//! tree cannot hold: the read and the write of an atomic field, `p?.x`,
-//! `to_slice` of an iterator, a call whose error the `catch` of its block
-//! takes, and the bound names of a `switch` on a variant and of a `select` and
-//! `take` of an `own` field.
+//! tree cannot hold: the read and the write of an atomic field, `to_slice` of
+//! an iterator, a call whose error the `catch` of its block takes, and the
+//! bound names of a `switch` on a variant and of a `select` and `take` of an
+//! `own` field.
 
 import anti.lang;
 
@@ -56,14 +56,6 @@ fn atomics(h: *Hits) -> int
 		return h.count.load();
 	}
 	return 0;
-}
-
-fn optional(p: ?*Node) -> int
-{
-	let next = p?.next else {
-		return -1;
-	};
-	return next.n;
 }
 
 fn collected(it: *CountIter) -> int

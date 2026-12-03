@@ -1,7 +1,7 @@
 ---
 title: "Optionals"
-description: "Nullable pointers, ?T of any type and its layout, narrowing, if let, let ... else, ??, ?. and the refusals of the checker."
-summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else`, `??`, `?.` and the guards of `catch`, each with how antic builds it and what it costs."
+description: "Nullable pointers, ?T of any type and its layout, narrowing, if let, let ... else, ?? and the refusals of the checker."
+summary: "`*T` and `?*T`, narrowing, `?T` of any type with its layout, and the forms that read an optional, `if let`, `let ... else`, `??` and the guards of `catch`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
@@ -483,25 +483,22 @@ For a C++ programmer:
 
 ### What you know
 
-Java reads an `Optional` with `isPresent` and `get`, `orElse` and `map`. C++ has `has_value`, `value_or` and, since C++23, `and_then`. C tests the pointer or the sentinel with `if`. Kotlin and C# have `?:` or `??` and `?.` for the same purpose.
+Java reads an `Optional` with `isPresent` and `get`, `orElse` and `map`. C++ has `has_value`, `value_or` and, since C++23, `and_then`. C tests the pointer or the sentinel with `if`. Kotlin and C# have `?:` or `??` for the same purpose.
 
 ### The feature
 
-Five forms read a `?*T` or a `?T`. Each evaluates the optional once.
+Four forms read a `?*T` or a `?T`. Each evaluates the optional once.
 
 | Form | What it does |
 |---|---|
 | `if let x = e { }` | binds `x` to the value in the block when `e` is not `none`. `else if let` and `else` continue the chain |
 | `let x = e else { };` | binds `x` to the value for the rest of the block. The `else` block runs on `none` and leaves the enclosing block |
 | `e ?? d` | gives the value of `e`, or `d` when `e` is `none`. `d` is evaluated only then |
-| `p?.next`, `p?.f(args)` | reads a pointer field, or calls a function that gives a pointer, when `p` is not `none`. The result is a `?*U`, and `none` when `p` is |
 | `e catch fatal`, `e catch err { }` | ends the program, or runs the handler, when `e` is `none` |
 
 `if let` and `let ... else` bind a new name, so they also read a field or the result of a call, which narrowing does not reach.
 
-`?.` reaches a pointer alone. A field or a result of another type is refused, since the result must itself be able to hold `none`. A chain continues with `?.`: `n?.next?.next`.
-
-`try` is no sixth form. It forwards an error, and a value that may be `none` carries none, so the checker refuses `try` on an optional and names the two forms that fit. A function that forwards a missing value as an error writes `let x = e else { fail "missing"; };`.
+`try` is no fifth form. It forwards an error, and a value that may be `none` carries none, so the checker refuses `try` on an optional and names the two forms that fit. A function that forwards a missing value as an error writes `let x = e else { fail "missing"; };`.
 
 `e catch` on an optional turns `none` into an error of the class `anti.lang.NoneDereference`. Its code is 1, and its message is `the pointer is none` for a `?*T` and `the value is none` for a `?T` of a value. `catch fatal` prints it and ends the program. `catch err { }` binds it, and the handler ends with `yield v` or leaves, as the handler of a failing call does.
 
@@ -511,8 +508,6 @@ import anti.io;
 import anti.text;
 
 struct Point { x: int, y: int }
-
-struct Node { value: int, next: ?*Node }
 
 fn find(key: int) -> ?int
 {
@@ -546,15 +541,10 @@ fn sum(a: int, b: int) -> int
 fn main() -> int
 {
 	let origin = Point { x: 7, y: 8 };
-	let third = Node { value: 3, next: none };
-	let second = Node { value: 2, next: &third };
-	let first: ?*Node = &second;
 
 	let a = find(1) ?? 0;
 	let b = find(2) ?? -1;
 	let c = lookup(2, &origin) ?? &origin;
-	let d = first?.next;
-	let e = first?.next?.next;
 	let h = find(1) else {
 		return 1;
 	};
@@ -562,7 +552,7 @@ fn main() -> int
 	let m = lookup(2, &origin) catch err {
 		yield &origin;
 	};
-	let line = f"a {a}, b {b}, c {c.x}, d {d != none}, e {e != none}, h {h}, k {k.y}, m {m.y}";
+	let line = f"a {a}, b {b}, c {c.x}, h {h}, k {k.y}, m {m.y}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sum {sum(1, 1)} {sum(2, 1)} {sum(2, 2)}";
@@ -573,11 +563,9 @@ fn main() -> int
 ```
 
 ```text output
-a 10, b -1, c 7, d true, e false, h 10, k 8, m 8
+a 10, b -1, c 7, h 10, k 8, m 8
 sum 10 10 -1
 ```
-
-`first?.next` is the node after `second`, which exists. `first?.next?.next` is the one after that, and `third.next` is `none`.
 
 The checker refuses each of the following.
 
@@ -624,17 +612,6 @@ fn read(p: ?*int) -> int
 ```
 
 ```anti refused
-//! error: `?.` on `n.value`, which is not a pointer
-struct Node { value: int, next: ?*Node }
-
-fn value_of(n: ?*Node) -> int
-{
-	let v = n?.value;
-	return 0;
-}
-```
-
-```anti refused
 //! error: `try` forwards an error, and a value that may be `none` has none: use `let ... else` or `??`
 fn find(n: int) -> ?int
 {
@@ -669,8 +646,6 @@ Every form is one test and a branch. For a `?*T` the test compares the pointer w
 
 ```anti
 //! name: reads
-struct Node { value: int, next: ?*Node }
-
 export fn or_default(v: ?int, d: int) -> int
 {
 	return v ?? d;
@@ -680,11 +655,6 @@ export fn must(p: ?*int) -> int
 {
 	let q = p catch fatal;
 	return *q;
-}
-
-fn third(n: ?*Node) -> ?*Node
-{
-	return n?.next?.next;
 }
 ```
 
@@ -720,27 +690,6 @@ retq
 
 In the release build the optional arrives in two registers, the value in `rdi` and the flag in the low byte of `rsi`. `testb` tests the flag and `cmoveq` takes the default when it is 0. The branch is gone.
 
-```ir excerpt=reads target=linux-x86_64 mode=dev
-fn reads.third(%0: ptr) -> ptr {
-b0:
-    %1 = copy ptr %0
-    %2 = copy ptr 0
-    %3 = eq i8 %0, 0
-    branch %3, b2, b1
-b1:
-    %4 = ptradd inbounds %1, offset_of reads.Node.next
-    %5 = load ptr %4 !type reads.Node.next
-    %2 = copy ptr %5
-    jump b2
-b2:
-    %6 = copy ptr %2
-    %7 = copy ptr 0
-    %8 = eq i8 %2, 0
-    branch %8, b4, b3
-```
-
-Each `?.` is the same four steps. `%2` starts as 0, the `none` result. `%3` tests the left side, and `b1` loads the field only when the left side is not `none`. `b2` begins the second `?.` on the result of the first. A chain of n `?.` is n tests, and it stops loading at the first `none`.
-
 ```llvm excerpt=reads target=linux-x86_64 mode=release
 b0:
   %v3 = icmp eq ptr %p0, null
@@ -759,7 +708,7 @@ This is `must`. The guard is the compare with null. `b1` is the `none` path: it 
 
 `catch err { }` on an optional builds the same `NoneDereference`, binds it to `err` and deletes it when the handler ends.
 
-Where it lives: `check_optional` of `src/antic/sema_expr.c` checks `?.`, and `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if let`. `coalesce` and `lower_optional` of `src/antic/lower_expr.c` write `??` and `?.`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`, and `lower_pointer_guard` and `lower_guard_missing` of `src/antic/lower_error.c` the guard of a `catch`. `NoneDereference` is in `src/std/anti/lang.anti`.
+Where it lives: `sema_if_let_none` of `src/antic/sema_pattern.c` rewrites `if let`. `coalesce` of `src/antic/lower_expr.c` writes `??`. `lower_let_unwrap` of `src/antic/lower_stmt.c` writes `let ... else`, and `lower_pointer_guard` and `lower_guard_missing` of `src/antic/lower_error.c` the guard of a `catch`. `NoneDereference` is in `src/std/anti/lang.anti`.
 
 ### What it costs
 
@@ -768,8 +717,6 @@ Where it lives: `check_optional` of `src/antic/sema_expr.c` checks `?.`, and `se
 | `if let` | one copy of the whole `?T` into the new name, one load of the flag, one branch | one test, and the copy where `opt` keeps it |
 | `let ... else` | one copy of the whole `?T` into a slot, one test, one branch, one copy of the value into the new name | the same, where `opt` keeps the copies |
 | `e ?? d` | one test, one branch | one test, and a conditional move where both sides are cheap |
-| `p?.x` | one test, one branch, one load | the same |
-| A chain of n `?.` | n tests, up to n loads | the same |
 | `e catch fatal`, value there | one test, one branch not taken | the same |
 | `e catch fatal`, `none` | one heap allocation of the error, then the program ends | the same |
 | `e catch err { }`, `none` | one heap allocation and one `anti_rt_delete` of the error | the same |
@@ -807,13 +754,13 @@ The choice among the forms follows what the code does on `none`:
 - An early exit from the function or the loop is `let ... else`, which leaves a plain name for the rest of the block.
 - Two paths that both go on are `if let` with an `else`.
 - A missing value that is a defect of the program is `catch fatal`, which costs nothing until it happens.
-- A walk through a chain of pointers is `?.`, one test per link.
+- A walk through a chain of pointers is a `while p != none do { }` that narrows `p` in its body, one test per link.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `?.` does not reach an `int` field. `p?.count` is refused, and `if let q = p { }` reads `q.count`.
+- No `?.` reads a member through an optional. `if let q = p { }` reads `q.count`.
 - `??` evaluates its right side only for `none`, as `orElseGet` does. `orElse` evaluates its argument always.
 - Narrowing and `if let` differ in what they reach: narrowing tests a name, and `if let` binds any expression.
 
@@ -827,4 +774,4 @@ For a C++ programmer:
 
 - `e ?? d` is `value_or(d)` with a lazy `d`.
 - `if let x = e` copies the value, as `if (auto x = e)` does. Writing `x` does not change `e`.
-- `?.` gives a pointer or `none` and reaches pointer members alone. A member of another type is read after `if let`.
+- No `and_then` and no `?.` exist. A member is read after `if let` or a test.

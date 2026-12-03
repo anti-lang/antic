@@ -2175,11 +2175,7 @@ static struct type *unfailing_result(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.call.handler.kind != HANDLE_NONE) {
-        bool after_optional =
-            e->as.call.optional &&
-            (e->as.call.handler.kind == HANDLE_BLOCK ||
-             e->as.call.handler.kind == HANDLE_FATAL);
-        if (!types_is_nullable(fn->result) && !after_optional) {
+        if (!types_is_nullable(fn->result)) {
             sema_error_at(c, e->as.call.handler.pos,
                           "this call cannot fail, so it has no error to "
                           "handle");
