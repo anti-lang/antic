@@ -690,11 +690,6 @@ static struct symbol *own_params_copy(struct clone *cl, const struct expr *e,
     if (outer > 0) {
         struct type *copy = sema_copy_named(k->c, g, args, values);
         owner = type_item(k, copy);
-        if (owner == NULL) {
-            copy_failed(cl, e->pos, &it->name,
-                        "since its class has no copy");
-            return NULL;
-        }
         map.from = g;
         map.to = copy;
         types_symbol_name(&out, copy);
@@ -753,15 +748,10 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
     }
     if (owner != NULL && owner->type_param_count > 0) {
         struct type *g = owner->symbol->type;
-        struct type *copy;
-        struct item *made;
-        copy = sema_copy_named(k->c, g, args, values);
-        made = type_item(k, copy);
-        if (made == NULL) {
-            copy_failed(cl, e->pos, &sym->name,
-                        "since its class has no copy");
-            return NULL;
-        }
+        struct type *copy = sema_copy_named(k->c, g, args, values);
+        /* The item of the copy holds the copies of its members, which
+           the loop reads. */
+        type_item(k, copy);
         for (i = 0; i < g->member_count; i++) {
             if (g->members[i] == it) {
                 return copy->members[i]->symbol;
