@@ -321,6 +321,36 @@ pub fn gen_switch_else<T>(n: int) -> int
 	return acc;
 }
 
+/// A `switch` whose `else` stands between two arms, in a generic function. The
+/// arm after the `else` takes its value, and the `else` takes the rest.
+pub fn gen_else_between_arms<T>(n: int) -> int
+{
+	let acc = size_of(T) as int;
+	switch n {
+		1 => acc += 1,
+		else => {
+			acc += 10;
+		},
+		5 => acc += 100,
+	}
+	return acc;
+}
+
+/// A `switch` whose arm after the `else` ends the narrowing of `p`, which the
+/// `else` before it keeps, in a generic function.
+pub fn gen_narrowed_before_an_arm<T>(cell: ?*int, n: int) -> int
+{
+	let p = cell;
+	if p == none {
+		return -1;
+	}
+	switch n {
+		else => { return *p + size_of(T) as int; },
+		1 => p = none,
+	}
+	return 0;
+}
+
 /// A `switch` whose arms bind the fields of a case.
 pub fn run_arm_binds(n: int) -> int
 {
