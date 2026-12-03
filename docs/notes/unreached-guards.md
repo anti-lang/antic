@@ -1442,7 +1442,7 @@ fixes of T394 and T395 add the sides of the last four rows.
 | `module_operator` of `src/antic/sema_declare.c` | An `operator fn` among the items of a module that has an owner. | An `operator fn` of a class body is a member of the class and no item of the module. |
 | `first_type_name` of `src/antic/sema_declare.c` | A parameter without a type. | The parser gives every parameter of an `operator fn` its type. |
 | `resolve_base` of `src/antic/sema_declare.c` | A base whose symbol is a struct of the error type. | The checker gives the symbol of a type a type of its kind. |
-| `check_own_field`, `check_transient_field` and `resolve_fields` of `src/antic/sema_declare.c` | A field of a function type bound to an object. | No type a program writes is a bound function. |
+| `check_own_field` and `resolve_fields` of `src/antic/sema_declare.c` | A field of a function type bound to an object. | No type a program writes is a bound function. |
 | `check_field_defaults` and `check_function_defaults` of `src/antic/sema_declare.c` | A declared field past the fields of its type. | `declare_fields` gives the type every declared field, after the base. |
 | `declare_members` of `src/antic/sema_declare.c` | A qualifier that names a struct symbol without a type, and a function of the body of a struct. | The checker gives every struct symbol its type, and a struct body holds fields alone. |
 | `sema_declare_all_members` of `src/antic/sema_declare.c` | A singleton, a struct, a union or a class without a type, and a constant of a body without a symbol. | The loops above give every item and every member its symbol and its type. |
@@ -1568,7 +1568,7 @@ the batch, at `0ff649a3`.
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
-| `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`, and `transient` stands in a class body alone. |
+| `lower_struct_descriptor` of `src/antic/lower_desc.c`, line 1717 | A struct without a field. | The parser refuses an empty body with `expected identifier`. |
 | `lower_interface_table` of `src/antic/lower_desc.c`, lines 1955 and 1960 | A function of the class or of the interface without a symbol or a body. | The checker gives every member its symbol and refuses a class that leaves an abstract function of its interface without a body. |
 | `requires_class_field` and `lower_class_record` of `src/antic/lower_desc.c`, lines 1999 and 2047 | A base that is no class. | The base of a class is a class, and the root ends the walk. |
 | `lower_static_descriptor` of `src/antic/lower_desc.c`, line 2111 | A type other than a class and a pointer to one. | The checker refuses `delete`, `destroy` and `dup` of any other type, as `` `delete` needs a class pointer, found `*Point` ``, and the teardown of an owned buffer asks for a class alone. |

@@ -1,11 +1,13 @@
 //! `dup` of the failure `NotOne` of `anti.collection`, by its class and through
-//! the `*lang.Error` that a handler binds.
+//! the `*lang.Error` that a handler binds, and of a `lang.StackTrace`.
 //!
 //! Each error formats its message into bytes of its own. A copy that `dup`
 //! makes keeps its message after the error it copied is deleted, and each case
 //! makes another error of the same length meanwhile, whose bytes would take the
-//! place of the ones the copy only borrowed. The run under `--memory-checks`
-//! reports a read of freed bytes, a double free and a leak.
+//! place of the ones the copy only borrowed. An error whose text was formed and
+//! a trace whose text and names were made give the copy none of them, and the
+//! copy makes its own. The run under `--memory-checks` reports a read of freed
+//! bytes, a double free and a leak.
 
 import anti.collection;
 import anti.lang;
@@ -61,9 +63,47 @@ fn caught()
 	delete(copy);
 }
 
+/// A copy of an error whose text was formed, kept past the original.
+fn texted()
+{
+	let e = collection.NotOne.found("find_one", 4);
+	let formed = e.text().len;
+	let kept = dup(e);
+	delete(e);
+	let other = collection.NotOne.found("find_one", 5);
+	let other_text = other.text();
+	let text = kept.text();
+	printf("text: %.*s\n".ptr, text.len as c_int, text.ptr);
+	printf("text of the same length: %d %d\n".ptr, (text.len == formed) as c_int,
+		(other_text.len == formed) as c_int);
+	delete(other);
+	delete(kept);
+}
+
+/// A copy of a trace whose text and names were made, kept past the original.
+fn traced()
+{
+	let t = lang.StackTrace.capture();
+	let frames = t.frames.len;
+	let text = t.text().len;
+	let names = t.symbolize().len;
+	let kept = dup(t);
+	delete(t);
+	let other = lang.StackTrace.capture();
+	let other_names = other.symbolize().len;
+	printf("trace frames: %d\n".ptr, (kept.frames.len == frames) as c_int);
+	printf("trace names: %d %d\n".ptr, (kept.symbolize().len == names) as c_int,
+		(other_names == names) as c_int);
+	printf("trace text: %d\n".ptr, (kept.text().len == text) as c_int);
+	delete(other);
+	delete(kept);
+}
+
 fn main() -> int
 {
 	not_one();
 	caught();
+	texted();
+	traced();
 	return 0;
 }

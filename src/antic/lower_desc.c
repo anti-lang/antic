@@ -341,11 +341,10 @@ static struct ir_global *struct_global(struct lowerer *l,
 }
 
 /* Whether the field list of a descriptor carries a record of the field.
-   The base and the table pointer have none, and neither has a
-   `transient` field, which no walk of the list reads. */
+   The base and the table pointer have none. */
 static bool listed_field(const struct struct_field *f)
 {
-    return f->form != FIELD_BASE && f->form != FIELD_TABLE && !f->transient;
+    return f->form != FIELD_BASE && f->form != FIELD_TABLE;
 }
 
 /* The count of fields a descriptor lists: the class's own fields, with

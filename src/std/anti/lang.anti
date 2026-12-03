@@ -119,10 +119,12 @@ pub class StackTrace
 	pub own frames: []RawFrame,
 	/// The frames with their names, once `symbolize` ran. The trace takes this
 	/// memory itself, so it never goes to the allocator of a trace that
-	/// `deserialize` made.
-	transient named: ?*FrameNames = none,
-	/// The bytes `text` gave, ended by a NUL.
-	transient text_cache: ?*byte = none,
+	/// `deserialize` made. `dup` leaves the copy without them, and it reads its
+	/// own.
+	named: ?*FrameNames = none,
+	/// The bytes `text` gave, ended by a NUL. `dup` leaves the copy without
+	/// them, and it formats its own.
+	text_cache: ?*byte = none,
 
 	/// The trace of the caller and the calls above it, without the `skip`
 	/// innermost frames, in a new object the caller deletes.
@@ -194,6 +196,36 @@ pub class StackTrace
 		return []Frame { ptr: list, len: self.frames.len };
 	}
 
+	/// A trace in `to` with frames of its own and without the text and the
+	/// names, as `dup` makes one.
+	concrete fn copy(self, to: *Object)
+	{
+		/* DESIGN: the text and the names have one owner, which frees them in
+		   `destruct`, so the copy starts without them and forms its own. The
+		   frames go into memory of the copy, which its `own` field frees. The
+		   field is written through its address, since `=` to an `own` field
+		   would first delete the frames of this trace, whose address the
+		   copy holds until then. */
+		let made = to as *StackTrace;
+		made.named = none;
+		made.text_cache = none;
+		let count = self.frames.len;
+		let list: ?*RawFrame = none;
+		if count > 0 {
+			let room = alloc(RawFrame, count) else {
+				anti_rt_out_of_memory_for(count, size_of(RawFrame));
+			};
+			let i = 0;
+			while i < count do {
+				room[i] = self.frames[i];
+				i += 1;
+			}
+			list = room;
+		}
+		let field = &made.frames;
+		*field = []RawFrame { ptr: list, len: count };
+	}
+
 	fn destruct(self)
 	{
 		free(self.text_cache);
@@ -230,11 +262,11 @@ pub class Error
 	own frames: ?*StackTrace = none,
 	/// The bytes `text` gave, ended by a NUL. `dup` leaves the copy without
 	/// them, and it formats its own.
-	transient text_cache: ?*byte = none,
+	text_cache: ?*byte = none,
 	/// The bytes of `message` when the error owns them, ended by a NUL, or
 	/// `none`. `destruct` frees them, and `own_copied_text` gives the copy that
 	/// `dup` makes bytes of its own.
-	transient kept: ?*byte = none,
+	kept: ?*byte = none,
 
 	/// An error with a code and a message and no cause.
 	///
@@ -372,9 +404,12 @@ pub class Error
 	/// The copy that the compiler writes for `Error` ends with this call.
 	protected fn own_copied_text(self, from: *Error)
 	{
-		/* DESIGN: `kept` is transient, so the copy starts without it and
-		   its `message` borrows the bytes of `from`. It takes bytes of its
-		   own here, so it keeps its text after `from` is deleted. */
+		/* DESIGN: the copy holds the addresses of the text and of the bytes
+		   of `from`, which `from` frees in `destruct`, so it starts without
+		   them and its `message` borrows the bytes of `from`. It takes bytes
+		   of its own here, so it keeps its text after `from` is deleted. */
+		self.text_cache = none;
+		self.kept = none;
 		if from.kept != none {
 			self.keep(self.message);
 		}

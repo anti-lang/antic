@@ -72,15 +72,8 @@ static void field_marks(struct parser *p, struct param *field)
             field->vis = VIS_PROTECTED;
         }
     }
-    /* `transient`, `own`, `atomic` and `mutable` are contextual
-       words before a field name, so a field may still carry one of
-       those names. */
-    if (parser_is_word(p, parser_peek(p), "transient") &&
-        (parser_peek_at(p, 1)->kind == TOKEN_IDENT ||
-         parser_peek_at(p, 1)->kind == TOKEN_ATOMIC)) {
-        parser_next(p);
-        field->transient = true;
-    }
+    /* `own` and `mutable` are contextual words before a field name, so
+       a field may still carry one of those names. */
     if (parser_is_word(p, parser_peek(p), "own") &&
         parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
         parser_next(p);

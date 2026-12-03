@@ -320,8 +320,8 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
 
 /* DESIGN: a copy reaches more parts than a teardown. A class value is
    copied by the copy of its class wherever it stands, whether or not it
-   owns something, since its chain may declare `copy` and the copy gives
-   a `transient` field a fresh value. An `own fn` copies its snapshot.
+   owns something, since its chain may declare `copy`. An `own fn` copies
+   its snapshot.
    Every other part follows sema_needs_teardown: a struct, a tuple, an
    array or a `?T` copies what its parts copy, and a union
    copies its bytes alone. */
@@ -693,13 +693,6 @@ static void copy_field(struct lowerer *l, const struct type *up,
     if (f->form != FIELD_PLAIN && f->form != FIELD_USE) {
         return;
     }
-    /* A `transient` field is derived state, and the copy derives its
-       own. */
-    if (f->transient) {
-        ir_store(l->f, l->b, IR_PTR, ir_int_op(IR_PTR, 0),
-                 field_at(l, up, f, to));
-        return;
-    }
     if (!owns_buffer(f) && !lower_copies_parts(f->type)) {
         return;
     }
@@ -715,12 +708,11 @@ static void copy_field(struct lowerer *l, const struct type *up,
     lower_copy_owned(l, f->type, from, into);
 }
 
-/* DESIGN: an `anti.lang.Error` may own the bytes of its message, in a
-   field that is `transient`. Its copy at to borrows them from the error at
-   self, so a function of the class gives the copy bytes of its own. A
-   class below `Error` may own them as well, as `NotOne` of
-   `anti.collection` does, so the copy of every class whose chain holds
-   `Error` calls it. */
+/* DESIGN: an `anti.lang.Error` may own the bytes of its message. Its copy
+   at to holds the address of the bytes of the error at self, so a function
+   of the class gives the copy bytes of its own. A class below `Error` may
+   own them as well, as `NotOne` of `anti.collection` does, so the copy of
+   every class whose chain holds `Error` calls it. */
 static void copy_error_text(struct lowerer *l, const struct type *t,
                             struct ir_operand self, struct ir_operand to)
 {

@@ -1,0 +1,13 @@
+//! A field takes no mark `transient`. The word is a name, so the name of the
+//! field cannot follow it, and the parser gives its one message there.
+
+class Cached
+{
+	pub n: int = 0,
+	transient note: ?*int = none,
+}
+
+fn main() -> int
+{
+	return 0;
+}

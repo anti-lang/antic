@@ -1,0 +1,23 @@
+//! `transient` is a name: a struct, a field, a parameter and a local carry it,
+//! and a statement that starts with it is an assignment.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct transient
+{
+	transient: int,
+}
+
+fn twice(transient: int) -> int
+{
+	return transient * 2;
+}
+
+fn main() -> int
+{
+	let t = transient { transient: 3 };
+	let transient = twice(t.transient);
+	transient = transient + 1;
+	printf("transient %d\n".ptr, transient as c_int);
+	return 0;
+}

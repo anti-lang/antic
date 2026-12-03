@@ -131,7 +131,7 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
 
 enum lower_member lower_member_of(const struct struct_field *f)
 {
-    if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) || f->transient ||
+    if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) ||
         types_field_is_unit_break(f) || types_holds_union(f->type)) {
         return LOWER_MEMBER_NONE;
     }
@@ -550,9 +550,8 @@ static void compare_members(struct lowerer *l, const struct expr *e,
    descriptors tell. Every field of the chain is then compared as the
    default `==` of a struct compares a part. An `own` slice compares
    element by element, an `own` pointer by what it points at and an `own
-   fn` by its code and its snapshot. A `transient` field, the sub-object
-   of an interface and a field that holds a union or a Match are passed
-   over. A class whose module gives it `operator fn eq` compares through
+   fn` by its code and its snapshot. The sub-object of an interface and
+   a field that holds a union or a Match are passed over. A class whose module gives it `operator fn eq` compares through
    it. */
 void lower_class_equals(struct lowerer *l, const struct item *it)
 {

@@ -1,7 +1,6 @@
 //! `anti.lang` is the root of the standard library and imports nothing. `Error`
 //! gives its text with the code and every cause below it, keeps the bytes until
-//! it is deleted, and leaves them out of `dup`, `equals`, `hash` and
-//! `serialize`.
+//! it is deleted, and leaves them out of `dup`.
 import anti.io;
 import anti.lang;
 import anti.text;
@@ -31,13 +30,13 @@ fn main() -> int
 		return 2;
 	}
 
-	/* Two errors are equal whether or not one of them has its text. */
+	/* Two errors with the same fields are equal. */
 	let a = lang.Error.new(5, "same");
 	let b = lang.Error.new(5, "same");
-	io.println(a.text());
 	if !a.equals(b) || a.hash() != b.hash() {
 		return 3;
 	}
+	io.println(a.text());
 	let out = text.Builder.new();
 	a.serialize(&out);
 	io.println(out.text());

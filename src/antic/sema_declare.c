@@ -1026,32 +1026,6 @@ static void check_own_field(struct checker *c, const struct struct_field *f)
     }
 }
 
-/* DESIGN: a `transient` field holds derived state, such as a cache. The
-   copy of the object writes `none` into it, and the field list leaves it
-   out, so the default `equals`, `hash` and `serialize` pass over it.
-   `none` is the value the copy writes, so the field is a `?*T` or a
-   `?fn(...)`. The class frees what it holds in its own `destruct`, and
-   `own` would free it a second time. */
-static void check_transient_field(struct checker *c,
-                                  const struct struct_field *f)
-{
-    const struct type *ft = f->type;
-
-    if (!f->transient || sema_is_error(ft)) {
-        return;
-    }
-    if ((ft->kind != TYPE_POINTER && ft->kind != TYPE_FN) ||
-        !types_is_nullable(ft) || ft->bound) {
-        sema_error_at(c, f->pos, "`transient` needs a `?*T` or a "
-                      "`?fn(...)`, and `%.*s` has type `%s`",
-                      (int)f->name.length, f->name.text, sema_tn(ft));
-    } else if (f->owned) {
-        sema_error_at(c, f->pos, "`%.*s` is `transient`, so its "
-                      "class frees it in `destruct` and it is not `own`",
-                      (int)f->name.length, f->name.text);
-    }
-}
-
 /* The declared fields of it, each with its type and bitfield width,
    refusing a name used twice. */
 static void resolve_fields(struct checker *c, struct item *it,
@@ -1071,7 +1045,6 @@ static void resolve_fields(struct checker *c, struct item *it,
         fields[j].form = it->params[j].form;
         fields[j].vis = it->params[j].vis;
         fields[j].owned = it->params[j].owned;
-        fields[j].transient = it->params[j].transient;
         fields[j].atomic = it->params[j].atomic;
         fields[j].writable = it->params[j].writable;
 
@@ -1141,9 +1114,6 @@ static void declare_fields(struct checker *c, struct item *it)
     resolve_fields(c, it, fields);
     for (j = 0; j < it->param_count; j++) {
         check_own_field(c, &fields[j]);
-    }
-    for (j = 0; j < it->param_count; j++) {
-        check_transient_field(c, &fields[j]);
     }
     for (j = 0; j < it->param_count; j++) {
         if (fields[j].atomic) {

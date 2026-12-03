@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 127, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 128, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 128;
+    copy[4] = 129;
     refuses_file(copy, sizeof copy,
-                 "has format version 128, and antic reads version 127");
+                 "has format version 129, and antic reads version 128");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -3933,7 +3933,8 @@ static void truncated_class_records(void)
 /* A field of the form of a base stands first in a class. The type table
    writes the form after the name, the type and the bits of a field, and
    its low four bits name it. A base as the second field of a class, or
-   as the field of a struct, is refused. */
+   as the field of a struct, is refused, and so is a form with its top
+   bit set. */
 static void damaged_field_forms(void)
 {
     static const char source[] = "pub class Base\n"
@@ -3969,6 +3970,10 @@ static void damaged_field_forms(void)
         CHECK((((const uint8_t *)bytes.data)[at] & 15) == FIELD_PLAIN);
         form = (uint8_t)((((const uint8_t *)bytes.data)[at] & ~15) |
                          FIELD_BASE);
+        refuses_poke(&bytes, at, &form, 1);
+        /* Bit 7 follows the marks `own`, `atomic` and `mutable`, and no
+           mark sets it. */
+        form = (uint8_t)(((const uint8_t *)bytes.data)[at] | 128);
         refuses_poke(&bytes, at, &form, 1);
     }
     text_free(&bytes);

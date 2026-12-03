@@ -147,12 +147,12 @@ singleton class Tally
 }
 
 /// A class whose `construct` takes memory of its own from the C library, which
-/// its `destruct` gives back there. The field is `transient`, so the reader
+/// its `destruct` gives back there. No text names the field, so the reader
 /// leaves it alone.
 class Scratch
 {
 	pub size: int = 0,
-	transient buffer: ?*byte = none,
+	buffer: ?*byte = none,
 
 	fn construct(self)
 	{

@@ -564,8 +564,7 @@ static void put_type(struct writer *w, const struct type *t)
                 antl_put_u8(w, (uint8_t)((unsigned)f->form |
                                          (unsigned)f->owned << 4 |
                                          (unsigned)f->atomic << 5 |
-                                         (unsigned)f->writable << 6 |
-                                         (unsigned)f->transient << 7));
+                                         (unsigned)f->writable << 6));
                 antl_put_u8(w, (uint8_t)f->vis);
                 /* DESIGN: /// on a private item is never stored, and
                    the fields of a private struct are private items. */

@@ -79,7 +79,7 @@ singleton class Tally
 class Scratch
 {
 	pub size: int = 0,
-	transient buffer: ?*byte = none,
+	buffer: ?*byte = none,
 
 	fn construct(self)
 	{

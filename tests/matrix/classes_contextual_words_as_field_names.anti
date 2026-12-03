@@ -1,5 +1,5 @@
-//! A field of a class may carry a contextual word of a field as its name:
-//! `transient`, `own` and `mutable`.
+//! A field of a class may carry a contextual word of a field as its name, `own`
+//! and `mutable`, and `transient`, which is an ordinary name.
 import anti.io;
 import anti.text;
 

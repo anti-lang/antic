@@ -5,3 +5,8 @@ kept count: 2
 kept: `find_one` found no element where it needs exactly one
 other: `drop_one` found no element where it needs exactly one
 kept count: 0
+text: `find_one` found 4 elements where it needs exactly one
+text of the same length: 1 1
+trace frames: 1
+trace names: 1 1
+trace text: 1

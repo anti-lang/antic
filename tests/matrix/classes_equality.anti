@@ -1,10 +1,9 @@
 //! The default `equals`, `hash` and `==` of a class. Two objects of one class
 //! are equal when their fields are, along the whole chain, and an object of
-//! another class is never equal. A `transient` field is passed over, an `own`
-//! slice compares by its elements, a pointer the object does not own by its
-//! address, and a class value held inline by its own fields. A class that
-//! replaces `equals` and `hash` decides both, and `==` on its values calls its
-//! `equals`.
+//! another class is never equal. An `own` slice compares by its elements, a
+//! pointer the object does not own by its address, and a class value held
+//! inline by its own fields. A class that replaces `equals` and `hash` decides
+//! both, and `==` on its values calls its `equals`.
 
 import anti.lang;
 
@@ -25,17 +24,6 @@ class Other
 class Named inherits Point
 {
 	pub name: str = "a",
-}
-
-class Cached
-{
-	pub n: int = 0,
-	transient note: ?*int = none,
-
-	pub fn mark(self, p: *int)
-	{
-		self.note = p;
-	}
 }
 
 class Seen
@@ -95,12 +83,6 @@ fn main() -> int
 	let m = Named { x: 1, y: 2, name: "b" };
 	let same = Named { x: 1, y: 2 };
 	printf("a chain: %d %d %d %d\n".ptr, n.equals(&same) as c_int, n.equals(&m) as c_int, a.equals(&n) as c_int, n.equals(&a) as c_int);
-
-	let seven = 7;
-	let p = Cached { n: 1 };
-	let q = Cached { n: 1 };
-	p.mark(&seven);
-	printf("a transient field: %d %d\n".ptr, p.equals(&q) as c_int, (p.hash() == q.hash()) as c_int);
 
 	let s = Seen { seen: &a };
 	let t = Seen { seen: &a };

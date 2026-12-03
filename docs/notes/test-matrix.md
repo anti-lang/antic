@@ -100,7 +100,7 @@ asks for it with `parser_is_word`:
 | `parser_clause.c` | `allow` |
 | `parser_decl.c` | `allow`, `final`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
 | `parser_expr.c` | `snapshot` |
-| `parser_item.c` | `align`, `final`, `may`, `mutable`, `operator`, `own`, `packed`, `transient` |
+| `parser_item.c` | `align`, `final`, `may`, `mutable`, `operator`, `own`, `packed` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -136,7 +136,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | field `x: T = e`, with `pub` or `protected` | `FIELD_PLAIN` |
 | field with `use` | `FIELD_USE` |
 | field with `implements` | `FIELD_IMPL` |
-| field marks `transient`, `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
+| field marks `atomic`, `own`, `mutable`, `static atomic` | marks of a field |
 | bitfield `x: u8 : 3` | a field with bits |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
@@ -416,10 +416,10 @@ column means that no source holds the row at all.
 | Ownership | 18 | 170 | 2 | 106 | 0 |
 | Errors | 11 | 93 | 0 | 35 | 0 |
 | Threads | 11 | 108 | 1 | 120 | 0 |
-| Classes | 22 | 46 | 0 | 0 | 0 |
+| Classes | 21 | 45 | 0 | 0 | 0 |
 | Modules | 16 | 26 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 171 | 1384 | 12 | 1184 | 1 |
+| All | 170 | 1383 | 12 | 1184 | 1 |
 
 ### Flow
 
@@ -1265,7 +1265,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `protected` member | `programs/protected_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
 | `static` member | `matrix/classes_statics` | none |
-| `transient` field | `programs/transient` | none |
 
 The step `classes` filled the table above on 2026-10-12. `tests/matrix/`
 holds its sources under the names `classes_*`. The rows of the table are

@@ -657,9 +657,9 @@ static void read_fields(struct reader *r, struct field_refs *s)
         s->fields[j].owned = (form >> 4 & 1) != 0;
         s->fields[j].atomic = (form >> 5 & 1) != 0;
         s->fields[j].writable = (form >> 6 & 1) != 0;
-        s->fields[j].transient = (form >> 7 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
-        if ((form & 15) > FIELD_IMPL || s->fields[j].vis > VIS_PUB) {
+        if ((form & 15) > FIELD_IMPL || (form >> 7) != 0 ||
+            s->fields[j].vis > VIS_PUB) {
             antl_damaged(r);
         }
         doc = antl_get_name(r);

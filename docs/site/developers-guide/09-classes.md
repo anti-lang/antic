@@ -770,7 +770,7 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `self.super.f(args)` calls the body of the base, directly.
 - `let f = c.scaled;` is a bound function, two words, the object and the entry. `f()` calls it.
 
-A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own`, `atomic` and `transient` are markers of chapters [11]({{% relref "11-ownership" %}}) and [13]({{% relref "13-threads" %}}).
+A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` and `atomic` are markers of chapters [11]({{% relref "11-ownership" %}}) and [13]({{% relref "13-threads" %}}).
 
 `v.f(args)` looks in the class, then up its chain, then in its `use` fields, then in the module. `use part: T,` is a field whose `pub` members are reachable on the class, so `car.start()` is `car.engine.start()`. The class does not convert to `*T`.
 
