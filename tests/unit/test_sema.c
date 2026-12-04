@@ -373,17 +373,19 @@ void test_sema(void)
     rejects("fn f(s: []int) { s.len = 3; }", 1, 18,
             "cannot assign to this expression");
 
-    /* Structs, fields, methods and literals. */
-    accepts("struct Vec2 { x: f32, y: f32 }\n"
-            "fn length(v: *Vec2) -> f32 { return v.x * v.x + v.y * v.y; }\n"
-            "fn scaled(v: Vec2, k: f32) -> Vec2 { return Vec2 { y: v.y * k, x: v.x * k }; }\n"
+    /* Structs, fields, the functions of a body and literals. */
+    accepts("struct Vec2 { x: f32, y: f32,\n"
+            "fn length(self) -> f32 { return self.x * self.x + self.y * self.y; }\n"
+            "fn scaled(self, k: f32) -> Vec2 { return Vec2 { y: self.y * k, x: self.x * k }; } }\n"
             "fn f() -> f32 { let v = Vec2 { x: 3.0, y: 4.0 }; let p = &v; "
             "let w = v.scaled(2.0); return v.length() + p.length() + p.scaled(1.0).x; }");
-    accepts("struct Shape { area: fn(*Shape) -> f64, size: f64 }\n"
+    accepts("struct Shape { area: fn(*Shape) -> f64, size: f64,\n"
+            "fn scale(self, k: f64) { self.size *= k; } }\n"
             "fn square_area(s: *Shape) -> f64 { return s.size * s.size; }\n"
-            "fn scale(s: *Shape, k: f64) { s.size *= k; }\n"
             "fn demo() -> f64 { let sq = Shape { area: square_area, size: 2.0 }; "
             "sq.scale(1.5); return sq.area(&sq); }");
+    rejects("struct V { x: int }\nfn g(v: *V) {}\nfn f() { let v = V { x: 1 }; v.g(); }", 3,
+            30, "`V` has no function `g`");
     rejects("struct V { x: int }\nfn f() { let v = V { x: 1, y: 2 }; }", 2, 28,
             "`V` has no field `y`");
     rejects("struct V { x: int, y: int }\nfn f() { let v = V { x: 1 }; }", 2,
@@ -1013,7 +1015,7 @@ void test_sema_members(void)
     rejects("enum E { A, B }\nfn f() { E.A = E.B; }", 2, 10,
             "cannot assign to this expression");
     rejects("enum E { A, B }\nfn f() { E.A.compare_swap(E.A, E.B); }", 2, 10,
-            "`E` has no field `compare_swap`");
+            "`E` has no function `compare_swap`");
     accepts("enum E { A, B }\nfn f() -> E { let e = E.B; return e; }");
     /* S12 of the second audit: a bound function is a value and no place. */
     rejects("class C\n{\n\tpub w: int = 1,\n\n"

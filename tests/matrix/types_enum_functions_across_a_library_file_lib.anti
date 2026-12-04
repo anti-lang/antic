@@ -1,0 +1,58 @@
+//! The library module of `types_enum_functions_across_a_library_file.anti`. Its
+//! enums carry functions and constants. The exported enum writes its public
+//! functions into the C header as `Level_<name>`.
+
+/// A level, which C reads.
+export enum Level
+{
+	Low,
+	High,
+
+	/// Whether the level is high.
+	pub fn high(self) -> bool
+	{
+		return *self == Level.High;
+	}
+
+	/// The other level.
+	pub fn other(self) -> Level
+	{
+		if self.high() {
+			return Level.Low;
+		}
+		return Level.High;
+	}
+
+	/// The level a start takes.
+	pub fn start() -> Level
+	{
+		return Level.Low;
+	}
+}
+
+/// A mode of a file.
+pub enum Mode: u8
+{
+	Read = 1,
+	Write = 2,
+
+	/// The mode a file opens with.
+	pub const FIRST: int = 1;
+
+	/// The number of the mode times `k`.
+	pub fn times(self, k: int) -> int
+	{
+		return (*self as int) * k;
+	}
+
+	fn secret(self) -> int
+	{
+		return 7;
+	}
+
+	/// The number the private function gives.
+	pub fn told(self) -> int
+	{
+		return self.secret();
+	}
+}

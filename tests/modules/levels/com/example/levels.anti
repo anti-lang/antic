@@ -213,3 +213,41 @@ pub fn audit(a: *Account) -> int
 {
 	return a.total() + a.id;
 }
+
+/// A struct with a public function and a private one.
+pub struct Gauge
+{
+	level: int = 1,
+
+	/// The level, which the private function reads.
+	pub fn read(self) -> int
+	{
+		return self.raw();
+	}
+
+	fn raw(self) -> int
+	{
+		return self.level;
+	}
+}
+
+/// An enum with a public function and a private one.
+pub enum Grade
+{
+	Low,
+	High,
+
+	/// Whether the grade is high, which the private function reads.
+	pub fn top(self) -> bool
+	{
+		return self.rank() > 0;
+	}
+
+	fn rank(self) -> int
+	{
+		if *self == Grade.High {
+			return 1;
+		}
+		return 0;
+	}
+}

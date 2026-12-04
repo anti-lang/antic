@@ -1,0 +1,26 @@
+//! The functions and the constants of the enums of a library file. A call on a
+//! value of another module reaches a function with `self`, one without it and a
+//! constant, and a private function stays behind a public one. [T-10]
+// done: T-10 libfile header
+
+import matrix.types_enum_functions_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn yes(b: bool) -> c_int
+{
+	if b {
+		return 1;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	let l = lib.Level.start();
+	printf("start %d other %d\n".ptr, yes(l.high()), yes(l.other().high()));
+	let m = lib.Mode.Write;
+	printf("times %d first %d told %d\n".ptr, m.times(3) as c_int,
+		lib.Mode.FIRST as c_int, m.told() as c_int);
+	return 0;
+}

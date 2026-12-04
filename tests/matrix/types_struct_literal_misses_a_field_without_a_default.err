@@ -1,0 +1,1 @@
+types_struct_literal_misses_a_field_without_a_default.anti:12:10: error: the literal of `Point` misses the field `y`

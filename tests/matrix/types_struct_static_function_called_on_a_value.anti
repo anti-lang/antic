@@ -1,0 +1,19 @@
+//! A function of a struct body without `self` is called through its struct,
+//! `S.g()`, and never on a value. [T-7]
+
+struct Rect
+{
+	w: int,
+
+	fn unit() -> Rect
+	{
+		return Rect { w: 1 };
+	}
+}
+
+fn main() -> int
+{
+	let r = Rect { w: 2 };
+	let u = r.unit();
+	return u.w;
+}

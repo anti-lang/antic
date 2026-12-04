@@ -1,0 +1,1 @@
+modules_member_private_enum_function.anti:9:10: error: `rank` is private to `Grade`

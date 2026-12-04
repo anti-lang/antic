@@ -1146,11 +1146,30 @@ static bool const_struct(struct checker *c, struct expr *e,
     out->as.aggregate.items =
         types_alloc_array(c->arena, s->field_count,
                           sizeof *out->as.aggregate.items);
-    /* A zero-width bitfield holds no value and keeps a zero. */
+    /* A zero-width bitfield holds no value and keeps a zero. A field the
+       literal leaves out holds its default, by `T-6` of docs/v2-spec.md,
+       which a library file carries as its constant. */
     for (j = 0; j < s->field_count; j++) {
-        out->as.aggregate.items[j].kind = CONST_INT;
-        out->as.aggregate.items[j].type = s->fields[j].type;
-        out->as.aggregate.items[j].as.integer = 0;
+        struct const_value *item = &out->as.aggregate.items[j];
+        item->kind = CONST_INT;
+        item->type = s->fields[j].type;
+        item->as.integer = 0;
+        for (i = 0; i < e->as.struct_lit.field_count &&
+                    !types_same_name(&s->fields[j].name,
+                                     &e->as.struct_lit.fields[i].name);
+             i++) {
+        }
+        if (i < e->as.struct_lit.field_count) {
+            continue;
+        }
+        /* A default that names a function has no constant, and lowering
+           writes it at run time. */
+        if (s->fields[j].constant != NULL) {
+            *item = *s->fields[j].constant;
+        } else if (s->fields[j].value != NULL) {
+            return fail_const(c, e, "a literal that leaves out a default of "
+                                    "a function");
+        }
     }
     for (i = 0; i < e->as.struct_lit.field_count; i++) {
         for (j = 0; j < s->field_count; j++) {

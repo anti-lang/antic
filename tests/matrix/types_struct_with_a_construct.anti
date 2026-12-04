@@ -1,0 +1,17 @@
+//! A struct is made by its literal alone, so its body declares no `construct`.
+//! [T-7]
+
+struct Pair
+{
+	a: int,
+
+	fn construct(self)
+	{
+		self.a = 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

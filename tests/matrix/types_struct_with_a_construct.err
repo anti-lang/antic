@@ -1,0 +1,1 @@
+types_struct_with_a_construct.anti:8:5: error: a struct has no `construct`, which belongs to a class

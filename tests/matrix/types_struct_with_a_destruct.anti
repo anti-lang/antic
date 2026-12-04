@@ -1,0 +1,17 @@
+//! A struct holds no object that a teardown frees, so its body declares no
+//! `destruct`. [T-7]
+
+struct Pair
+{
+	a: int,
+
+	fn destruct(self)
+	{
+		self.a = 0;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

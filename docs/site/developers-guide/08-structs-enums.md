@@ -20,20 +20,20 @@ A `struct` of C is its fields in order, with padding where a field needs its ali
 
 ### The feature
 
-A struct declares fields and nothing else. Each field is a name and a type, the fields are separated by commas, and a trailing comma is allowed.
+A struct declares fields, then functions and constants. Each field is a name and a type, the fields are separated by commas, and a trailing comma is allowed.
 
 - Every field is readable and writable wherever the struct is visible. A struct has no `pub`, no `protected` and no private field.
-- A field has no default. A literal names every field, in any order.
-- A struct holds no function, no constant and no `inherits`. Behaviour belongs to a class of [chapter 9]({{% relref "09-classes" %}}).
+- A field takes a constant default, `w: int = 1`. A literal names every field without a default, in any order, and a field it leaves out takes its default.
+- The body declares functions and constants after the fields. A function with `self` takes a pointer to the value, and a function without `self` is called as `Rect.unit()`. A struct takes no `construct`, `destruct` or `inherits`, which belong to a class of [chapter 9]({{% relref "09-classes" %}}).
 - Structs are nominal. Two declarations with the same fields are two types, and neither converts to the other.
 - A struct holds another struct inline. A struct that holds itself is refused, and a pointer to itself is an ordinary field, as `next: ?*Node` is.
 - A struct of another module is named with its module, `geo.Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }`.
 
 A struct is a value. `let copy = r;` copies every byte, an argument of struct type is a copy, and a result is a copy. A function that changes the struct of its caller takes a `*Rect`. A struct that owns something, such as one with a collection inside, follows the value rules of [chapter 11]({{% relref "11-ownership" %}}) and is not copied by `=`.
 
-The method-call form works on a struct. `r.area()` is `area(&r)`, and `r.widen(2.0)` is `widen(r, 2.0)`, when `area` and `widen` are free functions of the module that declares `Rect`. The first parameter decides between the address and the copy. The struct does not know the functions exist.
+`r.area()` calls a function of the body of `Rect` with `&r`. A free function of the module is called as `area(&r)`, never as `r.area()`.
 
-A field of function type wins over a free function of the same name. `c.step(5)` below calls the field `step`, and the free function `step` stays reachable by its plain call.
+`c.step(5)` on a field of function type calls the field. The free function `step` below is reached by its plain call.
 
 ```anti
 //! name: callfield
@@ -140,7 +140,7 @@ export fn put(to: *Mixed, from: *Mixed)
 fn main() -> int
 {
 	let r = Rect { x: 0.0, y: 0.0, w: 8.0, h: 4.0 };
-	let wide = r.widen(2.0);
+	let wide = widen(r, 2.0);
 	let copy = r;
 	copy.w = 1.0;
 	let a = Point { y: 4, x: 3 };
@@ -149,7 +149,7 @@ fn main() -> int
 	let m = Mixed { tag: 1, count: 2, flag: true, total: 3, last: 4 };
 	let n = Mixed { tag: 0, count: 0, flag: false, total: 0, last: 0 };
 	put(&n, &m);
-	let line = f"area {r.area()} {wide.area()} {copy.area()}, same {same(&a, &b)} {a != l.to}, hash {key(&a) == key(&b)}, total {total(&n)}, to {l.to.x}";
+	let line = f"area {area(&r)} {area(&wide)} {area(&copy)}, same {same(&a, &b)} {a != l.to}, hash {key(&a) == key(&b)}, total {total(&n)}, to {l.to.x}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sizes: Rect {size_of(Rect)}, Mixed {size_of(Mixed)}, Point {size_of(Point)}, Line {size_of(Line)}, Node {size_of(Node)}";
@@ -169,16 +169,16 @@ sizes: Rect 16, Mixed 32, Point 16, Line 48, Node 16
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a field of a struct has no default, which belongs to a class
-struct Size { w: int = 1, h: int = 1 }
+//! error: a field of a union has no default, since its literal names one field
+union Size { w: int = 1, h: int }
 ```
 
 ```anti refused
-//! error: a struct holds fields alone, and a function belongs to a class
+//! error: an abstract function belongs to a class
 struct Size
 {
 	w: int,
-	fn area(self) -> int { return self.w; }
+	abstract fn area(self) -> int;
 }
 ```
 
@@ -359,18 +359,18 @@ For a Java programmer:
 
 - A struct is a value. `let copy = r;` makes a second struct, and a change of `copy` leaves `r` alone.
 - A struct has no identity. `==` compares the fields, and two structs with equal fields are equal.
-- A struct has no functions of its own. `r.area()` calls a free function of the module.
+- A function of a struct body takes `self` as a pointer, and no class below replaces it. `r.area()` never dispatches.
 
 For a C programmer:
 
-- A literal names every field. No field is left zero by leaving it out.
+- A literal names every field without a default. No field is left zero by leaving it out.
 - `==` on two structs compiles and compares field by field. The padding is never read.
 - Two structs with the same fields are two types, and a cast between them is refused.
 
 For a C++ programmer:
 
-- A struct has no constructor, no destructor and no member function. A type that needs one is a class.
-- A struct field has no default member initializer.
+- A struct has no constructor and no destructor. A type that needs one is a class.
+- A field default is a constant, as a default member initializer of C++ may be.
 - The default `==` exists without a declaration, and `<` never does.
 
 ## packed and align
@@ -894,7 +894,7 @@ An `enum` of C is an `int` with names, and any integer converts to it without a 
 - The value after `=` is a constant of the underlying type. A value computed from `size_of` is refused, and so is a conversion `n as E`, which is no constant expression, in a value and in a `const`.
 - A class body may declare an enum, which only that class names.
 
-An enum body takes functions and constants after its values. A function there takes `self`, a pointer to the enum, and is called as `Speed.rank(&s)`, since the method-call form does not reach an enum. A constant is `Speed.LIMIT`. Neither changes the size of the enum.
+An enum body takes functions and constants after its values. A function there takes `self`, a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`. Neither changes the size of the enum.
 
 ```anti
 //! name: speeds
@@ -1086,14 +1086,14 @@ const DEFAULT: Mode = 1 as Mode;
 ```
 
 ```anti refused
-//! error: `Speed` has no field `rank`
+//! error: `Speed` has no function `rank`
 enum Speed
 {
 	Fast,
 	Slow,
-
-	fn rank(self) -> int { return 1; }
 }
+
+fn rank(s: *Speed) -> int { return 1; }
 
 fn rank_of(s: Speed) -> int
 {

@@ -1,0 +1,1 @@
+types_struct_field_after_a_function.anti:13:2: error: the fields of a struct stand before its functions and constants

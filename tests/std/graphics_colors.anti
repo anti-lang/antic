@@ -58,9 +58,9 @@ fn main() -> int
 	io.println("26 named colours");
 	show("hex 0xFF1493FF", graphics.hex(0xFF1493FF));
 	show("hsv 120 1 0.5", graphics.hsv(120.0, 1.0, 0.5));
-	show("PINK faded to 0.3", PINK.fade(0.3));
-	show("PINK to LIME at 0.25", PINK.lerp(graphics.LIME, 0.25));
-	show("SKYBLUE brighter by 0.5", SKYBLUE.brightness(0.5));
+	show("PINK faded to 0.3", graphics.fade(PINK, 0.3));
+	show("PINK to LIME at 0.25", graphics.lerp(PINK, graphics.LIME, 0.25));
+	show("SKYBLUE brighter by 0.5", graphics.brightness(SKYBLUE, 0.5));
 	show("SKYBLUE darker by 0.5", graphics.brightness(graphics.SKYBLUE, -0.5));
 	return 0;
 }

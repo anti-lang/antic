@@ -1,0 +1,20 @@
+//! A function of an enum body without `self` is called through its enum,
+//! `E.g()`, and never on a value. [T-10]
+
+enum Kind
+{
+	Circle,
+	Square,
+
+	fn first() -> Kind
+	{
+		return Kind.Circle;
+	}
+}
+
+fn main() -> int
+{
+	let k = Kind.Square;
+	let f = k.first();
+	return 0;
+}

@@ -1,0 +1,1 @@
+types_struct_public_field.anti:6:2: error: every field of a struct is visible, so a field takes no `pub`

@@ -1,0 +1,72 @@
+//! The functions and the constants of a struct body. `v.f()` passes `&v`, so a
+//! function with `self` changes the value it is called on. `p.f()` on a pointer
+//! passes the pointer, `S.g()` calls a function without `self` and `S.NAME`
+//! reads a constant, which the body names by its bare name. A literal and the
+//! result of a call take a call of their own, a function of the body calls
+//! another through `self`, and a private function is reached from anywhere in
+//! its module. [T-7] [F-12] [S-8] [S-10]
+// done: T-6 dev_release
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Counter
+{
+	n: int = 0,
+	step: int = 1,
+
+	const START: int = 10;
+
+	fn bump(self)
+	{
+		self.n += self.step;
+	}
+
+	fn twice(self)
+	{
+		self.bump();
+		self.bump();
+	}
+
+	fn value(self) -> int
+	{
+		return self.n + START;
+	}
+
+	fn made(step: int) -> Counter
+	{
+		return Counter { step: step };
+	}
+
+	pub fn hidden_part(self) -> int
+	{
+		return self.secret();
+	}
+
+	fn secret(self) -> int
+	{
+		return self.n * 100;
+	}
+}
+
+fn through(p: *Counter)
+{
+	p.bump();
+}
+
+fn main() -> int
+{
+	let c = Counter { };
+	c.bump();
+	printf("value %d\n".ptr, c.value() as c_int);
+	c.twice();
+	printf("twice %d\n".ptr, c.n as c_int);
+	through(&c);
+	printf("pointer %d\n".ptr, c.n as c_int);
+	let m = Counter.made(5);
+	m.bump();
+	printf("static %d constant %d\n".ptr, m.n as c_int, Counter.START as c_int);
+	printf("literal %d\n".ptr, Counter { n: 2 }.value() as c_int);
+	printf("result %d\n".ptr, Counter.made(3).value() as c_int);
+	printf("private %d %d\n".ptr, c.secret() as c_int, c.hidden_part() as c_int);
+	return 0;
+}

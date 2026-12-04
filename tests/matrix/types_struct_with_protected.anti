@@ -1,4 +1,4 @@
-//! A struct holds fields alone, and a protected member belongs to a class.
+//! A protected member belongs to a class, and a struct body refuses it. [T-7]
 
 struct Pair
 {

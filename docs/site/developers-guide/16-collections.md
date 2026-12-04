@@ -64,13 +64,13 @@ A list adds the operations of a sequence.
 | `l.lend_slice(f)` | lends the whole block to `f` as one `[]T` |
 | `l.reverse()` | reverses the order in place |
 | `l.filter(test)` | a new list of copies of the matches |
-| `l.map(f)` | a new list of what `f` gives for each element |
-| `l.sort()` | sorts in place, smallest first. `T` needs `<` and `==` |
-| `l.sort_by(key)`, `l.sort_with(less)` | sort by a key and by a comparison |
+| `list.map(&l, f)` | a new list of what `f` gives for each element |
+| `list.sort(&l)` | sorts in place, smallest first. `T` needs `<` and `==` |
+| `list.sort_by(&l, key)`, `l.sort_with(less)` | sort by a key and by a comparison |
 | `l.reserve(n)` | room for `n` more elements in one allocation |
 | `l.shrink()` | gives back the room past the last element |
 
-`sort`, `sort_by` and `map` are generic functions of the module `anti.collection.list` that a call on a list reaches as its own, `l.sort()` for `sort(&l)`. A call infers their type arguments from the arguments. An anonymous function passed to `sort_by` or `map` therefore names the types of its parameters, `l.map(fn(n: int) -> str { ... })`, or the call names the type arguments, `l.map<int, str>(fn(n) -> str { ... })`. The type of `n` then comes from `fn(T) -> U` with `T` known.
+`sort`, `sort_by` and `map` are generic functions of the module `anti.collection.list` that take the list first, `list.sort(&l)`. A call infers their type arguments from the arguments. An anonymous function passed to `sort_by` or `map` therefore names the types of its parameters, `list.map(&l, fn(n: int) -> str { ... })`, or the call names the type arguments, `list.map<int, str>(&l, fn(n) -> str { ... })`. The type of `n` then comes from `fn(T) -> U` with `T` known.
 
 Without either, the checker refuses the call.
 
@@ -80,7 +80,7 @@ import anti.collection.list.{List};
 
 fn labels(l: *List<int>)
 {
-	let m = l.map(fn(n) -> str { return "x"; });
+	let m = list.map(l, fn(n) -> str { return "x"; });
 }
 ```
 
@@ -115,7 +115,7 @@ fn main() -> int
 	io.println(line);
 	free(line.ptr);
 
-	l.sort();
+	list.sort(&l);
 	show("sorted", &l);
 	let even = l.filter(fn(x) {
 		return x % 2 == 0;
@@ -188,7 +188,7 @@ struct P
 
 fn order(l: *List<P>)
 {
-	l.sort();
+	list.sort(l);
 }
 ```
 
@@ -1458,13 +1458,13 @@ fn main() -> int
 	l.push(Version { major: 2, minor: 1 });
 	l.push(Version { major: 1, minor: 9 });
 	l.push(Version { major: 2, minor: 0 });
-	l.sort();
+	list.sort(&l);
 	let low = l.first() ?? Version { major: 0, minor: 0 };
 	let top = newest(l[0], l[2]);
 	let line = f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}";
 	io.println(line);
 	free(line.ptr);
-	l.sort_by<Version, int>(fn(v) {
+	list.sort_by<Version, int>(&l, fn(v) {
 		return v.minor;
 	});
 	let t = "";

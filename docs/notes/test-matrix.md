@@ -143,6 +143,17 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | `final fn`, `static fn`, `operator fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
 
+The body of a struct, from `struct_item` of `parser_item.c` and
+`parser_struct_members` of `parser_decl.c`, and of an enum, from
+`enum_item`:
+
+| Form | Node kind |
+|---|---|
+| field of a struct `x: T = e` | a field with a default |
+| `fn f(self, a: A)`, `fn g(a: A)` after the fields of a struct | `ITEM_FN`, `FN_PLAIN` |
+| `fn f(self)`, `fn g()` after the values of an enum | `ITEM_FN`, `FN_PLAIN` |
+| `const N: T = e;` in a struct or an enum body | `ITEM_CONST` |
+
 The parts of a signature, from `parser_decl.c`:
 
 - A parameter `name: T`, with `self` first in a function of a class.
@@ -411,14 +422,14 @@ column means that no source holds the row at all.
 |---|---|---|---|---|---|
 | Flow | 23 | 256 | 0 | 71 | 0 |
 | Values | 37 | 474 | 0 | 845 | 1 |
-| Types | 27 | 157 | 9 | 0 | 0 |
+| Types | 30 | 166 | 9 | 0 | 0 |
 | Ownership | 16 | 152 | 6 | 74 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 19 | 42 | 0 | 0 | 0 |
 | Modules | 17 | 29 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 166 | 1364 | 16 | 1144 | 1 |
+| All | 169 | 1373 | 16 | 1144 | 1 |
 
 ### Flow
 
@@ -797,6 +808,9 @@ has no test here.
 | constant as a type argument | `let` `dump/generics`, parameter `matrix/types_forms`, field `matrix/types_constant_type_argument_in_a_field`, `size_of` `programs/generic_constants`, call `programs/checker_context`, `type` alias `doc/src/com/example/app`, library module `doc/src/com/example/shapes`, literal `programs/generic_constants`, result `matrix/types_forms`, `as` `matrix/types_as_to_a_constant_argument`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | type arguments `Name<A>` | `let` `matrix/types_forms`, parameter `programs/generic_constants`, result `programs/generic_copies`, field `programs/generic_hooks`, `as` `modules/generics/client`, `size_of` `programs/generic_constants`, call `programs/caller_params`, `type` alias `modules/direct/com/example/shapes`, library module `modules/access/com/example/ledger`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | `struct` | module level `programs/alias_access`, generic `programs/eq_default`, library module `modules/blocks/com/example/geo` | none |
+| default of a field of a struct | module level `matrix/types_struct_field_defaults`, generic `matrix/types_struct_generic_functions`, library module `matrix/types_struct_body_across_a_library_file_lib` | none |
+| function of a struct body | module level `matrix/types_struct_functions`, generic `matrix/types_struct_generic_functions`, library module `matrix/types_struct_body_across_a_library_file_lib` | none |
+| function of an enum body | module level `matrix/types_enum_functions`, generic `matrix/types_enum_functions`, library module `matrix/types_enum_functions_across_a_library_file_lib` | none |
 | `packed struct` | module level `abi/abi_structs`, library module `clib/com/example/shapes` | none |
 | `align(n)` on a type | `programs/inherits_header` | none |
 | `union` | module level `programs/alias_unions`, library module `clib/com/example/geo` | none |

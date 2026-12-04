@@ -1,0 +1,1 @@
+types_enum_free_function_called_on_a_value.anti:17:9: error: `Kind` has no function `sides`

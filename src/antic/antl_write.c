@@ -249,6 +249,35 @@ void antl_visit_defaults(struct writer *w, const struct symbol *sym)
 /* Give t and every type inside it an index. A type comes after the types
    it is built from. A struct comes before its field types, so a struct
    can hold a pointer to itself. */
+/* DESIGN: an enum of the module carries the functions and the
+   constants of its body as a struct does, after its values, so a call
+   `k.f()` of an importer resolves and reaches its symbol. An enum of
+   another module names no body, which its own library file carries. */
+static bool is_local_enum(const struct writer *w, const struct type *t)
+{
+    return t->kind == TYPE_ENUM &&
+           antl_name_equals(&t->module, w->iface->module);
+}
+
+/* The types and the values the carried functions and constants of the
+   body of t name. */
+static void visit_members(struct writer *w, const struct type *t)
+{
+    size_t i;
+
+    for (i = 0; t->generic == NULL && i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (carried_member(t, m)) {
+            antl_visit_type(w, m->symbol->type);
+            antl_visit_defaults(w, m->symbol);
+        }
+        if (carried_value(t, m)) {
+            antl_visit_type(w, m->symbol->type);
+            antl_visit_value(w, m->symbol->value);
+        }
+    }
+}
+
 void antl_visit_type(struct writer *w, const struct type *t)
 {
     size_t i;
@@ -312,17 +341,7 @@ void antl_visit_type(struct writer *w, const struct type *t)
                     antl_visit_type(w, default_fn(&t->fields[i])->type);
                 }
             }
-            for (i = 0; t->generic == NULL && i < t->member_count; i++) {
-                const struct item *m = t->members[i];
-                if (carried_member(t, m)) {
-                    antl_visit_type(w, m->symbol->type);
-                    antl_visit_defaults(w, m->symbol);
-                }
-                if (carried_value(t, m)) {
-                    antl_visit_type(w, m->symbol->type);
-                    antl_visit_value(w, m->symbol->value);
-                }
-            }
+            visit_members(w, t);
         }
         return;
     /* The value a hook of a parameter gives follows the parameter.
@@ -354,7 +373,13 @@ void antl_visit_type(struct writer *w, const struct type *t)
        index and a reference reaches back only. */
     case TYPE_ENUM:
         antl_visit_type(w, t->base);
+        if (find_type(w, t, &index)) {
+            return;
+        }
         add_type(w, t);
+        if (is_local_enum(w, t)) {
+            visit_members(w, t);
+        }
         return;
     default:
         break;
@@ -426,6 +451,80 @@ static void put_constraint_refs(struct writer *w,
     }
 }
 
+/* The functions and the constants of the body of t that the file
+   carries, after its fields or its values: the public functions, the
+   names of the private ones and the constants. */
+static void put_body(struct writer *w, const struct type *t)
+{
+    size_t i;
+    size_t j;
+
+    /* The public functions of the body, so a call on a value of
+       another module resolves and reaches the right symbol. */
+    antl_put_count(w, public_members(t));
+    for (i = 0; t->generic == NULL && i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (!carried_member(t, m)) {
+            continue;
+        }
+        antl_put_bytes(w, m->name.text, m->name.length);
+        /* The qualifier decides the table a body fills and
+           the symbol it has, so an importing module builds
+           the same tables. */
+        antl_put_bytes(w, m->qualifier.text, m->qualifier.length);
+        antl_put_type_ref(w, m->symbol->type);
+        antl_put_u8(w, (uint8_t)((unsigned)m->contract |
+                                 (unsigned)m->is_final << 4 |
+                                 (unsigned)m->is_operator << 5 |
+                                 (unsigned)m->may_fail << 6));
+        antl_put_u8(w, (uint8_t)m->vis);
+        /* A private function of a generic and every function of
+           a private type are private items, whose `///` text is
+           never stored, by T422 of docs/audit/tests-findings.md. */
+        put_doc(w, m->doc.text,
+                is_public_struct(w, t) && !is_private_function(m)
+                    ? m->doc.length
+                    : 0);
+        /* DESIGN: the public interface keeps the parameter
+           names of every function. A function of a class body is
+           one, and `anti doc` and the generated header print
+           them. The count is the one the declaration wrote.
+           Neither `self` nor the out pointer of `may fail`
+           stands among them, so the reader needs no type to take
+           them. */
+        antl_put_count(w, m->param_count);
+        for (j = 0; j < m->param_count; j++) {
+            const struct name *n = m->symbol->params != NULL
+                                       ? &m->symbol->params[j]
+                                       : &m->params[j].name;
+            antl_put_bytes(w, n->text, n->length);
+        }
+    }
+    /* DESIGN: by R139 a call of a private function of a class
+       of another module is reported as private. The name of
+       each private function the record leaves out travels
+       alone, without its type or its symbol. */
+    antl_put_count(w, private_members(t));
+    for (i = 0; t->generic == NULL && i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (is_private_member(t, m)) {
+            antl_put_bytes(w, m->name.text, m->name.length);
+        }
+    }
+    antl_put_count(w, carried_values(t));
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (carried_value(t, m)) {
+            antl_put_bytes(w, m->name.text, m->name.length);
+            antl_put_u8(w, m->is_static);
+            antl_put_u8(w, (uint8_t)m->vis);
+            antl_put_type_ref(w, m->symbol->type);
+            put_doc(w, m->doc.text,
+                    is_public_struct(w, t) ? m->doc.length : 0);
+        }
+    }
+}
+
 /* DESIGN: a type parameter is an entry of the type table. It carries its
    name and a role: 0 for a parameter a generic declares, 1 for the value
    a walk of one gives, 2 for the value `e[i]` of one reads, and 3 for
@@ -467,7 +566,6 @@ static void put_param_type(struct writer *w, const struct type *t)
 static void put_type(struct writer *w, const struct type *t)
 {
     size_t i;
-    size_t j;
 
     antl_put_u8(w, (uint8_t)t->kind);
     switch (t->kind) {
@@ -567,70 +665,7 @@ static void put_type(struct writer *w, const struct type *t)
                 put_doc(w, f->doc.text,
                         is_public_struct(w, t) ? f->doc.length : 0);
             }
-            /* The public functions of the body, so a call on a value of
-               another module resolves and reaches the right symbol. */
-            antl_put_count(w, public_members(t));
-            for (i = 0; t->generic == NULL && i < t->member_count; i++) {
-                const struct item *m = t->members[i];
-                if (!carried_member(t, m)) {
-                    continue;
-                }
-                antl_put_bytes(w, m->name.text, m->name.length);
-                /* The qualifier decides the table a body fills and
-                   the symbol it has, so an importing module builds
-                   the same tables. */
-                antl_put_bytes(w, m->qualifier.text, m->qualifier.length);
-                antl_put_type_ref(w, m->symbol->type);
-                antl_put_u8(w, (uint8_t)((unsigned)m->contract |
-                                         (unsigned)m->is_final << 4 |
-                                         (unsigned)m->is_operator << 5 |
-                                         (unsigned)m->may_fail << 6));
-                antl_put_u8(w, (uint8_t)m->vis);
-                /* A private function of a generic and every function of
-                   a private type are private items, whose `///` text is
-                   never stored, by T422 of docs/audit/tests-findings.md. */
-                put_doc(w, m->doc.text,
-                        is_public_struct(w, t) && !is_private_function(m)
-                            ? m->doc.length
-                            : 0);
-                /* DESIGN: the public interface keeps the parameter
-                   names of every function. A function of a class body is
-                   one, and `anti doc` and the generated header print
-                   them. The count is the one the declaration wrote.
-                   Neither `self` nor the out pointer of `may fail`
-                   stands among them, so the reader needs no type to take
-                   them. */
-                antl_put_count(w, m->param_count);
-                for (j = 0; j < m->param_count; j++) {
-                    const struct name *n = m->symbol->params != NULL
-                                               ? &m->symbol->params[j]
-                                               : &m->params[j].name;
-                    antl_put_bytes(w, n->text, n->length);
-                }
-            }
-            /* DESIGN: by R139 a call of a private function of a class
-               of another module is reported as private. The name of
-               each private function the record leaves out travels
-               alone, without its type or its symbol. */
-            antl_put_count(w, private_members(t));
-            for (i = 0; t->generic == NULL && i < t->member_count; i++) {
-                const struct item *m = t->members[i];
-                if (is_private_member(t, m)) {
-                    antl_put_bytes(w, m->name.text, m->name.length);
-                }
-            }
-            antl_put_count(w, carried_values(t));
-            for (i = 0; i < t->member_count; i++) {
-                const struct item *m = t->members[i];
-                if (carried_value(t, m)) {
-                    antl_put_bytes(w, m->name.text, m->name.length);
-                    antl_put_u8(w, m->is_static);
-                    antl_put_u8(w, (uint8_t)m->vis);
-                    antl_put_type_ref(w, m->symbol->type);
-                    put_doc(w, m->doc.text,
-                            is_public_struct(w, t) ? m->doc.length : 0);
-                }
-            }
+            put_body(w, t);
             if (t->type_param_count > 0) {
                 antl_put_count(w, t->type_param_count);
                 for (i = 0; i < t->type_param_count; i++) {
@@ -642,8 +677,9 @@ static void put_type(struct writer *w, const struct type *t)
     case TYPE_PARAM:
         put_param_type(w, t);
         break;
-    /* An enum is its module, its name, its underlying integer and the
-       name and number of each value. */
+    /* An enum is its module, its name, its underlying integer, the
+       name and number of each value and the body of is_local_enum. An
+       enum of another module carries three empty counts in its place. */
     case TYPE_ENUM:
         antl_put_bytes(w, t->module.text, t->module.length);
         antl_put_bytes(w, t->name.text, t->name.length);
@@ -653,6 +689,13 @@ static void put_type(struct writer *w, const struct type *t)
             antl_put_bytes(w, t->fields[i].name.text, t->fields[i].name.length);
             antl_put_u64(w, t->fields[i].number);
             put_doc(w, t->fields[i].doc.text, t->fields[i].doc.length);
+        }
+        if (is_local_enum(w, t)) {
+            put_body(w, t);
+        } else {
+            antl_put_count(w, 0);
+            antl_put_count(w, 0);
+            antl_put_count(w, 0);
         }
         break;
     default:
@@ -740,10 +783,11 @@ static void put_defaults(struct writer *w, const struct type *t)
 {
     size_t i;
 
-    if (!types_has_fields(t) || !is_local_struct(w, t)) {
+    if (!is_local_enum(w, t) &&
+        (!types_has_fields(t) || !is_local_struct(w, t))) {
         return;
     }
-    for (i = 0; i < t->field_count; i++) {
+    for (i = 0; t->kind != TYPE_ENUM && i < t->field_count; i++) {
         const struct symbol *fn = default_fn(&t->fields[i]);
         /* DESIGN: a default that names a function of the module has no
            constant. It travels as the name and the type of the function,

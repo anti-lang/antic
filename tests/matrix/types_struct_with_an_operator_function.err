@@ -1,0 +1,1 @@
+types_struct_with_an_operator_function.anti:8:2: error: an `operator fn` of a struct stands at module level

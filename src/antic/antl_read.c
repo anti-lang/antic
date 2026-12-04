@@ -686,6 +686,7 @@ static void read_param_names(struct reader *r, struct item *m,
    symbol whose type is an index into the table. */
 static void read_members(struct reader *r, struct field_refs *s)
 {
+    uint32_t private_count;
     uint32_t j;
 
     s->member_count = antl_get_count(r, 8);
@@ -711,6 +712,14 @@ static void read_members(struct reader *r, struct field_refs *s)
         if ((marks & 15) > FN_CONCRETE || m->vis > VIS_PUB) {
             antl_damaged(r);
         }
+        /* DESIGN: a function of a struct or an enum body is plain. It
+           fills no table, so it has no contract, no `final` and no
+           qualifier, and the operators of a struct stay free functions
+           of its module. */
+        if (s->s->kind != TYPE_CLASS &&
+            (marks != (marks & 64) || m->qualifier.length > 0)) {
+            antl_damaged(r);
+        }
         note = antl_get_name(r);
         m->doc.text = note.text;
         m->doc.length = note.length;
@@ -725,10 +734,15 @@ static void read_members(struct reader *r, struct field_refs *s)
         sym->doc = m->doc;
         s->members[j] = m;
     }
-    s->s->private_fn_count = antl_get_count(r, 1);
-    s->s->private_fns = antl_allocate(r, s->s->private_fn_count,
-                                      sizeof *s->s->private_fns);
-    for (j = 0; j < s->s->private_fn_count && !r->failed; j++) {
+    private_count = antl_get_count(r, 1);
+    /* An enum of another module carries an empty body, and the names
+       its own library file gave it stay. */
+    if (private_count > 0 || s->s->kind != TYPE_ENUM) {
+        s->s->private_fn_count = private_count;
+        s->s->private_fns = antl_allocate(r, s->s->private_fn_count,
+                                          sizeof *s->s->private_fns);
+    }
+    for (j = 0; j < private_count && !r->failed; j++) {
         s->s->private_fns[j] = antl_get_name(r);
     }
     s->value_count = antl_get_count(r, 8);
@@ -747,7 +761,9 @@ static void read_members(struct reader *r, struct field_refs *s)
         m->vis = (enum visibility)antl_get_u8(r);
         s->value_types[j] = antl_get_u32(r);
         note = antl_get_name(r);
-        if (is_static > 1 || m->vis > VIS_PUB || m->vis == VIS_PRIVATE) {
+        /* A static field belongs to a class. */
+        if (is_static > 1 || m->vis > VIS_PUB || m->vis == VIS_PRIVATE ||
+            (is_static != 0 && s->s->kind != TYPE_CLASS)) {
             antl_damaged(r);
         }
         m->doc.text = note.text;
@@ -853,9 +869,14 @@ static struct type *read_struct(struct reader *r, uint32_t at, uint8_t kind,
     return t;
 }
 
-/* An enum carries its values, each with a name and a number. */
-static struct type *read_enum(struct reader *r, uint32_t at)
+/* An enum carries its values, each with a name and a number, then the
+   body that its module gives it. Its slot of structs takes the functions
+   and the constants, which the reader binds once the table is whole. */
+static struct type *read_enum(struct reader *r, uint32_t at,
+                              struct field_refs *structs,
+                              uint32_t *struct_count)
 {
+    struct field_refs *s;
     struct name module = antl_get_name(r);
     struct name name = antl_get_name(r);
     struct type *base;
@@ -886,9 +907,14 @@ static struct type *read_enum(struct reader *r, uint32_t at)
     }
     if (t == NULL) {
         antl_damaged(r);
-    } else if (!r->failed) {
+        return NULL;
+    }
+    if (!r->failed) {
         types_set_fields(r->types, t, values, n);
     }
+    s = &structs[(*struct_count)++];
+    s->s = t;
+    read_members(r, s);
     return t;
 }
 
@@ -920,7 +946,7 @@ static struct type *read_type(struct reader *r, uint32_t at,
     case TYPE_PARAM:
         return read_param_type(r, at, params, param_count);
     case TYPE_ENUM:
-        return read_enum(r, at);
+        return read_enum(r, at, structs, struct_count);
     /* The tree of a generic carries the type of `none` before a
        context gives it one. It carries the error type as well, on
        the name of a module before a `.`, which no pass reads. */
@@ -966,7 +992,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
             break;
         }
     }
-    if (!r->failed) {
+    if (!r->failed && s->s->kind != TYPE_ENUM) {
         types_set_fields(r->types, s->s, s->fields, s->count);
         /* The base of a class is the type of its field 0, so the
            chain is whole once the field types are in place. */
@@ -1040,7 +1066,8 @@ static void read_struct_defaults(struct reader *r, const struct field_refs *s)
     struct type *t = s->s;
     uint32_t j;
 
-    for (j = 0; j < t->field_count && !r->failed; j++) {
+    for (j = 0; t->kind != TYPE_ENUM && j < t->field_count && !r->failed;
+         j++) {
         struct const_value *v;
         uint8_t mark = antl_get_u8(r);
         if (mark == 0) {

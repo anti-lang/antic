@@ -1,0 +1,64 @@
+//! The functions and the constants of an enum body. `k.f()` passes `&k`, so a
+//! function with `self` changes the value it is called on, and `p.f()` on a
+//! pointer passes the pointer. `E.g()` calls a function without `self` and
+//! `E.NAME` reads a constant, which the body names by its bare name. The result
+//! of a call takes a call of its own, and an enum held by a copy of a generic
+//! struct keeps its functions. [T-10] [F-12]
+// done: T-10 dev_release generic
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+enum Speed: u8
+{
+	Slow,
+	Fast,
+
+	const LIMIT: int = 3;
+
+	fn rank(self) -> int
+	{
+		if *self == Speed.Fast {
+			return LIMIT;
+		}
+		return 1;
+	}
+
+	fn flip(self)
+	{
+		if *self == Speed.Fast {
+			*self = Speed.Slow;
+		} else {
+			*self = Speed.Fast;
+		}
+	}
+
+	fn fastest() -> Speed
+	{
+		return Speed.Fast;
+	}
+}
+
+fn through(p: *Speed)
+{
+	p.flip();
+}
+
+struct Box<T>
+{
+	v: T,
+}
+
+fn main() -> int
+{
+	let s = Speed.Slow;
+	printf("rank %d\n".ptr, s.rank() as c_int);
+	s.flip();
+	printf("flipped %d\n".ptr, s.rank() as c_int);
+	through(&s);
+	printf("pointer %d\n".ptr, s.rank() as c_int);
+	printf("static %d constant %d\n".ptr, Speed.fastest().rank() as c_int,
+		Speed.LIMIT as c_int);
+	let g = Box<Speed> { v: Speed.Fast };
+	printf("generic %d\n".ptr, g.v.rank() as c_int);
+	return 0;
+}

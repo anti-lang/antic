@@ -546,7 +546,17 @@ static bool member_visible(const struct checker *c, const struct type *t,
                            const struct item *m)
 {
     enum visibility vis = m->vis;
+    const struct type *home = sema_declaring_class(m);
 
+    /* DESIGN: a function or a constant of a struct or an enum body is
+       `pub` or private to its module, by `C-4` of docs/v2-spec.md. A
+       module reaches its own wherever it names them, and another module
+       finds the private ones among the names its library file carries
+       without a type. */
+    if (home != NULL && home->kind != TYPE_CLASS &&
+        (vis == VIS_PUB || types_same_name(&home->module, &c->module_name))) {
+        return true;
+    }
     if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
         vis != VIS_PUB) {
         vis = VIS_PROTECTED;
@@ -586,6 +596,19 @@ static bool literal_complete(const struct type *t, struct ptr_set *answered)
     const struct type *up;
     size_t i;
 
+    /* DESIGN: a struct has a default when each of its fields has one,
+       and a union has none, by `T-15` of docs/v2-spec.md. A field of a
+       struct without a default is named in every literal, by `T-6`, so
+       its type gives no default here. */
+    if (t != NULL && t->kind == TYPE_STRUCT && !t->is_union) {
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].value == NULL && t->fields[i].constant == NULL &&
+                !types_field_is_unit_break(&t->fields[i])) {
+                return false;
+            }
+        }
+        return t->field_count > 0;
+    }
     if (t == NULL || t->kind != TYPE_CLASS || t->has_abstract ||
         constructs_with_arguments(t)) {
         return false;
@@ -613,6 +636,7 @@ static bool takes_literal(const struct struct_field *f,
                           struct ptr_set *answered)
 {
     return f->value == NULL && f->constant == NULL &&
+           (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            (f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
            literal_complete(f->type, answered);
 }
@@ -667,9 +691,11 @@ static struct symbol *shared_operator(const struct checker *c,
     return lib != NULL ? sema_library_item(c, lib, &shared) : NULL;
 }
 
-/* DESIGN: `v.f(args)` resolves in the namespace of v's type first, and
-   then in the module that declares the type. A function of the body wins
-   over a free function of the same name. */
+/* DESIGN: a name on a value resolves in the body of its type first, and
+   then among the operators of the module that declares the type, which
+   the operators and the hooks call. A function of the body wins over a
+   free function of the same name. A call `v.f()` reaches no free
+   function other than an operator, by the DESIGN at method_call. */
 struct symbol *sema_method_symbol(const struct checker *c,
                                   const struct type *s,
                                   const struct name *name)
@@ -816,6 +842,8 @@ static bool descends_or_copies(const struct type *a, const struct type *b)
 }
 
 static bool method_call(struct checker *c, struct expr *call);
+static struct type *body_of(struct type *t);
+static bool takes_address(const struct type *t);
 
 /* Whether s has a field named name that is no function and a function
    of the same name, which the declaration of s refuses. */
@@ -953,7 +981,7 @@ static struct expr *method_receiver(struct checker *c, struct expr *receiver,
     /* DESIGN: a call result or a literal may be the receiver. It lives
        to the end of its statement, as a temporary of C++ does, so a
        pointer the function gives out into it stays good there. */
-    if (first->kind == TYPE_POINTER && types_has_fields(t)) {
+    if (first->kind == TYPE_POINTER && takes_address(t)) {
         struct expr *address = sema_new_node(c, EXPR_UNARY, receiver->pos);
         bool fresh = receiver->kind == EXPR_CALL ||
                      receiver->kind == EXPR_STRUCT_LIT ||
@@ -1049,15 +1077,35 @@ static void call_by_name(struct checker *c, struct expr *call,
     call->as.call.arg_count++;
 }
 
-/* Rewrite v.f(args) into f(receiver, args). The struct T of v has no
-   field f, and the module declares a function f whose first parameter is
-   T or *T. Returns false after reporting an error. */
+/* The struct, class, tuple, `?T` or enum whose body a call on a value of
+   type t, or on a pointer to one, reaches. NULL for any other type. */
+static struct type *body_of(struct type *t)
+{
+    if (t != NULL && t->kind == TYPE_POINTER) {
+        t = t->element;
+    }
+    return types_has_fields(t) || (t != NULL && t->kind == TYPE_ENUM) ? t
+                                                                      : NULL;
+}
+
+/* Whether a call of a function of the body of a value of type t passes
+   the address of the value, which a struct, a class or an enum takes as
+   `self`. */
+static bool takes_address(const struct type *t)
+{
+    return types_has_fields(t) || t->kind == TYPE_ENUM;
+}
+
+/* Rewrite v.f(args) into f(receiver, args). The struct, class or enum T
+   of v has no field f, and its body declares a function f with `self`,
+   or the module declares an `operator fn f` whose first parameter is T or
+   *T. Returns false after reporting an error. */
 static bool method_call(struct checker *c, struct expr *call)
 {
     struct expr *field = call->as.call.callee;
     struct expr *receiver = field->as.field.base;
     struct type *t = receiver->type;
-    struct type *s = sema_struct_of(t);
+    struct type *s = body_of(t);
     struct symbol *f;
     const struct item *member = s != NULL
                                     ? reached_member(s, &field->as.field.name)
@@ -1073,9 +1121,19 @@ static bool method_call(struct checker *c, struct expr *call)
         return false;
     }
     f = sema_method_symbol(c, s, &field->as.field.name);
+    /* DESIGN: `v.f()` calls a function of the body of the type of v, by
+       `T-7` and `F-12` of docs/v2-spec.md. A free function of the module
+       is called as `f(&v)`, by row 31 of docs/v2-feature-ledger.md. An
+       `operator fn` of the module stays reachable by name until the body
+       of a struct takes the hooks of `C-20`. */
+    if (f != NULL && (member == NULL || member->kind != ITEM_FN ||
+                      member->symbol != f) &&
+        !f->is_operator && (f->item == NULL || !f->item->is_operator)) {
+        f = NULL;
+    }
     if (f == NULL || (f->kind != SYMBOL_FN && f->kind != SYMBOL_EXTERN_FN) ||
         sema_is_error(f->type) || f->type->param_count == 0 ||
-        !descends_or_copies(s, sema_struct_of(f->type->params[0]))) {
+        !descends_or_copies(s, body_of(f->type->params[0]))) {
         return no_method_call(c, call, s);
     }
     first = sema_member_type_in(c, f->type->params[0],
@@ -1863,14 +1921,14 @@ static bool method_callee(struct checker *c, struct expr *e,
         callee->as.field.checked = true;
     }
     g->owner = base;
-    s = sema_struct_of(base);
+    s = body_of(base);
     /* DESIGN: a union has no methods, so v.f(args) on a union is
        always a call of the function pointer in field f. A field and a
        function of one name are refused where the function is declared,
        by T185 of docs/audit/tests-findings.md, and the call then reaches
        the function rather than give a second message. */
     if (s != NULL && !s->is_union &&
-        !calls_field(s, &callee->as.field.name)) {
+        (s->kind == TYPE_ENUM || !calls_field(s, &callee->as.field.name))) {
         if (!method_call(c, e)) {
             form->result = sema_builtin(c, TYPE_ERROR);
             return true;

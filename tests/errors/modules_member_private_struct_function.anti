@@ -1,0 +1,11 @@
+//! A private function of a struct of a library is not called from another
+//! module. [T-7]
+
+import com.example.levels;
+
+fn main() -> int
+{
+	let g = levels.Gauge { };
+	let n = g.raw();
+	return 0;
+}

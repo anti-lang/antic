@@ -874,6 +874,14 @@ static void member_signature(struct text *out, const struct type *owner,
         struct text param = {0};
         struct text buffer = {0};
         size_t k = i - (m->has_self ? 1 : 0);
+        /* An enum crosses as its integer, which C names in place of the
+           enum in every signature, `self` included. */
+        if (i == 0 && m->has_self && owner->kind == TYPE_ENUM) {
+            declaration(&param, t->params[0], "self", NULL);
+            text_append(&inner, text_cstr(&param));
+            text_free(&param);
+            continue;
+        }
         if (i == 0 && m->has_self) {
             c_type_name(&inner, owner);
             text_append(&inner, " *self");
@@ -1579,6 +1587,49 @@ static void write_symbols(struct text *out,
     text_append(out, any ? "\n" : "");
 }
 
+/* DESIGN: an exported struct or enum writes one prototype per public
+   function of its body after the functions of the module. Its symbol is
+   `<Type>_<fn>`, and a function with `self` takes a pointer to the type
+   first, as C passes it. A function of a union is refused before the
+   header, and a class writes its own. */
+static void write_body_functions(struct text *out,
+                                 const struct interface *const *ifaces,
+                                 size_t count)
+{
+    bool any = false;
+    size_t i;
+    size_t j;
+    size_t k;
+
+    for (i = 0; i < count; i++) {
+        for (j = 0; j < ifaces[i]->item_count; j++) {
+            const struct symbol *sym = ifaces[i]->items[j];
+            const struct type *t = sym->type;
+            if (!sym->exported || sym->kind != SYMBOL_STRUCT || t == NULL ||
+                (t->kind != TYPE_STRUCT && t->kind != TYPE_ENUM)) {
+                continue;
+            }
+            for (k = 0; k < t->member_count; k++) {
+                const struct item *m = t->members[k];
+                struct text callee = {0};
+                if (m->kind != ITEM_FN || !m->exported || m->symbol == NULL ||
+                    m->symbol->type == NULL ||
+                    m->symbol->type->kind != TYPE_FN) {
+                    continue;
+                }
+                direct_name(&callee, t, m);
+                doc_comment(out, &m->doc, "");
+                may_fail_note(out, m->symbol, "");
+                member_signature(out, t, m, text_cstr(&callee));
+                text_append(out, ";\n");
+                text_free(&callee);
+                any = true;
+            }
+        }
+    }
+    text_append(out, any ? "\n" : "");
+}
+
 void header_write(struct text *out, const char *name,
                   const struct interface *const *ifaces, size_t count,
                   bool bundled)
@@ -1604,6 +1655,7 @@ void header_write(struct text *out, const char *name,
     write_tuples(&body, ifaces, count, &done);
     write_symbols(&body, ifaces, count, SYMBOL_CONST);
     write_symbols(&body, ifaces, count, SYMBOL_FN);
+    write_body_functions(&body, ifaces, count);
     /* DESIGN: a function that returns `never` is `_Noreturn` in C and
        `[[noreturn]]` in C++, which has no `_Noreturn`, by T116. The
        macro is defined in a header that names it alone, as the

@@ -1,4 +1,4 @@
-//! A struct holds fields alone, and an abstract function belongs to a class.
+//! An abstract function belongs to a class, and a struct body refuses it. [T-7]
 
 struct Pair
 {

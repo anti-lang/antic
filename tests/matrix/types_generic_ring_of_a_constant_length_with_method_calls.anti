@@ -1,6 +1,6 @@
-//! A generic struct with a type parameter and a constant length, and free
-//! functions of its module called with the method-call sugar, for two lengths
-//! and two element types.
+//! A generic struct with a type parameter and a constant length, and the
+//! functions of its body called on a value, for two lengths and two element
+//! types. [T-7]
 
 import anti.io;
 import anti.text;
@@ -10,21 +10,21 @@ struct Ring<T, N: int>
 	items: [N]T,
 	head: int,
 	count: int,
-}
 
-fn put<T, N: int>(r: *Ring<T, N>, own x: T)
-{
-	r.items[(r.head + r.count) % N] = x;
-	if r.count < N {
-		r.count += 1;
-	} else {
-		r.head = (r.head + 1) % N;
+	fn put(self, own x: T)
+	{
+		self.items[(self.head + self.count) % N] = x;
+		if self.count < N {
+			self.count += 1;
+		} else {
+			self.head = (self.head + 1) % N;
+		}
 	}
-}
 
-fn oldest<T, N: int>(r: *Ring<T, N>) -> T
-{
-	return r.items[r.head];
+	fn oldest(self) -> T
+	{
+		return self.items[self.head];
+	}
 }
 
 fn say(s: str)

@@ -1076,6 +1076,21 @@ static void check_one_construct(struct checker *c, const struct item *it)
     const struct item *first = NULL;
     size_t j;
 
+    /* DESIGN: a struct is made by its literal alone and holds no object
+       that a teardown frees, so `construct` and `destruct` are functions
+       of a class, by `C-9` and `C-12` of docs/v2-spec.md. */
+    for (j = 0; it->kind == ITEM_STRUCT && j < it->member_count; j++) {
+        const struct item *m = it->members[j];
+        if (m->kind == ITEM_FN && (sema_name_is(&m->name, "construct") ||
+                                   sema_name_is(&m->name, "destruct"))) {
+            sema_error_at(c, m->name_pos, "a struct has no `%.*s`, which "
+                          "belongs to a class", (int)m->name.length,
+                          m->name.text);
+        }
+    }
+    if (it->kind == ITEM_STRUCT) {
+        return;
+    }
     for (j = 0; j < it->member_count; j++) {
         struct item *m = it->members[j];
         if (m->kind != ITEM_FN || !sema_name_is(&m->name, "construct")) {

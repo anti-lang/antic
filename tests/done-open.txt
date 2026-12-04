@@ -28,10 +28,6 @@ T-5 header
 T-5 json
 
 # Structs, defaults, body functions
-T-6 libfile
-T-6 generic
-T-6 dev_release
-T-6 header
 T-6 json
 
 # packed, align, bitfields
@@ -49,10 +45,6 @@ T-9 header
 T-9 json
 
 # Enums with functions
-T-10 libfile
-T-10 generic
-T-10 dev_release
-T-10 header
 T-10 json
 
 # Tuples

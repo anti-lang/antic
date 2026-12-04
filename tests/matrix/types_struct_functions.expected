@@ -1,0 +1,8 @@
+exit 0
+value 11
+twice 3
+pointer 4
+static 5 constant 10
+literal 12
+result 10
+private 400 400

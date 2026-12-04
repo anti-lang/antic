@@ -617,49 +617,161 @@ bool parser_members_of(struct parser *p, struct item *it)
     return true;
 }
 
-/* A struct body holds fields alone. Report what the programmer wrote and
-   name the kind that takes it. */
+/* Whether the next token starts a word of a class body that a struct body
+   refuses. */
+static bool class_word(const struct parser *p)
+{
+    const struct token *t = parser_peek(p);
+    const struct token *after = parser_peek_at(p, 1);
+
+    switch (t->kind) {
+    case TOKEN_ABSTRACT:
+    case TOKEN_CONCRETE:
+    case TOKEN_STATIC:
+    case TOKEN_USE:
+    case TOKEN_INHERITS:
+    case TOKEN_IMPLEMENTS:
+    case TOKEN_PROTECTED:
+    case TOKEN_INTERNAL:
+    case TOKEN_EXPORT:
+        return true;
+    case TOKEN_PUB:
+        return after->kind == TOKEN_IDENT &&
+               parser_peek_at(p, 2)->kind == TOKEN_COLON;
+    default:
+        return (parser_is_word(p, t, "final") ||
+                parser_is_word(p, t, "operator")) &&
+               after->kind == TOKEN_FN;
+    }
+}
+
+/* Refuse the word of a class body that class_word finds, with the kind of
+   body that takes it. */
+static void refuse_class_word(struct parser *p)
+{
+    const struct token *t = parser_peek(p);
+
+    switch (t->kind) {
+    case TOKEN_ABSTRACT:
+        parser_error_here(p, "an abstract function belongs to a class");
+        return;
+    case TOKEN_CONCRETE:
+        parser_error_here(p, "a `concrete fn` belongs to a class");
+        return;
+    case TOKEN_STATIC:
+        parser_error_here(p, "a static field belongs to a class");
+        return;
+    case TOKEN_USE:
+        parser_error_here(p, "a `use` field belongs to a class");
+        return;
+    case TOKEN_INHERITS:
+        parser_error_here(p, "a base belongs to a class");
+        return;
+    case TOKEN_IMPLEMENTS:
+        parser_error_here(p, "an interface field belongs to a class");
+        return;
+    case TOKEN_PROTECTED:
+        parser_error_here(p, "a protected member belongs to a class");
+        return;
+    case TOKEN_INTERNAL:
+        parser_error_here(p, "`internal` marks a module item, and a member "
+                             "of a struct is `pub` or neither");
+        return;
+    /* DESIGN: an exported struct writes its public functions into the C
+       header with it, so a function of the body takes no `export` of its
+       own. */
+    case TOKEN_EXPORT:
+        parser_error_here(p, "a function of a struct takes no `export`, "
+                             "since an exported struct exports its public "
+                             "functions");
+        return;
+    /* DESIGN: a struct is the bytes C declares, so every field of it is
+       visible wherever the struct is, and `pub` marks a function or a
+       constant of the body alone. */
+    case TOKEN_PUB:
+        parser_error_here(p, "every field of a struct is visible, so a field "
+                             "takes no `pub`");
+        return;
+    default:
+        break;
+    }
+    if (parser_is_word(p, t, "final")) {
+        parser_error_here(p, "a `final fn` belongs to a class");
+        return;
+    }
+    /* DESIGN: the operators of a struct stay free functions of its module
+       until its body takes the hooks of `C-20`. */
+    parser_error_here(p, "an `operator fn` of a struct stands at module level");
+}
+
+/* DESIGN: a struct body declares its fields, then its functions and its
+   constants, by `T-7` of docs/v2-spec.md. A union body holds fields alone,
+   since `T-7` gives a body of functions to a struct. A word of a class
+   body has one message here, and the parser then leaves the body. Whether
+   the next token at the place of a field of it starts no field: a word of
+   a class, a member before every field, or a member of a union. */
 bool parser_struct_field_only(struct parser *p, const struct item *it)
 {
-    const char *what = NULL;
-
     if (parser_starts_type(p)) {
         parser_refuse_type(p, it);
         return false;
     }
-    switch (parser_peek(p)->kind) {
-    case TOKEN_FN:
-    case TOKEN_PUB:
-    case TOKEN_EXPORT:
-    case TOKEN_ABSTRACT:
-    case TOKEN_CONCRETE:
-        what = "a function";
-        break;
-    case TOKEN_CONST:
-        what = "a constant";
-        break;
-    case TOKEN_STATIC:
-        what = "a static field";
-        break;
-    case TOKEN_USE:
-        what = "a `use` field";
-        break;
-    case TOKEN_INHERITS:
-        what = "a base";
-        break;
-    case TOKEN_IMPLEMENTS:
-        what = "an interface";
-        break;
-    case TOKEN_PROTECTED:
-        what = "a protected member";
-        break;
-    default:
-        return true;
+    if (it->kind == ITEM_UNION &&
+        (class_word(p) || parser_starts_member(p))) {
+        parser_error_here(p, "a union holds fields alone");
+        return false;
     }
-    parser_error_here(p,
-                      "a %s holds fields alone, and %s belongs to a class",
-                      it->kind == ITEM_UNION ? "union" : "struct", what);
-    return false;
+    if (class_word(p)) {
+        refuse_class_word(p);
+        return false;
+    }
+    if (parser_starts_member(p)) {
+        parser_error_here(p, "the fields of a struct stand before its "
+                             "functions and constants");
+        return false;
+    }
+    return true;
+}
+
+/* The functions and the constants of a struct body, after its fields,
+   into it->members. A field after them, a type and a word of a class
+   body are refused. */
+bool parser_struct_members(struct parser *p, struct item *it)
+{
+    struct list list = {NULL, 0, 0, sizeof(struct item *)};
+
+    while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
+        struct item *m;
+        if (parser_starts_type(p)) {
+            parser_refuse_type(p, it);
+            free(list.data);
+            return false;
+        }
+        if (class_word(p)) {
+            refuse_class_word(p);
+            free(list.data);
+            return false;
+        }
+        /* A field without its comma before another field ends the
+           fields, and the `}` the parser then expects names the place. */
+        if (!parser_starts_member(p) && list.count == 0) {
+            break;
+        }
+        if (!parser_starts_member(p)) {
+            parser_error_here(p, "the fields of a struct stand before its "
+                                 "functions and constants");
+            free(list.data);
+            return false;
+        }
+        m = parser_member(p, it);
+        if (m == NULL) {
+            free(list.data);
+            return false;
+        }
+        parser_list_push(&list, &m);
+    }
+    it->members = parser_list_finish(p, &list, &it->member_count);
+    return true;
 }
 
 /* Refuse a clause after the type of a field. A warning of a field is one

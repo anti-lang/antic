@@ -9,7 +9,7 @@ const BASE_ANGLE: f32 = 45.0;
 
 fn branch(c: graphics.Canvas, level: int, a: f32)
 {
-	c.square(PINK.lerp(LIME, level as f32 / LEVELS as f32));
+	c.square(graphics.lerp(PINK, LIME, level as f32 / LEVELS as f32));
 	if level == LEVELS { return; }
 	let r = a * math.DEG2RAD;
 	let left = c.turn(-a).scale(math.cos(r)).move(0.0, -1.0);

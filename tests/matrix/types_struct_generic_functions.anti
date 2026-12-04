@@ -1,0 +1,49 @@
+//! A generic struct with defaults and functions in its body. Each copy has the
+//! functions, which take `self` as a pointer to the copy, and a generic
+//! function calls them on a copy whose argument it leaves open. [T-6] [T-7]
+// done: T-6 generic
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Stack<T>
+{
+	items: [4]T,
+	count: int = 1,
+
+	const MOST: int = 4;
+
+	fn top(self) -> T
+	{
+		return self.items[self.count - 1];
+	}
+
+	fn grow(self)
+	{
+		if self.count < MOST {
+			self.count += 1;
+		}
+	}
+
+	fn room() -> int
+	{
+		return MOST;
+	}
+}
+
+fn topmost<T>(s: *Stack<T>) -> T
+{
+	s.grow();
+	return s.top();
+}
+
+fn main() -> int
+{
+	let a = Stack<int> { items: [5, 6, 7, 8] };
+	printf("int %d count %d\n".ptr, a.top() as c_int, a.count as c_int);
+	a.grow();
+	printf("grown %d count %d\n".ptr, a.top() as c_int, a.count as c_int);
+	let b = Stack<f64> { items: [0.5, 1.5, 2.5, 3.5], count: 2 };
+	printf("f64 %.1f room %d\n".ptr, topmost(&b), Stack<f64>.room() as c_int);
+	printf("passed %d count %d\n".ptr, topmost(&a) as c_int, a.count as c_int);
+	return 0;
+}

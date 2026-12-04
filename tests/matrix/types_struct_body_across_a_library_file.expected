@@ -1,0 +1,8 @@
+exit 0
+defaults 1.0 2.0
+length2 5.0
+scaled 2.0 4.0
+zero 0.0 twice 2.0
+label 12 36 most 80
+pair 2 1 count 2
+pair 1.5 count 9

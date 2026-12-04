@@ -1,0 +1,19 @@
+//! A private function of a struct body is reached from anywhere in its module,
+//! and a call of an unknown function of the body is refused with the name of
+//! the struct. [T-7]
+
+struct Rect
+{
+	w: int,
+
+	fn half(self) -> int
+	{
+		return self.w / 2;
+	}
+}
+
+fn main() -> int
+{
+	let r = Rect { w: 4 };
+	return r.half() + r.third();
+}

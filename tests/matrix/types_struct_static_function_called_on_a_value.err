@@ -1,0 +1,1 @@
+types_struct_static_function_called_on_a_value.anti:17:10: error: `unit` is a static function of `Rect`, called as `Rect.unit()`

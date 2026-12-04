@@ -96,7 +96,7 @@ static void imports(void)
                      "fn main() -> int {\n"
                      "    let r = g.make() else { return 1; };\n"
                      "    let v = g.Rect { w: 1, h: TWICE };\n"
-                     "    r.release();\n"
+                     "    g.release(r);\n"
                      "    g.putchar(65);\n"
                      "    return geometry.area(v.w, v.h);\n"
                      "}\n");
@@ -214,8 +214,8 @@ static void lowers_imports(void)
     bool ok;
     const char *source = "import geometry;\n"
                          "fn main() -> int {\n"
-                         "    let r = geometry.make();\n"
-                         "    r.release();\n"
+                         "    let r = geometry.make() else { return 1; };\n"
+                         "    geometry.release(r);\n"
                          "    geometry.putchar(10);\n"
                          "    return geometry.area(geometry.SIDES, 2);\n"
                          "}\n";
@@ -240,10 +240,15 @@ static void lowers_imports(void)
               "b0:\n"
               "    %0 = call ptr @geometry.make()\n"
               "    %1 = copy ptr %0\n"
+              "    %2 = eq i8 %1, 0\n"
+              "    branch %2, b1, b2\n"
+              "b1:\n"
+              "    ret i64 1\n"
+              "b2:\n"
               "    call void @geometry.release(%1)\n"
-              "    %2 = call i32 @putchar(10)\n"
-              "    %3 = call i64 @geometry.area(4, 2)\n"
-              "    ret i64 %3\n"
+              "    %3 = call i32 @putchar(10)\n"
+              "    %4 = call i64 @geometry.area(4, 2)\n"
+              "    ret i64 %4\n"
               "}\n");
     CHECK(ir_verify(&ir, &errors));
     text_free(&out);
@@ -316,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 133, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 134, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1627,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 134;
+    copy[4] = 135;
     refuses_file(copy, sizeof copy,
-                 "has format version 134, and antic reads version 133");
+                 "has format version 135, and antic reads version 134");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4985,6 +4990,7 @@ static bool scale_reads(uint32_t count, const struct text *extra,
 
 /* The marks of the struct `s0` that struct_entry writes. */
 struct scale_struct {
+    uint8_t kind;                       /* TYPE_CLASS, or 0 for a struct */
     uint8_t flags;
     bool value;                         /* a constant `K` of its body */
     uint32_t value_type;
@@ -4995,7 +5001,7 @@ struct scale_struct {
 /* A struct `s0` of one field `f: uint`, the type at index 0. */
 static void struct_entry(struct text *e, const struct scale_struct *s)
 {
-    put_u8(e, TYPE_STRUCT);
+    put_u8(e, s->kind != 0 ? s->kind : TYPE_STRUCT);
     put_str(e, "scale");
     put_str(e, "s0");
     put_u8(e, 0);                       /* a plain struct */
@@ -5040,7 +5046,7 @@ static bool struct_reads(const struct scale_struct *s,
    one. */
 static void damaged_struct_entries(void)
 {
-    struct scale_struct plain = {0, false, 0, 0, VIS_PUB};
+    struct scale_struct plain = {0, 0, false, 0, 0, VIS_PUB};
     struct scale_struct s = plain;
     struct text d = {0};
 
@@ -5057,10 +5063,13 @@ static void damaged_struct_entries(void)
     put_u8(&d, CONST_INT);
     put_u64(&d, 7);
     CHECK(struct_reads(&s, &d));
-    /* A static field reads, and a mark of two, a visibility past `pub` and
-       a private constant do not. */
+    /* A static field of a class reads, and one of a struct, a mark of
+       two, a visibility past `pub` and a private constant do not. */
     s.value_static = 1;
+    CHECK(!struct_reads(&s, &d));
+    s.kind = TYPE_CLASS;
     CHECK(struct_reads(&s, &d));
+    s.kind = 0;
     s.value_static = 2;
     CHECK(!struct_reads(&s, &d));
     s.value_static = 0;
@@ -5117,6 +5126,140 @@ static void damaged_struct_entries(void)
     put_u32(&d, 0);
     CHECK(!struct_reads(&plain, &d));
     text_free(&d);
+}
+
+/* The entries of a struct or a class `s0` of one field `f: uint` whose body
+   holds the function `g(self)`, with the marks marks and the qualifier
+   qualifier: the type at index 2, a pointer to it, `void` and the type of
+   `g`. Whether scale_antl with them reads. */
+static bool body_function_reads(uint8_t kind, uint8_t marks,
+                                const char *qualifier)
+{
+    struct text e = {0};
+    struct text d = {0};
+    bool ok;
+
+    put_u8(&e, kind);
+    put_str(&e, "scale");
+    put_str(&e, "s0");
+    put_u8(&e, 0);                      /* a plain struct */
+    put_u8(&e, 0);
+    put_u64(&e, 0);
+    put_u32(&e, 1);
+    put_str(&e, "f");
+    put_u32(&e, 0);
+    put_u8(&e, 0);
+    put_u8(&e, FIELD_PLAIN);
+    put_u8(&e, VIS_PUB);
+    put_str(&e, "");
+    put_u32(&e, 1);                     /* the function `g` */
+    put_str(&e, "g");
+    put_str(&e, qualifier);
+    put_u32(&e, 5);
+    put_u8(&e, marks);
+    put_u8(&e, VIS_PUB);
+    put_str(&e, "");
+    put_u32(&e, 0);                     /* no names besides `self` */
+    put_u32(&e, 0);                     /* no private functions */
+    put_u32(&e, 0);                     /* no constants */
+    put_u8(&e, TYPE_POINTER);
+    put_u32(&e, 2);
+    put_u8(&e, 0);
+    put_u8(&e, TYPE_VOID);
+    put_u8(&e, TYPE_FN);
+    put_u32(&e, 1);
+    put_u32(&e, 3);
+    put_u32(&e, 4);
+    put_u8(&e, 0);
+    put_u8(&d, 0);                      /* the field takes no default */
+    put_u32(&d, 0);                     /* `g` takes no default */
+    put_u32(&d, 0);                     /* and no `own` parameter */
+    ok = scale_reads(4, &e, &d);
+    text_free(&e);
+    text_free(&d);
+    return ok;
+}
+
+/* A function of a struct body is plain: it carries no contract, no
+   `final`, no operator mark and no qualifier, which a class may. */
+static void damaged_struct_functions(void)
+{
+    CHECK(body_function_reads(TYPE_STRUCT, 0, ""));
+    CHECK(body_function_reads(TYPE_STRUCT, 64, ""));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, ""));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, ""));
+    CHECK(!body_function_reads(TYPE_STRUCT, 16, ""));
+    CHECK(!body_function_reads(TYPE_STRUCT, 32, ""));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0"));
+    CHECK(body_function_reads(TYPE_CLASS, 16, ""));
+}
+
+/* The entries of an enum `e0` over `uint` of the value `A` whose body holds
+   the function `g(self)` with the marks marks, and the constant `K` with the
+   static mark is_static: the type at index 2, a pointer to it, `void` and the
+   type of `g`. Whether scale_antl with them reads. */
+static bool enum_body_reads(uint8_t marks, uint8_t is_static,
+                            uint32_t fn_type)
+{
+    struct text e = {0};
+    struct text d = {0};
+    bool ok;
+
+    put_u8(&e, TYPE_ENUM);
+    put_str(&e, "scale");
+    put_str(&e, "e0");
+    put_u32(&e, 0);
+    put_u32(&e, 1);
+    put_str(&e, "A");
+    put_u64(&e, 0);
+    put_str(&e, "");
+    put_u32(&e, 1);                     /* the function `g` */
+    put_str(&e, "g");
+    put_str(&e, "");
+    put_u32(&e, fn_type);
+    put_u8(&e, marks);
+    put_u8(&e, VIS_PUB);
+    put_str(&e, "");
+    put_u32(&e, 0);                     /* no names besides `self` */
+    put_u32(&e, 1);                     /* the private function `h` */
+    put_str(&e, "h");
+    put_u32(&e, 1);                     /* the constant `K` */
+    put_str(&e, "K");
+    put_u8(&e, is_static);
+    put_u8(&e, VIS_PUB);
+    put_u32(&e, 0);
+    put_str(&e, "");
+    put_u8(&e, TYPE_POINTER);
+    put_u32(&e, 2);
+    put_u8(&e, 0);
+    put_u8(&e, TYPE_VOID);
+    put_u8(&e, TYPE_FN);
+    put_u32(&e, 1);
+    put_u32(&e, 3);
+    put_u32(&e, 4);
+    put_u8(&e, 0);
+    put_u32(&d, 0);                     /* `g` takes no default */
+    put_u32(&d, 0);                     /* and no `own` parameter */
+    put_u8(&d, CONST_INT);              /* `K` is 7 */
+    put_u64(&d, 7);
+    ok = scale_reads(4, &e, &d);
+    text_free(&e);
+    text_free(&d);
+    return ok;
+}
+
+/* The body of an enum carries its functions, the names of its private
+   ones and its constants, as a struct does. A function is plain, a
+   constant is no static field, and the type of a function stands in the
+   table and is a function type. */
+static void damaged_enum_bodies(void)
+{
+    CHECK(enum_body_reads(0, 0, 5));
+    CHECK(!enum_body_reads(FN_ABSTRACT, 0, 5));
+    CHECK(!enum_body_reads(32, 0, 5));
+    CHECK(!enum_body_reads(0, 1, 5));
+    CHECK(!enum_body_reads(0, 0, 6));
+    CHECK(!enum_body_reads(0, 0, 3));
 }
 
 /* A pointer whose marks take two bits, a `?T` of a pointer that may be
@@ -6042,6 +6185,8 @@ void test_modules(void)
     defined_twice();
     damaged_class_records();
     damaged_struct_entries();
+    damaged_struct_functions();
+    damaged_enum_bodies();
     damaged_item_marks();
     damaged_type_entries();
     damaged_symbolic_ops();

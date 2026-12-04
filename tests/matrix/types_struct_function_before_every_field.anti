@@ -1,0 +1,17 @@
+//! A struct body declares its fields before its functions, so a body that opens
+//! with a function is refused. [T-7]
+
+struct Pair
+{
+	fn get() -> int
+	{
+		return 1;
+	}
+
+	a: int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

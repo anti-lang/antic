@@ -1,0 +1,17 @@
+//! A member of a struct is `pub` or private, and `internal` marks a module
+//! item. [T-7]
+
+struct Pair
+{
+	a: int,
+
+	internal fn get(self) -> int
+	{
+		return self.a;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

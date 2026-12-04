@@ -1,0 +1,1 @@
+types_struct_with_a_concrete_function.anti:8:2: error: a `concrete fn` belongs to a class

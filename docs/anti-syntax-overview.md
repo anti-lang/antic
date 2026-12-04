@@ -640,7 +640,7 @@ fn load(path: str) -> Config may fail
 {
 	let f = try fs.open(path, fs.Mode.Read);
 	defer fs.close(f) catch fatal;
-	if try f.size() == 0 { fail "empty configuration"; }
+	if try fs.size(f) == 0 { fail "empty configuration"; }
 	return try parse(f);
 }
 
@@ -674,15 +674,21 @@ The failing functions of the standard library stand in the table of [Standard li
 
 ## Structs
 
-Fields only, exactly the bytes C declares. Every field is visible. Method-call sugar for free functions in the declaring module. Structs are nominal: two declarations are two types, and a literal of a struct of another module names it as `geo.Rect { }`.
+Exactly the bytes C declares. Every field is visible, and a field takes a constant default, `x: f32 = 0.0`. The body declares functions and constants after the fields. A function with `self` takes a pointer to the value, and `r.area()` passes `&r`. A function without `self` is called as `Rect.unit()`, and a constant is `Rect.MAX`. A free function of the module is called as `f(&r)`, never as `r.f()`. Structs are nominal: two declarations are two types, and a literal of a struct of another module names it as `geo.Rect { }`.
 
 ```anti
 struct Rect
 {
-	x: f32,
-	y: f32,
+	x: f32 = 0.0,
+	y: f32 = 0.0,
 	w: f32,
 	h: f32,
+
+	const MAX: f32 = 1000.0;
+
+	fn area(self) -> f32 { return self.w * self.h; }
+
+	fn unit() -> Rect { return Rect { w: 1.0, h: 1.0 }; }
 }
 
 packed struct Header
@@ -699,26 +705,25 @@ union Word
 	halves: [2]u32,
 }
 
-fn area(r: *Rect) -> f32 { return r.w * r.h; }
-
-let r = Rect { x: 0.0, y: 0.0, w: 8.0, h: 4.0 };
-let a = r.area();       // area(&r)
+let r = Rect { w: 8.0, h: 4.0 };
+let a = r.area();       // Rect.area(&r)
+let u = Rect.unit();
 let h = Header { kind: 1, flags: 2, length: 3 };
 let w = Word { whole: 1 };
 let bytes = size_of(Rect);
 let at = lang.SourceLocation { file: "a.anti", line: 1, column: 1, function: "main", module: "app" };
 ```
 
-A literal of a struct names every field exactly once, since a field of a struct has no default, which belongs to a class:
+A literal of a struct names every field at most once. A field it leaves out takes its default, and a field without a default must be named:
 
 ```anti refused
 //! error: the literal of `Point` misses the field `y`
-struct Point { x: int, y: int }
+struct Point { x: int = 0, y: int }
 
 let p = Point { x: 1 };
 ```
 
-`r.f()` on a struct with a field `f` of function type calls the field, and a free function `f` of the module stands back. Method-call sugar does not reach a union, whose functions are called as `f(&u)`.
+`r.f()` on a struct with a field `f` of function type calls the field. A field and a function of one name are refused. A union holds fields alone, its fields take no default, and its functions are free functions called as `f(&u)`. A struct body takes no `construct`, `destruct`, `abstract`, `concrete` or `static`, which belong to a class.
 
 `packed` before `struct`, `union` or `class` removes padding, apart from the padding before an atomic field, and `align(N)` after the name of any of the three raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
@@ -736,7 +741,7 @@ let m = 2 as Kind;
 if k != m { }
 ```
 
-An enum without values compiles, with the size of `c_int`. Two values may share a number, and a `switch` refuses two arms that name them both. An enum body takes functions and constants after its values. A function there takes `self` as a pointer to the enum and is called as `Speed.rank(&s)`, since method-call sugar does not reach it, and a constant is `Speed.LIMIT`.
+An enum without values compiles, with the size of `c_int`. Two values may share a number, and a `switch` refuses two arms that name them both. An enum body takes functions and constants after its values. A function there takes `self` as a pointer to the enum, and `s.rank()` passes `&s`. A constant is `Speed.LIMIT`.
 
 ```anti
 import anti.io;
@@ -762,7 +767,7 @@ enum Speed
 fn main() -> int
 {
 	let s = Speed.Slow;
-	io.println(f"{size_of(Empty)} {Code.Ok == Code.Success} {Speed.rank(&s)} {Speed.LIMIT}");
+	io.println(f"{size_of(Empty)} {Code.Ok == Code.Success} {s.rank()} {Speed.LIMIT}");
 	return 0;
 }
 ```
@@ -1605,7 +1610,7 @@ let people = List<Person>.new(capacity: 1000);
 let ages = Map<str, int>.new(from: &arena);
 ```
 
-`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that a call on a list reaches as its own, and `map` names both its types, `scores.map<int, str>(f)`.
+`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that take the list first, and `map` names both its types, `list.map<int, str>(&scores, f)`.
 
 ```anti
 import anti.collection.list.{List};
@@ -1614,8 +1619,8 @@ import anti.collection.set.{Set};
 let scores = List<int>.new();
 scores.push(3);
 scores.push(1);
-scores.sort();
-let labels = scores.map<int, str>(fn(n) { return "score"; });
+list.sort(&scores);
+let labels = list.map<int, str>(&scores, fn(n) { return "score"; });
 
 let seen = Set<str>.new();
 seen.add("Ann");

@@ -1,4 +1,5 @@
-//! A field of a union has no default, as a field of a struct has none.
+//! A field of a union has no default, since a literal of a union names one
+//! field.
 
 union Word
 {

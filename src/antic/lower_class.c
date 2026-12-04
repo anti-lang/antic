@@ -79,6 +79,13 @@ static struct ir_operand default_scalar(struct lowerer *l,
 static void store_default(struct lowerer *l, const struct struct_field *field,
                           struct ir_operand address)
 {
+    /* An inline struct field without a default is written as `T { }`
+       writes it, from the defaults of the fields of T. */
+    if (field->value == NULL && field->constant == NULL &&
+        field->type->kind == TYPE_STRUCT) {
+        lower_prepare_object(l, field->type, NULL, address);
+        return;
+    }
     /* An inline class field without a default is written as `T { }`
        would write it, which the init of T does. */
     if (field->value == NULL && field->constant == NULL) {

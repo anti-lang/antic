@@ -1,0 +1,31 @@
+//! The defaults, the functions and the constants of the structs of a library
+//! file. A literal of another module leaves out the fields with a default, a
+//! call reaches the functions with and without `self`, and the copies of a
+//! generic struct have the functions of its body. [T-6] [T-7] [T-15]
+// done: T-6 libfile generic header
+
+import matrix.types_struct_body_across_a_library_file_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+fn main() -> int
+{
+	let v = lib.Vec2 { };
+	printf("defaults %.1f %.1f\n".ptr, v.x as f64, v.y as f64);
+	printf("length2 %.1f\n".ptr, v.length2() as f64);
+	let w = v.scaled(2.0);
+	printf("scaled %.1f %.1f\n".ptr, w.x as f64, w.y as f64);
+	let z = lib.Vec2.zero();
+	printf("zero %.1f twice %.1f\n".ptr, z.length2() as f64, v.twice_x() as f64);
+	let l = lib.Label { text: "abc" };
+	printf("label %d %d most %d\n".ptr, l.size as c_int, l.width() as c_int,
+		lib.Label.MOST as c_int);
+	let p = lib.Pair<int> { a: 1, b: 2 };
+	p.swap();
+	printf("pair %d %d count %d\n".ptr, p.first() as c_int, p.b as c_int,
+		p.count as c_int);
+	let q = lib.Pair<f64> { a: 0.5, b: 1.5, count: 9 };
+	q.swap();
+	printf("pair %.1f count %d\n".ptr, q.first(), q.count as c_int);
+	return 0;
+}

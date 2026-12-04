@@ -1,0 +1,5 @@
+exit 0
+int 5 count 1
+grown 6 count 2
+f64 2.5 room 4
+passed 7 count 3

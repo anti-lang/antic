@@ -1,4 +1,5 @@
-//! A struct holds fields alone, and an exported function belongs to a class.
+//! An exported struct exports its public functions, so a function of a struct
+//! body takes no `export` of its own. [T-7]
 
 struct Pair
 {

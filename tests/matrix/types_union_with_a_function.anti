@@ -1,4 +1,5 @@
-//! A union holds fields alone, and a function belongs to a class.
+//! A union holds fields alone, since a body of functions belongs to a struct.
+//! [T-7]
 
 union Bits
 {

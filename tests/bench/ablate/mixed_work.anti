@@ -5,7 +5,7 @@
 //! filters lists, counts in maps and sets, writes and reads JSON, and matches a
 //! pattern. It prints one sum of everything it computed. It has no C twin.
 
-import anti.collection.list.{List};
+import anti.collection.list.{List, sort};
 import anti.collection.map.{Map};
 import anti.collection.set.{Set};
 import anti.json;
@@ -45,7 +45,7 @@ fn lists(r: *random.Random) -> int
 	for i in 0..60000 {
 		numbers.push(draw(r, 1000000));
 	}
-	numbers.sort();
+	sort(&numbers);
 	for i in 0..numbers.count by 97 {
 		total = total +% numbers[i];
 	}
@@ -75,7 +75,7 @@ fn lists(r: *random.Random) -> int
 	for i in 0..8000 {
 		words.push(names[draw(r, 8)]);
 	}
-	words.sort();
+	sort(&words);
 	total = total +% words[words.count / 2].len +% words.count;
 	return total;
 }

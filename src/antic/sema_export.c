@@ -418,6 +418,48 @@ static const struct type *written_result(const struct type *t)
     return t->may_fail || t->result->kind == TYPE_VOID ? NULL : t->result;
 }
 
+/* DESIGN: an exported type writes the prototype of each public
+   function of its body into the C header, so every such signature
+   follows the export rule. A `construct` with arguments of an export
+   class crosses as `anti_<Class>_construct` whatever its level, so its
+   parameters follow the rule as well. A function of an exported struct
+   or enum crosses as `<Type>_<fn>`. */
+static void check_member_signatures(struct checker *c, const struct item *it)
+{
+    char what[160];
+    const struct type *gives;
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < it->member_count; i++) {
+        const struct item *m = it->members[i];
+        const struct type *ft = m->symbol != NULL ? m->symbol->type : NULL;
+        bool made = it->kind == ITEM_CLASS && m->has_self &&
+                    m->param_count > 0 && sema_name_is(&m->name, "construct");
+        if (m->kind != ITEM_FN || (!m->pub && !made) || ft == NULL ||
+            ft->kind != TYPE_FN) {
+            continue;
+        }
+        /* The out pointer of the `may fail` form carries the result,
+           which the refusal names as the result, T403 of
+           docs/audit/tests-findings.md. */
+        for (j = m->has_self ? 1 : 0;
+             j < ft->param_count - (ft->has_out ? 1 : 0); j++) {
+            text_format(what, sizeof what, "the parameter %zu of `%.*s.%.*s`",
+                        j, (int)it->name.length, it->name.text,
+                        (int)m->name.length, m->name.text);
+            check_c_type(c, m->name_pos, what, ft->params[j], false);
+        }
+        gives = written_result(ft);
+        if (gives != NULL) {
+            text_format(what, sizeof what, "the result of `%.*s.%.*s`",
+                        (int)it->name.length, it->name.text,
+                        (int)m->name.length, m->name.text);
+            check_c_type(c, m->name_pos, what, gives, false);
+        }
+    }
+}
+
 /* DESIGN: an export item has a C symbol and appears in a C header. Its
    types have a C representation, its name is not main, and no other module
    exports the same name. Its name is none that a header the generated
@@ -510,34 +552,7 @@ void sema_check_export(struct checker *c, struct item *it)
                         (int)it->name.length, it->name.text);
             check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true);
         }
-        for (i = 0; i < it->member_count; i++) {
-            const struct item *m = it->members[i];
-            const struct type *ft = m->symbol != NULL ? m->symbol->type : NULL;
-            bool made = m->has_self && m->param_count > 0 &&
-                        sema_name_is(&m->name, "construct");
-            if (m->kind != ITEM_FN || (!m->pub && !made) || ft == NULL ||
-                ft->kind != TYPE_FN) {
-                continue;
-            }
-            /* The out pointer of the `may fail` form carries the
-               result, which the refusal names as the result, T403 of
-               docs/audit/tests-findings.md. */
-            for (j = m->has_self ? 1 : 0;
-                 j < ft->param_count - (ft->has_out ? 1 : 0); j++) {
-                text_format(what, sizeof what,
-                            "the parameter %zu of `%.*s.%.*s`",
-                            j, (int)it->name.length, it->name.text,
-                            (int)m->name.length, m->name.text);
-                check_c_type(c, m->name_pos, what, ft->params[j], false);
-            }
-            gives = written_result(ft);
-            if (gives != NULL) {
-                text_format(what, sizeof what, "the result of `%.*s.%.*s`",
-                            (int)it->name.length, it->name.text,
-                            (int)m->name.length, m->name.text);
-                check_c_type(c, m->name_pos, what, gives, false);
-            }
-        }
+        check_member_signatures(c, it);
         return;
     case ITEM_STRUCT:
     case ITEM_UNION:
@@ -566,9 +581,11 @@ void sema_check_export(struct checker *c, struct item *it)
                           (int)it->name.length, it->name.text,
                           it->kind == ITEM_UNION ? "union" : "struct");
         }
+        check_member_signatures(c, it);
         return;
     case ITEM_ENUM:
         check_c_name_once(c, it, "enum");
+        check_member_signatures(c, it);
         return;
     case ITEM_CONST:
         check_c_name_once(c, it, "const");

@@ -940,31 +940,31 @@ void test_parser(void)
               "      int_lit 1\n"
               "  value B\n");
 
-    /* A struct body holds fields alone. Each of the four forms that
-       belong to a class names the kind that takes it. */
+    /* A struct body declares its fields with their defaults, then its
+       functions and its constants. A member before every field and a
+       word of a class body name the rule. */
     {
         static const struct expected_error e[] = {
-            {3, 5, "a struct holds fields alone, and a function belongs to "
-                   "a class"}};
+            {3, 5, "the fields of a struct stand before its functions and "
+                   "constants"}};
         errors("struct P\n{\n    pub fn f(self) {}\n}\n", e, 1);
     }
     {
         static const struct expected_error e[] = {
-            {1, 19, "a field of a struct has no default, which belongs to "
-                    "a class"}};
-        errors("struct P { x: int = 0 }\n", e, 1);
-    }
-    {
-        static const struct expected_error e[] = {
-            {1, 12, "a struct holds fields alone, and a base belongs to a "
-                    "class"}};
+            {1, 12, "a base belongs to a class"}};
         errors("struct P { inherits b: Q, x: int }\n", e, 1);
     }
     {
         static const struct expected_error e[] = {
-            {1, 12, "a struct holds fields alone, and a constant belongs to "
-                    "a class"}};
+            {1, 12, "the fields of a struct stand before its functions and "
+                    "constants"}};
         errors("struct P { const N: int = 1; }\n", e, 1);
+    }
+    {
+        static const struct expected_error e[] = {
+            {1, 18, "a field of a union has no default, since its literal "
+                    "names one field"}};
+        errors("union P { x: int = 0 }\n", e, 1);
     }
 
     /* `?*T` is a pointer that may hold `none`, and it nests like `*T`. */

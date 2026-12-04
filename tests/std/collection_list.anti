@@ -6,7 +6,7 @@
 //! pointers that owns the pointers and not the objects.
 
 import anti.collection;
-import anti.collection.list.{List};
+import anti.collection.list.{List, map, sort, sort_by};
 import anti.lang;
 import anti.mem;
 import anti.text;
@@ -191,7 +191,7 @@ fn sorting()
 	for i in 0..10 {
 		l.push(given[i]);
 	}
-	l.sort();
+	sort(&l);
 	show(f"sort: {l.to_text()}");
 	let big = List<int>.new();
 	let seed = 12345;
@@ -199,7 +199,7 @@ fn sorting()
 		seed = (seed * 1103515245 + 12345) % 2147483648;
 		big.push(seed % 100);
 	}
-	big.sort();
+	sort(&big);
 	let ordered = true;
 	for i in 1..big.count {
 		if big[i - 1] > big[i] {
@@ -213,17 +213,17 @@ fn sorting()
 	people.push(Person { name: "Bob", age: 30 });
 	people.push(Person { name: "Dan", age: 41 });
 	people.push(Person { name: "Eve", age: 25 });
-	people.sort_by(fn(p: Person) -> int {
+	sort_by(&people, fn(p: Person) -> int {
 		return p.age;
 	});
 	for p in people {
 		printf("  %.*s %d\n".ptr, p.name.len as c_int, p.name.ptr,
 			p.age as c_int);
 	}
-	people.sort_by(fn(p: Person) -> str {
+	sort_by(&people, fn(p: Person) -> str {
 		return p.name;
 	});
-	let names = people.map(fn(p: Person) -> str {
+	let names = map(&people, fn(p: Person) -> str {
 		return p.name;
 	});
 	show(f"sort_by name: {names.to_text()}");
@@ -231,7 +231,7 @@ fn sorting()
 	words.push("pear");
 	words.push("apple");
 	words.push("fig");
-	words.sort();
+	sort(&words);
 	show(f"sort of str: {words.to_text()}");
 	l.reverse();
 	show(f"reverse: {l.to_text()}");
@@ -240,18 +240,18 @@ fn sorting()
 	one.reverse();
 	let none_at_all = List<int>.new();
 	none_at_all.reverse();
-	none_at_all.sort();
+	sort(&none_at_all);
 	show(f"reverse of one and none: {one.to_text()} {none_at_all.to_text()}");
 }
 
 fn reshaping()
 {
 	let l = numbers(6);
-	let halves = l.map(half);
-	let doubled = l.map(fn(x: int) -> int {
+	let halves = map(&l, half);
+	let doubled = map(&l, fn(x: int) -> int {
 		return x * 2;
 	});
-	let texts = l.map<int, str>(fn(x) {
+	let texts = map<int, str>(&l, fn(x) {
 		if x % 2 == 0 {
 			return "even";
 		}
@@ -267,7 +267,7 @@ fn reshaping()
 		let kept = l.filter(fn(x) {
 			return x > 3;
 		}, &counting);
-		let mapped = l.map(half, &counting);
+		let mapped = map(&l, half, &counting);
 		printf("from an allocator: %d allocations, %d elements\n".ptr,
 			counting.allocs as c_int, (kept.count + mapped.count) as c_int);
 	}
@@ -416,7 +416,7 @@ fn owned()
 		let picked = tags.filter(fn(t) {
 			return t.number() > 1;
 		});
-		tags.sort_by(fn(t: Tag) -> int {
+		sort_by(&tags, fn(t: Tag) -> int {
 			return 0 - t.number();
 		});
 		tags.reverse();

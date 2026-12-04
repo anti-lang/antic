@@ -21,16 +21,16 @@ struct Ref
 {
 	n: int,
 	p: ?*int,
+
+	fn to_slice(self) -> int
+	{
+		return self.n * 10;
+	}
 }
 
 operator fn neg(r: Ref) -> Ref
 {
 	return Ref { n: 0 - r.n, p: r.p };
-}
-
-fn to_slice(r: Ref) -> int
-{
-	return r.n * 10;
 }
 
 fn taken(own r: Ref) -> Ref

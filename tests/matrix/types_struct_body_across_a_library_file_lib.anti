@@ -1,0 +1,82 @@
+//! The library module of `types_struct_body_across_a_library_file.anti`. Its
+//! structs carry defaults, functions and constants. The exported struct writes
+//! its fields without their defaults into the C header and its public functions
+//! as `Vec2_<name>`, and the generic struct compiles a copy in the program.
+
+/// A vector of two floats, which C reads.
+export struct Vec2
+{
+	x: f32 = 1.0,
+	y: f32 = 2.0,
+
+	/// The square of the length.
+	pub fn length2(self) -> f32
+	{
+		return self.x * self.x + self.y * self.y;
+	}
+
+	/// The vector times `k`.
+	pub fn scaled(self, k: f32) -> Vec2
+	{
+		return Vec2 { x: self.x * k, y: self.y * k };
+	}
+
+	/// The vector at the origin.
+	pub fn zero() -> Vec2
+	{
+		return Vec2 { x: 0.0, y: 0.0 };
+	}
+
+	fn doubled_x(self) -> f32
+	{
+		return self.x * 2.0;
+	}
+
+	/// Twice `x`, through a private function of the body.
+	pub fn twice_x(self) -> f32
+	{
+		return self.doubled_x();
+	}
+}
+
+/// A label of a text and a size.
+pub struct Label
+{
+	text: str = "none",
+	size: int = 12,
+
+	/// The widest a label may be.
+	pub const MOST: int = 80;
+
+	/// The width of the label, at most `MOST`.
+	pub fn width(self) -> int
+	{
+		let w = self.text.len * self.size;
+		if w > MOST {
+			return MOST;
+		}
+		return w;
+	}
+}
+
+/// Two values and a count, with functions of the body in every copy.
+pub struct Pair<T>
+{
+	a: T,
+	b: T,
+	count: int = 2,
+
+	/// The first value.
+	pub fn first(self) -> T
+	{
+		return self.a;
+	}
+
+	/// Swap the two values.
+	pub fn swap(self)
+	{
+		let t = self.a;
+		self.a = self.b;
+		self.b = t;
+	}
+}

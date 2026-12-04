@@ -1,0 +1,1 @@
+types_struct_free_function_called_on_a_value.anti:18:9: error: `Rect` has no function `area`

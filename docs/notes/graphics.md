@@ -139,10 +139,10 @@ the display takes.
 - raylib's named colours are constants of the module: `PINK`, `LIME`,
   `RAYWHITE` and the rest.
 - `graphics.hex(0xFF1493FF)` is `GetColor`, `graphics.hsv(h, s, v)` is
-  `ColorFromHSV`, `c.fade(0.3)` is `Fade`, `a.lerp(b, t)` is `ColorLerp`
-  and `c.brightness(k)` is `ColorBrightness`. A struct holds fields alone,
-  so the two that make a colour are functions of the module, and the other
-  three are functions of the module that a colour calls as its own.
+  `ColorFromHSV`, `graphics.fade(c, 0.3)` is `Fade`,
+  `graphics.lerp(a, b, t)` is `ColorLerp` and `graphics.brightness(c, k)` is
+  `ColorBrightness`. All five are functions of the module, and a call names
+  the colour as its first argument.
 
 ## Shapes
 
@@ -166,7 +166,7 @@ tree is then:
 ```anti
 fn branch(c: graphics.Canvas, level: int, a: f32)
 {
-	c.square(PINK.lerp(LIME, level as f32 / LEVELS as f32));
+	c.square(graphics.lerp(PINK, LIME, level as f32 / LEVELS as f32));
 	if level == LEVELS { return; }
 	let r = a * math.DEG2RAD;
 	let left = c.turn(-a).scale(math.cos(r)).move(0.0, -1.0);

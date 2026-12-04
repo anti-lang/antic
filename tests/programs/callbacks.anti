@@ -7,6 +7,11 @@ struct Shape
 {
 	area: fn(*Shape) -> f64,
 	size: f64,
+
+	fn scale(self, k: f64)
+	{
+		self.size *= k;
+	}
 }
 
 fn square_area(s: *Shape) -> f64
@@ -17,11 +22,6 @@ fn square_area(s: *Shape) -> f64
 fn circle_area(s: *Shape) -> f64
 {
 	return 3.0 * s.size * s.size;
-}
-
-fn scale(s: *Shape, k: f64)
-{
-	s.size *= k;
 }
 
 // qsort passes pointers to two elements of the array.

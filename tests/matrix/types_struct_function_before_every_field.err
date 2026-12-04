@@ -1,0 +1,1 @@
+types_struct_function_before_every_field.anti:6:2: error: the fields of a struct stand before its functions and constants

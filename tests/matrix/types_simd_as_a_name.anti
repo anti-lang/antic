@@ -30,13 +30,13 @@ fn doubled(simd: int) -> int
 struct Holder
 {
 	n: int,
-}
 
-fn next_of(h: *Holder) -> int
-{
-	let simd = h.n;
-	simd += 1;
-	return simd;
+	fn next_of(self) -> int
+	{
+		let simd = self.n;
+		simd += 1;
+		return simd;
+	}
 }
 
 fn main() -> int

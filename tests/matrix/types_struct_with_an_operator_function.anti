@@ -1,0 +1,17 @@
+//! The operators of a struct stand at module level, so its body refuses an
+//! `operator fn`. [T-7]
+
+struct Money
+{
+	cents: int,
+
+	operator fn add(self, o: Money) -> Money
+	{
+		return Money { cents: self.cents + o.cents };
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

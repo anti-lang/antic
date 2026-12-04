@@ -1,14 +1,14 @@
-//! A function whose first parameter is a pointer takes the address of its
-//! receiver, and the value of `??` is no place.
+//! A function of a struct body takes the address of its receiver, and the value
+//! of `??` is no place. [T-7]
 
 struct Vec
 {
 	x: int,
-}
 
-fn grow(v: *Vec)
-{
-	v.x += 1;
+	fn grow(self)
+	{
+		self.x += 1;
+	}
 }
 
 fn main() -> int

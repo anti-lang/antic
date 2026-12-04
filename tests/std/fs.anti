@@ -104,19 +104,19 @@ fn run() may fail
 
 	/* The size counts what was written and not yet flushed. */
 	let g = try fs.open(GROWING, fs.Mode.Write);
-	try g.write(bytes_of("abc"));
-	let growing = try g.size();
+	try fs.write(g, bytes_of("abc"));
+	let growing = try fs.size(g);
 	number("size while writing", growing);
 	let room: [4]byte = [0; 4];
 	let wrong = true;
-	g.read(room[0..4]) catch e {
+	fs.read(g, room[0..4]) catch e {
 		wrong = false;
 		yield 0;
 	};
 	if wrong {
 		fail "a file opened for writing was read";
 	}
-	try g.close();
+	try fs.close(g);
 	try fs.remove(GROWING);
 
 	/* Append creates the file, and a second open writes after its end. */
@@ -153,10 +153,10 @@ fn run() may fail
 
 	let h = try fs.open(SECOND, fs.Mode.Read);
 	let refused = false;
-	h.write(bytes_of("more")) catch e {
+	fs.write(h, bytes_of("more")) catch e {
 		refused = true;
 	};
-	try h.close();
+	try fs.close(h);
 	if refused {
 		io.println("a file opened for reading takes no write");
 	}

@@ -1,0 +1,1 @@
+types_struct_with_a_destruct.anti:8:5: error: a struct has no `destruct`, which belongs to a class

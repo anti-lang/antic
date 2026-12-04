@@ -1,0 +1,30 @@
+//! An inline field of a class whose struct gives every field a default has the
+//! default of the struct, so a literal of the class may leave it out. A literal
+//! that names it writes its own value. [T-15]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Size
+{
+	w: int = 3,
+	h: int = 4,
+}
+
+class Box
+{
+	pub size: Size,
+	pub depth: int = 1,
+}
+
+fn main() -> int
+{
+	let a = Box { };
+	printf("default %d %d %d\n".ptr, a.size.w as c_int, a.size.h as c_int,
+		a.depth as c_int);
+	let b = Box { size: Size { w: 7 } };
+	printf("named %d %d\n".ptr, b.size.w as c_int, b.size.h as c_int);
+	let c = alloc Box { };
+	printf("alloc %d %d\n".ptr, c.size.w as c_int, c.size.h as c_int);
+	delete(c);
+	return 0;
+}

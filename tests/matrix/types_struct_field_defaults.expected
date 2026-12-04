@@ -1,0 +1,8 @@
+exit 0
+n 14 f 1.5 flag 1 c 1 s text mode 1
+inner 3 9 list 1 2 3 none 1 required 10
+n 1 f 1.5 flag 0 c 1 s named mode 1
+inner 3 9 list 1 2 3 none 0 required 11
+n 2 f 1.5 flag 1 c 1 s text mode 1
+inner 3 9 list 1 2 3 none 1 required 1
+bits 5 2

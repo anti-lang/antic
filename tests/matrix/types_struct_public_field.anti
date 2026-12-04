@@ -1,0 +1,12 @@
+//! Every field of a struct is visible wherever the struct is, so a field takes
+//! no `pub`. [T-7]
+
+struct Pair
+{
+	pub a: int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

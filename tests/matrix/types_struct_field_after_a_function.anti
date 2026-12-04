@@ -1,0 +1,19 @@
+//! A struct body declares its fields, then its functions and its constants.
+//! [T-7]
+
+struct Pair
+{
+	a: int,
+
+	fn get(self) -> int
+	{
+		return self.a;
+	}
+
+	b: int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

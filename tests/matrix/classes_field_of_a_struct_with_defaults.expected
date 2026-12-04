@@ -1,0 +1,4 @@
+exit 0
+default 3 4 1
+named 7 4
+alloc 3 4

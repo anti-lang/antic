@@ -1,0 +1,19 @@
+//! The default of a field of a struct is a constant expression, and a call is
+//! none. [T-6] [S-10]
+
+fn start() -> int
+{
+	return 1;
+}
+
+struct Point
+{
+	x: int = start(),
+	y: int = 0,
+}
+
+fn main() -> int
+{
+	let p = Point { };
+	return p.y;
+}

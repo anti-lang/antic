@@ -1,0 +1,19 @@
+//! `v.f()` calls a function of the body of the type of `v`. A free function of
+//! the module that takes the struct is called as `f(&v)`. [T-7]
+
+struct Rect
+{
+	w: int,
+	h: int,
+}
+
+fn area(r: *Rect) -> int
+{
+	return r.w * r.h;
+}
+
+fn main() -> int
+{
+	let r = Rect { w: 2, h: 3 };
+	return r.area();
+}

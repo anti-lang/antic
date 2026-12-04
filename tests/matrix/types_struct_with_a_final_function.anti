@@ -1,0 +1,16 @@
+//! `final fn` belongs to a class, and a struct body refuses it. [T-7]
+
+struct Pair
+{
+	a: int,
+
+	final fn get(self) -> int
+	{
+		return self.a;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

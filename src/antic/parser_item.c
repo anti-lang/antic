@@ -228,10 +228,12 @@ static struct item *class_item(struct parser *p, struct item *it)
     return it;
 }
 
-/* `struct Point { x: f32, y: f32 }` and `union`, with their fields.
-   DESIGN: a struct body holds fields and nothing else. It is exactly the
-   bytes C declares, so a function, a constant, a default or a base
-   belongs to a class. */
+/* `struct Point { x: f32 = 0.0, y: f32 }` and `union`, with their fields.
+   DESIGN: a struct is exactly the bytes C declares. A field takes a
+   constant default, and the functions and the constants of the body
+   follow the fields, by `T-6` and `T-7` of docs/v2-spec.md. None of them
+   changes the layout. A union literal names one field, so a field of a
+   union takes no default. */
 static struct item *struct_item(struct parser *p, struct item *it)
 {
     struct list fields = {NULL, 0, 0, sizeof(struct param)};
@@ -261,27 +263,43 @@ static struct item *struct_item(struct parser *p, struct item *it)
         memset(&field, 0, sizeof field);
         field.doc = parser_doc_before(p, TOKEN_DOC);
         field.pos = parser_pos_of(parser_peek(p));
+        if (fields.count > 0 && it->kind == ITEM_STRUCT &&
+            parser_starts_member(p)) {
+            break;
+        }
         if (!parser_struct_field_only(p, it)) {
             free(fields.data);
             leave_body(p, close);
             return NULL;
         }
+        field.name_pos = parser_pos_of(parser_peek(p));
         if (!field_declaration(p, &field)) {
             free(fields.data);
             leave_body(p, close);
             return NULL;
         }
-        if (parser_check(p, TOKEN_ASSIGN)) {
-            parser_error_here(p, "a field of a %s has no default, "
-                                 "which belongs to a class",
-                              it->kind == ITEM_UNION ? "union" : "struct");
+        if (parser_check(p, TOKEN_ASSIGN) && it->kind == ITEM_UNION) {
+            parser_error_here(p, "a field of a union has no default, since "
+                                 "its literal names one field");
+            free(fields.data);
+            leave_body(p, close);
+            return NULL;
+        }
+        if (parser_accept(p, TOKEN_ASSIGN) &&
+            (field.value = parser_expression(p)) == NULL) {
             free(fields.data);
             leave_body(p, close);
             return NULL;
         }
         parser_list_push(&fields, &field);
-    } while (parser_accept(p, TOKEN_COMMA) && !parser_check(p, TOKEN_RBRACE));
+    } while ((parser_accept(p, TOKEN_COMMA) ||
+              (it->kind == ITEM_STRUCT && parser_starts_member(p))) &&
+             !parser_check(p, TOKEN_RBRACE));
     it->params = parser_list_finish(p, &fields, &it->param_count);
+    if (it->kind == ITEM_STRUCT && !parser_struct_members(p, it)) {
+        leave_body(p, close);
+        return NULL;
+    }
     if (!parser_expect(p, TOKEN_RBRACE)) {
         leave_body(p, close);
         return NULL;

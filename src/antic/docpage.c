@@ -465,15 +465,16 @@ static void body_entries(struct doc_entry *item, const struct type *t)
 {
     size_t i;
 
+    /* An enum lists its values where a struct lists its fields, and
+       the constants and the functions of its body follow them. */
     if (t->kind == TYPE_ENUM) {
         enum_values(item, t);
-        return;
     }
     /* DESIGN: a struct body carries no visibility marker, and every
        field of one is readable and writable everywhere, which the object
        model says. A class body marks its fields, so a page takes the
        `pub` ones of a class and every field of a struct. */
-    for (i = 0; i < t->field_count; i++) {
+    for (i = 0; t->kind != TYPE_ENUM && i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
         struct doc_entry *one;
         if (t->kind == TYPE_CLASS && f->vis != VIS_PUB) {

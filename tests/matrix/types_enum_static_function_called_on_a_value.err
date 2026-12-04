@@ -1,0 +1,1 @@
+types_enum_static_function_called_on_a_value.anti:18:10: error: `first` is a static function of `Kind`, called as `Kind.first()`

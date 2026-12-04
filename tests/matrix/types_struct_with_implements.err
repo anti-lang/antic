@@ -1,1 +1,1 @@
-types_struct_with_implements.anti:6:2: error: a struct holds fields alone, and an interface belongs to a class
+types_struct_with_implements.anti:6:2: error: an interface field belongs to a class

@@ -1,0 +1,1 @@
+types_struct_private_function_in_another_function.anti:18:20: error: `Rect` has no function `third`

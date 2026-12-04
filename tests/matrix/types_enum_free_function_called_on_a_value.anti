@@ -1,0 +1,18 @@
+//! `k.f()` calls a function of the enum body. A free function of the module
+//! that takes the enum is called as `f(&k)`. [T-10]
+
+enum Kind { Circle, Square }
+
+fn sides(k: *Kind) -> int
+{
+	if *k == Kind.Square {
+		return 4;
+	}
+	return 0;
+}
+
+fn main() -> int
+{
+	let k = Kind.Square;
+	return k.sides();
+}

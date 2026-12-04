@@ -1,4 +1,4 @@
-//! A struct holds fields alone, and a static field belongs to a class.
+//! A static field belongs to a class, and a struct body refuses it. [T-7]
 
 struct Pair
 {

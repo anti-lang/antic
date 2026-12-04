@@ -1,0 +1,17 @@
+//! A `concrete fn` replaces a function of a base, which a struct has none of.
+//! [T-7]
+
+struct Pair
+{
+	a: int,
+
+	concrete fn get(self) -> int
+	{
+		return self.a;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

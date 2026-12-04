@@ -149,3 +149,14 @@ each, until Eddie reviews them.
 - `[provisional]` `K-3`: a function literal in the body of a worker is part of that
   body, so it names no module variable either. The literal runs on the thread of
   the worker, as the body does.
+- `[provisional]` `P-11`: an exported struct or enum writes each public function of
+  its body into the C header as `<Type>_<fn>`, with `self` first as a pointer to
+  the struct, or to the integer of the enum, and its signature follows the export
+  rule of `P-10`. A function of the body takes no `export` of its own. Reason: the
+  definition of done asks the header for the body functions of a struct and of an
+  enum, and v1 named the functions of an export class the same way.
+- `[provisional]` `T-7`: a call of a function with `self` on a value that is no place
+  and neither a literal nor the result of a call, such as a constant `geo.ORIGIN`,
+  is refused with "calling `S.f` needs a place". Reason: `S-8` gives an address to
+  a literal and to a call result alone, and an enum that a call gives takes a slot
+  of its own as a struct does.

@@ -567,11 +567,23 @@ struct ir_operand lower_address(struct lowerer *l,
         return lower_element_address(l, e);
     case EXPR_UNARY:
         return lower_expr(l, e->as.unary.operand);
-    case EXPR_CALL:
+    case EXPR_CALL: {
+        struct ir_operand value;
         if (lower_is_handled_call(e)) {
             return lower_handled_operand(l, e);
         }
-        return lower_call(l, e);
+        value = lower_call(l, e);
+        /* An enum that a call gives is the receiver of a function of its
+           body, which takes its address, so the value goes into a slot
+           of its own that lives to the end of the statement. */
+        if (e->type != NULL && e->type->kind == TYPE_ENUM) {
+            slot = ir_entry_slot(l->f, lower_vtype_of(l, e->type));
+            ir_store(l->f, l->b, lower_ir_type_of(e->type), value,
+                     lower_temp(l, slot));
+            return lower_temp(l, slot);
+        }
+        return value;
+    }
     case EXPR_HERE:
         return lower_const_address(l, lower_location_value(l, e->pos, e->type),
                                    e->type);
