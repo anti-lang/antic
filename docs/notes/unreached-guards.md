@@ -488,7 +488,6 @@ The declarations of the parser, sorted by batch 3h of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `parser_member` | `internal` before a member. | The readers of a class body and of an enum body refuse `internal` before they call it. |
 | `parser_member` | No `fn` after the marks. | The callers call it where `fn`, `const` or `static` follows the marks. |
 
 ## `src/antic/lexer.c`
@@ -1855,7 +1854,6 @@ are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `member_level` of `src/antic/parser_decl.c`, line 358 | `internal` before a member of a body. | `parser_starts_member` takes no `internal`, so a class body reads the word as no member, and `parser_members_of` refuses it before it calls `parser_member`. |
 | `native_path` of `src/rt/fs.c`, line 44 | A path of a length below zero or above half of `INT_MAX`. | A `str` has no length below zero, and a path above a gigabyte takes more memory than a test may use. |
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 134 | A file whose size does not fit a `size_t` with its NUL. | The size is an `int64_t`, which stays below `SIZE_MAX`. |
 | `anti_rt_fs_read` of `src/rt/fs.c`, line 145 | A short read that sets no error. | The seam of fault injection sets an error for every read it fails, and a real short read takes a file that another process cuts between the seek of its size and the read. |

@@ -58,7 +58,7 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 85 keywords in `kinds`:
+`src/antic/lexer.c` holds 81 keywords in `kinds`:
 
 `as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
 `import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
@@ -127,7 +127,7 @@ asks for it with `parser_is_word`:
 | `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
 | `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
 | `type Name<T> = ...;` | `ITEM_TYPE` | `parser_item.c` |
-| `pub`, `internal`, `export` before an item | `enum visibility`, the export mark | `parser_item.c` |
+| `pub`, `export` before an item | `enum visibility`, the export mark | `parser_item.c` |
 
 The members of a class body, from `parser_item.c` and `parser_decl.c`:
 
@@ -1313,8 +1313,9 @@ The rules of the area, each in a program of its own:
   assignment and a `construct` that fails.
 - Decision 27 and the default `equals` and hash: `matrix/classes_equality`
   and `matrix/classes_equality_of_an_owned_pointer`, T081.
-- The levels of a member: `matrix/classes_visibility`, twelve refusals
-  `matrix/classes_private_*`, `_protected_*` and `_internal_*`, and T075.
+- The levels of a member: `matrix/classes_visibility`,
+  `matrix/classes_private_members_seen_in_their_module`, the refusals
+  `error_modules_member_private_*` and T075.
 - No singleton and no `mutable` field, by answer 8 of the first set of
   2026-12-02: `matrix/classes_singleton_is_refused` and
   `matrix/classes_mutable_field_is_refused`.
