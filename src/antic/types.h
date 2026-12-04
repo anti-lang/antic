@@ -85,6 +85,11 @@ struct struct_field {
        A library file carries it, so a module that builds a class of
        another module writes the defaults that module declared. */
     const struct const_value *constant;
+    /* DESIGN: the checker folds a default once, where the fields of the
+       file are declared or where a constant literal that leaves the field
+       out meets it first, whichever comes first. 0 is not yet, 1 while the
+       fold runs and 2 once it ran. */
+    uint8_t default_state;
     uint64_t number;                /* TYPE_ENUM: the value of the name */
 };
 

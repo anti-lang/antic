@@ -152,6 +152,9 @@ struct checker {
     int deferring;              /* above 0, a `defer` is checked */
     int deferred_loops;         /* loop_depth where the innermost began */
     int const_depth;            /* constants evaluated inside each other */
+    /* The constant whose value is being folded, innermost first, which a
+       field default that reaches its own fold names as the cycle. */
+    const struct symbol *folding;
     int alias_depth;            /* `type` lines resolved inside each other */
     int set_depth;              /* `constraint` sets resolved likewise */
     /* The callee of the call checked now, which may name a generic
@@ -374,6 +377,9 @@ bool sema_enum_values_ready(struct checker *c, const struct type *t,
                             struct pos use);
 void sema_declare_body_constants(struct checker *c);
 void sema_declare_all_fields(struct checker *c);
+/* Check and fold the default of field j of the struct, union or class it,
+   once, and whether it has a constant. */
+bool sema_field_default(struct checker *c, struct item *it, size_t j);
 void sema_declare_function_types(struct checker *c);
 void sema_declare_all_members(struct checker *c);
 void sema_check_signatures(struct checker *c);

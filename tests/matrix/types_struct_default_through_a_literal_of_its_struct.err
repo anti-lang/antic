@@ -1,0 +1,1 @@
+types_struct_default_through_a_literal_of_its_struct.anti:6:11: error: the default of `x` depends on itself

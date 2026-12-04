@@ -1128,6 +1128,25 @@ static bool const_repeat(struct checker *c, struct expr *e,
 }
 
 /* A struct literal of constant fields. */
+/* Fold the default of field j of the struct s of this module, which a
+   literal leaves out, and whether it has a constant now. */
+static bool default_of_module(struct checker *c, const struct type *s,
+                              size_t j)
+{
+    size_t i;
+
+    if (!types_same_name(&s->module, &c->module_name)) {
+        return false;
+    }
+    for (i = 0; i < c->module->item_count; i++) {
+        struct item *it = c->module->items[i];
+        if (it->symbol != NULL && it->symbol->type == s) {
+            return sema_field_default(c, it, j);
+        }
+    }
+    return false;
+}
+
 static bool const_struct(struct checker *c, struct expr *e,
                          struct const_value *out)
 {
@@ -1162,13 +1181,16 @@ static bool const_struct(struct checker *c, struct expr *e,
         if (i < e->as.struct_lit.field_count) {
             continue;
         }
-        /* A default that names a function has no constant, and lowering
-           writes it at run time. */
+        /* A default of the module that its declaration has not folded
+           yet folds here, so the order of the file never matters, and a
+           default that reaches the constant being folded is a cycle of
+           that constant. */
+        if (s->fields[j].constant == NULL && s->fields[j].value != NULL &&
+            !default_of_module(c, s, j)) {
+            return false;
+        }
         if (s->fields[j].constant != NULL) {
             *item = *s->fields[j].constant;
-        } else if (s->fields[j].value != NULL) {
-            return fail_const(c, e, "a literal that leaves out a default of "
-                                    "a function");
         }
     }
     for (i = 0; i < e->as.struct_lit.field_count; i++) {
@@ -1790,7 +1812,10 @@ bool sema_const_symbol(struct checker *c, struct symbol *sym,
          sema_require(c, value, sema_check_expr(c, value, t), t);
     if (ok) {
         struct const_value *made = arena_alloc(c->arena, sizeof *made);
+        const struct symbol *outer = c->folding;
+        c->folding = sym;
         ok = sema_eval_const(c, value, made);
+        c->folding = outer;
         sym->value = ok ? made : NULL;
     }
     sym->type = ok ? t : sema_builtin(c, TYPE_ERROR);

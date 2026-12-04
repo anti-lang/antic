@@ -1,0 +1,24 @@
+//! A default of a struct field names a constant whose literal leaves out a
+//! default of a struct declared later in the file. The constant folds that
+//! default first, so the order of the declarations does not matter. [T-6]
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Before
+{
+	y: int = LATER.y + 1,
+}
+
+struct After
+{
+	y: int = 3,
+}
+
+const LATER: After = After { };
+
+fn main() -> int
+{
+	let b = Before { };
+	printf("before %d later %d\n".ptr, b.y as c_int, LATER.y as c_int);
+	return 0;
+}

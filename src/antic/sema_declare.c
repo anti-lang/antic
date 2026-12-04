@@ -1054,40 +1054,72 @@ static void declare_fields(struct checker *c, struct item *it)
    of its field does, by R043 of "Rules of 2026-10-13". The copies of a
    generic that were filled with its fields take the values of its
    defaults after them. */
-static void check_field_defaults(struct checker *c, struct item *it)
+bool sema_field_default(struct checker *c, struct item *it, size_t j)
 {
     struct type *t = it->symbol->type;
     size_t base_fields = it->kind == ITEM_CLASS ? 1 : 0;
+    struct struct_field *f;
+    struct const_value *v;
+    struct context sized;
+    struct context outer;
+
+    if (j >= it->param_count || base_fields + j >= t->field_count) {
+        return false;
+    }
+    f = &t->fields[base_fields + j];
+    /* A default whose fold reaches its own field names itself, which no
+       order of the file folds. Where the way back passes through a
+       constant, the constant is the cycle. */
+    if (f->default_state == 1 && c->folding != NULL) {
+        sema_error_at(c, it->params[j].value->pos, "`%.*s` depends on itself",
+                      (int)c->folding->name.length, c->folding->name.text);
+        return false;
+    }
+    if (f->default_state == 1) {
+        sema_error_at(c, it->params[j].value->pos, "the default of `%.*s` "
+                      "depends on itself", (int)f->name.length, f->name.text);
+        return false;
+    }
+    if (f->default_state == 2) {
+        return f->constant != NULL;
+    }
+    if (it->params[j].value == NULL ||
+        sema_refuse_runtime_parts(c, it->params[j].value)) {
+        f->default_state = 2;
+        return false;
+    }
+    /* The check of a name of a function finds no type before the
+       functions have theirs, so check_function_defaults takes such a
+       default after them, by T395 of docs/audit/tests-findings.md. */
+    if (sema_names_function(c, it->params[j].value)) {
+        return false;
+    }
+    f->default_state = 1;
+    sema_enter_within(c, it, &outer);
+    sema_enter_sized(c, &sized);
+    if (sema_require(c, it->params[j].value,
+                     sema_check_expr(c, it->params[j].value, f->type),
+                     f->type)) {
+        v = arena_alloc(c->arena, sizeof *v);
+        if (sema_eval_const(c, it->params[j].value, v) &&
+            !sema_bitfield_constant(c, it->params[j].value, f)) {
+            f->constant = v;
+        }
+    }
+    sema_leave(c, &sized);
+    sema_leave(c, &outer);
+    f->default_state = 2;
+    return f->constant != NULL;
+}
+
+static void check_field_defaults(struct checker *c, struct item *it)
+{
     size_t j;
 
-    for (j = 0; j < it->param_count && base_fields + j < t->field_count;
-         j++) {
-        struct struct_field *f = &t->fields[base_fields + j];
-        struct const_value *v;
-        struct context sized;
-        if (it->params[j].value == NULL ||
-            sema_refuse_runtime_parts(c, it->params[j].value)) {
-            continue;
-        }
-        /* The check of a name of a function finds no type before the
-           functions have theirs, so check_function_defaults takes such a
-           default after them, by T395 of docs/audit/tests-findings.md. */
-        if (sema_names_function(c, it->params[j].value)) {
-            continue;
-        }
-        sema_enter_sized(c, &sized);
-        if (sema_require(c, it->params[j].value,
-                         sema_check_expr(c, it->params[j].value, f->type),
-                         f->type)) {
-            v = arena_alloc(c->arena, sizeof *v);
-            if (sema_eval_const(c, it->params[j].value, v) &&
-                !sema_bitfield_constant(c, it->params[j].value, f)) {
-                f->constant = v;
-            }
-        }
-        sema_leave(c, &sized);
+    for (j = 0; j < it->param_count; j++) {
+        sema_field_default(c, it, j);
     }
-    sema_generic_defaults(c, t);
+    sema_generic_defaults(c, it->symbol->type);
 }
 
 /* The defaults of the fields of it that name a function, which
@@ -1107,6 +1139,15 @@ static void check_function_defaults(struct checker *c, struct item *it)
         struct type *ft = t->fields[base_fields + j].type;
         struct context sized;
         if (value == NULL || !sema_names_function(c, value)) {
+            continue;
+        }
+        /* DESIGN: a field of a struct takes a constant default, by `T-6`
+           of docs/v2-spec.md, and a function is no constant expression,
+           by `S-10`. A class field keeps the named function that `F-8`
+           gives it. */
+        if (it->kind == ITEM_STRUCT) {
+            sema_error_at(c, value->pos, "a field of a struct takes a "
+                          "constant default, and a function is none");
             continue;
         }
         sema_enter_sized(c, &sized);

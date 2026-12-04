@@ -1,0 +1,15 @@
+//! A default of a struct field that names a constant of the same struct whose
+//! literal leaves that field out reaches its own fold, and the constant is the
+//! cycle. [T-6]
+
+struct Point
+{
+	x: int = ORIGIN.x,
+}
+
+const ORIGIN: Point = Point { };
+
+fn main() -> int
+{
+	return 0;
+}

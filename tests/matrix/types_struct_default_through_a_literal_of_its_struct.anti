@@ -1,0 +1,12 @@
+//! A default of a struct field that reads a literal of its own struct, which
+//! leaves the field out, depends on itself. [T-6]
+
+struct Point
+{
+	x: int = Point { }.x,
+}
+
+fn main() -> int
+{
+	return 0;
+}

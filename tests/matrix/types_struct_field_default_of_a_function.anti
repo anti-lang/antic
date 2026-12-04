@@ -1,0 +1,19 @@
+//! A field of a struct takes a constant default, and the name of a function is
+//! no constant expression, as it is none for a constant. [T-6] [S-10]
+
+fn seven() -> int
+{
+	return 7;
+}
+
+struct Holder
+{
+	f: fn() -> int = seven,
+	n: int = 0,
+}
+
+fn main() -> int
+{
+	let h = Holder { f: seven };
+	return h.n;
+}
