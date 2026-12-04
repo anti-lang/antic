@@ -1,4 +1,4 @@
-//! An enum holds values and functions, and a field is neither.
+//! An enum holds values, functions and constants, and a field is none of them.
 
 enum Mode
 {

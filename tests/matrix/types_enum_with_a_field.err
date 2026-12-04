@@ -1,1 +1,1 @@
-types_enum_with_a_field.anti:6:2: error: expected identifier
+types_enum_with_a_field.anti:6:2: error: an enum holds values, functions and constants, and a field is none of them

@@ -1,0 +1,15 @@
+//! An enum holds values, functions and constants, and a name with a colon
+//! declares a field, which is none of them, with a doc comment or without.
+//! [T-10]
+
+enum Mode
+{
+	Read,
+	/// The size.
+	size: int,
+}
+
+fn main() -> int
+{
+	return 0;
+}

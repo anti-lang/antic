@@ -1,0 +1,1 @@
+types_enum_with_a_field_without_pub.anti:9:2: error: an enum holds values, functions and constants, and a field is none of them

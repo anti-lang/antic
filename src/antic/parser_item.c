@@ -332,9 +332,21 @@ static struct item *enum_item(struct parser *p, struct item *it)
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF) &&
            !parser_starts_member(p) && !parser_starts_type(p)) {
         struct param value;
+        size_t at;
         memset(&value, 0, sizeof value);
         value.doc = parser_doc_before(p, TOKEN_DOC);
         value.pos = parser_pos_of(parser_peek(p));
+        at = parser_check(p, TOKEN_PUB) ? 1 : 0;
+        /* A name and a colon declare a field, which an enum holds none of,
+           by `T-10` of docs/v2-spec.md. */
+        if (parser_peek_at(p, at)->kind == TOKEN_IDENT &&
+            parser_peek_at(p, at + 1)->kind == TOKEN_COLON) {
+            parser_error_here(p, "an enum holds values, functions and "
+                                 "constants, and a field is none of them");
+            free(values.data);
+            leave_body(p, close);
+            return NULL;
+        }
         if (!parser_expect_name(p, &value.name) ||
             (parser_accept(p, TOKEN_ASSIGN) &&
              (value.value = parser_expression(p)) == NULL)) {
