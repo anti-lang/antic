@@ -1,0 +1,10 @@
+exit 0
+loop body: 1
+switch arm: 1
+if let: 4
+defer: done
+catch handler: 7
+closure: 8
+method: 1
+worker: 1
+alive: 0
