@@ -1127,7 +1127,6 @@ static bool const_repeat(struct checker *c, struct expr *e,
     return true;
 }
 
-/* A struct literal of constant fields. */
 /* Fold the default of field j of the struct s of this module, which a
    literal leaves out, and whether it has a constant now. */
 static bool default_of_module(struct checker *c, const struct type *s,
@@ -1147,6 +1146,7 @@ static bool default_of_module(struct checker *c, const struct type *s,
     return false;
 }
 
+/* A struct literal of constant fields. */
 static bool const_struct(struct checker *c, struct expr *e,
                          struct const_value *out)
 {

@@ -1403,9 +1403,10 @@ hold what stands in a function.
 - `matrix/modules_constant_named_with_its_module_in_contexts` holds a
   constant of another module named with its module, passed to a function
   of that module, as `graphics.fade(graphics.PINK, 0.5)`, and followed by a
-  field and the hook `hash`, in the same eleven places. `modules_constant_named_with_its_module_at_module_level`
-  holds the field in a constant and in the defaults of a field and of a
-  parameter, where a call is no constant expression. T210 of
+  field and the hook `hash`, in the same eleven places.
+  `modules_constant_named_with_its_module_at_module_level` holds the field
+  in a constant and in the defaults of a field and of a parameter, where a
+  call is no constant expression. T210 of
   `docs/audit/tests-findings.md` refused the call.
 - A worker builds no `text.Builder` in these programs. The place "worker"
   of `modules_qualified_names` therefore holds the three functions alone.
