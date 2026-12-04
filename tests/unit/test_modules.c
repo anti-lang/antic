@@ -4432,10 +4432,10 @@ static void local_without_type(struct damaged *s)
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
-   array, `in`, `dup` and `destroy`, an index as a target, a destructuring, `==` that
-   calls an `operator fn eq` of a part, a hash that calls an `operator fn
-   hash` of a part and the two walks of an iterator, which lend each
-   element and copy it. */
+   array, `in`, `dup` and `destroy`, an index as a target, a
+   destructuring, `==` that calls an `operator fn eq` of a part, a hash
+   that calls an `operator fn hash` of a part and the two walks of an
+   iterator, which lend each element and copy it. */
 static const char forms_source[] =
     "pub class FB { pub own p: ?*int = none }\n"
     "pub struct FE { a: int }\n"

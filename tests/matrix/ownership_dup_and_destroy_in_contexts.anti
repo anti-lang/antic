@@ -2,9 +2,10 @@
 //! one, in these places of a generic body: loop body, switch arm, if let,
 //! defer, catch handler, closure and a method of a generic class, and `destroy`
 //! in a worker. Each place copies a `Key` with `dup`, tears a `Key` down in
-//! place with `destroy` and frees its memory, and gives the number of the copy.
-//! Each `Key` counts itself alive, so the last line shows that every copy and
-//! every key was torn down once.
+//! place with `destroy` and frees its memory, and gives a number that shows the
+//! place ran: 1, the value the `if let` binds, the value the handler yields or
+//! the argument of the closure. Each `Key` counts itself alive, so the last
+//! line shows that every copy and every key was torn down once.
 
 import anti.lang;
 
