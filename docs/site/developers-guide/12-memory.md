@@ -938,7 +938,7 @@ C has one allocator, `malloc` and `free`, and a program that wants another passe
 `anti.mem` holds two allocators, and a program writes its own by inheriting `Allocator`.
 
 - `LibcAllocator` is the allocator over the C library. A program takes the one that `mem.LibcAllocator.shared()` gives.
-- `ArenaAllocator.new(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left. `dup` of one gives an empty allocator over the same `from` with blocks of the same size, since each block has one owner.
+- `ArenaAllocator.new(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left.
 
 Memory goes back to the allocator that gave it. Memory of `LibcAllocator` goes back through its `free` and never through `free` of the language. Windows gives aligned memory back with a function of its own.
 
@@ -949,12 +949,11 @@ The parts of the language and the library that allocate take an allocator in a f
 | Form | What it does |
 |---|---|
 | `delete(p, from)` | runs the teardown of `p`, gives every `own` field back to `from`, and then the object |
-| `destroy(p, from)` | the same without the object itself |
 | `Object.deserialize(input, from)` | takes the object, its strings and the objects it owns from `from` |
 | `builder.take_in(from)` | gives the text of an `anti.text.Builder` in memory of `from` |
 | a collection, when it is made | takes an optional allocator, as [chapter 16]({{% relref "16-collections" %}}) gives |
 
-A module that writes `delete(p, from)` or `destroy(p, from)` imports `anti.mem`.
+A module that writes `delete(p, from)` imports `anti.mem`.
 
 ```anti
 //! name: pools
@@ -1116,7 +1115,7 @@ fn back(from: *mem.Allocator, p: *int)
 ```
 
 ```anti refused
-//! error: `ArenaAllocator` has a `destruct`, use `dup` instead of `=`
+//! error: `ArenaAllocator` has a `destruct`, and `=` does not copy it
 import anti.mem;
 
 fn two(from: *mem.Allocator) -> int
@@ -1265,8 +1264,8 @@ For a C++ programmer:
 
 - The allocator is no part of a type. A `List<int>` over one allocator has the same type as one over another.
 - `delete(p, from)` gives every `own` field back to `from`. An object whose parts came from different allocators cannot be deleted in one call.
-- `=` to an `own` field gives the old value back to the C library, since `=` names no allocator. An object whose `own` memory came from an allocator ends the old value with `delete(o.f, from)` and stores the new one through the address of the field, `let at = &o.f; *at = v;`, which tears nothing down.
-- `ArenaAllocator` runs no teardown of what stands in its blocks. `destroy(p, from)` runs it, and `free_all()` then gives back the memory.
+- `=` to an `own` field frees nothing. An object whose `own` memory came from an allocator ends the old value with `delete(o.f, from)` before the `=`.
+- `ArenaAllocator` runs no teardown of what stands in its blocks. `delete(p, from)` runs it, and `free_all()` then gives back the memory.
 
 ## --memory-checks
 

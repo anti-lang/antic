@@ -1,12 +1,11 @@
-//! `delete(p, from)` and `destroy(p, from)` run the destruct chain of `p` and
-//! of everything it owns, and give each piece of owned memory back to `from`.
-//! `delete` gives the object back as well. Every piece here comes from
-//! `Counting`, so its count shows what came back: an object behind an `own`
-//! pointer, one behind an `own` pointer to an interface, an `own` slice of
-//! class values, whose elements run their chains last to first, an `own`
-//! buffer, and what a class value held inline owns. Over an `ArenaAllocator`,
-//! `free` of one piece gives nothing back, so `destroy` runs every destruct and
-//! `free_all` gives back the blocks.
+//! `delete(p, from)` runs the destruct chain of `p` and of everything it owns,
+//! and gives each piece of owned memory and the object back to `from`. Every
+//! piece here comes from `Counting`, so its count shows what came back: an
+//! object behind an `own` pointer, one behind an `own` pointer to an interface,
+//! an `own` slice of class values, whose elements run their chains last to
+//! first, an `own` buffer, and what a class value held inline owns. Over an
+//! `ArenaAllocator`, `free` of one piece gives nothing back, so `delete` runs
+//! every destruct and `free_all` gives back the blocks.
 import anti.mem;
 
 extern fn printf(fmt: ?*byte, ...) -> c_int;
@@ -152,8 +151,8 @@ fn main() -> int
 	let arena = mem.ArenaAllocator.new(&blocks, 4096);
 	let a = outer(&arena) else { return 2; };
 	printf("arena: %d live\n".ptr, blocks.live as c_int);
-	destroy(a, &arena);
-	printf("after destroy: %d live\n".ptr, blocks.live as c_int);
+	delete(a, &arena);
+	printf("after delete over the arena: %d live\n".ptr, blocks.live as c_int);
 	arena.free_all();
 	printf("after free_all: %d live\n".ptr, blocks.live as c_int);
 	return 0;

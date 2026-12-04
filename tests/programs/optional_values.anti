@@ -246,8 +246,6 @@ fn main() -> int
 		if shelf.top != none {
 			io.println("shelf holds one");
 		}
-		let copy = dup(&shelf);
-		delete(copy);
 	}
 	return 0;
 }

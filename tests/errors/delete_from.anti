@@ -1,0 +1,16 @@
+//! `delete(p, from)` takes a `*anti.mem.Allocator` after the object, and a
+//! value that is no allocator is refused.
+import anti.mem;
+
+class Box
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let b = alloc Box { };
+	let n = 1;
+	delete(b, &n);
+	return 0;
+}

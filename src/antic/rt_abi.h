@@ -150,9 +150,6 @@
       (PTR, const struct anti_descriptor *), (PTR, const void *))          \
     X(RT_FN_DESTROY, anti_rt_destroy, RETURNS, RT_ANY, (VOID, void),       \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
-    X(RT_FN_DESTROY_FROM, anti_rt_destroy_from, RETURNS, RT_ANY,           \
-      (VOID, void), (PTR, void *), (PTR, const struct anti_descriptor *),  \
-      (PTR, struct anti_object *))                                         \
     X(RT_FN_DUP, anti_rt_dup, RETURNS, RT_ANY, (PTR, void *),              \
       (PTR, void *), (PTR, const struct anti_descriptor *))                \
     X(RT_FN_GIVE, anti_rt_give, RETURNS, RT_ANY, (VOID, void),             \

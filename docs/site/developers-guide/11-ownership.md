@@ -1,16 +1,16 @@
 ---
 title: "Ownership"
-description: "own, dup, moves, take, teardown, temporaries, the rules at a call and the safety check escaping-local."
-summary: "`own`, `dup`, moves and `take`, teardown and temporaries, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
+description: "own, moves, teardown, temporaries, the rules at a call and the safety check escaping-local."
+summary: "`own` and moves, teardown and temporaries, the rules at a call and the safety check `escaping-local`, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 110
 tags: [compilers, programming-languages]
-keywords: [ownership, borrowing, move semantics, dup, teardown]
+keywords: [ownership, borrowing, move semantics, teardown]
 ---
 
-Every value that holds memory has one owner, and the owner frees it. A value on the stack is torn down at the end of its block, and an object on the heap is freed by `delete`. The checker refuses a copy that would give memory two owners, so a copy is always written as `dup`. Ownership costs no byte per value. It costs one store per move and one test per teardown of a local that may have moved.
+Every value that holds memory has one owner, and the owner frees it. A value on the stack is torn down at the end of its block, and an object on the heap is freed by `delete`. The checker refuses a copy that would give memory two owners. Ownership costs no byte per value. It costs one store per move and one test per teardown of a local that may have moved.
 
 ## own
 
@@ -20,14 +20,12 @@ Java frees an object when no reference reaches it, so no reference owns anything
 
 ### The feature
 
-`own` before a pointer field or a slice field of a class says that the object owns the memory behind the field. The teardown and `dup` follow the word.
+`own` before a pointer field or a slice field of a class says that the object owns the memory behind the field. The teardown follows the word.
 
 - The teardown of the object frees the memory. An `own` pointer to a class is deleted through the table of the object it points at. An object of a derived class therefore runs its own teardown. The elements of an `own` slice are torn down last to first, and then the buffer is freed.
-- `dup` of the object gives the copy memory of its own, with a copy of the contents.
-- `=` to the field tears down what the field held before the new value goes in, as `reset` of a `unique_ptr` does. A field given the pointer it holds keeps it.
-- `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there, as `std::move` out of a `unique_ptr` leaves it empty. The value it gives is the one owner of the object.
+- `=` to the field frees nothing. The program deletes the old value first, and the memory checks report a value it loses.
 
-A pointer field without `own` is an address. The teardown leaves it alone, and `dup` copies the address.
+A pointer field without `own` is an address. The teardown leaves it alone.
 
 A class value or a struct value held inline in a field is part of the object and needs no word. It is torn down with the object.
 
@@ -35,7 +33,7 @@ A class value or a struct value held inline in a field is part of the object and
 
 A local stored in an `own` field moves into the field. Nothing refuses a second `own` field that takes the same local, and the two teardowns then free one object twice. The address of a local stored into an object that a parameter or `self` reaches is refused by the safety check `escaping-local`. What one function cannot see compiles: the address of a local stored into an object the function allocated, and a plain pointer parameter stored into an `own` field, which the caller may have filled with the address of its local. The teardown then frees memory that it must not free. [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) holds the check and what finds the others.
 
-A pointer parameter or a slice parameter without `own` borrows what the caller passes, and the function reads and changes through it. `for p in &s` gives each element of a slice as a pointer. `dup(p)` of a pointer parameter gives a new object, which belongs to the function that made it.
+A pointer parameter or a slice parameter without `own` borrows what the caller passes, and the function reads and changes through it. `for p in &s` gives each element of a slice as a pointer.
 
 ```anti
 //! name: owners
@@ -154,7 +152,7 @@ class Sprite
 }
 ```
 
-`=` from one `own` field into another would give the object two owners, and the checker refuses it. `take(x.f)` is the move: it gives the pointer the field held and writes `none` into the field. The value is a fresh owner of type `?*T`, which moves on as the value of a call does: into an `own` field, into an `own` parameter or into a local. An `=` to the emptied field later tears down the `none`, which frees nothing. A list whose nodes own their successor pushes and pops at its front with it.
+`=` from one `own` field into another gives the object two owners, and both teardowns delete it. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into the field, which frees nothing. A list whose nodes own their successor pushes and pops at its front so.
 
 ```anti
 //! name: chain
@@ -174,16 +172,18 @@ class Chain
 	pub fn push_front(self, value: int)
 	{
 		let n = alloc Node { value: value };
-		n.next = take(self.head);
+		n.next = self.head;
 		self.head = n;
 	}
 
 	pub fn pop_front(self) -> ?*Node
 	{
-		let n = take(self.head) else {
+		let first = self.head;
+		let n = first else {
 			return none;
 		};
-		self.head = take(n.next);
+		self.head = n.next;
+		n.next = none;
 		return n;
 	}
 
@@ -219,71 +219,7 @@ fn main() -> int
 popped 3, 2 left, its next none: true
 ```
 
-`pop_front` takes the first node out of `head`, then the second out of the first node's `next` into `head`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`.
-
-`take` is a built-in name, as `close` is. A function named `take` in scope keeps the name, and `b.take()` stays a call of a function of `b`. The checker refuses each of the following.
-
-```anti refused
-//! error: `take` leaves `none` in `h.head`, whose type `*Node` cannot be `none`
-class Node
-{
-	pub value: int = 0,
-}
-
-class Holder
-{
-	pub own head: *Node,
-}
-
-fn main() -> int
-{
-	let h = Holder { head: alloc Node { } };
-	let n = take(h.head);
-	return 0;
-}
-```
-
-```anti refused
-//! error: `take` takes an `own` field, and `h.head` is not `own`
-class Node
-{
-	pub value: int = 0,
-}
-
-class Holder
-{
-	pub head: ?*Node = none,
-}
-
-fn main() -> int
-{
-	let h = Holder { };
-	let n = take(h.head);
-	return 0;
-}
-```
-
-```anti refused
-//! error: the object that `take` moves out of `h.head` is dropped here, and `=` with `none` tears it down
-class Node
-{
-	pub value: int = 0,
-}
-
-class Holder
-{
-	pub own head: ?*Node = none,
-}
-
-fn main() -> int
-{
-	let h = Holder { head: alloc Node { } };
-	take(h.head);
-	return 0;
-}
-```
-
-A local, a parameter and any other value that is no field are refused as well: each of them moves by `let`, `=`, a call or `return` already.
+`pop_front` takes the first node out of `head`, then moves the second from the first node's `next` into `head` and writes `none` into that `next`. The node it returns owns nothing more, and `main` deletes it. The two nodes left go with `c` at the end of `main`.
 
 ### How antic builds it
 
@@ -326,21 +262,7 @@ b0:
 
 A dev build writes the same calls in the same order and calls `destruct` where the release build inlined it. Dev mode adds no check here, and a release build removes no call.
 
-`take(x.f)` is one load and one store of `none`, in both modes.
-
-```llvm excerpt=chain target=linux-x86_64 mode=release
-define internal noundef ptr @chain.Chain.pop_front(
-b0:
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v3 = load ptr, ptr %v1, align 8
-  store ptr null, ptr %v1, align 8
-  %v6 = icmp eq ptr %v3, null
-```
-
-- `head` stands at offset 8 of `self`. The load reads the node, and the store leaves `none` behind before anything else runs.
-- The test against `null` is the `else` of the `let`, which returns `none` for an empty list.
-
-Where it lives: `sema_check_take` of `src/antic/sema_value.c` checks `take`, and `lower_take` of `src/antic/lower_owning.c` writes it. `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete`, `anti_rt_delete_from` and `anti_rt_give` of `src/rt/object.c`.
+Where it lives: `lower_class_teardown` and `destroy_buffer` of `src/antic/lower_owning.c` write the teardown. `anti_rt_delete`, `anti_rt_delete_from` and `anti_rt_give` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -351,7 +273,6 @@ Where it lives: `sema_check_take` of `src/antic/sema_value.c` checks `take`, and
 | Bytes of an `own` slice field | 16 | 16 |
 | Teardown of an `own` pointer to a class | one `anti_rt_delete_from`, one indirect call of the teardown, one `free`, one store of `none` | the same |
 | Teardown of an `own` slice of bytes | one `anti_rt_give`, one `free`, one store of `none` | the same |
-| `take(x.f)` | one load, one store of `none` | the same |
 | Checks | the test for a zero table in `anti_rt_delete_from` | the same |
 | Atomic operations | what a `destruct` of the program does | the same |
 | Locks | 0 | 0 |
@@ -368,7 +289,7 @@ Three forms hold a part of an object, and the counts above choose between them.
 | `own p: *T` or `own p: ?*T` | 8 | 1 per part | `anti_rt_delete_from`, an indirect call, one `free` |
 | `p: *T` without `own` | 8 | 0 | none |
 
-A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that `take` moves to another owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example.
+A part with the life of its object and one type is held inline: it costs no allocation and no indirection. An `own` pointer is the form for a part that may be absent, that moves to another owner or that holds a derived class. It is also the form for the next node of a recursive structure, which cannot hold itself inline. A plain pointer is the form for an object that lives longer than the holder, such as the texture of the example.
 
 ### Pitfalls
 
@@ -380,16 +301,16 @@ For a Java programmer:
 For a C programmer:
 
 - `own` frees with the object. A `free` of the same field in `destruct` frees it twice. Memory that a class gives back its own way, with `fclose` or a function of a library, stands in a field without `own`.
-- `=` to an `own` field frees what the field held. After a `delete` of an `own` field of `self`, the `=` frees nothing. Through any other object, a `delete` or a `free` of the old value before the `=` frees it twice.
+- `=` to an `own` field frees nothing, as `=` to a plain pointer field does not. The program deletes the old value before the `=`, and `--memory-checks` reports a value it loses.
 - An `own` field takes memory of `alloc`. The address of a local stored into an object that a parameter or `self` reaches is refused. Stored into an object the function allocated itself, it compiles, and the teardown frees a stack address.
 
 For a C++ programmer:
 
-- An `own` field is a `unique_ptr` without the wrapper type: the field is 8 bytes, the class teardown frees it, and `=` deletes the old object as `reset` does.
-- `std::move` of a `unique_ptr` field is `take(x.f)`. A plain `=` from one `own` field into another is refused, where C++ would copy the pointer and free it twice.
+- An `own` field is a `unique_ptr` without the wrapper type and without `reset`: the field is 8 bytes, the class teardown frees it, and `=` frees nothing.
+- `std::move` of a `unique_ptr` field is a read of the field and an `=` of `none`. A plain `=` from one `own` field into another copies the pointer, and both teardowns free it, as in C++.
 - A plain `*T` parameter may be stored by the function until step B8 brings the check of `M-14`, and the caller keeps the object alive.
 
-## dup and moves
+## Moves
 
 ### What you know
 
@@ -402,14 +323,14 @@ A value **owns something** when its teardown has work to do. That holds for a cl
 A value that owns nothing is copied by `=` and `let`, byte for byte. A value that owns something has three operations.
 
 - `=` and `let` refuse to copy an existing one: a local, a field, an element or `*p`. The bytes would give its memory two owners.
-- A fresh value moves. A literal, a call result and the result of `dup` have no other owner. A `let`, an `=`, a `return` and an argument therefore take them without a copy of what they own.
-- `dup` copies. `dup(x)` of a value gives a value. For a pointer to a class, `dup(p)` gives a new object on the heap and a pointer to it. Each `own` field of the copy gets memory of its own, and a class value held inline copies itself the same way. Other pointer fields copy the address. `dup` of a value that owns nothing gives its bytes.
+- A fresh value moves. A literal and a call result have no other owner. A `let`, an `=`, a `return` and an argument therefore take them without a copy of what they own.
+- `dup(x)` copies a value of a type parameter, which is the copy a generic collection makes of an element. Each `own` field of the copy gets memory of its own, and a class value held inline copies itself the same way. Other pointer fields copy the address. A value that owns nothing gives its bytes. `dup` of any other value is refused.
 
 A local moves in these places.
 
 - As an argument of an `own` parameter.
 - As a part of a tuple, struct, class or array literal. The literal reads every part first and moves the local after, so a later part still reads it. `[k, k]` moves `k` twice, and both elements hold its memory.
-- By `return`, and by `destroy(&x)`.
+- By `return`.
 - Into an `own` pointer or slice field, by `=` or as a field of a literal. After `s.top = p` the program reaches the object through its owner, `s.top`.
 
 An `own` parameter is a local of its function and moves in more places: by `let`, by `=` into any place, `*slot(to) = b` among them, by `if let` and `let ... else`, and by `yield` out of a handler.
@@ -423,9 +344,9 @@ Two cases run code after the move wherever it stands, and the checker refuses th
 
 A move on one path of an `if` is accepted, and so is a move on each path. The code tears the local down at the end of its block only when it did not move.
 
-What moves at an `own` parameter follows the type. A value that owns something moves. So does a value that holds a pointer, such as a `*T`, a slice or a struct with a pointer field. An `int`, a `str` and a struct of numbers are copied, and the caller keeps its local. A value that stays where it is, a field or an element, does not move, and the checker asks for `dup`.
+What moves at an `own` parameter follows the type. A value that owns something moves. So does a value that holds a pointer, such as a `*T`, a slice or a struct with a pointer field. An `int`, a `str` and a struct of numbers are copied, and the caller keeps its local. A value that stays where it is, a field or an element, does not move, and the checker refuses it.
 
-`*dup(p)` and `*alloc T { }` are refused. The dereference would drop the only pointer to a new object, and nothing could free it.
+`*alloc T { }` is refused. The dereference would drop the only pointer to a new object, and nothing could free it.
 
 ```anti
 //! name: moves
@@ -480,22 +401,14 @@ fn main() -> int
 	io.println("pass(b)");
 	let b = Box.make(2);
 	let c = pass(b);
-	io.println("dup(c)");
-	let d = dup(c);
-	d.n = 3;
-	*d.data = 33;
 	let k = 5;
-	let line = f"n {n}, c {c.n} {*c.data}, d {d.n} {*d.data}, next {next(k)} of {k}";
+	let line = f"n {n}, c {c.n} {*c.data}, next {next(k)} of {k}";
 	io.println(line);
 	free(line.ptr);
 	let cell = alloc(int, 1) else { return 1; };
 	let p = alloc Box { data: cell, n: 4 };
-	let q = dup(p);
-	q.n = 5;
 	io.println("end(p)");
 	end(p);
-	io.println("delete(q)");
-	delete(q);
 	line = f"sizes: Box {size_of(Box)}, *Box {size_of(*Box)}";
 	io.println(line);
 	free(line.ptr);
@@ -508,19 +421,15 @@ fn main() -> int
 consume(a)
   destruct 1
 pass(b)
-dup(c)
-n 1, c 2 20, d 3 33, next 6 of 5
+n 1, c 2 20, next 6 of 5
 end(p)
   destruct 4
-delete(q)
-  destruct 5
 sizes: Box 24, *Box 8
 end of main
-  destruct 3
   destruct 2
 ```
 
-`a` moves into `consume`, which tears it down at its exit. `b` moves into `pass` and out again into `c`, and no `destruct` runs. `d` is a copy with a cell of its own, so the write of 33 leaves the 20 of `c`. `k` is an `int`, is copied into `next`, and is read after the call. At the end of `main` the two locals that still hold a value go, last to first. `a` and `b` moved and print nothing.
+`a` moves into `consume`, which tears it down at its exit. `b` moves into `pass` and out again into `c`, and no `destruct` runs. `k` is an `int`, is copied into `next`, and is read after the call. At the end of `main` `c` goes, the one local that still holds a value. `a` and `b` moved and print nothing.
 
 The next program moves a value into each of the other places.
 
@@ -614,7 +523,7 @@ end of main
 The checker refuses this copy.
 
 ```anti refused
-//! error: `Box` has `own` fields, use `dup` instead of `=`
+//! error: `Box` has `own` fields, and `=` does not copy it
 class Box
 {
 	pub own data: ?*int = none,
@@ -722,7 +631,7 @@ fn main() -> int
 ```
 
 ```anti refused
-//! error: `Box` has `own` fields, and a value that stays where it is does not move into `consume`, use `dup`
+//! error: `Box` has `own` fields, and a value that stays where it is does not move into `consume`
 class Box
 {
 	pub own data: ?*int = none,
@@ -756,7 +665,7 @@ fn main() -> int
 ```
 
 ```anti refused
-//! error: `*` of a new object drops its only pointer, so nothing could free it. Copy the value with `dup(*p)` or `dup(x)`, or keep the pointer in a `let`
+//! error: `*` of a new object drops its only pointer, so nothing could free it. Keep the pointer in a `let`
 class Box
 {
 	pub own data: ?*int = none,
@@ -764,9 +673,7 @@ class Box
 
 fn main() -> int
 {
-	let p = alloc Box { };
-	let v = *dup(p);
-	delete(p);
+	let v = *alloc Box { };
 	return 0;
 }
 ```
@@ -778,12 +685,12 @@ The message of a refused copy names what makes the type owning. A class with a `
 A move is a copy of the bytes and one store. The store writes zero into the table pointer of the local, which is the first word of every class value.
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
-    memcopy %10, %0, moves.Box
+    memcopy %9, %0, moves.Box
     store ptr 0, %0
-    %11 = call i64 @moves.consume(%10)
+    %10 = call i64 @moves.consume(%9)
 ```
 
-- `%0` is the slot of `a` in the frame of `main`, and `%10` is a second slot of the same frame.
+- `%0` is the slot of `a` in the frame of `main`, and `%9` is a second slot of the same frame.
 - `memcopy` copies the 24 bytes of the `Box` into the second slot, which the call takes.
 - `store ptr 0, %0` clears the table pointer of `a`. The local now holds no value.
 
@@ -795,7 +702,7 @@ The LLVM module shows the same three steps.
   call void @llvm.memcpy.p0.p0.i64(ptr %v12, ptr %v13, i64 24, i1 false)
   %v14 = load ptr, ptr %t0, align 8
   store ptr null, ptr %v14, align 8
-  %v15 = load ptr, ptr %t6, align 8
+  %v15 = load ptr, ptr %t5, align 8
   %v16 = call i64 (ptr) @moves.consume(ptr byval([24 x i8]) align 8 %v15)
 ```
 
@@ -829,44 +736,15 @@ The end of `main` calls the teardown of a local outright, or tests the local fir
 
 ```ir excerpt=moves target=linux-x86_64 mode=dev
     call void @moves.Box.destroy(%2, 0)
-    %129 = load ptr %1
-    %130 = ne i8 %129, 0
-    branch %130, b19, b20
-b19:
+    %91 = load ptr %1
+    %92 = ne i8 %91, 0
+    branch %92, b13, b14
+b13:
     call void @moves.Box.destroy(%1, 0)
-    jump b20
+    jump b14
 ```
 
 `%2` is `c`, which never moves, and its teardown is called outright. `%1` is `b`, which moved into `pass`. The test finds zero at run time, and the branch passes over the call.
-
-`dup(c)` copies the bytes and then lets the copy function of the class replace what the class owns.
-
-```ir excerpt=moves target=linux-x86_64 mode=dev
-    memcopy %23, %2, moves.Box
-...
-    call void @moves.Box.copy(%2, %23)
-    memcopy %3, %23, moves.Box
-```
-
-```llvm excerpt=moves target=linux-x86_64 mode=release
-define internal void @moves.Box.copy(ptr nofree noundef readonly captures(none) %p0, ptr nofree noundef writeonly captures(none) initializes((0, 24)) %p1) #5 {
-b0:
-  tail call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(24) %p1, ptr noundef nonnull align 1 dereferenceable(24) %p0, i64 24, i1 false)
-  %v3 = getelementptr i8, ptr %p0, i64 8
-  %v5 = getelementptr i8, ptr %p1, i64 8
-  %v7 = load ptr, ptr %v3, align 8
-  %v9 = tail call ptr @anti_rt_copy_buffer(ptr %v7, i64 8)
-  store ptr %v9, ptr %v5, align 8
-  ret void
-}
-```
-
-- The `memcpy` copies all 24 bytes, the table pointer and the address in `data` among them.
-- The two `getelementptr` lines give the address of `data` at offset 8 in the source and in the copy.
-- `anti_rt_copy_buffer(%v7, 8)` allocates 8 bytes with `malloc` and copies the `int` into them. When no memory is left, the program ends with a message, as `dup(p)` below does.
-- The `store` puts the new address into the copy, which now owns a cell of its own.
-
-`dup(p)` of a pointer is one call, `anti_rt_dup(p, descriptor)`. The runtime reads the size of the object from its descriptor, allocates it and calls the copy function through the table. A pointer to a base class therefore copies the whole derived object.
 
 A move of a pointer writes no code. `end(p)` passes the address, and no teardown waits for a pointer local at the end of its block.
 
@@ -880,24 +758,13 @@ A move into an array literal and a move into an `own` field follow the same mode
     store ptr 0, %0
     store ptr 0, %1
 ...
-    %23 = load ptr %22
-    %24 = ne i8 %23, %16
-    branch %24, b3, b4
-b3:
-    %25 = load ptr %22
-    %26 = addr @places.Box.descriptor:written
-    call void @anti_rt_delete_from(%25, %26, 0)
-    store ptr 0, %22
-    jump b4
-b4:
     store ptr %16, %22 !type places.Shelf.top
 ```
 
 - `%2` is the slot of `row`, and `%0` and `%1` those of `a` and `b`. The two `memcopy` put the boxes into the elements, and the two stores clear the tables of the locals after the last part is in.
-- `%22` is the address of `s.top` and `%16` the pointer `p`. The field held `none`, so the compare finds the two different and `b3` calls `anti_rt_delete_from` with a null pointer, which does nothing. A field that held another box would delete it there, by the rule of `=` on an `own` field.
-- `b4` stores `p`. The local `p` is a pointer, and nothing clears it.
+- `%22` is the address of `s.top` and `%16` the pointer `p`. The store puts `p` into the field and frees nothing, by the rule of `=` on an `own` field. The local `p` is a pointer, and nothing clears it.
 
-Where it lives: `sema_refuse_owned_copy`, `sema_move_local` and `sema_note_move` of `src/antic/sema_value.c`. `lower_move_argument` of `src/antic/lower_stmt.c` and `lower_clear_owned`, `lower_copy_owned` and `lower_class_copy` of `src/antic/lower_owning.c`. `anti_rt_dup` and `anti_rt_copy_buffer` of `src/rt/object.c`.
+Where it lives: `sema_refuse_owned_copy`, `sema_move_local` and `sema_note_move` of `src/antic/sema_value.c`. `lower_move_argument` of `src/antic/lower_stmt.c` and `lower_clear_owned`, `lower_copy_owned` and `lower_class_copy` of `src/antic/lower_owning.c`. `anti_rt_copy_buffer` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -909,30 +776,24 @@ The lowering is the same in dev and in release. The table gives what it writes f
 | A fresh value goes to an `own` parameter | 0 | 0 | 0 | none |
 | A pointer moves | 0 | 0 | 0 | none |
 | `return` of a local | the bytes of the result, as every `return` | 0 | 0 | none |
-| `dup(x)` of a `Box` | three times 24 and once 8 | 1 | `anti_rt_copy_buffer` | one test for a zero table |
-| `dup(p)` of a `*Box` | 24 and 8 | 2 | `anti_rt_dup`, `anti_rt_copy_buffer` | one indirect call |
 | Two locals move into an array literal | 24 each into the array | 0 | 0 | one store of zero per local |
-| A pointer local moves into an `own` field by `=` | 0 | 0 | `anti_rt_delete_from` of the old pointer when it differs from the new one, which returns at once for `none` | one load, one compare, one store |
+| A pointer local moves into an `own` field by `=` | 0 | 0 | 0 | one store |
 | Teardown of a local that moves somewhere | 0 | 0 | 0 | one load, one compare, one branch |
 
-A move costs no atomic operation and takes no lock. The test before the teardown of a local stands in both modes, and no option removes it. The checks that `dup` makes are the tests for a zero table, in both modes.
+A move costs no atomic operation and takes no lock. The test before the teardown of a local stands in both modes, and no option removes it.
 
 In the release build of the example opt inlined `consume` and `pass` into `main`, and neither function stands in the module.
 
-Three forms give a function a value of an owning type, and the rows above choose between them.
+Two forms give a function a value of an owning type, and the rows above choose between them.
 
 - A pointer parameter copies 8 bytes and nothing else. It is the form for a function that reads or changes the value and gives it back, whatever its size.
 - A move copies the bytes of the value and clears one table, with no allocation. It is the form for a value that changes owner. Such a value goes into a collection, a field or another object, or the callee tears it down.
-- `dup` allocates once per `own` field, and once more for the object of `dup(p)`. It is the form for two values that live on apart, and the one form of the three that costs heap memory.
-
-`take(x.f)` of [own]({{% relref "11-ownership#own" %}}) is the move out of a field, one load and one store. `dup` of the field would allocate a copy.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- `let b = a;` of a value that owns something is refused. No form makes two names of one value. `dup` makes a second value, and `&a` makes a pointer.
-- `dup(p)` copies deep along `own` fields and shallow along plain pointers. The copy and the original share what a plain pointer field points at.
+- `let b = a;` of a value that owns something is refused. No form makes two names of one value, and `&a` makes a pointer.
 
 For a C programmer:
 
@@ -943,7 +804,7 @@ For a C++ programmer:
 
 - A move is not a member function. No move constructor runs, and a class cannot replace what a move does.
 - A moved local holds no value until an assignment gives it a new one, as in C++. A use before that assignment compiles, as it does there, and reads the bytes that moved.
-- No copy constructor runs by itself. Every copy of an owning value stands in the source as `dup`.
+- No copy constructor runs by itself, and the source copies no owning value.
 - A class replaces the copy with `concrete fn copy(self, to: *Object)`, which fills `to` and allocates no object.
 
 ## Teardown and temporaries
@@ -954,7 +815,7 @@ C++ runs the destructors of the locals at the end of their scope, last to first.
 
 ### The feature
 
-A local that owns something is torn down at the end of its block. That holds on every exit: the closing brace, `return`, `break`, `continue`, `fail` and a `try` that forwards an error. The effect is that of `defer destroy(&x);` written after the `let`. The locals and the `defer` statements of a block run in one order, the last one first.
+A local that owns something is torn down at the end of its block. That holds on every exit: the closing brace, `return`, `break`, `continue`, `fail` and a `try` that forwards an error. The effect is that of a `defer` written after the `let` that tears the local down. The locals and the `defer` statements of a block run in one order, the last one first.
 
 The teardown of a value goes part by part.
 
@@ -963,11 +824,9 @@ The teardown of a value goes part by part.
 - A `?T` is torn down when it holds a value.
 - A part that owns nothing costs nothing.
 
-An object on the heap is never torn down by itself. `delete(p)` runs the teardown and frees the memory. `destroy(p)` runs the teardown and keeps the memory, which `free(p)` then gives back. `delete` takes a pointer to a class. A struct on the heap that owns something ends with `destroy(p)` and `free(p)`.
+An object on the heap is never torn down by itself. `delete(p)` runs the teardown and frees the memory. `delete` takes a pointer to a class.
 
-`destroy(&x)` tears a local down before the end of its block. It counts as a move, so the block tears nothing down a second time. A part of a local cannot be destroyed alone.
-
-`=` into a place that holds a value destroys the old value first and then moves the new one in. `=` to an `own` field deletes the object the field held, or tears down the elements of its slice and frees the buffer.
+`=` into a place that holds a value destroys the old value first and then moves the new one in. `=` to an `own` field frees nothing.
 
 An `own` parameter is a local of its function. It is torn down at every exit, unless it moved on.
 
@@ -1058,8 +917,7 @@ fn main() -> int
 	io.println("heap");
 	let h = alloc Res { n: 7 };
 	let k = alloc Res { n: 8 };
-	destroy(k);
-	free(k);
+	delete(k);
 	delete(h);
 	let line = f"sizes: Res {size_of(Res)}, Pair {size_of(Pair)}";
 	io.println(line);
@@ -1112,31 +970,6 @@ end of main
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `q.first` is a part of `q`. Destroy the whole of `q`, or give the part a class with its own teardown
-class Res
-{
-	pub n: int = 0,
-
-	fn destruct(self)
-	{
-	}
-}
-
-struct Pair
-{
-	first: Res,
-	second: Res,
-}
-
-fn main() -> int
-{
-	let q = Pair { first: Res { }, second: Res { } };
-	destroy(&q.first);
-	return 0;
-}
-```
-
-```anti refused
 //! error: `delete` needs a class pointer, found `*Pair`
 class Res
 {
@@ -1160,7 +993,7 @@ fn end(p: *Pair)
 ```
 
 ```anti refused
-//! error: `Pair` owns what its parts own, use `dup` instead of `=`
+//! error: `Pair` owns what its parts own, and `=` does not copy it
 class Res
 {
 	pub n: int = 0,
@@ -1185,7 +1018,7 @@ fn main() -> int
 ```
 
 ```anti refused
-//! error: `Res` has a `destruct`, use `dup` instead of `=`
+//! error: `Res` has a `destruct`, and `=` does not copy it
 class Res
 {
 	pub n: int = 0,
@@ -1288,7 +1121,7 @@ b0:
 
 In a release build `opt` inlines the body of `destruct` there, since this call is its only one.
 
-`destroy(k)` of a heap object is `anti_rt_destroy(k, descriptor)`, which calls the same function through the table. `delete(h)` is `anti_rt_delete(h, descriptor)`, which does the same and then calls `free`.
+`delete(h)` of a heap object is `anti_rt_delete(h, descriptor)`, which calls the same function through the table and then calls `free`.
 
 Where it lives: `destroy_local`, `push_exit_action`, `drop_result`, `lower_keep_temp` and `lower_end_temps` of `src/antic/lower_stmt.c`. `fresh_argument` of `src/antic/lower_expr.c` finds the arguments that are temporaries. `lower_destroy_owned` of `src/antic/lower_owning.c` is the one teardown of a value of any type. `anti_rt_destroy` and `anti_rt_delete` of `src/rt/object.c`.
 
@@ -1312,14 +1145,13 @@ A value that owns nothing has no teardown, and its block emits no code for it.
 
 `early` has two exits and two locals, and its body holds three calls of `teardown.Res.destroy`. A function with many exits and many owning locals grows by that product.
 
-Four forms end a value, and the counts above choose between them.
+Three forms end a value, and the counts above choose between them.
 
 - The end of the block costs one teardown sequence per exit and no allocation. It is the form for a value whose life is the block.
-- `destroy(&x)` ends a local before the end of its block, with the same sequence. The block then tears nothing down, so the form costs nothing over the first. It suits a value that holds a lock or a file, which the rest of the block must not keep.
 - `delete(p)` costs one call into the runtime, one indirect call and one `free`, beside the `malloc` that made the object. It is the form for a value that outlives the function that made it.
 - A temporary costs the same sequence as a local, and a statement temporary a slot of 8 bytes on top. A `let` of the value costs no slot and moves the teardown to the end of the block.
 
-A type that owns nothing has no teardown in any of the four. A struct of numbers, or a class without `destruct` and without an owning part, ends at no cost.
+A type that owns nothing has no teardown in any of the three. A struct of numbers, or a class without `destruct` and without an owning part, ends at no cost.
 
 ### Pitfalls
 
@@ -1332,14 +1164,13 @@ For a C programmer:
 
 - A `free` by hand of what a local owns frees it twice, since the block frees it again.
 - A `return` in the middle of a function tears down the locals made so far. No `goto cleanup` is written.
-- `destroy(p)` does not free. The memory of `p` is still allocated after it.
 
 For a C++ programmer:
 
 - An argument temporary dies right after its call, before the rest of the full expression runs. A pointer that the call returned into what the temporary owns dangles in the same statement.
 - A value read through a field or used as the object of a call lives to the end of the statement, as in C++.
 - A constructor that fails runs the `destruct` of each base that was built and no `destruct` of its own class, as [chapter 9]({{% relref "09-classes" %}}) shows.
-- `delete` of a pointer to a struct is refused. `destroy(p)` and `free(p)` are the two steps.
+- `delete` of a pointer to a struct is refused.
 
 ## The rules at a call
 
@@ -1353,14 +1184,14 @@ The word before a parameter says who owns the argument after the call. No word m
 
 | Parameter | What the call passes | Who tears the value down | What the function may do with it |
 |---|---|---|---|
-| `b: Box` | the bytes of the value | the caller | read it, change its own bytes, pass it to a parameter of the same kind, copy it with `dup(b)` |
-| `p: *Box` | the address | no one, at this call | read and change the object, store the pointer, return it, but neither `delete` nor `destroy` it |
+| `b: Box` | the bytes of the value | the caller | read it, change its own bytes, pass it to a parameter of the same kind |
+| `p: *Box` | the address | no one, at this call | read and change the object, store the pointer, return it, but not `delete` it |
 | `own b: Box` | the value itself, by a move | the function, at every exit | everything a local allows: bind it, store it, return it, pass it on |
 | `own p: *Box` | the address, and the caller uses its name no more | no one by itself | everything, and `delete(p)` is the function's to write |
 
-A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct or class literal, an `own` argument and `return`. The message names the two fixes, `own` on the parameter and `dup(b)`. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
+A parameter without `own` **belongs to the caller**. Where its value owns something, the function gets the bytes, and the ownership stays with the caller. The checker refuses every way that would give the value a second owner. Those are `let`, `=`, a tuple, struct or class literal, an `own` argument and `return`. The message names the fix, `own` on the parameter. In generic code the same holds for a parameter whose type is a type parameter, since the `T` of a copy may own something.
 
-A function deletes or destroys only what it received as `own`. `delete(p)` and `destroy(p)` of a parameter without `own` are refused, and so is `destroy(&b)`, with a message that names `own`. `free` stays for memory from C.
+A function deletes only what it received as `own`. `delete(p)` of a parameter without `own` is refused, with a message that names `own`. `free` stays for memory from C.
 
 A write to a field of such a parameter changes the bytes the function received. The caller's value keeps its field. What the value owns is shared for the length of the call, so a write through an `own` pointer of the parameter reaches the caller's memory.
 
@@ -1474,7 +1305,7 @@ end of main
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(b)`
+//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over
 class Box
 {
 	pub own data: ?*int = none,
@@ -1487,7 +1318,7 @@ fn same(b: Box) -> Box
 ```
 
 ```anti refused
-//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(b)`
+//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over
 class Box
 {
 	pub own data: ?*int = none,
@@ -1505,7 +1336,7 @@ fn put(s: *Shelf, b: Box)
 ```
 
 ```anti refused
-//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(b)`
+//! error: `b` belongs to the caller and does not move. Mark it `own` to take it over
 class Box
 {
 	pub own data: ?*int = none,
@@ -1522,7 +1353,7 @@ fn hand_on(b: Box)
 ```
 
 ```anti refused
-//! error: `Box` has `own` fields, and a value that stays where it is does not move into `consume`, use `dup`
+//! error: `Box` has `own` fields, and a value that stays where it is does not move into `consume`
 class Box
 {
 	pub own data: ?*int = none,
@@ -1630,7 +1461,7 @@ For a Java programmer:
 
 For a C programmer:
 
-- A class value passed without `own` is not torn down by the callee. A `destroy(&b)` there would end what the caller still owns.
+- A class value passed without `own` is not torn down by the callee.
 - `own p: *Box` frees nothing by itself. A function that takes it and returns without `delete(p)` leaks the object.
 - A plain `p: *Box` may be stored by the function. The signature does not say so.
 
@@ -1638,7 +1469,7 @@ For a C++ programmer:
 
 - The move is at the call site without a word. `consume(a)` moves, where C++ writes `consume(std::move(a))`.
 - A plain value parameter is the bytes of the argument. No copy constructor runs, and what the bytes own stays with the caller.
-- `return b;` of a plain parameter is refused, where C++ copies or moves. The parameter needs `own`, or the function returns `dup(b)`.
+- `return b;` of a plain parameter is refused, where C++ copies or moves. The parameter needs `own`.
 
 ## References to locals and uses after the end
 
@@ -1806,9 +1637,9 @@ fn pick() -> int
 }
 ```
 
-**A use after the end.** `delete` and `destroy` end an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete_from` of the runtime. Dev mode and release mode run on with whatever the memory holds.
+**A use after the end.** `delete` ends an object, and so does a move of it into a place that ends it. The compiler refuses no use after the end. A program built with `--memory-checks` reports a read and a write of memory that is free, with the line of each. It stops at a second `delete` as well, and the report names a SEGV in `anti_rt_delete_from` of the runtime. Dev mode and release mode run on with whatever the memory holds.
 
-`=` into an `own` field of `self` tears the old value down first. After `delete(self.one)` in the same function no value is left there, so the `=` that follows tears nothing down. The same holds after `destroy` of the field and after a move of it. The compiler follows the paths of the function for this, in the order they run.
+`=` into an `own` field frees nothing. The program deletes the old value first, as `renew` does.
 
 ```anti
 class Node
@@ -1833,14 +1664,13 @@ fn main() -> int
 	b.renew(2);
 	let n = b.one.n;
 	let k = alloc Node { n: 3 };
-	destroy(k);
-	free(k);
+	delete(k);
 	delete(b);
 	return n - 2;
 }
 ```
 
-An `own` field of `self` that one path deletes and another keeps counts as ended where the paths join. The `=` that follows then tears down nothing on either path, since a teardown on the path that deleted would free the object twice. On the other path the old object leaks. The program stays defined and the same in every mode, and `--memory-checks` reports the leak.
+An `own` field that one path deletes and another keeps loses its old object on the second path, since the `=` that follows frees nothing on either. The program stays defined and the same in every mode, and `--memory-checks` reports the leak.
 
 ```anti
 //! name: halfdead
@@ -1892,7 +1722,7 @@ end of main
   destruct 3
 ```
 
-The 2 is never torn down. A `renew` that deletes on both paths, or on neither and leaves the teardown to `=`, frees every node.
+The 2 is never torn down. A `renew` that deletes on both paths frees every node.
 
 `escaping-local` refuses what it proves and lets pass what one function cannot see. These compile.
 

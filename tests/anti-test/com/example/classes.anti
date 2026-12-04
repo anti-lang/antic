@@ -315,7 +315,6 @@ fn helper_objects(k: int) -> int
 	delete(heap);
 	delete(whole);
 	delete(bad);
-	destroy(&local);
 	return acc;
 }
 
@@ -413,7 +412,7 @@ fn helper_root(k: int) -> int
 {
 	let acc = 0;
 	let first = Watched { n: k };
-	let second = dup(first);
+	let second = Watched { n: k };
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = one.equals(two) && one.hash() == two.hash();
@@ -478,7 +477,6 @@ tests
 		delete(heap);
 		delete(whole);
 		delete(bad);
-		destroy(&local);
 		assert(acc == 1018);
 	}
 
@@ -621,7 +619,7 @@ tests
 		let k = 3;
 		let acc = 0;
 		let first = Watched { n: k };
-		let second = dup(first);
+		let second = Watched { n: k };
 		let one: *Object = &first;
 		let two: *Object = &second;
 		let same = one.equals(two) && one.hash() == two.hash();

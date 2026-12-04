@@ -381,64 +381,6 @@ static void refuse_kept(struct checker *c, const struct expr *e)
     }
 }
 
-/* DESIGN: `destroy(&c)` of a local counts as moving `c` out. The block
-   then skips its teardown, and a `destroy` in one branch is a move in one
-   branch, as for every move. `destroy` of a part of a local, `&s.k`, is
-   refused, since the block would tear the part down again. A pointer the
-   rules of locals do not govern, the memory of an allocator or an object
-   on the heap, is destroyed as before. Returns false after a message. */
-static bool destroy_of_local(struct checker *c, struct expr *operand)
-{
-    static const struct name destroy_name = {"destroy", 7};
-    struct expr *place;
-    struct expr *root;
-
-    if (operand->kind != EXPR_UNARY || operand->as.unary.op != TOKEN_AMP) {
-        return true;
-    }
-    place = operand->as.unary.operand;
-    for (root = place;;) {
-        const struct type *base;
-        if (root->kind == EXPR_FIELD) {
-            base = root->as.field.base->type;
-            if (base == NULL || base->kind == TYPE_POINTER) {
-                return true;
-            }
-            root = root->as.field.base;
-        } else if (root->kind == EXPR_INDEX) {
-            base = root->as.index.base->type;
-            if (base == NULL || base->kind != TYPE_ARRAY) {
-                return true;
-            }
-            root = root->as.index.base;
-        } else {
-            break;
-        }
-    }
-    if (root->kind != EXPR_NAME || root->symbol == NULL ||
-        (root->symbol->kind != SYMBOL_LOCAL &&
-         root->symbol->kind != SYMBOL_PARAM)) {
-        return true;
-    }
-    if (root != place) {
-        struct text spelled = {0};
-        struct text part = {0};
-        if (sema_spell(&spelled, place)) {
-            text_appendf(&part, "`%s`", text_cstr(&spelled));
-        } else {
-            text_append(&part, "the element");
-        }
-        sema_error_at(c, place->pos, "%s is a part of `%.*s`. Destroy the "
-                      "whole of `%.*s`, or give the part a class with its own "
-                      "teardown", text_cstr(&part),
-                      (int)root->symbol->name.length, root->symbol->name.text,
-                      (int)root->symbol->name.length, root->symbol->name.text);
-        text_free(&spelled);
-        text_free(&part);
-        return false;
-    }
-    return sema_move_local(c, root, &destroy_name);
-}
 
 /* Refuse the value e of a tuple or an array whose parts hold a function
    of the form of two words where its context keeps the plain form, a
@@ -770,18 +712,14 @@ static struct type *check_unary(struct checker *c, struct expr *e,
                           sema_tn(t));
             return sema_builtin(c, TYPE_ERROR);
         }
-        /* DESIGN: `*` of the result of `dup` or `alloc` reads the value of
-           a new object and drops the only pointer to it, so nothing could
-           ever free it. It is refused, and nothing frees the object
-           behind the program's back. `dup(*p)` or `dup(x)` copies the
-           value, and a `let` keeps the pointer. */
-        if ((operand->kind == EXPR_OBJECT &&
-             operand->as.object.op == TOKEN_DUP && !operand->as.object.value) ||
-            operand->kind == EXPR_ALLOC) {
+        /* DESIGN: `*` of the result of `alloc` reads the value of a new
+           object and drops the only pointer to it, so nothing could ever
+           free it. It is refused, and nothing frees the object behind the
+           program's back. A `let` keeps the pointer. */
+        if (operand->kind == EXPR_ALLOC) {
             sema_error_at(c, e->pos, "`*` of a new object drops its only "
-                          "pointer, so nothing could free it. Copy the value "
-                          "with `dup(*p)` or `dup(x)`, or keep the pointer "
-                          "in a `let`");
+                          "pointer, so nothing could free it. Keep the "
+                          "pointer in a `let`");
             return sema_builtin(c, TYPE_ERROR);
         }
         return sema_usable_pointer(c, operand, t)->element;
@@ -1835,14 +1773,12 @@ static bool refuse_ending(struct checker *c, const struct expr *e,
     return false;
 }
 
-/* DESIGN: `dup` of a class pointer copies an object of its concrete
-   class and gives a pointer of the static type back, since it reads
-   the table of the object. `delete` runs the destruct chain and frees
-   the object. `destroy` runs the chain without the free, for an
-   object that is not on a heap of its own. The other operands each
-   of them takes have a DESIGN of their own below: a value of a type
-   parameter, a class value, a struct and a tuple for
-   `dup`, and a pointer to any type for `destroy`. */
+/* DESIGN: `delete` runs the destruct chain and frees the object.
+   `dup(x)` of a value of a type parameter and `destroy(p)` of a name of a
+   pointer to one are the least of the two forms that step D12b of sprint
+   2 of v2 removes. The generic collections of `anti.collection` copy an
+   element and tear one down in place through them while a value may own
+   something, and nothing else takes either form. */
 /* The place a `delete` of the error a handler binds moves it into, which
    the messages of sema_move_caught name. */
 static const struct symbol delete_symbol = {.name = {"delete", 6}};
@@ -1850,6 +1786,7 @@ static const struct symbol delete_symbol = {.name = {"delete", 6}};
 static struct type *check_object(struct checker *c, struct expr *e)
 {
     struct type *t;
+    bool stray;
     const char *what = e->as.object.op == TOKEN_DUP      ? "dup"
                        : e->as.object.op == TOKEN_DELETE ? "delete"
                                                          : "destroy";
@@ -1862,50 +1799,32 @@ static struct type *check_object(struct checker *c, struct expr *e)
     if (sema_is_error(t)) {
         return t;
     }
-    if (e->as.object.from != NULL && e->as.object.op == TOKEN_DUP) {
-        sema_error_at(c, e->as.object.from->pos, "`%s` takes 1 argument, "
-                      "found 2", what);
+    /* `dup(x)` copies the value of a type parameter. A copy of the
+       generic copies a class value with its copy, an owning struct part
+       by part and a pointer by its address. */
+    stray = e->as.object.from != NULL &&
+            !ast_object_takes_from(e->as.object.op);
+    if (e->as.object.op == TOKEN_DUP) {
+        if (stray || t->kind != TYPE_PARAM) {
+            sema_error_at(c, e->pos, "`dup` copies a value of a type "
+                          "parameter alone");
+            return sema_builtin(c, TYPE_ERROR);
+        }
+        return t;
+    }
+    if (e->as.object.op == TOKEN_DESTROY &&
+        (stray || e->as.object.operand->kind != EXPR_NAME ||
+         t->kind != TYPE_POINTER || t->element->kind != TYPE_PARAM)) {
+        sema_error_at(c, e->pos, "`destroy` takes a pointer to a type "
+                      "parameter alone");
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.object.from != NULL && !sema_check_object_from(c, e, what)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: `dup(x)` of a value of a type parameter copies the
-       value. A copy of the generic copies a class value with its
-       copy, an owning struct part by part and a pointer by its
-       address. The mark keeps that meaning in every copy. */
-    if (e->as.object.op == TOKEN_DUP &&
-        (t->kind == TYPE_PARAM || e->as.object.value)) {
-        e->as.object.value = true;
-        return t;
-    }
-    /* DESIGN: `dup` gives the kind it is given. `dup(x)` of a class
-       value gives a value, copied as a class value part is copied,
-       and `dup(p)` of a pointer gives a new object and a pointer. */
-    if (e->as.object.op == TOKEN_DUP && t->kind == TYPE_CLASS) {
-        e->as.object.value = true;
-        return t;
-    }
-    /* DESIGN: `dup` of a struct, a tuple or a fixed array value gives
-       a copy of it, in which every part that owns something is copied
-       as `dup` copies it. An array copies each element. A struct or a
-       tuple that owns nothing gives its bytes. An array that owns
-       nothing is copied by `=`, and R070 of "Rules of 2026-10-13"
-       refuses its `dup`. */
-    if (e->as.object.op == TOKEN_DUP &&
-        (t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE ||
-         (t->kind == TYPE_ARRAY && sema_type_owns(t))) &&
-        !t->is_union) {
-        return t;
-    }
-    if (e->as.object.op == TOKEN_DESTROY &&
-        !destroy_of_local(c, e->as.object.operand)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* All three read the table of the object, so all three need a
-       pointer the program has checked. `dup(p)` then gives the type
-       of `p`, which is the `*T` this leaves behind. A `?T` of a value
-       that may be `none` has had its one message. */
+    /* `delete` reads the table of the object, so it needs a pointer the
+       program has checked. A `?T` of a value that may be `none` has had
+       its one message. */
     if (types_is_nullable(t) && t->kind == TYPE_OPTIONAL) {
         sema_error_may_be_none(c, e->as.object.operand, t);
         return sema_builtin(c, TYPE_ERROR);
@@ -1923,29 +1842,19 @@ static struct type *check_object(struct checker *c, struct expr *e)
         !sema_move_caught(c, &delete_symbol, e->as.object.operand)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: `destroy(p)` tears down the value that p points at in
-       place, of any type. A class value runs its teardown, an owning
-       struct or tuple goes part by part, and a value that owns
-       nothing is left alone. A generic reaches the teardown of each
-       argument so. */
-    if (e->as.object.op == TOKEN_DESTROY && t->kind == TYPE_POINTER &&
-        t->element->kind != TYPE_CLASS) {
+    /* `destroy(p)` tears down the value that p points at in place. In
+       a copy of the generic a class value runs its teardown, an owning
+       struct or tuple goes part by part, and a value that owns nothing
+       is left alone. */
+    if (e->as.object.op == TOKEN_DESTROY) {
         return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
                                          : sema_builtin(c, TYPE_VOID);
-    }
-    if (e->as.object.op == TOKEN_DESTROY && t->kind != TYPE_POINTER) {
-        sema_error_at(c, e->as.object.operand->pos,
-                      "`destroy` takes a pointer, found `%s`", sema_tn(t));
-        return sema_builtin(c, TYPE_ERROR);
     }
     if (t->kind != TYPE_POINTER || t->element->kind != TYPE_CLASS) {
         sema_error_at(c, e->as.object.operand->pos,
                       "`%s` needs a class pointer, found `%s`", what,
                       sema_tn(t));
         return sema_builtin(c, TYPE_ERROR);
-    }
-    if (e->as.object.op == TOKEN_DUP) {
-        return types_unlent(c->types, t);
     }
     return refuse_ending(c, e, what) ? sema_builtin(c, TYPE_ERROR)
                                      : sema_builtin(c, TYPE_VOID);
@@ -2087,7 +1996,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         bool ok = true;
         for (i = 0; i < e->as.array_lit.count; i++) {
             struct expr *item = e->as.array_lit.elements[i];
-            struct type *it = sema_check_kept(c, item, element, true);
+            struct type *it = sema_check_expr(c, item, element);
             if (element == NULL) {
                 element = it;
             } else {
@@ -2126,7 +2035,7 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             struct expr *item = e->as.tuple.elements[i];
             struct type *element =
                 want != NULL ? want->params[i] : NULL;
-            elements[i] = sema_check_kept(c, item, element, true);
+            elements[i] = sema_check_expr(c, item, element);
             /* An element holds a value, as a `let` does, by Q6 of
                "Answers of 2026-11-10" in docs/decisions.md: a call of
                `void` gives none, and an abstract class has no complete
@@ -2239,8 +2148,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
         return sema_is_error(t) ? t : sema_builtin(c, TYPE_VOID);
     /* A node the checker makes, already typed. */
     case EXPR_ATOMIC:
-        return e->type;
-    case EXPR_TAKE:
         return e->type;
     case EXPR_OBJECT:
         return check_object(c, e);

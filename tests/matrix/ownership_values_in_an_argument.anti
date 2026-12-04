@@ -84,17 +84,10 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-/// The values alive now. A copy that `dup` made runs no `construct`, so the
-/// program counts it with `copies`.
+/// The values alive now.
 fn alive() -> c_int
 {
 	return (Key.live.load() + Counted.live.load()) as c_int;
-}
-
-/// Count `n` more values alive, for a copy.
-fn copies(n: int)
-{
-	Key.live.add(n);
 }
 
 fn take_counted(own x: Counted) -> int
@@ -130,8 +123,7 @@ fn in_counted()
 	let n5 = take_counted(counted(2));
 	let n6 = peek_counted(counted(3));
 	let b = counted(4);
-	let c = dup(b);
-	Counted.live.add(1);
+	let c = counted(4);
 	let n7 = take_counted(c);
 	printf("fresh argument of a class with a destruct: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
 		n7 as c_int, alive());
@@ -170,8 +162,7 @@ fn in_key()
 	let n5 = take_key(key(2));
 	let n6 = peek_key(key(3));
 	let b = key(4);
-	let c = dup(b);
-	copies(1);
+	let c = key(4);
 	let n7 = take_key(c);
 	printf("fresh argument of a class with an own field: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
 		n7 as c_int, alive());
@@ -210,8 +201,7 @@ fn in_pair()
 	let n5 = take_pair(pair(2));
 	let n6 = peek_pair(pair(3));
 	let b = pair(4);
-	let c = dup(b);
-	copies(1);
+	let c = pair(4);
 	let n7 = take_pair(c);
 	printf("fresh argument of an owning struct: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
 		n7 as c_int, alive());
@@ -250,8 +240,7 @@ fn in_tuple()
 	let n5 = take_tuple(tuple(2));
 	let n6 = peek_tuple(tuple(3));
 	let b = tuple(4);
-	let c = dup(b);
-	copies(1);
+	let c = tuple(4);
 	let n7 = take_tuple(c);
 	printf("fresh argument of an owning tuple: %d %d %d, alive %d\n".ptr, n5 as c_int, n6 as c_int,
 		n7 as c_int, alive());

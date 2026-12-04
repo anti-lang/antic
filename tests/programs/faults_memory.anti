@@ -1,8 +1,9 @@
 //! Memory of the runtime that runs out where a program asks for it. `alloc(T,
-//! n)` of a type aligned above 16 gives `none`, which the program handles.
-//! `dup` of an object with an `own` slice stops the program, by decision 4 of
-//! "Decisions of 2026-10-11". A case of `faults_memory.faults` refuses one
-//! allocation, through the variable `ANTI_FAULT` of `src/rt/fault.h`.
+//! n)` of a type aligned above 16 gives `none`, which the program handles. The
+//! copy of a value with an `own` slice, which `dup` of a value of a type
+//! parameter makes, stops the program, by decision 4 of "Decisions of
+//! 2026-10-11". A case of `faults_memory.faults` refuses one allocation,
+//! through the variable `ANTI_FAULT` of `src/rt/fault.h`.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -14,6 +15,12 @@ struct Wide align(64)
 class Holder
 {
 	pub own counts: []i32,
+}
+
+/// A copy of a value of a type parameter.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
 }
 
 fn main() -> int
@@ -28,11 +35,9 @@ fn main() -> int
 		printf("no room\n".ptr);
 		return 0;
 	};
-	let h = alloc Holder { counts: []i32 { ptr: room, len: 2 } };
+	let h = Holder { counts: []i32 { ptr: room, len: 2 } };
 	h.counts[0] = 4;
-	let c = dup(h);
-	printf("dup %d\n".ptr, c.counts[0] as c_int);
-	delete(c);
-	delete(h);
+	let c = twin(h);
+	printf("copy %d\n".ptr, c.counts[0] as c_int);
 	return 0;
 }

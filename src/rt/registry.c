@@ -790,7 +790,7 @@ done:
    A construct with arguments does not run, because the fields come from
    the text. A failure leaves what was built to deserialize, which
    destroys it and gives every block back. On success the caller runs the
-   destructs with destroy(p, from), which gives the owned memory back to
+   destructs with delete(p, from), which gives the owned memory back to
    the same allocator. */
 static void *read_object(struct reader *r,
                          const struct anti_descriptor *expected, int depth)

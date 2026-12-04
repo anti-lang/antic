@@ -812,7 +812,7 @@ antic_program_test(program_walk_forms_dev
 # The default hash in dev mode, which writes it in each module apart, and
 # the patterns of `for`.
 foreach(name IN ITEMS hash_builtin hash_default for_patterns lent_tuples
-        owning_values destroy_locals temporaries owning_destruct
+        owning_values temporaries owning_destruct
         statement_temps literal_moves generic_moves caller_params
         owning_locals owned_buffers)
     antic_program_test(program_${name}_dev
@@ -1324,23 +1324,6 @@ antic_program_test(std_collection_parts_dev
     DEV ${collection_dev}
     WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 
-# The copies of the failures of anti.collection in dev mode and under
-# --memory-checks, which reports a read of the bytes of a message after the
-# error that made them is gone.
-antic_program_test(std_error_copies_dev
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/error_copies.anti"
-    OPTIONS "--dev"
-    DEV ${collection_dev}
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
-antic_program_test(std_error_copies_memory_checks
-    "${CMAKE_CURRENT_SOURCE_DIR}/std/error_copies.anti"
-    OPTIONS --memory-checks
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks")
-if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
-    set_tests_properties(std_error_copies_memory_checks
-        PROPERTIES DISABLED TRUE)
-endif()
-
 # The list in dev mode, and copies of collections that fields of the program
 # reach.
 # Each module below anti.collection writes an object of its own, and a
@@ -1367,10 +1350,10 @@ foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
         DEV ${collection_dev} collection/map collection/set
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# `dup` and the hash of every collection in dev mode. Each program holds
+# The hash and `==` of every collection in dev mode. Each program holds
 # every collection, so the link names the object of every collection
 # module.
-foreach(name IN ITEMS dup hash equals)
+foreach(name IN ITEMS hash equals)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
@@ -3283,14 +3266,14 @@ antic_modules_test(generic_variable
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_variable")
 
 # A generic list of a library module whose nodes own their successor, and
-# whose functions move a node with `take`. The client makes its copies
-# from the tree the library file carries, by Q17 of "Answers of
-# 2026-10-24".
-antic_modules_test(generic_take
-    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_take"
+# whose functions move a node between `own` fields by `=`, which frees
+# nothing [M-9]. The client makes its copies from the tree the library file
+# carries.
+antic_modules_test(generic_own_fields
+    ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_own_fields"
     LIBRARIES chain
     PROGRAM client
-    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_take")
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_own_fields")
 
 # T367 of docs/audit/tests-findings.md. A literal of the copy that a
 # library module names with `export type` leaves out the fields with
@@ -4704,7 +4687,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "index_several|-S,-o,${LISTINGS}/index_several.s,index_several.anti"
         "for_patterns|-S,-o,${LISTINGS}/for_patterns.s,for_patterns.anti"
         "owning_values|-S,-o,${LISTINGS}/owning_values.s,owning_values.anti"
-        "destroy_locals|-S,-o,${LISTINGS}/destroy_locals.s,destroy_locals.anti"
         "lent_tuples|-S,-o,${LISTINGS}/lent_tuples.s,lent_tuples.anti"
         "walk_copy|-S,-o,${LISTINGS}/walk_copy.s,walk_copy.anti"
         "walk_lent|-S,-o,${LISTINGS}/walk_lent.s,walk_lent.anti"
@@ -4737,8 +4719,8 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "format_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/format_call.s,format_call.anti"
         "deserialize_alloc|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/deserialize_alloc.s,deserialize_alloc.anti"
         "deserialize_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/deserialize_no_import.s,deserialize_no_import.anti"
-        "destroy_from|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/destroy_from.s,destroy_from.anti"
-        "destroy_from_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/destroy_from_no_import.s,destroy_from_no_import.anti"
+        "delete_from|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/delete_from.s,delete_from.anti"
+        "delete_from_no_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/delete_from_no_import.s,delete_from_no_import.anti"
         "member_keywords|-S,-o,${LISTINGS}/member_keywords.s,member_keywords.anti"
         "compound_wrapping|-S,-o,${LISTINGS}/compound_wrapping.s,compound_wrapping.anti"
         "long_float|-S,-o,${LISTINGS}/long_float.s,long_float.anti"
@@ -5463,8 +5445,8 @@ antic_dump_test(ast sides
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.ast"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/sides.anti")
 
-# The nodes the checker writes into the tree: an atomic read and write,
-# `to_slice` and `take` of an `own` field.
+# The nodes the checker writes into the tree: an atomic read and write and
+# `to_slice`.
 antic_dump_test(types checked_nodes
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/checked_nodes.types"
     ARGS -I "${ANTIC_RUNTIME_DIR}/std"

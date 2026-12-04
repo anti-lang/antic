@@ -1,0 +1,1 @@
+ownership_dup_of_a_value_is_refused.anti:13:10: error: `dup` copies a value of a type parameter alone

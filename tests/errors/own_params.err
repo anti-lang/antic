@@ -1,5 +1,5 @@
 own_params.anti:41:7: error: `b` moves into `take` while a `defer` names it
 own_params.anti:48:7: error: `b` is captured by a closure, which may read it after it moves into `take`
 own_params.anti:60:19: error: `b` is captured, and a closure does not move what it captures
-own_params.anti:65:7: error: `b` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(b)`
-own_params.anti:70:7: error: `Box` has `own` fields, and a value that stays where it is does not move into `take`, use `dup`
+own_params.anti:65:7: error: `b` belongs to the caller and does not move. Mark it `own` to take it over
+own_params.anti:70:7: error: `Box` has `own` fields, and a value that stays where it is does not move into `take`

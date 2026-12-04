@@ -1,0 +1,10 @@
+exit 0
+emptied in loop body: 203
+emptied in switch arm: 103
+emptied in if let: 104
+emptied in defer: 105
+emptied in catch handler: 107
+emptied in closure: 108
+emptied in worker: 219
+emptied in a class at module level: 113
+live 0

@@ -299,191 +299,9 @@ void sema_refuse_owned_copy(struct checker *c, const struct expr *value,
         return;
     }
     if (!sema_is_error(t) && sema_type_owns(t) && copies_existing(value)) {
-        sema_error_at(c, value->pos, "`%s` %s, use `dup` instead of `=`",
+        sema_error_at(c, value->pos, "`%s` %s, and `=` does not copy it",
                       sema_tn(t), sema_owns_phrase(t));
     }
-}
-
-/* DESIGN: an `own` field owns the memory its pointer or slice names, and
-   its type alone does not say so. `=` or a literal that reads one `own`
-   field into another, `self.spare = self.head`, gives that memory two
-   owners, and both free it, as T187 showed. "Ownership and copies" in
-   `docs/anti-object-model.md` refuses the copy that gives a value two
-   owners. `take` moves the value and `dup` copies it. A field given the
-   pointer it holds, `b.one = b.one`, keeps one owner. A type that owns
-   memory itself is refused by `sema_refuse_owned_copy`. */
-void sema_refuse_own_field_copy(struct checker *c,
-                                const struct struct_field *into,
-                                const struct expr *value,
-                                const struct expr *target)
-{
-    const struct type *s;
-    const struct struct_field *from;
-    struct text spelled = {0};
-    struct text place = {0};
-
-    if (into == NULL || !into->owned) {
-        return;
-    }
-    /* `a ?? b` gives the pointer of either side, so each is refused where
-       the field it reads would be, T397 of docs/audit/tests-findings.md. */
-    if (value->kind == EXPR_BINARY &&
-        value->as.binary.op == TOKEN_QUESTION_QUESTION) {
-        sema_refuse_own_field_copy(c, into, value->as.binary.left, target);
-        sema_refuse_own_field_copy(c, into, value->as.binary.right, target);
-        return;
-    }
-    if (value->kind != EXPR_FIELD || value->type == NULL ||
-        sema_is_error(value->type) || sema_type_owns(value->type) ||
-        value->as.field.base->type == NULL) {
-        return;
-    }
-    s = sema_struct_of(value->as.field.base->type);
-    from = s != NULL ? types_find_field(s, &value->as.field.name) : NULL;
-    if (from == NULL || !from->owned) {
-        return;
-    }
-    /* A read without a spelling is named in words, outside the backticks
-       that hold code, by T257 of docs/audit/tests-findings.md. It is no
-       place, so it cannot be the target. */
-    if (!sema_spell(&spelled, value)) {
-        text_free(&spelled);
-        sema_error_at(c, value->pos, "the value is held by an `own` field, "
-                      "use `take` to move it or `dup` to copy it");
-        return;
-    }
-    if (target != NULL && sema_spell(&place, target) &&
-        strcmp(text_cstr(&place), text_cstr(&spelled)) == 0) {
-        text_free(&place);
-        text_free(&spelled);
-        return;
-    }
-    text_free(&place);
-    sema_error_at(c, value->pos, "`%s` is held by an `own` field, use `take` "
-                  "to move it or `dup` to copy it", text_cstr(&spelled));
-    text_free(&spelled);
-}
-
-/* The field of the class s or of a class above it that name names. */
-static const struct struct_field *field_up(const struct type *s,
-                                           const struct name *name)
-{
-    const struct struct_field *f;
-
-    for (; s != NULL; s = s->kind == TYPE_CLASS ? s->base : NULL) {
-        if ((f = types_find_field(s, name)) != NULL) {
-            return f;
-        }
-    }
-    return NULL;
-}
-
-/* DESIGN: Q17 of "Answers of 2026-10-24". `take(x.f)` moves the object
-   out of an `own ?*T` field and leaves `none` there, the move that the
-   refusal of `=` between two `own` fields left without a form (T187).
-   The value is a fresh owner of the type of the field, which moves on
-   as the value of a call does. The argument is an `own` field of an
-   optional pointer in a place, and `take` writes the place as `=`
-   does, so a place `=` refuses is refused with the same words. A
-   value that no new owner keeps is refused, since nothing would own
-   the object, as sema_check_kept says. `take` is a built-in name, as `close` is, and a function
-   `take` in scope keeps its name. The `[provisional]` entries after the
-   same answers in docs/decisions.md say both. */
-struct type *sema_check_take(struct checker *c, struct expr *e)
-{
-    struct expr *arg;
-    struct type *t;
-    const struct struct_field *f = NULL;
-    const struct type *s;
-    struct text spelled = {0};
-    struct text name = {0};
-    struct type *result = sema_builtin(c, TYPE_ERROR);
-
-    if (e->as.call.handler.kind != HANDLE_NONE) {
-        sema_error_at(c, e->as.call.handler.pos,
-                      "this call cannot fail, so it has no error to handle");
-        return result;
-    }
-    if (e->as.call.arg_count != 1) {
-        sema_error_at(c, e->pos, "`" TAKE_NAME "` takes 1 argument, found %zu",
-                      e->as.call.arg_count);
-        return result;
-    }
-    arg = e->as.call.args[0];
-    t = sema_check_expr(c, arg, NULL);
-    if (sema_is_error(t)) {
-        return t;
-    }
-    if (sema_spell(&name, arg)) {
-        text_appendf(&spelled, "`%s`", text_cstr(&name));
-    } else {
-        text_appendf(&spelled, "its argument");
-    }
-    text_free(&name);
-    if (arg->kind != EXPR_FIELD || arg->symbol != NULL) {
-        sema_error_at(c, arg->pos, "`" TAKE_NAME "` takes an `own` field, and "
-                      "%s is no field", text_cstr(&spelled));
-        goto done;
-    }
-    s = sema_struct_of(arg->as.field.base->type);
-    f = s != NULL ? field_up(s, &arg->as.field.name) : NULL;
-    if (f == NULL || !f->owned) {
-        sema_error_at(c, arg->pos, "`" TAKE_NAME "` takes an `own` field, and "
-                      "%s is not `own`", text_cstr(&spelled));
-        goto done;
-    }
-    if (!types_is_nullable(t)) {
-        sema_error_at(c, arg->pos, "`" TAKE_NAME "` leaves `none` in %s, "
-                      "whose type `%s` cannot be `none`", text_cstr(&spelled),
-                      sema_tn(t));
-        goto done;
-    }
-    if (!sema_is_place(arg)) {
-        sema_error_at(c, arg->pos, "`" TAKE_NAME "` writes `none` into its "
-                      "field, and the field of a temporary value stands in "
-                      "no place");
-        goto done;
-    }
-    if (sema_refuse_write(c, arg)) {
-        goto done;
-    }
-    /* The object has the value as its one owner, and a place that
-       drops the value would lose it. */
-    if (c->keeper != e) {
-        sema_error_at(c, e->pos, "the object that `" TAKE_NAME "` moves out "
-                      "of %s is dropped here, and `=` with `none` tears it "
-                      "down", text_cstr(&spelled));
-        goto done;
-    }
-    e->kind = EXPR_TAKE;
-    memset(&e->as, 0, sizeof e->as);
-    e->as.take = arg;
-    result = t;
-done:
-    text_free(&spelled);
-    return result;
-}
-
-/* DESIGN: the value of `take(x.f)` is the one owner of its object, so
-   it stands where a new owner takes it over: the value of a `let`, of
-   an `if let`, of `=` and of `return`, an argument of an `own`
-   parameter and a part of a literal. Anywhere else the value is
-   dropped, in a comparison and as an argument of a parameter that
-   belongs to the caller among them, by T203 of
-   docs/audit/tests-findings.md. Checks e as sema_check_expr does, and
-   as such a value when kept is true. */
-struct type *sema_check_kept(struct checker *c, struct expr *e,
-                             struct type *expected, bool kept)
-{
-    const struct expr *outer = c->keeper;
-    struct type *t;
-
-    if (kept) {
-        c->keeper = e;
-    }
-    t = sema_check_expr(c, e, expected);
-    c->keeper = outer;
-    return t;
 }
 
 /* Whether parameter index of callee is `own`. */
@@ -570,8 +388,8 @@ static bool holds_param(const struct type *t)
    `own` argument and not by `return`. That holds for a parameter whose
    value owns something and, in generic code, for one whose type holds a
    type parameter, since the `T` of a copy may own something, whatever `T`
-   is. The message names both fixes: `own` takes the value over, and `dup`
-   copies it. Returns whether value was refused. */
+   is. The message names the fixes: `own` takes the value over, and `dup`
+   copies a value of a type parameter. Returns whether value was refused. */
 bool sema_refuse_caller_value(struct checker *c, const struct expr *value)
 {
     const struct symbol *sym =
@@ -583,9 +401,15 @@ bool sema_refuse_caller_value(struct checker *c, const struct expr *value)
         !(sema_type_owns(t) || holds_param(t))) {
         return false;
     }
+    if (t->kind == TYPE_PARAM) {
+        sema_error_at(c, value->pos, "`%.*s` belongs to the caller and does "
+                      "not move. Mark it `own` to take it over, or copy it "
+                      "with `dup(%.*s)`", (int)sym->name.length,
+                      sym->name.text, (int)sym->name.length, sym->name.text);
+        return true;
+    }
     sema_error_at(c, value->pos, "`%.*s` belongs to the caller and does not "
-                  "move. Mark it `own` to take it over, or copy it with "
-                  "`dup(%.*s)`", (int)sym->name.length, sym->name.text,
+                  "move. Mark it `own` to take it over",
                   (int)sym->name.length, sym->name.text);
     return true;
 }
@@ -801,7 +625,7 @@ void sema_note_move(struct checker *c, const struct symbol *callee,
     }
     if (sema_type_owns(arg->type) && copies_existing(arg)) {
         sema_error_at(c, arg->pos, "`%s` %s, and a value that stays where it "
-                      "is does not move into `%.*s`, use `dup`",
+                      "is does not move into `%.*s`",
                       sema_tn(arg->type), sema_owns_phrase(arg->type),
                       (int)by.length, by.text);
     }

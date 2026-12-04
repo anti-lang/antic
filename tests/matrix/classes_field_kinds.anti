@@ -1,8 +1,7 @@
-//! The default `equals` and `hash` of a class and the copy of `dup`, with a
-//! field of each kind of value. Two fresh objects are equal and hash alike, a
-//! change of one field makes them differ, and a copy equals what it was made
-//! from. A line holds the four answers for one kind: equal, equal after the
-//! change, the same hash, and the copy equal.
+//! The default `equals` and `hash` of a class, with a field of each kind of
+//! value. Two fresh objects are equal and hash alike, and a change of one field
+//! makes them differ. A line holds the three answers for one kind: equal, equal
+//! after the change, and the same hash.
 
 import anti.lang;
 
@@ -100,9 +99,7 @@ fn fresh(x: *int) -> Kinds
 
 fn report(what: str, a: *Kinds, o: *Kinds, before: bool, hashed: bool)
 {
-	let copy = dup(o);
-	printf("%.*s: %d %d %d %d\n".ptr, what.len as c_int, what.ptr, before as c_int, a.equals(o) as c_int, hashed as c_int, copy.equals(o) as c_int);
-	delete(copy);
+	printf("%.*s: %d %d %d\n".ptr, what.len as c_int, what.ptr, before as c_int, a.equals(o) as c_int, hashed as c_int);
 }
 
 fn main() -> int

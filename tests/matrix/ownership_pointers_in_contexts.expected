@@ -1,57 +1,48 @@
 exit 0
 &x in method: 102
 *p in method: 204
-dup in method: 1203
 none in method: 1
 ?? in method: 102
 to_slice in method: 609
 &x in loop body: 7
 *p in loop body: 14
-dup in loop body: 2012
 none in loop body: 2
 ?? in loop body: 7
 to_slice in loop body: 627
 &x in switch arm: 4
 *p in switch arm: 8
-dup in switch arm: 1007
 none in switch arm: 1
 ?? in switch arm: 4
 to_slice in switch arm: 315
 &x in if let: 5
 *p in if let: 10
-dup in if let: 1009
 none in if let: 1
 ?? in if let: 5
 to_slice in if let: 318
 &x in defer: 6
 *p in defer: 12
-dup in defer: 1011
 none in defer: 1
 ?? in defer: 6
 to_slice in defer: 321
 &x in catch handler: 15
 *p in catch handler: 30
-dup in catch handler: 1029
 none in catch handler: 1
 ?? in catch handler: 15
 to_slice in catch handler: 348
 &x in closure: 9
 *p in closure: 18
-dup in closure: 1017
 none in closure: 1
 ?? in closure: 9
 to_slice in closure: 330
-the six in a worker: 279502831
+the five in a worker: 75500783
 &x in generic body: 14
 *p in generic body: 28
-dup in generic body: 1027
 none in generic body: 101
 ?? in generic body: 14
 to_slice in generic body: 345
 the value of the generic body: 50 51
 &x in a class at module level: 116
 *p in a class at module level: 232
-dup in a class at module level: 1231
 none in a class at module level: 1
 ?? in a class at module level: 116
 to_slice in a class at module level: 651

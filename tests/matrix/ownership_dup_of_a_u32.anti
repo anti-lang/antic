@@ -1,9 +1,0 @@
-//! `dup` of a `u32`. `dup` copies a class, a struct and a tuple, and a value of
-//! any other kind is copied by `=`.
-
-fn main() -> int
-{
-	let a: u32 = 7;
-	let b = dup(a);
-	return 0;
-}

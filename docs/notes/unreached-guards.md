@@ -13,7 +13,7 @@ reaches, and the guards of `sema_const.c`, `sema_expr.c`,
 `build.c`, `lower_stmt.c`, `lower_expr.c`, `lower_desc.c`,
 `platform.c`, `parser_stmt.c`, `types.c`, `patterns.c`, `repo.c`,
 `sema_call.c`, `sema_value.c`, `registry.c`, `header.c`,
-`parser_decl.c`, `lexer.c`, `antl_read_ir.c`, `sema_free.c`,
+`parser_decl.c`, `lexer.c`, `antl_read_ir.c`,
 `sema_hash.c`, `pattern.c`, `optimize.c`, `bindwrite.c`,
 `layout.c`, `lower_hash.c`, `check.c`,
 `cache.c`, `sema_thread.c` and the files of batches 3l, 3m, 3n, 3o, 3p, 3q, 3r, 3s, 3t, 3u, 3v, 3w, 3x and 3y stay by them. A guard stays in the code as it is. A later
@@ -104,8 +104,6 @@ Q5 of the report of the second batch, and Q1 of
 | `sema_check_function`, `check_for` and `check_switch` | `sema_declare` giving NULL for `self`, a loop variable or the name an `if let` binds. | Each name is declared in a scope opened for it, so no other name of that scope clashes. |
 | `fills` and `sema_filled_somewhere` | A type that is no class or is the abstract class itself, an `impl` field that fills the abstract class, and a class of a library that fills a class of the module being compiled. | The callers pass a concrete class other than the abstract one, and `sema_implemented_in` finds the `impl` field first. A library file cannot name a class of a module that imports it, since two modules that import each other are refused. |
 | `sema_check_function` | An anonymous function that reaches its end without `return`. | Its two callers pass the functions of a module and of a class body. `sema_closure.c` checks an anonymous function and gives the same message. |
-| `visit_call` | `take` inside an `assert`. | The check of `take` gives the node the kind `EXPR_TAKE` after its last refusal, and it refuses a `take` whose object the expression drops, as a condition does. The walk then meets a call. |
-| `sema_refuse_write` | A read-only name as the operand of `take`. | Its one caller is the check of `take`, which refuses every operand but an `own` field first. |
 | `visit_call` | `free` inside the condition of an `assert`. | `free` gives no value, and the checker refuses a value of `void` wherever one stands, in a tuple literal too since the fix of T224. |
 
 ## `src/antic/driver.c`
@@ -183,7 +181,7 @@ The evaluator of constants, sorted by batch 3a of the third phase.
 | `const_field` | A constant of a class that failed. | The check of `Name.NAME` gives the error type for it, so the evaluator never reads it. |
 | `const_field` | A field that the value of a struct constant does not hold, and a constant `str` whose value is no text. | The checker finds the field, the value of a struct constant holds every field, and a constant of `str` holds a string or another such constant. |
 | `const_index` | An index past the end of a constant array. | `sema_index_outside` refuses it where the checker checks the expression. |
-| `sema_eval_const` | A name without a symbol, `free`, a descriptor and `take` in a constant, and a kind outside the `switch`. | The checker binds every name it accepts. `free` gives no value, a descriptor stands among the arguments of a call, and the check of `take` refuses a value that a constant drops. The `switch` names every kind. |
+| `sema_eval_const` | A name without a symbol, `free` and a descriptor in a constant, and a kind outside the `switch`. | The checker binds every name it accepts. `free` gives no value, and a descriptor stands among the arguments of a call. The `switch` names every kind. |
 | `const_deps_of` and `sema_refuse_runtime_parts` | An expression that is NULL, and an atomic operation in a default. | The parser gives every constant its value, and every operand the walks follow is set. The walk runs before the check, which makes the atomic node from a call. |
 | `sema_bitfield_constant` | A bitfield of no integer type. | The declaration refuses it with `a bitfield has a sized integer type`. |
 | `sema_const_symbol` | A `static` item of a class that is not `atomic`. | The parser refuses it with `` `n` is `static` and must be `atomic` ``. |
@@ -198,7 +196,7 @@ The checker of expressions, sorted by batch 3a of the third phase.
 | `check_unary` | A unary operator outside `-`, `!`, `~`, `*` and `&`. | The parser makes a unary node of these five alone. |
 | `watch_changes` | A read of the fields of `anti.lang.Watch` that the check refuses. | The compiler writes the reads from the fields of `Watch` and `Changes`, which the checker takes. |
 | `sema_iterate` | An `iter` that gives the error type or no iterator, and a call of `next` on the cursor that fails. | `sema_hook_well_formed` refuses such a hook first, by T096 and T161, and a well formed `next` takes the cursor, a local of its type. |
-| `check_expr_inner` | A node of `to_slice`, of an atomic operation or of `take`, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
+| `check_expr_inner` | A node of `to_slice` or of an atomic operation, checked a second time, and a kind outside the `switch`. | The checker gives each such node its type where it makes it from a call or a field, and no later check reaches the node again. The `switch` names every kind. |
 
 ## `src/antic/sema_generic.c`
 
@@ -514,19 +512,6 @@ added after batch 3b.
 | `copy_of_missing_generic`, `check_table_read`, `check_table_write` and `check_generic_copy` | A module that no file of the program holds. | Every import of a file is read before it. |
 | `check_table_write` and `check_generic_copy` | A class or a generic that the later file lacks. | The read of the declarations names it first, as `needs struct` and `needs generic`. |
 
-## `src/antic/sema_free.c`
-
-The pass that finds the `=` that tears nothing down. Its rows stood with
-the check `use-after-free`, which step D4 of v2 deleted.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
-| `own_field` | No type, and a field without its type. | Every caller passes the type of a checked expression, and the checker gives every field its type. |
-| `walk_handler` | A handler block without its block. | The parser gives every handler block its block. |
-| `walk_call` and `walk_assign` | A path that ends among the arguments of a call or inside the two sides of `=`. | The walk ends a path at a statement alone, and the handler of a call joins the path that goes on. |
-| `walk_stmt` | No statement. | Every caller passes a statement of a block, of an arm or of a pending list, and `walk_arms` passes `else` only where it stands. |
-| `sema_mark_dead_fields` | A function without a body, and a quiet check. | The checker calls the pass for a function with a body, outside a quiet check. |
-
 ## `src/antic/sema_hash.c`
 
 The default hash and the default `==`, sorted by batch 3i of the third
@@ -620,7 +605,6 @@ of the third phase.
 |---|---|---|
 | `lower_destroy_owned`, `lower_clear_owned` | A kind of type the switch does not name. | Every caller asks `sema_needs_teardown` first, which answers `true` for the kinds the switch names alone. |
 | `lower_clear_owned` | A function value in a part that a clear reaches. | The clear of a struct, a tuple or an array enters a part that needs a teardown alone, and a function value needs none. |
-| `lower_take` | A `take` whose field is no place. | The checker refuses `take` of anything but a field of a place, so `lower_place` takes every field it gives. |
 | `lower_unbuild` | The end of a block before a field or the base is torn down. | Each teardown of a field continues the block it was given, and no field of a class ends a path. |
 
 ## `src/antic/sema.c`
@@ -1370,9 +1354,8 @@ headings above stand as they were.
 | `check_let` of `src/antic/sema_stmt.c` | A written type of a function in the form of two words. | A type the program writes is the plain form, and `check_let` gives a local the form of two words itself. |
 | `check_for` of `src/antic/sema_stmt.c` | A `for` of three names or more, a `for i, x` that is not of two names, and a loop variable without its symbol. | The parser reads one name or two before `in`, and the checker declares the name of each loop in a scope opened for it. |
 | `warn_unused_result` of `src/antic/sema_stmt.c` | A function of the runtime without a type of a function. | Every `extern fn` has the type of a function. |
-| `check_stmt_kind` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
+| `check_stmt` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
 | `sema_check_function` of `src/antic/sema_stmt.c` | `sema_declare` giving NULL for `self`, a function without a body, a function of the type of an error, and a function that may fail without a written `may fail`. | `self` is the first name of a scope opened for it, and the parser gives each function of a module and of a class body its body. The checker checks no body of a function whose type is an error. The parser sets `may fail` where it reads the words, and an anonymous function that takes it from its target goes through `sema_closure.c`. |
-| `sema_refuse_write` of `src/antic/sema_stmt.c` | A field of the copy of a loop and a field `count` as the operand of `take`. | The check of `take` refuses an operand that is no `own` field of a place first, with the message of the copy, and `count` is no `own` field. |
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
 | `sema_refuse_atomic_field` of `src/antic/sema_thread.c` | An atomic field of a function bound to an object. | No type a program writes is a bound function. |
 | `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
@@ -1423,7 +1406,6 @@ fixes of T394 and T395 add the sides of the last four rows.
 |---|---|---|
 | `lower_destroy_owned`, `lower_clear_owned`, `lower_copy_owned` and `lower_copies_parts` of `src/antic/lower_owning.c` | A field of a struct or a tuple that is a `use` field, a base, a table or an interface. | A struct body holds plain fields alone, by "Structs" in `docs/anti-object-model.md`, and a tuple holds its elements. |
 | `lower_copy_owned` of `src/antic/lower_owning.c` | A function value in a part that a copy reaches. | `lower_copies_parts` never enters a function value. |
-| `lower_own_field` of `src/antic/lower_owning.c` | An `=` to a field that names an item, and a field that the chain of its class does not hold. | A constant takes no `=`, and a static field is atomic and takes no `=` either. The checker resolved every field of a class through its chain. |
 | `lower_chain_unbuilds` and `unbuild_base` of `src/antic/lower_owning.c` | A level of the chain that is no class, and a chain without its root. | The base of a class is a class, and every chain ends at `anti.lang.Object`, whose base is none, where both loops stop. |
 | `lower_unbuild` of `src/antic/lower_owning.c` | A class without a base. | Every class has a base, `anti.lang.Object` at the least, and the `construct` of `Object` cannot fail. |
 | `prepare` of `src/antic/lower_owning.c` | A level of a class without fields after a constant of the class. | Every level of a class holds its base or its table as field 0. |
@@ -1474,7 +1456,7 @@ their own headings above stand as they were.
 | `defined_integer`, `sema_fold_symbolic`, `without_value`, `first_without_value` and `sema_refuse_copy_without_value` of `src/antic/sema_const.c` | A shift by a count below zero, a conversion of a `bool` to no integer, a folded value outside its type, a sum whose operands are no integers and an operation without its second operand. | The checker refuses a negative count of `<<` and `>>` where it is a constant. A `bool` converts to an integer alone. An operation that has a value is folded before `without_value` reads it, and a binary node has two operands. |
 | `const_repeat` of `src/antic/sema_const.c` | `[v; n]` with a length from `size_of` outside the default of a field. | The checker refuses such a length outside a struct field and a local with `` a length computed from `size_of` is allowed only in a struct field or a local variable ``. |
 | `const_field` of `src/antic/sema_const.c` | A field of a call that has a value, a constant of a class whose value failed, a field without its place in the struct, and a `str` without its text. | A call is never a constant. A constant whose value failed takes the error type, so the check of its use stops first. The checker resolved every field, and a constant `str` holds its text. |
-| `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol, `free(p)` and `take` as a constant. | The switch takes every kind, a name without a symbol had its message, `free` gives no value, and the checker refuses the `take` first. |
+| `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol and `free(p)` as a constant. | The switch takes every kind, a name without a symbol had its message, and `free` gives no value. |
 | `const_deps_of`, `function_in` and `sema_refuse_runtime_parts` of `src/antic/sema_const.c` | A part that is `NULL`, and an atomic operation in an early place. | The parser gives every part its expression, and the checker writes `EXPR_ATOMIC` after the walk, where the call stands. |
 | `sema_refuse_value_parts` of `src/antic/sema_const.c` | A function in an early place once the functions have their types. | The row of batch 3aq says why. |
 | `sema_const_symbol` of `src/antic/sema_const.c` | A static field that is not atomic. | The checker refuses one with `` `n` is `static` and must be `atomic` ``. |
@@ -1492,8 +1474,6 @@ two files under their own headings above stand as they were.
 | `owning_field` and `owns_reason` of `src/antic/sema_value.c` | A walk that starts at `NULL`, and an element of a tuple whose name has no `_` before its number. | The caller passes the type of a value, and the checker names every element of a tuple `_0` upwards. |
 | `sema_owns_phrase` and `sema_type_owns` of `src/antic/sema_value.c` | A type that is `NULL`. | Every caller passes the type of a value or of a field. |
 | `moves_own_param`, `sema_literal_moves` and `moves_at_call` of `src/antic/sema_value.c` | A value without a type or of the error type, and a type that needs a teardown and owns nothing. | The checker gives every name its type, and a caller binds no value whose check failed. Every type that needs a teardown owns something. |
-| `sema_refuse_own_field_copy` of `src/antic/sema_value.c` | A store into no field, a binary operation other than `??`, and a field read without a type, of the error type, of a type that owns or on a base without a type. | Every caller passes a field it found. Of the binary operators `??` alone gives a pointer, and `sema_require` took the type of the value before. |
-| `sema_check_take` of `src/antic/sema_value.c` | A field that names a symbol. | The checker writes a name of another module, `math.PI`, as a name, so `take` refuses it as no field. |
 | `sema_owned_param` and `sema_note_move` of `src/antic/sema_value.c` | A call without its callee, an index past the `own` marks, an argument without a type, and a callee without its function type. | Every caller passes the function it called, an index of its parameters and an argument the checker typed, and the checker gives every function its type. |
 | `sema_refuse_caller_value` of `src/antic/sema_value.c` | A parameter that a handler binds, and a value without a type. | A handler binds a local, and the checker gives every name its type. |
 | `lower_set_optional` of `src/antic/lower.c` | A type that is `NULL`. | Every caller passes the `?T` it writes. |

@@ -170,15 +170,6 @@ void lower_build_into(struct lowerer *l, const struct expr *e,
     build_value_into(l, e, dest);
 }
 
-/* `destroy(&c)` of a local moved `c` out, so the teardown of its block
-   passes over it: its tables are cleared, as after every move. */
-static void destroyed_local(struct lowerer *l, const struct expr *operand)
-{
-    if (operand->kind == EXPR_UNARY && operand->as.unary.op == TOKEN_AMP) {
-        lower_clear_moved(l, operand->as.unary.operand);
-    }
-}
-
 /* The copy of every part of the value of an iterator, `*v` over a tuple
    with lent parts that only the checker writes, into dest. A part that is
    a lent pointer gives what it points at, and every other part itself. */
@@ -1719,8 +1710,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             return lower_handled_operand(l, e);
         }
         return lower_call(l, e);
-    case EXPR_TAKE:
-        return lower_take(l, e);
     case EXPR_FIELD:
         if (e->symbol != NULL && e->symbol->kind == SYMBOL_CONST) {
             return lower_constant(l, e->symbol->value, type);
@@ -1859,31 +1848,25 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
         }
         return narrow_from_i64(l, given, e->type);
     }
-    /* The three read the table of the object, so the runtime does the
-       walk. The compiler passes the pointer and the class it has. */
+    /* `delete` and `destroy` of a class read the table of the object, so
+       the runtime does the walk. The compiler passes the pointer and the
+       class it has. */
     case EXPR_OBJECT: {
-        enum rt_function f = e->as.object.op == TOKEN_DUP ? RT_FN_DUP
-                             : e->as.object.op == TOKEN_DELETE
-                                 ? RT_FN_DELETE
-                                 : RT_FN_DESTROY;
-        const struct type *pointee = e->as.object.operand->type->element;
+        const struct type *pointee;
         /* `dup` of a value that is no aggregate is its bytes. */
-        if (e->as.object.value) {
+        if (e->as.object.op == TOKEN_DUP) {
             return lower_expr(l, e->as.object.operand);
         }
+        pointee = e->as.object.operand->type->element;
         v = lower_expr(l, e->as.object.operand);
         /* `destroy(p)` of a value that is no class value tears it down in
            place, part by part, and a value that owns nothing not at all. */
         if (e->as.object.op == TOKEN_DESTROY &&
             pointee->kind != TYPE_CLASS) {
             if (sema_needs_teardown(pointee)) {
-                lower_destroy_owned(l, pointee, v,
-                                    e->as.object.from != NULL
-                                        ? lower_expr(l, e->as.object.from)
-                                        : ir_int_op(IR_PTR, 0),
+                lower_destroy_owned(l, pointee, v, ir_int_op(IR_PTR, 0),
                                     false);
             }
-            destroyed_local(l, e->as.object.operand);
             return lower_none();
         }
         /* The error a handler binds that `delete` moved holds `none`
@@ -1897,28 +1880,19 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
             ir_assign(l->f, l->b, e->as.object.operand->symbol->ir,
                       ir_int_op(IR_PTR, 0));
         }
-        if (e->as.object.from != NULL) {
+        if (e->as.object.from != NULL &&
+            ast_object_takes_from(e->as.object.op)) {
             struct ir_operand args[3];
             args[0] = v;
             args[1] = lower_static_descriptor(l, e->as.object.operand->type);
             args[2] = lower_expr(l, e->as.object.from);
-            lower_rt_call(l,
-                          e->as.object.op == TOKEN_DELETE
-                              ? RT_FN_DELETE_FROM
-                              : RT_FN_DESTROY_FROM,
-                          args);
-            if (e->as.object.op == TOKEN_DESTROY) {
-                destroyed_local(l, e->as.object.operand);
-            }
+            lower_rt_call(l, RT_FN_DELETE_FROM, args);
             return lower_none();
         }
-        if (e->as.object.op == TOKEN_DUP) {
-            return lower_object_call(l, f, v, e->as.object.operand->type);
-        }
-        lower_object_call(l, f, v, e->as.object.operand->type);
-        if (e->as.object.op == TOKEN_DESTROY) {
-            destroyed_local(l, e->as.object.operand);
-        }
+        lower_object_call(l,
+                          e->as.object.op == TOKEN_DELETE ? RT_FN_DELETE
+                                                          : RT_FN_DESTROY,
+                          v, e->as.object.operand->type);
         return lower_none();
     }
     case EXPR_SIZE_OF:

@@ -99,6 +99,14 @@ fn in_an_optional<T>(own x: T, yes: bool) -> ?T
 	return none;
 }
 
+/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
+/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
+/// built yet.
+fn clear<T>(own p: *T)
+{
+	destroy(p);
+}
+
 fn with_a_class() -> int
 {
 	let a = through_let<Key>(key(1));
@@ -116,7 +124,7 @@ fn with_a_class() -> int
 		return 1;
 	};
 	printf("element of a T: %d, alive %d\n".ptr, q[1].n as c_int, alive());
-	destroy(&q[1]);
+	clear(&q[1]);
 	free(q);
 	let e = passed_on<Key>(key(6));
 	dropped<Key>(key(7));

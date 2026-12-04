@@ -420,7 +420,7 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 2. the `own` fields of [chapter 11]({{% relref "11-ownership" %}}) and the inline class fields, each with its own teardown,
 3. the memory of the object.
 
-`destroy(&v)` does the first two for a value. A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit. `destruct` is never called by name: `delete` and `destroy` are the two calls that run it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first two. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
 
 ```anti
 //! name: build
@@ -634,7 +634,7 @@ fn make() -> int
 ```
 
 ```anti refused
-//! error: `destruct` is never called directly, use `delete` or `destroy`
+//! error: `destruct` is never called directly, use `delete`
 class Handle
 {
 	pub fd: int = 0,
@@ -747,7 +747,7 @@ For a C++ programmer:
 
 - A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
 - The teardown runs `destruct` of the class and its bases first and the fields after them. C++ destroys the members of a class before its bases.
-- No copy constructor exists. `=` copies a class value that owns nothing and is refused for one that owns something, where `dup` copies.
+- No copy constructor exists. `=` copies a class value that owns nothing and is refused for one that owns something.
 
 ## Fields and methods
 
@@ -2310,7 +2310,7 @@ fn main() -> int
 	let line = f"read back a {back.type_name()}, equal {obj.equals(back)}";
 	io.println(line);
 	free(line.ptr);
-	destroy(back, &arena);
+	delete(back, &arena);
 	arena.free_all();
 	return 0;
 }

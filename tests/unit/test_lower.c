@@ -207,7 +207,9 @@ static void fills_param_facts(void)
         " -> i8 { return b; }\n"
         "fn wide(x: u16) -> u16 { return x; }\n"
         "fn plain(x: int) -> int { return x; }\n"
-        "fn copy(n: *Node) -> *Node { return dup(n); }\n"
+        "class Holder { pub own n: ?*Node = none }\n"
+        "fn copy<T>(x: T) -> T { return dup(x); }\n"
+        "fn twin(h: Holder) { let c = copy(h); }\n"
         "extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;\n"
         "fn raw() -> ?*byte { return anti_rt_mem_alloc(8, 8); }\n";
     struct lowered l;

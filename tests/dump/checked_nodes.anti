@@ -1,6 +1,6 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
-//! tree cannot hold: the read and the write of an atomic field, `to_slice` of
-//! an iterator and `take` of an `own` field.
+//! tree cannot hold: the read and the write of an atomic field and `to_slice`
+//! of an iterator.
 
 import anti.lang;
 
@@ -70,16 +70,6 @@ class Tagged inherits Named
 	{
 		return 1;
 	}
-}
-
-class Holder
-{
-	pub own item: ?*Node = none,
-}
-
-fn taken(h: *Holder) -> ?*Node
-{
-	return take(h.item);
 }
 
 fn main() -> int

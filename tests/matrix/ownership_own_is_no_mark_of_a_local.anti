@@ -1,0 +1,9 @@
+//! `own` marks a field of a class alone. `let own x` declares no owning local:
+//! `own` is the name of the local, and the parser gives its one message at the
+//! name after it.
+
+fn main() -> int
+{
+	let own x = 1;
+	return 0;
+}

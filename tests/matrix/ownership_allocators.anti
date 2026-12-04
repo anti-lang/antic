@@ -1,12 +1,12 @@
 //! `anti.mem`: the `Allocator` of the C library, an `ArenaAllocator` over a
-//! counting allocator, and `delete(p, from)` and `destroy(p, from)`, which give
-//! every piece of an object back to the allocator it came from. `alloc` gives
-//! `none` for a size below zero and for an `align` that is no power of two, a
-//! size of zero gives an address that `free` takes, and `free(none)` does
-//! nothing. A request of the arena at an `align` above 16 takes a block of its
-//! own. A block stands at a multiple of its `align`, which a union reads from
-//! the address. The counting allocator prints the blocks it has out, so a piece
-//! that goes back to the wrong allocator shows.
+//! counting allocator, and `delete(p, from)`, which gives every piece of an
+//! object back to the allocator it came from. `alloc` gives `none` for a size
+//! below zero and for an `align` that is no power of two, a size of zero gives
+//! an address that `free` takes, and `free(none)` does nothing. A request of
+//! the arena at an `align` above 16 takes a block of its own. A block stands at
+//! a multiple of its `align`, which a union reads from the address. The
+//! counting allocator prints the blocks it has out, so a piece that goes back
+//! to the wrong allocator shows.
 
 import anti.lang;
 import anti.mem;
@@ -138,15 +138,7 @@ fn a_counting_allocator() -> int
 	delete(k, &counting);
 	printf("after delete(p, from): blocks out %d, alive %d\n".ptr, counting.out as c_int,
 		Key.live.load() as c_int);
-	let other = key_in(&counting, 3) else {
-		return 1;
-	};
-	destroy(other, &counting);
-	printf("after destroy(p, from): blocks out %d, alive %d\n".ptr, counting.out as c_int,
-		Key.live.load() as c_int);
-	counting.free(other as *byte);
-	printf("after free of the object: blocks out %d, taken %d\n".ptr, counting.out as c_int,
-		counting.taken as c_int);
+	printf("taken %d\n".ptr, counting.taken as c_int);
 	return 0;
 }
 
@@ -180,8 +172,8 @@ fn an_arena() -> int
 			return 1;
 		};
 		printf("a key in the arena: %d, alive %d\n".ptr, k.n as c_int, Key.live.load() as c_int);
-		destroy(k, &arena);
-		printf("after destroy(p, from): alive %d, blocks out %d\n".ptr, Key.live.load() as c_int,
+		delete(k, &arena);
+		printf("after delete(p, from): alive %d, blocks out %d\n".ptr, Key.live.load() as c_int,
 			counting.out as c_int);
 		arena.free_all();
 		printf("after free_all: blocks out %d\n".ptr, counting.out as c_int);

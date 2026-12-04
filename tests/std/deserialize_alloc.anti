@@ -1,12 +1,12 @@
 //! `Object.deserialize` takes the object, every string and every owned object
 //! it makes from the allocator it is given. The caller runs the destruct chain
-//! with `delete(p, from)` or `destroy(p, from)`, which give every piece of
-//! owned memory back to that allocator, and then frees what the allocator still
+//! with `delete(p, from)`, which gives every piece of owned memory and the
+//! object back to that allocator, and then frees what the allocator still
 //! holds. `Kept` remembers each block it lends, so the test sees that the
 //! strings of the object are among them, which pieces the teardown gives back
 //! and that none is left at the end. A text that fails gives back what it made.
 //! `Lender` lends through the sub-object of an interface. Over an
-//! `ArenaAllocator`, `destroy` runs every destruct and `free_all` gives back
+//! `ArenaAllocator`, `delete` runs every destruct and `free_all` gives back
 //! every block at once. `Scratch` takes memory of its own in its `construct`
 //! and `Holder` holds a resource, and four module variables count that each is
 //! given back.
@@ -292,8 +292,8 @@ fn main() -> int
 	}
 	printf("lender: %d lent, strings kept %d\n".ptr, behind.lent as c_int,
 		strings_kept(lent as *Tree, &behind) as c_int);
-	destroy(lent as *Tree, &lender);
-	printf("after destroy: %d live\n".ptr, behind.live as c_int);
+	delete(lent as *Tree, &lender);
+	printf("after delete through the lender: %d live\n".ptr, behind.live as c_int);
 	behind.free_all();
 	printf("after free_all: %d live\n".ptr, behind.live as c_int);
 
@@ -306,8 +306,8 @@ fn main() -> int
 	let a = from_arena as *Tree;
 	printf("arena: %.*s, %d live\n".ptr, a.title.len as c_int, a.title.ptr,
 		counting.live as c_int);
-	destroy(a, &arena);
-	printf("after destroy: %d live\n".ptr, counting.live as c_int);
+	delete(a, &arena);
+	printf("after delete over the arena: %d live\n".ptr, counting.live as c_int);
 	arena.free_all();
 	printf("after free_all: %d live\n".ptr, counting.live as c_int);
 	tally("at the end");

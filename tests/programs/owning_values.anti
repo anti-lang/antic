@@ -2,11 +2,11 @@
 //! of a class value. It is torn down part by part at the end of its block, it
 //! moves when returned or passed to an `own` parameter, and it is torn down
 //! with its owner as a field of a class or of another struct, as an element of
-//! an array and inside a `?T`. `dup` copies it. Each case runs under a leak
-//! check: the count of the leaves alive and the count of the keys alive, which
-//! each teardown of a key lowers, so a second teardown of the same key shows as
-//! a count below zero. A struct or a tuple that owns nothing stays plain data
-//! that `=` copies.
+//! an array and inside a `?T`. `dup` of a value of a type parameter copies it.
+//! Each case runs under a leak check: the count of the leaves alive and the
+//! count of the keys alive, which each teardown of a key lowers, so a second
+//! teardown of the same key shows as a count below zero. A struct or a tuple
+//! that owns nothing stays plain data that `=` copies.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -174,10 +174,10 @@ fn main() -> int
 	check("optional");
 	{
 		let p = make_pair(9);
-		let q = dup(p);
+		let q = copy_of(&p);
 		let t = make_tuple(9);
-		let u = dup(t);
-		/* Each `dup` copies one key and its leaf, which no constructor
+		let u = copy_of(&t);
+		/* Each copy copies one key and its leaf, which no constructor
 		 * counts. */
 		Leaf.live.add(2);
 		Key.live.add(2);
@@ -207,7 +207,7 @@ fn main() -> int
 		};
 		room[0] = make_pair(12);
 		room[1] = make_pair(13);
-		destroy(&room[0]);
+		clear(&room[0]);
 		clear(&room[1]);
 		free(room);
 	}

@@ -717,13 +717,6 @@ static void check_assign(struct checker *c, struct stmt *s)
             sema_bitfield_constant(c, s->as.assign.value, bits);
         }
         sema_bind_value(c, s->as.assign.value, sema_place_name(target), t);
-        if (target->kind == EXPR_FIELD &&
-            sema_struct_of(target->as.field.base->type) != NULL) {
-            sema_refuse_own_field_copy(
-                c, types_find_field(sema_struct_of(target->as.field.base->type),
-                                    &target->as.field.name),
-                s->as.assign.value, target);
-        }
         sema_check_closure_lifetime(c, target, s->as.assign.value);
         return;
     }
@@ -909,7 +902,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_ATOMIC:
     case EXPR_FORMAT:
     case EXPR_COLLECT:
-    case EXPR_TAKE:
         *found = true;
         break;
     default:
@@ -1614,36 +1606,7 @@ static void warn_unused_result(struct checker *c, const struct expr *e)
                      (int)length, name);
 }
 
-/* The value of s that a new owner takes over, by sema_check_kept, or
-   NULL. */
-static const struct expr *kept_value(const struct stmt *s)
-{
-    switch (s->kind) {
-    case STMT_LET:
-        return s->as.let.value;
-    case STMT_ASSIGN:
-        return s->as.assign.op == TOKEN_ASSIGN ? s->as.assign.value : NULL;
-    case STMT_RETURN:
-        return s->as.return_value;
-    case STMT_SWITCH:
-        return s->as.switch_stmt.if_let ? s->as.switch_stmt.value : NULL;
-    default:
-        return NULL;
-    }
-}
-
-static void check_stmt_kind(struct checker *c, struct stmt *s);
-
 static void check_stmt(struct checker *c, struct stmt *s)
-{
-    const struct expr *outer = c->keeper;
-
-    c->keeper = kept_value(s);
-    check_stmt_kind(c, s);
-    c->keeper = outer;
-}
-
-static void check_stmt_kind(struct checker *c, struct stmt *s)
 {
     struct type *t;
     struct symbol *sym;
@@ -1980,7 +1943,6 @@ void sema_check_function(struct checker *c, struct item *it)
     sema_check_block(c, it->body);
     sema_check_construct_sets(c, it);
     sema_check_escapes(c, it, first);
-    sema_mark_dead_fields(c, it, first);
     sema_leave_scope(c, &params);
     if (it->symbol->type->never && !sema_block_returns(it->body)) {
         char named[128];
@@ -2013,20 +1975,6 @@ void sema_check_function(struct checker *c, struct item *it)
     }
     c->saw_fail = false;
     sema_leave(c, &saved);
-}
-
-bool sema_refuse_write(struct checker *c, const struct expr *target)
-{
-    struct symbol *copy = walked_copy(target);
-
-    if (copy != NULL || (target->kind == EXPR_NAME &&
-                         target->symbol != NULL &&
-                         target->symbol->read_only)) {
-        refuse_read_only(c, target->pos,
-                         copy != NULL ? copy : target->symbol);
-        return true;
-    }
-    return sema_refuse_count_write(c, target, target->pos);
 }
 
 /* DESIGN: `count` of a collection is read-only outside its module, by

@@ -951,9 +951,9 @@ struct type *sema_deserialize_type(struct checker *c, struct pos pos,
     return types_fn(c->types, params, 2, declared->result);
 }
 
-/* DESIGN: `delete(p, from)` and `destroy(p, from)` give the memory back
-   to the allocator it came from, a `*anti.mem.Allocator`, which converts
-   as any argument does. The module imports `anti.mem`, as the one that
+/* DESIGN: `delete(p, from)` gives the memory back to the allocator it
+   came from, a `*anti.mem.Allocator`, which converts as any argument
+   does. The module imports `anti.mem`, as the one that
    calls `Object.deserialize` does. Whether the allocator of e checks. */
 bool sema_check_object_from(struct checker *c, struct expr *e,
                             const char *what)

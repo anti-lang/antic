@@ -1,1 +1,0 @@
-ownership_dup_of_a_byte.anti:7:14: error: `dup` needs a class pointer, found `byte`

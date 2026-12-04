@@ -1,10 +1,9 @@
-//! `dup`, the address `&x`, a read through `*p`, `none`, `??` and `to_slice`,
-//! each in these places: method, loop body, switch arm, if let, defer, catch
-//! handler, closure, worker, generic body, a class at module level. Each place
-//! is a function of its own that fills a `Marks`, and the program prints one
-//! line per construct and place. A worker and a dispatched closure give one
-//! number, the sum of the six marks. A `Node` owns a `Leaf`, so `dup` copies
-//! both, and the line of `dup` adds 1000 when the copy holds a leaf of its own.
+//! The address `&x`, a read through `*p`, `none`, `??` and `to_slice`, each in
+//! these places: method, loop body, switch arm, if let, defer, catch handler,
+//! closure, worker, generic body, a class at module level. Each place is a
+//! function of its own that fills a `Marks`, and the program prints one line
+//! per construct and place. A worker and a dispatched closure give one number,
+//! the sum of the five marks.
 
 import anti.lang;
 
@@ -43,7 +42,6 @@ struct Marks
 {
 	address: int,
 	read: int,
-	copied: int,
 	nothing: int,
 	other: int,
 	walked: int,
@@ -84,12 +82,12 @@ fn failing(k: int) -> int may fail
 
 fn sum(m: *Marks) -> int
 {
-	return m.address + m.read + m.copied + m.nothing + m.other + m.walked;
+	return m.address + m.read + m.nothing + m.other + m.walked;
 }
 
 fn clear() -> Marks
 {
-	return Marks { address: 0, read: 0, copied: 0, nothing: 0, other: 0, walked: 0 };
+	return Marks { address: 0, read: 0, nothing: 0, other: 0, walked: 0 };
 }
 
 class Inner
@@ -104,12 +102,6 @@ class Inner
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: k + self.base, leaf: alloc Leaf { n: k + self.base + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -131,12 +123,6 @@ class Places
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: k + self.base, leaf: alloc Leaf { n: k + self.base + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -161,12 +147,6 @@ fn in_loop(k: int, m: *Marks)
 		m.address += x;
 		m.read += *px * 2;
 		let node = Node { n: k + i, leaf: alloc Leaf { n: k + i + 1 } };
-		let copy = dup(&node);
-		m.copied += copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing += (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other += (maybe(&node, false) ?? &node).n + 1;
@@ -189,12 +169,6 @@ fn in_switch(k: int, m: *Marks)
 			m.address = x;
 			m.read = *px * 2;
 			let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-			let copy = dup(&node);
-			m.copied = copy.n + leaf_n(copy.leaf);
-			if copy.leaf != node.leaf {
-				m.copied += 1000;
-			}
-			delete(copy);
 			let empty: ?*Node = none;
 			m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 			m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -217,12 +191,6 @@ fn in_if_let(k: int, m: *Marks)
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: v, leaf: alloc Leaf { n: v + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -244,12 +212,6 @@ fn in_defer(k: int, m: *Marks)
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -270,12 +232,6 @@ fn in_catch(k: int, m: *Marks)
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: k + d, leaf: alloc Leaf { n: k + d + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -300,12 +256,6 @@ fn in_closure(k: int, m: *Marks)
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: v, leaf: alloc Leaf { n: v + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		delete(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -315,7 +265,7 @@ fn in_closure(k: int, m: *Marks)
 	}, k);
 }
 
-/// A worker deletes no object, so the copy is torn down in place and freed.
+/// The five in a worker.
 worker fn tally(part: []int) -> int
 {
 	let total = 0;
@@ -328,13 +278,6 @@ worker fn tally(part: []int) -> int
 		m.address = x;
 		m.read = *px * 2;
 		let node = Node { n: v, leaf: alloc Leaf { n: v + 1 } };
-		let copy = dup(&node);
-		m.copied = copy.n + leaf_n(copy.leaf);
-		if copy.leaf != node.leaf {
-			m.copied += 1000;
-		}
-		destroy(copy);
-		free(copy);
 		let empty: ?*Node = none;
 		m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 		m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -362,7 +305,7 @@ fn in_worker(k: int) -> int
 	return n;
 }
 
-/// The generic body holds the six and the same of a `T`: the address of its
+/// The generic body holds the five and the same of a `T`: the address of its
 /// parameter, a copy of what the address points at and `??` on `?*T`.
 fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 {
@@ -372,12 +315,6 @@ fn in_generic<T>(own t: T, k: int, m: *Marks) -> T
 	m.address = x;
 	m.read = *px * 2;
 	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-	let copy = dup(&node);
-	m.copied = copy.n + leaf_n(copy.leaf);
-	if copy.leaf != node.leaf {
-		m.copied += 1000;
-	}
-	delete(copy);
 	let empty: ?*Node = none;
 	m.nothing = (empty == none) as int + (maybe(&node, true) == none) as int * 10;
 	m.other = (maybe(&node, false) ?? &node).n + 1;
@@ -397,7 +334,6 @@ fn show(place: str, m: *Marks)
 {
 	printf("&x in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.address as c_int);
 	printf("*p in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.read as c_int);
-	printf("dup in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.copied as c_int);
 	printf("none in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.nothing as c_int);
 	printf("?? in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.other as c_int);
 	printf("to_slice in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.walked as c_int);
@@ -422,7 +358,7 @@ fn main() -> int
 	show("catch handler", &m);
 	in_closure(8, &m);
 	show("closure", &m);
-	printf("the six in a worker: %d\n".ptr, in_worker(9) as c_int);
+	printf("the five in a worker: %d\n".ptr, in_worker(9) as c_int);
 	let back = in_generic<Node>(Node { n: 50, leaf: alloc Leaf { n: 51 } }, 13, &m);
 	show("generic body", &m);
 	printf("the value of the generic body: %d %d\n".ptr, back.n as c_int, leaf_n(back.leaf) as c_int);

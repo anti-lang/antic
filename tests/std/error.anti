@@ -99,21 +99,6 @@ fn main() -> int
 		e.print();
 	};
 
-	/* A copy of an error from another module leaves the text of the
-	   original alone, so both are deleted once each. */
-	if fopen("/nonexistent/anti/copy".ptr, "r".ptr) != none {
-		return 10;
-	}
-	let s = error.SystemError.from_errno();
-	let said = s.text();
-	let copy = dup(s);
-	if copy.errno != s.errno || copy.code != s.errno ||
-		!text.equal(copy.text(), said) || copy.text().ptr == said.ptr {
-		return 11;
-	}
-	delete(copy);
-	delete(s);
-
 	open_missing("/nonexistent/anti/one") catch {
 		io.println("statement caught");
 	};

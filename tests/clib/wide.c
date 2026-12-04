@@ -22,6 +22,5 @@ int main(void)
     printf("size %d\n", (int)(sizeof(Wide) == (size_t)wide_size()));
     printf("align %d\n", (int)(alignof(Wide) == 32));
     printf("step %d\n", (int)wide_step(&w));
-    anti_Wide_destroy(&w);
     return 0;
 }

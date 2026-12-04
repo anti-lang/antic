@@ -989,13 +989,13 @@ static bool refuse_lifecycle_call(struct checker *c, const struct expr *call,
     const struct expr *field = call->as.call.callee;
 
     /* `destruct` is the one function a program never calls itself. The
-       compiler chains it, so `delete` and `destroy` are the spellings.
+       compiler chains it, so `delete` is the spelling.
        That holds for the `destruct` of the root and for one the program
        cannot see, which `self.super.destruct()` of a private one reached
        through the root before, by T068 of docs/audit/tests-findings.md. */
     if (member != NULL && sema_name_is(&field->as.field.name, "destruct")) {
         sema_error_at(c, field->pos, "`destruct` is never called directly, use "
-                      "`delete` or `destroy`");
+                      "`delete`");
         return true;
     }
     /* `construct` runs after a literal and after `alloc`. A base with
@@ -1291,13 +1291,12 @@ bool sema_in_failing_function(const struct checker *c)
 }
 
 /* DESIGN: the error a `catch` binds belongs to the handler, which ends
-   it. A handler that wants to keep it copies it with `dup`, so no error
-   outlives the block that owns it. */
+   it, so no error outlives the block that owns it. */
 void sema_refuse_escaping_error(struct checker *c, const struct expr *e)
 {
     if (e != NULL && e->kind == EXPR_NAME && e->symbol != NULL &&
         e->symbol->caught) {
-        sema_error_at(c, e->pos, "`%.*s` outlives its `catch`, use `dup`",
+        sema_error_at(c, e->pos, "`%.*s` outlives its `catch`",
                       (int)e->as.name.length, e->as.name.text);
     }
 }
@@ -1602,8 +1601,7 @@ static struct type *check_construct(struct checker *c, struct expr *e,
     }
     for (i = 0; i < given; i++) {
         struct expr *arg = e->as.call.args[i];
-        struct type *got = sema_check_kept(c, arg, fn->params[i + 1],
-                                           sema_owned_param(m->symbol, i + 1));
+        struct type *got = sema_check_expr(c, arg, fn->params[i + 1]);
         ok = sema_require(c, arg, got, fn->params[i + 1]) && ok;
         sema_note_move(c, m->symbol, i + 1, arg);
     }
@@ -1750,7 +1748,7 @@ struct callee_form {
 };
 
 /* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field, `take` and `Regex.compile`. */
+   an operation on an atomic field and `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
 {
@@ -1758,11 +1756,6 @@ static bool builtin_call(struct checker *c, struct expr *e,
 
     /* An operation on an atomic field becomes one node of its own. */
     if (sema_atomic_call(c, e, &form->result)) {
-        return true;
-    }
-    if (callee->kind == EXPR_NAME && sema_name_is(&callee->as.name, TAKE_NAME) &&
-        sema_lookup(c, &callee->as.name) == NULL) {
-        form->result = sema_check_take(c, e);
         return true;
     }
     if (callee->kind == EXPR_FIELD &&
@@ -2147,8 +2140,7 @@ static struct type *check_call(struct checker *c, struct expr *e,
         if (i < fn->param_count) {
             struct type *t = g->prechecked[i] != NULL
                                  ? g->prechecked[i]
-                                 : sema_check_kept(c, arg, fn->params[i],
-                                                   sema_owned_param(sym, i));
+                                 : sema_check_expr(c, arg, fn->params[i]);
             ok = sema_require(c, arg, t, fn->params[i]) && ok;
             if (sym != NULL && sym->worker) {
                 sema_refuse_worker_closure(c, arg, fn->params[i]);
@@ -2635,15 +2627,13 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
         if (!sema_require(c, inits[i].value,
                           given != NULL && given[i] != NULL
                               ? given[i]
-                              : sema_check_kept(c, inits[i].value, f->type,
-                                                true),
+                              : sema_check_expr(c, inits[i].value, f->type),
                           f->type)) {
             ok = false;
         } else if (sema_bitfield_constant(c, inits[i].value, f)) {
             ok = false;
         } else if (!sema_literal_moves(inits[i].value)) {
             sema_refuse_owned_copy(c, inits[i].value, f->type);
-            sema_refuse_own_field_copy(c, f, inits[i].value, NULL);
         }
     }
     for (i = 0; i < count; i++) {

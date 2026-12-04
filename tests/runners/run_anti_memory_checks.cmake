@@ -84,23 +84,23 @@ endif()
 reports(use_after_free
     "ERROR: AddressSanitizer: heap-use-after-free"
     "READ of size 8"
-    "#0 0x[0-9a-f]+ in memcheck\\.demo\\.read_after_free ${source}:29\n"
-    "freed by thread T0 here:\n[^\n]*\n *${at}read_after_free ${source}:28\n"
-    "previously allocated by thread T0 here:\n[^\n]*\n *${at}read_after_free ${source}:26\n")
+    "#0 0x[0-9a-f]+ in memcheck\\.demo\\.read_after_free ${source}:30\n"
+    "freed by thread T0 here:\n[^\n]*\n *${at}read_after_free ${source}:29\n"
+    "previously allocated by thread T0 here:\n[^\n]*\n *${at}read_after_free ${source}:27\n")
 reports(double_free
     "ERROR: AddressSanitizer: attempting double-free"
-    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_twice ${source}:37\n")
+    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_twice ${source}:38\n")
 reports(overflow
     "ERROR: AddressSanitizer: heap-buffer-overflow"
     "WRITE of size 8"
-    "#0 0x[0-9a-f]+ in memcheck\\.demo\\.write_past_end ${source}:44\n")
+    "#0 0x[0-9a-f]+ in memcheck\\.demo\\.write_past_end ${source}:45\n")
 reports(foreign
     "ERROR: AddressSanitizer: attempting free on address which was not malloc\\(\\)-ed"
-    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_inside ${source}:87\n")
+    "#1 0x[0-9a-f]+ in memcheck\\.demo\\.free_inside ${source}:100\n")
 if(named)
     reports(leak
         "ERROR: LeakSanitizer: detected memory leaks"
-        "Direct leak of 8 byte\\(s\\) in 1 object\\(s\\) allocated from:\n[^\n]*\n *#1 0x[0-9a-f]+ in memcheck\\.demo\\.kept ${source}:50\n"
+        "Direct leak of 8 byte\\(s\\) in 1 object\\(s\\) allocated from:\n[^\n]*\n *#1 0x[0-9a-f]+ in memcheck\\.demo\\.kept ${source}:51\n"
         "SUMMARY: AddressSanitizer: 8 byte\\(s\\) leaked in 1 allocation\\(s\\)")
 endif()
 

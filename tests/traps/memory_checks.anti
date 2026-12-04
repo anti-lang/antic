@@ -1,9 +1,10 @@
 //! Each case makes one error that `--memory-checks` finds in a run: a read
 //! after `free`, a read and a write after `delete`, a second `free`, a write
-//! past a heap block, a `free` of memory that `alloc` did not give and a block
-//! that is never freed. The argument names the case. `clean` makes none, so a
-//! build with the checks runs it to its end and reports nothing. It compiles a
-//! pattern literal as well, whose blocks the runtime keeps until exit.
+//! past a heap block, a `free` of memory that `alloc` did not give, a block
+//! that is never freed, and a node that `=` into an `own` field loses, since
+//! `=` frees nothing [M-9]. The argument names the case. `clean` makes none, so
+//! a build with the checks runs it to its end and reports nothing. It compiles
+//! a pattern literal as well, whose blocks the runtime keeps until exit.
 
 import anti.regex;
 import anti.text;
@@ -70,6 +71,18 @@ fn write_after_delete() -> int
 	return 0;
 }
 
+class Holder
+{
+	pub own held: ?*Node = none,
+}
+
+fn lost_by_assign() -> int
+{
+	let h = Holder { held: alloc Node { n: 1 } };
+	h.held = alloc Node { n: 2 };
+	return 0;
+}
+
 fn clean() -> int
 {
 	let p = alloc Cell { n: 7 };
@@ -99,6 +112,7 @@ fn main(args: []str, env: []str) -> int
 		"overflow" => status = write_past_end(),
 		"foreign" => status = free_inside(),
 		"leak" => status = kept().n - 7,
+		"lost_by_assign" => status = lost_by_assign(),
 		else => status = clean(),
 	}
 	return status;

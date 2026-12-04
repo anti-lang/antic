@@ -113,8 +113,7 @@ enum expr_kind {
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
     EXPR_COLLECT,                   /* `it.to_slice()` of an iterator */
     EXPR_FN,                        /* `fn(params) { body }`, anonymous */
-    EXPR_PATTERN,                   /* `re"..."`, its bytes in text */
-    EXPR_TAKE                       /* `take(x.f)`, checked */
+    EXPR_PATTERN                    /* `re"..."`, its bytes in text */
 };
 
 /* The format specification after the colon of an `{expr}`, as the
@@ -385,11 +384,7 @@ struct expr {
         struct {
             enum token_kind op;     /* dup, delete or destroy */
             struct expr *operand;
-            struct expr *from;      /* the allocator of delete or destroy */
-            /* `dup(x)` of a value of a type parameter, which copies the
-               value itself in every copy of the generic. A pointer copies
-               its address and never the object it points at. */
-            bool value;
+            struct expr *from;      /* the allocator of delete, or NULL */
         } object;
         struct {
             enum atomic_op op;
@@ -415,8 +410,6 @@ struct expr {
         /* EXPR_FN: the anonymous function, an ITEM_FN whose enclosing
            names the function it is written in. */
         struct item *fn;
-        /* EXPR_TAKE: the `own ?*T` field that `take(x.f)` empties. */
-        struct expr *take;
     } as;
 };
 
@@ -498,10 +491,6 @@ struct stmt {
             enum token_kind op;     /* TOKEN_ASSIGN or a compound op */
             struct expr *target;
             struct expr *value;
-            /* `=` to an `own` field of `self` that `delete`, `destroy` or
-               a move left dead on a path, which tears nothing down. Set
-               by sema_free.c. */
-            bool tears_nothing;
         } assign;
         struct {
             struct if_branch *branches;
@@ -879,5 +868,9 @@ void ast_walk_expr(const struct ast_visitor *v, const struct expr *e);
 /* Visit every statement of b in turn and every statement and expression
    inside each. A NULL b visits nothing. */
 void ast_walk_block(const struct ast_visitor *v, const struct block *b);
+
+/* Whether the operation op of an EXPR_OBJECT takes an allocator after its
+   operand. */
+bool ast_object_takes_from(enum token_kind op);
 
 #endif

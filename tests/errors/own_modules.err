@@ -1,1 +1,1 @@
-own_modules.anti:8:13: error: `Part` has `own` fields, and a value that stays where it is does not move into `take`, use `dup`
+own_modules.anti:8:13: error: `Part` has `own` fields, and a value that stays where it is does not move into `take`

@@ -27,8 +27,6 @@ typedef struct anti_Object {
 
 /* Run the destruct chain of the object, free what it owns and free it. */
 void anti_rt_delete(void *object, const anti_descriptor *type);
-void anti_rt_destroy(void *object, const anti_descriptor *type);
-void *anti_rt_dup(void *object, const anti_descriptor *type);
 
 /**
  * The levels of a log.
@@ -97,14 +95,6 @@ static inline void anti_Box_delete(Box *self)
 {
     anti_rt_delete(self, &anti_Box_descriptor);
 }
-static inline void anti_Box_destroy(Box *self)
-{
-    anti_rt_destroy(self, &anti_Box_descriptor);
-}
-static inline Box *anti_Box_dup(Box *self)
-{
-    return (Box *)anti_rt_dup(self, &anti_Box_descriptor);
-}
 
 /** The size the header names. */
 uint32_t Box_size(Box *self);
@@ -139,14 +129,6 @@ extern const anti_descriptor anti_Named_descriptor;
 static inline void anti_Named_delete(Named *self)
 {
     anti_rt_delete(self, &anti_Named_descriptor);
-}
-static inline void anti_Named_destroy(Named *self)
-{
-    anti_rt_destroy(self, &anti_Named_descriptor);
-}
-static inline Named *anti_Named_dup(Named *self)
-{
-    return (Named *)anti_rt_dup(self, &anti_Named_descriptor);
 }
 
 
@@ -184,14 +166,6 @@ void anti_Tag_init(Tag *self);
 static inline void anti_Tag_delete(Tag *self)
 {
     anti_rt_delete(self, &anti_Tag_descriptor);
-}
-static inline void anti_Tag_destroy(Tag *self)
-{
-    anti_rt_destroy(self, &anti_Tag_descriptor);
-}
-static inline Tag *anti_Tag_dup(Tag *self)
-{
-    return (Tag *)anti_rt_dup(self, &anti_Tag_descriptor);
 }
 
 extern const Named_vtable anti_Tag_Named_vtable;
@@ -234,14 +208,6 @@ void anti_LongTag_init(LongTag *self);
 static inline void anti_LongTag_delete(LongTag *self)
 {
     anti_rt_delete(self, &anti_LongTag_descriptor);
-}
-static inline void anti_LongTag_destroy(LongTag *self)
-{
-    anti_rt_destroy(self, &anti_LongTag_descriptor);
-}
-static inline LongTag *anti_LongTag_dup(LongTag *self)
-{
-    return (LongTag *)anti_rt_dup(self, &anti_LongTag_descriptor);
 }
 
 extern const Named_vtable anti_LongTag_Named_vtable;
@@ -290,14 +256,6 @@ void anti_Tally_init(Tally *self);
 static inline void anti_Tally_delete(Tally *self)
 {
     anti_rt_delete(self, &anti_Tally_descriptor);
-}
-static inline void anti_Tally_destroy(Tally *self)
-{
-    anti_rt_destroy(self, &anti_Tally_descriptor);
-}
-static inline Tally *anti_Tally_dup(Tally *self)
-{
-    return (Tally *)anti_rt_dup(self, &anti_Tally_descriptor);
 }
 
 /** Nothing to release. */

@@ -392,7 +392,6 @@ pub fn lib_objects(k: int) -> int
 	delete(heap);
 	delete(whole);
 	delete(bad);
-	destroy(&local);
 	return acc;
 }
 
@@ -412,7 +411,6 @@ pub fn generic_objects<T>(k: int, extra: T) -> int
 	delete(heap);
 	delete(whole);
 	delete(bad);
-	destroy(&local);
 	return acc;
 }
 
@@ -624,7 +622,7 @@ pub fn lib_root(k: int) -> int
 {
 	let acc = 0;
 	let first = Watched { n: k };
-	let second = dup(first);
+	let second = Watched { n: k };
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = one.equals(two) && one.hash() == two.hash();
@@ -647,7 +645,7 @@ pub fn generic_root<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 10000000;
 	let first = Watched { n: k };
-	let second = dup(first);
+	let second = Watched { n: k };
 	let one: *Object = &first;
 	let two: *Object = &second;
 	let same = one.equals(two) && one.hash() == two.hash();

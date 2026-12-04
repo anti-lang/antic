@@ -1,9 +1,0 @@
-//! `dup` of a `char`. `dup` copies a class, a struct and a tuple, and a value
-//! of any other kind is copied by `=`.
-
-fn main() -> int
-{
-	let a = 'x';
-	let b = dup(a);
-	return 0;
-}

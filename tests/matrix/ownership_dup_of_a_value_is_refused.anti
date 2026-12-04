@@ -1,0 +1,16 @@
+//! `dup` is gone outside generic code. `dup(x)` of a value of a type parameter
+//! stays until the step that takes values that own something out of the
+//! language, and `dup` of any other value is refused.
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = alloc Node { n: 1 };
+	let q = dup(p);
+	delete(p);
+	return 0;
+}

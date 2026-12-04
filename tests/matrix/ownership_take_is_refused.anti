@@ -1,0 +1,20 @@
+//! `take(x.f)` is gone: an `own` field is read into a local and set to `none`
+//! by `=`. `take` is a name, and the call of a name that nothing declares gives
+//! the one message of the name.
+
+class Node
+{
+	pub value: int = 0,
+}
+
+class Holder
+{
+	pub own head: ?*Node = none,
+}
+
+fn main() -> int
+{
+	let h = Holder { head: alloc Node { value: 1 } };
+	let n = take(h.head);
+	return 0;
+}

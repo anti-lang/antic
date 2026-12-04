@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_TAKE == 30, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_PATTERN == 29, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_TYPE == 8, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
@@ -923,7 +923,7 @@ static void io_call(struct io *io, struct expr *e)
 
 static void io_expr_body(struct io *io, struct expr *e)
 {
-    IO_ENUM(io, e->kind, EXPR_TAKE);
+    IO_ENUM(io, e->kind, EXPR_PATTERN);
     io_pos(io, &e->pos);
     io_text(io, &e->spelling);
     io_type(io, &e->type);
@@ -1028,7 +1028,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_token(io, &e->as.object.op);
         io_expr(io, &e->as.object.operand);
         io_expr(io, &e->as.object.from);
-        io_bool(io, &e->as.object.value);
         break;
     case EXPR_ATOMIC:
         IO_ENUM(io, e->as.atomic.op, ATOMIC_CAS);
@@ -1047,9 +1046,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         break;
     case EXPR_FN:
         io_item(io, &e->as.fn);
-        break;
-    case EXPR_TAKE:
-        io_expr(io, &e->as.take);
         break;
     case EXPR_NONE:
     case EXPR_HERE:
@@ -1082,7 +1078,6 @@ static void io_stmt_body(struct io *io, struct stmt *s)
         io_token(io, &s->as.assign.op);
         io_expr(io, &s->as.assign.target);
         io_expr(io, &s->as.assign.value);
-        io_bool(io, &s->as.assign.tears_nothing);
         break;
     case STMT_IF:
         array = s->as.if_chain.branches;

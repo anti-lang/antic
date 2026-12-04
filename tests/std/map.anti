@@ -357,15 +357,14 @@ fn copies()
 	let a = Map<str, int>.new();
 	a.set("x", 1);
 	a.set("y", 2);
-	let b = dup(&a);
-	b.set("x", 10);
-	b.set("z", 3);
-	let c = dup(&a);
-	let same = a == *c;
-	c.set("x", 5);
-	let changed = a == *c;
+	let c = Map<str, int>.new();
 	c.set("x", 1);
-	let back = a == *c;
+	c.set("y", 2);
+	let same = a == c;
+	c.set("x", 5);
+	let changed = a == c;
+	c.set("x", 1);
+	let back = a == c;
 	let t = Map<str, int>.new();
 	t.set("x", 1);
 	t.set("y", 2);
@@ -373,34 +372,17 @@ fn copies()
 	t.set("x", 1);
 	let order = a == t;
 	show(f"eq: {same} {changed} {back} {order} {a != t}");
-	delete(c);
 	a.remove("y");
 	show(a.to_text());
-	show(b.to_text());
-	delete(b);
-	{
-		let one = Id.of(1);
-		let two = Id.of(2);
-		let m = Map<Id, Owned>.new();
-		m.set(one, Owned.of(10));
-		m.set(two, Owned.of(20));
-		let c = dup(&m);
-		c.set(one, Owned.of(11));
-		let x = m.get(one) ?? Owned.of(-1);
-		let y = c.get(one) ?? Owned.of(-1);
-		show(f"dup owned: {x.value()} {y.value()} {c.count}, {Owned.live.load()} blocks");
-		delete(c);
-	}
-	show(f"after the block: {Owned.live.load()} blocks");
 	{
 		let one = Id.of(1);
 		let a = Map<Id, Id>.new();
 		a.set(one, Id.of(5));
-		let b = dup(&a);
-		let same = a == *b;
+		let b = Map<Id, Id>.new();
+		b.set(one, Id.of(5));
+		let same = a == b;
 		b.set(one, Id.of(6));
-		let changed = a == *b;
-		delete(b);
+		let changed = a == b;
 		show(f"eq owned: {same} {changed}, {Owned.live.load()} blocks");
 	}
 	show(f"after the block: {Owned.live.load()} blocks");

@@ -501,8 +501,6 @@ struct type *types_object(struct types *types);
 #define MATCH_OPTIONS "(options)"
 #define MATCH_GROUP "group"
 #define MATCH_TOOK_PART "took_part"
-/* `take(x.f)` of Q17 of "Answers of 2026-10-24", a built-in name. */
-#define TAKE_NAME "take"
 
 /* DESIGN: an `f"..."` builds its text with `anti.text.Builder`, which
    the compiler knows by name, with the enum of its alignments and the

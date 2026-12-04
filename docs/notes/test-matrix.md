@@ -212,8 +212,7 @@ A call takes a handler, from `enum handler_kind`:
 | `[v; n]` | `EXPR_ARRAY_REPEAT` |
 | `alloc(S { })`, `alloc(T, n)`, `alloc(C(args))` | `EXPR_ALLOC` |
 | `free(p)` | `EXPR_FREE` |
-| `dup(e)`, `delete(p)`, `destroy(p)`, each with `from` | `EXPR_OBJECT` |
-| `take(x.f)` | `EXPR_TAKE` |
+| `dup(e)`, `delete(p)`, `destroy(p)`, `delete(p, from)` | `EXPR_OBJECT` |
 | `size_of(T)` | `EXPR_SIZE_OF` |
 | `fn(x) { }`, `fn(x: T) -> R { }` | `EXPR_FN` |
 
@@ -413,13 +412,13 @@ column means that no source holds the row at all.
 | Flow | 23 | 256 | 0 | 71 | 0 |
 | Values | 37 | 474 | 0 | 845 | 1 |
 | Types | 27 | 157 | 9 | 0 | 0 |
-| Ownership | 17 | 169 | 2 | 104 | 0 |
+| Ownership | 16 | 137 | 21 | 74 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 19 | 42 | 0 | 0 | 0 |
 | Modules | 17 | 29 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 167 | 1381 | 12 | 1174 | 1 |
+| All | 166 | 1349 | 31 | 1144 | 1 |
 
 ### Flow
 
@@ -795,7 +794,7 @@ has no test here.
 | `fn(A) -> R` | `let` `programs/callbacks`, parameter `programs/alias_c_functions`, result `programs/closures`, field `programs/alias_pointers`, `as` `programs/alias_pointers`, call `programs/generic_fn_args`, library module `modules/closures/com/example/walk`, literal `programs/generic_fn_args`, `alloc` `matrix/types_forms`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_fn` T014, slice literal `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
 | `keep fn` | parameter `matrix/types_forms`, library module `modules/types/com/example/types`, `let` `matrix/types_keep_fn_in_a_let` | `keep` marks a parameter and a parameter of a function type, and the parser reads it in no other place: result, field, `as`, `alloc`, `size_of`, `const`, slice literal, call, `type` alias |
 | tuple type `(A, B)` | `let` `programs/for_patterns`, parameter `programs/for_patterns`, result `programs/caller_params`, field `programs/for_patterns`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, call `std/collection_parts`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_a_tuple`, `const` `matrix/types_forms`, slice literal `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| constant as a type argument | `let` `dump/generics`, parameter `matrix/types_forms`, field `std/collection_dup`, `size_of` `programs/generic_constants`, call `programs/checker_context`, `type` alias `doc/src/com/example/app`, library module `doc/src/com/example/shapes`, literal `programs/generic_constants`, result `matrix/types_forms`, `as` `matrix/types_as_to_a_constant_argument`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
+| constant as a type argument | `let` `dump/generics`, parameter `matrix/types_forms`, field `matrix/types_constant_type_argument_in_a_field`, `size_of` `programs/generic_constants`, call `programs/checker_context`, `type` alias `doc/src/com/example/app`, library module `doc/src/com/example/shapes`, literal `programs/generic_constants`, result `matrix/types_forms`, `as` `matrix/types_as_to_a_constant_argument`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | type arguments `Name<A>` | `let` `matrix/types_forms`, parameter `programs/generic_constants`, result `programs/generic_copies`, field `programs/generic_hooks`, `as` `modules/generics/client`, `size_of` `programs/generic_constants`, call `programs/caller_params`, `type` alias `modules/direct/com/example/shapes`, library module `modules/access/com/example/ledger`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | `struct` | module level `programs/alias_access`, generic `programs/eq_default`, library module `modules/blocks/com/example/geo` | none |
 | `packed struct` | module level `abi/abi_structs`, library module `clib/com/example/shapes` | none |
@@ -914,8 +913,8 @@ the source of the test `fmt_alias_of_function`, T025.
 | `alloc` of a class with arguments | function `programs/construct_args`, module level `matrix/ownership_alloc_with_arguments_at_module_level`, method `matrix/ownership_alloc_in_contexts`, loop body `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, worker `matrix/ownership_alloc_in_contexts`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/ownership_alloc_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
 | `free` | function `programs/alias_integers`, method `matrix/ownership_alloc_in_contexts`, loop body `matrix/ownership_alloc_in_contexts`, worker `matrix/threads_statements_of_a_worker`, `tests` block `traps/memory_checks_tests`, generic body `programs/generic_copies`, library module `modules/closures/com/example/walk`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts` | none |
 | `delete` | function `programs/alias_class_pointers`, loop body `std/collection`, `defer` `programs/may_fail_table`, catch handler `programs/catch_moves`, worker `errors/worker_walk`, `tests` block `anti-test/com/example/ownership`, method `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, generic body `matrix/ownership_alloc_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
-| `destroy` | function `programs/alloc_owning`, generic body `programs/owning_values`, method `matrix/ownership_alloc_in_contexts`, loop body `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, worker `matrix/ownership_alloc_in_contexts`, `tests` block `anti-test/com/example/ownership`, library module `modules/ownership/com/example/ownership` | none |
-| `dup` | function `programs/caller_params`, method `programs/generic_constants`, loop body `programs/generic_copies`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, generic body `programs/caller_params`, library module `modules/direct/com/example/frame`, module level `matrix/ownership_dup_at_module_level`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, worker `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | none |
+| `destroy(p)` of a pointer to a type parameter | generic body `programs/owning_values`, library module `modules/ownership/com/example/ownership` | function, method, loop body, switch arm, `if let`, `defer`, catch handler, closure, worker, `tests` block: the form stands in a generic body alone, since `destroy` of any other pointer is refused until step D12b removes the form |
+| `dup(x)` of a value of a type parameter | generic body `programs/caller_params`, method `programs/generic_constants`, library module `modules/direct/com/example/frame` | function, loop body, switch arm, module level, `if let`, `defer`, catch handler, closure, worker, `tests` block: the form stands in a generic body alone, since `dup` of any other value is refused until step D12b removes the form |
 | address `&x` | function `programs/alias_access`, method `programs/caller_params`, loop body `programs/arith_facts`, switch arm `programs/nested_locals`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `programs/nested_locals`, catch handler `programs/catch_moves`, closure `matrix/classes_generics`, worker `matrix/checks_escaping_local_passes_in_contexts`, generic body `matrix/checks_escaping_local_passes_in_contexts`, library module `modules/defaults/com/example/greeter`, module level `matrix/ownership_address_at_module_level`, `tests` block `anti-test/com/example/ownership` | none |
 | read through `*p` | function `programs/alias_access`, method `programs/table_rewrite`, loop body `matrix/threads_statements_of_a_worker`, closure `matrix/ownership_pointers_in_contexts`, worker `matrix/threads_statements_of_a_worker`, generic body `matrix/ownership_pointers_in_contexts`, library module `modules/generics/com/example/gen`, switch arm `matrix/ownership_pointers_in_contexts`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | module level: a constant holds no pointer but `none`, since `&` of a constant and `alloc` are no constant expressions, so `*p` has nothing to read there |
 | `none` | module level `programs/alloc_owning`, function `programs/alias_access`, method `matrix/ownership_pointers_in_contexts`, loop body `matrix/ownership_pointers_in_contexts`, switch arm `matrix/ownership_pointers_in_contexts`, catch handler `programs/handler_yields_none`, worker `matrix/ownership_pointers_in_contexts`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/generics/com/example/gen`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | none |
@@ -924,8 +923,7 @@ the source of the test `fmt_alias_of_function`, T025.
 | `keep` parameter | `programs/closures` | none |
 | iterator to slice, `to_slice` | function `programs/effects_edges`, module level `matrix/ownership_to_slice_at_module_level`, method `matrix/ownership_pointers_in_contexts`, loop body `matrix/ownership_pointers_in_contexts`, switch arm `matrix/ownership_pointers_in_contexts`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, worker `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/ownership_pointers_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
 | `own` field or parameter | `matrix/ownership_own_fields_and_parameters`, and `matrix/ownership_values_in_an_argument` for an `own` parameter of each kind of owning value | none |
-| `delete(p, from)` and `destroy(p, from)` | `std/deserialize_alloc` | none |
-| `take(x.f)` | function `matrix/ownership_take_leaves_none`, method `matrix/ownership_take_leaves_none`, generic body `matrix/ownership_take_leaves_none`, library module `modules/generic_take/com/example/chain`, loop body `matrix/ownership_take_in_contexts`, switch arm `matrix/ownership_take_in_contexts`, `if let` `matrix/ownership_take_in_contexts`, `defer` `matrix/ownership_take_in_contexts`, catch handler `matrix/ownership_take_in_contexts`, closure `matrix/ownership_take_in_contexts`, worker `matrix/ownership_take_in_contexts`, `tests` block `anti-test/com/example/ownership` | module level, which cannot exist: a constant holds no `take`, which writes a place |
+| `delete(p, from)` | `std/deserialize_alloc` | none |
 
 The kinds of ownership:
 
@@ -935,7 +933,7 @@ The kinds of ownership:
 | `alloc(T, n)` | nullable pointer `programs/alias_integers`, slice `matrix/ownership_alloc_and_free_kinds`, pointer `matrix/ownership_alloc_and_free_kinds` | none |
 | `free` | pointer `programs/alias_integers`, nullable pointer `matrix/threads_statements_of_a_worker`, slice `matrix/ownership_free_of_a_slice` | none |
 | `delete` | pointer `programs/alias_class_pointers`, nullable pointer `matrix/ownership_alloc_and_free_kinds` | none |
-| `dup` | pointer `programs/delete_owned`, function value the refusal `matrix/ownership_dup_of_a_function`, tuple `programs/owning_values`, class `programs/caller_params`, generic parameter `programs/caller_params`, i8 `matrix/ownership_dup_of_an_i8`, i16 `matrix/ownership_dup_of_an_i16`, i32 `matrix/ownership_dup_of_an_i32`, i64 `matrix/ownership_dup_of_an_i64`, int `matrix/ownership_dup_of_an_int`, u8 `matrix/ownership_dup_of_a_u8`, u16 `matrix/ownership_dup_of_a_u16`, u32 `matrix/ownership_dup_of_a_u32`, u64 `matrix/ownership_dup_of_a_u64`, uint `matrix/ownership_dup_of_a_uint`, byte `matrix/ownership_dup_of_a_byte`, f32 `matrix/ownership_dup_of_an_f32`, f64 `matrix/ownership_dup_of_an_f64`, bool `matrix/ownership_dup_of_a_bool`, char `matrix/ownership_dup_of_a_char`, str `matrix/ownership_dup_of_a_str`, slice `matrix/ownership_dup_of_a_slice`, fixed array `matrix/ownership_dup_of_a_plain_array`, nullable pointer `matrix/ownership_dup_of_a_pointer_that_may_be_none`, optional value `matrix/ownership_dup_of_a_value_that_may_be_none` T035, may-fail function value `matrix/ownership_dup_of_a_failing_function`, struct `matrix/ownership_dup_kinds`, packed struct `matrix/ownership_dup_kinds`, union `matrix/ownership_dup_of_a_union`, enum `matrix/ownership_dup_of_an_enum`, interface `matrix/ownership_dup_kinds` | none |
+| `dup(x)` of a value of a type parameter | generic parameter `programs/caller_params` | none |
 | address `&x` | pointer `programs/alias_access` | none |
 | read through `*p` | i8 `programs/alias_bytes`, i16 `programs/alias_integers`, i32 `programs/alias_c_functions`, int `programs/alias_access`, u16 `programs/alias_integers`, u32 `programs/alias_integers`, u64 `programs/alias_integers`, byte `programs/alias_bytes`, f32 `programs/alias_view_local`, char `programs/alias_integers`, str `programs/alias_pointers`, slice `programs/alias_pointers`, fixed array `programs/alias_arrays`, pointer `programs/alias_access`, nullable pointer `programs/alias_pointers`, lent value `programs/for_loop`, enum `programs/alias_integers`, class `programs/eq_compiled`, generic parameter `programs/owning_values`, i64 `matrix/ownership_read_kinds`, u8 `matrix/ownership_read_kinds`, uint `matrix/ownership_read_kinds`, f64 `matrix/ownership_read_kinds`, bool `matrix/ownership_read_kinds`, optional value `matrix/ownership_read_kinds`, may-fail function value `matrix/ownership_read_kinds`, function value `matrix/ownership_read_kinds`, tuple `matrix/ownership_read_kinds`, struct `matrix/ownership_read_kinds`, packed struct `matrix/ownership_read_kinds`, union `matrix/ownership_read_kinds`, interface `matrix/ownership_read_kinds` | none |
 | `??` | int `programs/optional_values`, str `programs/optional_values`, pointer `programs/none_operators`, nullable pointer `programs/closures`, optional value `programs/optional_values`, function value `programs/closures`, tuple `matrix/ownership_none_or_kinds`, class `std/map`, i8 `matrix/ownership_none_or_kinds`, i16 `matrix/ownership_none_or_kinds`, i32 `matrix/ownership_none_or_kinds`, i64 `matrix/ownership_none_or_kinds`, u8 `matrix/ownership_none_or_kinds`, u16 `matrix/ownership_none_or_kinds`, u32 `matrix/ownership_none_or_kinds`, u64 `matrix/ownership_none_or_kinds`, uint `matrix/ownership_none_or_kinds`, byte `matrix/ownership_none_or_kinds`, f32 `matrix/ownership_none_or_kinds`, f64 `matrix/ownership_none_or_kinds`, bool `matrix/ownership_none_or_kinds`, char `matrix/ownership_none_or_kinds`, slice `matrix/ownership_none_or_kinds`, fixed array `matrix/ownership_none_or_kinds`, may-fail function value `matrix/ownership_none_or_kinds`, struct `matrix/ownership_none_or_kinds`, packed struct `matrix/ownership_none_or_kinds`, union `matrix/ownership_none_or_kinds`, enum `matrix/ownership_none_or_kinds`, interface `matrix/ownership_none_or_kinds`, generic parameter `matrix/ownership_pointers_in_contexts` | none |
@@ -945,9 +943,9 @@ places a value goes. `tests/matrix/` holds its sources under the names
 `ownership_*`.
 
 - `matrix/ownership_alloc_in_contexts` holds `alloc` of a literal,
-  `alloc(T, n)`, `alloc` of a class with arguments, `free`, `delete` and
-  `destroy` in each place, and `matrix/ownership_pointers_in_contexts` holds
-  `dup`, `&x`, `*p`, `none`, `??` and `to_slice` there. A line of
+  `alloc(T, n)`, `alloc` of a class with arguments, `free` and `delete` in
+  each place, and `matrix/ownership_pointers_in_contexts` holds `&x`, `*p`,
+  `none`, `??` and `to_slice` there. A line of
   their output names the construct and the place.
 - `anti-test/com/example/ownership` is the module of the test
   `anti_test_ownership`. It holds the `tests` block.
@@ -955,10 +953,14 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `modules_ownership`. It holds each construct in a plain function and in a
   generic one. `client` makes, copies and deletes an object of a class of
   the library.
-- `matrix/ownership_dup_kinds`, `matrix/ownership_read_kinds`,
-  `matrix/ownership_none_or_kinds` and `matrix/ownership_alloc_and_free_kinds`
-  hold the kinds. 25 refusals `matrix/ownership_dup_of_*` hold the kinds
-  that `dup` does not copy.
+- `matrix/ownership_read_kinds`, `matrix/ownership_none_or_kinds` and
+  `matrix/ownership_alloc_and_free_kinds` hold the kinds.
+  `matrix/ownership_dup_of_a_value_is_refused`,
+  `matrix/ownership_destroy_of_a_value_is_refused` and
+  `matrix/ownership_destroy_with_an_allocator_is_refused` hold the one
+  refusal of `dup` and of `destroy` outside a value of a type parameter,
+  `matrix/ownership_take_is_refused` that of `take(x.f)` and
+  `matrix/ownership_own_is_no_mark_of_a_local` that of `let own`.
 - Nine programs `matrix/ownership_values_in_*` hold the places a value
   goes: a `let`, an assignment, a `return`, an argument, a field, an
   element, a capture, a `yield` and a temporary. Each
@@ -974,18 +976,18 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `_element_of_a_literal_copies_*`, `_element_assignment_copies_*` and
   `_yield_copies_*`.
 - `matrix/ownership_own_fields_and_parameters` holds `own` pointers and
-  `own` slices with their teardown order and their copy.
+  `own` slices with their teardown order.
 - `matrix/ownership_teardown_at_every_exit` holds each way out of a block,
-  and six refusals hold the four moves the checker refuses, `destroy` of a
-  part and `*` of a new object.
-- `matrix/ownership_own_field_assigned_after_each_path` holds the `=` into an
-  `own` field of `self` on each path that deleted or moved the value before
-  it, and `matrix/ownership_own_field_moved_into_a_library_function` a move
-  across a library file.
+  and refusals hold the moves the checker refuses and `*` of a new object.
+- `matrix/ownership_own_field_moved_into_a_library_function` holds a move
+  of an `own` field across a library file.
+  `matrix/ownership_own_field_emptied_by_hand` and
+  `matrix/ownership_own_field_emptied_in_contexts` read an `own` field into a
+  local and write `none` into it, since `=` frees nothing [M-9].
 - `matrix/ownership_slices_and_views` holds slices and views by `as`. Three
   trap tests of `tests/traps/` hold the bounds of decision 24.
-- `matrix/ownership_allocators` holds `anti.mem` with `delete(p, from)` and
-  `destroy(p, from)`. `matrix/ownership_generic_values` holds a value of a type
+- `matrix/ownership_allocators` holds `anti.mem` with `delete(p, from)`.
+  `matrix/ownership_generic_values` holds a value of a type
   parameter and `matrix/ownership_collection_values` a `List` of owning
   values, each in every place a value goes.
 
@@ -1033,7 +1035,7 @@ The rules of ownership of "Rules of 2026-10-13":
 | `try` on a call | function `programs/closures`, method `programs/construct_base`, loop body `programs/pattern_walk`, generic body `programs/generic_may_fail`, library module `modules/failing/com/example/counter`, switch arm `matrix/errors_try`, `if let` `matrix/errors_try`, `defer` `matrix/flow_try_in_defer` T001 T001, catch handler `matrix/errors_try`, closure `matrix/errors_try`, worker `matrix/errors_try`, `tests` block `anti-test/com/example/errors` | none |
 | `catch e { }` on a call | function `programs/catch_exits`, method `errors/allow_levels`, loop body `programs/catch_exits`, worker `matrix/errors_catch_named`, `tests` block `errors/allow_levels`, switch arm `matrix/errors_catch_named`, `if let` `matrix/errors_catch_named`, `defer` `matrix/errors_catch_named`, catch handler `matrix/errors_catch_named`, closure `matrix/errors_catch_named`, generic body `matrix/errors_catch_named`, library module `modules/errors/com/example/errors` | none |
 | `catch { }` without a name | function `programs/catch_exits`, loop body `programs/catch_exits`, method `matrix/errors_catch_unnamed`, switch arm `matrix/errors_catch_unnamed`, `if let` `matrix/errors_catch_unnamed`, `defer` `matrix/errors_catch_unnamed`, catch handler `matrix/errors_catch_unnamed`, closure `matrix/errors_catch_unnamed`, worker `matrix/errors_catch_unnamed`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_catch_unnamed`, library module `modules/errors/com/example/errors` | none |
-| `catch fatal` | function `programs/construct_args`, method `std/collection_dup`, loop body `matrix/errors_catch_fatal`, switch arm `programs/nested_locals`, `defer` `programs/nested_locals`, catch handler `programs/nested_locals`, worker `matrix/errors_catch_fatal`, `if let` `matrix/errors_catch_fatal`, closure `matrix/errors_catch_fatal`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_catch_fatal`, library module `modules/errors/com/example/errors` | none |
+| `catch fatal` | function `programs/construct_args`, method `matrix/errors_catch_fatal`, loop body `matrix/errors_catch_fatal`, switch arm `programs/nested_locals`, `defer` `programs/nested_locals`, catch handler `programs/nested_locals`, worker `matrix/errors_catch_fatal`, `if let` `matrix/errors_catch_fatal`, closure `matrix/errors_catch_fatal`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_catch_fatal`, library module `modules/errors/com/example/errors` | none |
 | `yield` | function `programs/catch_exits`, catch handler `programs/catch_exits`, method `matrix/errors_yield`, loop body `matrix/errors_yield`, switch arm `matrix/errors_yield`, `if let` `matrix/errors_yield`, `defer` `matrix/errors_yield`, closure `matrix/errors_yield`, worker `matrix/errors_yield`, `tests` block `anti-test/com/example/errors`, generic body `matrix/errors_yield`, library module `modules/errors/com/example/errors` | none |
 | `-> never` | `programs/never_paths` | none |
 | `here` as an argument | function `programs/location`, method `matrix/errors_here`, generic body `matrix/errors_here`, library module `modules/errors/com/example/errors`, module level the refusal `matrix/errors_here_at_module_level`, loop body `matrix/errors_here`, switch arm `matrix/errors_here`, `if let` `matrix/errors_here`, `defer` `matrix/errors_here`, catch handler `matrix/errors_here`, closure `matrix/errors_here`, worker `matrix/errors_here`, `tests` block `anti-test/com/example/errors` | none |
@@ -1282,7 +1284,7 @@ The programs below hold them in the places of "The contexts".
   `matrix/classes_*_in_a_constant` and
   `matrix/classes_call_as_the_default_of_a_field`, T028.
 - `matrix/classes_field_kinds` takes a field of each of 27 kinds through
-  the default `equals`, the hash and `dup`. `matrix/classes_generic_kinds`
+  the default `equals` and the hash. `matrix/classes_generic_kinds`
   takes each of 29 kinds through a copy of a generic class, function,
   struct and interface. Neither has a row in a kinds table.
 
@@ -1302,8 +1304,6 @@ The rules of the area, each in a program of its own:
 - No singleton and no `mutable` field, by answer 8 of the first set of
   2026-12-02: `matrix/classes_singleton_is_refused` and
   `matrix/classes_mutable_field_is_refused`.
-- `dup` and `copy`: `matrix/classes_copies` and
-  `matrix/classes_copy_replaced`, T082.
 - An abstract class where a complete value stands: thirteen refusals
   `matrix/classes_abstract_class_*`, seven of them T078.
 - Every operator of the table on a struct and on a class:
@@ -1328,8 +1328,6 @@ Where two rules meet, and where three do:
   `modules_generic_class_constant`, T029.
 - A class of another module, `pub` and a static member:
   `modules_class_members`, T076.
-- A class, `dup` and a replaced `copy`: `matrix/classes_copy_replaced`,
-  T082.
 - Two interfaces, a chain and the qualified and unqualified bodies of
   one name: `matrix/classes_tables` and
   `matrix/classes_call_of_two_qualified_bodies`.

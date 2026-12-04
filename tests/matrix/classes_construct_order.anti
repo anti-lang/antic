@@ -1,11 +1,11 @@
 //! The order in which `construct` and `destruct` run. A literal and an `alloc`
 //! run `construct` base first down the chain, after the defaults and after the
-//! `construct` of every class value the object holds inline. `delete`,
-//! `destroy` and the end of a block run `destruct` the other way round, and
-//! then tear down what the object owns. An array goes last to first. A
-//! `construct` that fails leaves no object: its own `destruct` does not run,
-//! and what was built before it is torn down, the `destruct` of each base and
-//! then the fields, by R025 of the rules of 2026-10-13.
+//! `construct` of every class value the object holds inline. `delete` and the
+//! end of a block run `destruct` the other way round, and then tear down what
+//! the object owns. An array goes last to first. A `construct` that fails
+//! leaves no object: its own `destruct` does not run, and what was built before
+//! it is torn down, the `destruct` of each base and then the fields, by R025 of
+//! the rules of 2026-10-13.
 
 import anti.lang;
 
@@ -89,12 +89,6 @@ fn main() -> int
 	printf("alloc, an owned object and delete\n".ptr);
 	let heap = alloc Car { name: 4, front: Wheel { id: 40 }, spare: alloc Wheel { id: 41 } };
 	delete(heap);
-	printf("destroy of a local\n".ptr);
-	{
-		let car = Car { name: 5, front: Wheel { id: 50 } };
-		destroy(&car);
-		printf("  after destroy\n".ptr);
-	}
 	printf("an array, last to first\n".ptr);
 	{
 		let wheels = [Wheel { id: 60 }, Wheel { id: 61 }, Wheel { id: 62 }];

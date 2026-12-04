@@ -14,4 +14,4 @@ literals in an arm 13
 struct literal in an if let 5
 let and compare in an arm 3 7
 operators in an if let 21
-dup in an arm 15
+copy in an arm 15

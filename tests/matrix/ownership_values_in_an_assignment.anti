@@ -1,6 +1,6 @@
 //! `=` of each kind of owning value: a fresh value on the right destroys the
-//! value the place held and moves in, and so does a copy that `dup` made. Each
-//! line prints the values and the values alive.
+//! value the place held and moves in, the first and the second time. Each line
+//! prints the values and the values alive.
 
 import anti.lang;
 
@@ -82,17 +82,10 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-/// The values alive now. A copy that `dup` made runs no `construct`, so the
-/// program counts it with `copies`.
+/// The values alive now.
 fn alive() -> c_int
 {
 	return (Key.live.load() + Counted.live.load()) as c_int;
-}
-
-/// Count `n` more values alive, for a copy.
-fn copies(n: int)
-{
-	Key.live.add(n);
 }
 
 fn in_counted()
@@ -101,9 +94,8 @@ fn in_counted()
 	a = counted(2);
 	printf("= of a class with a destruct: %d, alive %d\n".ptr, a.n as c_int, alive());
 	let b = counted(3);
-	a = dup(b);
-	Counted.live.add(1);
-	printf("= of a copy of a class with a destruct: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
+	a = counted(3);
+	printf("= of another a class with a destruct: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
 		alive());
 }
 
@@ -113,9 +105,8 @@ fn in_key()
 	a = key(2);
 	printf("= of a class with an own field: %d, alive %d\n".ptr, a.n as c_int, alive());
 	let b = key(3);
-	a = dup(b);
-	copies(1);
-	printf("= of a copy of a class with an own field: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
+	a = key(3);
+	printf("= of another a class with an own field: %d %d, alive %d\n".ptr, a.n as c_int, b.n as c_int,
 		alive());
 }
 
@@ -125,9 +116,8 @@ fn in_pair()
 	a = pair(2);
 	printf("= of an owning struct: %d, alive %d\n".ptr, a.k.n as c_int, alive());
 	let b = pair(3);
-	a = dup(b);
-	copies(1);
-	printf("= of a copy of an owning struct: %d %d, alive %d\n".ptr, a.k.n as c_int, b.k.n as c_int,
+	a = pair(3);
+	printf("= of another an owning struct: %d %d, alive %d\n".ptr, a.k.n as c_int, b.k.n as c_int,
 		alive());
 }
 
@@ -137,9 +127,8 @@ fn in_tuple()
 	a = tuple(2);
 	printf("= of an owning tuple: %d, alive %d\n".ptr, a.0.n as c_int, alive());
 	let b = tuple(3);
-	a = dup(b);
-	copies(1);
-	printf("= of a copy of an owning tuple: %d %d, alive %d\n".ptr, a.0.n as c_int, b.0.n as c_int,
+	a = tuple(3);
+	printf("= of another an owning tuple: %d %d, alive %d\n".ptr, a.0.n as c_int, b.0.n as c_int,
 		alive());
 }
 
@@ -150,7 +139,7 @@ fn in_maybe()
 	printf("= of an owning optional: %d, alive %d\n".ptr, (a != none) as int as c_int, alive());
 	let b = maybe(3);
 	a = maybe(3);
-	printf("= of a copy of an owning optional: %d %d, alive %d\n".ptr, (a != none) as int as c_int, (b != none) as int as c_int,
+	printf("= of another an owning optional: %d %d, alive %d\n".ptr, (a != none) as int as c_int, (b != none) as int as c_int,
 		alive());
 }
 
@@ -161,7 +150,7 @@ fn in_row()
 	printf("= of an owning array: %d, alive %d\n".ptr, a[0].n as c_int, alive());
 	let b = row(3);
 	a = row(3);
-	printf("= of a copy of an owning array: %d %d, alive %d\n".ptr, a[0].n as c_int, b[0].n as c_int,
+	printf("= of another an owning array: %d %d, alive %d\n".ptr, a[0].n as c_int, b[0].n as c_int,
 		alive());
 }
 

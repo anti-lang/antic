@@ -204,15 +204,14 @@ fn operations()
 	items("union:", &both);
 	let turned = b.union(a);
 	items("union the other way:", &turned);
-	let copy = dup(&a);
-	let same = a == *copy;
+	let copy = a.union(Set<int>.new());
+	let same = a == copy;
 	let order = both == turned;
 	copy.remove(3);
-	let fewer = a == *copy;
+	let fewer = a == copy;
 	copy.add(3);
-	let moved = a == *copy;
-	show(f"eq: {same} {order} {fewer} {moved} {a != *copy}");
-	delete(copy);
+	let moved = a == copy;
+	show(f"eq: {same} {order} {fewer} {moved} {a != copy}");
 	let small = Set<int>.new();
 	small.add(2);
 	small.add(5);
@@ -292,11 +291,10 @@ fn room()
 	show(f"reserve: capacity {s.capacity()} in {counting.allocs - before} allocation");
 	s.shrink();
 	show(f"shrink: capacity {s.capacity()}");
-	let c = dup(&s);
+	let c = s.union(Set<int>.new());
 	c.add(2);
-	items("copy:", c);
+	items("copy:", &c);
 	items("original:", &s);
-	delete(c);
 }
 
 /// Elements that own memory, torn down once each. The elements stand in locals,

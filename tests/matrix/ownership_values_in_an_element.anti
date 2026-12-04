@@ -84,22 +84,23 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-/// The values alive now. A copy that `dup` made runs no `construct`, so the
-/// program counts it with `copies`.
+/// The values alive now.
 fn alive() -> c_int
 {
 	return (Key.live.load() + Counted.live.load()) as c_int;
 }
 
-/// Count `n` more values alive, for a copy.
-fn copies(n: int)
-{
-	Key.live.add(n);
-}
-
 fn one() -> int
 {
 	return 1;
+}
+
+/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
+/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
+/// built yet.
+fn clear<T>(own p: *T)
+{
+	destroy(p);
 }
 
 fn in_counted()
@@ -116,9 +117,9 @@ fn in_counted()
 	q[i] = counted(5);
 	q[i] = counted(6);
 	printf("element of alloc of a class with a destruct: %d, alive %d\n".ptr, q[i].n as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of a class with a destruct after destroy: alive %d\n".ptr, alive());
+	printf("element of a class with a destruct after the teardown: alive %d\n".ptr, alive());
 }
 
 fn in_key()
@@ -135,9 +136,9 @@ fn in_key()
 	q[i] = key(5);
 	q[i] = key(6);
 	printf("element of alloc of a class with an own field: %d, alive %d\n".ptr, q[i].n as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of a class with an own field after destroy: alive %d\n".ptr, alive());
+	printf("element of a class with an own field after the teardown: alive %d\n".ptr, alive());
 }
 
 fn in_pair()
@@ -154,9 +155,9 @@ fn in_pair()
 	q[i] = pair(5);
 	q[i] = pair(6);
 	printf("element of alloc of an owning struct: %d, alive %d\n".ptr, q[i].k.n as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of an owning struct after destroy: alive %d\n".ptr, alive());
+	printf("element of an owning struct after the teardown: alive %d\n".ptr, alive());
 }
 
 fn in_tuple()
@@ -173,9 +174,9 @@ fn in_tuple()
 	q[i] = tuple(5);
 	q[i] = tuple(6);
 	printf("element of alloc of an owning tuple: %d, alive %d\n".ptr, q[i].0.n as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of an owning tuple after destroy: alive %d\n".ptr, alive());
+	printf("element of an owning tuple after the teardown: alive %d\n".ptr, alive());
 }
 
 fn in_maybe()
@@ -192,9 +193,9 @@ fn in_maybe()
 	q[i] = maybe(5);
 	q[i] = maybe(6);
 	printf("element of alloc of an owning optional: %d, alive %d\n".ptr, (q[i] != none) as int as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of an owning optional after destroy: alive %d\n".ptr, alive());
+	printf("element of an owning optional after the teardown: alive %d\n".ptr, alive());
 }
 
 fn in_row()
@@ -211,9 +212,9 @@ fn in_row()
 	q[i] = row(5);
 	q[i] = row(6);
 	printf("element of alloc of an owning array: %d, alive %d\n".ptr, q[i][0].n as c_int, alive());
-	destroy(&q[i]);
+	clear(&q[i]);
 	free(q);
-	printf("element of an owning array after destroy: alive %d\n".ptr, alive());
+	printf("element of an owning array after the teardown: alive %d\n".ptr, alive());
 }
 
 fn main() -> int

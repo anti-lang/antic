@@ -68,7 +68,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | [Generic declaration forms]({{% relref "10-generics#generic-declaration-forms" %}}) | no table entry for a function with type parameters of its own | 0 | 0 | 0 | none | one copy per set of class arguments and function arguments used |
 | [Generics of library files]({{% relref "10-generics#generics-of-library-files" %}}) | the library file holds the trees of its generics: `shelf.antl` 2871 bytes | 0 | 0 | 0 | none | dev: one copy per module that uses it, kept once by the link. Release: one per program |
 | [own]({{% relref "11-ownership#own" %}}) | `own` adds 0. An `own` pointer field 8, an `own` slice field 16 | 0 | per teardown `anti_rt_delete_from` or `anti_rt_give`, with one `free` | 0 | both modes: the zero table in `anti_rt_delete_from` | none |
-| [dup and moves]({{% relref "11-ownership#dup-and-moves" %}}) | a move of a local copies the value once, 24 in the example | a move: 0. `dup` of a `Box`: 1. `dup` of a `*Box`: 2 | `anti_rt_copy_buffer` per `dup`, and `anti_rt_dup` for a pointer | 0 | both modes: the zero table tests of `dup`, and the test before the teardown of a local that moves | none |
+| [Moves]({{% relref "11-ownership#moves" %}}) | a move of a local copies the value once, 24 in the example | 0 | 0 | 0 | both modes: the test before the teardown of a local that moves | none |
 | [Teardown and temporaries]({{% relref "11-ownership#teardown-and-temporaries" %}}) | 8 in the frame per statement temporary. No word for the teardown in a value | 0 | `anti_rt_delete` per `delete` | 0 | both modes: the zero table | one teardown sequence per exit of the block, per local that owns something |
 | [The rules at a call]({{% relref "11-ownership#the-rules-at-a-call" %}}) | one copy of the value for a parameter by value and for `own` of a value. One register for a pointer | 0 | 0 at the call | 0 | none | none |
 | [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) | 0 | 0 | 0 | 0 | none at run time: `escaping-local` refuses at compile time, in every mode | none |
@@ -232,7 +232,7 @@ These checks stand in every build, and no option of antic removes them.
 | Check of every build | Section |
 |---|---|
 | The check of `p as *T` to a class | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) |
-| The zero table in `delete`, in the teardown of an `own` pointer and in `dup` | [own]({{% relref "11-ownership#own" %}}) |
+| The zero table in `delete` and in the teardown of an `own` pointer | [own]({{% relref "11-ownership#own" %}}) |
 | The level of the processor at start | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) |
 
 ### Safety checks

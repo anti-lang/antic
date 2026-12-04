@@ -147,21 +147,22 @@ fn lookups()
 	show(f"after lookups: {Owned.live.load()} blocks, {room} blocks of room");
 }
 
-/// A copy with `dup` and `==` over two maps with tuple keys.
+/// `==` over two maps with tuple keys that hold the same entries.
 fn copies()
 {
 	{
 		let m = Map<(int, int), Owned>.new();
 		m.set((0, 1), Owned.of(1));
 		m.set((1, 0), Owned.of(10));
-		let c = dup(&m);
-		let same = m == *c;
+		let c = Map<(int, int), Owned>.new();
+		c.set((0, 1), Owned.of(1));
+		c.set((1, 0), Owned.of(10));
+		let same = m == c;
 		c.set((0, 1), Owned.of(2));
-		let changed = m == *c;
+		let changed = m == c;
 		entries_of("original:", &m);
-		entries_of("copy:", c);
+		entries_of("copy:", &c);
 		show(f"eq: {same} {changed}, {Owned.live.load()} blocks");
-		delete(c);
 	}
 	show(f"after copies: {Owned.live.load()} blocks");
 }

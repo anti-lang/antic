@@ -20,12 +20,10 @@ fn plain()
 	printf("alloc with arguments %d\n".ptr, b.n as c_int);
 	delete(b);
 	printf("free %d\n".ptr, ownership.run_free(q) as c_int);
-	let copy = ownership.run_dup(p);
-	printf("dup %d %d %d\n".ptr, copy.n as c_int,
-		ownership.leaf_n(copy.leaf) as c_int, (copy.leaf != p.leaf) as c_int);
+	let other = ownership.run_alloc_of_a_literal(1);
 	printf("none %d\n".ptr, ownership.run_none(p) as c_int);
-	printf("?? %d\n".ptr, ownership.run_none_or(p, copy) as c_int);
-	printf("destroy %d\n".ptr, ownership.run_destroy(copy) as c_int);
+	printf("?? %d\n".ptr, ownership.run_none_or(p, other) as c_int);
+	delete(other);
 	printf("delete %d\n".ptr, ownership.run_delete(p) as c_int);
 	printf("&x and *p %d\n".ptr, ownership.run_address_and_read(4) as c_int);
 	let all = ownership.run_to_slice(5);
@@ -76,13 +74,6 @@ fn here_on_a_class_of_the_library()
 		n: 21,
 		leaf: alloc ownership.Leaf { n: 22 },
 	};
-	let copy = dup(p);
-	ownership.Node.count_copy();
-	printf("here dup %d %d %d\n".ptr, copy.n as c_int,
-		ownership.leaf_n(copy.leaf) as c_int, (copy.leaf != p.leaf) as c_int);
-	destroy(copy);
-	printf("here destroy %d\n".ptr, ownership.Node.alive() as c_int);
-	free(copy);
 	delete(p);
 	printf("here delete %d\n".ptr, ownership.Node.alive() as c_int);
 	let all = ownership.Count { at: 0, end: 4 }.to_slice();

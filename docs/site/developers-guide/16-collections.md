@@ -44,7 +44,6 @@ Every collection has the operations of its base `Collection<T>`.
 | `c.clear()` | removes every element |
 | `c.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `free(s.ptr)` |
 | `c.serialize(out)` | the elements as JSON into a `text.Builder` |
-| `dup(c)` | a copy with a block of its own and a copy of each element |
 | `a == b`, `c.hash()` | equality and the hash, when the elements have them |
 | `for x in c` | a walk of the elements |
 
@@ -122,11 +121,6 @@ fn main() -> int
 		return x % 2 == 0;
 	});
 	show("even", &even);
-	let copy = dup(l);
-	copy.push(1);
-	line = f"copy {copy.count}, original {l.count}, equal {copy == l}";
-	io.println(line);
-	free(line.ptr);
 
 	line = f"size of a list: {size_of(List<int>)}";
 	io.println(line);
@@ -141,16 +135,15 @@ changed: [7, 100, 1, 9, 16], count 5
 removed 4, popped 16, get(99) -1, l[1] 100
 sorted: [1, 7, 9, 100], count 4
 even: [100], count 1
-copy 5, original 4, equal false
 size of a list: 112
 ```
 
-Reading gives a copy. `l[i]`, `get`, `first` and `last` copy the element as `dup` does, so a change to the result does not reach the list. A change in place goes through `modify`, an update form, or `for x in &l`.
+Reading gives a copy. `l[i]`, `get`, `first` and `last` copy the element, so a change to the result does not reach the list. A change in place goes through `modify`, an update form, or `for x in &l`.
 
 The checker refuses the following.
 
 ```anti refused
-//! error: `List<int>` has a `destruct`, use `dup` instead of `=`
+//! error: `List<int>` has a `destruct`, and `=` does not copy it
 import anti.collection.list.{List};
 
 fn twice()
@@ -160,7 +153,7 @@ fn twice()
 }
 ```
 
-A collection owns its block, so `=` between two collections would leave two owners of one block. `dup(a)` makes the copy.
+A collection owns its block, so `=` between two collections would leave two owners of one block.
 
 ```anti refused
 //! error: unary `&` needs a place
@@ -479,7 +472,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- `auto b = a;` has no counterpart. `let b = a;` is refused, and `dup(a)` is the copy.
+- `auto b = a;` has no counterpart. `let b = a;` is refused.
 - `l[i]` is no reference. `l[i].x = 1` changes a copy, and `l.modify(i, f)` changes the element.
 - `clear` of a long list is quadratic. `shrink` after `clear`, or a new list, is the release of the room.
 - Growth moves every element, and no element address is stable.
@@ -1493,8 +1486,7 @@ fn main() -> int
 	let b = Map<str, int>.new();
 	b.set("y", 2);
 	b.set("x", 1);
-	let copy = dup(l);
-	line = f"maps in another order equal: {a == b}, a copy of a list: {copy == l}";
+	line = f"maps in another order equal: {a == b}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1504,7 +1496,7 @@ fn main() -> int
 ```text output
 lowest 1.9, newest 2.1
 by minor: 2.0 2.1 1.9
-maps in another order equal: true, a copy of a list: true
+maps in another order equal: true
 ```
 
 `Version` declares `lt` alone. Its `==` is the default, and the two together meet `Ordered`.
@@ -1674,7 +1666,6 @@ The operations of `Collection<T>` cost the same walk on every collection.
 | `remove_all` | a walk of all elements. A `List` moves the tail per removal | none |
 | `clear` | one removal per element. A `List` of `n` moves `n (n - 1) / 2` elements | none. The room stays until `shrink` |
 | `to_text`, `serialize` | a walk, a copy of each element and one call of the runtime per element | the growth of the text |
-| `dup` | a copy of each element | one block of the size of `count` |
 | `==` | a walk of both, or a lookup per entry for a map and a set | none |
 | `hash` | a walk and the hash of each element | none |
 

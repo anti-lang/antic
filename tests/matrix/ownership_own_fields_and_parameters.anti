@@ -1,11 +1,12 @@
 //! `own` before a field and before a parameter. An object deletes what its
 //! `own` pointer names, tears the elements of its `own` slice down last to
 //! first and frees the buffer, and deletes an object behind an `own` pointer to
-//! an interface from the start of that object. `dup` copies each of them. A
-//! function with an `own` parameter of a pointer or a slice takes the memory
-//! over and gives it back itself. A local moves into one and is not named
-//! again. Each `Key` prints its teardown, so the order shows: the fields of an
-//! object go last to first, as the elements of a slice do.
+//! an interface from the start of that object. `=` into an `own` field frees
+//! nothing, so the program deletes the old object first. A function with an
+//! `own` parameter of a pointer or a slice takes the memory over and gives it
+//! back itself. A local moves into one and is not named again. Each `Key`
+//! prints its teardown, so the order shows: the fields of an object go last to
+//! first, as the elements of a slice do.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -78,14 +79,25 @@ fn drop_all(own s: []Key) -> int
 {
 	let n = s.len;
 	for i in 0..s.len by -1 {
-		destroy(&s[i]);
+		clear(&s[i]);
 	}
 	free(s.ptr);
 	return n;
 }
 
+/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
+/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
+/// built yet.
+fn clear<T>(own p: *T)
+{
+	destroy(p);
+}
+
 fn store(b: *Box, own p: *Key)
 {
+	if let old = b.one {
+		delete(old);
+	}
 	b.one = p;
 }
 
@@ -105,21 +117,6 @@ fn fields()
 	printf("after delete: alive %d\n".ptr, alive());
 }
 
-fn copies()
-{
-	printf("a copy of an object with own fields:\n".ptr);
-	let b = Box { one: alloc Key { n: 50 }, many: keys(60, 2), named: alloc Tag { key: Key { n: 70 } } };
-	let c = dup(&b);
-	Key.live.add(4);
-	let named = c.named else {
-		return;
-	};
-	printf("own pointer %d, own slice %d, interface %d %d\n".ptr, (c.one != b.one) as c_int,
-		(c.many.ptr != b.many.ptr) as c_int, (c.named != b.named) as c_int, named.id() as c_int);
-	delete(c);
-	printf("after delete of the copy: alive %d\n".ptr, alive());
-}
-
 fn parameters()
 {
 	printf("own parameters:\n".ptr);
@@ -134,7 +131,6 @@ fn parameters()
 fn main() -> int
 {
 	fields();
-	copies();
 	printf("after the block: alive %d\n".ptr, alive());
 	parameters();
 	return 0;

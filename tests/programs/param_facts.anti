@@ -3,10 +3,9 @@
 //! and no more: `corner` gets the last element of a block of four and reads it
 //! only when asked. An `own` pointer is the one holder of what it points at
 //! until the function stores it: `adopt` stores the node in a holder, which
-//! moves it, and then writes it through the holder twice. The result of `dup`
-//! is new memory, which the program writes beside the original. A result of 8
-//! or 16 bits keeps its value at each end of its range, through a call that
-//! recursion keeps a call.
+//! moves it, and then writes it through the holder twice. A result of 8 or 16
+//! bits keeps its value at each end of its range, through a call that recursion
+//! keeps a call.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -111,14 +110,6 @@ fn main() -> int
 	let h = alloc Holder { };
 	printf("adopt %lld\n".ptr, adopt(h, alloc Node { v: 5 }));
 	delete(h);
-
-	let a = alloc Node { v: 5 };
-	let b = dup(a);
-	b.v = 7;
-	a.v = a.v + 1;
-	printf("dup %lld %lld\n".ptr, a.v, b.v);
-	delete(a);
-	delete(b);
 
 	printf("i8 %lld %lld\n".ptr, keep_i8(3, -128) as int, keep_i8(3, 127) as int);
 	printf("u8 %lld\n".ptr, keep_u8(3, 255) as int);

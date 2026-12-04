@@ -326,6 +326,28 @@ static bool slice_inits_found(const struct expr *e)
     return true;
 }
 
+/* Whether the object node e holds an operation the checker writes, with
+   the operand it takes: `dup` a value of a type parameter, `destroy` a name
+   of a pointer to one, and `delete` any operand the checker took. Lowering
+   reads the type of the operand of `destroy` as a pointer. */
+static bool object_operand_found(const struct expr *e)
+{
+    const struct type *t = e->as.object.operand->type;
+
+    switch (e->as.object.op) {
+    case TOKEN_DUP:
+        return t != NULL && t->kind == TYPE_PARAM;
+    case TOKEN_DESTROY:
+        return e->as.object.operand->kind == EXPR_NAME && t != NULL &&
+               t->kind == TYPE_POINTER && t->element != NULL &&
+               t->element->kind == TYPE_PARAM;
+    case TOKEN_DELETE:
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* Whether every name of list has its symbol, with its type. */
 static bool bindings_set(const struct binding *list, size_t count)
 {
@@ -411,12 +433,14 @@ static void check_expr(struct verify *v, const struct expr *e)
     case EXPR_FREE:
         need(v, e->as.free_pointer != NULL);
         break;
+    /* The checker writes `dup` of a value of a type parameter, `destroy`
+       of a pointer to one and `delete`, and an allocator where
+       ast_object_takes_from says. */
     case EXPR_OBJECT:
-        need(v, e->as.object.operand != NULL);
-        break;
-    /* lower_take reads the place of a field, as the checker wrote it. */
-    case EXPR_TAKE:
-        need(v, e->as.take != NULL && e->as.take->kind == EXPR_FIELD);
+        need(v, e->as.object.operand != NULL &&
+                    (e->as.object.from == NULL ||
+                     ast_object_takes_from(e->as.object.op)) &&
+                    object_operand_found(e));
         break;
     case EXPR_ATOMIC:
         need(v, e->as.atomic.place != NULL);
@@ -763,9 +787,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         }
         join(&s, walk_expr(v, e->as.format.start, d));
         join(&s, walk_expr(v, e->as.format.take, d));
-        break;
-    case EXPR_TAKE:
-        join(&s, walk_expr(v, e->as.take, d));
         break;
     case EXPR_COLLECT:
         bind(v, e->as.collect.cursor);

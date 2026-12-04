@@ -398,7 +398,7 @@ A handler that ends with `yield none;` counts a failure as `none`, where the res
 
 The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. So does passing it to an `own` parameter, as `Error.wrap` does with its cause, and so does `delete(e)`. The handler names the error no more after either. The name of the error ends with the handler.
 
-`yield v` gives the value as `let` gives a variable its value. A fresh value and an `own` parameter move into the result. An existing value that owns something, such as a local of a class with an `own` field, is refused with the message of `=`, since the local would stay a second owner. `yield dup(a)` gives a copy.
+`yield v` gives the value as `let` gives a variable its value. A fresh value and an `own` parameter move into the result. An existing value that owns something, such as a local of a class with an `own` field, is refused with the message of `=`, since the local would stay a second owner.
 
 `catch fatal` ends the whole program, in a worker as well, and no `defer` runs.
 
@@ -559,7 +559,7 @@ fn caller() -> int
 ```
 
 ```anti refused
-//! error: `Key` has `own` fields, use `dup` instead of `=`
+//! error: `Key` has `own` fields, and `=` does not copy it
 class Leaf
 {
 	pub n: int = 0,
@@ -703,7 +703,7 @@ For a Java programmer:
 For a C programmer:
 
 - `catch { }` with an empty block drops the error on purpose, and deletes it. Nothing leaks.
-- The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle. `dup(e)` keeps a copy.
+- The error is freed at the end of the handler. The checker refuses a bare `e` stored by `let`, `=` or `yield`, or into a literal, which would dangle.
 - `catch fatal` is the `perror` and `exit` pair: it prints the error and ends the program with its code, or with 1 when the code is 0.
 
 For a C++ programmer:

@@ -67,8 +67,8 @@ A function body draws its statements from the constructs of
 - `may fail` with `catch e`, `catch`, a handler that yields `none`, `try` and
   `fail`
 - ownership: a move into an `own` parameter, an owning field, `alloc` and
-  `delete`, `dup` and a resource returned by value, each torn down on every
-  exit of its block
+  `delete` and a resource returned by value, each torn down on every exit of
+  its block
 - closures that read and change the locals they capture
 - `defer` at the end of a block
 - workers over a slice and over an object, and an atomic field that two calls

@@ -5,9 +5,8 @@
 #   SOURCE    tests/traps/table.anti
 #   WORK      a directory for the files
 #
-# delete, destroy and dup are calls into the runtime, which checks in
-# every mode, and so do the teardown and the copy of a class value held
-# inline. A dispatch, `is` and `as` check in dev mode, and release mode
+# delete is a call into the runtime, which checks in every mode, and so does
+# the teardown of a class value held inline. A dispatch, `is` and `as` check in dev mode, and release mode
 # keeps the raw load.
 
 cmake_minimum_required(VERSION 3.21)
@@ -23,22 +22,18 @@ endfunction()
 file(MAKE_DIRECTORY "${WORK}")
 antic_program("${WORK}/table_release" "${SOURCE}")
 antic_program("${WORK}/table_dev" "${SOURCE}" --dev)
-foreach(case delete destroy dup)
-    traps(release ${case} Square)
-    traps(dev ${case} Square)
-endforeach()
+traps(release delete Square)
+traps(dev delete Square)
 foreach(case call is as)
     traps(dev ${case} Shape)
 endforeach()
-foreach(case inline copy_inline)
-    traps(release ${case} Part)
-    traps(dev ${case} Part)
-endforeach()
+traps(release inline Part)
+traps(dev inline Part)
 
 antic_build(--runtime "${RUNTIME}" -S -o "${WORK}/release.s" "${SOURCE}")
 # The function run holds the dispatch, `is` and `as`, and release mode
-# inlines it into main. The teardown and the copy of Holder, which are
-# functions of their own, check in every mode. The body of main runs from
+# inlines it into main. The teardown of Holder, a function of its own,
+# checks in every mode. The body of main runs from
 # its label to the comment llc writes after every function.
 #
 # Each host spells the label its own way: `table.main:` on ELF,

@@ -1,2 +1,2 @@
-literal_moves.anti:18:10: error: `k` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(k)`
-literal_moves.anti:23:19: error: `k` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(k)`
+literal_moves.anti:18:10: error: `k` belongs to the caller and does not move. Mark it `own` to take it over
+literal_moves.anti:23:19: error: `k` belongs to the caller and does not move. Mark it `own` to take it over

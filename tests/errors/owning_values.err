@@ -1,7 +1,7 @@
-owning_values.anti:23:7: error: `p` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(p)`
+owning_values.anti:23:7: error: `p` belongs to the caller and does not move. Mark it `own` to take it over
 owning_values.anti:28:9: error: `delete` needs a class pointer, found `*Pair`
-owning_values.anti:34:10: error: `Pair` owns what its parts own, use `dup` instead of `=`
-owning_values.anti:35:6: error: `Pair` owns what its parts own, use `dup` instead of `=`
-owning_values.anti:37:10: error: `(Key, int)` owns what its parts own, use `dup` instead of `=`
-owning_values.anti:38:6: error: `(Key, int)` owns what its parts own, use `dup` instead of `=`
+owning_values.anti:34:10: error: `Pair` owns what its parts own, and `=` does not copy it
+owning_values.anti:35:6: error: `Pair` owns what its parts own, and `=` does not copy it
+owning_values.anti:37:10: error: `(Key, int)` owns what its parts own, and `=` does not copy it
+owning_values.anti:38:6: error: `(Key, int)` owns what its parts own, and `=` does not copy it
 owning_values.anti:39:13: error: `Pair` owns what its parts own, and the repeat form copies one value into every element

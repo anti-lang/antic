@@ -585,8 +585,8 @@ static void emit_uses(struct text *out, const struct type *t,
    by value is written before it, so the definition stands complete. */
 /* DESIGN: an owning struct or tuple keeps its layout in the
    header, and a comment says it owns what its parts own. Anti tears it
-   down once and copies it with `dup`, so C code that copies it by value
-   and keeps both copies frees what they own twice. */
+   down once and moves it, so C code that copies it by value and keeps
+   both copies frees what they own twice. */
 static void owning_note(struct text *out, const struct type *t)
 {
     if ((t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE) &&
@@ -949,13 +949,12 @@ static void slot_names(const struct table_entry *entries, size_t count,
 
 /* Whether name, of length characters, is one of the helpers the header
    writes for the class t as `anti_<t>_<name>`: `init`, `construct`,
-   `delete`, `destroy`, `dup`, `descriptor` and `vtable`, and `as_<I>` and
+   `delete`, `descriptor` and `vtable`, and `as_<I>` and
    `<I>_vtable` for each interface the chain implements. */
 static bool is_helper(const struct type *t, const char *name, size_t length)
 {
     static const char *const helpers[] = {"init", "construct", "delete",
-                                          "destroy", "dup", "descriptor",
-                                          "vtable"};
+                                          "descriptor", "vtable"};
     const struct type *up;
     size_t i;
     bool found = false;
@@ -1101,7 +1100,7 @@ static void class_table(struct text *out, const struct class_parts *p)
 }
 
 /* The struct of the class sym, its descriptor, its table and init, the
-   counterpart of `Class(args)`, and delete, destroy and dup. */
+   counterpart of `Class(args)`, and delete. */
 static void class_struct(struct text *out, const struct symbol *sym,
                          const struct class_parts *p)
 {
@@ -1150,14 +1149,8 @@ static void class_struct(struct text *out, const struct symbol *sym,
     }
     text_appendf(out,
                  "static inline void anti_%s_delete(%s *self)\n"
-                 "{\n    anti_rt_delete(self, &anti_%s_descriptor);\n}\n"
-                 "static inline void anti_%s_destroy(%s *self)\n"
-                 "{\n    anti_rt_destroy(self, &anti_%s_descriptor);\n}\n"
-                 "static inline %s *anti_%s_dup(%s *self)\n"
-                 "{\n    return (%s *)anti_rt_dup(self, "
-                 "&anti_%s_descriptor);\n}\n\n",
-                 name, name, name, name, name, name, name, name, name, name,
-                 name);
+                 "{\n    anti_rt_delete(self, &anti_%s_descriptor);\n}\n\n",
+                 name, name, name);
 }
 
 /* DESIGN: an interface sub-object is a field of the object, so C
@@ -1530,10 +1523,6 @@ static void write_root(struct text *out,
                 "/* Run the destruct chain of the object, free what it owns "
                 "and free it. */\n"
                 "void anti_rt_delete(void *object, "
-                "const anti_descriptor *type);\n"
-                "void anti_rt_destroy(void *object, "
-                "const anti_descriptor *type);\n"
-                "void *anti_rt_dup(void *object, "
                 "const anti_descriptor *type);\n\n");
             return;
         }

@@ -73,8 +73,8 @@ should alter may move.
   stays right while `destruct` of the outer class runs twice. Give that class
   a `destruct` that counts its calls.
 - A copy of an `own` field inside a class copy runs no constructor. A test
-  that copies with `dup` adds the blocks it knows the copy made by hand, with
-  a comment that says so.
+  copies with `dup` of a value of a type parameter. It adds the blocks it
+  knows the copy made by hand, with a comment that says so.
 - Run the new test on the compiler before the change. A test that passes
   there cannot fail, and its count is the wrong one.
 - A program that uses `may fail` or `catch` imports `anti.lang`. Its dev-mode
@@ -95,14 +95,8 @@ should alter may move.
   tuples or structs reaches that code, and `std_collection_parts` finds a
   double teardown there.
 - A copy of a generic checks again only the nodes whose type holds a type
-  parameter. A mark set on the generic node, such as `value` of `dup`, keeps
-  its meaning in every copy. The tree of a library file must carry it.
-- `take(x.f)` is the node `EXPR_TAKE`, which the checker writes from the call
-  in `sema_check_take` of `sema_value.c`. Its type is that of the field, and
-  a copy of a generic takes it from the generic node, as it takes the type of
-  an atomic operation. `sema_free.c` counts the field alive afterwards, since
-  `none` is a value that `=` tears down. The tree of a
-  library file carries the node, and the format version is 92.
+  parameter. A mark set on the generic node keeps its meaning in every copy.
+  The tree of a library file must carry it.
 - `execute_process` in a script of `tests/` passes `ENCODING NONE`, or
   `raw_output` fails.
 - A file restored with `cp` right after a build may carry the time of its

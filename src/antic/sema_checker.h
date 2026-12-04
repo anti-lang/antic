@@ -17,8 +17,7 @@
    capture. sema_value.c holds the value rules: what a value owns, and
    when it moves, when it is copied and when a copy is refused.
    sema_escape.c refuses a reference to a local that would outlive the
-   local. sema_free.c finds the `=` into an `own` field of `self` that
-   `delete`, `destroy` or a move left dead, which tears nothing down.
+   local.
    sema_generic.c checks generics, and sema_copies.c compiles their
    copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
@@ -146,8 +145,6 @@ struct checker {
     /* The call of the expression statement checked now, whose value
        nothing takes, or NULL. */
     const struct expr *discarded;
-    /* The value checked now that a new owner takes over, or NULL. */
-    const struct expr *keeper;
     /* The value of the `let` checked now, or NULL. A tuple literal there
        leaves a value of an abstract class to the `let`, which names its
        local as `let s = *sp;` does, by Q6 of "Answers of 2026-11-10". */
@@ -603,10 +600,6 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
                              const char *word);
 bool sema_refuse_count_write(struct checker *c, const struct expr *target,
                              struct pos pos);
-/* Refuse a write of target that `=` refuses with the same words: the
-   variable of a `for` and a part of its copy and `count` of a
-   collection. Returns whether it refused. */
-bool sema_refuse_write(struct checker *c, const struct expr *target);
 
 void sema_walk_worker(struct checker *c, const struct item *worker);
 bool sema_filled_somewhere(const struct checker *c, const struct type *t);
@@ -664,14 +657,6 @@ void sema_bind_value(struct checker *c, struct expr *value, struct name into,
                      const struct type *t);
 void sema_refuse_owned_copy(struct checker *c, const struct expr *value,
                             const struct type *t);
-/* `take(x.f)`, the call e, which becomes EXPR_TAKE. */
-struct type *sema_check_take(struct checker *c, struct expr *e);
-/* Refuse value, an `own` field, as the value of the `own` field into,
-   which target names when an assignment writes it. */
-void sema_refuse_own_field_copy(struct checker *c,
-                                const struct struct_field *into,
-                                const struct expr *value,
-                                const struct expr *target);
 /* Whether value, a part of a tuple or struct literal, moves into
    it, and the move of such a part once the literal has read every part.
    literal names the type of the literal. */
@@ -682,8 +667,6 @@ void sema_move_into_literal(struct checker *c, struct expr *value,
    value owns something or whose type holds a type parameter, and give
    whether it did. */
 bool sema_refuse_caller_value(struct checker *c, const struct expr *value);
-struct type *sema_check_kept(struct checker *c, struct expr *e,
-                             struct type *expected, bool kept);
 bool sema_owned_param(const struct symbol *callee, size_t index);
 bool sema_move_caught(struct checker *c, const struct symbol *callee,
                        struct expr *arg);
@@ -699,15 +682,6 @@ void sema_note_move(struct checker *c, const struct symbol *callee,
    on is an error. */
 void sema_check_escapes(struct checker *c, const struct item *it,
                         size_t first);
-
-/* sema_free.c */
-
-/* Mark each `=` of the body of it, which the checker checked, that tears
-   nothing down, since its target is an `own` field of `self` that a path
-   left dead. It reads nothing when a diagnostic from index first on is
-   an error of the checker. */
-void sema_mark_dead_fields(struct checker *c, const struct item *it,
-                           size_t first);
 
 /* sema_generic.c */
 bool sema_generic_open(struct checker *c, const struct expr *e,

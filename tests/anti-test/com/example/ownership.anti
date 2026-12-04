@@ -110,31 +110,6 @@ fn helper_delete(k: int) -> int
 	return before * 10 + Node.live.load();
 }
 
-/// The count of the nodes alive after `destroy`, which is 0, and the memory
-/// goes back with `free`.
-fn helper_destroy(k: int) -> int
-{
-	let p = alloc Node { n: k, leaf: alloc Leaf { n: k } };
-	let before = Node.live.load();
-	destroy(p);
-	let after = Node.live.load();
-	free(p);
-	return before * 10 + after;
-}
-
-fn helper_dup(k: int) -> int
-{
-	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-	let copy = dup(&node);
-	let n = copy.n + leaf_n(copy.leaf);
-	if copy.leaf != node.leaf {
-		n += 1000;
-	}
-	Node.live.add(1);
-	delete(copy);
-	return n;
-}
-
 fn helper_address_and_read(k: int) -> int
 {
 	let x = k;
@@ -166,10 +141,12 @@ fn helper_to_slice(k: int) -> int
 	free(all.ptr);
 	return n;
 }
-fn helper_take(k: int) -> int
+fn helper_emptied(k: int) -> int
 {
 	let node = Node { n: k, leaf: alloc Leaf { n: k + 1 } };
-	let taken = take(node.leaf) else {
+	let leaf = node.leaf;
+	node.leaf = none;
+	let taken = leaf else {
 		return -1;
 	};
 	let n = taken.n * 100 + (node.leaf == none) as int;
@@ -222,45 +199,6 @@ tests
 	{
 		let got5 = helper_delete(1);
 		assert(got5 == 10);
-	}
-
-	fn destroy_in_a_helper()
-	{
-		let got6 = helper_destroy(2);
-		assert(got6 == 10);
-	}
-
-	fn destroy_in_tests()
-	{
-		let p = alloc Node { n: 6, leaf: alloc Leaf { n: 7 } };
-		let got7 = Node.live.load();
-		assert(got7 == 1);
-		destroy(p);
-		let got8 = Node.live.load();
-		assert(got8 == 0);
-		free(p);
-	}
-
-	fn dup_in_a_helper()
-	{
-		let got9 = helper_dup(5);
-		assert(got9 == 1011);
-		let got10 = Node.live.load();
-		assert(got10 == 0);
-	}
-
-	fn dup_in_tests()
-	{
-		let node = Node { n: 8, leaf: alloc Leaf { n: 9 } };
-		let copy = dup(&node);
-		assert(copy.n == 8);
-		let got11 = leaf_n(copy.leaf);
-		assert(got11 == 9);
-		assert(copy.leaf != node.leaf);
-		Node.live.add(1);
-		delete(copy);
-		let got12 = Node.live.load();
-		assert(got12 == 1);
 	}
 
 	fn address_and_read_in_a_helper()
@@ -324,16 +262,18 @@ tests
 		assert(all[0] + all[1] == 23);
 		free(all.ptr);
 	}
-	fn take_in_a_helper()
+	fn emptied_in_a_helper()
 	{
-		let got24 = helper_take(4);
+		let got24 = helper_emptied(4);
 		assert(got24 == 501);
 	}
 
-	fn take_in_tests()
+	fn emptied_in_tests()
 	{
 		let node = Node { n: 50, leaf: alloc Leaf { n: 51 } };
-		let taken = take(node.leaf) else {
+		let leaf = node.leaf;
+		node.leaf = none;
+		let taken = leaf else {
 			assert(false);
 			return;
 		};

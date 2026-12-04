@@ -1,0 +1,23 @@
+//! A constant type argument in the type of a field: `Grid` holds a `Row<3>`,
+//! whose array has the length the argument gives. The program prints the length
+//! and the sum of the cells.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+struct Row<N: int>
+{
+	cells: [N]int,
+}
+
+struct Grid
+{
+	row: Row<3>,
+}
+
+fn main() -> int
+{
+	let g = Grid { row: Row<3> { cells: [1, 2, 3] } };
+	let sum = g.row.cells[0] + g.row.cells[1] + g.row.cells[2];
+	printf("%d %d\n".ptr, g.row.cells.len as c_int, sum as c_int);
+	return 0;
+}

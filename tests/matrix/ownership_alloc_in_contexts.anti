@@ -1,11 +1,11 @@
 //! `alloc` of a literal, `alloc(T, n)`, `alloc` of a class with arguments,
-//! `free`, `delete` and `destroy`, each in these places: method, loop body,
-//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
-//! class at module level. Each place is a function of its own that fills a
-//! `Marks`, and the program prints one line per construct and place. A `Node`
-//! and a `Built` count themselves alive, so the line of `delete` and of
-//! `destroy` holds the count after it. A worker deletes no object, so it tears
-//! each down in place and frees it.
+//! `free` and `delete`, each in these places: method, loop body, switch arm, if
+//! let, defer, catch handler, closure, worker, generic body, a class at module
+//! level. Each place is a function of its own that fills a `Marks`, and the
+//! program prints one line per construct and place. A `Node` and a `Built`
+//! count themselves alive, so the line of `delete` holds the count after it. A
+//! worker deletes no object, so it tears each down in place through a generic
+//! function and frees it.
 
 import anti.lang;
 
@@ -53,7 +53,6 @@ struct Marks
 	built: int,
 	freed: int,
 	deleted: int,
-	destroyed: int,
 }
 
 fn held(k: int) -> ?int
@@ -111,9 +110,7 @@ class Inner
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 	}
 }
 
@@ -138,9 +135,7 @@ class Places
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 	}
 
 	pub fn in_class(self, k: int, m: *Marks)
@@ -168,9 +163,7 @@ fn in_loop(k: int, m: *Marks)
 		m.freed += 1;
 		delete(b);
 		m.deleted += 10 + Built.live.load();
-		destroy(p);
-		m.destroyed += 10 + Node.live.load();
-		free(p);
+		delete(p);
 	}
 }
 
@@ -216,9 +209,7 @@ fn in_switch(k: int, m: *Marks)
 				let node = p else {
 					return;
 				};
-				destroy(node);
-				m.destroyed = 10 + Node.live.load();
-				free(node);
+				delete(node);
 			},
 		}
 	}
@@ -241,9 +232,7 @@ fn in_if_let(k: int, m: *Marks)
 		}
 		delete(b);
 		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 	} else {
 		let p = alloc Node { n: -1 };
 		m.literal = p.n;
@@ -260,9 +249,7 @@ fn in_defer(k: int, m: *Marks)
 		return;
 	};
 	defer {
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 	}
 	defer {
 		delete(b);
@@ -304,9 +291,7 @@ fn in_catch(k: int, m: *Marks)
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 		yield 0;
 	};
 }
@@ -332,9 +317,7 @@ fn in_closure(k: int, m: *Marks)
 		m.freed = 1;
 		delete(b);
 		m.deleted = 10 + Built.live.load();
-		destroy(p);
-		m.destroyed = 10 + Node.live.load();
-		free(p);
+		delete(p);
 	}, k);
 }
 
@@ -353,9 +336,9 @@ worker fn tally(part: []int) -> int
 		let b = alloc Built(x);
 		sum += b.n;
 		free(q);
-		destroy(b);
+		clear(b);
 		free(b);
-		destroy(p);
+		clear(p);
 		free(p);
 	}
 	return sum;
@@ -376,7 +359,6 @@ fn in_worker(k: int, m: *Marks)
 	free(room);
 	m.freed = 1;
 	m.deleted = 10 + Built.live.load();
-	m.destroyed = 10 + Node.live.load();
 }
 
 class Slot<T>
@@ -398,11 +380,17 @@ fn in_generic<T>(own x: T, own y: T, k: int, m: *Marks) -> ?*T
 	m.built = b.n;
 	delete(b);
 	m.deleted = 10 + Built.live.load();
-	destroy(p);
-	m.destroyed = 10 + Node.live.load();
-	free(p);
+	delete(p);
 	m.freed = 1;
 	return q;
+}
+
+/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
+/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
+/// built yet.
+fn clear<T>(own p: *T)
+{
+	destroy(p);
 }
 
 fn show(place: str, m: *Marks)
@@ -412,13 +400,12 @@ fn show(place: str, m: *Marks)
 	printf("alloc with arguments in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.built as c_int);
 	printf("free in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.freed as c_int);
 	printf("delete in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.deleted as c_int);
-	printf("destroy in %.*s: %d\n".ptr, place.len as c_int, place.ptr, m.destroyed as c_int);
-	*m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0, destroyed: 0 };
+	*m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0 };
 }
 
 fn main() -> int
 {
-	let m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0, destroyed: 0 };
+	let m = Marks { literal: 0, many: 0, built: 0, freed: 0, deleted: 0 };
 	let places = Places { base: 100 };
 	places.in_method(1, &m);
 	show("method", &m);
@@ -442,7 +429,7 @@ fn main() -> int
 		return 1;
 	};
 	m.many = kept[0].n;
-	destroy(&kept[0]);
+	clear(&kept[0]);
 	free(kept);
 	show("generic body", &m);
 	places.in_class(15, &m);

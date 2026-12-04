@@ -6,9 +6,9 @@ after delete: 5 live
 after free_all: 0 live
 failed: none 1, 4 lent, 0 live
 lender: 10 lent, strings kept 1
-after destroy: 6 live
+after delete through the lender: 5 live
 after free_all: 0 live
 arena: oak, 1 live
-after destroy: 1 live
+after delete over the arena: 1 live
 after free_all: 0 live
 at the end: taken 4, given 4, opened 4, closed 4

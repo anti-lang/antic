@@ -222,8 +222,8 @@ void test_nullable(void)
                  "fn f() -> int { return getenv(\"HOME\".ptr)[0] as int; }\n",
                  "the value may be `none`, check it or use `?*T`");
 
-    /* `is`, `as` and `as?` take a `?*T`: `none` is of no class. `dup`,
-       `delete` and `destroy` read the table and need a checked one. */
+    /* `is`, `as` and `as?` take a `?*T`: `none` is of no class. `delete`
+       reads the table and needs a checked one. */
     accepts("class Shape { pub n: int = 0 }\n"
             "class Circle inherits Shape { pub r: int = 0 }\n"
             "fn f(p: ?*Shape) -> bool { return p is *Circle; }\n");
@@ -232,9 +232,6 @@ void test_nullable(void)
             "fn f(p: ?*Shape) -> ?*Circle { return p as? *Circle; }\n");
     rejects_with("class Shape { pub n: int = 0 }\n"
                  "fn f(p: ?*Shape) { delete(p); }\n",
-                 "`p` may be `none`, check it or use `?*T`");
-    rejects_with("class Shape { pub n: int = 0 }\n"
-                 "fn f(p: ?*Shape) -> *Shape { return dup(p); }\n",
                  "`p` may be `none`, check it or use `?*T`");
 
     /* A field of a class follows the same rule as a local. */

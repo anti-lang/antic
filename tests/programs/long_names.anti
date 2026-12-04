@@ -48,18 +48,15 @@ fn main() -> int
 	};
 	h.counts[0] = 10;
 	h.counts[1] = 20;
-	let c = dup(h);
-	h.counts[1] = 0;
-	printf("%d %d\n".ptr, c.counts[0] as c_int, c.counts[1] as c_int);
-	let first = c as *First;
-	let second = c as *Second;
+	printf("%d %d\n".ptr, h.counts[0] as c_int, h.counts[1] as c_int);
+	let first = h as *First;
+	let second = h as *Second;
 	printf("%d %d\n".ptr, first.label() as c_int, second.label() as c_int);
 	let one = alloc PrefixyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyOne { };
 	let two = alloc PrefixyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyTwo { };
 	printf("%d %d\n".ptr, one.v as c_int, two.v as c_int);
 	delete(one);
 	delete(two);
-	delete(c);
 	delete(h);
 	return 0;
 }

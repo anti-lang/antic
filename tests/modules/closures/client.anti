@@ -34,9 +34,7 @@ fn main() -> int
 	printf("clicks %d\n".ptr, clicks as c_int);
 	let t = alloc walk.Timer { tick: triple };
 	t.on_tick(add_ten);
-	let copy = dup(t);
+	printf("ticks %d\n".ptr, t.run(3) as c_int);
 	delete(t);
-	printf("ticks %d\n".ptr, copy.run(3) as c_int);
-	delete(copy);
 	return 0;
 }

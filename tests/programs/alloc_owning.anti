@@ -61,6 +61,14 @@ fn litter(bytes: int)
 	free(junk);
 }
 
+/// Tear down the value at `p` in place. `destroy` stands on a pointer to a
+/// value of a type parameter alone, and `alloc [n]T` with its `delete` is not
+/// built yet.
+fn clear<T>(own p: *T)
+{
+	destroy(p);
+}
+
 fn main() -> int
 {
 	litter(2 * size_of(Pair));
@@ -70,8 +78,8 @@ fn main() -> int
 	pairs[0] = Pair { k: key(1), n: 1 };
 	pairs[1] = Pair { k: key(2), n: 2 };
 	printf("pairs %d %d\n".ptr, pairs[0].k.n as c_int, pairs[1].n as c_int);
-	destroy(&pairs[0]);
-	destroy(&pairs[1]);
+	clear(&pairs[0]);
+	clear(&pairs[1]);
 	free(pairs);
 
 	litter(2 * size_of((Key, int)));
@@ -81,8 +89,8 @@ fn main() -> int
 	tuples[0] = (key(3), 3);
 	tuples[1] = (key(4), 4);
 	printf("tuples %d %d\n".ptr, tuples[0].0.n as c_int, tuples[1].1 as c_int);
-	destroy(&tuples[0]);
-	destroy(&tuples[1]);
+	clear(&tuples[0]);
+	clear(&tuples[1]);
 	free(tuples);
 
 	litter(2 * size_of(?Key));
@@ -92,7 +100,7 @@ fn main() -> int
 	optionals[0] = key(5);
 	optionals[1] = none;
 	printf("optionals %d\n".ptr, (optionals[1] == none) as c_int);
-	destroy(&optionals[0]);
+	clear(&optionals[0]);
 	free(optionals);
 
 	printf("live %d %d\n".ptr, Leaf.live.load() as c_int,

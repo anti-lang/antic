@@ -1,0 +1,37 @@
+//! A generic list of a library module whose nodes own their successor. It
+//! pushes at its front and pops from it by `=` into its `own` fields, which
+//! frees nothing [M-9]. The library file carries the checked tree of each
+//! function, and the client compiles its copies from it.
+
+/// A node that owns the node after it.
+pub class Node<T>
+{
+	pub value: T,
+	pub own next: ?*Node<T> = none,
+}
+
+/// A list of nodes, the first of which it owns.
+pub class Chain<T>
+{
+	own head: ?*Node<T> = none,
+
+	/// Put `value` in front of the first node.
+	pub fn push_front(self, own value: T)
+	{
+		let n = alloc Node<T> { value: value };
+		n.next = self.head;
+		self.head = n;
+	}
+
+	/// Take the first node out of the list, or `none` when it is empty.
+	pub fn pop_front(self) -> ?*Node<T>
+	{
+		let first = self.head;
+		let n = first else {
+			return none;
+		};
+		self.head = n.next;
+		n.next = none;
+		return n;
+	}
+}

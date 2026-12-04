@@ -22,14 +22,6 @@ alloc, an owned object and delete
   destruct Vehicle 4
   destruct Wheel 41
   destruct Wheel 40
-destroy of a local
-  construct Wheel 50
-  construct Vehicle 5
-  construct Car 5 with wheel 50
-  destruct Car 5
-  destruct Vehicle 5
-  destruct Wheel 50
-  after destroy
 an array, last to first
   construct Wheel 60
   construct Wheel 61

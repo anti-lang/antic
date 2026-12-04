@@ -1,6 +1,6 @@
 //! The default `==` of a class with an `own []byte` field compares the bytes
-//! element by element, so a `dup` is equal to its original and stops being
-//! equal after one byte changes.
+//! element by element, so two objects made alike are equal and stop being equal
+//! after one byte changes.
 
 import anti.io;
 import anti.text;
@@ -37,7 +37,7 @@ class Doc
 fn main() -> int
 {
 	let a = Doc.of("x", 5);
-	let b = dup(a);
+	let b = Doc.of("x", 5);
 	let c = Doc.of("x", 5);
 	say(f"{a == b} {a == c} {a.hash() == c.hash()}");
 	b.poke(4);

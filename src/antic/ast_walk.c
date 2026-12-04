@@ -1,7 +1,8 @@
 /* The one walk of a function body that every analysis searching a whole
    body or expression for a kind of node visits through. An analysis that
    follows one path of the tree, the last statement of a block or the
-   operands of a condition, recurses on its own. */
+   operands of a condition, recurses on its own. The file also says which
+   operation of an EXPR_OBJECT takes an allocator. */
 
 #include "ast.h"
 
@@ -140,9 +141,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
     case EXPR_COLLECT:
         walk_iteration(v, &e->as.collect);
         return;
-    case EXPR_TAKE:
-        ast_walk_expr(v, e->as.take);
-        return;
     case EXPR_INT:
     case EXPR_FLOAT:
     case EXPR_CHAR:
@@ -243,4 +241,14 @@ void ast_walk_block(const struct ast_visitor *v, const struct block *b)
     for (i = 0; b != NULL && i < b->count; i++) {
         walk_stmt(v, b->stmts[i]);
     }
+}
+
+/* DESIGN: `delete(p, from)` alone takes an allocator, until step D13 of
+   sprint 2 of v2 removes it. The checker refuses one after `dup` and
+   `destroy`, the verifier of a library file refuses a tree that holds
+   one there, and lowering reads the allocator of a node where this
+   holds, so the three decide by this one test. */
+bool ast_object_takes_from(enum token_kind op)
+{
+    return op == TOKEN_DELETE;
 }

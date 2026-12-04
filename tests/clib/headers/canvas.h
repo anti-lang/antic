@@ -27,8 +27,6 @@ typedef struct anti_Object {
 
 /* Run the destruct chain of the object, free what it owns and free it. */
 void anti_rt_delete(void *object, const anti_descriptor *type);
-void anti_rt_destroy(void *object, const anti_descriptor *type);
-void *anti_rt_dup(void *object, const anti_descriptor *type);
 
 typedef struct Ink Ink;
 typedef struct Ink_vtable {
@@ -55,14 +53,6 @@ extern const anti_descriptor anti_Ink_descriptor;
 static inline void anti_Ink_delete(Ink *self)
 {
     anti_rt_delete(self, &anti_Ink_descriptor);
-}
-static inline void anti_Ink_destroy(Ink *self)
-{
-    anti_rt_destroy(self, &anti_Ink_descriptor);
-}
-static inline Ink *anti_Ink_dup(Ink *self)
-{
-    return (Ink *)anti_rt_dup(self, &anti_Ink_descriptor);
 }
 
 
@@ -101,14 +91,6 @@ void anti_Shape_init(Shape *self);
 static inline void anti_Shape_delete(Shape *self)
 {
     anti_rt_delete(self, &anti_Shape_descriptor);
-}
-static inline void anti_Shape_destroy(Shape *self)
-{
-    anti_rt_destroy(self, &anti_Shape_descriptor);
-}
-static inline Shape *anti_Shape_dup(Shape *self)
-{
-    return (Shape *)anti_rt_dup(self, &anti_Shape_descriptor);
 }
 
 /** The area of the shape, which each class below decides. */
@@ -155,14 +137,6 @@ void anti_Square_init(Square *self);
 static inline void anti_Square_delete(Square *self)
 {
     anti_rt_delete(self, &anti_Square_descriptor);
-}
-static inline void anti_Square_destroy(Square *self)
-{
-    anti_rt_destroy(self, &anti_Square_descriptor);
-}
-static inline Square *anti_Square_dup(Square *self)
-{
-    return (Square *)anti_rt_dup(self, &anti_Square_descriptor);
 }
 
 extern const Ink_vtable anti_Square_Ink_vtable;
@@ -219,14 +193,6 @@ static inline void anti_Circle_delete(Circle *self)
 {
     anti_rt_delete(self, &anti_Circle_descriptor);
 }
-static inline void anti_Circle_destroy(Circle *self)
-{
-    anti_rt_destroy(self, &anti_Circle_descriptor);
-}
-static inline Circle *anti_Circle_dup(Circle *self)
-{
-    return (Circle *)anti_rt_dup(self, &anti_Circle_descriptor);
-}
 
 int32_t Circle_area(Circle *self);
 
@@ -265,14 +231,6 @@ static inline void anti_Tint_delete(Tint *self)
 {
     anti_rt_delete(self, &anti_Tint_descriptor);
 }
-static inline void anti_Tint_destroy(Tint *self)
-{
-    anti_rt_destroy(self, &anti_Tint_descriptor);
-}
-static inline Tint *anti_Tint_dup(Tint *self)
-{
-    return (Tint *)anti_rt_dup(self, &anti_Tint_descriptor);
-}
 
 
 /** The colour at the shade k. */
@@ -309,14 +267,6 @@ void anti_Stamp_init(Stamp *self);
 static inline void anti_Stamp_delete(Stamp *self)
 {
     anti_rt_delete(self, &anti_Stamp_descriptor);
-}
-static inline void anti_Stamp_destroy(Stamp *self)
-{
-    anti_rt_destroy(self, &anti_Stamp_descriptor);
-}
-static inline Stamp *anti_Stamp_dup(Stamp *self)
-{
-    return (Stamp *)anti_rt_dup(self, &anti_Stamp_descriptor);
 }
 
 extern const Ink_vtable anti_Stamp_Ink_vtable;
@@ -359,14 +309,6 @@ void anti_Tile_init(Tile *self);
 static inline void anti_Tile_delete(Tile *self)
 {
     anti_rt_delete(self, &anti_Tile_descriptor);
-}
-static inline void anti_Tile_destroy(Tile *self)
-{
-    anti_rt_destroy(self, &anti_Tile_descriptor);
-}
-static inline Tile *anti_Tile_dup(Tile *self)
-{
-    return (Tile *)anti_rt_dup(self, &anti_Tile_descriptor);
 }
 
 int32_t Tile_Shape_area(Tile *self);

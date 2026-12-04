@@ -1,0 +1,12 @@
+//! `destroy(p, from)` is gone with the allocator form of `destroy`, also on a
+//! pointer to a type parameter, and gets the one message of `destroy`.
+
+fn drop<T>(own p: *T, from: *Object)
+{
+	destroy(p, from);
+}
+
+fn main() -> int
+{
+	return 0;
+}

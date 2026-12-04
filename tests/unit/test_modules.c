@@ -316,7 +316,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 132, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 133, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1622,9 +1622,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 133;
+    copy[4] = 134;
     refuses_file(copy, sizeof copy,
-                 "has format version 133, and antic reads version 132");
+                 "has format version 134, and antic reads version 133");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4432,7 +4432,7 @@ static void local_without_type(struct damaged *s)
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
-   array, `in`, `take`, an index as a target, a destructuring, `==` that
+   array, `in`, an index as a target, a destructuring, `==` that
    calls an `operator fn eq` of a part, a hash that calls an `operator fn
    hash` of a part and the two walks of an iterator, which lend each
    element and copy it. */
@@ -4467,7 +4467,7 @@ static const char forms_source[] =
     "pub fn forms<T>(x: T, n: int, b: *FB, xs: []int, pair: (int, int),"
     " w: FW, v: FW, h: (FH, int), bag: *FBag) -> int {\n"
     "    let arr = [n; 4];\n"
-    "    let held = take(b.p);\n"
+    "    let held = b.p;\n"
     "    xs[0] = 1;\n"
     "    let (l, r) = pair;\n"
     "    let same = w == v;\n"
@@ -4510,19 +4510,6 @@ static void repeat_without_value(struct damaged *s)
 static void repeat_without_count(struct damaged *s)
 {
     forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count = NULL;
-}
-
-static void take_without_place(struct damaged *s)
-{
-    forms_let(s, "held", EXPR_TAKE)->as.take = NULL;
-}
-
-/* `take(b)`, of a name in place of a field. */
-static void take_of_a_name(struct damaged *s)
-{
-    struct expr *take = forms_let(s, "held", EXPR_TAKE);
-
-    take->as.take = take->as.take->as.field.base;
 }
 
 /* The target `xs[0]` without a type, on a slice. */
@@ -4745,8 +4732,6 @@ static void damaged_forms(void)
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
         repeat_without_count,
-        take_without_place,
-        take_of_a_name,
         index_target_without_type,
         index_target_without_base,
         index_target_on_base_without_type,
@@ -5773,7 +5758,7 @@ static void state_past_states(struct damaged *s)
 
 static void expr_past_kinds(struct damaged *s)
 {
-    tree_let(s, "added")->kind = EXPR_TAKE + 1;
+    tree_let(s, "added")->kind = EXPR_PATTERN + 1;
 }
 
 static void stmt_past_kinds(struct damaged *s)

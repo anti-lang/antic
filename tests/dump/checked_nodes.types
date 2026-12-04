@@ -1,4 +1,4 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field, `to_slice` of\nan iterator and `take` of an `own` field."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field and `to_slice`\nof an iterator."
 import anti.lang
 struct_decl Node
   field n                  int
@@ -128,26 +128,6 @@ class_decl Tagged          Tagged
     block
       return_stmt
         int_lit 1          int
-class_decl Holder          Holder
-  field item
-    type ?*
-      type Node
-    pub
-    own
-    default
-      none                 ?*Node
-function taken             fn(*Holder) -> ?*Node
-  param h                  *Holder
-    type *
-      type Holder
-  result
-    type ?*
-      type Node
-  block
-    return_stmt
-      take                 ?*Node
-        field item         ?*Node
-          ident h          *Holder
 function main              fn() -> int
   result
     type int

@@ -1,1 +1,0 @@
-ownership_take_of_an_enum_value.anti:11:15: error: `take` takes an `own` field, and `Mode.A` is not `own`

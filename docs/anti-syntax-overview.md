@@ -117,7 +117,7 @@ import anti.text;
 import anti.text.{equal};
 ```
 
-Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `destroy` and `delete` need `anti.mem`.
+Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
 
 `import anti.collection.map.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `map.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
@@ -817,10 +817,10 @@ c.move(1.0, 1.0);
 - `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final class` and `final fn` forbid inheritance and replacement.
 - `concrete fn` replaces an inherited entry, `concrete fn Base::f` documents which, `concrete fn Iface::f` fills one interface's table only.
 - Fields are private unless `pub` or `protected`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
-- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and `destroy`, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
+- `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
-- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `destroy(&v)` does the same without the free. `destroy(&v)` of a local moves `v` out, so its block skips its teardown, and `destroy` of a part of a local is refused. `delete(p, from)` and `destroy(p, from)` give every piece of owned memory back to the `anti.mem.Allocator` `from`, and `delete` the object as well. Memory goes back to the allocator it came from. A value is destroyed at the end of its block, and so is each element of a local array of them, last to first.
-- `dup(p)` is a deep copy through ownership. `=` that copies an existing value with owned fields is refused. A fresh value on the right, a literal, `T(args)` or the result of `dup`, moves, and `=` destroys the value it replaces first.
+- `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(p, from)` gives every piece of owned memory and the object back to the `anti.mem.Allocator` `from`. Memory goes back to the allocator it came from. A value is destroyed at the end of its block, and so is each element of a local array of them, last to first.
+- `=` that copies an existing value with owned fields is refused. A fresh value on the right, a literal or `T(args)`, moves, and `=` destroys the value it replaces first.
 - `p is *T`, `p as *T` checked, `p as? *T` gives `none` on a mismatch. `==` on class pointers is object identity.
 
 ```anti refused
@@ -985,7 +985,7 @@ Not built yet: the cache of copies in a dev build. A library file carries no fun
 
 ## Ownership
 
-`own` on a pointer or slice field says the object owns the memory. `destruct`, `dup`, `equals` and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, `destroy` and `dup` trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
+`own` on a pointer or slice field says the object owns the memory. `destruct`, the copy, `equals` and `serialize` follow it. Inline class and struct fields are owned by definition. The compiler writes a teardown and a copy for every class, which `delete`, `destroy` and `dup` call. An `own` slice of class values destroys its elements last to first, as a local array does. `alloc(T, n)` of a class gives zeroed memory, so an element not filled yet has a zero table. So does the storage the compiler supplies for the out pointer of a `catch` binding. `delete`, `destroy` and `dup` trap on a zero table with the class name in every mode, and `is`, `as` and a dispatch do in dev mode. `=` into such an element destroys nothing.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1004,7 +1004,7 @@ class Buffer
 }
 ```
 
-A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field first tears down the value the field held, as `unique_ptr` does in C++, so a program never deletes the old value itself. `take(x.f)` moves the object out of an `own ?*T` field and leaves `none` there. The value is a fresh owner that moves on, and a field that cannot be `none` is refused. So is a statement that drops the value, since nothing would own the object. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it, `dup` copies it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down a value of any type in place, and `dup(x)` of a value of a type parameter copies the value. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over and `dup(p)` copies it, and `dup(x)` of a class value gives a value. `*dup(p)` and `*alloc T { }` are refused, since nothing could free the new object, and `dup(*p)` copies the value instead. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own` are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`.
+A class value with `destruct`, an `own` field or an owning part owns something, and so does a collection. `=` to an `own` field frees nothing, so a program deletes the old value first, and the memory checks report a value it loses. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into it. A struct or a tuple with a part that owns something follows the value rules of a class value: it is torn down part by part at the end of its block, `=` refuses it and it moves into an `own` parameter. One that owns nothing stays plain data. An owning local named in a tuple, array, struct, class or case literal moves into it. In generic code a local of a type parameter moves on `let` and `=` for every `T`, and `dup(x)` is the copy. `destroy(p)` tears down the value of a type parameter that `p` points at in place, and `dup(x)` copies a value of a type parameter. Both stand on a value of a type parameter alone, which a generic collection copies and tears down so. A parameter that is not `own` belongs to the caller: `let`, `=`, a literal, an `own` argument and `return` refuse one whose value owns something, or whose type is a type parameter. `own` takes it over. `*alloc T { }` is refused, since nothing could free the new object. A value that owns nothing and holds no pointer is copied into an `own` parameter and stays with its caller. `own` before a parameter takes ownership of the argument, for a value of any type. A function deletes or destroys only what it received as `own`: `delete` and `destroy` of a parameter without `own` are refused. A plain pointer owns nothing: `own x: T` whose `T` is `*Key` owns the pointer and not the object, which `own p: *Key` alone owns. Passing a local moves it. The compiler follows no local past its move, so a use after it compiles and reads what the move left. A function with an `own` parameter that needs a teardown is no function value, so its name stands as the callee of a call alone, and a call through a function value leaves every argument with the caller. The function tears the value down at every exit unless it moves on by a call, `=`, `let` or `return`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1030,7 +1030,7 @@ take(t);
 lend(fn(p) { p.age += 1; });
 ```
 
-A list whose nodes own their successor pushes at its front with `take`.
+A list whose nodes own their successor pushes at its front by `=`, which frees nothing.
 
 ```anti
 class Node
@@ -1046,7 +1046,7 @@ class Chain
 	pub fn push_front(self, value: int)
 	{
 		let n = alloc Node { value: value };
-		n.next = take(self.head);
+		n.next = self.head;
 		self.head = n;
 	}
 }
@@ -1116,7 +1116,7 @@ let first = queue.first() else { return 1; };
 
 Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `is`, `as`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
-`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that `dup` has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
+`anti.lang.Object` gives every class `type_name`, `to_text`, `equals`, `hash` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that the copy of an `own` field has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each compares, hashes, serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1129,7 +1129,7 @@ import anti.mem;
 
 let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 let back = Object.deserialize(b.text(), &arena);
-destroy(back, &arena);
+delete(back, &arena);
 arena.free_all();
 ```
 
@@ -1557,7 +1557,7 @@ data.patch(x"80 10 20 30", x"FF", at: 2);
 
 ## Collections
 
-The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `Set<T>`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return, is refused by `=` and is copied by `dup`, with room of its own. Reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
+The collections of `anti.collection` are generic classes used as values, one module per family: `List<T>`, `Map<K, V>` and `Set<T>`. `anti.collection` itself holds `Iterable<T>`, `Iterator<T>` and `Collection<T>`, the operations every collection has. A collection owns its storage and stores its elements by value. It is freed at the end of its block, moves on return and is refused by `=`. Reading gives a copy, as a `?T` where nothing may be there, and `read` and `modify` lend an element to a function. `union` stays a keyword and names a function after `fn` and a member after `.`, as `alloc` and `free` do, so a set has `union(o)`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -1756,7 +1756,5 @@ Contextual words: `packed align by in final own operator keep allow lent`, `fata
 Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 
 String prefixes: `r b br f rf x re`. `fr"` is refused with a message that names `rf"`.
-
-Built-in function known by name: `take(x.f)` on an `own ?*T` field unless a function `take` is in scope.
 
 Not built yet: `show`, `unreachable`, `undefined` and `embed`, which the lexer reads as names.

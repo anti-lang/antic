@@ -1,7 +1,7 @@
 //! `return` of each kind of owning value: a local, which the caller takes over
 //! while the other local of the function is torn down, an `own` parameter, and
-//! a copy of the value a pointer names. Each line prints the three values and
-//! the values alive.
+//! a new value made from the one a pointer names. Each line prints the three
+//! values and the values alive.
 
 import anti.lang;
 
@@ -83,17 +83,10 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-/// The values alive now. A copy that `dup` made runs no `construct`, so the
-/// program counts it with `copies`.
+/// The values alive now.
 fn alive() -> c_int
 {
 	return (Key.live.load() + Counted.live.load()) as c_int;
-}
-
-/// Count `n` more values alive, for a copy.
-fn copies(n: int)
-{
-	Key.live.add(n);
 }
 
 fn local_counted(n: int) -> Counted
@@ -110,8 +103,7 @@ fn own_counted(own x: Counted) -> Counted
 
 fn copy_counted(p: *Counted) -> Counted
 {
-	let c = dup(*p);
-	Counted.live.add(1);
+	let c = counted(p.n);
 	return c;
 }
 
@@ -139,8 +131,7 @@ fn own_key(own x: Key) -> Key
 
 fn copy_key(p: *Key) -> Key
 {
-	let c = dup(*p);
-	copies(1);
+	let c = key(p.n);
 	return c;
 }
 
@@ -168,8 +159,7 @@ fn own_pair(own x: Pair) -> Pair
 
 fn copy_pair(p: *Pair) -> Pair
 {
-	let c = dup(*p);
-	copies(1);
+	let c = pair(p.n);
 	return c;
 }
 
@@ -197,8 +187,7 @@ fn own_tuple(own x: (Key, int)) -> (Key, int)
 
 fn copy_tuple(p: *(Key, int)) -> (Key, int)
 {
-	let c = dup(*p);
-	copies(1);
+	let c = tuple(p.1);
 	return c;
 }
 

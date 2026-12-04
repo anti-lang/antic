@@ -1,4 +1,4 @@
-expression_operands.anti:19:14: error: `dup` needs a class pointer, found `Bits`
+expression_operands.anti:19:10: error: `dup` copies a value of a type parameter alone
 expression_operands.anti:22:15: error: unknown name `missing_high`
 expression_operands.anti:23:10: error: unknown name `missing_base`
 expression_operands.anti:24:21: error: expected `int`, found `str`

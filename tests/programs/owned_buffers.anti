@@ -1,10 +1,9 @@
 //! An `own` pointer or slice whose element owns something tears down each
-//! element before its buffer goes, and `dup` copies what each element owns. A
-//! struct that holds a class value is such an element, and so is a `?T` of one.
-//! The elements of a slice go last to first. A pointer that holds `none` and an
-//! empty slice tear down and copy nothing. Each `Res` owns a `Tag`, which
-//! counts itself alive, so a copy that shares a tag or a teardown missed shows
-//! in the count.
+//! element before its buffer goes. A struct that holds a class value is such an
+//! element, and so is a `?T` of one. The elements of a slice go last to first.
+//! A pointer that holds `none` and an empty slice tear down nothing. Each `Res`
+//! owns a `Tag`, which counts itself alive, so a teardown missed shows in the
+//! count.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
@@ -75,24 +74,14 @@ fn main() -> int
 		s: []Pair { ptr: s, len: 2 },
 		o: [] ?Res { ptr: o, len: 2 }
 	};
-	let c = dup(b);
-	let cp = c.p else { return 2; };
-	cp.r.n = 10;
-	c.s[0].r.n = 30;
-	c.s[1].r.n = 40;
 	printf("%d tags\n".ptr, Tag.live.load() as c_int);
-	c.o[0] = res(50);
 	printf("delete b\n".ptr);
 	delete(b);
-	printf("delete c\n".ptr);
-	delete(c);
 	let empty = alloc Box {
 		p: none,
 		s: []Pair { ptr: none, len: 0 },
 		o: [] ?Res { ptr: none, len: 0 }
 	};
-	let twin = dup(empty);
-	delete(twin);
 	delete(empty);
 	printf("%d tags\n".ptr, Tag.live.load() as c_int);
 	return 0;

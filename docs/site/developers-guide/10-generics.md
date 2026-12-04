@@ -43,7 +43,7 @@ Two uses with the same arguments are one type, in every module. A generic that n
 
 A union and a `type` alias take no type parameters. A struct holds the generic field where a union would.
 
-A value of a type parameter moves. A parameter that the function keeps, returns or passes on is marked `own`, and `dup(x)` copies one. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
+A value of a type parameter moves. A parameter that the function keeps, returns or passes on is marked `own`, and `dup(x)` copies one, which is the one place `dup` stands. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
 
 ```anti
 //! name: gen

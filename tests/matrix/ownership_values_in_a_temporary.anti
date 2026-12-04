@@ -85,17 +85,10 @@ fn row(n: int) -> [2]Key
 	return [key(n), key(n + 100)];
 }
 
-/// The values alive now. A copy that `dup` made runs no `construct`, so the
-/// program counts it with `copies`.
+/// The values alive now.
 fn alive() -> c_int
 {
 	return (Key.live.load() + Counted.live.load()) as c_int;
-}
-
-/// Count `n` more values alive, for a copy.
-fn copies(n: int)
-{
-	Key.live.add(n);
 }
 
 fn peek_counted(x: Counted) -> int

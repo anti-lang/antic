@@ -3,8 +3,8 @@
 //! of v2: `if`, `return` of a value, `switch`, an arm that is a call or an
 //! assignment, `if let` and its `else`, literals of an integer, a float, a
 //! string and a struct, `let`, arithmetic, a comparison, `as`, a field, a call
-//! and `dup`. Each place is a function of its own, and the program prints one
-//! line per place.
+//! and a copy of a struct by `let`. Each place is a function of its own, and
+//! the program prints one line per place.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -192,14 +192,14 @@ fn operators_in_if_let(n: int) -> int
 	return acc;
 }
 
-fn dup_in_arm(n: int) -> int
+fn copy_in_arm(n: int) -> int
 {
 	let acc = 0;
 	let p = Point { x: n, y: 1 };
 	switch n {
 		0 => acc = -1,
 		else => {
-			let q = dup(p);
+			let q = p;
 			q.y = 9;
 			acc = q.x + q.y + p.y;
 		},
@@ -234,6 +234,6 @@ fn main() -> int
 	printf("let and compare in an arm %d %d\n".ptr, let_and_compare_in_arm(1) as c_int,
 		let_and_compare_in_arm(2) as c_int);
 	printf("operators in an if let %d\n".ptr, operators_in_if_let(8) as c_int);
-	printf("dup in an arm %d\n".ptr, dup_in_arm(5) as c_int);
+	printf("copy in an arm %d\n".ptr, copy_in_arm(5) as c_int);
 	return 0;
 }

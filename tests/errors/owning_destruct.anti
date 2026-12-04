@@ -1,6 +1,6 @@
 //! A type owns something when its teardown does anything: an `own` field, a
 //! part that owns something, or a `destruct` of its own. A value of such a type
-//! is not copied by `=`, `let` or `if let`, and `dup` copies it.
+//! is not copied by `=`, `let` or `if let`.
 
 class Counted
 {
@@ -64,8 +64,6 @@ fn copies(p: *Counted, o: ?Counted)
 	}
 	let x = Plain { n: 1 };
 	let y = x;
-	let twin = dup(&a);
-	delete(twin);
 }
 
 fn main() -> int

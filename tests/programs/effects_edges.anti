@@ -9,7 +9,7 @@ import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
-/// Holds an owned buffer, which `dup` copies.
+/// Holds an owned buffer, which the copy of a value copies.
 class Holder
 {
 	pub own s: []int,
@@ -56,20 +56,24 @@ fn compare(raw: *byte) -> int
 	return 0;
 }
 
+/// A copy of a value of a type parameter, which a `Holder` makes through
+/// `anti_rt_copy_buffer`.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
 fn copies() -> int
 {
 	let raw = alloc(int, 2) else { return 1; };
 	raw[0] = 1;
 	raw[1] = 2;
-	let h = alloc Holder { s: []int { ptr: raw, len: 2 } };
-	let before = dup(h);
+	let h = Holder { s: []int { ptr: raw, len: 2 } };
+	let before = twin(h);
 	h.s[0] = 9;
-	let after = dup(h);
+	let after = twin(h);
 	printf("copies %d %d %d\n".ptr, before.s[0] as c_int, after.s[0] as c_int,
 		h.s[0] as c_int);
-	delete(before);
-	delete(after);
-	delete(h);
 	return 0;
 }
 

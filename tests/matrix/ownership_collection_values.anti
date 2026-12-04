@@ -1,9 +1,8 @@
 //! A collection of owning values, `List<Key>`, in every place a value goes:
-//! `let` of a fresh list and of `dup`, which copies each element, `=`, which
-//! destroys the list its place held with every element, `return`, an `own`
-//! argument, a field, an element of an array and a temporary. `pop` and
-//! `remove_at` move an element out to the caller. Each line prints the counts
-//! and the keys alive.
+//! `let` of a fresh list, `=`, which destroys the list its place held with
+//! every element, `return`, an `own` argument, a field, an element of an array
+//! and a temporary. `pop` and `remove_at` move an element out to the caller.
+//! Each line prints the counts and the keys alive.
 
 import anti.collection;
 import anti.collection.list.{List};
@@ -83,8 +82,7 @@ fn back(own l: List<Key>) -> List<Key>
 fn run()
 {
 	let a = keys(1, 2);
-	let b = dup(a);
-	Key.live.add(2);
+	let b = keys(1, 2);
 	printf("let: %d %d, alive %d\n".ptr, a.count as c_int, number(&b, 1) as c_int, alive());
 	b = keys(10, 3);
 	printf("=: %d, alive %d\n".ptr, b.count as c_int, alive());

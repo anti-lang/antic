@@ -27,8 +27,6 @@ typedef struct anti_Object {
 
 /* Run the destruct chain of the object, free what it owns and free it. */
 void anti_rt_delete(void *object, const anti_descriptor *type);
-void anti_rt_destroy(void *object, const anti_descriptor *type);
-void *anti_rt_dup(void *object, const anti_descriptor *type);
 
 /** A count that must stay positive. */
 typedef struct Counter {
@@ -66,14 +64,6 @@ struct anti_Error *anti_Gauge_construct(Gauge *self, int32_t limit);
 static inline void anti_Gauge_delete(Gauge *self)
 {
     anti_rt_delete(self, &anti_Gauge_descriptor);
-}
-static inline void anti_Gauge_destroy(Gauge *self)
-{
-    anti_rt_destroy(self, &anti_Gauge_descriptor);
-}
-static inline Gauge *anti_Gauge_dup(Gauge *self)
-{
-    return (Gauge *)anti_rt_dup(self, &anti_Gauge_descriptor);
 }
 
 

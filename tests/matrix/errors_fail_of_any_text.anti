@@ -2,10 +2,9 @@
 //! in each of these places: switch arm, if let, worker, a class at module
 //! level, generic function, catch handler. The text is a parameter, an
 //! `f"..."`, a local whose bytes are freed before the error is read, a field
-//! and the result of a call. The error owns a copy of the text, and `dup` of
-//! the error copies it again. Each place is a function of its own that fails
-//! for some inputs and returns for the others. The program prints one line per
-//! place and input.
+//! and the result of a call. The error owns a copy of the text. Each place is a
+//! function of its own that fails for some inputs and returns for the others.
+//! The program prints one line per place and input.
 
 import anti.lang;
 import anti.text;
@@ -131,23 +130,6 @@ fn in_handler(n: int) -> int may fail
 	return got;
 }
 
-// The copy that `dup` makes keeps its text after the error it copied and the
-// bytes the text came from are gone.
-fn copied()
-{
-	let built = f"copied {7}";
-	let kept: ?*lang.Error = none;
-	in_arm(1, built) catch e {
-		kept = dup(e);
-	};
-	free(built.ptr);
-	let k = kept else {
-		return;
-	};
-	failed("copy", k);
-	delete(k);
-}
-
 fn main() -> int
 {
 	let task = alloc Task { };
@@ -179,7 +161,6 @@ fn main() -> int
 		};
 		printf("handler %d\n".ptr, h as c_int);
 	}
-	copied();
 	delete(task);
 	return 0;
 }

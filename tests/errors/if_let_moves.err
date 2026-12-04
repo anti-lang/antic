@@ -1,2 +1,2 @@
-if_let_moves.anti:11:13: error: `x` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(x)`
-if_let_moves.anti:20:13: error: `?Box` has `own` fields, use `dup` instead of `=`
+if_let_moves.anti:11:13: error: `x` belongs to the caller and does not move. Mark it `own` to take it over
+if_let_moves.anti:20:13: error: `?Box` has `own` fields, and `=` does not copy it

@@ -695,13 +695,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
        call, by T278 of docs/audit/tests-findings.md. */
     bool handled = lower_is_handled_call(value) && value->as.call.out != NULL &&
                    value->to_iface == NULL;
-    /* DESIGN: an `own` field of `self` that `delete`, `destroy` or a move
-       left dead holds no value, and `=` tears nothing down there.
-       sema_free.c marks the statement. */
-    const struct struct_field *own =
-        s->as.assign.op == TOKEN_ASSIGN && !s->as.assign.tears_nothing
-            ? lower_own_field(target)
-            : NULL;
     struct place p;
     struct ir_operand old = lower_none();
     struct ir_operand v;
@@ -713,7 +706,7 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
         return;
     }
     /* The place itself is the out parameter of the call that fills it. */
-    if (handled && !p.in_temp && !p.bitfield && own == NULL &&
+    if (handled && !p.in_temp && !p.bitfield &&
         s->as.assign.op == TOKEN_ASSIGN) {
         struct ir_operand err;
         l->out_address = p.address;
@@ -733,10 +726,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
             lower_destroy_owned(l, target->type, p.address,
                                 ir_int_op(IR_PTR, 0), true);
         }
-        if (own != NULL) {
-            lower_replace_buffer(l, own->type, p.address,
-                                 lower_temp(l, ir_load(l->f, l->b, IR_PTR, v)));
-        }
         ir_memcopy(l->f, l->b, p.address, v, lower_vtype_of(l, target->type));
         lower_clear_moved(l, value);
         return;
@@ -755,9 +744,6 @@ static void lower_assign(struct lowerer *l, const struct stmt *s)
                 : lower_temp(l, ir_binary(l->f, l->b,
                                           lower_binary_op(op, target->type),
                                           p.type, old, v));
-    }
-    if (own != NULL) {
-        lower_replace_buffer(l, own->type, p.address, v);
     }
     if (p.in_temp) {
         ir_assign(l->f, l->b, p.temp, v);
@@ -809,10 +795,9 @@ static void drop_result(struct lowerer *l, const struct expr *e,
 }
 
 /* DESIGN: a local whose type owns something is torn down at the end of
-   its block, as if the program had written `defer destroy(&c)` after the
-   `let`: a class value, a struct or a tuple part by part, an
-   array element by element and a `?T` when its flag is set, at any depth.
-   sema_needs_teardown says which, and lower_destroy_owned is the one
+   its block, as if a `defer` after the `let` tore it down: a class value,
+   a struct or a tuple part by part, an array element by element and a `?T`
+   when its flag is set, at any depth. sema_needs_teardown says which, and lower_destroy_owned is the one
    teardown. A local that may have moved, and an `own` parameter, are torn
    down only when their table is not zero. A heap object is never
    torn down by itself, and `delete` is the only way to free one. */

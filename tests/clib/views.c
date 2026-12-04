@@ -52,15 +52,12 @@ int main(void)
     anti_Box_init(&box);
     printf("%d %d %d %d\n", (int)sizeof(Header), (int)Box_size(&box),
            (int)box.depth, (int)box.width);
-    anti_Box_destroy(&box);
     anti_LongTag_init(&tag);
     printf("%d %d %d\n", (int)anti_Named_length(anti_LongTag_as_Named(&tag)),
            (int)tag.extra, (int)LongTag_code_of(&tag, NULL));
-    anti_LongTag_destroy(&tag);
     anti_Tally_init(&tally);
     Tally_add(&tally, 4);
     Tally_add(&tally, 5);
     printf("%d\n", (int)Tally_sum(&tally));
-    anti_Tally_destroy(&tally);
     return 0;
 }

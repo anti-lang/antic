@@ -1,6 +1,6 @@
 //! `=` between two collections is refused, and so is a `let` that would copy
-//! one, since a collection has a `destruct` and owns its room. `dup` copies
-//! one, and a call result moves.
+//! one, since a collection has a `destruct` and owns its room. A call result
+//! moves.
 
 import anti.collection.list.{List};
 import anti.collection.map.{Map};
@@ -17,8 +17,6 @@ fn copies(m: *Map<str, int>)
 	b = a;
 	let c = a;
 	let n = *m;
-	let twin = dup(&a);
-	delete(twin);
 }
 
 fn main() -> int

@@ -250,7 +250,7 @@ Two `?T` values compare with `==` when `T` has `==`. They are equal when both ar
 
 A `?T` whose `T` is a pointer or a function type is that pointer, with `none` as 0. `??T` is an optional of an optional, with two flags. A `?U` passes where a `??U` is expected, as the value of the outer optional, and so does `none`. `o ?? b` on a `??U` with a `?U` on the right gives a `?U`, which may itself be `none`.
 
-`dup` of a `?T` is refused before a test, as every other read is, and after the test it gives a `T`. No `as` converts to an optional value: `n as ?int` is refused, and its message names `as? int`, which is the checked downcast of a class pointer. A value becomes a `?T` where one is expected, and `p as ?*T` stays the conversion of a pointer to one that may be `none`.
+No `as` converts to an optional value: `n as ?int` is refused, and its message names `as? int`, which is the checked downcast of a class pointer. A value becomes a `?T` where one is expected, and `p as ?*T` stays the conversion of a pointer to one that may be `none`.
 
 ```anti
 //! name: opts
@@ -362,19 +362,6 @@ fn plain(v: ?int) -> int
 {
 	let n: int = v;
 	return n;
-}
-```
-
-```anti refused
-//! error: `b` may be `none`, test it before reading it
-class Box
-{
-	pub n: int = 0,
-}
-
-fn copy(b: ?Box) -> Box
-{
-	return dup(b);
 }
 ```
 

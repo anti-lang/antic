@@ -1,11 +1,11 @@
 //! A parameter that is not `own` belongs to the caller, and a function takes
 //! its value out with one of the two fixes the refusal names: `own` on the
-//! parameter takes it over, and `dup` copies it. `dup(x)` of a class value
-//! gives a value. With `T = Key`, which owns a leaf, each value then has one
-//! owner, and a caller that passes `int` locals to `own` parameters keeps them,
-//! since a value that owns nothing does not move. Each case runs under a leak
-//! check: the count of the leaves alive and the count of the teardowns of the
-//! keys, which a second teardown of the same key would raise.
+//! parameter takes it over, and `dup` copies a value of a type parameter. With
+//! `T = Key`, which owns a leaf, each value then has one owner, and a caller
+//! that passes `int` locals to `own` parameters keeps them, since a value that
+//! owns nothing does not move. Each case runs under a leak check: the count of
+//! the leaves alive and the count of the teardowns of the keys, which a second
+//! teardown of the same key would raise.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -99,24 +99,6 @@ fn handed_on<T>(p: T)
 	take<T>(dup(p));
 }
 
-struct Pair
-{
-	k: Key,
-	n: int,
-}
-
-/// A copy of a class value parameter, returned.
-fn key_copy(p: Key) -> Key
-{
-	return dup(p);
-}
-
-/// A copy of a class value parameter, in a struct literal.
-fn key_pair(p: Key) -> Pair
-{
-	return Pair { k: dup(p), n: 1 };
-}
-
 fn check(name: str)
 {
 	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c_int, name.ptr,
@@ -156,17 +138,6 @@ fn main() -> int
 			t.0.number() as c_int);
 	}
 	check("copies of a generic parameter");
-	{
-		let k = key(6);
-		let c = key_copy(k);
-		let p = key_pair(k);
-		let d = dup(k);
-		// The same, for the three copies of the class value.
-		Leaf.live.add(3);
-		printf("class copies %d %d %d %d\n".ptr, k.number() as c_int,
-			c.number() as c_int, p.k.number() as c_int, d.number() as c_int);
-	}
-	check("copies of a class value");
 	{
 		let a = 7;
 		let b = 8;

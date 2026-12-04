@@ -1,0 +1,18 @@
+//! `destroy` is gone outside generic code: `delete` tears an object down and
+//! frees it, and a value made by a `let` is torn down at the end of its block.
+//! `destroy(p)` of a name of a pointer to a type parameter stays until the step
+//! that takes values that own something out of the language, and `destroy` of
+//! any other pointer is refused.
+
+class Node
+{
+	pub n: int = 0,
+}
+
+fn main() -> int
+{
+	let p = alloc Node { n: 1 };
+	destroy(p);
+	free(p);
+	return 0;
+}

@@ -23,8 +23,6 @@ typedef struct anti_Object {
 
 /* Run the destruct chain of the object, free what it owns and free it. */
 void anti_rt_delete(void *object, const anti_descriptor *type);
-void anti_rt_destroy(void *object, const anti_descriptor *type);
-void *anti_rt_dup(void *object, const anti_descriptor *type);
 
 typedef struct Ints Ints;
 typedef struct Ints_vtable {
@@ -56,14 +54,6 @@ void anti_Ints_init(Ints *self);
 static inline void anti_Ints_delete(Ints *self)
 {
     anti_rt_delete(self, &anti_Ints_descriptor);
-}
-static inline void anti_Ints_destroy(Ints *self)
-{
-    anti_rt_destroy(self, &anti_Ints_descriptor);
-}
-static inline Ints *anti_Ints_dup(Ints *self)
-{
-    return (Ints *)anti_rt_dup(self, &anti_Ints_descriptor);
 }
 
 /** Put a value on top, unless the stack is full. */

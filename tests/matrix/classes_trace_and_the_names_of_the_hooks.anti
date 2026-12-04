@@ -88,7 +88,7 @@ fn doubled(trace: int) -> int
 fn main() -> int
 {
 	let below = Below { };
-	let other = dup(below);
+	let other = Below { };
 	let h: *TraceHandler = &other;
 	let field = FieldDescriptor { trace: 6 };
 	printf("names %d %d %d\n".ptr, trace as c_int, doubled(4) as c_int, Trace.leave as c_int);

@@ -1,1 +1,0 @@
-ownership_dup_of_a_pointer_to_a_number.anti:8:14: error: `dup` needs a class pointer, found `*int`

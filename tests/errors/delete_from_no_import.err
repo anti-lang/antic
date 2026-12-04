@@ -1,0 +1,1 @@
+delete_from_no_import.anti:11:12: error: `delete` with an allocator gives the memory back to an `anti.mem.Allocator`, so the module imports `anti.mem`

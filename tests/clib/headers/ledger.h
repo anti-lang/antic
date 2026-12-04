@@ -23,8 +23,6 @@ typedef struct anti_Object {
 
 /* Run the destruct chain of the object, free what it owns and free it. */
 void anti_rt_delete(void *object, const anti_descriptor *type);
-void anti_rt_destroy(void *object, const anti_descriptor *type);
-void *anti_rt_dup(void *object, const anti_descriptor *type);
 
 typedef struct Ledger Ledger;
 typedef struct Ledger_vtable {
@@ -54,14 +52,6 @@ void anti_Ledger_init(Ledger *self);
 static inline void anti_Ledger_delete(Ledger *self)
 {
     anti_rt_delete(self, &anti_Ledger_descriptor);
-}
-static inline void anti_Ledger_destroy(Ledger *self)
-{
-    anti_rt_destroy(self, &anti_Ledger_descriptor);
-}
-static inline Ledger *anti_Ledger_dup(Ledger *self)
-{
-    return (Ledger *)anti_rt_dup(self, &anti_Ledger_descriptor);
 }
 
 /** Add n to the sum. */

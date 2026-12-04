@@ -16,7 +16,8 @@
 # other host a build with the option reports a read after free, a read and
 # a write after delete, a double free, a write past the end of a heap block
 # and a free of memory that `alloc` did not give, each ending the program
-# with status 1, and on macOS and Linux a leak. The clean case compiles a
+# with status 1, and on macOS and Linux a leak and the node that `=` into an
+# `own` field loses. The clean case compiles a
 # pattern literal, and runs to its end with the leak check on and no
 # report. On macOS each report names the function
 # of the program that made the error.
@@ -109,7 +110,7 @@ antic_build(--memory-checks --runtime "${RUNTIME}" -o
 # main, under the name anti.rt.main that shares its address. See the entry
 # on inlined frames in docs/decisions.md.
 foreach(case read_after_free read_after_delete write_after_delete free_twice
-        write_past_end free_inside kept)
+        write_past_end free_inside kept lost_by_assign)
     set(in_${case} "(in anti\\.rt\\.main|in memory_checks\\.${case})")
 endforeach()
 function(reports case)
@@ -157,6 +158,12 @@ if(NOT HOST MATCHES "^windows")
         "Direct leak of 8 byte\\(s\\) in 1 object\\(s\\) allocated from:"
         "allocated from:\n[^\n]*malloc[^\n]*\n[^\n]*${in_kept}"
         "SUMMARY: AddressSanitizer: 8 byte\\(s\\) leaked in 1 allocation\\(s\\)")
+    # [M-9]: `=` into an `own` field frees nothing, so the node it held is
+    # lost.
+    reports(lost_by_assign
+        "ERROR: LeakSanitizer: detected memory leaks"
+        "Direct leak of 16 byte\\(s\\) in 1 object\\(s\\) allocated from:"
+        "allocated from:\n[^\n]*malloc[^\n]*\n[^\n]*${in_lost_by_assign}")
 endif()
 
 # The leak check is on: the runtime marks the arguments, the environment
