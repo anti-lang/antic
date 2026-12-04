@@ -149,8 +149,8 @@ static bool refuse_abstract_call(struct checker *c, struct pos pos,
     return true;
 }
 
-/* A function m of the type t named as a value, `T.f` or the bound
-   function `v.f`, that takes an `own` parameter which needs a teardown,
+/* A function m of the type t named as a value, `T.f`, that takes an
+   `own` parameter which needs a teardown,
    by "Answers of 2026-11-13". The type of a copy of a generic has its
    arguments in place. Returns whether it reported. */
 static bool refuse_own_member(struct checker *c, const struct expr *e,
@@ -2407,7 +2407,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
 }
 
 /* A name on a value of the struct s that no field of s holds: a name a
-   field of s promotes, a bound function, or a refusal. base is the type
+   field of s promotes, or a refusal. base is the type
    of the value, s itself or a pointer to it. */
 static struct type *check_member_name(struct checker *c, struct expr *e,
                                       struct type *base, struct type *s)
@@ -2444,41 +2444,20 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
         refuse_static_on_value(c, e->pos, s, m);
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: a public function named on a value and not
-       called is a bound function. It holds the object and the
-       entry of its table. Its type is the signature without
-       `self`, and calling it needs no receiver. */
-    if (m != NULL && m->kind == ITEM_FN && m->pub &&
-        m->symbol != NULL && m->symbol->type != NULL &&
-        m->symbol->type->kind == TYPE_FN &&
-        m->symbol->type->param_count > 0) {
-        if (c->callee != e && refuse_generic_member(c, e, m)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        if (c->callee != e && refuse_own_member(c, e, s, m)) {
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        e->symbol = m->symbol;
-        return types_bound_of(
-            c->types,
-            sema_member_type(c, m->symbol->type, s));
-    }
-    /* A function that is not public is no bound function. Outside its
-       level it is hidden, as a call of it is, and inside the message
-       names the rule, by T280 of docs/audit/tests-findings.md. */
-    if (m != NULL && m->kind == ITEM_FN && !m->pub) {
+    /* A function another module hides is hidden here too, as a call
+       of it is. */
+    if (m != NULL && m->kind == ITEM_FN && !member_visible(c, s, m)) {
         const struct type *owner = sema_declaring_class(m);
-        if (!member_visible(c, s, m)) {
-            sema_refuse_hidden(c, e->pos, name, m->vis,
-                               owner != NULL ? owner : s);
-        } else {
-            sema_error_at(c, e->pos, "a bound function takes a public "
-                          "function, and `%.*s` is %s `%s`",
-                          (int)name->length, name->text,
-                          m->vis == VIS_PROTECTED ? "protected in"
-                                                  : "private to",
-                          sema_tn(owner != NULL ? owner : s));
-        }
+        sema_refuse_hidden(c, e->pos, name, m->vis,
+                           owner != NULL ? owner : s);
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    /* DESIGN: a function of a value named and not called is refused, by
+       `F-12` of docs/v2-spec.md. A bound function would be a closure that
+       outlives its statement, by row 32 of docs/v2-feature-ledger.md. */
+    if (m != NULL && m->kind == ITEM_FN) {
+        sema_error_at(c, e->pos, "call `%.*s`, a function of a value is no "
+                      "function value", (int)name->length, name->text);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: a constant of a body is reached as `T.N`, never

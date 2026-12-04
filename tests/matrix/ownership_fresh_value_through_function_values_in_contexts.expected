@@ -5,8 +5,6 @@ through a local: 1
 through a parameter: 2
   teardown of key 3
 through a keep parameter: 3
-  teardown of key 4
-through a bound function: 4
   teardown of key 5
 through a closure: 5
   teardown of key 6

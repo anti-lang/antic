@@ -341,9 +341,6 @@ function uses              fn([]*Square, []byte)
         unary &            *Box<int>
           ident boxed      Box<int>
         string_lit "five"  str
-    let_stmt getter        bound fn() -> int
-      field get            bound fn() -> int
-        ident boxed        Box<int>
     let_stmt area          f32
       call                 f32
         ident area_of      fn([]*Square) -> f32

@@ -780,7 +780,7 @@ static struct type *resolve_type_inner(struct checker *c, struct type_expr *t)
 struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
                              bool owned, struct pos pos)
 {
-    bool fn = t->kind == TYPE_FN && !t->bound;
+    bool fn = t->kind == TYPE_FN;
 
     if (sema_is_error(t)) {
         return t;

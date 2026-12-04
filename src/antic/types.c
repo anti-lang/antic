@@ -72,7 +72,7 @@ static struct type *find_or_add_params(struct types *types,
     for (t = types->derived; t != NULL; t = t->next) {
         if (t->kind != key->kind || t->element != key->element ||
             t->length != key->length || t->length_of != key->length_of ||
-            t->result != key->result || t->bound != key->bound ||
+            t->result != key->result ||
             t->nullable != key->nullable || t->lent != key->lent ||
             t->may_fail != key->may_fail || t->never != key->never ||
             t->has_out != key->has_out || t->context != key->context ||
@@ -199,7 +199,7 @@ struct type *types_plain_parts(struct types *types, struct type *t)
     bool changed = false;
     size_t i;
 
-    if (t->kind == TYPE_FN && t->context && !t->bound) {
+    if (t->kind == TYPE_FN && t->context) {
         return types_fn_form(types, t, false);
     }
     if (t->kind == TYPE_ARRAY && t->length_of == NULL) {
@@ -458,28 +458,26 @@ struct type *types_slice(struct types *types, struct type *element)
 struct type *types_fn(struct types *types, struct type *const *params,
                       size_t param_count, struct type *result)
 {
-    return types_fn_flagged(types, params, param_count, result, false, false,
-                            false);
+    return types_fn_flagged(types, params, param_count, result, false, false);
 }
 
 struct type *types_fn_failing(struct types *types, struct type *const *params,
                               size_t param_count, struct type *result,
                               bool has_out)
 {
-    return types_fn_flagged(types, params, param_count, result, false, true,
+    return types_fn_flagged(types, params, param_count, result, true,
                             has_out);
 }
 
 struct type *types_fn_flagged(struct types *types, struct type *const *params,
                               size_t param_count, struct type *result,
-                              bool bound, bool may_fail, bool has_out)
+                              bool may_fail, bool has_out)
 {
     struct type key = {0};
 
     key.kind = TYPE_FN;
     key.param_count = param_count;
     key.result = result;
-    key.bound = bound;
     key.may_fail = may_fail;
     key.has_out = has_out;
     return find_or_add_params(types, &key, params);
@@ -489,7 +487,7 @@ struct type *types_fn_form(struct types *types, struct type *fn, bool context)
 {
     struct type key;
 
-    if (fn == NULL || fn->kind != TYPE_FN || fn->bound) {
+    if (fn == NULL || fn->kind != TYPE_FN) {
         return fn;
     }
     key = *fn;
@@ -508,21 +506,6 @@ struct type *types_fn_never(struct types *types, struct type *fn)
     key = *fn;
     key.never = true;
     key.next = NULL;
-    return find_or_add(types, &key);
-}
-
-struct type *types_bound_of(struct types *types, const struct type *fn)
-{
-    struct type key = {0};
-
-    key.kind = TYPE_FN;
-    key.params = fn->params + 1;
-    key.param_count = fn->param_count - 1;
-    key.result = fn->result;
-    key.bound = true;
-    key.may_fail = fn->may_fail;
-    key.has_out = fn->has_out;
-    key.never = fn->never;
     return find_or_add(types, &key);
 }
 
@@ -1649,7 +1632,7 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
     if (t->nullable) {
         text_append(out, "?");
     }
-    text_append(out, t->bound ? "bound fn(" : "fn(");
+    text_append(out, "fn(");
     /* A parameter of function type keeps its argument only when it says
        so. A list therefore marks the plain form. */
     for (i = first; i < shown; i++) {
@@ -1657,7 +1640,7 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
         if (i > first) {
             text_append(out, ", ");
         }
-        if (p->kind == TYPE_FN && !p->bound) {
+        if (p->kind == TYPE_FN) {
             text_append(out, !p->context ? "keep " : "");
         }
         print_type(out, p, qualified);

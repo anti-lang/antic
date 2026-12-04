@@ -1,7 +1,8 @@
 //! `fn(A) -> R may fail` is a type of its own. A value of it holds a `may fail`
 //! function, and a call through it is handled as a direct call is: with
 //! `catch`, with `try` and with `catch fatal`. A variable, a parameter, a
-//! field, a `?fn`, a bound function and a result each hold one.
+//! field, a `?fn` and a result each hold one, and a call of a function of a
+//! class is handled as well.
 
 import anti.lang;
 
@@ -100,9 +101,8 @@ fn main() -> int
 	s.check = none;
 	printf("unchecked %d\n".ptr, checked(&s, 5) as c_int);
 	let counter = Counter { };
-	let step = counter.step;
-	let y = step(3) catch fatal;
-	let z = step(3) catch e {
+	let y = counter.step(3) catch fatal;
+	let z = counter.step(3) catch e {
 		printf("step failed %d\n".ptr, e.code as c_int);
 		yield -1;
 	};

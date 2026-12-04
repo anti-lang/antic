@@ -184,8 +184,8 @@ fn main() -> int
 
 	let c = alloc Cube { };
 	let cs: *Square = c;
-	let bound = cs.area;
-	printf("cube %d %d\n".ptr, cs.area() as c_int, bound() as c_int);
+	let again = cs.area();
+	printf("cube %d %d\n".ptr, cs.area() as c_int, again as c_int);
 
 	delete(h);
 	delete(b);

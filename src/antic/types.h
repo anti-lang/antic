@@ -140,7 +140,6 @@ struct type {
     uint64_t length;                /* TYPE_ARRAY, 0 when symbolic */
     const struct symbolic *length_of; /* TYPE_ARRAY, a symbolic length */
     struct type **params;           /* TYPE_FN */
-    bool bound;                     /* TYPE_FN: an object and an entry */
     /* DESIGN: a parameter of function type that does not keep its
        argument holds two words, the code and a context pointer. Its
        type is the function type with context set, so a value of it
@@ -296,8 +295,8 @@ struct type *types_lent(struct types *types, struct type *t);
 /* The pointer t without `lent`, and t itself for any other type. */
 struct type *types_unlent(struct types *types, struct type *t);
 /* t with every function of the form of two words that a tuple or an
-   array of it holds as its part in the plain form. A bound function
-   keeps its form. A type argument is a type that stands
+   array of it holds as its part in the plain form. A type argument is
+   a type that stands
    where a type is kept, so the parts of a tuple that holds a closure are
    held to the rules of `keep` as the closure is, by T369 of
    docs/audit/tests-findings.md. */
@@ -356,20 +355,13 @@ struct type *types_fn_failing(struct types *types, struct type *const *params,
 /* A function type with each flag given, as a library file records it. */
 struct type *types_fn_flagged(struct types *types, struct type *const *params,
                               size_t param_count, struct type *result,
-                              bool bound, bool may_fail, bool has_out);
+                              bool may_fail, bool has_out);
 /* The same function type in another form. With context set it is the
    form of a parameter that does not keep its argument. Without, it is the
    plain form of one C function pointer. The `?` stays. */
 struct type *types_fn_form(struct types *types, struct type *fn, bool context);
 /* The same function type with the result `never`. */
 struct type *types_fn_never(struct types *types, struct type *fn);
-
-/* DESIGN: a bound function is a value of two words, the object and the
-   entry of the table. Its type is the function type without `self`. It
-   is a distinct type from the plain function pointer of that signature,
-   because the two have different layouts. It is made from the type of
-   the method, whose first parameter is `self`, and keeps its `may fail`. */
-struct type *types_bound_of(struct types *types, const struct type *fn);
 
 /* The root class `anti.lang.Object`, whose one field is the table
    pointer. The first call makes it, and every later call returns the

@@ -4,7 +4,7 @@ Choices made in lowering. They describe the inside of the compiler.
 `docs/decisions.md` holds what a reader of the language or a user of the
 tools can observe.
 
-- Lowering takes every value the checker types. A scalar, `bool`, `char`, an integer, a float or a pointer, lives in a temporary. A struct, an array, a tuple, a slice and a bound function are aggregates, which `lower_build_into` of `lower_expr.c` builds in place at their destination. `lower_place.c` gives a field, an element, a static and a name their address.
+- Lowering takes every value the checker types. A scalar, `bool`, `char`, an integer, a float or a pointer, lives in a temporary. A struct, an array, a tuple and a slice are aggregates, which `lower_build_into` of `lower_expr.c` builds in place at their destination. `lower_place.c` gives a field, an element, a static and a name their address.
 - A local whose address is never taken lives in a temporary. Its `let` copies the value into a new temporary, so a later assignment to the source variable leaves it unchanged. Semantic analysis sets `address_taken`, and lowering records each variable's temporary in the symbol field `ir`.
 - Every address-taken local and parameter gets its `slot` in the entry block before the first statement. The entry block stores an address-taken parameter into its slot.
 - A condition lowers to branches. `&&` and `||` branch after each operand. In a value context they write a result temporary in two blocks.

@@ -1152,7 +1152,7 @@ static struct type *subst(struct checker *c, struct type *t,
             return t;
         }
         fn = types_fn_flagged(c->types, params, t->param_count, result,
-                              t->bound, t->may_fail, t->has_out);
+                              t->may_fail, t->has_out);
         if (t->never) {
             fn = types_fn_never(c->types, fn);
         }

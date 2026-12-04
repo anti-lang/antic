@@ -1002,8 +1002,8 @@ void test_sema_chains(void)
     text_free(&source);
 }
 
-/* A member reached through a type, a bound function and the base of an
-   enum. Each of these read a NULL before. */
+/* A member reached through a type, a function named on a value and the
+   base of an enum. Each of these read a NULL before. */
 void test_sema_members(void)
 {
     /* S09 of the second audit: the base of `E.A` names a type and has it as
@@ -1017,14 +1017,16 @@ void test_sema_members(void)
     rejects("enum E { A, B }\nfn f() { E.A.compare_swap(E.A, E.B); }", 2, 10,
             "`E` has no function `compare_swap`");
     accepts("enum E { A, B }\nfn f() -> E { let e = E.B; return e; }");
-    /* S12 of the second audit: a bound function is a value and no place. */
+    /* S12 of the second audit, and `F-12`: a function of a value named
+       and not called is no value and no place. */
     rejects("class C\n{\n\tpub w: int = 1,\n\n"
             "\tpub fn area(self) -> int\n\t{\n\t\treturn self.w;\n\t}\n}\n"
             "fn f(c: *C) { let p = &c.area; }", 10, 24,
-            "unary `&` needs a place");
-    accepts("class C\n{\n\tpub w: int = 1,\n\n"
+            "call `area`, a function of a value is no function value");
+    rejects("class C\n{\n\tpub w: int = 1,\n\n"
             "\tpub fn area(self) -> int\n\t{\n\t\treturn self.w;\n\t}\n}\n"
-            "fn f(c: *C) -> int { let g = c.area; return g(); }");
+            "fn f(c: *C) -> int { let g = c.area; return g(); }", 10, 30,
+            "call `area`, a function of a value is no function value");
     /* S10 of the second audit: the values of an enum are integers. */
     rejects("enum A: A { X }\nfn f() -> A { return A.X; }", 1, 9,
             "`A` names itself in its own declaration");

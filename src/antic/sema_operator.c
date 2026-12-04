@@ -559,7 +559,7 @@ static bool same_signature(const struct type *a, const struct type *b,
     size_t i;
 
     if (a->param_count != b->param_count || a->result != b->result ||
-        a->bound != b->bound || a->may_fail != b->may_fail ||
+        a->may_fail != b->may_fail ||
         a->has_out != b->has_out || (form && a->context != b->context)) {
         return false;
     }
@@ -887,8 +887,7 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
     struct type *got;
     bool nested;
 
-    if (expected != NULL && !sema_is_error(expected) &&
-        (expected->kind != TYPE_FN || !expected->bound)) {
+    if (expected != NULL && !sema_is_error(expected)) {
         hint = types_is_nullable(expected) ? expected
                                           : types_with_none(c->types, expected);
     }

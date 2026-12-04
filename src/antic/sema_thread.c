@@ -68,7 +68,7 @@ void sema_refuse_atomic_field(struct checker *c, struct pos pos,
     if (sema_is_error(t) || t->kind == TYPE_PARAM || types_is_integer(t) ||
         t->kind == TYPE_BOOL || t->kind == TYPE_CHAR ||
         t->kind == TYPE_POINTER ||
-        (t->kind == TYPE_FN && !t->bound)) {
+        t->kind == TYPE_FN) {
         return;
     }
     sema_error_at(c, pos, "an atomic field holds an integer, a `bool`, a "

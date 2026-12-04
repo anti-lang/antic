@@ -1,0 +1,19 @@
+//! `c.f` without a call is refused for a function of a class as well, since a
+//! bound function would outlive its statement. [F-12]
+
+class Circle
+{
+	pub r: int = 1,
+
+	pub fn area(self) -> int
+	{
+		return self.r * self.r * 3;
+	}
+}
+
+fn main() -> int
+{
+	let c = Circle { };
+	let f = c.area;
+	return 0;
+}

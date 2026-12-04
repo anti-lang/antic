@@ -1565,7 +1565,7 @@ A function value is the form for a table of operations and for a callback. A cho
 For a Java programmer:
 
 - A function type is no interface. `fn(int) -> int` has no methods and no implementing class.
-- A method of an object as a value, `c.area`, is bound to that object. [Chapter 9]({{% relref "09-classes" %}}) describes bound functions.
+- A method of an object is no value, so `c.area` is refused. A closure that calls `c.area()` takes its place.
 
 For a C programmer:
 

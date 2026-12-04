@@ -268,8 +268,6 @@ void lower_push_argument(struct lowerer *l, struct ir_operand *args,
                          const struct type *param);
 struct ir_operand lower_context_word(struct lowerer *l, const struct type *t,
                                      struct ir_operand pair);
-const struct ir_function *lower_bound_signature(struct lowerer *l,
-                                                const struct type *t);
 double lower_float_literal(const struct expr *literal, enum ir_type type);
 struct ir_operand lower_constant(struct lowerer *l,
                                  const struct const_value *v,
@@ -284,7 +282,6 @@ const struct type *lower_field_owner(const struct type *t,
                                      const struct name *name);
 bool lower_name_is(const struct name *name, const char *text);
 extern const struct name lower_len_name;
-extern const struct name lower_entry_name;
 struct ir_operand lower_field_offset(struct lowerer *l, const struct type *s,
                                      const struct name *name);
 struct ir_operand lower_element_offset(struct lowerer *l,
@@ -294,8 +291,6 @@ const struct ir_global *lower_literal_global(struct lowerer *l,
 struct ir_operand lower_literal_address(struct lowerer *l,
                                         const struct token_text *text);
 uint32_t lower_table_agg(struct lowerer *l, size_t n);
-const struct type *lower_struct_of_expr(const struct expr *e);
-bool lower_bound_is_direct(const struct expr *e, const struct type *s);
 struct ir_operand lower_new_memory(struct lowerer *l, const struct type *t,
                                    struct ir_operand size);
 struct ir_operand lower_rt_call(struct lowerer *l, enum rt_function f,

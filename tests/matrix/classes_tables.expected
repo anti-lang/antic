@@ -8,6 +8,6 @@ a body qualified by its own class: reader 8, writer 8, twice 16
 on the sub-objects: 1 2
 on the class: 3 4 6 8
 the body of the interface by name: 2
-bound functions: 14 6
+calls of the tables: 14 6
 an interface that inherits another: 10 9 9
 a body qualified by the base: 11 12 12

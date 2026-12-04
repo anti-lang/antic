@@ -1,6 +1,6 @@
-//! A static function named on a value and not called is no bound function,
-//! since it takes no `self`. It is reached through its class, as a call of it
-//! is, with or without parameters of its own.
+//! A static function named on a value and not called is refused, since it takes
+//! no `self`. It is reached through its class, as a call of it is, with or
+//! without parameters of its own.
 
 class A
 {

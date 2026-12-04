@@ -1,0 +1,19 @@
+//! `v.f` without a call is refused, since a function of a value is no function
+//! value. [F-12]
+
+struct Rect
+{
+	w: int,
+
+	fn area(self) -> int
+	{
+		return self.w;
+	}
+}
+
+fn main() -> int
+{
+	let r = Rect { w: 2 };
+	let f = r.area;
+	return 0;
+}

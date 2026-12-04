@@ -162,8 +162,7 @@ fn main() -> int
 		let q = shapes[1] as *Square;
 		io.println(q.describe());
 	}
-	let f = c.area;
-	let a = f();
+	let a = c.area();
 	assert(a > 12.0);
 	let ser = c as *Serializable;
 	let b = text.Builder.new();

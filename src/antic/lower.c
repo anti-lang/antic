@@ -121,13 +121,13 @@ void lower_set_optional(struct lowerer *l, const struct type *t,
     }
 }
 
-/* A str, a slice, a bound function and a function with its context are
-   aggregates of two words. */
+/* A str, a slice and a function with its context are aggregates of two
+   words. */
 bool lower_is_aggregate(const struct type *t)
 {
     return types_has_fields(t) || t->kind == TYPE_ARRAY ||
            t->kind == TYPE_STR || t->kind == TYPE_SLICE ||
-           (t->kind == TYPE_FN && (t->bound || t->context));
+           (t->kind == TYPE_FN && t->context);
 }
 
 /* The name of type t, qualified by its module when qualified is set. The
@@ -183,8 +183,7 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
     /* DESIGN: every function with its context is one aggregate of two
        pointers, whatever its signature and its marks. A value made in one
        form and read in another then names the same fields. */
-    char *name = t->kind == TYPE_FN && !t->bound ? pair_name()
-                                                 : name_of_type(t, true);
+    char *name = t->kind == TYPE_FN ? pair_name() : name_of_type(t, true);
     enum ir_agg_form form = form_of(t);
     char *module = form != IR_FORM_NONE ? lower_cstr(&t->module) : NULL;
     uint32_t agg = ir_agg_find_of(l->m, name, module);
@@ -240,12 +239,11 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
         }
         free(names);
     } else if (t->kind == TYPE_FN) {
-        /* A bound function is the object and the entry of its table, and
-           a function with its context the code and the context. The plain
-           form names the same pair where a conversion builds it. */
-        fields[0].name = t->bound ? "object" : "code";
+        /* A function with its context is the code and the context. The
+           plain form names the same pair where a conversion builds it. */
+        fields[0].name = "code";
         fields[0].type = ir_scalar(IR_PTR);
-        fields[1].name = t->bound ? "entry" : "context";
+        fields[1].name = "context";
         fields[1].type = ir_scalar(IR_PTR);
         agg = ir_struct_add(l->m, IR_AGG_STRUCT, name, fields, 2, false, 0);
     } else {
@@ -799,42 +797,6 @@ struct ir_function *lower_c_callback(struct lowerer *l, const struct type *t)
     return f;
 }
 
-/* The object comes first, and the parameters and the result of t follow
-   as has_signature compares them. Their IR types alone gave a struct of
-   one word and one of four floats, or an `i8` and a `u8`, one signature,
-   T396 of docs/audit/tests-findings.md. */
-static bool fits_bound(struct lowerer *l, const struct ir_function *g,
-                       const struct type *t)
-{
-    size_t at = 1;
-
-    return g->param_count > 0 && g->params[0].type == IR_PTR &&
-           g->result == lower_ir_type_of(t->result) &&
-           g->result_agg == lower_result_agg(l, t->result) &&
-           has_params(l, g, t, &at) && at == g->param_count;
-}
-
-/* The signature of a call through a bound function, which takes the
-   object as its first parameter and then the declared ones. */
-const struct ir_function *lower_bound_signature(struct lowerer *l,
-                                                const struct type *t)
-{
-    size_t count;
-    struct ir_function *f = find_signature(l, fits_bound, t, &count);
-    size_t i;
-
-    if (f != NULL) {
-        return f;
-    }
-    f = declare_signature(l, count, lower_ir_type_of(t->result),
-                          lower_result_agg(l, t->result));
-    ir_param_add(f, IR_PTR, IR_NO_AGG);
-    for (i = 0; i < t->param_count; i++) {
-        lower_add_param(l, f, t->params[i]);
-    }
-    return f;
-}
-
 double lower_float_literal(const struct expr *literal, enum ir_type type)
 {
     return arith_float_literal(literal->as.text.bytes,
@@ -969,13 +931,10 @@ bool lower_name_is(const struct name *name, const char *text)
 
 const struct name lower_len_name = {"len", 3};
 
-const struct name lower_entry_name = {"entry", 5};
-
 /* The offset of a field as an operand. C places the first field and every
    field of a union at offset 0 on every target. Only a later field of a
    struct needs a symbolic offset. The ptr of a str or slice is its first
-   field and len its second. A bound function holds its object first and
-   its entry second. */
+   field and len its second. */
 struct ir_operand lower_field_offset(struct lowerer *l, const struct type *s,
                                      const struct name *name)
 {
@@ -1065,31 +1024,6 @@ struct ir_operand lower_literal_address(struct lowerer *l,
 uint32_t lower_table_agg(struct lowerer *l, size_t n)
 {
     return ir_array_of(l->m, "ptr", ir_scalar(IR_PTR), n);
-}
-
-/* The class behind a value of type T or *T, or NULL. */
-const struct type *lower_struct_of_expr(const struct expr *e)
-{
-    const struct type *t = e->type;
-
-    if (t == NULL) {
-        return NULL;
-    }
-    if (t->kind == TYPE_POINTER) {
-        t = t->element;
-    }
-    return t->kind == TYPE_CLASS ? t : NULL;
-}
-
-/* Whether a bound function names one body. A `final` function and a
-   `final` class have no class below them to replace it. A plain body
-   beside one qualified by a base holds no entry of the primary table. */
-bool lower_bound_is_direct(const struct expr *e, const struct type *s)
-{
-    const struct item *m = e->symbol != NULL ? e->symbol->item : NULL;
-
-    return s == NULL || s->is_final ||
-           (m != NULL && (m->is_final || !types_holds_entry(s, m)));
 }
 
 /* Whether the C function f, which a library file of the program

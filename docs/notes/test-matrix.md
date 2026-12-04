@@ -1279,7 +1279,7 @@ The programs below hold them in the places of "The contexts".
   `classes_root` hold their constructs in eleven places each, one
   function `in_<context>` and one line of output per place and input, as
   `matrix/flow_<construct>` does. The first three hold the calls through
-  the tables with `self.super.f()` and a bound function, the ways an
+  the tables with `self.super.f()` and a second call, the ways an
   object is made and torn down, and `is`, `as`, `as?` and `==` on pointers
   of a chain. The other four hold the static members and two module
   variables, the

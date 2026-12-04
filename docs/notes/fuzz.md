@@ -59,8 +59,7 @@ A function body draws its statements from the constructs of
 - a pointer to a struct and a pointer to a local, arrays and module
   constants
 - tuples taken apart with `let (a, b)`
-- dispatch through `*Shape`, `self.super`, a bound function and an
-  interface pointer
+- dispatch through `*Shape`, `self.super` and an interface pointer
 - the generic `pick<T>`, `gsum<T: Number>` and `Cell<T>`
 - `?int` with `if let`, `??`, `let ... else` and a local that starts as
   `none`

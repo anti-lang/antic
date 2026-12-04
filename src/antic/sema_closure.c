@@ -318,7 +318,7 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
                       "of a function");
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (expected != NULL && expected->kind == TYPE_FN && !expected->bound) {
+    if (expected != NULL && expected->kind == TYPE_FN) {
         target = expected;
     }
     it->enclosing = c->ctx.function;

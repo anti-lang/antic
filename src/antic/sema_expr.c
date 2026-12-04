@@ -32,8 +32,8 @@ bool sema_is_place(const struct expr *e)
                (base->kind == TYPE_ARRAY && sema_is_place(e->as.index.base));
     case EXPR_FIELD:
         /* A field that names a function, a static or a constant, of a
-           value or of a type, is no field of its base. `&v.area` of a
-           bound function passed as a place (S12 of the audit). */
+           value or of a type, is no field of its base (S12 of the
+           audit). */
         if (e->symbol != NULL) {
             return false;
         }
@@ -414,8 +414,8 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
 {
-    if (got->kind != TYPE_FN || expected->kind != TYPE_FN || got->bound ||
-        expected->bound || (!got->context && !expected->context) ||
+    if (got->kind != TYPE_FN || expected->kind != TYPE_FN ||
+        (!got->context && !expected->context) ||
         types_fn_form(c->types, types_without_none(c->types, got), false) !=
             types_fn_form(c->types, types_without_none(c->types, expected),
                           false)) {

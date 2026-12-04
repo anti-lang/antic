@@ -595,9 +595,10 @@ static void put_type(struct writer *w, const struct type *t)
         }
         break;
     /* DESIGN: a function type ends with a byte of its flags. Bit 0 is
-       `?`, bit 1 bound, bit 2 `may fail` and bit 3 the out pointer of
-       that form. Bit 4 is the form of two words of a parameter that does
-       not keep its argument. Bit 5 is `-> never`. Each makes another
+       `?`, bit 2 `may fail` and bit 3 the out pointer of that form. Bit
+       1 marked a bound function, which `F-12` drops, and stays clear.
+       Bit 4 is the form of two words of a parameter that does not keep
+       its argument. Bit 5 is `-> never`. Each makes another
        type, and a module that imports this one reads the type the
        signature names. */
     case TYPE_FN:
@@ -607,7 +608,6 @@ static void put_type(struct writer *w, const struct type *t)
         }
         antl_put_type_ref(w, t->result);
         antl_put_u8(w, (uint8_t)((unsigned)t->nullable |
-                                 (unsigned)t->bound << 1 |
                                  (unsigned)t->may_fail << 2 |
                                  (unsigned)t->has_out << 3 |
                                  (unsigned)t->context << 4 |

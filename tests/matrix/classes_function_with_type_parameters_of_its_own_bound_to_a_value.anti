@@ -1,6 +1,6 @@
 //! A function of a class with type parameters of its own is called directly,
 //! and each call names a copy of its own. Named on a value and not called, it
-//! is no bound function.
+//! is refused, as every function of a value is. [F-12]
 
 class Plain
 {

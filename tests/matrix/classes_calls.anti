@@ -1,10 +1,10 @@
 //! A call through a pointer to a base, a call through a pointer to an
-//! interface, a call on a sub-object, `self.super.f()` and a bound function, in
-//! each of these places: function, method, loop body, switch arm, if let,
-//! defer, catch handler, closure, worker, generic body, a class at module
-//! level. Each place is a function of its own, and the program prints one line
-//! per place and input. `Cube` replaces `area` of `Square` and calls the body
-//! it replaces, so a call through `*Shape` gives six squares.
+//! interface, a call on a sub-object, `self.super.f()` and a second call of a
+//! function of the base, in each of these places: function, method, loop body,
+//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
+//! class at module level. Each place is a function of its own, and the program
+//! prints one line per place and input. `Cube` replaces `area` of `Square` and
+//! calls the body it replaces, so a call through `*Shape` gives six squares.
 
 import anti.lang;
 
@@ -68,8 +68,7 @@ fn in_function(e: *Env, k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 
@@ -84,8 +83,7 @@ class Host
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 		return acc;
 	}
 }
@@ -99,8 +97,7 @@ fn in_loop(e: *Env, k: int) -> int
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	}
 	return acc;
 }
@@ -115,8 +112,7 @@ fn in_arm(e: *Env, k: int) -> int
 			let cu = Cube { side: k };
 			let shape: *Shape = &cu;
 			let named: *Named = &sq;
-			let bound = shape.twice;
-			acc += shape.area() + named.name() + bound() + sq.nm.name();
+			acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 		},
 	}
 	return acc;
@@ -138,8 +134,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	} else {
 		acc = -9;
 	}
@@ -155,8 +150,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	}
 	acc = 1;
 }
@@ -174,8 +168,7 @@ fn in_catch(e: *Env, k: int) -> int
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	};
 	return acc;
 }
@@ -193,8 +186,7 @@ fn in_closure(e: *Env, start: int) -> int
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	});
 	return acc;
 }
@@ -210,8 +202,7 @@ worker fn in_worker(t: *Task) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 
@@ -230,8 +221,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 
@@ -246,8 +236,7 @@ class Inner
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 		return acc;
 	}
 }

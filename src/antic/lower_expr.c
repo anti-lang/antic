@@ -302,51 +302,6 @@ static void build_value_into(struct lowerer *l, const struct expr *e,
     case EXPR_SLICE:
         build_slice(l, e, dest);
         break;
-    case EXPR_FIELD:
-        /* DESIGN: a bound function holds the object and the entry of its
-           table, so a call needs no receiver and the object may move.
-           A `final` function and a `final` class take the address of the
-           body, because no class below replaces it. The element of a
-           tuple that holds a bound function names no function, and it
-           is copied as its two words, by T289 of
-           docs/audit/tests-findings.md. */
-        if (t->kind == TYPE_FN && t->bound && e->symbol != NULL &&
-            e->symbol->kind == SYMBOL_FN) {
-            const struct type *s = lower_struct_of_expr(e->as.field.base);
-            size_t index = s != NULL
-                               ? lower_table_index(s, &e->as.field.name,
-                                                   t->param_count + 1)
-                               : 0;
-            struct ir_operand object =
-                e->as.field.base->type->kind == TYPE_POINTER
-                    ? lower_expr(l, e->as.field.base)
-                    : lower_address(l, e->as.field.base);
-            struct ir_operand entry;
-            if (index > 0 && !lower_bound_is_direct(e, s)) {
-                struct ir_operand table = lower_load_table(l, object, s);
-                lower_note_table_read(l, s, &e->as.field.name,
-                                      t->param_count + 1, index);
-                entry = lower_temp(
-                    l, ir_load_access(l->f, l->b,
-                                      lower_offset_address(
-                                          l, table,
-                                          lower_entry_offset(l, index)),
-                                      IR_ACCESS_ENTRY));
-            } else {
-                entry = lower_temp(
-                    l, ir_addr(l->f, l->b,
-                               ir_func_op(lower_callee_function(l,
-                                                                e->symbol))));
-            }
-            ir_store(l->f, l->b, IR_PTR, object, dest);
-            ir_store(l->f, l->b, IR_PTR, entry,
-                     lower_offset_address(
-                         l, dest, lower_field_offset(l, t, &lower_entry_name)));
-            break;
-        }
-        src = lower_address(l, e);
-        ir_memcopy(l->f, l->b, dest, src, lower_vtype_of(l, t));
-        break;
     default:
         src = lower_address(l, e);
         ir_memcopy(l->f, l->b, dest, src, lower_vtype_of(l, t));
@@ -1390,19 +1345,16 @@ static size_t dispatched_params(const struct expr *e,
 }
 
 /* What a call goes to: the function a direct call names, or the target
-   of an indirect one with the object of a bound function and the context
-   of a closure. */
+   of an indirect one with the context of a closure. */
 struct call_target {
     bool direct;
     struct ir_operand target;
-    struct ir_operand bound;
     struct ir_operand context;
 };
 
-/* The callee comes before the arguments, from left to right. A bound
-   function gives its object as the first argument and its entry as the
-   target. A function with its context gives its code as the target and
-   its context as the last argument. */
+/* The callee comes before the arguments, from left to right. A function
+   with its context gives its code as the target and its context as the
+   last argument. */
 static void lower_callee(struct lowerer *l, const struct expr *callee,
                          const struct type *fn, struct call_target *to)
 {
@@ -1417,17 +1369,6 @@ static void lower_callee(struct lowerer *l, const struct expr *callee,
                                           ir_sym_offset_of(
                                               l->m, lower_agg_of(l, fn),
                                               1)))));
-        to->direct = false;
-    } else if (callee->type != NULL && callee->type->kind == TYPE_FN &&
-        callee->type->bound) {
-        struct ir_operand value = lower_address(l, callee);
-        to->bound = lower_temp(l, ir_load(l->f, l->b, IR_PTR, value));
-        to->target = lower_temp(
-            l, ir_load(l->f, l->b, IR_PTR,
-                       lower_offset_address(
-                           l, value,
-                           lower_field_offset(l, callee->type,
-                                              &lower_entry_name))));
         to->direct = false;
     } else if (!to->direct) {
         to->target = lower_expr(l, callee);
@@ -1471,17 +1412,14 @@ static uint32_t table_target(struct lowerer *l, const struct expr *e,
 
 /* The function whose `own` marks decide the arguments of a call of
    callee: the function a name or `T.f` names, or NULL for a call through
-   a function value, a bound function among them. sym is the symbol of a
-   callee that is a name. */
+   a function value. sym is the symbol of a callee that is a name. */
 static const struct symbol *own_marks(const struct expr *callee,
                                       const struct symbol *sym)
 {
     const struct symbol *named = sym != NULL ? sym : callee->symbol;
 
     if (named == NULL ||
-        (named->kind != SYMBOL_FN && named->kind != SYMBOL_EXTERN_FN) ||
-        (callee->type != NULL && callee->type->kind == TYPE_FN &&
-         callee->type->bound)) {
+        (named->kind != SYMBOL_FN && named->kind != SYMBOL_EXTERN_FN)) {
         return NULL;
     }
     return named;
@@ -1514,7 +1452,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
 
     to.direct = sym != NULL && (sym->kind == SYMBOL_FN ||
                                 sym->kind == SYMBOL_EXTERN_FN);
-    to.bound = lower_none();
     to.context = lower_none();
     if (e->as.call.hashes) {
         return lower_hash(l, e);
@@ -1524,9 +1461,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     args = alloc_zeroed(alloc_sum(alloc_product(n, 2), 3), sizeof *args);
     values = alloc_zeroed(n + 1, sizeof *values);
     given = 0;
-    if (to.bound.kind != IR_NONE) {
-        args[given++] = to.bound;
-    }
     /* An argument at a parameter that does not keep it passes as two
        words. */
     for (i = 0; i < n; i++) {
@@ -1536,9 +1470,6 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
         lower_push_argument(l, args, &given, value,
                             fn != NULL && i < fn->param_count ? fn->params[i]
                                                               : NULL);
-    }
-    if (to.bound.kind != IR_NONE) {
-        n++;
     }
     if (e->as.call.out != NULL) {
         args[given++] = out;
@@ -1566,9 +1497,7 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
                          given);
     } else {
         result = ir_call_indirect(l->f, l->b, declared, to.target,
-                                  to.bound.kind != IR_NONE
-                                      ? lower_bound_signature(l, callee->type)
-                                  : to.context.kind != IR_NONE
+                                  to.context.kind != IR_NONE
                                       ? lower_context_signature(l,
                                                                 callee->type)
                                       : lower_signature(l, callee->type),
@@ -1725,10 +1654,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
     case EXPR_FIELD:
         if (e->symbol != NULL && e->symbol->kind == SYMBOL_CONST) {
             return lower_constant(l, e->symbol->value, type);
-        }
-        /* A bound function is built into a slot, like any aggregate. */
-        if (e->type != NULL && e->type->kind == TYPE_FN && e->type->bound) {
-            return lower_address(l, e);
         }
         if (e->symbol != NULL && e->as.field.through != NULL) {
             struct ir_function *thunk =

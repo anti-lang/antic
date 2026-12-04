@@ -295,8 +295,7 @@ fn helper_calls(k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 
@@ -448,8 +447,7 @@ tests
 		let cu = Cube { side: k };
 		let shape: *Shape = &cu;
 		let named: *Named = &sq;
-		let bound = shape.twice;
-		acc += shape.area() + named.name() + bound() + sq.nm.name();
+		acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 		assert(acc == 368);
 	}
 

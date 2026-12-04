@@ -768,11 +768,11 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - A function without `self` is static and is called as `Circle.unit()`.
 - `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
 - `self.super.f(args)` calls the body of the base, directly.
-- `let f = c.scaled;` is a bound function, two words, the object and the entry. `f()` calls it.
+- `let f = c.scaled;` is refused: a function of a value is no function value, since it would outlive its statement. `c.scaled()` calls it, and a closure that calls it is the value.
 
 A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` and `atomic` are markers of chapters [11]({{% relref "11-ownership" %}}) and [13]({{% relref "13-threads" %}}).
 
-`v.f(args)` looks in the class, then up its chain, then in its `use` fields, then in the module. `use part: T,` is a field whose `pub` members are reachable on the class, so `car.start()` is `car.engine.start()`. The class does not convert to `*T`.
+`v.f(args)` looks in the class, then up its chain, then in its `use` fields. A free function of the module is called as `f(&v)`. `use part: T,` is a field whose `pub` members are reachable on the class, so `car.start()` is `car.engine.start()`. The class does not convert to `*T`.
 
 A type is declared at module level. A type that one class alone uses is a private item of its module.
 
@@ -907,9 +907,8 @@ fn main() -> int
 	c.scale = 0.5;
 	let b = Box { w: 3.0, h: 4.0 };
 	let u = Up { };
-	let bound = c.scaled;
 	let first = advance(&u);
-	let line = f"area {any_area(&c)} {any_area(&b)} {circle_area(&c)}, scaled {c.scaled()} {bound()}, twice {twice(&b)}, step {first} {advance(&u)}";
+	let line = f"area {any_area(&c)} {any_area(&b)} {circle_area(&c)}, scaled {c.scaled()} {c.scaled()}, twice {twice(&b)}, step {first} {advance(&u)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1126,7 +1125,6 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 | A call of a private, protected, static or `final` function | one direct call | one direct call, or inlined |
 | A call of a `pub` function through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
 | A call of a `pub` function on a value | one direct call, since the class of a value is known | the same, or inlined |
-| A bound function `c.scaled` | two words in the frame | the same |
 | Bytes per `pub` function | 8 in the table of every class of the chain below | the same |
 | Heap allocations, calls into the runtime | 0 | 0 |
 | Checks inserted | the zero table before a dispatch | none |
@@ -1136,7 +1134,7 @@ The choice among the forms of a function:
 - A private, protected, static or `final` function is a direct call in every build, and `opt` may inline it.
 - A `pub` function that a derived class may replace is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
 - A free function of the module with the object as its first parameter is a direct call and reaches the `pub` members alone. It suits an operation that the class does not need to own.
-- A bound function `c.scaled` is two words and calls through the table. A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` does the same with a context of its own.
+- A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value with a context of its own.
 
 ### Pitfalls
 

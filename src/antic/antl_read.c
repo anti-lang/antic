@@ -568,10 +568,10 @@ static struct type *read_fn(struct reader *r, uint32_t at)
         return t;
     }
     /* The out pointer belongs to the `may fail` form alone, and it is
-       the last parameter. A bound function never has the form of two
-       words. A function that returns `never` cannot fail. */
-    if (flags > 63 || ((flags & 32) != 0 && (flags & 4) != 0) ||
-        ((flags & 16) != 0 && (flags & 2) != 0) ||
+       the last parameter. A function that returns `never` cannot fail.
+       Bit 1 marked a bound function, which `F-12` drops. */
+    if (flags > 63 || (flags & 2) != 0 ||
+        ((flags & 32) != 0 && (flags & 4) != 0) ||
         ((flags & 8) != 0 &&
          ((flags & 4) == 0 || n == 0 ||
           params[n - 1] == NULL ||
@@ -579,8 +579,8 @@ static struct type *read_fn(struct reader *r, uint32_t at)
         antl_damaged(r);
         return NULL;
     }
-    t = types_fn_flagged(r->types, params, n, t, (flags & 2) != 0,
-                         (flags & 4) != 0, (flags & 8) != 0);
+    t = types_fn_flagged(r->types, params, n, t, (flags & 4) != 0,
+                         (flags & 8) != 0);
     if ((flags & 32) != 0) {
         t = types_fn_never(r->types, t);
     }
@@ -1019,7 +1019,7 @@ static void bind_struct(struct reader *r, struct field_refs *s,
            names are the parameters less `self` and less the out
            pointer of `may fail`. */
         fn = r->table[s->member_types[j]];
-        if (fn->kind != TYPE_FN || fn->bound) {
+        if (fn->kind != TYPE_FN) {
             antl_damaged(r);
             break;
         }

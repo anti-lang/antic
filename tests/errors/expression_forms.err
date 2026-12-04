@@ -20,7 +20,7 @@ expression_forms.anti:82:13: error: unknown format `{n:e}` for `int`
 expression_forms.anti:83:13: error: unknown format `{n:f}` for `int`
 expression_forms.anti:85:11: error: cannot find module `nope`
 expression_forms.anti:86:11: error: unknown struct `f`
-expression_forms.anti:87:11: error: `dup` copies a value of a type parameter alone
+expression_forms.anti:87:15: error: call `get`, a function of a value is no function value
 expression_forms.anti:88:12: error: unknown name `missing`
 expression_forms.anti:89:12: error: unknown name `missing`
 expression_forms.anti:90:20: error: unknown name `missing`

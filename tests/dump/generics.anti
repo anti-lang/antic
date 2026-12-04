@@ -121,7 +121,6 @@ fn uses(squares: []*Square, bytes: []u8)
 	let nested: Box<Box<int>> = Box<Box<int>>.make(boxed);
 	let got = boxed.get();
 	let paired = boxed.pair("five");
-	let getter = boxed.get;
 	let area = area_of(squares);
 	let n: Count = width<Pair<int, u8>>();
 	let counter = Counter { count: 0 };

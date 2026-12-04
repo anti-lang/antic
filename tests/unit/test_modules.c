@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 134, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 135, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1627,9 +1627,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 135;
+    copy[4] = 136;
     refuses_file(copy, sizeof copy,
-                 "has format version 135, and antic reads version 134");
+                 "has format version 136, and antic reads version 135");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1690,7 +1690,10 @@ static void damaged_files(void)
     memcpy(copy, scale_antl, sizeof copy);
     copy[FN_FLAGS] = 32 | 4;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
-    /* The form of two words on a bound function. */
+    /* Bit 1, which marked a bound function before `F-12` dropped it,
+       alone and with the form of two words. */
+    copy[FN_FLAGS] = 2;
+    refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 18;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     /* A bit past the last flag. */

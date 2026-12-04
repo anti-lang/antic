@@ -160,10 +160,8 @@ fn main() -> int
 	printf("on the sub-objects: %d %d\n".ptr, both.r.get() as c_int, both.w.get() as c_int);
 	printf("on the class: %d %d %d %d\n".ptr, one.get() as c_int, mixed.get() as c_int, below.get() as c_int, own.get() as c_int);
 	printf("the body of the interface by name: %d\n".ptr, Reader.twice(&both.r) as c_int);
-	let bound = half.r.twice;
 	let reader: *Reader = &below;
-	let through = reader.get;
-	printf("bound functions: %d %d\n".ptr, bound() as c_int, through() as c_int);
+	printf("calls of the tables: %d %d\n".ptr, half.r.twice() as c_int, reader.get() as c_int);
 
 	let well = Well { };
 	let deep: *Deep = &well;

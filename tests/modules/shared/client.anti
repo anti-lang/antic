@@ -6,8 +6,8 @@
 //! `Extent`, whose one descriptor the library writes, and `serialize` walks it
 //! from both. A class of the library with qualified bodies keeps its tables
 //! here, and a class of the program inherits them. The one qualified body of
-//! `Crate` is reached through its table from here, by a call, a bound function
-//! and `points.Crate.size`, and a class here replaces it.
+//! `Crate` is reached through its table from here, by a call, a second call and
+//! `points.Crate.size`, and a class here replaces it.
 
 import com.example.points;
 import anti.mem;
@@ -69,11 +69,10 @@ fn main() -> int
 	printf("grew %d\n".ptr, grew as c_int);
 	let box = alloc Box { w: 4 };
 	let boxed: *points.Crate = box;
-	let bound = boxed.size;
 	let named = points.Crate.size;
 	let from_crate = crate.size();
 	let from_box = boxed.size();
-	let from_bound = bound();
+	let from_bound = boxed.size();
 	let from_named = named(boxed);
 	printf("size %d %d %d %d\n".ptr, from_crate as c_int, from_box as c_int,
 		from_bound as c_int, from_named as c_int);

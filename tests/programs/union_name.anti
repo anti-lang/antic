@@ -1,8 +1,8 @@
 //! `union` names a function of a class and follows `.`, as `alloc` and `free`
 //! do, so that a set has `union(o)`. The program declares one abstract in a
 //! base, fills it with a `concrete fn` and declares one on a generic class. It
-//! calls each through the table, by the class name, as a bound function and
-//! inside a condition. A `union` type stands beside them.
+//! calls each through the table, by the class name, once more and inside a
+//! condition. A `union` type stands beside them.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -51,8 +51,7 @@ fn main() -> int
 	let m: *Mask = a;
 	printf("%d\n".ptr, m.union(b) as c_int);
 	printf("%d\n".ptr, Flags.union(a, b) as c_int);
-	let f = m.union;
-	printf("%d\n".ptr, f(b) as c_int);
+	printf("%d\n".ptr, m.union(b) as c_int);
 	if a.union(b) == 15 {
 		printf("both\n".ptr);
 	}

@@ -3718,7 +3718,7 @@ add_test(NAME antl_stale_counter_before
 set_tests_properties(antl_stale_counter_before PROPERTIES
     FIXTURES_SETUP stale_before_antl)
 set(stale_users "")
-foreach(user item final static table bound moved reach gone pusher filler
+foreach(user item final static table moved reach gone pusher filler
         keeper grower copy copy_read tin pick tally jar changer turner half
         halver doubler thrice can)
     add_test(NAME antl_stale_${user}_user
@@ -3742,7 +3742,6 @@ foreach(case
         "modules_later_file_without_a_final_function|final_user|com\\.example\\.counter\\.Counter\\.step"
         "modules_later_file_without_a_static_function|static_user|com\\.example\\.counter\\.Counter\\.start"
         "modules_later_file_without_a_function_of_the_table|table_user|com\\.example\\.counter\\.Counter\\.bump"
-        "modules_later_file_without_a_bound_function|bound_user|com\\.example\\.counter\\.Counter\\.bump"
         "modules_later_file_without_a_function_of_a_base|keeper_user|com\\.example\\.counter\\.Shrinker\\.gone"
         "modules_later_file_without_a_function_of_a_copy|tin_user|com\\.example\\.counter\\.Tin\\.fin")
     string(REPLACE "|" ";" parts "${case}")
@@ -4801,7 +4800,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "to_slice_may_be_none|--front-end,to_slice_may_be_none.anti"
         "static_function_named_on_a_value|--front-end,static_function_named_on_a_value.anti"
         "private_function_named_on_a_value|--front-end,private_function_named_on_a_value.anti"
-        "protected_function_named_on_a_value|--front-end,protected_function_named_on_a_value.anti"
         "export_type_twice|--front-end,export_type_twice.anti"
         "generic_constant_of_another_type|--front-end,generic_constant_of_another_type.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"

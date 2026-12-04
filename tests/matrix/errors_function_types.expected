@@ -1,12 +1,12 @@
 exit 0
 0: handler 0 -60, try 1
-0: local 0, field -60, element -60, result 0, bound -62
+0: local 0, field -60, element -60, result 0, function -62
 1: handler 10 -1, try 11
-1: local 10, field -1, element -1, result 10, bound 100
+1: local 10, field -1, element -1, result 10, function 100
 2: handler 20 -2, try 21
-2: local 20, field -2, element -2, result 20, bound 101
+2: local 20, field -2, element -2, result 20, function 101
 3: handler -3 -3, try -3
-3: local -3, field -3, element -3, result -3, bound 102
+3: local -3, field -3, element -3, result -3, function 102
 fatal -4
 choose 0: 20
 choose 1: -2

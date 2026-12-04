@@ -2,8 +2,8 @@
 //! after a function type belongs to that type, so `choose` gives a failing
 //! function and cannot fail, and `choose_or_fail` writes the words twice. A
 //! call through a local, a parameter, a field, an element, a call result and a
-//! bound function is handled as a direct call is: by a handler, by `try` and by
-//! `catch fatal`.
+//! call of a function of a class is handled as a direct call is: by a handler,
+//! by `try` and by `catch fatal`.
 
 import anti.lang;
 
@@ -102,11 +102,10 @@ fn through_values(n: int)
 	let d = choose(0)(n) catch e {
 		yield code_of(e);
 	};
-	let bound = calc.add;
-	let e2 = bound(n - 1) catch e {
+	let e2 = calc.add(n - 1) catch e {
 		yield code_of(e);
 	};
-	printf("%d: local %d, field %d, element %d, result %d, bound %d\n".ptr,
+	printf("%d: local %d, field %d, element %d, result %d, function %d\n".ptr,
 		n as c_int, a as c_int, b as c_int, c as c_int, d as c_int,
 		e2 as c_int);
 }

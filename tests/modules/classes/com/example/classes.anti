@@ -348,7 +348,8 @@ pub fn label(n: *Named) -> int
 }
 
 /// Holds a call through a pointer to a base, a call through a pointer to an
-/// interface, a call on a sub-object, `self.super.f()` and a bound function.
+/// interface, a call on a sub-object, `self.super.f()` and a second call of a
+/// function of the base.
 pub fn lib_calls(k: int) -> int
 {
 	let acc = 0;
@@ -356,8 +357,7 @@ pub fn lib_calls(k: int) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 
@@ -369,8 +369,7 @@ pub fn generic_calls<T>(k: int, extra: T) -> int
 	let cu = Cube { side: k };
 	let shape: *Shape = &cu;
 	let named: *Named = &sq;
-	let bound = shape.twice;
-	acc += shape.area() + named.name() + bound() + sq.nm.name();
+	acc += shape.area() + named.name() + shape.twice() + sq.nm.name();
 	return acc;
 }
 

@@ -491,7 +491,7 @@ Not built yet: labels.
 
 ## Functions
 
-`fn name(params) -> R { }`. `return;` in a function without a result. `-> never` for a function that ends the program on every path. Default parameter values and named arguments. Function values and bound functions. `extern fn` declares a C function, takes `...` for a variadic one, and refuses `may fail` and `export`, see [C interop](#c-interop).
+`fn name(params) -> R { }`. `return;` in a function without a result. `-> never` for a function that ends the program on every path. Default parameter values and named arguments. Function values. `c.area` without a call is refused, since a function of a value is no function value. `extern fn` declares a C function, takes `...` for a variadic one, and refuses `may fail` and `export`, see [C interop](#c-interop).
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -512,8 +512,7 @@ fn scaled(n: int, by: int = 2) -> int { return n * by; }
 let h = fs.open("x", fs.Mode.Write) catch fatal;
 let k = scaled(4);
 let f = add;
-let g = c.area;         // bound to c, no captures
-let a = g();
+let a = c.area();
 ```
 
 ```anti not-built

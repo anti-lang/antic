@@ -3,10 +3,10 @@
 //! and on a struct that is no iterator, `is` with a type of a module that is
 //! not there and with an unknown type, on a value and on a name that is not
 //! there, an interpolation of a pointer, formats an integer does not take,
-//! literals of a module and of a function, `dup` of a bound function, `none`
-//! where a type parameter stands, a tuple and arrays of a name that is not
-//! there, and `try` before a name that is not there. `as` converts between two
-//! parameters that `Float` constrains.
+//! literals of a module and of a function, `dup` of a function named on a
+//! value, `none` where a type parameter stands, a tuple and arrays of a name
+//! that is not there, and `try` before a name that is not there. `as` converts
+//! between two parameters that `Float` constrains.
 
 import anti.lang;
 import anti.text;
