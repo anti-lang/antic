@@ -4432,7 +4432,7 @@ static void local_without_type(struct damaged *s)
 }
 
 /* A generic of the forms that tree_source lacks: the repeat form of an
-   array, `in`, an index as a target, a destructuring, `==` that
+   array, `in`, `dup` and `destroy`, an index as a target, a destructuring, `==` that
    calls an `operator fn eq` of a part, a hash that calls an `operator fn
    hash` of a part and the two walks of an iterator, which lend each
    element and copy it. */
@@ -4465,11 +4465,12 @@ static const char forms_source[] =
     "    }\n"
     "}\n"
     "pub fn forms<T>(x: T, n: int, b: *FB, xs: []int, pair: (int, int),"
-    " w: FW, v: FW, h: (FH, int), bag: *FBag) -> int {\n"
+    " w: FW, v: FW, h: (FH, int), bag: *FBag, own q: *T) -> int {\n"
     "    let arr = [n; 4];\n"
     "    let held = b.p;\n"
     "    xs[0] = 1;\n"
     "    let (l, r) = pair;\n"
+    "    let copied = dup(x);\n"
     "    let same = w == v;\n"
     "    let hashed = h.hash();\n"
     "    for e in &bag {\n"
@@ -4479,6 +4480,7 @@ static const char forms_source[] =
     "        xs[2] = k;\n"
     "    }\n"
     "    free(held);\n"
+    "    destroy(q);\n"
     "    return l + r;\n"
     "}\n";
 
@@ -4500,6 +4502,61 @@ static struct expr *forms_let(struct damaged *s, const char *name,
     check_failures++;
     fprintf(stderr, "no `let %s` of kind %d\n", name, (int)kind);
     return NULL;
+}
+
+/* The `destroy(q)` statement of the body of `forms`. */
+static struct expr *forms_destroy(struct damaged *s)
+{
+    const struct item *it = generic_of(s->written, "forms");
+    size_t i;
+
+    for (i = 0; it != NULL && i < it->body->count; i++) {
+        struct stmt *st = it->body->stmts[i];
+        if (st->kind == STMT_EXPR && st->as.expr->kind == EXPR_OBJECT &&
+            st->as.expr->as.object.op == TOKEN_DESTROY) {
+            return st->as.expr;
+        }
+    }
+    check_failures++;
+    fprintf(stderr, "no `destroy` in forms\n");
+    return NULL;
+}
+
+/* `dup(n)`, of an `int` in place of a value of a type parameter. */
+static void dup_of_no_param(struct damaged *s)
+{
+    forms_let(s, "copied", EXPR_OBJECT)->as.object.operand =
+        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
+}
+
+/* `destroy(x)`, of a value of a type parameter in place of a pointer to
+   one. */
+static void destroy_of_no_pointer(struct damaged *s)
+{
+    forms_destroy(s)->as.object.operand =
+        forms_let(s, "copied", EXPR_OBJECT)->as.object.operand;
+}
+
+/* `dup(x, n)`, with an allocator after the value. */
+static void dup_with_from(struct damaged *s)
+{
+    struct expr *e = forms_let(s, "copied", EXPR_OBJECT);
+
+    e->as.object.from =
+        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
+}
+
+/* `destroy(q, n)`, with an allocator after the pointer. */
+static void destroy_with_from(struct damaged *s)
+{
+    forms_destroy(s)->as.object.from =
+        forms_let(s, "arr", EXPR_ARRAY_REPEAT)->as.array_repeat.count;
+}
+
+/* An object node of an operation that is none of the three. */
+static void object_of_another_op(struct damaged *s)
+{
+    forms_destroy(s)->as.object.op = TOKEN_PLUS;
 }
 
 static void repeat_without_value(struct damaged *s)
@@ -4732,6 +4789,11 @@ static void damaged_forms(void)
     void (*const forms[])(struct damaged *) = {
         repeat_without_value,
         repeat_without_count,
+        dup_of_no_param,
+        destroy_of_no_pointer,
+        dup_with_from,
+        destroy_with_from,
+        object_of_another_op,
         index_target_without_type,
         index_target_without_base,
         index_target_on_base_without_type,
