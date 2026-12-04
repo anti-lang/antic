@@ -3,7 +3,7 @@
 //! collections" in `docs/decisions.md`. An array of unions is `null` there, so
 //! a list of one such array is `[null]`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

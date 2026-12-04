@@ -118,15 +118,15 @@ import anti.text.{equal};
 
 Some forms of the language need a module of the standard library, and the message of each names the import. `may fail` and `here` need `anti.lang`. `f"..."` and a `switch` on a `str` need `anti.text`, a pattern literal needs `anti.regex`, and `Object.deserialize` and an allocator argument of `delete` need `anti.mem`.
 
-`import anti.collection.map.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `map.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
+`import anti.collection.{Map, MapWalk};` makes the listed names of a module visible in the file without the module's name, so code writes `Map<str, int>` rather than `collection.Map<str, int>`. Each listed name is a public item of that module, and one that clashes with a name already visible in the file is refused, naming both. The module stays reachable by its name, as with a plain `import`. `anti fmt` keeps the list sorted. `import anti.regex.{Regex};` is refused, since `Regex` is declared in `anti.lang` and is no item of `anti.regex`.
 
 ```anti
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io.{println};
 import anti.text.{Builder, equal};
 
 let ages = Map<str, int>.new();
-let seen = map.Map<str, bool>.new();
+let seen = collection.Map<str, bool>.new();
 let b = Builder.new();
 b.append("one");
 if equal(b.text(), "one") && text.equal("a", "a") {
@@ -885,7 +885,7 @@ Functions, structs, classes and interfaces take type parameters between `<` and 
 
 <!-- overview: context, docs-style:ignore
 ```anti
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 class Person
 {
@@ -920,8 +920,7 @@ A generic interface is a constraint with its type arguments. `Iterable<T>` of `a
 
 <!-- overview: context, docs-style:ignore
 ```anti
-import anti.collection;
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 ```
 -->
 ```anti
@@ -1099,8 +1098,7 @@ if n.next != none {
 
 <!-- overview: context, docs-style:ignore
 ```anti
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 
 struct User { id: int, }
 let ages = Map<str, int>.new();
@@ -1569,8 +1567,7 @@ let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 ```
 -->
 ```anti
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 import anti.io;
 import anti.text;
 
@@ -1608,17 +1605,16 @@ let people = List<Person>.new(capacity: 1000);
 let ages = Map<str, int>.new(from: &arena);
 ```
 
-`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection.list` that take the list first, and `map` names both its types, `list.map<int, str>(&scores, f)`.
+`Map` walks in insertion order, the same on every run. A hashing collection mixes its hashes with a seed the runtime chooses at start from the random source of the system. `lang.hash_seed()` gives it, `lang.seeded(h, seed)` mixes it into a hash, and `--anti.hash_seed=<n>` fixes it for a test. `sort`, `sort_by` and `map` are functions of `anti.collection` that take the list first, and `map` names both its types, `collection.map<int, str>(&scores, f)`.
 
 ```anti
-import anti.collection.list.{List};
-import anti.collection.set.{Set};
+import anti.collection.{List, Set};
 
 let scores = List<int>.new();
 scores.push(3);
 scores.push(1);
-list.sort(&scores);
-let labels = list.map<int, str>(&scores, fn(n) { return "score"; });
+collection.sort(&scores);
+let labels = collection.map<int, str>(&scores, fn(n) { return "score"; });
 
 let seen = Set<str>.new();
 seen.add("Ann");
@@ -1663,7 +1659,7 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.os` | `INTERRUPT`, `BREAK`, `TERMINATE`, `on_signal`, `signal_pending`, `user_config_dir`, `user_data_dir`, `user_cache_dir` | the three directories |
 | `anti.fs` | `Mode` with `Read`, `Write` and `Append`, `File`, `open` with `Mode.Read` as its default, `read`, `write`, `flush`, `size`, `close`, `list`, `remove`, `rename`, `read_file`, `write_file` | every function |
 | `anti.random` | `Random` | |
-| `anti.collection` | `Iterable<T>`, `Iterator<T>`, `Collection<T>`, `Indexed<T>`, `IndexedWalk<T>`, `Copies<T>`, `NotOne`, `allocator`, `equal`, the hashing helpers `hash_in_order` and `hash_in_any_order`, and the writers of the text of a collection | `find_one`, `update_one` and `remove_one` of every collection |
+| `anti.collection` | `List<T>`, `sort`, `sort_by`, `map`, `Map<K, V>`, `Set<T>`, each with its `operator fn eq` and `operator fn hash`, the walks `IndexedWalk<T>`, `MapWalk`, `MapKeys`, `MapValues` and `SetWalk<T>`, `Iterable<T>`, `Iterator<T>`, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, `Copies<T>` and `NotOne`. A program inherits no base, whose members that hold the room or count the changes are private | `find_one`, `update_one` and `remove_one` of every collection |
 | `anti.args` | `Parser`, `UNKNOWN_OPTION`, `MISSING_VALUE`, `FLAG_WITH_VALUE` | `Parser.parse` |
 | `anti.json` | `write`, `write_text`, `write_int`, `write_bool`, `member`, `unquote` | `unquote` |
 | `anti.mem` | `Allocator`, `LibcAllocator`, `ArenaAllocator` | |
@@ -1671,14 +1667,6 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.graphics` | `open`, `Window`, `Canvas`, `Say`, `Texture`, `Font`, `Display`, `RaylibDisplay`, `Recorder`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Transform`, `apply`, `stretch`, `Color`, `hex`, `hsv`, `fade`, `lerp`, `brightness`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
-
-The three modules under `anti.collection`, each with the `operator fn eq` and `operator fn hash` of its classes:
-
-| Module | Public items |
-|---|---|
-| `anti.collection.list` | `List<T>`, `sort`, `sort_by`, `map` |
-| `anti.collection.map` | `Map<K, V>`, `EntryTable<E>`, and the walks `MapWalk`, `MapKeys` and `MapValues` |
-| `anti.collection.set` | `Set<T>` and the walk `SetWalk<T>` |
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
 

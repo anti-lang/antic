@@ -1,22 +1,36 @@
-//! The interfaces of walking and the parts every collection shares.
+//! The collections, the interfaces of walking and the parts every collection
+//! shares.
+//!
+//! `List<T>` keeps its elements by value, in order, in one block of room from
+//! the allocator it was made with. It grows by doubling, or by `reserve` in one
+//! allocation, and `shrink` gives back the room past the last element. `Map<K,
+//! V>` keeps its entries in one array in insertion order, with a hash table of
+//! positions into it, so it walks in the same order on every run and every
+//! machine. It mixes the hash of a key with the seed that `lang.hash_seed()`
+//! gives when the map is made. `Set<T>` keeps its elements in insertion order
+//! on the table of the map. The elements of a set never change in place: the
+//! update forms and the other functions that lend an element lend a copy, whose
+//! change the set drops.
 //!
 //! `Iterable<T>` and `Iterator<T>` are the constraints of a function that takes
 //! any collection or iterator of a given element type. `Collection<T>` is the
-//! base of every generic collection. It holds the allocator, the count and the
-//! changes, and it gives the functions every collection has: the `find`,
-//! `update` and `remove` forms, `clear`, `to_text` and `serialize`. A
-//! collection fills five functions that reach its elements by place, and each
-//! collection module gives its class `==` through `equal`. `Indexed<T>` is the
-//! base of the collections that reach their elements by a position from 0.
+//! base of every collection. It holds the allocator, the count and the changes,
+//! and it gives the functions every collection has: the `find`, `update` and
+//! `remove` forms, `clear`, `to_text` and `serialize`. A collection fills five
+//! private functions that reach its elements by place, so no class of another
+//! module inherits the base. `Indexed<T>` is the base of the collections that
+//! reach their elements by a position from 0, and `EntryTable<E>` that of the
+//! map and the set. Every member of the bases that holds the room or counts the
+//! changes is private to this module, so no program reaches past the functions
+//! of a collection into its memory.
 //!
-//! `NotOne` is the failure of a `_one` form.
-//!
-//! `IndexedWalk<T>` lends the elements of an `Indexed<T>` to a loop, and
-//! `Copies<T>` holds the copies that `find_all` gives. `allocator` gives the
-//! allocator of a collection, the `hash_` functions give the hashes of a
-//! collection in order and in any order, and `text_keys` with the `_entries`
-//! and `write_entry` functions write the entries of a map for `serialize`.
-//! `sort_stable` is the stable sort of the lists.
+//! `NotOne` is the failure of a `_one` form. `IndexedWalk<T>`, `MapWalk`,
+//! `MapKeys`, `MapValues` and `SetWalk<T>` lend the elements to a loop, and
+//! `Copies<T>` holds the copies that `find_all` gives. `sort`, `sort_by` and
+//! `map` are functions of this module that take the list first,
+//! `collection.sort(&people)`. `sort` needs `T: Ordered`, which a function of
+//! the class body cannot state, and a library file carries no function of a
+//! class with type parameters of its own, which `sort_by` and `map` have.
 
 import anti.lang;
 import anti.mem;
@@ -32,6 +46,7 @@ extern fn anti_rt_element_text(out: ?*text.Builder, bytes: ?*byte,
 	arg: ?*byte);
 extern fn anti_rt_arg_is_str(arg: ?*byte) -> c_int;
 extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
 
 /// The capacity a growing collection starts with when it is made without one.
 const FIRST_CAPACITY: int = 8;
@@ -91,7 +106,7 @@ pub class NotOne inherits lang.Error
 
 /// The allocator a collection made with `from` takes: `from` itself, or the C
 /// library when it is `none`.
-pub fn allocator(from: ?*mem.Allocator) -> *mem.Allocator
+fn allocator(from: ?*mem.Allocator) -> *mem.Allocator
 {
 	if let chosen = from {
 		return chosen;
@@ -123,9 +138,9 @@ pub abstract class Collection<T>
 	/// The number of elements.
 	pub count: int = 0,
 	/// The allocator of every block the collection holds.
-	pub from: *mem.Allocator,
+	from: *mem.Allocator,
 	/// The changes of the size, which an iterator of the collection watches.
-	pub changes: lang.Changes = lang.Changes {
+	changes: lang.Changes = lang.Changes {
 		count: 0,
 		at: lang.SourceLocation {
 			file: "",
@@ -137,23 +152,23 @@ pub abstract class Collection<T>
 	},
 
 	/// The place of the first element, or -1 when there is none.
-	pub abstract fn first_place(self) -> int;
+	abstract fn first_place(self) -> int;
 
 	/// The place of the element after the one at `at`, or -1 after the last.
 	/// `at` holds an element.
-	pub abstract fn next_place(self, at: int) -> int;
+	abstract fn next_place(self, at: int) -> int;
 
 	/// Lend the element at the place `at` to `f`, which may change it.
-	pub abstract fn lend_place(self, at: int, f: fn(*T));
+	abstract fn lend_place(self, at: int, f: fn(*T));
 
 	/// A copy of the element at the place `at`, which owns what it holds.
-	pub abstract fn copy_place(self, at: int) -> T;
+	abstract fn copy_place(self, at: int) -> T;
 
 	/// Move the element at the place `at` out of the collection and give it
 	/// with the place of the element after it, or -1.
 	///
 	/// `count` still counts the element, and the caller takes it off.
-	pub abstract fn take_place(self, at: int) -> (T, int);
+	abstract fn take_place(self, at: int) -> (T, int);
 
 	/// Whether the collection holds no element.
 	pub fn is_empty(self) -> bool
@@ -363,7 +378,7 @@ pub abstract class Collection<T>
 
 	/// Count a change of the size by `by` elements, made at `at`, which a `for`
 	/// over the collection sees.
-	pub fn resized(self, by: int, at: lang.SourceLocation)
+	fn resized(self, by: int, at: lang.SourceLocation)
 	{
 		self.count += by;
 		self.changes.count += 1;
@@ -371,14 +386,14 @@ pub abstract class Collection<T>
 	}
 
 	/// The watch of the changes that an iterator of the collection holds.
-	pub fn watch(self) -> lang.Watch
+	fn watch(self) -> lang.Watch
 	{
 		return lang.Watch { changes: &self.changes, count: self.changes.count };
 	}
 
 	/// Stop the program for a place that holds no element, which the place
 	/// function `form` was given.
-	pub fn no_element(self, form: str) -> never
+	fn no_element(self, form: str) -> never
 	{
 		let name = self.type_name();
 		let e = lang.Error.new(0,
@@ -393,7 +408,7 @@ pub abstract class Collection<T>
 	/// slot then finds a zero table and tears nothing down, as it does in the
 	/// room `alloc(T, n)` gives. A collection moves its elements as bytes and
 	/// zeroes the slots they leave, with `close_gap`.
-	pub fn room(self, n: int) -> ?*T
+	fn room(self, n: int) -> ?*T
 	{
 		if n <= 0 {
 			return none;
@@ -402,7 +417,7 @@ pub abstract class Collection<T>
 	}
 
 	/// Give back room that `room` gave.
-	pub fn give_back(self, p: ?*T)
+	fn give_back(self, p: ?*T)
 	{
 		self.from.free(p as ?*byte);
 	}
@@ -410,7 +425,7 @@ pub abstract class Collection<T>
 	/// Move the first `used` elements at `p` into new room for `n` and give
 	/// back the old room. Gives `none` and keeps `p` when the allocator has run
 	/// out.
-	pub fn moved(self, p: ?*T, used: int, n: int) -> ?*T
+	fn moved(self, p: ?*T, used: int, n: int) -> ?*T
 	{
 		let made = self.room(n) else {
 			return none;
@@ -425,7 +440,7 @@ pub abstract class Collection<T>
 
 	/// Move the elements after the slot `at` of the `used` at `p` one slot down
 	/// as bytes, over the element that left `at`, and zero the last slot.
-	pub fn close_gap(self, p: *T, at: int, used: int)
+	fn close_gap(self, p: *T, at: int, used: int)
 	{
 		if at + 1 < used {
 			memmove(&p[at] as ?*byte, &p[at + 1] as ?*byte,
@@ -436,7 +451,7 @@ pub abstract class Collection<T>
 
 	/// The capacity that holds `need` elements when `have` does not: the first
 	/// capacity, doubled as often as it takes.
-	pub fn grown(self, have: int, need: int) -> int
+	fn grown(self, have: int, need: int) -> int
 	{
 		let size = have;
 		if size < FIRST_CAPACITY {
@@ -451,7 +466,7 @@ pub abstract class Collection<T>
 	/// A copy of the element at `p`, which owns what it holds: a class value
 	/// takes the copy of its class, an owning struct or tuple a copy of each
 	/// part that owns something, and every other type its bytes.
-	pub fn copy_element(self, p: *T) -> T
+	fn copy_element(self, p: *T) -> T
 	{
 		return dup(*p);
 	}
@@ -459,7 +474,7 @@ pub abstract class Collection<T>
 	/// Tear down the element at `p`, which the collection then forgets.
 	///
 	/// The collection hands the element over with the call, so `p` is `own`.
-	pub fn destroy_element(self, own p: *T)
+	fn destroy_element(self, own p: *T)
 	{
 		destroy(p);
 	}
@@ -472,7 +487,7 @@ pub abstract class Collection<T>
 	}
 
 	/// Whether `test` accepts the element at the place `at`.
-	pub fn accepts(self, at: int, test: fn(T) -> bool) -> bool
+	fn accepts(self, at: int, test: fn(T) -> bool) -> bool
 	{
 		let yes = false;
 		self.lend_place(at, fn(p) {
@@ -522,7 +537,7 @@ pub abstract class Collection<T>
 /// A collection module gives its class `==` through it, as `operator fn eq<T:
 /// eq>(a: List<T>, b: List<T>) -> bool`, so a collection has `==` exactly when
 /// its elements do.
-pub fn equal<T: eq>(a: *Collection<T>, b: *Collection<T>) -> bool
+fn equal<T: eq>(a: *Collection<T>, b: *Collection<T>) -> bool
 {
 	return a.equal_by(b, fn(x, y) {
 		return *x == *y;
@@ -534,7 +549,7 @@ pub fn equal<T: eq>(a: *Collection<T>, b: *Collection<T>) -> bool
 ///
 /// A sequence gives its class a hash through it, as `operator fn hash<T:
 /// hash>(a: List<T>) -> u64` beside its `==`.
-pub fn hash_in_order<T: hash>(c: *Collection<T>) -> u64
+fn hash_in_order<T: hash>(c: *Collection<T>) -> u64
 {
 	let h = c.count.hash();
 	let at = c.first_place();
@@ -550,7 +565,7 @@ pub fn hash_in_order<T: hash>(c: *Collection<T>) -> u64
 /// The hash of the elements of `c` whatever their order, the sum of the hash of
 /// each with their count, so two maps or two sets that hold equal entries hash
 /// alike.
-pub fn hash_in_any_order<T: hash>(c: *Collection<T>) -> u64
+fn hash_in_any_order<T: hash>(c: *Collection<T>) -> u64
 {
 	let sum: u64 = 0;
 	let at = c.first_place();
@@ -569,14 +584,14 @@ pub fn hash_in_any_order<T: hash>(c: *Collection<T>) -> u64
 ///
 /// DESIGN: the runtime reads the record, so no module of the library copies the
 /// layout of `struct anti_field` or the numbers of the types.
-pub fn text_keys(arg: ?*byte) -> bool
+fn text_keys(arg: ?*byte) -> bool
 {
 	return anti_rt_arg_is_str(arg) != 0;
 }
 
 /// Open the entries of a map, written as a JSON object when `named` and as an
 /// array of pairs otherwise.
-pub fn open_entries(out: *text.Builder, named: bool)
+fn open_entries(out: *text.Builder, named: bool)
 {
 	if named {
 		out.append("{");
@@ -586,7 +601,7 @@ pub fn open_entries(out: *text.Builder, named: bool)
 }
 
 /// Close what `open_entries` opened.
-pub fn close_entries(out: *text.Builder, named: bool)
+fn close_entries(out: *text.Builder, named: bool)
 {
 	if named {
 		out.append("}");
@@ -599,7 +614,7 @@ pub fn close_entries(out: *text.Builder, named: bool)
 /// value at `v` of the record `value`, each as `serialize` writes a field of
 /// its type: a member of an object when `named` and a pair in an array
 /// otherwise. `first` is the first entry, which no comma precedes.
-pub fn write_entry(out: *text.Builder, named: bool, first: bool, k: ?*byte,
+fn write_entry(out: *text.Builder, named: bool, first: bool, k: ?*byte,
 	key: ?*byte, v: ?*byte, value: ?*byte)
 {
 	if !first {
@@ -624,7 +639,7 @@ pub fn write_entry(out: *text.Builder, named: bool, first: bool, k: ?*byte,
 /// key at `k` of the record `key` and the value at `v` of the record `value`,
 /// each as `to_text` of a collection writes an element. `first` is the first
 /// entry, which no comma precedes.
-pub fn write_entry_text(out: *text.Builder, first: bool, k: ?*byte,
+fn write_entry_text(out: *text.Builder, first: bool, k: ?*byte,
 	key: ?*byte, v: ?*byte, value: ?*byte)
 {
 	if !first {
@@ -648,7 +663,7 @@ fn element_align<T>() -> int
 
 /// The alignment of a block that holds elements of `T` beside words of `int`:
 /// that of the element, and at least that of an `int`.
-pub fn block_align<T>() -> int
+fn block_align<T>() -> int
 {
 	let align = element_align<T>();
 	if align < size_of(int) {
@@ -678,7 +693,7 @@ fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
 /// bytes of each, neither below 0. A product that no `int` holds stops the
 /// program as memory that runs out, since no allocator gives that much, in a
 /// dev build and a release build alike.
-pub fn room_times(a: int, b: int) -> int
+fn room_times(a: int, b: int) -> int
 {
 	if b > 0 && a > LARGEST / b {
 		anti_rt_out_of_memory(LARGEST);
@@ -688,7 +703,7 @@ pub fn room_times(a: int, b: int) -> int
 
 /// The sum of two sizes of a room, one of them at least 0, which stops the
 /// program as `room_times` does when no `int` holds it.
-pub fn room_plus(a: int, b: int) -> int
+fn room_plus(a: int, b: int) -> int
 {
 	if b > 0 && a > LARGEST - b {
 		anti_rt_out_of_memory(LARGEST);
@@ -705,9 +720,9 @@ pub fn room_plus(a: int, b: int) -> int
 pub abstract class Indexed<T> inherits Collection<T>
 {
 	/// The room, `capacity` slots, or `none` before any.
-	pub items: ?*T = none,
+	items: ?*T = none,
 	/// The number of slots that hold elements or room for them.
-	pub capacity: int = 0,
+	capacity: int = 0,
 
 	concrete fn first_place(self) -> int
 	{
@@ -765,7 +780,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	}
 
 	/// A walk of the elements from position 0, which lends each in turn.
-	pub fn walk(self) -> IndexedWalk<T>
+	fn walk(self) -> IndexedWalk<T>
 	{
 		return IndexedWalk<T>.over(self.items, self.count, self.watch());
 	}
@@ -776,7 +791,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// this for a full room alone, so `push` keeps one compare and no call. The
 	/// sum takes no check of `room_plus`. `count` counts elements that stand in
 	/// memory, so the sum always fits an `int`.
-	pub fn grow(self)
+	fn grow(self)
 	{
 		self.resize(self.grown(self.capacity, self.count + 1));
 	}
@@ -784,7 +799,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// Move the elements in order into room for `n` and give back the old room.
 	/// `n` is at least `count`, and 0 gives back the room alone. Stops the
 	/// program when the allocator has run out.
-	pub fn resize(self, n: int)
+	fn resize(self, n: int)
 	{
 		if n == 0 {
 			self.give_back(self.items);
@@ -805,7 +820,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// and a collection gives it the bytes of the element. The class copies its
 	/// own bytes into `to` first in both cases, its table among them, since
 	/// only it knows its size, and the copy then takes room of its own here.
-	pub fn copy_into(self, made: *Indexed<T>)
+	fn copy_into(self, made: *Indexed<T>)
 	{
 		made.items = none;
 		made.capacity = 0;
@@ -847,7 +862,7 @@ pub class IndexedWalk<T>
 	at: int = -1,
 
 	/// A walk of the `count` elements at `items`, which `watch` guards.
-	pub fn over(items: ?*T, count: int, watch: lang.Watch) -> IndexedWalk<T>
+	fn over(items: ?*T, count: int, watch: lang.Watch) -> IndexedWalk<T>
 	{
 		return IndexedWalk<T> { watch: watch, items: items, count: count };
 	}
@@ -922,7 +937,7 @@ const RUN: int = 20;
 /// PERF DECISION: a merge in place costs a factor of log n over a merge into a
 /// second buffer. It allocates nothing, so a sort never fails and never takes
 /// room from the allocator of the list.
-pub fn sort_stable<T>(s: []T, less: fn(*T, *T) -> bool)
+fn sort_stable<T>(s: []T, less: fn(*T, *T) -> bool)
 {
 	let n = s.len;
 	let a = 0;
@@ -1060,7 +1075,7 @@ fn swap_run<T>(s: []T, a: int, b: int, n: int)
 
 /// Swap the elements `i` and `j` of `s` as bytes, so neither is copied or torn
 /// down.
-pub fn swap<T>(s: []T, i: int, j: int)
+fn swap<T>(s: []T, i: int, j: int)
 {
 	let x = &s[i] as *byte;
 	let y = &s[j] as *byte;
@@ -1070,5 +1085,1158 @@ pub fn swap<T>(s: []T, i: int, j: int)
 		x[k] = y[k];
 		y[k] = t;
 		k += 1;
+	}
+}
+
+/// A sequence of elements of type `T` in one contiguous buffer.
+///
+/// `l[i]` gives a copy of an element and `l[i] = x` replaces it. An index
+/// outside the list traps in a dev build, as it does for an array. `get`,
+/// `first` and `last` give `none` there instead.
+pub class List<T> inherits Indexed<T>
+{
+	/// An empty list with room for `capacity` elements from `from`, or from the
+	/// C library when it is `none`. The room comes in one allocation.
+	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> List<T>
+	{
+		let made = List<T> { from: allocator(from) };
+		if capacity > 0 {
+			made.resize(capacity);
+		}
+		return made;
+	}
+
+	/// Add `x` at the end, which the list now owns.
+	pub fn push(self, own x: T, at: lang.SourceLocation = here)
+	{
+		if self.count == self.capacity {
+			self.grow();
+		}
+		let items = self.items else { lang.missing(); };
+		items[self.count] = x;
+		self.resized(1, at);
+	}
+
+	/// Take the last element off the end, or `none` when the list is empty.
+	pub fn pop(self, at: lang.SourceLocation = here) -> ?T
+	{
+		if self.count == 0 {
+			return none;
+		}
+		let (taken, after) = self.take_place(self.count - 1);
+		self.resized(-1, at);
+		return taken;
+	}
+
+	/// Insert `x` before the element at `i`, or at the end when `i` is `count`.
+	/// The elements from `i` on move one place up.
+	pub fn insert(self, i: int, own x: T, at: lang.SourceLocation = here)
+	{
+		if self.count == self.capacity {
+			self.grow();
+		}
+		let items = self.items else { lang.missing(); };
+		let slots = []T { ptr: items, len: self.count + 1 };
+		let slot = &slots[i];
+		if i < self.count {
+			memmove(&items[i + 1] as ?*byte, slot as ?*byte,
+				((self.count - i) * size_of(T)) as c_size_t);
+			memset(slot as ?*byte, 0, size_of(T) as c_size_t);
+		}
+		items[i] = x;
+		self.resized(1, at);
+	}
+
+	/// Remove the element at `i` and give it. The elements after it move one
+	/// place down.
+	pub fn remove_at(self, i: int, at: lang.SourceLocation = here) -> T
+	{
+		self.element(i);
+		let (taken, after) = self.take_place(i);
+		self.resized(-1, at);
+		return taken;
+	}
+
+	/// A copy of the element at `i`.
+	operator fn index(self, i: int) -> T
+	{
+		return self.copy_element(self.element(i));
+	}
+
+	/// Replace the element at `i` with `x`, which the list now owns. The
+	/// element it replaces is torn down.
+	operator fn set_index(self, i: int, own x: T)
+	{
+		self.destroy_element(self.element(i));
+		let p = self.element(i);
+		memset(p as ?*byte, 0, size_of(T) as c_size_t);
+		let items = self.items else { lang.missing(); };
+		items[i] = x;
+	}
+
+	/// A copy of the element at `i`, or `none` outside the list.
+	pub fn get(self, i: int) -> ?T
+	{
+		if i < 0 || i >= self.count {
+			return none;
+		}
+		return self.copy_place(i);
+	}
+
+	/// A copy of the first element, or `none` when the list is empty.
+	pub fn first(self) -> ?T
+	{
+		return self.get(0);
+	}
+
+	/// A copy of the last element, or `none` when the list is empty.
+	pub fn last(self) -> ?T
+	{
+		return self.get(self.count - 1);
+	}
+
+	/// Lend the element at `i` to `f` for reading. Gives `false` and calls
+	/// nothing outside the list.
+	pub fn read(self, i: int, f: fn(*T)) -> bool
+	{
+		return self.lend(i, f);
+	}
+
+	/// Lend the element at `i` to `f`, which may change it in place. Gives
+	/// `false` and calls nothing outside the list.
+	pub fn modify(self, i: int, f: fn(*T)) -> bool
+	{
+		return self.lend(i, f);
+	}
+
+	/// Lend the whole buffer to `f` as one slice of `count` elements, for C.
+	/// The slice is valid only for the call.
+	pub fn lend_slice(self, f: fn([]T))
+	{
+		f([]T { ptr: self.items, len: self.count });
+	}
+
+	/// Reverse the order of the elements in place.
+	pub fn reverse(self)
+	{
+		let elements = []T { ptr: self.items, len: self.count };
+		let i = 0;
+		let j = self.count - 1;
+		while i < j do {
+			swap<T>(elements, i, j);
+			i += 1;
+			j -= 1;
+		}
+	}
+
+	/// A new list of copies of the elements `test` accepts, in order, with room
+	/// from `from`, or from the C library when it is `none`.
+	pub fn filter(self, test: fn(T) -> bool, from: ?*mem.Allocator = none)
+		-> List<T>
+	{
+		let out = List<T> { from: allocator(from) };
+		let i = 0;
+		while i < self.count do {
+			let items = self.items else { lang.missing(); };
+			if test(items[i]) {
+				out.push(self.copy_element(&items[i]));
+			}
+			i += 1;
+		}
+		return out;
+	}
+
+	/// Sort the elements in place by `less`, which says whether its first
+	/// element comes before its second. The sort is stable, so elements that
+	/// `less` holds equal keep their order, and it allocates nothing. `sort`
+	/// and `sort_by` of this module call it.
+	pub fn sort_with(self, less: fn(*T, *T) -> bool)
+	{
+		sort_stable<T>([]T { ptr: self.items, len: self.count }, less);
+	}
+
+	/// Room for `n` more elements, in one allocation. A move of the room counts
+	/// as a change at `at`, which a `for` over the collection sees.
+	pub fn reserve(self, n: int, at: lang.SourceLocation = here)
+	{
+		let need = room_plus(self.count, n);
+		if need > self.capacity {
+			self.resize(need);
+			self.resized(0, at);
+		}
+	}
+
+	/// Give back the room past the last element. A move of the room counts as a
+	/// change at `at`.
+	pub fn shrink(self, at: lang.SourceLocation = here)
+	{
+		if self.capacity > self.count {
+			self.resize(self.count);
+			self.resized(0, at);
+		}
+	}
+
+	operator fn iter(self) -> IndexedWalk<T>
+	{
+		return self.walk();
+	}
+
+	/// A list in `to` with room of its own for `count` elements from the same
+	/// allocator, and a copy of each element in it, as `dup` makes one.
+	concrete fn copy(self, to: *Object)
+	{
+		memcpy(to as ?*byte, self as ?*byte, size_of(List<T>) as c_size_t);
+		self.copy_into(to as *List<T>);
+	}
+
+	/// The element at `i`, which must be inside the list. A dev build traps
+	/// outside it, as it does for an array.
+	fn element(self, i: int) -> *T
+	{
+		let elements = []T { ptr: self.items, len: self.count };
+		return &elements[i];
+	}
+
+	/// Lend the element at `i` to `f`, or give `false` outside the list.
+	fn lend(self, i: int, f: fn(*T)) -> bool
+	{
+		if i < 0 || i >= self.count {
+			return false;
+		}
+		self.lend_place(i, f);
+		return true;
+	}
+}
+
+/// Whether `a` and `b` hold equal elements in the same order.
+pub operator fn eq<T: eq>(a: List<T>, b: List<T>) -> bool
+{
+	return equal<T>(&a, &b);
+}
+
+/// The hash of the elements in order, which equal lists share.
+pub operator fn hash<T: hash>(a: List<T>) -> u64
+{
+	return hash_in_order<T>(&a);
+}
+
+/// Sort the elements of `l` in place, smallest first. The sort is stable, so
+/// equal elements keep their order, and it allocates nothing. A call names the
+/// list first, `collection.sort(&l)`.
+pub fn sort<T: Ordered>(l: *List<T>)
+{
+	l.sort_with(fn(a, b) {
+		return *a < *b;
+	});
+}
+
+/// Sort the elements of `l` in place by the key `key` gives each, smallest
+/// first. The sort is stable and allocates nothing. A call names the list
+/// first, `collection.sort_by(&l, key)`.
+pub fn sort_by<T, K: Ordered>(l: *List<T>, key: fn(T) -> K)
+{
+	l.sort_with(fn(a, b) {
+		return key(*a) < key(*b);
+	});
+}
+
+/// A new list of what `f` gives for each element of `l`, in order, with room
+/// from `from`, or from the C library when it is `none`. A call names the list
+/// first, `collection.map(&l, f)`, and `collection.map<T, U>(&l, f)` names both
+/// types where `f` gives neither.
+pub fn map<T, U>(l: *List<T>, f: fn(T) -> U, from: ?*mem.Allocator = none)
+	-> List<U>
+{
+	let out = List<U>.new(l.count, from);
+	for p in &l {
+		out.push(f(*p));
+	}
+	return out;
+}
+
+/// The bit every kept hash carries, so a live mark is never 0 or `REMOVED`.
+const LIVE: u64 = 0x8000000000000000;
+
+/// The mark of a bucket whose entry was removed.
+const REMOVED: u64 = 1;
+
+/// The number of buckets a table starts with.
+const FIRST_BUCKETS: int = 16;
+
+/// The depth of a map or a set in its chain of descriptors: the root, then
+/// `Collection`, then the table, then the class.
+const TYPE_DEPTH: int = 3;
+
+/// The table of `Map<K, V>` and `Set<T>`: the entries in one array in the order
+/// they were added, and a hash table of their positions.
+///
+/// DESIGN: one block holds the entries, the marked hash of each entry and the
+/// buckets, so `new(capacity)` and `reserve(n)` allocate once. A bucket is two
+/// words, the marked hash and the position. A removed entry keeps its position
+/// with a hash of 0 until the room is rebuilt, and its bucket is marked
+/// `REMOVED`, so no other entry moves and the order stays. The room is rebuilt
+/// when it is full, at the same size when a quarter of it holds removed entries
+/// and twice as large otherwise. Buckets are at least twice the entries, so a
+/// probe always meets an empty bucket.
+pub abstract class EntryTable<E> inherits Collection<E>
+{
+	/// The entries, `used` of them written, some of them removed.
+	entries: ?*E = none,
+	/// The marked hash of each entry, or 0 for one that was removed.
+	hashes: ?*u64 = none,
+	/// The number of entries written, removed ones included.
+	used: int = 0,
+	/// The seed mixed into every hash, read when the table was made.
+	seed: u64 = 0,
+	/// The block of room, from the allocator of the collection.
+	block: ?*byte = none,
+	/// Two words per bucket: the marked hash and the position.
+	buckets: ?*u64 = none,
+	/// The number of entries the room holds.
+	room_size: int = 0,
+	/// The number of buckets, a power of two.
+	bucket_count: int = 0,
+
+	/// The number of elements the room holds before it grows.
+	pub fn capacity(self) -> int
+	{
+		return self.room_size;
+	}
+
+	/// Make room for `n` more elements, in one allocation. A move of the room
+	/// counts as a change at `at`, which a `for` over the collection sees.
+	pub fn reserve(self, n: int, at: lang.SourceLocation = here)
+	{
+		let need = room_plus(self.count, n);
+		if n > 0 && need > self.room_size - (self.used - self.count) {
+			self.rebuild(need);
+			self.resized(0, at);
+		}
+	}
+
+	/// Give back the room that holds no element. A move of the room counts as a
+	/// change at `at`.
+	pub fn shrink(self, at: lang.SourceLocation = here)
+	{
+		if self.room_size > self.count {
+			self.rebuild(self.count);
+			self.resized(0, at);
+		}
+	}
+
+	/// The hash `h` of a key mixed with the seed and marked live.
+	fn marked(self, h: u64) -> u64
+	{
+		return lang.seeded(h, self.seed) | LIVE;
+	}
+
+	/// The position of the entry of the marked hash `h` that `same` accepts, or
+	/// -1.
+	fn position(self, h: u64, same: fn(*E) -> bool) -> int
+	{
+		let words = self.buckets else {
+			return -1;
+		};
+		let entries = self.entries else { lang.missing(); };
+		let mask = self.bucket_count - 1;
+		let i = (h & (mask as u64)) as int;
+		while words[2 * i] != 0 do {
+			if words[2 * i] == h {
+				let at = words[2 * i + 1] as int;
+				if same(&entries[at]) {
+					return at;
+				}
+			}
+			i = (i + 1) & mask;
+		}
+		return -1;
+	}
+
+	/// The entry at the position `at`, which a function of the table reads in
+	/// place.
+	fn entry(self, at: int) -> *E
+	{
+		let entries = self.entries else { lang.missing(); };
+		return &entries[at];
+	}
+
+	/// The new entry of the marked hash `h` at the end, which holds zero bytes
+	/// until the caller writes each of its parts. No entry of the table has its
+	/// key.
+	///
+	/// DESIGN: the caller writes the parts of the entry in place, `e.1 = v`,
+	/// since a tuple literal cannot take an owning parameter that owns memory.
+	fn append(self, h: u64, at: lang.SourceLocation) -> *E
+	{
+		if self.used == self.room_size {
+			self.make_room();
+		}
+		let entries = self.entries else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
+		let made = self.used;
+		hashes[made] = h;
+		self.place(h, made);
+		self.used += 1;
+		self.resized(1, at);
+		return &entries[made];
+	}
+
+	concrete fn first_place(self) -> int
+	{
+		return self.live_after(-1);
+	}
+
+	concrete fn next_place(self, at: int) -> int
+	{
+		self.check_place("next_place", at);
+		return self.live_after(at);
+	}
+
+	concrete fn copy_place(self, at: int) -> E
+	{
+		self.check_place("copy_place", at);
+		return self.copy_element(self.entry(at));
+	}
+
+	concrete fn take_place(self, at: int) -> (E, int)
+	{
+		self.check_place("take_place", at);
+		let entries = self.entries else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
+		self.forget(at);
+		hashes[at] = 0;
+		let after = self.live_after(at);
+		let taken = (entries[at], after);
+		memset(&entries[at] as ?*byte, 0, size_of(E) as c_size_t);
+		return taken;
+	}
+
+	/// Move the element at the place `at` out of the table. `count` still
+	/// counts it, and the caller takes it off.
+	fn take_entry(self, at: int) -> E
+	{
+		let (taken, after) = self.take_place(at);
+		return taken;
+	}
+
+	/// Stop the program unless the position `at`, which the place function
+	/// `form` was given, holds an entry that was not removed.
+	fn check_place(self, form: str, at: int)
+	{
+		let hashes = self.hashes else {
+			self.no_element(form);
+		};
+		if at < 0 || at >= self.used || hashes[at] == 0 {
+			self.no_element(form);
+		}
+	}
+
+	/// The position of the first entry after `at` that was not removed, or -1.
+	fn live_after(self, at: int) -> int
+	{
+		let hashes = self.hashes else {
+			return -1;
+		};
+		let i = at + 1;
+		while i < self.used do {
+			if hashes[i] != 0 {
+				return i;
+			}
+			i += 1;
+		}
+		return -1;
+	}
+
+	/// A copy of every element in new room of the same allocator.
+	concrete fn copy(self, to: *Object)
+	{
+		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
+		let made = to as *EntryTable<E>;
+		made.entries = none;
+		made.hashes = none;
+		made.block = none;
+		made.buckets = none;
+		made.used = 0;
+		made.room_size = 0;
+		made.bucket_count = 0;
+		made.count = 0;
+		made.rebuild(self.count);
+		let hashes = self.hashes else {
+			return;
+		};
+		let i = 0;
+		while i < self.used do {
+			if hashes[i] != 0 {
+				let slot = made.append(hashes[i], self.changes.at);
+				*slot = self.copy_element(self.entry(i));
+			}
+			i += 1;
+		}
+		made.changes.count = 0;
+	}
+
+	fn destruct(self)
+	{
+		let hashes = self.hashes else {
+			return;
+		};
+		let i = self.used - 1;
+		while i >= 0 do {
+			if hashes[i] != 0 {
+				self.destroy_element(self.entry(i));
+			}
+			i -= 1;
+		}
+		self.from.free(self.block);
+	}
+
+	/// Write the position `at` of the marked hash `h` into its bucket.
+	fn place(self, h: u64, at: int)
+	{
+		let words = self.buckets else { lang.missing(); };
+		let mask = self.bucket_count - 1;
+		let i = (h & (mask as u64)) as int;
+		while words[2 * i] != 0 && words[2 * i] != REMOVED do {
+			i = (i + 1) & mask;
+		}
+		words[2 * i] = h;
+		words[2 * i + 1] = at as u64;
+	}
+
+	/// Mark the bucket of the entry at the position `at` removed.
+	fn forget(self, at: int)
+	{
+		let words = self.buckets else { lang.missing(); };
+		let hashes = self.hashes else { lang.missing(); };
+		let h = hashes[at];
+		let mask = self.bucket_count - 1;
+		let i = (h & (mask as u64)) as int;
+		while words[2 * i] != 0 do {
+			if words[2 * i] == h && words[2 * i + 1] == at as u64 {
+				words[2 * i] = REMOVED;
+				return;
+			}
+			i = (i + 1) & mask;
+		}
+	}
+
+	/// Room for one more entry: room of the same size without the removed
+	/// entries when a quarter of it holds them, and twice the room otherwise.
+	fn make_room(self)
+	{
+		/* By M366 of the third audit: the room grew to hold `count + 1`,
+		   which a full room with one removed entry already holds, so such a
+		   map rebuilt its room at the same size on every `add`. */
+		let removed = self.used - self.count;
+		if self.room_size > 0 && removed * 4 >= self.room_size {
+			self.rebuild(self.room_size);
+		} else {
+			self.rebuild(self.grown(self.room_size, self.room_size + 1));
+		}
+	}
+
+	/// Move the entries into new room for `n`, in their order and without the
+	/// removed ones, and give back the old room. Room for none holds no block.
+	fn rebuild(self, n: int)
+	{
+		let old = self.block;
+		let old_entries = self.entries;
+		let old_hashes = self.hashes;
+		let old_used = self.used;
+		let buckets = 0;
+		let block: ?*byte = none;
+		if n > 0 {
+			buckets = FIRST_BUCKETS;
+			let want = room_times(n, 2);
+			while buckets < want do {
+				buckets = room_times(buckets, 2);
+			}
+			let at_hashes = aligned(room_times(n, size_of(E)));
+			let at_buckets = room_plus(at_hashes,
+				room_times(n, 8));
+			let total = room_plus(at_buckets,
+				room_times(buckets, 16));
+			let made = self.from.alloc(total, block_align<E>()) else { lang.missing(); };
+			memset(made, 0, total as c_size_t);
+			self.entries = made as ?*E;
+			self.hashes = &made[at_hashes] as ?*u64;
+			self.buckets = &made[at_buckets] as ?*u64;
+			block = made;
+		} else {
+			self.entries = none;
+			self.hashes = none;
+			self.buckets = none;
+		}
+		self.block = block;
+		self.room_size = n;
+		self.bucket_count = buckets;
+		self.used = 0;
+		let from_hashes = old_hashes else {
+			return;
+		};
+		let from_entries = old_entries else { lang.missing(); };
+		let entries = self.entries else {
+			self.from.free(old);
+			return;
+		};
+		let hashes = self.hashes else { lang.missing(); };
+		let i = 0;
+		while i < old_used do {
+			let h = from_hashes[i];
+			if h != 0 {
+				memcpy(&entries[self.used] as ?*byte, &from_entries[i] as ?*byte,
+					size_of(E) as c_size_t);
+				hashes[self.used] = h;
+				self.place(h, self.used);
+				self.used += 1;
+			}
+			i += 1;
+		}
+		self.from.free(old);
+	}
+}
+
+/// A map in insertion order.
+///
+/// Lookup takes constant time on average. A walk gives the entries in the order
+/// their keys were first added, which a removal and a replaced value leave as
+/// it was, on every run and every machine. A key removed and added again goes
+/// to the end. The key type needs `==` and `hash`.
+///
+/// Reading gives a copy of a value. `set` and `add` take a copy of the key and
+/// the value itself. The keys of a map never change in place: the update forms
+/// of the base and the other functions that lend an entry put back a key that
+/// the change replaced.
+pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
+{
+	/// An empty map with room for `capacity` entries from `from`, or from the C
+	/// library when it is `none`.
+	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Map<K, V>
+	{
+		let made = Map<K, V> {
+			from: allocator(from),
+			seed: lang.hash_seed(),
+		};
+		made.reserve(capacity);
+		return made;
+	}
+
+	/// A copy of the value under `k`, or `none`.
+	pub fn get(self, k: K) -> ?V
+	{
+		let at = self.find(k);
+		if at < 0 {
+			return none;
+		}
+		let e = self.entry(at);
+		return dup(e.1);
+	}
+
+	/// Whether the map holds the key `k`.
+	pub fn contains(self, k: K) -> bool
+	{
+		return self.find(k) >= 0;
+	}
+
+	/// Write `v` under `k`, replacing the value there. A new key goes to the
+	/// end of the order.
+	pub fn set(self, k: K, own v: V, at: lang.SourceLocation = here)
+	{
+		let h = self.marked(k.hash());
+		let found = self.position(h, fn(e) {
+			return e.0 == k;
+		});
+		let e = self.entry_for(found, h, k, at);
+		e.1 = v;
+	}
+
+	/// Write `v` under `k` when the map does not hold `k`. Gives `false` and
+	/// changes nothing when it does.
+	pub fn add(self, k: K, own v: V, at: lang.SourceLocation = here) -> bool
+	{
+		let h = self.marked(k.hash());
+		let found = self.position(h, fn(e) {
+			return e.0 == k;
+		});
+		if found >= 0 {
+			return false;
+		}
+		let e = self.append(h, at);
+		e.0 = dup(k);
+		e.1 = v;
+		return true;
+	}
+
+	/// Remove the entry of `k` and give its value, or `none`.
+	pub fn remove(self, k: K, at: lang.SourceLocation = here) -> ?V
+	{
+		let found = self.find(k);
+		if found < 0 {
+			return none;
+		}
+		let (key, value) = self.take_entry(found);
+		self.resized(-1, at);
+		return value;
+	}
+
+	/// Run `change` on the value under `k`, in place. Gives `false` when the
+	/// map does not hold `k`.
+	pub fn update(self, k: K, change: fn(*V)) -> bool
+	{
+		let found = self.find(k);
+		if found < 0 {
+			return false;
+		}
+		let e = self.entry(found);
+		change(&e.1);
+		return true;
+	}
+
+	/// Lend the value under `k` to `f`. Gives `false` when the map does not
+	/// hold `k`.
+	pub fn read(self, k: K, f: fn(*V)) -> bool
+	{
+		return self.update(k, f);
+	}
+
+	/// Lend the value under `k` to `f`, which may change it. Gives `false` when
+	/// the map does not hold `k`.
+	pub fn modify(self, k: K, f: fn(*V)) -> bool
+	{
+		return self.update(k, f);
+	}
+
+	/// The keys, in the order of the map.
+	pub fn keys(self) -> MapKeys<K, V>
+	{
+		return MapKeys<K, V>.over(self.entries, self.hashes, self.used,
+			self.watch());
+	}
+
+	/// The values, in the order of the map. `for v in &m.values()` lends each
+	/// one.
+	pub fn values(self) -> MapValues<K, V>
+	{
+		return MapValues<K, V>.over(self.entries, self.hashes, self.used,
+			self.watch());
+	}
+
+	operator fn iter(self) -> MapWalk<K, V>
+	{
+		return MapWalk<K, V>.over(self.entries, self.hashes, self.used,
+			self.watch());
+	}
+
+	concrete fn lend_place(self, at: int, f: fn(*(K, V)))
+	{
+		self.check_place("lend_place", at);
+		lend_entry(self.entry(at), f);
+	}
+
+	/// The entries as text, `{"Ann": 41, "Bob": 30}`, each key and value as
+	/// `to_text` of a collection writes an element. The text is memory of its
+	/// own from the C library, which `free(s.ptr)` returns.
+	concrete fn to_text(self) -> str
+	{
+		let out = text.Builder.new();
+		let key = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
+		let value = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 1);
+		out.append("{");
+		let first = true;
+		let place = self.first_place();
+		while place >= 0 do {
+			let e = self.entry(place);
+			write_entry_text(&out, first, &e.0 as ?*byte, key,
+				&e.1 as ?*byte, value);
+			first = false;
+			place = self.next_place(place);
+		}
+		out.append("}");
+		return out.take();
+	}
+
+	/// Write the entries to `out` in the order of the map: a JSON object when
+	/// the keys are `str`, and an array of `[key, value]` pairs otherwise.
+	concrete fn serialize(self, out: *text.Builder)
+	{
+		let key = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
+		let value = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 1);
+		let named = text_keys(key);
+		open_entries(out, named);
+		let place = self.first_place();
+		let first = true;
+		while place >= 0 do {
+			let e = self.entry(place);
+			write_entry(out, named, first, &e.0 as ?*byte, key,
+				&e.1 as ?*byte, value);
+			first = false;
+			place = self.next_place(place);
+		}
+		close_entries(out, named);
+	}
+
+	/// The entry found at `found`, or a new one of the marked hash `h` with a
+	/// copy of the key `k` when `found` is -1.
+	fn entry_for(self, found: int, h: u64, k: K, at: lang.SourceLocation) -> *(K, V)
+	{
+		if found >= 0 {
+			return self.entry(found);
+		}
+		let e = self.append(h, at);
+		e.0 = dup(k);
+		return e;
+	}
+
+	/// The position of the key `k`, or -1.
+	fn find(self, k: K) -> int
+	{
+		return self.position(self.marked(k.hash()), fn(e) {
+			return e.0 == k;
+		});
+	}
+}
+
+/// Whether `a` and `b` hold equal entries, whatever their order.
+pub operator fn eq<K: eq + hash, V: eq>(a: Map<K, V>, b: Map<K, V>) -> bool
+{
+	if a.count != b.count {
+		return false;
+	}
+	for (k, v) in a {
+		let same = false;
+		b.read(k, fn(w) {
+			same = *w == v;
+		});
+		if !same {
+			return false;
+		}
+	}
+	return true;
+}
+
+/// The hash of the entries whatever their order, which equal maps share.
+pub operator fn hash<K: eq + hash, V: hash>(a: Map<K, V>) -> u64
+{
+	return hash_in_any_order<(K, V)>(&a);
+}
+
+/// The iterator of `Map<K, V>`, which gives each key as a copy and lends its
+/// value.
+pub class MapWalk<K, V>
+{
+	watch: lang.Watch,
+	entries: ?*(K, V),
+	hashes: ?*u64,
+	used: int,
+	at: int = -1,
+
+	/// A walk of the `used` entries at `entries`, which `watch` guards.
+	fn over(entries: ?*(K, V), hashes: ?*u64, used: int,
+		watch: lang.Watch) -> MapWalk<K, V>
+	{
+		return MapWalk<K, V> {
+			watch: watch,
+			entries: entries,
+			hashes: hashes,
+			used: used,
+		};
+	}
+
+	operator fn next(self) -> bool
+	{
+		self.at = next_entry(self.hashes, self.at, self.used);
+		return self.at < self.used;
+	}
+
+	operator fn value(self) -> (K, lent *V)
+	{
+		let entries = self.entries else { lang.missing(); };
+		return (dup(entries[self.at].0), &entries[self.at].1);
+	}
+}
+
+/// The keys of a `Map<K, V>`, each as a copy.
+pub class MapKeys<K, V>
+{
+	watch: lang.Watch,
+	entries: ?*(K, V),
+	hashes: ?*u64,
+	used: int,
+	at: int = -1,
+
+	/// The keys of the `used` entries at `entries`, which `watch` guards.
+	fn over(entries: ?*(K, V), hashes: ?*u64, used: int,
+		watch: lang.Watch) -> MapKeys<K, V>
+	{
+		return MapKeys<K, V> {
+			watch: watch,
+			entries: entries,
+			hashes: hashes,
+			used: used,
+		};
+	}
+
+	operator fn next(self) -> bool
+	{
+		self.at = next_entry(self.hashes, self.at, self.used);
+		return self.at < self.used;
+	}
+
+	operator fn value(self) -> K
+	{
+		let entries = self.entries else { lang.missing(); };
+		return dup(entries[self.at].0);
+	}
+}
+
+/// The values of a `Map<K, V>`, each lent in place.
+pub class MapValues<K, V>
+{
+	watch: lang.Watch,
+	entries: ?*(K, V),
+	hashes: ?*u64,
+	used: int,
+	at: int = -1,
+
+	/// The values of the `used` entries at `entries`, which `watch` guards.
+	fn over(entries: ?*(K, V), hashes: ?*u64, used: int,
+		watch: lang.Watch) -> MapValues<K, V>
+	{
+		return MapValues<K, V> {
+			watch: watch,
+			entries: entries,
+			hashes: hashes,
+			used: used,
+		};
+	}
+
+	operator fn next(self) -> bool
+	{
+		self.at = next_entry(self.hashes, self.at, self.used);
+		return self.at < self.used;
+	}
+
+	operator fn value(self) -> lent *V
+	{
+		let entries = self.entries else { lang.missing(); };
+		return &entries[self.at].1;
+	}
+}
+
+/// The position of the first entry after `at` whose hash is not 0, or `used`.
+fn next_entry(hashes: ?*u64, at: int, used: int) -> int
+{
+	let marks = hashes else {
+		return used;
+	};
+	let i = at + 1;
+	while i < used && marks[i] == 0 do {
+		i += 1;
+	}
+	return i;
+}
+
+/// Lend the entry at `e` to `f`, and put back its key when `f` changed it.
+fn lend_entry<K: eq, V>(e: *(K, V), f: fn(*(K, V)))
+{
+	let key = dup(e.0);
+	f(e);
+	if !(e.0 == key) {
+		e.0 = dup(key);
+	}
+}
+
+/// `n` rounded up to a multiple of 8, the size of a hash.
+fn aligned(n: int) -> int
+{
+	return room_plus(n, 7) & -8;
+}
+
+/// A set in insertion order.
+///
+/// Lookup takes constant time on average. A walk gives the elements in the
+/// order they were first added, which a removal leaves as it was, on every run
+/// and every machine. The element type needs `==` and `hash`.
+pub class Set<T: eq + hash> inherits EntryTable<T>
+{
+	/// An empty set with room for `capacity` elements from `from`, or from the
+	/// C library when it is `none`.
+	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Set<T>
+	{
+		let made = Set<T> {
+			from: allocator(from),
+			seed: lang.hash_seed(),
+		};
+		made.reserve(capacity);
+		return made;
+	}
+
+	/// Add `x`, which the set then owns. Gives `false` and tears `x` down when
+	/// the set holds it already.
+	pub fn add(self, own x: T, at: lang.SourceLocation = here) -> bool
+	{
+		let h = self.marked(x.hash());
+		let found = self.find_marked(h, x);
+		if found >= 0 {
+			return false;
+		}
+		let e = self.append(h, at);
+		*e = x;
+		return true;
+	}
+
+	/// Remove `x`. Gives `false` when the set does not hold it.
+	pub fn remove(self, x: T, at: lang.SourceLocation = here) -> bool
+	{
+		let found = self.find(x);
+		if found < 0 {
+			return false;
+		}
+		let gone = self.take_entry(found);
+		self.resized(-1, at);
+		return true;
+	}
+
+	/// Whether the set holds `x`.
+	pub fn contains(self, x: T) -> bool
+	{
+		return self.find(x) >= 0;
+	}
+
+	/// A new set of the elements of this set and then those of `other` that
+	/// this set does not hold, each in its own order, from the allocator of
+	/// this set.
+	pub fn union(self, other: Set<T>) -> Set<T>
+	{
+		let made = Set<T> { from: self.from, seed: self.seed };
+		made.reserve(self.count + other.count);
+		for x in self {
+			made.add(dup(x));
+		}
+		for x in other {
+			if !made.contains(x) {
+				made.add(dup(x));
+			}
+		}
+		return made;
+	}
+
+	/// A new set of the elements of this set that `other` holds, in the order
+	/// of this set, from the allocator of this set.
+	pub fn intersect(self, other: Set<T>) -> Set<T>
+	{
+		let made = Set<T> { from: self.from, seed: self.seed };
+		for x in self {
+			if other.contains(x) {
+				made.add(dup(x));
+			}
+		}
+		return made;
+	}
+
+	/// A new set of the elements of this set that `other` does not hold, in the
+	/// order of this set, from the allocator of this set.
+	pub fn minus(self, other: Set<T>) -> Set<T>
+	{
+		let made = Set<T> { from: self.from, seed: self.seed };
+		for x in self {
+			if !other.contains(x) {
+				made.add(dup(x));
+			}
+		}
+		return made;
+	}
+
+	/// Whether `other` holds every element of this set.
+	pub fn is_subset(self, other: Set<T>) -> bool
+	{
+		for x in self {
+			if !other.contains(x) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	operator fn iter(self) -> SetWalk<T>
+	{
+		return SetWalk<T>.over(self.entries, self.hashes, self.used,
+			self.watch());
+	}
+
+	concrete fn lend_place(self, at: int, f: fn(*T))
+	{
+		self.check_place("lend_place", at);
+		let copy = self.copy_element(self.entry(at));
+		f(&copy);
+	}
+
+	/// The position of `x`, or -1.
+	fn find(self, x: T) -> int
+	{
+		return self.find_marked(self.marked(x.hash()), x);
+	}
+
+	/// The place of `x`, whose marked hash is `h`, or -1.
+	fn find_marked(self, h: u64, x: T) -> int
+	{
+		return self.position(h, fn(e) {
+			return *e == x;
+		});
+	}
+}
+
+/// Whether `a` and `b` hold equal elements, whatever their order.
+pub operator fn eq<T: eq + hash>(a: Set<T>, b: Set<T>) -> bool
+{
+	if a.count != b.count {
+		return false;
+	}
+	return a.is_subset(b);
+}
+
+/// The hash of the elements whatever their order, which equal sets share.
+pub operator fn hash<T: eq + hash>(a: Set<T>) -> u64
+{
+	return hash_in_any_order<T>(&a);
+}
+
+/// The iterator of `Set<T>`, which gives a copy of each element.
+pub class SetWalk<T>
+{
+	watch: lang.Watch,
+	entries: ?*T,
+	hashes: ?*u64,
+	used: int,
+	at: int = -1,
+
+	/// A walk of the `used` entries at `entries`, which `watch` guards.
+	fn over(entries: ?*T, hashes: ?*u64, used: int,
+		watch: lang.Watch) -> SetWalk<T>
+	{
+		return SetWalk<T> {
+			watch: watch,
+			entries: entries,
+			hashes: hashes,
+			used: used,
+		};
+	}
+
+	operator fn next(self) -> bool
+	{
+		let hashes = self.hashes else {
+			return false;
+		};
+		self.at += 1;
+		while self.at < self.used && hashes[self.at] == 0 do {
+			self.at += 1;
+		}
+		return self.at < self.used;
+	}
+
+	operator fn value(self) -> T
+	{
+		let entries = self.entries else { lang.missing(); };
+		return dup(entries[self.at]);
 	}
 }

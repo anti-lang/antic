@@ -3,7 +3,7 @@
 //! collection of the same block that takes the address of a local, which ends
 //! with the local. Each prints the value it reads through the reference.
 
-import anti.collection.list;
+import anti.collection;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
@@ -25,7 +25,7 @@ fn yielded() -> int
 fn same_block() -> int
 {
 	let x = 7;
-	let all = list.List<*int>.new();
+	let all = collection.List<*int>.new();
 	all.push(&x);
 	let total = 0;
 	for p in all {

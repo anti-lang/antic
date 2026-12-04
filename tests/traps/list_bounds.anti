@@ -2,7 +2,7 @@
 //! array, at the line of the list that indexes its elements. A build without
 //! the checks reads the room past the last element and exits with 7.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn opaque(n: int) -> int
 {

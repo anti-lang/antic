@@ -2,7 +2,7 @@
 //! takes into it. The list gives its room back at the end of its block and
 //! `free_all` releases the arena.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.mem;
 import anti.text;

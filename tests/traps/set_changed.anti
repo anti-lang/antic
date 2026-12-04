@@ -2,7 +2,7 @@
 //! change, and the loop of a dev build stops at the next turn and names the
 //! set, the loop and the change.
 
-import anti.collection.set.{Set};
+import anti.collection.{Set};
 
 fn main() -> int
 {

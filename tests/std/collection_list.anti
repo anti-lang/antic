@@ -1,12 +1,11 @@
-//! `List<T>` of `anti.collection.list`, every operation of the round.
+//! `List<T>` of `anti.collection`, every operation of the round.
 //!
 //! The ends, a position and an index, lending, sorting and reshaping, the room
 //! under a counting allocator, the operations every collection has, a list of a
 //! class whose `destruct` counts its calls, a list of lists, and a list of
 //! pointers that owns the pointers and not the objects.
 
-import anti.collection;
-import anti.collection.list.{List, map, sort, sort_by};
+import anti.collection.{List, map, sort, sort_by};
 import anti.lang;
 import anti.mem;
 import anti.text;

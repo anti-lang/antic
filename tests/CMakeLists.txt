@@ -726,7 +726,7 @@ antic_test_area(compiler runtime std)
 # suite, each by the test dev_object_<name> into anti_<name>_dev of this
 # directory with the fixture <name>_dev_object. A test that links one names
 # the module alone, by its path under std/anti/ such as lang or
-# collection/list. antic_dev_object registers the test of a module, and
+#. antic_dev_object registers the test of a module, and
 # antic_dev_inputs gives the objects and the fixtures of the modules that
 # have one, so the two cannot disagree.
 function(antic_dev_object module)
@@ -743,9 +743,7 @@ function(antic_dev_object module)
     set_tests_properties(dev_object_${name} PROPERTIES
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
-foreach(module lang regex raylib graphics mem text collection
-        collection/list
-        collection/map collection/set)
+foreach(module lang regex raylib graphics mem text collection)
     antic_dev_object(${module})
 endforeach()
 
@@ -1298,14 +1296,6 @@ if(ANTIC_FAULTS)
     endforeach()
 endif()
 
-# Every .anti file under src/std/anti/collection/ is a module the build
-# compiles by itself, after the modules it imports.
-add_test(NAME std_collection_modules
-    COMMAND "${CMAKE_COMMAND}" "-DROOT=${PROJECT_SOURCE_DIR}"
-        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-collection-modules"
-        -P "${ANTIC_RUNNERS}/run_std_collection_modules.cmake")
-
 # The configure step takes the files of a deleted module out of the
 # runtime archive, which a package copies whole.
 add_test(NAME std_stale_files
@@ -1326,38 +1316,28 @@ antic_program_test(std_collection_parts_dev
 
 # The list in dev mode, and copies of collections that fields of the program
 # reach.
-# Each module below anti.collection writes an object of its own, and a
-# program links the objects of every module it reaches.
-foreach(case "list|list" "fields|list,map,set")
-    string(REPLACE "|" ";" parts "${case}")
-    list(GET parts 0 name)
-    list(GET parts 1 modules)
-    string(REPLACE "," ";" modules "${modules}")
-    list(TRANSFORM modules PREPEND "collection/")
+foreach(name IN ITEMS list fields)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
-        DEV ${collection_dev} ${modules}
+        DEV ${collection_dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The map of anti.collection.map and the set of anti.collection.set in dev
-# mode, with the object of each module beside those of the modules it
-# imports. The set stands on the table of the map.
+# The map and the set of anti.collection in dev mode. The set stands on
+# the table of the map.
 foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
     antic_program_test(std_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/${name}.anti"
         OPTIONS "--dev"
-        DEV ${collection_dev} collection/map collection/set
+        DEV ${collection_dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The copy, the hash and `==` of every collection in dev mode. Each program
-# holds every collection, so the link names the object of every collection
-# module.
+# The copy, the hash and `==` of every collection in dev mode.
 foreach(name IN ITEMS dup hash equals)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
-        DEV ${collection_dev} collection/list collection/map collection/set
+        DEV ${collection_dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
 # The three directory functions of anti.os fail when the
@@ -1786,34 +1766,34 @@ antic_check_test(walk_changed_unplaced "was changed while"
     "walk_changed_unplaced\\.anti:63: `bag` was changed while `for` walked it\n"
     ON DEV lang)
 antic_check_test(collection_changed "was changed while"
-    "collection_changed\\.anti:82: `pair` was changed while `for` walked it: changed at collection_changed\\.anti:84"
+    "collection_changed\\.anti:25: `pair` was changed while `for` walked it: changed at collection_changed\\.anti:27"
     ON DEV lang mem text collection)
 antic_check_test(list_changed "was changed while"
     "list_changed\\.anti:12: `people` was changed while `for` walked it: changed at list_changed\\.anti:14"
-    ON DEV lang mem text collection collection/list)
+    ON DEV lang mem text collection)
 antic_check_test(list_bounds "index out of bounds"
     "\\.anti:[0-9]+: index out of bounds: index 5, length 4"
-    ON DEV lang mem text collection collection/list)
+    ON DEV lang mem text collection)
 antic_check_test(map_changed "was changed while"
     "map_changed\\.anti:12: `ages` was changed while `for` walked it: changed at map_changed\\.anti:14"
-    ON DEV lang mem text collection collection/map)
+    ON DEV lang mem text collection)
 antic_check_test(set_changed "was changed while"
     "set_changed\\.anti:12: `seen` was changed while `for` walked it: changed at set_changed\\.anti:13"
-    ON DEV lang mem text collection collection/map collection/set)
+    ON DEV lang mem text collection)
 # M304: `reserve` and `shrink` move the room a walk holds, and each
 # counts the move as a change of the collection.
 antic_check_test(list_reserve_changed "was changed while"
     "list_reserve_changed\\.anti:14: `xs` was changed while `for` walked it: changed at list_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/list)
+    ON DEV lang mem text collection)
 antic_check_test(list_shrink_changed "was changed while"
     "list_shrink_changed\\.anti:14: `xs` was changed while `for` walked it: changed at list_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/list)
+    ON DEV lang mem text collection)
 antic_check_test(map_reserve_changed "was changed while"
     "map_reserve_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_reserve_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map)
+    ON DEV lang mem text collection)
 antic_check_test(map_shrink_changed "was changed while"
     "map_shrink_changed\\.anti:14: `ages` was changed while `for` walked it: changed at map_shrink_changed\\.anti:16"
-    ON DEV lang mem text collection collection/map)
+    ON DEV lang mem text collection)
 add_test(NAME checks_override
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
@@ -1919,20 +1899,6 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
-            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
-            -P "${ANTIC_RUNNERS}/run_trap.cmake")
-endforeach()
-# The place_ programs: a place function of a collection given a place
-# that holds no element stops the program with `Error.fatal`, finding
-# S315. `copy_place`, `next_place` and `take_place` have one program each
-# for a list and for a map.
-foreach(name IN ITEMS place_list place_list_next place_list_take place_map
-        place_map_next place_map_take)
-    add_test(NAME trap_${name}
-        COMMAND "${CMAKE_COMMAND}"
-            ${ANTIC_AND_RUNTIME}
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
-            "-DSTATUS=1"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
@@ -3580,6 +3546,7 @@ antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
 antic_library_files(generic_limits LIBRARIES gen)
 antic_library_files(externs LIBRARIES first second)
+antic_library_files(generic_hooks LIBRARIES row)
 
 # The refusals at the boundary of a module, one message each. A case names
 # the program of tests/errors and the tree of its library files.
@@ -5043,18 +5010,22 @@ if(ANTIC_HOST_TARGET STREQUAL "macos-arm64")
 endif()
 
 # A module that writes no function writes no empty CodeView subsection of
-# symbols, which lld-link warns of. codeview_empty_refuses_<target> feeds
-# the check an object with an empty one, which it must refuse.
+# symbols, which lld-link warns of. The library of the generic hooks holds
+# generics alone, so its dev object writes no function.
+# codeview_empty_refuses_<target> feeds the check an object with an empty
+# one, which it must refuse.
 foreach(target windows-x86_64 windows-arm64)
     add_test(NAME codeview_empty_${target}
         COMMAND "${CMAKE_COMMAND}"
             ${ANTIC_AND_RUNTIME}
             "-DREADOBJ=${ANTIC_RUNTIME_READOBJ}"
             "-DSTD=${ANTIC_RUNTIME_DIR}/std"
-            "-DSOURCE=${ANTIC_RUNTIME_DIR}/std/anti/collection/list.antl"
+            "-DSOURCE=${LIBS}/generic_hooks/com/example/row.antl"
             "-DTARGET=${target}"
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/codeview-empty"
             -P "${ANTIC_RUNNERS}/run_codeview_empty.cmake")
+    set_tests_properties(codeview_empty_${target} PROPERTIES
+        FIXTURES_REQUIRED generic_hooks_antl)
     add_test(NAME codeview_empty_refuses_${target}
         COMMAND "${CMAKE_COMMAND}"
             "-DCLANG=${CMAKE_C_COMPILER}"

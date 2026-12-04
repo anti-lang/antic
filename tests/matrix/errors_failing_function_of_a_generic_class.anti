@@ -1,7 +1,7 @@
 //! A function of a generic class may fail. `pop` of an empty stack fails, and a
 //! loop drains it until the handler breaks out.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.lang;
 import anti.text;

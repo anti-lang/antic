@@ -20,7 +20,7 @@ A collection is a generic class of the standard library that owns its elements. 
 
 ### The feature
 
-`List<T>` of `anti.collection.list` is a sequence in one block that holds its elements by value.
+`List<T>` of `anti.collection` is a sequence in one block that holds its elements by value.
 
 `List<T>.new()` makes an empty list. `new(capacity, from)` takes room for `capacity` elements in one allocation and takes every block from the `Allocator` `from`. Both arguments are optional, and the default allocator is `mem.LibcAllocator`. Every growing collection of this chapter is made this way.
 
@@ -64,30 +64,30 @@ A list adds the operations of a sequence.
 | `l.lend_slice(f)` | lends the whole block to `f` as one `[]T` |
 | `l.reverse()` | reverses the order in place |
 | `l.filter(test)` | a new list of copies of the matches |
-| `list.map(&l, f)` | a new list of what `f` gives for each element |
-| `list.sort(&l)` | sorts in place, smallest first. `T` needs `<` and `==` |
-| `list.sort_by(&l, key)`, `l.sort_with(less)` | sort by a key and by a comparison |
+| `collection.map(&l, f)` | a new list of what `f` gives for each element |
+| `collection.sort(&l)` | sorts in place, smallest first. `T` needs `<` and `==` |
+| `collection.sort_by(&l, key)`, `l.sort_with(less)` | sort by a key and by a comparison |
 | `l.reserve(n)` | room for `n` more elements in one allocation |
 | `l.shrink()` | gives back the room past the last element |
 
-`sort`, `sort_by` and `map` are generic functions of the module `anti.collection.list` that take the list first, `list.sort(&l)`. A call infers their type arguments from the arguments. An anonymous function passed to `sort_by` or `map` therefore names the types of its parameters, `list.map(&l, fn(n: int) -> str { ... })`, or the call names the type arguments, `list.map<int, str>(&l, fn(n) -> str { ... })`. The type of `n` then comes from `fn(T) -> U` with `T` known.
+`sort`, `sort_by` and `map` are generic functions of the module `anti.collection` that take the list first, `collection.sort(&l)`. A call infers their type arguments from the arguments. An anonymous function passed to `sort_by` or `map` therefore names the types of its parameters, `collection.map(&l, fn(n: int) -> str { ... })`, or the call names the type arguments, `collection.map<int, str>(&l, fn(n) -> str { ... })`. The type of `n` then comes from `fn(T) -> U` with `T` known.
 
 Without either, the checker refuses the call.
 
 ```anti refused
 //! error: `n` needs a type, which an anonymous function takes from a parameter of function type
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn labels(l: *List<int>)
 {
-	let m = list.map(l, fn(n) -> str { return "x"; });
+	let m = collection.map(l, fn(n) -> str { return "x"; });
 }
 ```
 
 ```anti
 //! name: lists
 import anti.io;
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn show(label: str, l: *List<int>)
 {
@@ -115,7 +115,7 @@ fn main() -> int
 	io.println(line);
 	free(line.ptr);
 
-	list.sort(&l);
+	collection.sort(&l);
 	show("sorted", &l);
 	let even = l.filter(fn(x) {
 		return x % 2 == 0;
@@ -144,7 +144,7 @@ The checker refuses the following.
 
 ```anti refused
 //! error: `List<int>` has a `destruct`, and `=` does not copy it
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn twice()
 {
@@ -157,7 +157,7 @@ A collection owns its block, so `=` between two collections would leave two owne
 
 ```anti refused
 //! error: unary `&` needs a place
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn inside(l: *List<int>) -> *int
 {
@@ -169,7 +169,7 @@ fn inside(l: *List<int>) -> *int
 
 ```anti refused
 //! error: `P` has no `lt`, which `sort` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 struct P
 {
@@ -178,13 +178,13 @@ struct P
 
 fn order(l: *List<P>)
 {
-	list.sort(l);
+	collection.sort(l);
 }
 ```
 
 ```anti refused
 //! error: `x` is a copy of each element of `l`. Walk with `&l` to change the elements
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn zero(l: *List<int>)
 {
@@ -200,7 +200,7 @@ An index outside the list stops a dev build with `index out of bounds: index 5, 
 
 ```anti refused
 //! error: `count` of `List<int>` is read-only outside its module
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn empty(l: *List<int>)
 {
@@ -215,7 +215,7 @@ A collection of plain pointers, such as `List<*Key>`, holds the pointers and own
 ```anti
 //! name: pointers
 import anti.io;
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 class Key
 {
@@ -261,7 +261,7 @@ An `own` argument of a function of a collection is stored in it. The safety chec
 
 ```anti refused
 //! error: a reference to `n` is stored into the collection `all`
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn fill(all: *List<*int>)
 {
@@ -277,7 +277,7 @@ fn fill(all: *List<*int>)
 import anti.io;
 import anti.text;
 import anti.mem;
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn main() -> int
 {
@@ -321,7 +321,7 @@ The program below counts the allocations of a list through an allocator of its o
 //! name: growth
 import anti.io;
 import anti.mem;
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 class Counting inherits mem.Allocator
 {
@@ -387,7 +387,7 @@ A hundred pushes into an empty list allocate five times. `new(100)` and `reserve
 `push` of the copy for `int` in a release build:
 
 ```llvm excerpt=lists target=linux-x86_64 mode=release
-define internal void @"anti.collection.list.List$3cint$3e.push"(ptr
+define internal void @"anti.collection.List$3cint$3e.push"(ptr
 b0:
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
   %v3 = load i64, ptr %v1, align 8
@@ -395,7 +395,7 @@ b0:
   %v7 = load i64, ptr %v5, align 8
   %v10 = icmp eq i64 %v3, %v7
 ...
-  tail call void @"anti.collection.Indexed$3cint$3e.grow"(
+  tail call fastcc void @"anti.collection.Indexed$3cint$3e.grow"(
 ...
   store i64 %p1, ptr %v33, align 8
 ...
@@ -413,7 +413,7 @@ b0:
 
 Between the growth and the store, the function tests `items` against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `let items = self.items else { lang.missing(); };`.
 
-Where it lives: `src/std/anti/collection/list.anti`. `Indexed<T>` with `grow`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room`, `moved` and `close_gap`, stand in `src/std/anti/collection.anti`.
+Where it lives: `List<T>` of `src/std/anti/collection.anti`, beside `Indexed<T>` with `grow`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room`, `moved` and `close_gap`. Each of these members is private to the module.
 
 ### What it costs
 
@@ -475,7 +475,7 @@ For a C++ programmer:
 
 ### The feature
 
-`Map<K, V>` of `anti.collection.map` walks its entries in the order their keys were first added, on every run and every machine. It finds a key by its hash. The key type needs `==` and `hash`, which every type of [chapter 3]({{% relref "03-values" %}}) and every struct of them has by default.
+`Map<K, V>` of `anti.collection` walks its entries in the order their keys were first added, on every run and every machine. It finds a key by its hash. The key type needs `==` and `hash`, which every type of [chapter 3]({{% relref "03-values" %}}) and every struct of them has by default.
 
 | Operation | Result |
 |---|---|
@@ -502,7 +502,7 @@ A key that is removed and added again goes to the end of the order. A replaced v
 //! name: maps
 import anti.io;
 import anti.mem;
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 class Counting inherits mem.Allocator
 {
@@ -595,7 +595,7 @@ The checker refuses the following.
 
 ```anti refused
 //! error: `C` has no `eq`, which `Map` needs for `K`
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 union C
 {
@@ -613,7 +613,7 @@ A union has no default `==`, so it is no key.
 
 ```anti refused
 //! error: `Map` takes 2 type arguments, found 1
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn make()
 {
@@ -623,7 +623,7 @@ fn make()
 
 ```anti refused
 //! error: `v` is a copy of each element of `m`. Walk with `&m` to change the elements
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn zero(m: *Map<str, int>)
 {
@@ -635,7 +635,7 @@ fn zero(m: *Map<str, int>)
 
 ```anti refused
 //! error: `k` is a copy that the iterator of `m` gives, so a change reaches no element
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn rename(m: *Map<str, int>)
 {
@@ -647,8 +647,7 @@ fn rename(m: *Map<str, int>)
 
 ```anti refused
 //! error: expected `List<int>`, found `Map<int, int>`
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 
 fn same(l: *List<int>, m: *Map<int, int>) -> bool
 {
@@ -677,7 +676,7 @@ The object of a map is 160 bytes: the 96 bytes of `Collection<T>` and eight fiel
 `get` of a `Map<int, int>` calls `find`, which opt kept as one function of the copy:
 
 ```llvm excerpt=maps target=linux-x86_64 mode=release
-@"anti.collection.map.Map$3cint$2c$20int$3e.find"(ptr
+@"anti.collection.Map$3cint$2c$20int$3e.find"(ptr
 b0:
   %v4 = lshr i64 %p1, 33
   %v7 = xor i64 %v4, %p1
@@ -686,11 +685,11 @@ b0:
   %v8.i = or i64 %v46.i.i, -9223372036854775808
 ...
   %v23.i = add i64 %v21.i, -1
-  %t13.07.i = and i64 %v23.i, %v8.i
+  %t13.01.i = and i64 %v23.i, %v8.i
 ...
-  %v56.i = icmp eq i64 %v3714.i, %v8.i
+  %v56.i = icmp eq i64 %v378.i, %v8.i
 ...
-  %v86.i = add i64 %t13.012.i, 1
+  %v86.i = add i64 %t13.06.i, 1
   %t13.0.i = and i64 %v86.i, %v23.i
 ...
   %v39.not.i = icmp eq i64 %v37.i, 0
@@ -704,7 +703,7 @@ b0:
 
 The function mixes three times: the key, the seed, and the two together. That is six multiplies for a lookup of an `int` key, and no call.
 
-Where it lives: `src/std/anti/collection/map.anti`. `EntryTable<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
+Where it lives: `Map<K, V>` of `src/std/anti/collection.anti`. `EntryTable<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
 
 ### What it costs
 
@@ -772,7 +771,7 @@ For a C++ programmer:
 
 ### The feature
 
-`Set<T>` of `anti.collection.set` holds each element once and keeps the order of insertion. It stands on the table of the map.
+`Set<T>` of `anti.collection` holds each element once and keeps the order of insertion. It stands on the table of the map.
 
 | Operation | Result |
 |---|---|
@@ -791,7 +790,7 @@ An element of a set never changes in place. The update forms and the forms that 
 ```anti
 //! name: sets
 import anti.io;
-import anti.collection.set.{Set};
+import anti.collection.{Set};
 
 fn main() -> int
 {
@@ -846,7 +845,7 @@ The checker refuses the following.
 
 ```anti refused
 //! error: `for x in &e` takes each element in place, and the `operator fn value` of `SetWalk<int>` gives a copy of `int`
-import anti.collection.set.{Set};
+import anti.collection.{Set};
 
 fn zero(s: *Set<int>)
 {
@@ -860,7 +859,7 @@ fn zero(s: *Set<int>)
 
 A `Set<T>` inherits `EntryTable<T>`. It has the block, the growth and the probe of a map, with the element in the place of the tuple.
 
-Where it lives: `src/std/anti/collection/set.anti`. The table stands in `src/std/anti/collection/map.anti`.
+Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the map.
 
 ### What it costs
 
@@ -925,10 +924,7 @@ A dev build stops the program when the size of a collection changes while a `for
 ```anti
 //! name: walks
 import anti.io;
-import anti.collection.{Iterable};
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{Iterable, List, Map, Set};
 
 struct Countdown
 {
@@ -1026,7 +1022,7 @@ The checker refuses the following.
 
 ```anti refused
 //! error: `for i, x` binds the index and the element of a slice or an array
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn numbered(l: *List<int>)
 {
@@ -1051,8 +1047,7 @@ fn each(s: S)
 
 ```anti refused
 //! error: `List<str>` has no `Iterable<int>`, which `total` needs for `C`
-import anti.collection.{Iterable};
-import anti.collection.list.{List};
+import anti.collection.{Iterable, List};
 
 fn total<C: Iterable<int>>(c: *C) -> int
 {
@@ -1113,7 +1108,7 @@ A walk of a `Map` steps over the entries in order and passes over the removed on
 
 `to_slice` writes each value into memory from `anti_rt_grow`, which is `realloc` of the C library.
 
-Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `IndexedWalk<T>` stands in `src/std/anti/collection.anti`, and `MapWalk` in `src/std/anti/collection/map.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
+Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `IndexedWalk<T>` and `MapWalk` stand in `src/std/anti/collection.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
 
 ### What it costs
 
@@ -1185,8 +1180,7 @@ The seed decides the buckets and never the order a program sees. A `Map` walks i
 ```anti
 //! name: hashes
 import anti.io;
-import anti.collection.map.{Map};
-import anti.collection.list.{List};
+import anti.collection.{List, Map};
 
 export struct Point
 {
@@ -1407,8 +1401,7 @@ Both operands have one type. A `List<int>` and a `Set<int>` with the same elemen
 ```anti
 //! name: orders
 import anti.io;
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 
 export struct Version
 {
@@ -1448,13 +1441,13 @@ fn main() -> int
 	l.push(Version { major: 2, minor: 1 });
 	l.push(Version { major: 1, minor: 9 });
 	l.push(Version { major: 2, minor: 0 });
-	list.sort(&l);
+	collection.sort(&l);
 	let low = l.first() ?? Version { major: 0, minor: 0 };
 	let top = newest(l[0], l[2]);
 	let line = f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}";
 	io.println(line);
 	free(line.ptr);
-	list.sort_by<Version, int>(&l, fn(v) {
+	collection.sort_by<Version, int>(&l, fn(v) {
 		return v.minor;
 	});
 	let t = "";
@@ -1545,7 +1538,7 @@ fn before(a: (int, str), b: (int, str)) -> bool
 
 ```anti refused
 //! error: expected `Map<int, str>`, found `Map<int, int>`
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn same(m: *Map<int, str>, n: *Map<int, int>) -> bool
 {

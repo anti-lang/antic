@@ -1,8 +1,8 @@
 //! A generic class of a library is named with its arguments, as one of the
 //! module is.
-import anti.collection.list;
+import anti.collection;
 
-fn count(items: *list.List) -> int
+fn count(items: *collection.List) -> int
 {
 	return 0;
 }

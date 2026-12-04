@@ -2,7 +2,7 @@
    table of 64-bit keys and values takes 100000 keys, answers 400000
    lookups of which three quarters miss, loses every other key and answers
    100000 lookups again. The table follows EntryTable<E> of
-   anti.collection.map: one zeroed block of the entries in the order they
+   anti.collection: one zeroed block of the entries in the order they
    came, the marked hash of each and the buckets, each the hash and the
    position of an entry. It probes in a line and mixes a key with the
    finalizer of MurmurHash3 and a seed. A full room is rebuilt at its size

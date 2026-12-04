@@ -1,7 +1,7 @@
 //! A loop over names looks each one up in two maps with `if let` and `else if
 //! let`, and counts the misses in the last `else`.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io;
 import anti.text;
 

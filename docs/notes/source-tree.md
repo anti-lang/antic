@@ -357,10 +357,7 @@ The modules of the standard library, in Anti. The header of a module is its
 |---|---|
 | `src/std/LICENSE` | The 0BSD text of the library. |
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
-| `src/std/anti/collection.anti` | The interfaces of walking, the bases `Collection<T>` and `Indexed<T>`, the failure `NotOne`, `Copies<T>`, the hashes, the writers of a map entry and the stable sort. |
-| `src/std/anti/collection/list.anti` | `List<T>`, with `sort`, `sort_by` and `map`. |
-| `src/std/anti/collection/map.anti` | `EntryTable<E>`, `Map<K, V>` and its walks. |
-| `src/std/anti/collection/set.anti` | `Set<T>` on the table of the map. |
+| `src/std/anti/collection.anti` | `List<T>` with `sort`, `sort_by` and `map`, `Map<K, V>` and its walks, `Set<T>` on the table of the map, the interfaces of walking, the bases `Collection<T>`, `Indexed<T>` and `EntryTable<E>`, the failure `NotOne`, `Copies<T>`, the hashes, the writers of a map entry and the stable sort. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
 | `src/std/anti/graphics.anti` | Drawing in a window over raylib in units of a square: the window, the canvas, the interface `Display`, raylib and the Recorder. |
@@ -788,7 +785,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_source_tree.cmake` | Refuses a file or a directory without a row in `docs/notes/source-tree.md`, and a row of nothing. |
 | `tests/runners/run_source_tree_self.cmake` | Tests `run_source_tree.cmake` on made-up trees. |
 | `tests/runners/run_spec_rules.cmake` | Refuses a rule id of `docs/v2-spec.md` that no test names and `tests/spec-rules-open.txt` does not list. |
-| `tests/runners/run_std_collection_modules.cmake` | Tests the ordering function of `tools/std-modules.cmake`. |
 | `tests/runners/run_std_out_of_memory.cmake` | Checks that memory that runs out in the standard library stops the program with a message. |
 | `tests/runners/run_std_stale_files.cmake` | Checks that a file of a deleted module leaves the runtime archive, and that the archive of the tree holds none. |
 | `tests/runners/run_symbols.cmake` | Looks up two functions in a program built with `-g`. |
@@ -868,7 +864,7 @@ the data the scripts read.
 | `tools/pins.cmake` | Reads the pins of `tools/` and builds the URL of a pinned source. |
 | `tools/release.sh` | Makes a release in ten steps, from the preflight to the report. |
 | `tools/sources.cmake` | Lists the C sources of antic and `anti` for the build and the packer. |
-| `tools/std-modules.cmake` | Orders the collection modules of the standard library by their imports, and removes the files of a deleted module from the runtime archive. |
+| `tools/std-modules.cmake` | Removes the files of a deleted module of the standard library from the runtime archive. |
 | `tools/target-compile.cmake` | The compile of C for every target: the triple clang compiles it for and the headers of its sysroot. |
 | `tools/uninstall.ps1` | Removes an install of Windows that carries the marker, with the two executables the installer put on the path. |
 | `tools/uninstall.sh` | Removes an install that carries the marker, with its executables and its profile line. |

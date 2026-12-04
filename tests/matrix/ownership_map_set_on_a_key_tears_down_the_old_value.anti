@@ -2,7 +2,7 @@
 //! gives the value to the caller, and the map tears down what it still holds at
 //! the end of its block, last to first as every sequence.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io;
 import anti.text;
 

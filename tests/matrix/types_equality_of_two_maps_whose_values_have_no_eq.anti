@@ -1,7 +1,7 @@
 //! `==` of two maps of the standard library needs `eq` of their values. A
 //! struct with a union in it has none, so a map of it has no `==`.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 union Word
 {

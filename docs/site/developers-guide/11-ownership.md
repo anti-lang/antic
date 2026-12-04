@@ -1611,7 +1611,7 @@ fn put(h: *Holder)
 
 ```anti refused
 //! error: a reference to `x` is stored into the collection `xs`, and `x` ends at line
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn fill(xs: *List<*int>)
 {

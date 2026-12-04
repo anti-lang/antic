@@ -337,8 +337,7 @@ The variable of a `for` is read-only and ends with the loop.
 //! name: loops
 import anti.io;
 import anti.text;
-import anti.collection;
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 export fn sum_to(n: int) -> int
 {
@@ -536,7 +535,7 @@ A loop over a slice or an array reads the pointer and the length once and indexe
 A loop over a collection is the three calls.
 
 ```ir excerpt=loops target=linux-x86_64 mode=release
-fn loops.total_of(%0: ptr nonnull deref(size_of anti.collection.list.List<int>)) -> i64 {
+fn loops.total_of(%0: ptr nonnull deref(size_of anti.collection.List<int>)) -> i64 {
 b0:
     %2 = slot anti.collection.IndexedWalk<int>
 ...

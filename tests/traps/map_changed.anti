@@ -2,7 +2,7 @@
 //! change, and the loop of a dev build stops at the next turn and names the
 //! map, the loop and the change.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn main() -> int
 {

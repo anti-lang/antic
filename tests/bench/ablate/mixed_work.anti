@@ -5,9 +5,7 @@
 //! filters lists, counts in maps and sets, writes and reads JSON, and matches a
 //! pattern. It prints one sum of everything it computed. It has no C twin.
 
-import anti.collection.list.{List, sort};
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{List, Map, Set, sort};
 import anti.json;
 import anti.random;
 import anti.regex;

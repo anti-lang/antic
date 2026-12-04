@@ -42,7 +42,7 @@ set(reader "anti\\.rt\\.main")
 if(HOST MATCHES "^macos")
     list(APPEND patterns
         "#0 0x[0-9a-f]+ in ${reader}"
-        "freed by thread T0 here:\n( +#[^\n]*\n)* +#[^\n]* in anti\\.collection\\.list\\.List[^ \n]*\\.push")
+        "freed by thread T0 here:\n( +#[^\n]*\n)* +#[^\n]* in anti\\.collection\\.List[^ \n]*\\.push")
 endif()
 foreach(pattern IN LISTS patterns)
     if(NOT err MATCHES "${pattern}")

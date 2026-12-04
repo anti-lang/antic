@@ -1,7 +1,7 @@
 //! An enum as the key of a `Map`: every type meets `hash` and an enum meets
 //! `eq`, so counting by colour needs no code of its own.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io;
 import anti.text;
 

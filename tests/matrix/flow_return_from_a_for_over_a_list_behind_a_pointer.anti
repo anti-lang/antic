@@ -2,7 +2,7 @@
 //! decides with a `switch` in the body and returns the first match from inside
 //! the loop as a `?Point`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

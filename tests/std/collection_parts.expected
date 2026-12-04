@@ -1,11 +1,11 @@
 exit 0
-made with room: 1 allocation, capacity 100
+made with room: 1 allocation
 past it: 2 allocations
 after the block: 2 frees
-small start: capacity 8
-doubled: capacity 16
-reserve: capacity 109 in 1 allocation
-shrink: capacity 9
+small start: 1 allocation
+doubled: 1 allocation
+reserve: 1 allocation
+shrink: 1 allocation
 find_all: 3 copies
   2
   4

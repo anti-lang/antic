@@ -1,7 +1,7 @@
 //! Decision 25: `count` of a collection is read-only outside its module. The
 //! address of it would let a write through, so `&` is refused as `=` is.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn main() -> int
 {

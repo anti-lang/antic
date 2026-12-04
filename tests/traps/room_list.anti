@@ -3,7 +3,7 @@
 //! the fix a release build wrapped the product to 0 and kept the capacity of
 //! 2^61 elements.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn main() -> int
 {

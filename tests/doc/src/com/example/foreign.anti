@@ -1,6 +1,6 @@
 //! A function whose parameter has a type of another module.
 
-import anti.collection.list;
+import anti.collection;
 import anti.random;
 import anti.mem as m;
 import anti.error.{SystemError};
@@ -14,7 +14,7 @@ pub fn note(to: *random.Random)
 pub struct Held
 {
 	from: ?*m.Allocator,
-	generators: ?*list.List<*random.Random>,
+	generators: ?*collection.List<*random.Random>,
 	failure: ?*SystemError,
 }
 

@@ -2,8 +2,7 @@
 //! to a closure that pushes, `get` gives a copy, and the copy does not change
 //! the list in the map.
 
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 import anti.io;
 import anti.text;
 

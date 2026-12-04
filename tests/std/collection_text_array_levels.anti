@@ -2,7 +2,7 @@
 //! `to_text` under "Generics and collections" in `docs/decisions.md`. An
 //! element that is an array of two levels is a list of lists.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 
 fn main() -> int

@@ -1,12 +1,11 @@
-//! `Map<(int, int), V>` of `anti.collection.map`, a map whose key is a tuple.
+//! `Map<(int, int), V>` of `anti.collection`, a map whose key is a tuple.
 //!
 //! The key takes the default `==` and hash of a tuple, part by part, which
 //! makes two keys of `(1, 2)` and `(2, 1)`. The values own memory and count the
 //! blocks alive, and a counting allocator gives the room, so every case ends
 //! with no block alive and the room given back.
 
-import anti.collection;
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.lang;
 import anti.mem;
 import anti.text;

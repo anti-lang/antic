@@ -2,7 +2,7 @@
 //! `continue` skips the change of some turns, and the change of the others
 //! reaches the elements in the list.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

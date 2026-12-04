@@ -1,7 +1,7 @@
 //! `union`, `intersect` and `minus` of two `Set<int>`, which keep the order of
 //! insertion.
 
-import anti.collection.set.{Set};
+import anti.collection.{Set};
 import anti.io;
 import anti.text;
 

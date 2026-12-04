@@ -3,7 +3,7 @@
 //! next power of two above it does not. Without the check of the doubling a
 //! release build wraps the number of buckets to 0 and doubles it for ever.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn main() -> int
 {

@@ -3,7 +3,7 @@
 //! collections" in `docs/decisions.md`. A field that is an array of two levels
 //! is a JSON array of arrays, so a list of one such array holds one.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

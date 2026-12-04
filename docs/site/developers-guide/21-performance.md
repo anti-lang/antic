@@ -110,7 +110,7 @@ A row gives the counts of a release build unless it names dev mode. "0" in a col
 | `builder` | one `text.Builder` collects 50,000 entries of a word, a number and a comma, 200 times over |
 | `map_work` | 20 rounds of 100,000 insertions, 500,000 lookups and 50,000 removals on a `Map<int, int>` |
 
-The C twin of a program copies the data structures of the Anti program. `objects.c` has a table of function pointers per class. `builder.c` has a buffer that grows as the runtime's does. `map_work.c` has a hash table laid out as the one of `anti.collection.map`. The pinned clang compiles each twin at `-O2`.
+The C twin of a program copies the data structures of the Anti program. `objects.c` has a table of function pointers per class. `builder.c` has a buffer that grows as the runtime's does. `map_work.c` has a hash table laid out as the one of `anti.collection`. The pinned clang compiles each twin at `-O2`.
 
 ```sh
 cmake --build build/host --target bench

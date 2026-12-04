@@ -2,7 +2,7 @@
 //! whose element is a struct with such a slice. A slice is a list, and each
 //! array in it is a list of its elements, as a pointer to an array writes it.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 
 struct Rows

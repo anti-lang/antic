@@ -2,7 +2,7 @@
 //! object, and the handler continues the loop. The objects built go into a
 //! `List` of pointers, deleted at the end.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.lang;
 import anti.text;

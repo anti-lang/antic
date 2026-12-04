@@ -19,7 +19,7 @@ pub struct Held
 Hold an allocator, a list of generators and a failure.
 
 - `from: ?*m.Allocator`
-- `generators: ?*list.List<*random.Random>`
+- `generators: ?*collection.List<*random.Random>`
 - `failure: ?*SystemError`
 
 ## Keeper

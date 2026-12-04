@@ -1,12 +1,11 @@
-//! `Map<K, V>` of `anti.collection.map` through every operation.
+//! `Map<K, V>` of `anti.collection` through every operation.
 //!
 //! The map keeps its entries in insertion order, which removals, a key added
 //! again and the growth of the room leave as it was. A counting allocator shows
 //! where the room comes from. Keys and values that own memory count the ones
 //! alive, so heavy churn ends with none alive.
 
-import anti.collection;
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.lang;
 import anti.mem;
 import anti.text;

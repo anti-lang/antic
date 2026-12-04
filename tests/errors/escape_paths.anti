@@ -5,7 +5,7 @@
 //! closure that returns the address of a local of its function, and a
 //! collection reached through a call.
 
-import anti.collection.list;
+import anti.collection;
 
 const NOTHING: ?*int = none;
 
@@ -51,18 +51,18 @@ fn closure_returns_outer() -> int
 	return *f();
 }
 
-fn same(all: *list.List<*int>) -> *list.List<*int>
+fn same(all: *collection.List<*int>) -> *collection.List<*int>
 {
 	return all;
 }
 
-fn collection_of_a_call(all: *list.List<*int>)
+fn collection_of_a_call(all: *collection.List<*int>)
 {
 	let x = 1;
 	same(all).push(&x);
 }
 
-fn collection_of_a_local(all: *list.List<*int>)
+fn collection_of_a_local(all: *collection.List<*int>)
 {
 	let x = 1;
 	let held = same(all);

@@ -1,7 +1,7 @@
 //! A class replaces `hash` and `equals` so two names that differ in case are
 //! one key of a `Map`, as `hashCode` and `equals` do in Java.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io;
 import anti.text;
 

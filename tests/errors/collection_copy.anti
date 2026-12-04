@@ -2,8 +2,7 @@
 //! one, since a collection has a `destruct` and owns its room. A call result
 //! moves.
 
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
+import anti.collection.{List, Map};
 
 fn made() -> List<int>
 {

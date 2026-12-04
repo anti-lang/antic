@@ -1980,20 +1980,21 @@ void sema_check_function(struct checker *c, struct item *it)
 /* DESIGN: `count` of a collection is read-only outside its module, by
    decision 25 of "Decisions of 2026-10-11". The field is `pub count` of
    `Collection<T>` of `anti.collection`, so the rule of a public field
-   lets every module read it. The module of a collection is the module
-   of any class from the type of the receiver up to that base:
-   `anti.collection.list` writes it for a `List`, `anti.collection` for
-   the base itself, and a class of the program that inherits a
-   collection writes it in its own module. `&` of it is refused as `=`
-   is, since the address would let a write through. */
+   lets every module read it. `anti.collection` alone writes it, the
+   module of every collection: a class of a program that inherits a
+   collection is refused as any other module is, since a count it wrote
+   would let the functions of the base reach past the room, by C-4. A
+   copy of a generic is checked as part of the module of its generic.
+   `&` of it is refused as `=` is, since the address would let a write
+   through. */
 bool sema_refuse_count_write(struct checker *c, const struct expr *target,
                              struct pos pos)
 {
     const struct expr *receiver;
     const struct type *owner;
     const struct type *home;
-    const struct type *t;
     const struct struct_field *f;
+    const struct item *named = sema_named_function(c);
 
     if (target->kind != EXPR_FIELD ||
         !sema_name_is(&target->as.field.name, COLLECTION_COUNT)) {
@@ -2024,13 +2025,10 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
         !sema_name_is(&home->name, COLLECTION_BASE)) {
         return false;
     }
-    for (t = sema_struct_of(receiver->type); t != NULL; t = t->base) {
-        if (types_same_name(&t->module, &c->module_name)) {
-            return false;
-        }
-        if (t == f->home) {
-            break;
-        }
+    if (named != NULL && named->home_module != NULL
+            ? strcmp(named->home_module, COLLECTION_MODULE) == 0
+            : sema_name_is(&c->module_name, COLLECTION_MODULE)) {
+        return false;
     }
     sema_error_at(c, pos, "`" COLLECTION_COUNT "` of `%s` is read-only "
                   "outside its module", sema_tn(sema_struct_of(receiver->type)));

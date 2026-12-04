@@ -8,9 +8,7 @@
 //! its teardown and `serialize` reach the rest. Every element owns a block
 //! counted in `Item.live`, which reads 0 after each case.
 
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{List, Map, Set};
 import anti.lang;
 import anti.text;
 

@@ -8,10 +8,7 @@
 //! block of room goes through a counting allocator, so both read 0 after each
 //! case.
 
-import anti.collection.{Copies};
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{Copies, List, Map, Set};
 import anti.lang;
 import anti.mem;
 

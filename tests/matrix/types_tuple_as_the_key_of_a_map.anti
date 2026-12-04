@@ -2,7 +2,7 @@
 //! grid: `set` replaces the value of an equal key, and the walk keeps the order
 //! of insertion.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 import anti.io;
 import anti.text;
 

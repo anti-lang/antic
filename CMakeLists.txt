@@ -750,20 +750,7 @@ add_custom_target(llvm_tools ALL
 # runtime archive, where antic finds the modules under anti. without -I.
 set(ANTIC_STD_MODULES lang mem io text license error regex time os fs random collection args json math)
 set(ANTIC_STD_SOURCE_DIR "${PROJECT_SOURCE_DIR}/src/std/anti")
-# Every .anti file under src/std/anti/collection/ is a module of its own,
-# found here and never listed. They compile after anti.collection, each
-# after the modules it imports, and a new file makes the build configure
-# again.
 include(tools/std-modules.cmake)
-file(GLOB_RECURSE std_collection_sources CONFIGURE_DEPENDS
-    "${ANTIC_STD_SOURCE_DIR}/${ANTIC_STD_COLLECTION_DIR}/*.anti")
-antic_std_collection_modules(
-    "${ANTIC_STD_SOURCE_DIR}/${ANTIC_STD_COLLECTION_DIR}" std_collection_modules)
-list(FIND ANTIC_STD_MODULES "${ANTIC_STD_COLLECTION_DIR}" at)
-math(EXPR at "${at} + 1")
-if(std_collection_modules)
-    list(INSERT ANTIC_STD_MODULES ${at} ${std_collection_modules})
-endif()
 set(std_files "")
 foreach(module IN LISTS ANTIC_STD_MODULES)
     set(output "${ANTIC_RUNTIME_DIR}/std/anti/${module}.antl")

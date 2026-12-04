@@ -5,8 +5,7 @@
 //! entry therefore doubles at the next `add`, and one with two of its eight
 //! removed keeps its size. The order of the entries stays as they were added.
 
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{Map, Set};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

@@ -1,11 +1,10 @@
-//! `Set<T>` of `anti.collection.set` through every operation.
+//! `Set<T>` of `anti.collection` through every operation.
 //!
 //! A set keeps its elements in insertion order, which removals and the growth
 //! of the room leave as it was. Elements that own memory count the blocks
 //! alive, so heavy churn ends with none alive.
 
-import anti.collection;
-import anti.collection.set.{Set};
+import anti.collection.{Set};
 import anti.lang;
 import anti.mem;
 import anti.text;

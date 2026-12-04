@@ -2,7 +2,7 @@
 //! program as memory that runs out. Before the fix a release build wrapped the
 //! sum of the count and the request and reserved nothing.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn main() -> int
 {

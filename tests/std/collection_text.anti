@@ -4,7 +4,7 @@
 //! that holds them. A union and a compiled pattern have no text of their own,
 //! so a field of either is `?`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.lang;
 import anti.regex;
 import anti.text;

@@ -4,8 +4,7 @@
 //! and a temporary. `pop` and `remove_at` move an element out to the caller.
 //! Each line prints the counts and the keys alive.
 
-import anti.collection;
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.lang;
 import anti.mem;
 

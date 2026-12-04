@@ -4,7 +4,7 @@
 //! inside the walk grows the room and frees the old one. The read through the
 //! lent pointer after the push then reads freed memory.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 
 fn kept_across_push() -> int
 {

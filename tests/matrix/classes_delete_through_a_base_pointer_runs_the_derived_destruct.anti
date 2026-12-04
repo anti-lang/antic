@@ -3,7 +3,7 @@
 //! `destruct` of the derived class and then the base's, the virtual destructor
 //! of C++ without the word `virtual`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

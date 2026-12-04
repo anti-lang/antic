@@ -846,6 +846,19 @@ static bool refused_before(struct checker *c, const struct type *t,
     return before;
 }
 
+/* The length of the name of generic that a message shows. An operator
+   of a module that gives it to several types has the name of the type
+   after a `:`, which the program never wrote. */
+static int shown_length(const struct name *generic)
+{
+    size_t n = 0;
+
+    while (n < generic->length && generic->text[n] != ':') {
+        n++;
+    }
+    return (int)n;
+}
+
 /* Check the argument t of the parameter p of the generic named by
    generic at pos, and report the first hook or interface it lacks. map
    holds the arguments of the use, as constraint_iface reads it. */
@@ -864,7 +877,7 @@ static void check_meets(struct checker *c, struct type *t,
         }
         sema_error_at(c, pos, "`%s` is no `%s`, which `%.*s` needs for "
                       "`%.*s`: `%s` takes `f32` and `f64` alone", sema_tn(t),
-                      LANG_FLOAT, (int)generic->length, generic->text,
+                      LANG_FLOAT, shown_length(generic), generic->text,
                       (int)p->name.length, p->name.text, LANG_FLOAT);
         return;
     }
@@ -875,7 +888,7 @@ static void check_meets(struct checker *c, struct type *t,
             }
             sema_error_at(c, pos, "`%s` has no `%s`, which `%.*s` needs for "
                           "`%.*s`%s", sema_tn(t), hook_names[i],
-                          (int)generic->length, generic->text,
+                          shown_length(generic), generic->text,
                           (int)p->name.length, p->name.text,
                           sema_no_order(t, hook_names[i]));
             return;
@@ -889,7 +902,7 @@ static void check_meets(struct checker *c, struct type *t,
             }
             sema_error_at(c, pos, "`%s` has no `%s`, which `%.*s` needs for "
                           "`%.*s`", sema_tn(t), sema_tn(iface),
-                          (int)generic->length, generic->text,
+                          shown_length(generic), generic->text,
                           (int)p->name.length, p->name.text);
             return;
         }

@@ -7,9 +7,7 @@
 //! one of them, and prints whether they are equal and whether their hashes
 //! agree. A class that holds collections hashes alike too.
 
-import anti.collection.list.{List};
-import anti.collection.map.{Map};
-import anti.collection.set.{Set};
+import anti.collection.{List, Map, Set};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 

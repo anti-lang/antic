@@ -1,7 +1,7 @@
 //! A `List<fn(int) -> int>` of named functions, the table of callbacks a
 //! programmer from C keeps, applied in order to a value.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

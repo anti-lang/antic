@@ -2,7 +2,7 @@
 //! It goes at the end of the caller's block, and the list tears down the rest
 //! at the end of its own, last to first.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

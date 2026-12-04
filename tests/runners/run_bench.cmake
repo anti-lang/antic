@@ -34,7 +34,7 @@ cmake_minimum_required(VERSION 3.21)
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
 set(programs scalar_loop objects builder map_work)
-set(dev_modules lang mem text collection collection/map)
+set(dev_modules lang mem text collection)
 if(NOT DEFINED RUNS)
     set(RUNS 5)
 endif()

@@ -3,7 +3,7 @@
 //! an array of unions in a struct each stand as `?`, by the entry on `to_text`
 //! under "Generics and collections" in `docs/decisions.md`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.regex;
 

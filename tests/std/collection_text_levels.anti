@@ -3,7 +3,7 @@
 //! float stands as `serialize` writes it, each level of an array as a list and
 //! each class value by its own `to_text`.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 
 class Tag

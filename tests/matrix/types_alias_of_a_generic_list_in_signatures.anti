@@ -2,7 +2,7 @@
 //! stands in a parameter, a result and a local, interchangeable with the type
 //! it names.
 
-import anti.collection.list.{List};
+import anti.collection.{List};
 import anti.io;
 import anti.text;
 

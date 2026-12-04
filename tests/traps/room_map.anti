@@ -2,7 +2,7 @@
 //! as memory that runs out. Before the fix a release build wrapped the bytes of
 //! the entries in the size of the block.
 
-import anti.collection.map.{Map};
+import anti.collection.{Map};
 
 fn main() -> int
 {

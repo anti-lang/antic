@@ -1,14 +1,12 @@
-//! The parts every collection shares, over a small collection of the test.
+//! The parts every collection shares, over a list.
 //!
-//! `Bag<T>` keeps its elements in one block of room from its allocator and
-//! fills the five functions of `collection.Collection<T>` that reach an element
-//! by its place. Everything else comes from the base: the count, the changes,
-//! the `find`, `update` and `remove` forms, `clear`, `to_text`, `serialize` and
-//! `==` through `collection.equal`. A counting allocator shows where the room
-//! comes from, and a class that counts its teardowns shows that every element
-//! is torn down once.
+//! `List<T>` takes the count, the changes, the `find`, `update` and `remove`
+//! forms, `clear`, `to_text`, `serialize` and `==` from the base
+//! `collection.Collection<T>`. A counting allocator shows where the room comes
+//! from, and a class that counts its teardowns shows that every element is torn
+//! down once.
 
-import anti.collection;
+import anti.collection.{List};
 import anti.lang;
 import anti.mem;
 import anti.text;
@@ -19,150 +17,6 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 fn stop() -> never
 {
 	lang.Error.new(1, "the pointer is none").fatal();
-}
-
-/// A test collection over the shared parts.
-class Bag<T> inherits collection.Collection<T>
-{
-	items: ?*T = none,
-	size: int = 0,
-
-	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Bag<T>
-	{
-		let made = Bag<T> { from: collection.allocator(from) };
-		if capacity > 0 {
-			made.items = made.room(capacity);
-			made.size = capacity;
-		}
-		return made;
-	}
-
-	/// The number of elements the room holds.
-	pub fn capacity(self) -> int
-	{
-		return self.size;
-	}
-
-	pub fn push(self, own x: T, at: lang.SourceLocation = here)
-	{
-		if self.count == self.size {
-			self.resize(self.grown(self.size, self.count + 1));
-		}
-		let items = self.items else { stop(); };
-		items[self.count] = x;
-		self.resized(1, at);
-	}
-
-	/// Room for `n` more elements, in one allocation.
-	pub fn reserve(self, n: int)
-	{
-		if self.count + n > self.size {
-			self.resize(self.count + n);
-		}
-	}
-
-	/// Give back the room that holds no element.
-	pub fn shrink(self)
-	{
-		if self.size > self.count {
-			self.resize(self.count);
-		}
-	}
-
-	operator fn iter(self) -> BagWalk<T>
-	{
-		return BagWalk<T> {
-			watch: self.watch(),
-			items: self.items,
-			count: self.count,
-		};
-	}
-
-	concrete fn first_place(self) -> int
-	{
-		if self.count == 0 {
-			return -1;
-		}
-		return 0;
-	}
-
-	concrete fn next_place(self, at: int) -> int
-	{
-		if at + 1 >= self.count {
-			return -1;
-		}
-		return at + 1;
-	}
-
-	concrete fn lend_place(self, at: int, f: fn(*T))
-	{
-		let items = self.items else { stop(); };
-		f(&items[at]);
-	}
-
-	concrete fn copy_place(self, at: int) -> T
-	{
-		let items = self.items else { stop(); };
-		return self.copy_element(&items[at]);
-	}
-
-	concrete fn take_place(self, at: int) -> (T, int)
-	{
-		let items = self.items else { stop(); };
-		let after = -1;
-		if at + 1 < self.count {
-			after = at;
-		}
-		let taken = (items[at], after);
-		self.close_gap(items, at, self.count);
-		return taken;
-	}
-
-	fn resize(self, n: int)
-	{
-		let made = self.moved(self.items, self.count, n);
-		if n > 0 && made == none {
-			return;
-		}
-		self.items = made;
-		self.size = n;
-	}
-
-	fn destruct(self)
-	{
-		let i = self.count - 1;
-		while i >= 0 do {
-			let items = self.items else { stop(); };
-			self.destroy_element(&items[i]);
-			i -= 1;
-		}
-		self.give_back(self.items);
-	}
-}
-
-class BagWalk<T>
-{
-	pub watch: lang.Watch,
-	pub items: ?*T,
-	pub count: int,
-	pub at: int = -1,
-
-	operator fn next(self) -> bool
-	{
-		self.at += 1;
-		return self.at < self.count;
-	}
-
-	operator fn value(self) -> lent *T
-	{
-		let items = self.items else { stop(); };
-		return &items[self.at];
-	}
-}
-
-operator fn eq<T: eq>(a: Bag<T>, b: Bag<T>) -> bool
-{
-	return collection.equal<T>(&a, &b);
 }
 
 /// An allocator over the C library that counts what it hands out.
@@ -248,6 +102,17 @@ fn total<C: collection.Iterable<int>>(c: *C) -> int
 	return n;
 }
 
+/// Print the total of `c` unless it is 0, with a `return` alone in a generic
+/// body.
+fn print_total<C: collection.Iterable<int>>(c: *C)
+{
+	let n = total(c);
+	if n == 0 {
+		return;
+	}
+	printf("total %d\n".ptr, n as c_int);
+}
+
 fn show(s: str)
 {
 	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
@@ -258,34 +123,35 @@ fn allocations()
 {
 	let counting = Counting { };
 	{
-		let b = Bag<int>.new(100, &counting);
+		let b = List<int>.new(100, &counting);
 		for i in 0..100 {
 			b.push(i);
 		}
-		printf("made with room: %d allocation, capacity %d\n".ptr,
-			counting.allocs as c_int, b.capacity() as c_int);
+		printf("made with room: %d allocation\n".ptr, counting.allocs as c_int);
 		b.push(100);
 		printf("past it: %d allocations\n".ptr, counting.allocs as c_int);
 	}
 	printf("after the block: %d frees\n".ptr, counting.frees as c_int);
-	let c = Bag<int>.new(0, &counting);
+	let c = List<int>.new(0, &counting);
+	let before = counting.allocs;
 	c.push(1);
-	printf("small start: capacity %d\n".ptr, c.capacity() as c_int);
+	printf("small start: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	before = counting.allocs;
 	for k in 1..9 {
 		c.push(k);
 	}
-	printf("doubled: capacity %d\n".ptr, c.capacity() as c_int);
-	let before = counting.allocs;
+	printf("doubled: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	before = counting.allocs;
 	c.reserve(100);
-	printf("reserve: capacity %d in %d allocation\n".ptr,
-		c.capacity() as c_int, (counting.allocs - before) as c_int);
+	printf("reserve: %d allocation\n".ptr, (counting.allocs - before) as c_int);
+	before = counting.allocs;
 	c.shrink();
-	printf("shrink: capacity %d\n".ptr, c.capacity() as c_int);
+	printf("shrink: %d allocation\n".ptr, (counting.allocs - before) as c_int);
 }
 
 fn criteria() may fail
 {
-	let b = Bag<int>.new();
+	let b = List<int>.new();
 	for i in 1..7 {
 		b.push(i);
 	}
@@ -320,7 +186,7 @@ fn criteria() may fail
 
 fn failures()
 {
-	let b = Bag<int>.new();
+	let b = List<int>.new();
 	b.push(5);
 	b.push(7);
 	let none_found = b.find_one(fn(x) {
@@ -350,7 +216,7 @@ fn failures()
 
 fn updates()
 {
-	let b = Bag<int>.new();
+	let b = List<int>.new();
 	for i in 1..7 {
 		b.push(i);
 	}
@@ -395,29 +261,29 @@ fn updates()
 
 fn texts()
 {
-	let words = Bag<str>.new();
+	let words = List<str>.new();
 	words.push("Ann");
 	words.push("say \"hi\"");
 	show(words.to_text());
-	let points = Bag<Point>.new();
+	let points = List<Point>.new();
 	points.push(Point { x: 1, y: 2 });
 	points.push(Point { x: 3, y: 4 });
 	show(points.to_text());
 	let out = text.Builder.new();
 	points.serialize(&out);
 	words.serialize(&out);
-	let floats = Bag<float>.new();
+	let floats = List<float>.new();
 	floats.push(1.5);
 	floats.serialize(&out);
 	show(out.take());
-	let empty = Bag<int>.new();
+	let empty = List<int>.new();
 	show(empty.to_text());
 }
 
 fn equality()
 {
-	let a = Bag<int>.new();
-	let b = Bag<int>.new(4);
+	let a = List<int>.new();
+	let b = List<int>.new(4);
 	a.push(1);
 	a.push(2);
 	b.push(1);
@@ -427,8 +293,8 @@ fn equality()
 	let longer = a == b;
 	a.push(4);
 	let other = a == b;
-	let p = Bag<Spot>.new();
-	let q = Bag<Spot>.new();
+	let p = List<Spot>.new();
+	let q = List<Spot>.new();
 	p.push(Spot { x: 1 });
 	q.push(Spot { x: 1 });
 	show(f"eq: {same} {longer} {other} {p == q} {p != q}");
@@ -437,7 +303,7 @@ fn equality()
 fn owned()
 {
 	{
-		let tags = Bag<Tag>.new();
+		let tags = List<Tag>.new();
 		tags.push(Tag.of(1));
 		tags.push(Tag.of(2));
 		tags.push(Tag.of(1));
@@ -458,10 +324,12 @@ fn owned()
 
 fn walks()
 {
-	let b = Bag<int>.new();
+	let b = List<int>.new();
 	b.push(3);
 	b.push(4);
-	printf("total %d\n".ptr, total(&b) as c_int);
+	print_total(&b);
+	let empty = List<int>.new();
+	print_total(&empty);
 }
 
 /// A collection of an owning struct and of an owning tuple tears down each
@@ -471,7 +339,7 @@ fn owning_elements()
 {
 	let before = Tag.torn.load();
 	{
-		let held = Bag<Held>.new();
+		let held = List<Held>.new();
 		held.push(Held { tag: Tag.of(1), n: 1 });
 		held.push(Held { tag: Tag.of(2), n: 2 });
 		held.push(Held { tag: Tag.of(1), n: 3 });
@@ -484,7 +352,7 @@ fn owning_elements()
 		(Tag.torn.load() - before) as c_int);
 	before = Tag.torn.load();
 	{
-		let pairs = Bag<(Tag, int)>.new();
+		let pairs = List<(Tag, int)>.new();
 		pairs.push((Tag.of(1), 1));
 		pairs.push((Tag.of(2), 2));
 		let copies = pairs.find_all(fn(t) { return t.1 == 1; });

@@ -17,9 +17,6 @@ import anti.json as a_json;
 import anti.math as a_math;
 import anti.mem as a_mem;
 import anti.regex as a_regex;
-import anti.collection.list as c_list;
-import anti.collection.map as c_map;
-import anti.collection.set as c_set;
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -31,14 +28,14 @@ fn main() -> int
 	delete(e);
 	printf("time %d\n".ptr, (a_time.as_seconds(a_time.seconds(2)) == 2) as c_int);
 	printf("args %d\n".ptr, (a_args.UNKNOWN_OPTION != a_args.MISSING_VALUE) as c_int);
-	let numbers = c_list.List<int>.new();
+	let numbers = a_collection.List<int>.new();
 	numbers.push(4);
 	numbers.push(5);
 	printf("list %lld\n".ptr, numbers.count);
-	let ages = c_map.Map<int, int>.new();
+	let ages = a_collection.Map<int, int>.new();
 	ages.set(1, 2);
 	printf("map %lld\n".ptr, ages.count);
-	let seen = c_set.Set<int>.new();
+	let seen = a_collection.Set<int>.new();
 	seen.add(3);
 	printf("set %lld\n".ptr, seen.count);
 	return 0;
