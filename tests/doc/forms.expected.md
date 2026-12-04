@@ -161,6 +161,8 @@ pub class Leaf inherits Base
 
 A class with every kind of field.
 
+- `part: Part`
+  A part the class holds inline.
 - `own next: ?*Part`
   An owned pointer.
 - `low: u8 : 3`

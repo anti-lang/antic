@@ -122,7 +122,7 @@ class Square inherits Shape
 
 class Sprite
 {
-	use rect: Rect,
+	pub rect: Rect,
 	pub texture: int,
 }
 
@@ -168,7 +168,7 @@ fn main() -> int
 	let b = text.Builder.new();
 	ser.serialize(&b);
 	let sp = Sprite { rect: Rect { x: 0.0, y: 0.0, w: 8.0, h: 8.0 }, texture: 7 };
-	sp.x = 4.0;
+	sp.rect.x = 4.0;
 	let v = Vec2 { x: 1.0, y: 2.0 } + Vec2 { x: 3.0, y: 4.0 };
 	requests += 1;
 	io.println(title);

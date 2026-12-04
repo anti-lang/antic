@@ -815,7 +815,7 @@ let a = c.area();
 c.move(1.0, 1.0);
 ```
 
-- `class Name inherits Base` names the base in the header, after the name and after `align(N)` when the class has one. One base, `anti.lang.Object` when absent, and `module.Class` for a base of another module. The base is no member, so `inherits` in the body is refused, and `implements` and `use` stay there as named sub-objects. `self.super` is the base part and `self.super.f()` the base's function, which is refused when that function is abstract.
+- `class Name inherits Base` names the base in the header, after the name and after `align(N)` when the class has one. One base, `anti.lang.Object` when absent, and `module.Class` for a base of another module. The base is no member, so `inherits` in the body is refused, and `implements` stays there as a named sub-object. `self.super` is the base part and `self.super.f()` the base's function, which is refused when that function is abstract.
 - `pub fn` goes into the table and is visible everywhere, `fn` in its module only. A function without `self` is static: `Circle.new(...)`. A `const` of the body is reached by its bare name inside the class, in its fields, their defaults and its functions, and as `Shape.MAX` outside it. A local or a parameter of the same name wins. Every function of the module reaches the private fields and functions of its classes, and a function of another module does not: "`hp` is private to `game.units`".
 - `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final` is no mark and is refused.
 - `concrete fn` replaces an inherited entry, `concrete fn Base::f` documents which, `concrete fn Iface::f` fills one interface's table only.
@@ -877,7 +877,7 @@ let s = &c as *Serializable;
 s.serialize(&b);
 ```
 
-`implements name: Iface,` places the interface's table pointer and fields inside the object at a named field. `&c` converts to `*Serializable` implicitly. A `concrete fn` without a qualifier fills every table with that name that no qualified body of its class fills, and the nearest body wins down the chain. Two qualified bodies of one name fill the tables of two interfaces whose signatures differ, and `c.f()` on the class is ambiguous when two or more interfaces have qualified bodies of `f` and no unqualified body exists. A single qualified body is reached through its interface's table. `use name: T,` is composition: `T`'s public names are reachable on the class and the class does not convert to `*T`. A program with an abstract class that no class fills gets the warning `unfilled-abstract`.
+`implements name: Iface,` places the interface's table pointer and fields inside the object at a named field. `&c` converts to `*Serializable` implicitly. A `concrete fn` without a qualifier fills every table with that name that no qualified body of its class fills, and the nearest body wins down the chain. Two qualified bodies of one name fill the tables of two interfaces whose signatures differ, and `c.f()` on the class is ambiguous when two or more interfaces have qualified bodies of `f` and no unqualified body exists. A single qualified body is reached through its interface's table. `use` is no form of a field and is refused. A program with an abstract class that no class fills gets the warning `unfilled-abstract`.
 
 ## Generics
 
@@ -1752,7 +1752,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits is let none pub return self size_of static struct super switch tests true try type union use while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
+Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits is let none pub return self size_of static struct super switch tests true try type union while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
 Contextual words: `packed align by in own operator keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 

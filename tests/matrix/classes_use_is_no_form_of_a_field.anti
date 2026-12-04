@@ -1,0 +1,19 @@
+//! `use` is no form of a field, and before a field of a class it gets one
+//! message. The field it stands before is declared, so a use of it by its name
+//! gives no second message.
+
+class Wheel
+{
+	pub size: int = 17,
+}
+
+class Car
+{
+	use wheel: Wheel,
+}
+
+fn main() -> int
+{
+	let car = Car { };
+	return car.wheel.size;
+}

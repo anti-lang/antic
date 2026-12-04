@@ -281,10 +281,10 @@ const struct type *sema_inherited(const struct type *t)
     return t != NULL && t->kind == TYPE_CLASS ? t->base : NULL;
 }
 
-/* DESIGN: a `use` or `inherits` field promotes the names of its type onto
-   the struct that holds it. The checker rewrites `v.x` into `v.name.x`
+/* DESIGN: an `inherits` base and an interface sub-object promote the
+   names of their type onto the class that holds them. The checker rewrites `v.x` into `v.name.x`
    and `v.f(args)` into `T.f(&v.name, args)`, so nothing below the checker
-   knows about promotion. The containing struct's own names win, and a
+   knows about promotion. The containing class's own names win, and a
    name that two fields both provide is an error at the use. */
 /* The answers of one search for a promoted name: the types met that
    provide it and those that do not, apart for a search of the public
@@ -303,8 +303,8 @@ static const struct struct_field *promotes(struct checker *c,
 
 /* Whether the type t provides name as a field or as a public function,
    directly or through its own promoting fields. */
-/* DESIGN: a `use` field and an interface sub-object promote the public
-   members of their type and nothing else. A base promotes what the class
+/* DESIGN: an interface sub-object promotes the public members of its
+   type and nothing else. A base promotes what the class
    itself may see, because the chain is one namespace. */
 static bool provides(struct checker *c, const struct type *t,
                      const struct name *name, bool pub_only,
@@ -563,7 +563,7 @@ static bool takes_literal(const struct struct_field *f,
 {
     return f->value == NULL && f->constant == NULL &&
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
-           (f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+           f->form == FIELD_PLAIN &&
            literal_complete(f->type, answered);
 }
 
@@ -585,11 +585,10 @@ bool sema_field_takes_literal(const struct struct_field *f)
 static bool field_visible(const struct checker *c, const struct type *s,
                           const struct struct_field *f)
 {
-    /* DESIGN: the base, the table pointer, a `use` field and an
-       interface sub-object carry no level of their own. They are the
-       shape of the class rather than data it hides. The example of the
-       object model document names a `use` field in a literal from
-       outside the class. What they promote keeps its own level. */
+    /* DESIGN: the base, the table pointer and an interface sub-object
+       carry no level of their own. They are the shape of the class
+       rather than data it hides. What they promote keeps its own
+       level. */
     if (s->kind != TYPE_CLASS || f->form != FIELD_PLAIN) {
         return true;
     }

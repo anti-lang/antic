@@ -199,7 +199,7 @@ void lower_destroy_owned(struct lowerer *l, const struct type *t,
         /* The parts go last to first, as the locals of a block do. */
         for (i = t->field_count; i > 0; i--) {
             const struct struct_field *f = &t->fields[i - 1];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 sema_needs_teardown(f->type)) {
                 lower_destroy_owned(
                     l, f->type,
@@ -233,7 +233,7 @@ void lower_clear_owned(struct lowerer *l, const struct type *t,
     case TYPE_TUPLE:
         for (i = 0; i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 sema_needs_teardown(f->type)) {
                 lower_clear_owned(
                     l, f->type,
@@ -284,7 +284,7 @@ void lower_copy_owned(struct lowerer *l, const struct type *t,
             struct ir_operand offset;
             struct ir_operand part;
             struct ir_operand copy;
-            if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) ||
+            if (f->form != FIELD_PLAIN ||
                 !lower_copies_parts(f->type)) {
                 continue;
             }
@@ -322,7 +322,7 @@ static bool lower_copies_parts(const struct type *t)
     }
     for (i = 0; i < t->field_count; i++) {
         const struct struct_field *f = &t->fields[i];
-        if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+        if (f->form == FIELD_PLAIN &&
             lower_copies_parts(f->type)) {
             return true;
         }
@@ -422,7 +422,7 @@ static void teardown_field(struct lowerer *l, const struct type *up,
                            struct ir_operand self, struct ir_operand from,
                            bool made_only)
 {
-    if (f->form != FIELD_PLAIN && f->form != FIELD_USE) {
+    if (f->form != FIELD_PLAIN) {
         return;
     }
     if (owns_buffer(f)) {
@@ -578,7 +578,7 @@ static void copy_field(struct lowerer *l, const struct type *up,
     struct ir_operand from;
     struct ir_operand into;
 
-    if (f->form != FIELD_PLAIN && f->form != FIELD_USE) {
+    if (f->form != FIELD_PLAIN) {
         return;
     }
     if (!owns_buffer(f) && !lower_copies_parts(f->type)) {
@@ -755,8 +755,7 @@ static void prepare(struct lowerer *l, const struct type *t,
             } else if (lower_has_default(field)) {
                 lower_store_field_default(l, up, i, dest);
             } else if (unbuilds &&
-                       (field->form == FIELD_PLAIN ||
-                        field->form == FIELD_USE) &&
+                       field->form == FIELD_PLAIN &&
                        (owns_buffer(field) ||
                         sema_needs_teardown(field->type))) {
                 /* R025 of "Rules of 2026-10-13": a `construct` of the

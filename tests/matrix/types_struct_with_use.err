@@ -1,1 +1,1 @@
-types_struct_with_use.anti:6:2: error: a `use` field belongs to a class
+types_struct_with_use.anti:7:2: error: `use` is no form of a field, name the field and reach its members through it

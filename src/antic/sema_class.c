@@ -434,7 +434,7 @@ static void check_implements(struct checker *c, const struct item *it,
     }
 }
 
-/* A plain or `use` field of an abstract class is refused here, after
+/* A plain field of an abstract class is refused here, after
    every class knows whether a contract reaches it. The base and an
    interface sub-object are the two places an abstract class is a
    value, so they are skipped. */
@@ -1700,7 +1700,7 @@ void sema_check_construct_sets(struct checker *c, const struct item *it)
     for (up = owner; up != NULL && up->kind == TYPE_CLASS; up = up->base) {
         for (i = 0; i < up->field_count; i++) {
             const struct struct_field *f = &up->fields[i];
-            if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) ||
+            if (f->form != FIELD_PLAIN ||
                 types_field_is_unit_break(f) || f->value != NULL ||
                 f->constant != NULL || sema_field_takes_literal(f)) {
                 continue;

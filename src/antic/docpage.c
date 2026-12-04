@@ -378,9 +378,7 @@ static bool field_signature(struct text *out, const struct struct_field *f)
     if (f->form == FIELD_BASE || f->form == FIELD_TABLE) {
         return false;
     }
-    if (f->form == FIELD_USE) {
-        text_append(out, "use ");
-    } else if (f->form == FIELD_IMPL) {
+    if (f->form == FIELD_IMPL) {
         text_append(out, "implements ");
     }
     if (f->owned) {

@@ -84,7 +84,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_ABSTRACT] = {"abstract", CAT_KEYWORD},
     [TOKEN_CONCRETE] = {"concrete", CAT_KEYWORD},
     [TOKEN_ENUM] = {"enum", CAT_KEYWORD},
-    [TOKEN_USE] = {"use", CAT_KEYWORD},
     [TOKEN_INHERITS] = {"inherits", CAT_KEYWORD},
     [TOKEN_CLASS] = {"class", CAT_KEYWORD},
     [TOKEN_SUPER] = {"super", CAT_KEYWORD},

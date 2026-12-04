@@ -1,0 +1,1 @@
+classes_use_is_no_form_of_a_field.anti:12:2: error: `use` is no form of a field, name the field and reach its members through it

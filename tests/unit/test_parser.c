@@ -799,13 +799,12 @@ void test_parser(void)
     }
 
     /* A class names its base in its header. The body opens with the
-       interfaces it implements and the parts it uses. Then come the
+       interfaces it implements. Then come the
        fields with their visibility and defaults, then the constants and
        the functions. */
     parses_to("class Circle inherits Shape\n"
               "{\n"
               "    implements ser: Serializable,\n"
-              "    use hit: Box,\n"
               "    r: f32 = 1.0,\n"
               "    pub label: str,\n"
               "    n: int,\n"
@@ -830,9 +829,6 @@ void test_parser(void)
               "  field ser\n"
               "    type Serializable\n"
               "    implements\n"
-              "  field hit\n"
-              "    type Box\n"
-              "    use\n"
               "  field r\n"
               "    type f32\n"
               "    default\n"

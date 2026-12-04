@@ -1,8 +1,8 @@
 //! The default `==` passes over the unit break of a struct of bitfields, as a
-//! struct, as a field of a class and as a part of a class through a `use`
-//! field. A dropped result of the default hash of a generic struct whose field
-//! is a type parameter gets no warning `unused-result`, since the hash of each
-//! copy is the hook of its argument. The program prints one line per form.
+//! struct and as a field of a class beside a field of a class value. A dropped
+//! result of the default hash of a generic struct whose field is a type
+//! parameter gets no warning `unused-result`, since the hash of each copy is
+//! the hook of its argument. The program prints one line per form.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -20,7 +20,7 @@ class Part
 
 class Holder
 {
-	use extra: Part,
+	pub extra: Part,
 	pub flags: Flags,
 }
 

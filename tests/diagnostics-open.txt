@@ -37,6 +37,11 @@
 expected a type, found a constant
 
 # src/antic/sema_call.c
+# Stays: a `use` field promoted a name that another `use` field or an
+# interface sub-object gave too, and v2 has no `use` field. Two interface
+# sub-objects of one name are refused where a body fills only one of them,
+# and one interface twice is refused at the class, so no program reaches it.
+`%.*s` is provided by both `%.*s` and `%.*s`
 
 # src/antic/sema_class.c
 

@@ -444,7 +444,7 @@ const struct struct_field *sema_class_gap(struct type *t)
                                         f->type->element->kind != TYPE_CLASS
                                     ? f->type->element
                                     : f->type;
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 types_holds_union(part)) {
                 return f;
             }
@@ -562,7 +562,7 @@ void sema_class_defaults(struct checker *c, struct item *it)
         for (up = t; up != NULL; up = up->base) {
             for (i = 0; i < up->field_count; i++) {
                 const struct struct_field *f = &up->fields[i];
-                if (f->form != FIELD_PLAIN && f->form != FIELD_USE) {
+                if (f->form != FIELD_PLAIN) {
                     continue;
                 }
                 walk_eq(c, e,
@@ -585,7 +585,7 @@ void sema_class_defaults(struct checker *c, struct item *it)
         for (up = t; up != NULL; up = up->base) {
             for (i = 0; i < up->field_count; i++) {
                 const struct struct_field *f = &up->fields[i];
-                if (f->form == FIELD_PLAIN || f->form == FIELD_USE) {
+                if (f->form == FIELD_PLAIN) {
                     walk(c, e,
                          f->owned && (f->type->kind == TYPE_SLICE ||
                                       f->type->kind == TYPE_POINTER)

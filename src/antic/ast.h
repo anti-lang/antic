@@ -589,14 +589,12 @@ struct doc_text {
     size_t length;
 };
 
-/* How a field joins its class. A plain field is its own name. A `use`
-   field promotes the names of its type onto the class that holds it, and
-   an `implements` field holds the sub-object of an interface. The checker
+/* How a field joins its class. A plain field is its own name, and an
+   `implements` field holds the sub-object of an interface. The checker
    adds two more that no declaration writes. One is the base of a class,
    named by `inherits` and carried as the field `super`. The other is the
    table pointer of the root `anti.lang.Object`. */
-enum field_form { FIELD_PLAIN, FIELD_USE, FIELD_BASE, FIELD_TABLE,
-                  FIELD_IMPL };
+enum field_form { FIELD_PLAIN, FIELD_BASE, FIELD_TABLE, FIELD_IMPL };
 
 /* DESIGN: the two levels of C-4 of docs/v2-spec.md. An item and a member
    are public, or private to the module that declares them. */

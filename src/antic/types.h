@@ -75,7 +75,7 @@ struct struct_field {
     struct type *type;
     uint8_t bits;                   /* the width of a bitfield, or 0 */
     struct doc_text doc;            /* the /// text */
-    enum field_form form;           /* plain, use, base, table or impl */
+    enum field_form form;           /* plain, base, table or impl */
     enum visibility vis;            /* the level the declaration gave it. */
     const struct type *home;        /* the struct or class that declares it */
     bool owned;                     /* `own`: the object frees the memory */

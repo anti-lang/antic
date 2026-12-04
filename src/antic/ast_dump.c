@@ -705,9 +705,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
             simple(d, depth + 1, "bits", NULL);
             dump_expr(d, depth + 2, params[i].bits);
         }
-        if (params[i].form == FIELD_USE) {
-            simple(d, depth + 1, "use", NULL);
-        }
         if (params[i].form == FIELD_IMPL) {
             simple(d, depth + 1, "implements", NULL);
         }

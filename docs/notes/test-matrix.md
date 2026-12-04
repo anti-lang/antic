@@ -66,7 +66,7 @@ Three limits of this reading matter to a matrix step:
 `i16` `i32` `i64` `int` `str` `u8` `u16` `u32` `u64` `uint` `c_char`
 `c_double` `c_float` `c_int` `c_longlong` `c_short` `c_size_t` `c_uchar`
 `c_uint` `c_ulonglong` `c_ushort` `c_long` `c_ulong` `c_wchar` `worker`
-`self` `abstract` `concrete` `enum` `use` `inherits` `class`
+`self` `abstract` `concrete` `enum` `inherits` `class`
 `super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
 `implements` `catch` `try` `yield` `tests`
 `fail` `here` `atomic` `constraint` `type`
@@ -134,7 +134,6 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | Form | Node kind |
 |---|---|
 | field `x: T = e`, with `pub` or private | `FIELD_PLAIN` |
-| field with `use` | `FIELD_USE` |
 | field with `implements` | `FIELD_IMPL` |
 | field marks `atomic`, `own`, `static atomic` | marks of a field |
 | bitfield `x: u8 : 3` | a field with bits |
@@ -426,10 +425,10 @@ column means that no source holds the row at all.
 | Ownership | 16 | 152 | 6 | 74 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
-| Classes | 19 | 42 | 0 | 0 | 0 |
-| Modules | 17 | 29 | 0 | 0 | 0 |
+| Classes | 17 | 39 | 0 | 0 | 0 |
+| Modules | 16 | 28 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 169 | 1373 | 16 | 1144 | 1 |
+| All | 166 | 1369 | 16 | 1144 | 1 |
 
 ### Flow
 
@@ -1262,7 +1261,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `destruct` | class body `programs/alloc_owning`, generic `programs/generic_copies`, library module `modules/chain/com/example/animal` | none |
 | constant of a class | class body `programs/alloc_owning`, generic `matrix/classes_constant_of_a_generic_class` T072, library module `modules/class_members/com/example/counter` T076 | none |
 | field with `implements` | `programs/alias_class_pointers` | none |
-| field with `use` | `programs/checked_once` | none |
 | `pub` member | `programs/alias_class_pointers` | none |
 | private member | `programs/private_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |

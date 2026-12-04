@@ -203,10 +203,10 @@ void parser_may_fail_after(struct parser *p, struct item *it)
    declaration, each gets one message of its own. The word is dropped
    after it, so the declaration parses on and gives no second message.
    `protected` and `internal` are levels that C-4 of docs/v2-spec.md leaves
-   out, and `final` a mark that row "final" of docs/v2-feature-ledger.md
-   drops. */
+   out. `final` and `use` are forms that rows "final" and "`use`
+   composition" of docs/v2-feature-ledger.md drop. */
 static const char *const removed_words[] = {"protected", "internal",
-                                            "final"};
+                                            "final", "use"};
 
 /* The removed word that the token at ahead writes where its form stood,
    or NULL. */
@@ -240,6 +240,10 @@ bool parser_refuse_word(struct parser *p)
         diagnostics_add(p->diags, word->line, word->column,
                         "`final` is no mark, a class may be inherited and a "
                         "`pub` function replaced");
+    } else if (strcmp(found, "use") == 0) {
+        diagnostics_add(p->diags, word->line, word->column,
+                        "`use` is no form of a field, name the field and "
+                        "reach its members through it");
     } else {
         diagnostics_add(p->diags, word->line, word->column,
                         "`%.*s` is no level, an item or a member is `pub` or "
@@ -668,7 +672,6 @@ static bool class_word(const struct parser *p)
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
     case TOKEN_STATIC:
-    case TOKEN_USE:
     case TOKEN_INHERITS:
     case TOKEN_IMPLEMENTS:
     case TOKEN_EXPORT:
@@ -722,9 +725,6 @@ static void refuse_class_word(struct parser *p, const struct item *it)
         return;
     case TOKEN_STATIC:
         parser_error_here(p, "a static field belongs to a class");
-        return;
-    case TOKEN_USE:
-        parser_error_here(p, "a `use` field belongs to a class");
         return;
     case TOKEN_INHERITS:
         parser_error_here(p, "a base belongs to a class");

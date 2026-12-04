@@ -1,6 +1,6 @@
 //! An inline class field without a default takes `T { }` when every field of
-//! `T` has a default or `T` has none, and `construct` runs on it. A `use` field
-//! does the same. A literal that names the field gives its own value instead.
+//! `T` has a default or `T` has none, and `construct` runs on it. A literal
+//! that names the field gives its own value instead.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -30,7 +30,7 @@ class Empty
 class Holder
 {
 	pub part: Part,
-	use extra: Part,
+	pub extra: Part,
 	pub empty: Empty,
 	pub n: int = 1,
 }

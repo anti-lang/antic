@@ -1,8 +1,7 @@
 //! A private member is visible in its whole module. Its class reaches it, in a
 //! closure and in a literal as well. A class below reaches the private members
 //! of its chain, on itself and on another object. A function of the module and
-//! an `operator fn` at module level reach the private members of its classes,
-//! and `use` promotes the public members of its type.
+//! an `operator fn` at module level reach the private members of its classes.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -64,23 +63,6 @@ operator fn eq(a: Account, b: Account) -> bool
 	return a.cents == b.cents;
 }
 
-class Wheel
-{
-	pub size: int = 17,
-	inner: int = 3,
-
-	pub fn turn(self) -> int
-	{
-		return self.size + self.inner;
-	}
-}
-
-class Car
-{
-	use wheel: Wheel,
-	pub doors: int = 4,
-}
-
 fn outside(s: *Shape) -> int
 {
 	return s.secret + s.x + s.helper() + s.guard();
@@ -97,7 +79,5 @@ fn main() -> int
 	let same = Account.of(5) == Account.of(5);
 	let other = Account.of(5) != Account.of(6);
 	printf("an operator of the module: %d %d\n".ptr, same as c_int, other as c_int);
-	let car = Car { };
-	printf("promoted: %d %d %d\n".ptr, car.size as c_int, car.turn() as c_int, car.wheel.size as c_int);
 	return 0;
 }

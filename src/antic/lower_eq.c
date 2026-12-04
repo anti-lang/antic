@@ -132,7 +132,7 @@ enum lower_part lower_part_of(const struct type *t, struct expr *const *calls,
 enum lower_member lower_member_of(const struct type *up,
                                   const struct struct_field *f)
 {
-    if ((f->form != FIELD_PLAIN && f->form != FIELD_USE) ||
+    if (f->form != FIELD_PLAIN ||
         types_is_lang_cache(up, f) ||
         types_field_is_unit_break(f) || types_holds_union(f->type)) {
         return LOWER_MEMBER_NONE;

@@ -2000,9 +2000,7 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
         return false;
     }
     /* The checker reaches an inherited field through the fields it
-       wrote to the base, and the receiver is the collection below them.
-       A `use` field stops the walk, since what it holds is the
-       collection. */
+       wrote to the base, and the receiver is the collection below them. */
     receiver = target->as.field.base;
     while (receiver->kind == EXPR_FIELD && receiver->as.field.promoted) {
         const struct type *outer = sema_struct_of(receiver->as.field.base->type);

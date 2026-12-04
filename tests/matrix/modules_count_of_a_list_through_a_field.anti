@@ -1,0 +1,16 @@
+//! `count` of a `List` written through a field of a class, which stays
+//! read-only outside the module of the list.
+
+import anti.collection.list;
+
+class Bag
+{
+	pub items: list.List<int>,
+}
+
+fn main() -> int
+{
+	let b = Bag { items: list.List<int>.new() };
+	b.items.count = 4;
+	return 0;
+}

@@ -1,6 +1,7 @@
-//! A `construct` that fails before it sets a `use` field whose class has a
-//! field without a default and an `own` field. The teardown passes over the
-//! field that nothing set, and the leaf of the one that succeeds is freed once.
+//! A `construct` that fails before it sets a field of a class value whose class
+//! has a field without a default and an `own` field. The teardown passes over
+//! the field that nothing set, and the leaf of the one that succeeds is freed
+//! once.
 
 import anti.lang;
 
@@ -31,7 +32,7 @@ class Part
 
 class Whole
 {
-	use part: Part,
+	pub part: Part,
 	pub w: int = 0,
 
 	fn construct(self, n: int) may fail

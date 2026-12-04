@@ -44,7 +44,7 @@ static bool destruct_in_chain(const struct type *t)
 
 static bool needs_teardown(const struct type *t, struct ptr_set *answered);
 
-/* Whether a plain or `use` field of t, or of a class of its chain, needs
+/* Whether a plain field of t, or of a class of its chain, needs
    a teardown. */
 static bool field_needs_teardown(const struct type *t,
                                  struct ptr_set *answered)
@@ -54,7 +54,7 @@ static bool field_needs_teardown(const struct type *t,
     for (; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
         for (i = 0; i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 needs_teardown(f->type, answered)) {
                 return true;
             }
@@ -119,7 +119,7 @@ static const struct struct_field *owning_field(const struct type *t)
     for (; t != NULL; t = t->kind == TYPE_CLASS ? t->base : NULL) {
         for (i = 0; i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 sema_type_owns(f->type)) {
                 return f;
             }

@@ -687,8 +687,6 @@ void test_sema_cycles(void)
             "class `A` contains itself");
     rejects("class A { a: A }\nfn f() { let x = A { }; }", 1, 7,
             "class `A` contains itself");
-    rejects("class A { use a: A }\nfn f(p: *A) -> int { return p.zz; }", 1,
-            7, "class `A` contains itself");
     rejects("struct T { s: S }\nstruct S { t: T }\n"
             "class C { s: S }\nfn f() { let x = C { }; }", 1, 8,
             "struct `T` contains itself");
@@ -862,24 +860,6 @@ void test_sema_shared_parts(void)
                          ".b.b.b.b.a.a.a.a.b.b.b.b.a.a.a.a.b.b.b.b.x; }\n"
                          "worker fn w(chunk: []C40) -> int { return 0; }\n");
     accepts(text_cstr(&source));
-    text_free(&source);
-    /* A name that no `use` field promotes, and one that both do. */
-    text_append(&source, "class U0 { pub x: int = 0, }\n");
-    for (i = 1; i <= 40; i++) {
-        text_appendf(&source, "class U%d { use a: U%d, use b: U%d, }\n", i,
-                     i - 1, i - 1);
-    }
-    text_append(&source, "fn f(u: *U40) -> int { return u.y; }\n");
-    rejects(text_cstr(&source), 42, 31, "`U40` has no field `y`");
-    text_free(&source);
-    text_append(&source, "class U0 { pub x: int = 0, }\n");
-    for (i = 1; i <= 40; i++) {
-        text_appendf(&source, "class U%d { use a: U%d, use b: U%d, }\n", i,
-                     i - 1, i - 1);
-    }
-    text_append(&source, "fn f(u: *U40) -> int { return u.x; }\n");
-    rejects(text_cstr(&source), 2, 23,
-            "`x` is provided by both `a` and `b`");
     text_free(&source);
     /* A constant that holds no class, and the default `==`. */
     text_append(&source, "struct S0 { x: f32 }\n");

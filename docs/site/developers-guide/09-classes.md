@@ -20,7 +20,7 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 ### The feature
 
-`class Name { }` declares a class. Its body holds fields, constants, static fields and functions, and may hold `implements` lines and `use` lines.
+`class Name { }` declares a class. Its body holds fields, constants, static fields and functions, and may hold `implements` lines.
 
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
 - `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
@@ -751,7 +751,7 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 
 A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` and `atomic` are markers of chapters [11]({{% relref "11-ownership" %}}) and [13]({{% relref "13-threads" %}}).
 
-`v.f(args)` looks in the class, then up its chain, then in its `use` fields. A free function of the module is called as `f(&v)`. `use part: T,` is a field whose `pub` members are reachable on the class, so `car.start()` is `car.engine.start()`. The class does not convert to `*T`.
+`v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`. A class that holds another as a field reaches its members through the field, `car.engine.start()`. `use` is no form of a field and is refused.
 
 A type is declared at module level. A type that one class alone uses is a private item of its module.
 
@@ -772,7 +772,7 @@ struct Wheel { size: int }
 
 class Car inherits Base
 {
-	use engine: Engine,
+	pub engine: Engine,
 	spare: Wheel = Wheel { size: 16 },
 
 	concrete fn describe(self) -> int
@@ -783,11 +783,11 @@ class Car inherits Base
 
 fn drive(c: *Car) -> int
 {
-	return c.start() + c.power + c.describe();
+	return c.engine.start() + c.engine.power + c.describe();
 }
 ```
 
-`Car` reaches `start` and `power` of its `use` field by their bare names. `Wheel` is private to the module. `self.super.describe()` calls the body of `Base`.
+`Car` reaches `start` and `power` through its field `engine`. `Wheel` is private to the module. `self.super.describe()` calls the body of `Base`.
 
 ```anti
 //! name: calls
@@ -984,7 +984,7 @@ class Car
 }
 ```
 
-A private function of a class of a library is reported as private in the module that calls it, with the message of `helper` above.
+A private function of a class of a library is reported as private to the module that declares it, in the module that calls it.
 
 ```anti refused
 //! error: expected `*Engine`, found `*Car`
@@ -993,7 +993,7 @@ class Engine
 	pub fn start(self) -> int { return 1; }
 }
 
-class Car { use engine: Engine, }
+class Car { pub engine: Engine, }
 
 fn engine_of(c: *Car) -> *Engine
 {
@@ -1105,7 +1105,6 @@ For a C programmer:
 For a C++ programmer:
 
 - Every `pub` function is virtual in dev mode, and a release build finds the direct calls itself.
-- A `use` field gives the names of a member without a conversion to it. Private inheritance is the nearest C++ form.
 - A release build may bind a call through an abstract class to its one implementation. Adding a second implementation brings the dispatch back.
 
 ## Interfaces and dispatch

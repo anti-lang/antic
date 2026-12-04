@@ -97,8 +97,8 @@ pub class Base
 pub class Leaf inherits Base
 {
 	implements named: Named,
-	/// A part whose functions the class takes.
-	use part: Part = Part { n: 0 },
+	/// A part the class holds inline.
+	pub part: Part = Part { n: 0 },
 	/// An owned pointer.
 	pub own next: ?*Part = none,
 	/// Three bits.

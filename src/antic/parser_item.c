@@ -56,14 +56,12 @@ static bool align_clause(struct parser *p, struct item *it)
            parser_expect(p, TOKEN_RPAREN);
 }
 
-/* The marks before the name of a field of a class: `implements` or
-   `use`, its level and the contextual words of its kind. */
+/* The marks before the name of a field of a class: `implements`, its
+   level and the contextual words of its kind. */
 static void field_marks(struct parser *p, struct param *field)
 {
     if (parser_accept(p, TOKEN_IMPLEMENTS)) {
         field->form = FIELD_IMPL;
-    } else if (parser_accept(p, TOKEN_USE)) {
-        field->form = FIELD_USE;
     }
     if (field->form == FIELD_PLAIN && parser_accept(p, TOKEN_PUB)) {
         field->vis = VIS_PUB;
@@ -150,8 +148,8 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
 /* `class Circle inherits Shape { implements ser: Serializable, ... }`.
    DESIGN: the base is no member. It sits at offset 0, has no name of its
    own, is reached as `self.super`, and a class has at most one, so the
-   header names it. `implements` and `use` open the body, because each is
-   a named sub-object with a place in the layout. By convention the
+   header names it. `implements` opens the body, because it names a
+   sub-object with a place in the layout. By convention the
    fields come next, then the constants and the functions, and
    class_body takes them in any order. */
 static struct item *class_item(struct parser *p, struct item *it)

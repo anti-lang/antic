@@ -1418,7 +1418,7 @@ static bool requires_class_field(const struct type *t)
     for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
         for (i = 0; i < t->field_count; i++) {
             const struct struct_field *f = &t->fields[i];
-            if ((f->form == FIELD_PLAIN || f->form == FIELD_USE) &&
+            if (f->form == FIELD_PLAIN &&
                 f->type->kind == TYPE_CLASS && !lower_has_default(f)) {
                 return true;
             }

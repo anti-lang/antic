@@ -1,26 +1,30 @@
-//! A name that two `use` fields provide is refused at the call, which names
-//! both.
+//! A name that a class fills for each of two interface sub-objects apart is
+//! refused at the call, which names both.
 
-class Left
+abstract class Left
 {
-	pub fn size(self) -> int
-	{
-		return 1;
-	}
+	abstract fn size(self) -> int;
 }
 
-class Right
+abstract class Right
 {
-	pub fn size(self) -> int
-	{
-		return 2;
-	}
+	abstract fn size(self) -> int;
 }
 
 class Both
 {
-	use a: Left,
-	use b: Right,
+	implements a: Left,
+	implements b: Right,
+
+	concrete fn Left::size(self) -> int
+	{
+		return 1;
+	}
+
+	concrete fn Right::size(self) -> int
+	{
+		return 2;
+	}
 }
 
 fn main() -> int
