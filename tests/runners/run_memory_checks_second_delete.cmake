@@ -1,8 +1,9 @@
-# --memory-checks finds a second `delete` of an object. Run with cmake -P
-# and these values:
+# --memory-checks finds a second `delete` of an object, by `delete` or by
+# the teardown of a second `own` field. Run with cmake -P and these values:
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
-#   SOURCE    tests/traps/memory_checks_second_delete.anti
+#   SOURCE    tests/traps/memory_checks_second_delete.anti or
+#             tests/traps/memory_checks_two_owners.anti
 #   WORK      a directory for the files
 #   HOST      the host target
 #
@@ -22,10 +23,11 @@ file(MAKE_DIRECTORY "${WORK}")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
-set(program "${WORK}/memory_checks_second_delete")
+get_filename_component(name "${SOURCE}" NAME_WE)
+set(program "${WORK}/${name}")
 antic_build(--memory-checks --runtime "${RUNTIME}" -o "${program}" "${SOURCE}")
 
-program_expect("memory checks second delete" COMMAND "${program}" STATUS 1
+program_expect("memory checks ${name}" COMMAND "${program}" STATUS 1
                ANY_ERR)
 set(pattern "AddressSanitizer: (heap-use-after-free|attempting double-free)")
 if(NOT program_stderr MATCHES "ERROR: ${pattern}")
