@@ -1861,7 +1861,15 @@ add_test(NAME trap_table
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/table.anti"
-        "-DCOPY=${CMAKE_CURRENT_SOURCE_DIR}/traps/table_copy.anti"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
+        -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
+# The copy of a holder whose inline part has a zero table, in a test of its
+# own so the two halves run side by side.
+add_test(NAME trap_table_copy
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/table_copy.anti"
+        "-DCOPY=ON"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
 

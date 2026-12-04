@@ -807,7 +807,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_test_areas_selection.cmake` | Tests `tests/test_areas.cmake` run as a script: the words of the map of the tree for some paths, and the tests of the changed lines of made-up lists and of made-up registrations. |
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
-| `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode. |
+| `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode, and of the copy of a holder in `trap_table_copy`. |
 | `tests/runners/run_unicode_paths.cmake` | Runs antic and anti with names outside ASCII. |
 | `tests/runners/run_unit_messages.cmake` | Runs one group of the unit tests and compares its standard error with a file. |
 | `tests/runners/run_unwind.cmake` | Compares the Windows unwind data of a program with an expected file. |
