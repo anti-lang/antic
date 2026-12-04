@@ -12,12 +12,6 @@ pub class Counter
 		return self.v + 1;
 	}
 
-	/// The next count, called by its name.
-	pub fn step(self) -> int
-	{
-		return self.v + 2;
-	}
-
 	/// A count without an object.
 	pub fn start() -> int
 	{
@@ -121,7 +115,7 @@ pub class Tin<T>
 {
 	pub v: T,
 
-	/// The count, called by its name.
+	/// The count, which the later file lacks.
 	pub fn fin(self) -> int
 	{
 		return 4;

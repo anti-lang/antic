@@ -44,7 +44,7 @@ fn main() -> int
 	let writer: *classes.Writer = &both;
 	printf("qualified %d %d\n".ptr, reader.read() as c_int, writer.read() as c_int);
 	let sealed = classes.Sealed { n: 6 };
-	printf("final %d\n".ptr, sealed.get() as c_int);
+	printf("plain %d\n".ptr, sealed.get() as c_int);
 	printf("static %d\n".ptr, classes.Counter.step(2) as c_int);
 	printf("variable %d\n".ptr, classes.base as c_int);
 	let sum = classes.Vec { x: 1, y: 2 } + classes.Vec { x: 3, y: 4 };

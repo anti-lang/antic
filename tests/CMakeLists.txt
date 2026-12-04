@@ -3661,7 +3661,7 @@ add_test(NAME antl_stale_counter_before
 set_tests_properties(antl_stale_counter_before PROPERTIES
     FIXTURES_SETUP stale_before_antl)
 set(stale_users "")
-foreach(user item final static table moved reach gone pusher filler
+foreach(user item static table moved reach gone pusher filler
         keeper grower copy copy_read tin pick tally jar changer turner half
         halver doubler thrice can)
     add_test(NAME antl_stale_${user}_user
@@ -3682,7 +3682,6 @@ set_tests_properties(antl_stale_counter_after PROPERTIES
     FIXTURES_REQUIRED stale_users_antl FIXTURES_SETUP stale_antl)
 foreach(case
         "modules_later_file_without_a_function|item_user|com\\.example\\.counter\\.next"
-        "modules_later_file_without_a_final_function|final_user|com\\.example\\.counter\\.Counter\\.step"
         "modules_later_file_without_a_static_function|static_user|com\\.example\\.counter\\.Counter\\.start"
         "modules_later_file_without_a_function_of_the_table|table_user|com\\.example\\.counter\\.Counter\\.bump"
         "modules_later_file_without_a_function_of_a_base|keeper_user|com\\.example\\.counter\\.Shrinker\\.gone"

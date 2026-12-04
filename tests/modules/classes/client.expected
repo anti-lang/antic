@@ -7,7 +7,7 @@ generics 20 20000019
 root 1500 20001500
 inherits 24 5
 qualified 1 2
-final 6
+plain 6
 static 6
 variable 9
 operators 4 6 7
