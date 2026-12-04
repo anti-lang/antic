@@ -1,0 +1,14 @@
+//! A value of an exported enum is `<Enum>_<value>` in C, so one whose name a
+//! library this module imports exports as a function, `Probe_read`, is refused.
+
+import com.example.exports;
+
+export enum Probe
+{
+	read,
+}
+
+fn main() -> int
+{
+	return 0;
+}

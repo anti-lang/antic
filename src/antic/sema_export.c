@@ -554,8 +554,9 @@ static const char *library_body_name(const struct checker *c,
 }
 
 /* The module of the library file of the compilation whose export item,
-   or a public function of whose exported struct or enum, has the C name
-   text of length bytes, or NULL. */
+   a function or extern function among them, or a public function of
+   whose exported struct or enum, has the C name text of length bytes, or
+   NULL. */
 static const char *library_c_name(const struct checker *c, const char *text,
                                   size_t length)
 {
@@ -566,8 +567,10 @@ static const char *library_c_name(const struct checker *c, const char *text,
         const struct interface *lib = c->libraries[i];
         for (j = 0; j < lib->item_count; j++) {
             const struct symbol *other = lib->items[j];
-            if (other->exported && c_name_kind(other) != NULL &&
-                other->name.length == length &&
+            bool named = c_name_kind(other) != NULL ||
+                         other->kind == SYMBOL_FN ||
+                         other->kind == SYMBOL_EXTERN_FN;
+            if (other->exported && named && other->name.length == length &&
                 memcmp(other->name.text, text, length) == 0) {
                 return lib->module;
             }
@@ -588,7 +591,8 @@ static void check_c_name_of_bodies(struct checker *c, const struct item *it,
 
     if (module != NULL) {
         sema_error_at(c, it->name_pos, "export %s `%.*s` has the C name of a "
-                      "function of a body in module `%s`", kind,
+                      "function of a body or a value of an enum in module "
+                      "`%s`", kind,
                       (int)it->name.length, it->name.text, module);
     }
 }
@@ -623,6 +627,23 @@ static void check_body_c_names(struct checker *c, const struct item *it)
             sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `%s` in C, a name "
                           "module `%s` exports", (int)it->name.length,
                           it->name.text, (int)m->name.length, m->name.text,
+                          joined, module);
+        }
+    }
+    /* A value of an exported enum is `<Enum>_<value>` in C as well, which
+       c_name_taken holds for this module. */
+    for (i = 0; it->kind == ITEM_ENUM && i < it->param_count; i++) {
+        const struct param *v = &it->params[i];
+        if (owner.length + 1 + v->name.length >= sizeof joined) {
+            continue;
+        }
+        text_format(joined, sizeof joined, "%.*s_%.*s", (int)owner.length,
+                    owner.text, (int)v->name.length, v->name.text);
+        module = library_c_name(c, joined, strlen(joined));
+        if (module != NULL) {
+            sema_error_at(c, v->pos, "`%.*s.%.*s` is `%s` in C, a name "
+                          "module `%s` exports", (int)it->name.length,
+                          it->name.text, (int)v->name.length, v->name.text,
                           joined, module);
         }
     }

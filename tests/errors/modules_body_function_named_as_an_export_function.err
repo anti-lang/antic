@@ -1,0 +1,1 @@
+modules_body_function_named_as_an_export_function.anti:11:9: error: `Probe.read` is `Probe_read` in C, a name module `com.example.exports` exports

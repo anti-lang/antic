@@ -33,6 +33,12 @@ export fn export_dot(a: Vec2, b: Vec2) -> c_int
 	return a.x * b.x + a.y * b.y;
 }
 
+/// A function whose symbol is the C name of a function `Probe.read`.
+export fn Probe_read() -> c_int
+{
+	return 4;
+}
+
 export fn export_half(n: c_int) -> c_int may fail
 {
 	if n % 2 != 0 {

@@ -1,0 +1,20 @@
+//! A public function of an exported struct is `<Struct>_<fn>` in C, so one
+//! whose name a library this module imports exports as a function,
+//! `Probe_read`, is refused.
+
+import com.example.exports;
+
+export struct Probe
+{
+	x: c_int,
+
+	pub fn read(self) -> c_int
+	{
+		return self.x;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

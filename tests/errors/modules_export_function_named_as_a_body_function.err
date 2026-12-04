@@ -1,1 +1,1 @@
-modules_export_function_named_as_a_body_function.anti:6:11: error: export fn `Vec2_sum` has the C name of a function of a body in module `com.example.exports`
+modules_export_function_named_as_a_body_function.anti:6:11: error: export fn `Vec2_sum` has the C name of a function of a body or a value of an enum in module `com.example.exports`
