@@ -65,6 +65,9 @@ static void field_marks(struct parser *p, struct param *field)
     }
     if (field->form == FIELD_PLAIN && parser_accept(p, TOKEN_PUB)) {
         field->vis = VIS_PUB;
+        /* `pub protected w: int` gets the message of the word, as
+           `protected w: int` does, and the field parses on. */
+        parser_refuse_word(p);
     }
     /* `own` is a contextual word before a field name, so a field may
        still carry that name. */

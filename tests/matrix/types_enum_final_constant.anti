@@ -1,0 +1,15 @@
+//! `final` is no mark, and before a constant of an enum body it gets one
+//! message. The constant is declared, so its use gives no second message.
+
+enum Mode
+{
+	Fast,
+	Slow,
+
+	final const COUNT: int = 2;
+}
+
+fn main() -> int
+{
+	return Mode.COUNT - 2;
+}

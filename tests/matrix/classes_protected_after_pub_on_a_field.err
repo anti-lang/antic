@@ -1,0 +1,1 @@
+classes_protected_after_pub_on_a_field.anti:6:6: error: `protected` is no level, an item or a member is `pub` or private to its module

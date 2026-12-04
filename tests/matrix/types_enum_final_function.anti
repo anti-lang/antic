@@ -1,0 +1,18 @@
+//! `final` is no mark, and before a function of an enum body it gets one
+//! message. The function is declared, so its call gives no second message.
+
+enum Mode
+{
+	Fast,
+	Slow,
+
+	final fn rank(self) -> int
+	{
+		return 0;
+	}
+}
+
+fn main() -> int
+{
+	return Mode.Fast.rank();
+}

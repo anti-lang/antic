@@ -1,0 +1,13 @@
+//! `protected` is no level, and after `pub` before a field of a class it gets
+//! the one message it gets without `pub` [C-4].
+
+class Box
+{
+	pub protected w: int = 0,
+}
+
+fn main() -> int
+{
+	let b = Box { };
+	return b.w;
+}
