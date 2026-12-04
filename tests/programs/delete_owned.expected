@@ -2,12 +2,23 @@ exit 0
 destruct Leaf 1
 destruct Leaf 2
 destruct Leaf 3
+1 1 7
+destruct Outer 40
+destruct Tag 6
+destruct Part 80
+destruct Leaf 90
+destruct Part 50
+destruct Leaf 70
 destruct Outer 4
 destruct Tag 6
 destruct Part 8
 destruct Leaf 9
 destruct Part 5
 destruct Leaf 7
+1 13
+destruct Item 140
+destruct Item 120
+destruct Leaf 130
 destruct Item 14
 destruct Item 12
 destruct Leaf 13

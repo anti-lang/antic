@@ -1,0 +1,40 @@
+//! The copy of a holder traps in every mode on a class value held inline whose
+//! table is zero, which the program makes by writing over it. The copy is the
+//! one `dup` of a value of a type parameter makes. A program of its own holds
+//! the case, since release mode inlines the copy into `main`, where
+//! `traps/table.anti` reads that `main` checks no table.
+
+class Part
+{
+	pub n: int = 0,
+
+	concrete fn destruct(self)
+	{
+	}
+}
+
+class Holder
+{
+	pub part: Part,
+}
+
+/* The holder with the table of its inline part written over. */
+fn broken() -> *Holder
+{
+	let h = alloc Holder { };
+	let words = h as *byte as *u64;
+	words[1] = 0;
+	return h;
+}
+
+/* A copy of a value of a type parameter, which copies a `Holder` with the
+   copy of its class. */
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
+fn main() -> int
+{
+	return twin(*broken()).part.n;
+}

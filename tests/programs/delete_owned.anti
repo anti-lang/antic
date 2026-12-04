@@ -2,9 +2,12 @@
 //! `own` pointer runs its whole chain and is freed, and so does every object
 //! that one owns in turn. A pointer to an interface frees the object it points
 //! into. A class value held inline, as a plain field or as a `use` field, runs
-//! its chain in place. The elements of an `own` slice of class values run their
-//! chains, last to first, before the buffer is freed. A local whose inline
-//! field needs a teardown is torn down at the end of its block.
+//! its chain in place. The copy of such a value, which `dup` of a value of a
+//! type parameter makes, gets fresh copies of what it owns, so the copy and the
+//! original each free their own. The elements of an `own` slice of class values
+//! run their chains, last to first, before the buffer is freed, and the copy
+//! copies each of them. A local whose inline field needs a teardown is torn
+//! down at the end of its block.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -87,6 +90,12 @@ class Plain
 	pub part: Part = Part { n: 0 },
 }
 
+/// A copy of a value of a type parameter: the copy of the class of `T`.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
 fn main() -> int
 {
 	let chain = alloc Leaf {
@@ -104,11 +113,34 @@ fn main() -> int
 		extra: Part { n: 8, leaf: alloc Leaf { n: 9 } },
 		named: tag as *Named,
 	};
+	{
+		let c = twin(*o);
+		c.n = 40;
+		c.part.n = 50;
+		let c_part_leaf = c.part.leaf else { return 20; };
+		c_part_leaf.n = 70;
+		c.extra.n = 80;
+		let c_extra_leaf = c.extra.leaf else { return 21; };
+		c_extra_leaf.n = 90;
+		let o_part_leaf = o.part.leaf else { return 22; };
+		printf("%d %d %d\n".ptr, (c.part.leaf != o.part.leaf) as c_int,
+			(c.extra.leaf != o.extra.leaf) as c_int, o_part_leaf.n as c_int);
+	}
 	delete(o);
 
 	let shelf = alloc Shelf { items: []Item { ptr: alloc(Item, 2), len: 2 } };
 	shelf.items[0] = Item { n: 12, leaf: alloc Leaf { n: 13 } };
 	shelf.items[1] = Item { n: 14 };
+	{
+		let twin_shelf = twin(*shelf);
+		twin_shelf.items[0].n = 120;
+		let twin_leaf = twin_shelf.items[0].leaf else { return 23; };
+		twin_leaf.n = 130;
+		twin_shelf.items[1].n = 140;
+		let shelf_leaf = shelf.items[0].leaf else { return 24; };
+		printf("%d %d\n".ptr, (twin_shelf.items[0].leaf != shelf.items[0].leaf) as c_int,
+			shelf_leaf.n as c_int);
+	}
 	delete(shelf);
 
 	{

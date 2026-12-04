@@ -1350,10 +1350,10 @@ foreach(name IN ITEMS map map_key_kinds map_tuple set map_growth)
         DEV ${collection_dev} collection/map collection/set
         WORK "${CMAKE_CURRENT_BINARY_DIR}/std-dev")
 endforeach()
-# The hash and `==` of every collection in dev mode. Each program holds
-# every collection, so the link names the object of every collection
+# The copy, the hash and `==` of every collection in dev mode. Each program
+# holds every collection, so the link names the object of every collection
 # module.
-foreach(name IN ITEMS hash equals)
+foreach(name IN ITEMS dup hash equals)
     antic_program_test(std_collection_${name}_dev
         "${CMAKE_CURRENT_SOURCE_DIR}/std/collection_${name}.anti"
         OPTIONS "--dev"
@@ -1861,6 +1861,7 @@ add_test(NAME trap_table
     COMMAND "${CMAKE_COMMAND}"
         ${ANTIC_AND_RUNTIME}
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/table.anti"
+        "-DCOPY=${CMAKE_CURRENT_SOURCE_DIR}/traps/table_copy.anti"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
         -P "${ANTIC_RUNNERS}/run_trap_table.cmake")
 

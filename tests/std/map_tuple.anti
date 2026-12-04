@@ -147,16 +147,20 @@ fn lookups()
 	show(f"after lookups: {Owned.live.load()} blocks, {room} blocks of room");
 }
 
-/// `==` over two maps with tuple keys that hold the same entries.
+/// A copy of a value of a type parameter: the `copy` of the map.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
+/// A copy through `twin` and `==` over two maps with tuple keys.
 fn copies()
 {
 	{
 		let m = Map<(int, int), Owned>.new();
 		m.set((0, 1), Owned.of(1));
 		m.set((1, 0), Owned.of(10));
-		let c = Map<(int, int), Owned>.new();
-		c.set((0, 1), Owned.of(1));
-		c.set((1, 0), Owned.of(10));
+		let c = twin(m);
 		let same = m == c;
 		c.set((0, 1), Owned.of(2));
 		let changed = m == c;

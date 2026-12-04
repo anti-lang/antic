@@ -3,10 +3,11 @@
 #   ANTIC     the antic executable
 #   RUNTIME   the runtime archive
 #   SOURCE    tests/traps/table.anti
+#   COPY      tests/traps/table_copy.anti, the copy of a holder
 #   WORK      a directory for the files
 #
-# delete is a call into the runtime, which checks in every mode, and so does
-# the teardown of a class value held inline. A dispatch, `is` and `as` check in dev mode, and release mode
+# delete is a call into the runtime, which checks in every mode, and so do
+# the teardown and the copy of a class value held inline. A dispatch, `is` and `as` check in dev mode, and release mode
 # keeps the raw load.
 
 cmake_minimum_required(VERSION 3.21)
@@ -29,6 +30,16 @@ foreach(case call is as)
 endforeach()
 traps(release inline Part)
 traps(dev inline Part)
+
+# The copy stands in a program of its own, since release mode inlines it
+# into main, which the check below reads.
+antic_program("${WORK}/table_copy_release" "${COPY}")
+antic_program("${WORK}/table_copy_dev" "${COPY}" --dev)
+foreach(build release dev)
+    program_expect("table copy ${build}"
+                   COMMAND "${WORK}/table_copy_${build}" ABORTS
+                   ERR "table not set: the object is no Part\n")
+endforeach()
 
 antic_build(--runtime "${RUNTIME}" -S -o "${WORK}/release.s" "${SOURCE}")
 # The function run holds the dispatch, `is` and `as`, and release mode

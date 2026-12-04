@@ -352,6 +352,13 @@ fn texts()
 	show(out.take());
 }
 
+/// A copy of a value of a type parameter: the `copy` of the map, which copies
+/// each entry.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
 fn copies()
 {
 	let a = Map<str, int>.new();
@@ -374,6 +381,19 @@ fn copies()
 	show(f"eq: {same} {changed} {back} {order} {a != t}");
 	a.remove("y");
 	show(a.to_text());
+	{
+		let one = Id.of(1);
+		let two = Id.of(2);
+		let m = Map<Id, Owned>.new();
+		m.set(one, Owned.of(10));
+		m.set(two, Owned.of(20));
+		let c = twin(m);
+		c.set(one, Owned.of(11));
+		let x = m.get(one) ?? Owned.of(-1);
+		let y = c.get(one) ?? Owned.of(-1);
+		show(f"dup owned: {x.value()} {y.value()} {c.count}, {Owned.live.load()} blocks");
+	}
+	show(f"after the block: {Owned.live.load()} blocks");
 	{
 		let one = Id.of(1);
 		let a = Map<Id, Id>.new();

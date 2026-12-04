@@ -1,7 +1,9 @@
 # The cases of faults_memory.anti: a name and the value of ANTI_FAULT, see
 # tests/CMakeLists.txt. alloc counts the memory of the runtime after the
 # start: the aligned room is the fifth, the room of the slice the sixth,
-# and the copy of the slice that the copy of the value makes the seventh.
+# the copy of the slice that the copy of the value makes the seventh, and
+# the object that anti_rt_dup copies the eighth.
 aligned_memory alloc:5:ENOMEM
 room_memory alloc:6:ENOMEM
 slice_memory alloc:7:ENOMEM
+object_memory alloc:8:ENOMEM

@@ -2,8 +2,9 @@
 //! n)` of a type aligned above 16 gives `none`, which the program handles. The
 //! copy of a value with an `own` slice, which `dup` of a value of a type
 //! parameter makes, stops the program, by decision 4 of "Decisions of
-//! 2026-10-11". A case of `faults_memory.faults` refuses one allocation,
-//! through the variable `ANTI_FAULT` of `src/rt/fault.h`.
+//! 2026-10-11", and so does the copy of the object behind an `own` pointer,
+//! which `anti_rt_dup` makes. A case of `faults_memory.faults` refuses one
+//! allocation, through the variable `ANTI_FAULT` of `src/rt/fault.h`.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -15,6 +16,16 @@ struct Wide align(64)
 class Holder
 {
 	pub own counts: []i32,
+}
+
+class Inner
+{
+	pub n: int = 0,
+}
+
+class Boxed
+{
+	pub own inner: ?*Inner = none,
 }
 
 /// A copy of a value of a type parameter.
@@ -39,5 +50,11 @@ fn main() -> int
 	h.counts[0] = 4;
 	let c = twin(h);
 	printf("copy %d\n".ptr, c.counts[0] as c_int);
+	let b = Boxed { inner: alloc Inner { n: 5 } };
+	let d = twin(b);
+	let inner = d.inner else {
+		return 1;
+	};
+	printf("object %d\n".ptr, inner.n as c_int);
 	return 0;
 }

@@ -1,6 +1,7 @@
 //! `anti.lang` is the root of the standard library and imports nothing. `Error`
 //! gives its text with the code and every cause below it, keeps the bytes until
-//! it is deleted, and leaves them out of `equals`, `hash` and `serialize`.
+//! it is deleted, and leaves them out of the copy, `equals`, `hash` and
+//! `serialize`.
 import anti.io;
 import anti.lang;
 import anti.text;
@@ -13,6 +14,12 @@ fn one_digit(s: str) -> int may fail
 	return 4;
 }
 
+/// A copy of a value of a type parameter: the copy of the class of `T`.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
 fn main() -> int
 {
 	let below = lang.Error.new(2, "no such file");
@@ -21,6 +28,15 @@ fn main() -> int
 	io.println(first);
 	if e.text().ptr != first.ptr {
 		return 1;
+	}
+
+	/* The copy formats a text of its own. */
+	{
+		let copy = twin(*e);
+		let copied = copy.text();
+		if copied.ptr == first.ptr || !text.equal(copied, first) {
+			return 2;
+		}
 	}
 
 	/* Two errors are equal whether or not one of them has its text. */

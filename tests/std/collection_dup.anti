@@ -1,0 +1,225 @@
+//! The copy of every collection, reached through the fields of one owner.
+//!
+//! `Every` holds a field of each collection type. `dup` of a value of a type
+//! parameter that holds it copies each field with the `copy` of its collection,
+//! which takes new memory from the same allocator and copies every element with
+//! `copy_element`. The copy and the original then change apart, and both are
+//! torn down. Every element owns a block counted in `Item.live`, and every
+//! block of room goes through a counting allocator, so both read 0 after each
+//! case.
+
+import anti.collection.{Copies};
+import anti.collection.list.{List};
+import anti.collection.map.{Map};
+import anti.collection.set.{Set};
+import anti.lang;
+import anti.mem;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
+
+/// Ends the program where a pointer of the test is `none`.
+fn stop() -> never
+{
+	lang.Error.new(1, "the pointer is none").fatal();
+}
+
+/// An allocator over the C library that counts the blocks it holds out.
+class Counting inherits mem.Allocator
+{
+	pub held: int = 0,
+
+	concrete fn alloc(self, size: int, align: int) -> ?*byte
+	{
+		self.held += 1;
+		return mem.LibcAllocator.shared().alloc(size, align);
+	}
+
+	concrete fn free(self, p: ?*byte)
+	{
+		if p != none {
+			self.held -= 1;
+		}
+		mem.LibcAllocator.shared().free(p);
+	}
+}
+
+/// An element that owns memory, with `==` and `hash` over its number. Its copy
+/// makes a block of its own, and every block counts in `Item.live`.
+class Item
+{
+	pub n: ?*int = none,
+
+	pub static atomic live: int = 0;
+
+	pub fn of(n: int) -> Item
+	{
+		return Item { n: block(n) };
+	}
+
+	pub fn value(self) -> int
+	{
+		let p = self.n else { stop(); };
+		return p[0];
+	}
+
+	operator fn eq(self, other: Item) -> bool
+	{
+		return self.value() == other.value();
+	}
+
+	concrete fn hash(self) -> u64
+	{
+		return self.value().hash();
+	}
+
+	concrete fn copy(self, to: *Object)
+	{
+		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
+		let made = to as *Item;
+		made.n = block(self.value());
+	}
+
+	fn destruct(self)
+	{
+		let p = self.n else {
+			return;
+		};
+		Item.live.add(-1);
+		free(p);
+	}
+}
+
+/// A block that holds `n`, counted in `Item.live`.
+fn block(n: int) -> *int
+{
+	let p = alloc(int, 1) else { stop(); };
+	p[0] = n;
+	Item.live.add(1);
+	return p;
+}
+
+/// A class with a field of each collection type, all with room from one
+/// allocator.
+class Every
+{
+	pub list: List<Item>,
+	pub map: Map<str, Item>,
+	pub set: Set<Item>,
+	pub copies: Copies<Item>,
+
+	/// An owner whose collections hold `n` elements each, from 1.
+	pub fn of(n: int, from: *mem.Allocator) -> Every
+	{
+		let e = Every {
+			list: List<Item>.new(0, from),
+			map: Map<str, Item>.new(0, from),
+			set: Set<Item>.new(0, from),
+			copies: Copies<Item>.new(0, from),
+		};
+		for i in 1..n + 1 {
+			e.list.push(Item.of(i));
+			e.map.set(f_key(i), Item.of(i));
+			e.set.add(Item.of(i));
+			e.copies.add(Item.of(i));
+		}
+		return e;
+	}
+
+	/// The counts of the collections, in the order of the fields.
+	pub fn counts(self) -> str
+	{
+		return f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count}";
+	}
+}
+
+/// A generic class whose copy holds collections of `T`.
+class Box<T: eq + hash>
+{
+	pub list: List<T>,
+	pub set: Set<T>,
+}
+
+/// The key of `i` in a map of `str` keys. The text is a literal, so it owns no
+/// memory.
+fn f_key(i: int) -> str
+{
+	if i == 1 {
+		return "one";
+	}
+	if i == 2 {
+		return "two";
+	}
+	if i == 3 {
+		return "three";
+	}
+	return "more";
+}
+
+fn show(s: str)
+{
+	printf("%.*s\n".ptr, s.len as c_int, s.ptr);
+	free(s.ptr);
+}
+
+/// The number of the element `x` holds, or -1 when it holds none.
+fn number(own x: ?Item) -> int
+{
+	if let got = x {
+		return got.value();
+	}
+	return -1;
+}
+
+/// A copy of a value of a type parameter: the copy of the class of `T`, which
+/// runs the `copy` of each collection it holds.
+fn twin<T>(x: T) -> T
+{
+	return dup(x);
+}
+
+fn every()
+{
+	let counting = Counting { };
+	{
+		let e = Every.of(3, &counting);
+		{
+			let other = twin(e);
+			show(f"copy:     {other.counts()}");
+			other.list.push(Item.of(9));
+			other.map.set("nine", Item.of(9));
+			other.set.add(Item.of(9));
+			e.copies.add(Item.of(9));
+			show(f"original: {e.counts()}");
+			show(f"copy:     {other.counts()}");
+			show(f#"map: {number(other.map.get("nine"))} {number(e.map.get("nine"))} {number(other.map.get("one"))}"#);
+		}
+		show(f"after the copy: {e.counts()}");
+	}
+	show(f"every: {Item.live.load()} blocks alive, {counting.held} blocks of room held");
+}
+
+fn boxes()
+{
+	{
+		let b = Box<Item> {
+			list: List<Item>.new(),
+			set: Set<Item>.new(),
+		};
+		b.list.push(Item.of(5));
+		for i in 0..30 {
+			b.set.add(Item.of(i));
+		}
+		let other = twin(b);
+		b.set.clear();
+		show(f"box: {number(other.list.pop())} {other.set.count} {b.set.count}");
+	}
+	show(f"boxes: {Item.live.load()} blocks alive");
+}
+
+fn main() -> int
+{
+	every();
+	boxes();
+	return 0;
+}
