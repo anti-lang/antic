@@ -590,7 +590,7 @@ A `union` of C and C++ overlays its members at offset 0, and nothing records whi
 
 A union has no default `==`, since no field says which bytes hold the value. A struct with a union field has none either. A module may declare `operator fn eq` for its union. `==` on two such unions then calls it, and the default `==` of a struct that holds the union compares that field through it. `u.hash()` hashes the bytes of the union.
 
-The method-call form does not reach a union. `w.low()` is refused with `` `Word` has no field `low` ``, and `low(w)` is the call.
+A union holds fields alone, so `w.low()` names no function of it and is refused with `` `Word` has no field `low` ``. `low(w)` is the call.
 
 ```anti
 //! name: wordeq
@@ -924,7 +924,7 @@ enum Speed
 fn main() -> int
 {
 	let s = Speed.Slow;
-	let line = f"empty {size_of(Empty)}, same {Code.Ok == Code.Success}, rank {Speed.rank(&s)}, limit {Speed.LIMIT}, speed {size_of(Speed)}";
+	let line = f"empty {size_of(Empty)}, same {Code.Ok == Code.Success}, rank {s.rank()}, limit {Speed.LIMIT}, speed {size_of(Speed)}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -1152,12 +1152,11 @@ b0:
     %1 = load i32 %0 range 0, 2 !type i32
     %2 = eq i8 %1, 0
 ...
-    %19 = addr @speeds.Speed.rank
-    %20 = call i64 %19 via @speeds.fn.1(%0)
+    %17 = call i64 @speeds.Speed.rank(%0)
 ```
 
 - `deref(size_of i32)` is the size of `c_int`, the underlying type of `Speed`. The load carries the range of the two values.
-- `Speed.rank(&s)` takes the address of the function and calls it with `&s`. The address is a constant, so `opt` turns the call into a direct one or inlines it, and the constant `LIMIT` is a number in place.
+- `s.rank()` is a direct call with `&s`, which `opt` may inline, and the constant `LIMIT` is a number in place.
 
 Where it lives: `sema_declare_enums` of `src/antic/sema_declare.c` gives each value its number. `enum_check` of `src/antic/lower_check.c` writes the dev check, and `lower_switch` of `src/antic/lower_stmt.c` the chain of compares.
 

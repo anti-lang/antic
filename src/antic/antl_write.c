@@ -246,9 +246,6 @@ void antl_visit_defaults(struct writer *w, const struct symbol *sym)
     }
 }
 
-/* Give t and every type inside it an index. A type comes after the types
-   it is built from. A struct comes before its field types, so a struct
-   can hold a pointer to itself. */
 /* DESIGN: an enum of the module carries the functions and the
    constants of its body as a struct does, after its values, so a call
    `k.f()` of an importer resolves and reaches its symbol. An enum of
@@ -278,6 +275,9 @@ static void visit_members(struct writer *w, const struct type *t)
     }
 }
 
+/* Give t and every type inside it an index. A type comes after the types
+   it is built from. A struct comes before its field types, so a struct
+   can hold a pointer to itself. */
 void antl_visit_type(struct writer *w, const struct type *t)
 {
     size_t i;

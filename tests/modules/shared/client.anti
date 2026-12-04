@@ -72,10 +72,10 @@ fn main() -> int
 	let named = points.Crate.size;
 	let from_crate = crate.size();
 	let from_box = boxed.size();
-	let from_bound = boxed.size();
+	let from_again = boxed.size();
 	let from_named = named(boxed);
 	printf("size %d %d %d %d\n".ptr, from_crate as c_int, from_box as c_int,
-		from_bound as c_int, from_named as c_int);
+		from_again as c_int, from_named as c_int);
 	delete(box);
 	let deck = alloc points.Deck { };
 	let drawn: *points.Drawable = deck;

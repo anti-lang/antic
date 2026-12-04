@@ -8,11 +8,10 @@
 //! `anti.collection.Indexed<T>`. It adds the operations at the end, at a
 //! position and by index, lending, sorting and reshaping.
 //!
-//! `sort`, `sort_by` and `map` are functions of this module that a call on a
-//! list reaches as its own, `people.sort()`. `sort` needs `T: Ordered`, which a
-//! function of the class body cannot state, and a library file carries no
-//! function of a class with type parameters of its own, which `sort_by` and
-//! `map` have.
+//! `sort`, `sort_by` and `map` are functions of this module that take the list
+//! first, `list.sort(&people)`. `sort` needs `T: Ordered`, which a function of
+//! the class body cannot state, and a library file carries no function of a
+//! class with type parameters of its own, which `sort_by` and `map` have.
 
 import anti.collection;
 import anti.lang;
@@ -255,8 +254,8 @@ pub operator fn hash<T: hash>(a: List<T>) -> u64
 }
 
 /// Sort the elements of `l` in place, smallest first. The sort is stable, so
-/// equal elements keep their order, and it allocates nothing. A call on a list
-/// reaches it as `l.sort()`.
+/// equal elements keep their order, and it allocates nothing. A call names the
+/// list first, `list.sort(&l)`.
 pub fn sort<T: Ordered>(l: *List<T>)
 {
 	l.sort_with(fn(a, b) {
@@ -265,8 +264,8 @@ pub fn sort<T: Ordered>(l: *List<T>)
 }
 
 /// Sort the elements of `l` in place by the key `key` gives each, smallest
-/// first. The sort is stable and allocates nothing. A call on a list reaches it
-/// as `l.sort_by(key)`.
+/// first. The sort is stable and allocates nothing. A call names the list
+/// first, `list.sort_by(&l, key)`.
 pub fn sort_by<T, K: Ordered>(l: *List<T>, key: fn(T) -> K)
 {
 	l.sort_with(fn(a, b) {
@@ -275,9 +274,9 @@ pub fn sort_by<T, K: Ordered>(l: *List<T>, key: fn(T) -> K)
 }
 
 /// A new list of what `f` gives for each element of `l`, in order, with room
-/// from `from`, or from the C library when it is `none`. A call on a list
-/// reaches it as `l.map(f)`, and `l.map<T, U>(f)` names both types where `f`
-/// gives neither.
+/// from `from`, or from the C library when it is `none`. A call names the list
+/// first, `list.map(&l, f)`, and `list.map<T, U>(&l, f)` names both types where
+/// `f` gives neither.
 pub fn map<T, U>(l: *List<T>, f: fn(T) -> U, from: ?*mem.Allocator = none)
 	-> List<U>
 {

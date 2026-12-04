@@ -1401,9 +1401,9 @@ hold what stands in a function.
   and one held as a function value. The third holds the exported items of
   a module used by the module itself.
 - `matrix/modules_constant_named_with_its_module_in_contexts` holds a
-  constant of another module named with its module and followed by a call,
-  a field and the hook `hash`, as `graphics.PINK.fade(0.5)`, in the same
-  eleven places. `modules_constant_named_with_its_module_at_module_level`
+  constant of another module named with its module, passed to a function
+  of that module, as `graphics.fade(graphics.PINK, 0.5)`, and followed by a
+  field and the hook `hash`, in the same eleven places. `modules_constant_named_with_its_module_at_module_level`
   holds the field in a constant and in the defaults of a field and of a
   parameter, where a call is no constant expression. T210 of
   `docs/audit/tests-findings.md` refused the call.

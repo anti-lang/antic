@@ -169,8 +169,8 @@ static bool refuse_own_member(struct checker *c, const struct expr *e,
 
 /* A function of a class with type parameters of its own names a copy
    where it is called alone, as a generic function does, by T420 of
-   docs/audit/tests-findings.md. Named through its class or on a value
-   and not called, it is refused. Returns whether it reported. */
+   docs/audit/tests-findings.md. Named through its class and not called,
+   it is refused. Returns whether it reported. */
 static bool refuse_generic_member(struct checker *c, const struct expr *e,
                                   const struct item *m)
 {
