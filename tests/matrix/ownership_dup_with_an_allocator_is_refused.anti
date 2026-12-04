@@ -1,0 +1,12 @@
+//! `dup(x, from)` takes no allocator, also on a value of a type parameter, and
+//! the message counts the arguments.
+
+fn twin<T>(x: T, from: *Object) -> T
+{
+	return dup(x, from);
+}
+
+fn main() -> int
+{
+	return 0;
+}

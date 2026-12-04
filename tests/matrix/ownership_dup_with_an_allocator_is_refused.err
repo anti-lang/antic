@@ -1,0 +1,1 @@
+ownership_dup_with_an_allocator_is_refused.anti:6:16: error: `dup` takes 1 argument, found 2

@@ -1,5 +1,5 @@
 //! `destroy(p, from)` is gone with the allocator form of `destroy`, also on a
-//! pointer to a type parameter, and gets the one message of `destroy`.
+//! pointer to a type parameter, and the message counts the arguments.
 
 fn drop<T>(own p: *T, from: *Object)
 {

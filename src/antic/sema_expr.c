@@ -1804,8 +1804,13 @@ static struct type *check_object(struct checker *c, struct expr *e)
        by part and a pointer by its address. */
     stray = e->as.object.from != NULL &&
             !ast_object_takes_from(e->as.object.op);
+    if (stray) {
+        sema_error_at(c, e->as.object.from->pos, "`%s` takes 1 argument, "
+                      "found 2", what);
+        return sema_builtin(c, TYPE_ERROR);
+    }
     if (e->as.object.op == TOKEN_DUP) {
-        if (stray || t->kind != TYPE_PARAM) {
+        if (t->kind != TYPE_PARAM) {
             sema_error_at(c, e->pos, "`dup` copies a value of a type "
                           "parameter alone");
             return sema_builtin(c, TYPE_ERROR);
@@ -1813,10 +1818,15 @@ static struct type *check_object(struct checker *c, struct expr *e)
         return t;
     }
     if (e->as.object.op == TOKEN_DESTROY &&
-        (stray || e->as.object.operand->kind != EXPR_NAME ||
-         t->kind != TYPE_POINTER || t->element->kind != TYPE_PARAM)) {
+        (t->kind != TYPE_POINTER || t->element->kind != TYPE_PARAM)) {
         sema_error_at(c, e->pos, "`destroy` takes a pointer to a type "
                       "parameter alone");
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (e->as.object.op == TOKEN_DESTROY &&
+        e->as.object.operand->kind != EXPR_NAME) {
+        sema_error_at(c, e->as.object.operand->pos, "`destroy` takes the "
+                      "pointer by its name");
         return sema_builtin(c, TYPE_ERROR);
     }
     if (e->as.object.from != NULL && !sema_check_object_from(c, e, what)) {

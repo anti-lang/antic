@@ -1,0 +1,13 @@
+//! `destroy` takes a pointer to a value of a type parameter by its name, as a
+//! generic collection hands it over. `destroy(*pp)` reaches the pointer through
+//! another one and is refused.
+
+fn drop<T>(pp: **T)
+{
+	destroy(*pp);
+}
+
+fn main() -> int
+{
+	return 0;
+}

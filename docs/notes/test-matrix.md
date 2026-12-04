@@ -957,10 +957,13 @@ places a value goes. `tests/matrix/` holds its sources under the names
   `matrix/ownership_alloc_and_free_kinds` hold the kinds.
   `matrix/ownership_dup_of_a_value_is_refused`,
   `matrix/ownership_destroy_of_a_value_is_refused` and
-  `matrix/ownership_destroy_with_an_allocator_is_refused` hold the one
-  refusal of `dup` and of `destroy` outside a value of a type parameter,
+  `matrix/ownership_destroy_with_an_allocator_is_refused` and
+  `matrix/ownership_dup_with_an_allocator_is_refused` hold the refusals of `dup` and of `destroy` outside a value of a type parameter
+  and of an allocator after either,
+  `matrix/ownership_destroy_of_a_dereference_is_refused` that of a pointer
+  `destroy` does not take by its name,
   `matrix/ownership_take_is_refused` that of `take(x.f)` and
-  `matrix/ownership_own_is_no_mark_of_a_local` that of `let own`.
+  `matrix/ownership_own_is_no_mark_of_a_local` that of `let own` [M-8].
 - Nine programs `matrix/ownership_values_in_*` hold the places a value
   goes: a `let`, an assignment, a `return`, an argument, a field, an
   element, a capture, a `yield` and a temporary. Each
