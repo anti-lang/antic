@@ -280,8 +280,8 @@ pub class Error
 	/// An error with code 0 that owns a copy of `message`.
 	///
 	/// `fail` with a `str` that is no literal calls it, by R017 of "Answers of
-	/// 2026-10-18".
-	pub fn of_copy(message: str) -> *Error
+	/// 2026-10-18". It is private, and the compiler calls it in every module.
+	fn of_copy(message: str) -> *Error
 	{
 		let e = alloc Error { code: 0, cause: none };
 		e.keep(message);
@@ -293,8 +293,11 @@ pub class Error
 	///
 	/// `fail f"..."` calls it, since the text of an `f"..."` is a copy made for
 	/// the error already.
-	pub fn of_text(message: str) -> *Error
+	fn of_text(message: str) -> *Error
 	{
+		/* DESIGN: private, and the compiler calls it in every module, by the
+		   record of the class in the library file. A program that could call
+		   it would hand it a literal, which `delete` of the error then frees. */
 		let e = alloc Error { code: 0, message: message, cause: none };
 		e.kept = message.ptr;
 		return e;
@@ -368,10 +371,16 @@ pub class Error
 
 	/// Print this error and end the program with its code, or with 1.
 	///
-	/// The function that `error.on_fatal` registered runs first. No class
-	/// replaces it, so `catch fatal` calls it directly, and it never returns.
+	/// The function that `error.on_fatal` registered runs first. `catch fatal`
+	/// calls this body directly, whatever a class below replaces, and it never
+	/// returns.
 	pub fn fatal(self) -> never
 	{
+		/* DESIGN: public, since `e.fatal()` is a function of the error by
+		   E-6. A class below may replace it, and its body is `-> never` by
+		   C-7, so the caller never sees it return. `catch fatal` calls this
+		   body and no replacement. That `e.fatal()` runs a replacement that
+		   writes nothing is T660 of docs/audit/tests-findings.md. */
 		let last = Fatal.hook.load();
 		if last != none {
 			last();
@@ -385,15 +394,24 @@ pub class Error
 
 	/// Take a copy of `message` that this error owns, ended by a NUL as the
 	/// text of a literal is. When the memory for it runs out, the program stops
-	/// with a message.
+	/// with a message. The copy it took before goes, and so does the text
+	/// `text` formed from it.
 	pub fn keep(self, message: str)
 	{
+		/* DESIGN: public, since `NotOne` of `anti.collection` keeps its
+		   message through it. Any call leaves the error whole: the copy is
+		   taken before the bytes it replaces are freed, so `message` may be
+		   the message itself, and the text formed from the old message goes
+		   with them. A call twice leaks nothing. */
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
 			anti_rt_out_of_memory(size);
 		};
 		let end = put_text(room, 0, message);
 		room[end] = 0;
+		free(self.kept);
+		free(self.text_cache);
+		self.text_cache = none;
 		self.kept = room;
 		self.message = anti_rt_text_slice(room, message.len);
 	}
@@ -401,8 +419,9 @@ pub class Error
 	/// Give this copy of `from` bytes of its own when `from` owns those of its
 	/// message.
 	///
-	/// The copy that the compiler writes for `Error` ends with this call.
-	pub fn own_copied_text(self, from: *Error)
+	/// The copy that the compiler writes for `Error` ends with this call. It is
+	/// private, and the compiler calls it in every module.
+	fn own_copied_text(self, from: *Error)
 	{
 		/* DESIGN: the copy holds the addresses of the text and of the bytes
 		   of `from`, which `from` frees in `destruct`, so it starts without

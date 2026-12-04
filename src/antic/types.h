@@ -390,6 +390,8 @@ struct type *types_object(struct types *types);
 #define LANG_ERROR_AT "at"
 #define LANG_ERROR_FRAMES "frames"
 #define LANG_ERROR_OWN_TEXT "own_copied_text"
+#define LANG_ERROR_OF_TEXT "of_text"
+#define LANG_ERROR_OF_COPY "of_copy"
 #define LANG_CACHE_TEXT "text_cache"
 #define LANG_CACHE_KEPT "kept"
 #define LANG_CACHE_NAMED "named"

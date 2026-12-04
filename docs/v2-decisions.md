@@ -170,3 +170,16 @@ each, until Eddie reviews them.
   exports, are refused the same way, across the library file. Reason: two such names
   declare one name twice in the header or define one symbol twice in the program,
   which C refuses, and the specification names neither.
+- `[provisional]` `C-7`: a `concrete fn` written `pub` over a private function
+  is refused: "`concrete fn secret` of `Square` keeps the level of
+  `Shape.secret`, which is private, and takes no `pub`". Reason: C-7 gives it
+  the level of the function it replaces, so the written `pub` could only be
+  dropped in silence.
+- `[provisional]` `C-4`, `LIB-14`: every member of the collection bases that
+  holds the room or counts the changes is private to `anti.collection`, the
+  five functions that reach an element by its place among them, so no class of
+  a program inherits `Collection<T>`, and `count` is written in that module
+  alone. Step L4 keeps them private when it rewrites the collections. One hole
+  stays outside the collections: a class below `lang.Error` replaces `fatal`,
+  and `e.fatal()` runs the replacement, T660, which waits for a rule. Reason:
+  no member of the library may let a program break it, and v2 has no `final`.

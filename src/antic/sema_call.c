@@ -1164,8 +1164,10 @@ struct symbol *sema_error_maker(struct checker *c, struct pos pos)
 struct symbol *sema_error_text_maker(struct checker *c, struct pos pos,
                                      bool takes)
 {
-    static const struct name of_text = {"of_text", 7};
-    static const struct name of_copy = {"of_copy", 7};
+    static const struct name of_text = {LANG_ERROR_OF_TEXT,
+                                        sizeof LANG_ERROR_OF_TEXT - 1};
+    static const struct name of_copy = {LANG_ERROR_OF_COPY,
+                                        sizeof LANG_ERROR_OF_COPY - 1};
     const struct name *maker = takes ? &of_text : &of_copy;
     struct type *t = sema_error_class(c, pos);
     const struct item *m = t != NULL ? sema_find_member(t, maker) : NULL;

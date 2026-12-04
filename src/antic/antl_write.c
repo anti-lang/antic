@@ -46,6 +46,20 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
             antl_name_equals(&t->module, module));
 }
 
+/* DESIGN: the three private functions of `anti.lang.Error` that the
+   compiler calls in every module stand in the record of the class,
+   so a `fail` and the copy of an error find them in its library file.
+   A program cannot name them: the reader keeps their level, and the
+   checker refuses a name of a private member of another module. */
+static bool called_by_the_compiler(const struct type *t, const struct item *m)
+{
+    return antl_name_equals(&t->module, LANG_MODULE) &&
+           antl_name_equals(&t->name, LANG_ERROR) &&
+           (antl_name_equals(&m->name, LANG_ERROR_OWN_TEXT) ||
+            antl_name_equals(&m->name, LANG_ERROR_OF_TEXT) ||
+            antl_name_equals(&m->name, LANG_ERROR_OF_COPY));
+}
+
 /* DESIGN: a class carries its public functions, and its
    `construct` and `destruct` whatever their level. A class of another
    module that inherits it runs them, and a private function it cannot
@@ -61,6 +75,9 @@ static bool carried_member(const struct type *t, const struct item *m)
 {
     if (m->kind != ITEM_FN || m->symbol == NULL) {
         return false;
+    }
+    if (called_by_the_compiler(t, m)) {
+        return true;
     }
     if (t->type_param_count > 0) {
         return m->type_param_count == 0;

@@ -1,0 +1,26 @@
+//! `catch fatal` ends the program with the code of the error, through the body
+//! of `lang.Error`, though a class below replaces `fatal` [E-6].
+
+import anti.io;
+import anti.lang;
+
+class Quiet inherits lang.Error
+{
+	concrete fn fatal(self) -> never
+	{
+		io.exit(9);
+	}
+}
+
+fn fails() -> int may fail
+{
+	fail alloc Quiet { code: 4, message: "boom" };
+}
+
+fn main() -> int
+{
+	io.println("before");
+	let n = fails() catch fatal;
+	io.println("not reached");
+	return n;
+}

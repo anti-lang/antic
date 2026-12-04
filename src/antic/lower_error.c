@@ -71,9 +71,17 @@ static void call_fatal(struct lowerer *l, struct ir_operand err,
                        const struct type *error_type)
 {
     static const struct name fatal_name = {"fatal", 5};
-    const struct item *fatal =
-        lower_find_member_fn(error_type->element, &fatal_name);
+    const struct type *level = error_type->element;
+    const struct item *fatal;
     struct ir_operand self = err;
+
+    /* The body of `Error` itself, above every class that replaces it. */
+    while (level->base != NULL &&
+           !(lower_name_is(&level->module, LANG_MODULE) &&
+             lower_name_is(&level->name, LANG_ERROR))) {
+        level = level->base;
+    }
+    fatal = lower_find_member_fn(level, &fatal_name);
 
     ir_call(l->f, l->b, IR_VOID,
             ir_func_op(lower_callee_function(l, fatal->symbol)), &self, 1);
