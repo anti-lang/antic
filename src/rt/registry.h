@@ -43,7 +43,8 @@ extern const struct anti_registry anti_rt_registry;
    anti.mem.Allocator from. NULL when the text is not such an object of a
    class of the program, and every block it took is back with from. The
    caller ends the object with delete(p, from), which gives the object and
-   what it owns back to from, and then gives its strings back to from. */
+   what it owns back to from. The strings stay with from, and the caller
+   gives back what from still holds, as free_all of an arena does. */
 void *anti_lang_Object_deserialize(struct anti_text input,
                                    struct anti_object *from);
 

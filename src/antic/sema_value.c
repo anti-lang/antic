@@ -202,7 +202,8 @@ const char *sema_owns_phrase(const struct type *t)
    its teardown does anything: an `own` field, a part that owns something,
    or a `destruct` of its own in its chain. `sema_needs_teardown` is that
    rule. A value of an owning type is not copied by `=`, `let` or `if
-   let`, and `dup` copies it. */
+   let`. `dup` copies a value of a type parameter alone, until step D12b
+   of sprint 2 of v2 removes it. */
 bool sema_type_owns(const struct type *t)
 {
     while (t != NULL && (t->kind == TYPE_ARRAY || t->kind == TYPE_OPTIONAL)) {

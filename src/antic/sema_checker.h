@@ -134,8 +134,8 @@ struct checker {
        it and clears it. */
     struct type **field_given;
     bool atomic_place;          /* the place of an atomic operation */
-    /* The operand of `delete` or `destroy`, whose address the check of
-       a write of `count` passes over there. R083 of "Answers of
+    /* The operand of `delete`, whose address the check of a write of
+       `count` passes over there. R083 of "Answers of
        2026-10-18" then gives the operand a message of its own. */
     bool ending_object;
     bool program;               /* the build writes a program, not a library */

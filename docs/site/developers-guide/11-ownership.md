@@ -1780,7 +1780,7 @@ fn stale() -> int
 
 The function holds no check. Dev mode adds none for the mistake, and a release build has none to remove.
 
-Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file. `sema_mark_dead_fields` of `src/antic/sema_free.c` finds the `=` that tears nothing down.
+Where it lives: `sema_check_escapes` of `src/antic/sema_escape.c` is `escaping-local`, with its rules in the DESIGN comments of the file.
 
 ### What it costs
 

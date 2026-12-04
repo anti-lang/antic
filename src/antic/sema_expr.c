@@ -1791,7 +1791,7 @@ static struct type *check_object(struct checker *c, struct expr *e)
                        : e->as.object.op == TOKEN_DELETE ? "delete"
                                                          : "destroy";
     bool was = c->ending_object;
-    c->ending_object = e->as.object.op != TOKEN_DUP &&
+    c->ending_object = e->as.object.op == TOKEN_DELETE &&
                        e->as.object.operand->kind == EXPR_UNARY &&
                        e->as.object.operand->as.unary.op == TOKEN_AMP;
     t = sema_check_expr(c, e->as.object.operand, NULL);
