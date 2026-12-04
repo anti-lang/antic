@@ -1,0 +1,1 @@
+classes_field_provided_by_two_interfaces.anti:22:2: error: `side` is provided by both `n` and `t`
