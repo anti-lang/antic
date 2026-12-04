@@ -73,6 +73,14 @@ static struct stmt *let_or_const(struct parser *p)
         }
         return parser_expect(p, TOKEN_SEMICOLON) ? s : NULL;
     }
+    /* `own` stands on a field of a class alone, by M-8, so `let own x`
+       is refused at the word. `own` before `=` or `:` is the name of the
+       local. */
+    if (t->kind == TOKEN_LET && parser_is_word(p, parser_peek(p), "own") &&
+        parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
+        parser_error_here(p, "`own` stands on a field of a class");
+        return NULL;
+    }
     if (!parser_expect_name(p, &s->as.let.name)) {
         return NULL;
     }
