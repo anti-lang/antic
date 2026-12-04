@@ -460,6 +460,89 @@ static void check_member_signatures(struct checker *c, const struct item *it)
     }
 }
 
+/* Whether text, of length bytes, is the C name `<owner>_<name>`. */
+static bool joined_name(const char *text, size_t length,
+                        const struct name *owner, const struct name *name)
+{
+    return length == owner->length + 1 + name->length &&
+           memcmp(text, owner->text, owner->length) == 0 &&
+           text[owner->length] == '_' &&
+           memcmp(text + owner->length + 1, name->text, name->length) == 0;
+}
+
+/* Whether the C name text of length bytes, which the function self of an
+   exported type writes, is the C name of another item of the header of
+   the module: an exported function, constant or type, a value of an
+   exported enum, or a function of another exported type. */
+static bool c_name_taken(const struct checker *c, const char *text,
+                         size_t length, const struct item *self)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < c->module->item_count; i++) {
+        const struct item *it = c->module->items[i];
+        struct name owner;
+        if (!it->exported || it->symbol == NULL) {
+            continue;
+        }
+        if (it->name.length == length &&
+            memcmp(it->name.text, text, length) == 0) {
+            return true;
+        }
+        if (it->symbol->type == NULL ||
+            (it->kind != ITEM_STRUCT && it->kind != ITEM_ENUM)) {
+            continue;
+        }
+        owner = types_c_name(it->symbol->type);
+        /* A value of the enum of self that has the name of self is the
+           name declared twice, which declare_members refuses. */
+        for (j = 0; it->kind == ITEM_ENUM && it != self->owner &&
+                    j < it->param_count;
+             j++) {
+            if (joined_name(text, length, &owner, &it->params[j].name)) {
+                return true;
+            }
+        }
+        for (j = 0; j < it->member_count; j++) {
+            const struct item *m = it->members[j];
+            if (m != self && m->kind == ITEM_FN && m->exported &&
+                joined_name(text, length, &owner, &m->name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* DESIGN: a public function of an exported struct or enum is the C
+   symbol `<Type>_<fn>`, which the header declares beside every other name
+   of the module. Two items that C names alike would define one symbol
+   twice or declare one name twice, so a function whose name another item
+   of the header has is refused. */
+static void check_body_c_names(struct checker *c, const struct item *it)
+{
+    struct name owner = types_c_name(it->symbol->type);
+    char joined[256];
+    size_t i;
+
+    for (i = 0; i < it->member_count; i++) {
+        const struct item *m = it->members[i];
+        if (m->kind != ITEM_FN || !m->exported ||
+            owner.length + 1 + m->name.length >= sizeof joined) {
+            continue;
+        }
+        text_format(joined, sizeof joined, "%.*s_%.*s", (int)owner.length,
+                    owner.text, (int)m->name.length, m->name.text);
+        if (c_name_taken(c, joined, strlen(joined), m)) {
+            sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `%s` in the C "
+                          "header, a name another item of the header has",
+                          (int)it->name.length, it->name.text,
+                          (int)m->name.length, m->name.text, joined);
+        }
+    }
+}
+
 /* DESIGN: an export item has a C symbol and appears in a C header. Its
    types have a C representation, its name is not main, and no other module
    exports the same name. Its name is none that a header the generated
@@ -582,10 +665,12 @@ void sema_check_export(struct checker *c, struct item *it)
                           it->kind == ITEM_UNION ? "union" : "struct");
         }
         check_member_signatures(c, it);
+        check_body_c_names(c, it);
         return;
     case ITEM_ENUM:
         check_c_name_once(c, it, "enum");
         check_member_signatures(c, it);
+        check_body_c_names(c, it);
         return;
     case ITEM_CONST:
         check_c_name_once(c, it, "const");

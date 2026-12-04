@@ -1,0 +1,1 @@
+types_enum_constant_named_as_a_value.anti:9:8: error: `Level` declares `low` twice

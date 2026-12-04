@@ -1,0 +1,17 @@
+//! `p.area` names one member of a struct, so a field and a function of one name
+//! declare the name twice. [T-7]
+
+struct P
+{
+	area: int,
+
+	fn area(self) -> int
+	{
+		return self.area;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

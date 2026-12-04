@@ -1,0 +1,1 @@
+types_struct_field_and_function_of_one_name.anti:8:5: error: `P` declares `area` twice

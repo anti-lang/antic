@@ -1,0 +1,23 @@
+//! A public function of an exported enum is `<Enum>_<fn>` in C, and a value of
+//! another exported enum `<Enum>_<value>`, so two of one C name are refused.
+
+export enum Level
+{
+	Low_x,
+	High,
+}
+
+export enum Level_Low
+{
+	A,
+
+	pub fn x(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

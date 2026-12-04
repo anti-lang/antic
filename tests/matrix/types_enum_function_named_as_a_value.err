@@ -1,0 +1,1 @@
+types_enum_function_named_as_a_value.anti:10:9: error: `Level` declares `high` twice

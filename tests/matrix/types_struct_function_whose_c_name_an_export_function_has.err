@@ -1,0 +1,1 @@
+types_struct_function_whose_c_name_an_export_function_has.anti:8:9: error: `V.sum` is `V_sum` in the C header, a name another item of the header has

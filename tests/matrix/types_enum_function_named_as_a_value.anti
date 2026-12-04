@@ -1,0 +1,19 @@
+//! A function of an enum body with the name of one of its values declares the
+//! name twice, so `Level_high` is never two names in the C header either.
+//! [T-10]
+
+export enum Level
+{
+	low,
+	high,
+
+	pub fn high(self) -> bool
+	{
+		return *self == Level.high;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

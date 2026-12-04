@@ -1267,6 +1267,7 @@ static void declare_members(struct checker *c, struct item *it)
                                  ? m->symbol
                                  : arena_alloc(c->arena, sizeof *sym);
         struct name text;
+        bool clashes;
         size_t k;
         /* A second `construct` has the message of check_one_construct,
            which names the static function that stands for another
@@ -1279,14 +1280,18 @@ static void declare_members(struct checker *c, struct item *it)
                               (int)m->name.length, m->name.text);
             }
         }
-        /* DESIGN: `c.size` names one member, the field or the function
-           bound to `c`, by "Functions" in docs/anti-object-model.md. A
+        /* DESIGN: `c.size` names one member, the field or a function a
+           call reaches, by "Functions" in docs/anti-object-model.md. A
            field and a function of one name in one body could be neither
            for certain, so the function declares the name twice, by T185
-           of docs/audit/tests-findings.md. */
-        for (k = 0; (it->kind == ITEM_CLASS || it->kind == ITEM_STRUCT) &&
-                    m->kind == ITEM_FN && k < it->param_count;
-             k++) {
+           of docs/audit/tests-findings.md. `E.low` names a value of an
+           enum, so a function or a constant of its body with the name of
+           a value could never be reached, and declares the name twice as
+           well. */
+        clashes = ((it->kind == ITEM_CLASS || it->kind == ITEM_STRUCT) &&
+                   m->kind == ITEM_FN) ||
+                  it->kind == ITEM_ENUM;
+        for (k = 0; clashes && k < it->param_count; k++) {
             if (types_same_name(&it->params[k].name, &m->name)) {
                 sema_error_at(c, m->name_pos, "`%.*s` declares `%.*s` twice",
                               (int)it->name.length, it->name.text,

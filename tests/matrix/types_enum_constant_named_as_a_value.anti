@@ -1,0 +1,15 @@
+//! `E.low` names a value of an enum, so a constant of its body with the name of
+//! a value could never be reached and declares the name twice. [T-10]
+
+enum Level
+{
+	low,
+	high,
+
+	const low: int = 1;
+}
+
+fn main() -> int
+{
+	return 0;
+}

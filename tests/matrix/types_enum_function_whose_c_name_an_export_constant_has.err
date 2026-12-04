@@ -1,0 +1,1 @@
+types_enum_function_whose_c_name_an_export_constant_has.anti:9:9: error: `Level.Low_x` is `Level_Low_x` in the C header, a name another item of the header has

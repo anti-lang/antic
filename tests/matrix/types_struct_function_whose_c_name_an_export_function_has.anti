@@ -1,0 +1,22 @@
+//! A public function of an exported struct is `<Struct>_<fn>` in C, so an
+//! `export fn` of that name is refused beside it.
+
+export struct V
+{
+	x: int,
+
+	pub fn sum(self) -> int
+	{
+		return self.x;
+	}
+}
+
+export fn V_sum() -> int
+{
+	return 0;
+}
+
+fn main() -> int
+{
+	return V_sum();
+}
