@@ -515,6 +515,84 @@ static bool c_name_taken(const struct checker *c, const char *text,
     return false;
 }
 
+/* The module of the library file of the compilation whose exported
+   struct or enum writes the C name text of length bytes for a public
+   function of its body, or for a value of an exported enum, or NULL. */
+static const char *library_body_name(const struct checker *c,
+                                     const char *text, size_t length)
+{
+    size_t i;
+    size_t j;
+    size_t k;
+
+    for (i = 0; i < c->library_count; i++) {
+        const struct interface *lib = c->libraries[i];
+        for (j = 0; j < lib->item_count; j++) {
+            const struct symbol *sym = lib->items[j];
+            const struct type *t = sym->type;
+            struct name owner;
+            if (!sym->exported || sym->kind != SYMBOL_STRUCT || t == NULL ||
+                (t->kind != TYPE_STRUCT && t->kind != TYPE_ENUM)) {
+                continue;
+            }
+            owner = types_c_name(t);
+            for (k = 0; k < t->member_count; k++) {
+                const struct item *m = t->members[k];
+                if (m->kind == ITEM_FN && m->pub &&
+                    joined_name(text, length, &owner, &m->name)) {
+                    return lib->module;
+                }
+            }
+            for (k = 0; t->kind == TYPE_ENUM && k < t->field_count; k++) {
+                if (joined_name(text, length, &owner, &t->fields[k].name)) {
+                    return lib->module;
+                }
+            }
+        }
+    }
+    return NULL;
+}
+
+/* The module of the library file of the compilation whose export item,
+   or a public function of whose exported struct or enum, has the C name
+   text of length bytes, or NULL. */
+static const char *library_c_name(const struct checker *c, const char *text,
+                                  size_t length)
+{
+    size_t i;
+    size_t j;
+
+    for (i = 0; i < c->library_count; i++) {
+        const struct interface *lib = c->libraries[i];
+        for (j = 0; j < lib->item_count; j++) {
+            const struct symbol *other = lib->items[j];
+            if (other->exported && c_name_kind(other) != NULL &&
+                other->name.length == length &&
+                memcmp(other->name.text, text, length) == 0) {
+                return lib->module;
+            }
+        }
+    }
+    return library_body_name(c, text, length);
+}
+
+/* DESIGN: a public function of an exported struct or enum of a library
+   file is a C symbol `<Type>_<fn>` of the program as well, so an export
+   item of this module with that name defines the symbol twice. Each
+   export name is checked against the functions of the bodies of the
+   library files, as check_c_name_once checks it against their items. */
+static void check_c_name_of_bodies(struct checker *c, const struct item *it,
+                                   const char *kind)
+{
+    const char *module = library_body_name(c, it->name.text, it->name.length);
+
+    if (module != NULL) {
+        sema_error_at(c, it->name_pos, "export %s `%.*s` has the C name of a "
+                      "function of a body in module `%s`", kind,
+                      (int)it->name.length, it->name.text, module);
+    }
+}
+
 /* DESIGN: a public function of an exported struct or enum is the C
    symbol `<Type>_<fn>`, which the header declares beside every other name
    of the module. Two items that C names alike would define one symbol
@@ -523,6 +601,7 @@ static bool c_name_taken(const struct checker *c, const char *text,
 static void check_body_c_names(struct checker *c, const struct item *it)
 {
     struct name owner = types_c_name(it->symbol->type);
+    const char *module;
     char joined[256];
     size_t i;
 
@@ -539,6 +618,12 @@ static void check_body_c_names(struct checker *c, const struct item *it)
                           "header, a name another item of the header has",
                           (int)it->name.length, it->name.text,
                           (int)m->name.length, m->name.text, joined);
+        } else if ((module = library_c_name(c, joined, strlen(joined))) !=
+                   NULL) {
+            sema_error_at(c, m->name_pos, "`%.*s.%.*s` is `%s` in C, a name "
+                          "module `%s` exports", (int)it->name.length,
+                          it->name.text, (int)m->name.length, m->name.text,
+                          joined, module);
         }
     }
 }
@@ -614,6 +699,7 @@ void sema_check_export(struct checker *c, struct item *it)
                 }
             }
         }
+        check_c_name_of_bodies(c, it, "fn");
         return;
     /* DESIGN: an export class crosses as its layout, its table type and
        one prototype per public function. Every field and every public
@@ -640,6 +726,8 @@ void sema_check_export(struct checker *c, struct item *it)
     case ITEM_STRUCT:
     case ITEM_UNION:
         check_c_name_once(c, it, it->kind == ITEM_UNION ? "union" : "struct");
+        check_c_name_of_bodies(c, it,
+                               it->kind == ITEM_UNION ? "union" : "struct");
         for (i = 0; i < t->field_count; i++) {
             text_format(what, sizeof what,
                         "the field `%.*s` of export %s `%.*s`",
@@ -669,11 +757,13 @@ void sema_check_export(struct checker *c, struct item *it)
         return;
     case ITEM_ENUM:
         check_c_name_once(c, it, "enum");
+        check_c_name_of_bodies(c, it, "enum");
         check_member_signatures(c, it);
         check_body_c_names(c, it);
         return;
     case ITEM_CONST:
         check_c_name_once(c, it, "const");
+        check_c_name_of_bodies(c, it, "const");
         if (!sema_is_error(t) && !types_is_numeric(t) &&
             t->kind != TYPE_BOOL && t->kind != TYPE_STR) {
             sema_error_at(c, it->type->pos,

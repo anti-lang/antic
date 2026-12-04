@@ -1,0 +1,1 @@
+modules_body_function_named_as_an_export.anti:10:9: error: `EXPORT.LIMIT` is `EXPORT_LIMIT` in C, a name module `com.example.exports` exports

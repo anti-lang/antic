@@ -161,3 +161,12 @@ each, until Eddie reviews them.
   enum named through its type such as `Speed.Fast`, and the result of `as`, such as
   `(1 as Speed)`. Reason: `S-8` gives an address to a literal and to a call result
   alone, and an enum that a call gives takes a slot of its own as a struct does.
+- `[provisional]` `P-11`: a public function of an exported struct or enum whose C name
+  `<Type>_<fn>` another C name of the program has is refused: "`V.sum` is `V_sum` in
+  the C header, a name another item of the header has". The other name is an export
+  item, a value of an exported enum or a function of another exported body, of the
+  module itself. An export item of the module whose name a function of an exported
+  body of a library file has, and a function whose `<Type>_<fn>` a library file
+  exports, are refused the same way, across the library file. Reason: two such names
+  declare one name twice in the header or define one symbol twice in the program,
+  which C refuses, and the specification names neither.

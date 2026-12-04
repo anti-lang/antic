@@ -1,0 +1,14 @@
+//! A public function of an exported struct of a library is the C symbol
+//! `Vec2_sum`, so a module that imports it exports no function of that name.
+
+import com.example.exports;
+
+export fn Vec2_sum(v: *exports.Vec2) -> c_int
+{
+	return v.x;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -3597,6 +3597,8 @@ foreach(case
         "modules_export_constant_twice|exports|"
         "modules_export_enum_under_a_struct|exports|"
         "modules_export_struct_twice|exports|"
+        "modules_export_function_named_as_a_body_function|exports|"
+        "modules_body_function_named_as_an_export|exports|"
         "modules_export_struct_under_a_class|exports|"
         "modules_export_struct_under_a_constant|exports|"
         "modules_export_struct_under_a_type|exports|"
