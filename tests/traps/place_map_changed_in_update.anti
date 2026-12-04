@@ -1,0 +1,20 @@
+//! The change of `update_all` clears the map it walks, through a pointer the
+//! closure holds. The next place the walk gives holds no entry, and the check
+//! of the place stops the program before it reads a removed entry.
+
+import anti.collection.{Map};
+
+fn main() -> int
+{
+	let m = Map<int, int>.new();
+	m.set(1, 10);
+	m.set(2, 20);
+	m.set(3, 30);
+	let p = &m;
+	let n = m.update_all(fn(e) {
+		return true;
+	}, fn(e) {
+		p.clear();
+	});
+	return n;
+}

@@ -1902,6 +1902,19 @@ foreach(name IN ITEMS alloc_literal alloc_construct
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
+# The place_ programs: a closure that `update_all` runs clears the
+# collection it walks, and the place of the walk after it holds no element.
+# The check of the place stops the program with `Error.fatal`, finding
+# S315, for a list and for a map.
+foreach(name IN ITEMS place_list_changed_in_update place_map_changed_in_update)
+    add_test(NAME trap_${name}
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
+            "-DSTATUS=1"
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
+            -P "${ANTIC_RUNNERS}/run_trap.cmake")
+endforeach()
 # fatal_call: `catch fatal` on a call that fails runs the function of
 # `error.on_fatal`, prints the error and exits with 1, in release mode,
 # where the error path calls `Error.fatal` directly and ends with unreachable.
