@@ -1,1 +1,0 @@
-types_enum_final_function.anti:9:2: error: `final` is no mark, a class may be inherited and a `pub` function replaced
