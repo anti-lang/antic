@@ -3343,15 +3343,12 @@ antic_modules_test(items
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/items-modules")
 
-# Every kind of item at the level `internal`, reached from a module of the
-# same package, and the protected members of a class of the library from a
-# class below it.
+# Every kind of public item of a library, reached from another module, and
+# the public members of a class of the library from a class below it.
 antic_modules_test(levels
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/levels"
     LIBRARIES levels
     PROGRAM near
-    OPTIONS --package-name com.example
-    LIB_OPTIONS --package-name com.example
     WORK "${CMAKE_CURRENT_BINARY_DIR}/levels-modules")
 
 # One function of a library per kind of value, which takes the kind and
@@ -3577,8 +3574,7 @@ function(antic_library_files tree)
         set(before ${fixture})
     endforeach()
 endfunction()
-antic_library_files(levels OPTIONS --package-name com.example
-    LIBRARIES levels)
+antic_library_files(levels LIBRARIES levels)
 antic_library_files(diamond LIBRARIES base left right)
 antic_library_files(items LIBRARIES items)
 antic_library_files(exports LIBRARIES exports)
@@ -3586,94 +3582,67 @@ antic_library_files(generic_limits LIBRARIES gen)
 antic_library_files(externs LIBRARIES first second)
 
 # The refusals at the boundary of a module, one message each. A case names
-# the program of tests/errors, the tree of its library files and the
-# package of the build. An internal item is asked for from the package
-# org.other, and every other case names no package.
+# the program of tests/errors and the tree of its library files.
 foreach(case
-        "modules_constant_assigned|items|"
-        "modules_constraint_with_an_interface_not_met|items|"
-        "modules_direct_import_clash|diamond|"
-        "modules_export_class_under_a_class|exports|"
-        "modules_export_constant_twice|exports|"
-        "modules_export_enum_under_a_struct|exports|"
-        "modules_export_struct_twice|exports|"
-        "modules_export_function_named_as_a_body_function|exports|"
-        "modules_body_function_named_as_an_export|exports|"
-        "modules_body_function_named_as_an_export_function|exports|"
-        "modules_enum_value_named_as_an_export_function|exports|"
-        "modules_export_struct_under_a_class|exports|"
-        "modules_export_struct_under_a_constant|exports|"
-        "modules_export_struct_under_a_type|exports|"
-        "modules_export_symbol_twice|exports|"
-        "modules_export_union_twice|exports|"
-        "modules_function_as_a_type|items|"
-        "modules_generic_class_built_without_its_argument|items|"
-        "modules_generic_function_of_a_class|generic_limits|"
-        "modules_generic_function_of_a_generic_class|generic_limits|"
-        "modules_generic_without_its_two_arguments|items|"
-        "modules_internal_alias|levels|org.other"
-        "modules_internal_class|levels|org.other"
-        "modules_internal_class_as_a_base|levels|org.other"
-        "modules_internal_constant|levels|org.other"
-        "modules_internal_constraint|levels|org.other"
-        "modules_internal_direct_import|levels|org.other"
-        "modules_internal_enum|levels|org.other"
-        "modules_internal_extern_function|levels|org.other"
-        "modules_internal_function|levels|org.other"
-        "modules_internal_generic_function|levels|org.other"
-        "modules_internal_generic_struct|levels|org.other"
-        "modules_internal_interface|levels|org.other"
-        "modules_internal_struct|levels|org.other"
-        "modules_internal_struct_as_a_type|levels|org.other"
-        "modules_internal_union|levels|org.other"
-        "modules_member_private_field|levels|"
-        "modules_member_private_field_from_a_class_below|levels|"
-        "modules_member_private_field_in_a_literal|levels|"
-        "modules_member_private_function|levels|"
-        "modules_member_private_function_from_a_class_below|levels|"
-        "modules_member_private_static_function|levels|"
-        "modules_member_private_enum_function|levels|"
-        "modules_member_private_struct_function|levels|"
-        "modules_member_private_struct_constant|levels|"
-        "modules_member_protected_field|levels|"
-        "modules_member_protected_field_in_a_literal|levels|"
-        "modules_member_protected_field_of_another_class|levels|"
-        "modules_member_protected_function|levels|"
-        "modules_member_protected_static_function|levels|"
-        "modules_module_of_a_dependency|diamond|"
-        "modules_private_alias|levels|"
-        "modules_private_class|levels|"
-        "modules_private_class_as_a_base|levels|"
-        "modules_private_constant|levels|"
-        "modules_private_constraint|levels|"
-        "modules_private_direct_import|levels|"
-        "modules_private_enum|levels|"
-        "modules_private_extern_function|levels|"
-        "modules_private_function|levels|"
-        "modules_private_generic_function|levels|"
-        "modules_private_generic_struct|levels|"
-        "modules_private_interface|levels|"
-        "modules_private_struct|levels|"
-        "modules_private_struct_as_a_type|levels|"
-        "modules_private_union|levels|"
-        "modules_private_variable|levels|"
-        "modules_type_called|items|"
-        "modules_variadic_function_as_a_value|items|"
-        "modules_worker_names_a_variable_through_a_direct_import|items|"
-        "modules_worker_names_a_variable_through_its_module|items|")
+        "modules_constant_assigned|items"
+        "modules_constraint_with_an_interface_not_met|items"
+        "modules_direct_import_clash|diamond"
+        "modules_export_class_under_a_class|exports"
+        "modules_export_constant_twice|exports"
+        "modules_export_enum_under_a_struct|exports"
+        "modules_export_struct_twice|exports"
+        "modules_export_function_named_as_a_body_function|exports"
+        "modules_body_function_named_as_an_export|exports"
+        "modules_body_function_named_as_an_export_function|exports"
+        "modules_enum_value_named_as_an_export_function|exports"
+        "modules_export_struct_under_a_class|exports"
+        "modules_export_struct_under_a_constant|exports"
+        "modules_export_struct_under_a_type|exports"
+        "modules_export_symbol_twice|exports"
+        "modules_export_union_twice|exports"
+        "modules_function_as_a_type|items"
+        "modules_generic_class_built_without_its_argument|items"
+        "modules_generic_function_of_a_class|generic_limits"
+        "modules_generic_function_of_a_generic_class|generic_limits"
+        "modules_generic_without_its_two_arguments|items"
+        "modules_member_private_field|levels"
+        "modules_member_private_field_from_a_class_below|levels"
+        "modules_member_private_field_in_a_literal|levels"
+        "modules_member_private_function|levels"
+        "modules_member_private_function_from_a_class_below|levels"
+        "modules_member_private_static_function|levels"
+        "modules_member_private_enum_function|levels"
+        "modules_member_private_struct_function|levels"
+        "modules_member_private_struct_constant|levels"
+        "modules_module_of_a_dependency|diamond"
+        "modules_private_alias|levels"
+        "modules_private_class|levels"
+        "modules_private_class_as_a_base|levels"
+        "modules_private_constant|levels"
+        "modules_private_constraint|levels"
+        "modules_private_direct_import|levels"
+        "modules_private_enum|levels"
+        "modules_private_extern_function|levels"
+        "modules_private_function|levels"
+        "modules_private_generic_function|levels"
+        "modules_private_generic_struct|levels"
+        "modules_private_interface|levels"
+        "modules_private_struct|levels"
+        "modules_private_struct_as_a_type|levels"
+        "modules_private_union|levels"
+        "modules_private_variable|levels"
+        "modules_type_called|items"
+        "modules_variadic_function_as_a_value|items"
+        "modules_worker_names_a_variable_through_a_direct_import|items"
+        "modules_worker_names_a_variable_through_its_module|items")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 tree)
-    list(GET parts 2 package)
-    set(options "")
-    if(package)
-        set(options --package-name ${package})
-    endif()
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
         EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/errors/${name}.err"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/${tree}"
-                --runtime "${ANTIC_RUNTIME_DIR}" ${options}
+                --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
     set_tests_properties(error_${name} PROPERTIES
         FIXTURES_REQUIRED ${tree}_antl)
@@ -4036,15 +4005,6 @@ add_expect_test(error_modules_import_cycle_after_other_imports STATUS 1
             com/example/two.anti)
 set_tests_properties(error_modules_import_cycle_after_other_imports
     PROPERTIES FIXTURES_REQUIRED cycle_one)
-
-# The internal level: a module of the same package sees an internal item
-# of a library, and a module of another package does not.
-add_test(NAME internal_package
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTIC=$<TARGET_FILE:antic>"
-        "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}/modules/internal"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/internal"
-        -P "${ANTIC_RUNNERS}/run_internal.cmake")
 
 # Dev mode: one object per module, linked into the same program.
 add_test(NAME dev_modules
@@ -4692,7 +4652,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "tail|-S,--target,windows-x86_64,-o,${LISTINGS}/tail.s,tail.anti"
         "loops|-S,-o,${LISTINGS}/loops.s,loops.anti"
         "loop_name|-S,-o,${LISTINGS}/loop_name.s,loop_name.anti"
-        "visibility|-S,-o,${LISTINGS}/visibility.s,visibility.anti"
         "errors|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/errors.s,errors.anti"
         "workers|-S,-o,${LISTINGS}/workers.s,workers.anti"
         "own_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_copy.s,own_copy.anti"
@@ -4758,7 +4717,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "closures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/closures.s,closures.anti"
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
-        "operator_access|-S,-o,${LISTINGS}/operator_access.s,operator_access.anti"
         "compare_swap|-S,-o,${LISTINGS}/compare_swap.s,compare_swap.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"
         "pattern_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_import.s,pattern_import.anti"
@@ -6219,18 +6177,6 @@ add_test(NAME anti_build
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-build"
         "-DOBJECT=${anti_object}"
         -P "${ANTIC_RUNNERS}/run_anti_build.cmake")
-
-# The package name of the manifest reaches every compile of `anti check`,
-# `anti build` in both modes, `anti test` and `anti doc`, so a module that
-# uses an internal item of another module of its package passes all four.
-add_test(NAME anti_internal
-    COMMAND "${CMAKE_COMMAND}"
-        "-DANTI=$<TARGET_FILE:anti>"
-        "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-        "-DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/anti-build"
-        "-DHOST=${ANTIC_HOST_TARGET}"
-        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/anti-internal"
-        -P "${ANTIC_RUNNERS}/run_anti_internal.cmake")
 
 # `anti symbols` over a deployment of a release program. It takes the
 # inventory, the check of present, stale and missing symbols and a release

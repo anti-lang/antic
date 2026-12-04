@@ -1,1 +1,1 @@
-modules_variable_internal_is_refused.anti:3:10: error: a module variable is private or `pub`, and `internal` takes none
+modules_variable_internal_is_refused.anti:3:1: error: `internal` is no level, an item or a member is `pub` or private to its module

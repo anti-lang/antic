@@ -80,11 +80,11 @@ typedef struct Box_vtable {
     uint32_t (*size)(Box *self);
 } Box_vtable;
 
-/** A class with a protected field and a packed field. */
+/** A class with a private field and a packed field. */
 struct Box {
     anti_Object base;
     Header head;   /* private */
-    int32_t depth;   /* protected */
+    int32_t depth;   /* private */
     int32_t width;
 };
 

@@ -1,6 +1,8 @@
 //! A private `fn` has no entry in the table and is called directly, so a
-//! `concrete fn` of the same name in a derived class replaces nothing. It is
-//! refused as a `concrete fn` over a `protected fn` is.
+//! `concrete fn` of the same name in a derived class replaces nothing, and a
+//! call of the base never reaches it. It is refused as a `concrete fn` without
+//! a function of the base is. A programmer from C++ writes the protected
+//! virtual hook of a template method this way.
 
 abstract class Report
 {

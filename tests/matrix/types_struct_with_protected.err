@@ -1,1 +1,1 @@
-types_struct_with_protected.anti:6:2: error: a protected member belongs to a class
+types_struct_with_protected.anti:6:2: error: `protected` is no level, an item or a member is `pub` or private to its module

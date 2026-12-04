@@ -439,7 +439,7 @@ phase.
 | `reached_member` | A body table outside its three kinds. | `types_body_table` gives one of the three. |
 | `refuse_abstract_call` | An abstract member that no level of the chain declares. | The member was found on the same chain. |
 | `refuse_own_member` | A member without a symbol or a type. | Both callers pass a function that the declaration pass gave a symbol and a type. |
-| `from_module_operator` | A copy of a generic `operator fn` of a library, which keeps the module of the generic. | The checker checks the levels in the tree of the generic, where the library compiles it. A client that reads a private field of a copy through `==` and `<` of a library reaches no check of a level. |
+| `level_allows` | A copy of a generic function of a library, which keeps the module of the generic. | The checker checks the levels in the tree of the generic, where the library compiles it. A client that reads a private field of a copy through `==` and `<` of a library reaches no check of a level. |
 | `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a module that does not import `anti.lang` is refused at its declaration, and its body is not checked. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
 | `check_type_member` | A member without a symbol, and a static field that is not atomic. | The declaration pass gives every member a symbol, and the parser refuses `static` without `atomic`. |
@@ -1378,7 +1378,6 @@ The fix of T391 adds one side that no input reaches, in the last row.
 | `types_signature` of `src/antic/types.c` | A signature with `self` of a function without parameters. | A function with `self` has it as its first parameter. |
 | `pointer_free` of `src/antic/types.c` | A field without a type. | The checker gives every field its type, the type of an error among them. |
 | `sema_is_error`, `sema_has_body`, `sema_within` and `sema_std_item` of `src/antic/sema.c` | A type that is NULL, a function without a symbol, an item without an owner, and an item of the standard library without a type. | The checker gives every value a type and every item it declared a symbol before these tests. |
-| `package_shared` of `src/antic/sema.c` | A compilation without a package, and a library file without the name of its package. | `sema_check` takes the module name as the package when no `--package` names one, and every library file carries the name of its package. |
 | `sema_direct_item` of `src/antic/sema.c` | A module of a direct import that the scope holds with a home. | A module in the scope has no home. The one caller that may meet a module tests for it first. |
 | `sema_warn_catch_shadow` of `src/antic/sema.c` | A `catch` without a name. | The checker calls it for a handler that binds a name alone. |
 | `sema_enter_scope` of `src/antic/sema.c` | A scope opened with none around it. | The scope of the module stands around every scope a function opens. |

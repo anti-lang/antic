@@ -598,11 +598,9 @@ struct doc_text {
 enum field_form { FIELD_PLAIN, FIELD_USE, FIELD_BASE, FIELD_TABLE,
                   FIELD_IMPL };
 
-/* DESIGN: the four levels of the object model document. A module item is
-   private, internal or public. A class member is private, protected or
-   public. The two ends of the range are shared, and the middle level
-   differs, so one enumeration serves both. */
-enum visibility { VIS_PRIVATE, VIS_PROTECTED, VIS_INTERNAL, VIS_PUB };
+/* DESIGN: the two levels of C-4 of docs/v2-spec.md. An item and a member
+   are public, or private to the module that declares them. */
+enum visibility { VIS_PRIVATE, VIS_PUB };
 
 /* One constraint of a type parameter as written after its `:`: a hook
    of the operator table, an interface, or a set that `constraint` names.

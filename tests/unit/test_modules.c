@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 135, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 136, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1627,9 +1627,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 136;
+    copy[4] = 137;
     refuses_file(copy, sizeof copy,
-                 "has format version 136, and antic reads version 135");
+                 "has format version 137, and antic reads version 136");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -5185,7 +5185,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
 
 /* A function of a struct body is plain: it carries no contract, no
    `final`, no operator mark and no qualifier, which a class may, and it is
-   `pub` or private, never protected or internal. */
+   `pub` or private, never a level above them. */
 static void damaged_struct_functions(void)
 {
     CHECK(body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB));
@@ -5195,10 +5195,10 @@ static void damaged_struct_functions(void)
     CHECK(!body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PROTECTED));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_INTERNAL));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 1));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 2));
     CHECK(body_function_reads(TYPE_CLASS, 16, "", VIS_PUB));
-    CHECK(body_function_reads(TYPE_CLASS, 0, "", VIS_PROTECTED));
+    CHECK(body_function_reads(TYPE_CLASS, 0, "", VIS_PRIVATE));
 }
 
 /* The entries of an enum `e0` over `uint` of the value `A` whose body holds
@@ -5268,8 +5268,8 @@ static void damaged_enum_bodies(void)
     CHECK(!enum_body_reads(0, 1, 5, VIS_PUB));
     CHECK(!enum_body_reads(0, 0, 6, VIS_PUB));
     CHECK(!enum_body_reads(0, 0, 3, VIS_PUB));
-    CHECK(!enum_body_reads(0, 0, 5, VIS_PROTECTED));
-    CHECK(!enum_body_reads(0, 0, 5, VIS_INTERNAL));
+    CHECK(!enum_body_reads(0, 0, 5, VIS_PUB + 1));
+    CHECK(!enum_body_reads(0, 0, 5, VIS_PUB + 2));
 }
 
 /* A pointer whose marks take two bits, a `?T` of a pointer that may be

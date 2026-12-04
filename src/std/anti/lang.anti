@@ -249,7 +249,7 @@ pub class Error
 	/// One line, without a trailing newline.
 	pub message: str = "",
 	/// The error below this one, or `none`.
-	protected own cause: ?*Error = none,
+	pub own cause: ?*Error = none,
 	/// The position of the first `fail` of this error, line 0 before it.
 	pub at: SourceLocation = SourceLocation {
 		file: "",
@@ -281,7 +281,7 @@ pub class Error
 	///
 	/// `fail` with a `str` that is no literal calls it, by R017 of "Answers of
 	/// 2026-10-18".
-	protected fn of_copy(message: str) -> *Error
+	pub fn of_copy(message: str) -> *Error
 	{
 		let e = alloc Error { code: 0, cause: none };
 		e.keep(message);
@@ -293,7 +293,7 @@ pub class Error
 	///
 	/// `fail f"..."` calls it, since the text of an `f"..."` is a copy made for
 	/// the error already.
-	protected fn of_text(message: str) -> *Error
+	pub fn of_text(message: str) -> *Error
 	{
 		let e = alloc Error { code: 0, message: message, cause: none };
 		e.kept = message.ptr;
@@ -386,7 +386,7 @@ pub class Error
 	/// Take a copy of `message` that this error owns, ended by a NUL as the
 	/// text of a literal is. When the memory for it runs out, the program stops
 	/// with a message.
-	protected fn keep(self, message: str)
+	pub fn keep(self, message: str)
 	{
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
@@ -402,7 +402,7 @@ pub class Error
 	/// message.
 	///
 	/// The copy that the compiler writes for `Error` ends with this call.
-	protected fn own_copied_text(self, from: *Error)
+	pub fn own_copied_text(self, from: *Error)
 	{
 		/* DESIGN: the copy holds the addresses of the text and of the bytes
 		   of `from`, which `from` frees in `destruct`, so it starts without
@@ -424,7 +424,7 @@ pub class Error
 
 /// Ends the program where a pointer that a module of the library holds is
 /// `none`, though the calls before it gave it a value.
-internal fn missing() -> never
+pub fn missing() -> never
 {
 	Error.new(1, "the pointer is none").fatal();
 }
@@ -460,7 +460,7 @@ pub fn seeded(hash: u64, with: u64) -> u64
 ///
 /// `error.on_fatal` stores it. The hook is an atomic field, so a program
 /// replaces it without a data race.
-internal class Fatal
+pub class Fatal
 {
 	/// The function that runs before `fatal` ends the program, or `none`.
 	pub static atomic hook: ?fn() = none;

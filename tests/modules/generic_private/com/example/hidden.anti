@@ -1,7 +1,7 @@
 //! Generics whose bodies reach what their module keeps private: a function, a
 //! constant, a struct, an enum, a class, a generic function, an `extern fn`, an
-//! operator and an internal function. Another module compiles the copies, and
-//! each copy reaches the private items of this module.
+//! operator and a second function. Another module compiles the copies, and each
+//! copy reaches the private items of this module.
 
 const SECRET: int = 7;
 
@@ -10,7 +10,7 @@ fn helper(n: int) -> int
 	return n * SECRET;
 }
 
-internal fn near(n: int) -> int
+fn near(n: int) -> int
 {
 	return n + 1;
 }
@@ -101,7 +101,7 @@ pub fn with_extern<T>(own v: T, n: int) -> (T, int)
 	return (v, llabs(n as c_longlong) as int);
 }
 
-pub fn with_internal<T>(own v: T, n: int) -> (T, int)
+pub fn with_near<T>(own v: T, n: int) -> (T, int)
 {
 	return (v, near(n));
 }

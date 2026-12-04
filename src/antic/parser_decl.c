@@ -198,21 +198,56 @@ void parser_may_fail_after(struct parser *p, struct item *it)
     it->may_fail = true;
 }
 
+/* Whether the token at ahead is `protected` or `internal` written as a
+   level, before a word or a name. */
+static bool level_word_at(const struct parser *p, size_t ahead)
+{
+    const struct token *word = parser_peek_at(p, ahead);
+    const struct token *next = parser_peek_at(p, ahead + 1);
+
+    return (parser_is_word(p, word, "protected") ||
+            parser_is_word(p, word, "internal")) &&
+           (next->kind == TOKEN_IDENT ||
+            strcmp(lexer_token_category(next->kind), "keyword") == 0);
+}
+
+/* DESIGN: C-4 of docs/v2-spec.md gives an item and a member two levels,
+   `pub` and private to the module. `protected` and `internal`, the other
+   levels of v1, are names. Written as a level, before a word or a name,
+   each gets one message. The word is dropped after it, so the
+   declaration parses on and gives no second message. */
+bool parser_refuse_level(struct parser *p)
+{
+    const struct token *word = parser_peek(p);
+
+    if (!level_word_at(p, 0)) {
+        return false;
+    }
+    diagnostics_add(p->diags, word->line, word->column,
+                    "`%.*s` is no level, an item or a member is `pub` or "
+                    "private to its module",
+                    (int)word->length, p->source + word->offset);
+    p->ok = false;
+    parser_next(p);
+    return true;
+}
+
 /* Whether the next token opens a function or a constant of a body.
-   DESIGN: `pub` and `protected` stand before a field as well as before a
-   function, so the test looks past the marker. A field is a name and a
-   colon, and everything else at that point opens a member. */
+   DESIGN: `pub` stands before a field as well as before a function, so
+   the test looks past the marker, and past a level that
+   parser_refuse_level refuses. A field is a name and a colon, and
+   everything else at that point opens a member. */
 bool parser_starts_member(const struct parser *p)
 {
     size_t i = 0;
 
     switch (parser_peek(p)->kind) {
     case TOKEN_PUB:
-    case TOKEN_PROTECTED:
     case TOKEN_EXPORT:
         i = 1;
         break;
     default:
+        i = level_word_at(p, 0) ? 1 : 0;
         break;
     }
     switch (parser_peek_at(p, i)->kind) {
@@ -325,16 +360,6 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     m->exported = parser_accept(p, TOKEN_EXPORT);
     m->pub = m->exported || parser_accept(p, TOKEN_PUB);
     m->vis = m->pub ? VIS_PUB : VIS_PRIVATE;
-    /* DESIGN: `protected` reaches the class and every class below it. The
-       visibility table of the object model document gives it to a class
-       member alone, so `internal` here names the level that fits. */
-    if (!m->pub && parser_accept(p, TOKEN_PROTECTED)) {
-        m->vis = VIS_PROTECTED;
-    } else if (parser_check(p, TOKEN_INTERNAL)) {
-        parser_error_here(p, "`internal` marks a module item, and a class "
-                             "member is `pub`, `protected` or neither");
-        return NULL;
-    }
     /* `final` before `fn` forbids replacement, as it forbids inheritance
        before `class`. It is a contextual word in both places. */
     if (parser_is_word(p, parser_peek(p), "final") &&
@@ -509,13 +534,11 @@ bool parser_starts_type(const struct parser *p)
             return true;
         case TOKEN_PUB:
         case TOKEN_EXPORT:
-        case TOKEN_INTERNAL:
-        case TOKEN_PROTECTED:
         case TOKEN_ABSTRACT:
             continue;
         default:
             if (!parser_is_word(p, t, "packed") &&
-                !parser_is_word(p, t, "final")) {
+                !parser_is_word(p, t, "final") && !level_word_at(p, i)) {
                 return false;
             }
         }
@@ -536,9 +559,7 @@ void parser_refuse_type(struct parser *p, const struct item *body)
     size_t depth = 0;
 
     while (parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_EXPORT) ||
-           parser_check(p, TOKEN_INTERNAL) ||
-           parser_check(p, TOKEN_PROTECTED) ||
-           parser_check(p, TOKEN_ABSTRACT) ||
+           level_word_at(p, 0) || parser_check(p, TOKEN_ABSTRACT) ||
            parser_is_word(p, parser_peek(p), "packed") ||
            parser_is_word(p, parser_peek(p), "final")) {
         parser_next(p);
@@ -598,14 +619,7 @@ bool parser_members_of(struct parser *p, struct item *it)
             parser_refuse_type(p, it);
             continue;
         }
-        /* The word is dropped after its message, as in a class body, so
-           the function after it parses and gives no second message, T165
-           of docs/audit/tests-findings.md. */
-        if (parser_check(p, TOKEN_INTERNAL)) {
-            refuse_class_word(p, it);
-            p->ok = false;
-            p->panic = false;
-            parser_next(p);
+        if (parser_refuse_level(p)) {
             continue;
         }
         /* DESIGN: an enum body declares plain functions and constants
@@ -643,8 +657,6 @@ static bool class_word(const struct parser *p)
     case TOKEN_USE:
     case TOKEN_INHERITS:
     case TOKEN_IMPLEMENTS:
-    case TOKEN_PROTECTED:
-    case TOKEN_INTERNAL:
     case TOKEN_EXPORT:
         return true;
     case TOKEN_PUB:
@@ -670,8 +682,6 @@ static void skip_pub_of_class_word(struct parser *p)
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
     case TOKEN_STATIC:
-    case TOKEN_PROTECTED:
-    case TOKEN_INTERNAL:
     case TOKEN_EXPORT:
         parser_next(p);
         return;
@@ -710,18 +720,6 @@ static void refuse_class_word(struct parser *p, const struct item *it)
         return;
     case TOKEN_IMPLEMENTS:
         parser_error_here(p, "an interface field belongs to a class");
-        return;
-    case TOKEN_PROTECTED:
-        parser_error_here(p, "a protected member belongs to a class");
-        return;
-    case TOKEN_INTERNAL:
-        if (is_enum) {
-            parser_error_here(p, "`internal` marks a module item, and a "
-                                 "member of an enum is `pub` or neither");
-            return;
-        }
-        parser_error_here(p, "`internal` marks a module item, and a member "
-                             "of a struct is `pub` or neither");
         return;
     /* DESIGN: an exported struct writes its public functions into the C
        header with it, so a function of the body takes no `export` of its
@@ -773,6 +771,7 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
         parser_refuse_type(p, it);
         return false;
     }
+    parser_refuse_level(p);
     skip_pub_of_class_word(p);
     if (it->kind == ITEM_UNION &&
         (class_word(p) || parser_starts_member(p))) {
@@ -805,6 +804,9 @@ bool parser_struct_members(struct parser *p, struct item *it)
             parser_refuse_type(p, it);
             free(list.data);
             return false;
+        }
+        if (parser_refuse_level(p)) {
+            continue;
         }
         skip_pub_of_class_word(p);
         if (class_word(p)) {

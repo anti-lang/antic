@@ -1,6 +1,6 @@
-//! A function that is not public, named on a value and not called. Outside its
-//! class it is private, as a call of it is. Inside, a function of a value is no
-//! function value. [F-12]
+//! A function that is not public, named on a value and not called, in its class
+//! and outside it. A private function is visible in its whole module, and a
+//! function of a value is no function value. [F-12]
 
 class A
 {

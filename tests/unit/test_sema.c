@@ -548,7 +548,8 @@ void test_sema(void)
     rejects("class Pet { pub n: int = 0, fn construct(self, n: int) "
             "{ self.n = n; } }\n"
             "fn f(p: *Pet) { p.construct(1); }\n", 2, 17,
-            "`construct` is private to `Pet`");
+            "`construct` runs after a literal and after `alloc`, and is not "
+            "called directly");
 
     /* A static function is namespaced by its class, so a class below may
        declare a static of the same name. `Class.f` names one of them and
@@ -669,10 +670,9 @@ void test_sema(void)
             "        assert(c.n == 2);\n"
             "    }\n"
             "}\n");
-    /* Outside that block the levels stand. */
-    rejects("class Counter { n: int = 0, }\n"
-            "fn f(c: *Counter) -> int { return c.n; }\n", 2, 35,
-            "`n` is private to `Counter`");
+    /* Every other function of the module reaches them as well. */
+    accepts("class Counter { n: int = 0, }\n"
+            "fn f(c: *Counter) -> int { return c.n; }\n");
 }
 
 /* A type that contains itself, or a class that inherits itself, is

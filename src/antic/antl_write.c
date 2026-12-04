@@ -46,7 +46,7 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
             antl_name_equals(&t->module, module));
 }
 
-/* DESIGN: a class carries its public and protected functions, and its
+/* DESIGN: a class carries its public functions, and its
    `construct` and `destruct` whatever their level. A class of another
    module that inherits it runs them, and a private function it cannot
    name. */
@@ -70,7 +70,7 @@ static bool carried_member(const struct type *t, const struct item *m)
 
 /* The count of functions of the body of t that another module may see.
    A private function is never one of them, because no other module can
-   name it. A protected one is, because a class below it may. */
+   name it. */
 static size_t public_members(const struct type *t)
 {
     size_t count = 0;
@@ -100,7 +100,7 @@ static const struct symbol *default_fn(const struct struct_field *f)
 }
 
 /* DESIGN: a class carries every constant and every static field of its
-   body that another module may name, `pub` or `protected`, by T076,
+   body that another module may name, the `pub` ones, by T076,
    with its type and its value. The global of a static field is data of
    the module of the class, and the checker reads the value of each
    member it names. A generic carries them too, with the type
@@ -1183,22 +1183,21 @@ bool antl_write(struct text *out, const struct interface *iface,
            file sees the form the declaration wrote. The type alone gives
            the `?*Error` of the ABI and never the form. `worker` is
            recorded for the same reason, and `anti doc` prints it. */
-        /* Bit 4 marks the name a `type` declares, bit 5 a generic
+        /* Bit 3 marks the name a `type` declares, bit 4 a generic
            function, whose declaration the section of the generics
-           holds, and bit 6 a function written `operator fn`, which an
+           holds, and bit 5 a function written `operator fn`, which an
            importing module finds as the hook of a struct. */
         antl_put_u8(&w, (uint8_t)((unsigned)sym->exported |
-                                  (unsigned)sym->internal << 1 |
-                                  (unsigned)sym->may_fail << 2 |
-                                  (unsigned)sym->worker << 3 |
-                                  (unsigned)sym->alias << 4 |
+                                  (unsigned)sym->may_fail << 1 |
+                                  (unsigned)sym->worker << 2 |
+                                  (unsigned)sym->alias << 3 |
                                   (unsigned)(sym->kind == SYMBOL_FN &&
                                              sym->item != NULL &&
                                              sym->item->type_param_count > 0)
-                                      << 5 |
+                                      << 4 |
                                   (unsigned)(sym->kind == SYMBOL_FN &&
                                              sym->is_operator)
-                                      << 6));
+                                      << 5));
         /* R178 of "Rules of 2026-10-13": the names the declaration spells
            its types with, which `anti doc` writes. */
         antl_put_u32(&w, sym->spelled);

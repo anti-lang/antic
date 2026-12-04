@@ -28,7 +28,7 @@ class Counter
 
 abstract class Shape
 {
-	protected sides: int = 4
+	pub sides: int = 4
 	// A comment between the field and the function.
 	pub abstract fn area(self) -> int;
 }
@@ -64,7 +64,7 @@ class Marks
 		return self.b;
 	}
 	pub f: int
-	protected fn third(self) -> int
+	pub fn third(self) -> int
 	{
 		return self.c;
 	}

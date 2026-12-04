@@ -1,1 +1,1 @@
-classes_protected_on_a_module_item.anti:3:1: error: `protected` marks a class member, and a module item is `pub`, `internal` or neither
+classes_protected_on_a_module_item.anti:4:1: error: `protected` is no level, an item or a member is `pub` or private to its module

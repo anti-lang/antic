@@ -1,4 +1,4 @@
-//! The program of a project whose modules share an internal item.
+//! The program of a project of three modules.
 
 import com.example.core;
 

@@ -104,7 +104,7 @@ The rules of the block follow.
 
 - Every `fn` of `tests` is a test. It takes no parameters and returns nothing, and its name is the name the report prints. The tests of a module run in the order the block writes them.
 - A helper of the tests is a private function of the module, as `filled` is. It takes any parameters and returns any type.
-- The block sees every private item of its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its four levels.
+- The block sees every private item of its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its private members to itself.
 - A test states what it expects with `assert`. A condition that calls a function is the warning `assert-call`, so a test binds the result to a local first, as `t`, `first_two` and `m` above.
 - A test calls another test as it calls any function of the module.
 

@@ -579,7 +579,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_anti_fmt.cmake` | Checks the canonical form of one file and `--check`. |
 | `tests/runners/run_anti_fmt_write.cmake` | Checks that `anti fmt` leaves a source whole when a write fails. |
 | `tests/runners/run_anti_interface.cmake` | Checks by its includes that anti reaches antic through the interface alone. |
-| `tests/runners/run_anti_internal.cmake` | Runs check, build, test and doc over a project with an internal item. |
 | `tests/runners/run_anti_memory_checks.cmake` | Reads the reports of the memory checks of `anti run` and `anti test`. |
 | `tests/runners/run_anti_memory_default.cmake` | One case per command and option that turns the memory checks on or off, by `B-7`. |
 | `tests/runners/run_anti_memory_dll.cmake` | Cross builds for windows-x86_64 with memory checks and looks for the DLL. |
@@ -664,7 +663,6 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_installer_alone.cmake` | Runs the installer with a failing cmake on the path and refuses words of removed steps. |
 | `tests/runners/run_installer_github.cmake` | Pins the addresses in both installers and runs one against a fake release. |
 | `tests/runners/run_installer_options.cmake` | Pins the options, the install roots and the marker across the four install scripts. |
-| `tests/runners/run_internal.cmake` | Checks that an internal item is refused from another package. |
 | `tests/runners/run_ir_line.cmake` | Requires one line in the IR dump. |
 | `tests/runners/run_known_failures.cmake` | Compares `tests/known-failures.txt` with the table of `docs/audit/tests-findings.md` and with the build tree. |
 | `tests/runners/run_known_failures_self.cmake` | Tests `run_known_failures.cmake` on made-up lists. |

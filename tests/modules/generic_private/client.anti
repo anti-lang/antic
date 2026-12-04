@@ -29,8 +29,8 @@ fn main() -> int
 	printf("generic function %d %lld\n".ptr, g.0.a as c_int, g.1);
 	let x = hidden.with_extern(1, -10);
 	printf("extern fn %lld\n".ptr, x.1);
-	let i = hidden.with_internal(true, 11);
-	printf("internal function %d %lld\n".ptr, i.0 as c_int, i.1);
+	let i = hidden.with_near(true, 11);
+	printf("second function %d %lld\n".ptr, i.0 as c_int, i.1);
 	let keeper = hidden.Keeper<Mine> { value: Mine { a: 12 } };
 	keeper.look();
 	printf("function of a generic class %lld\n".ptr, keeper.look());

@@ -22,7 +22,7 @@ A `struct` of C is its fields in order, with padding where a field needs its ali
 
 A struct declares fields, then functions and constants. Each field is a name and a type, the fields are separated by commas, and a trailing comma is allowed.
 
-- Every field is readable and writable wherever the struct is visible. A struct has no `pub`, no `protected` and no private field.
+- Every field is readable and writable wherever the struct is visible. A struct has no `pub` and no private field.
 - A field takes a constant default, `w: int = 1`. A literal names every field without a default, in any order, and a field it leaves out takes its default.
 - The body declares functions and constants after the fields. A function with `self` takes a pointer to the value, and a function without `self` is called as `Rect.unit()`. A struct takes no `construct`, `destruct` or `inherits`, which belong to a class of [chapter 9]({{% relref "09-classes" %}}).
 - Structs are nominal. Two declarations with the same fields are two types, and neither converts to the other.

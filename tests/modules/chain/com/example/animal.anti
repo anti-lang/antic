@@ -11,7 +11,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 pub class Animal
 {
 	pub legs: int = 4,
-	protected calls: int = 0,
+	calls: int = 0,
 
 	fn construct(self)
 	{

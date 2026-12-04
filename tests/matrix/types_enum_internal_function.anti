@@ -1,5 +1,5 @@
-//! `internal` marks a module item, so a function of an enum body is refused
-//! with it, as a function of a class body is, and with one message.
+//! `internal` is no level, and before a function of an enum body it gets one
+//! message, as before a function of a class body.
 
 enum Mode
 {

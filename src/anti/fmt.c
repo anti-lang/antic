@@ -2117,8 +2117,7 @@ static bool opens_member(const struct emitter *e, const struct piece_list *l,
     if (p == NULL) {
         return false;
     }
-    if (p->token->kind == TOKEN_PUB || p->token->kind == TOKEN_PROTECTED ||
-        p->token->kind == TOKEN_EXPORT) {
+    if (p->token->kind == TOKEN_PUB || p->token->kind == TOKEN_EXPORT) {
         at = 1;
         p = token_ahead(l, index, at);
         if (p == NULL) {

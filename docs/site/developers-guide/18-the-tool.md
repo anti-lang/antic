@@ -45,7 +45,7 @@ The rules of the checker:
 
 - The `import` lines stand first in a file, before every item. An `allow` of the whole file may stand among them.
 - A module is imported once in a file. A plain import and a direct import of one module are refused. An alias and a direct import of one module compile together.
-- A name of a direct import is a `pub` item of the module, or an `internal` one inside its package. A name that clashes with a name of the file is refused, naming both. `anti fmt` sorts the list.
+- A name of a direct import is a `pub` item of the module. A name that clashes with a name of the file is refused, naming both. `anti fmt` sorts the list.
 - An expression reaches a module by its last segment or its alias. A dotted path such as `com.example.shapes.Square` stands in no type and no expression.
 - A module the file does not import is unknown, and so are its types.
 - Two modules that import each other are refused, and `anti build` names the cycle: `anti: the imports form a cycle: com.example.a -> com.example.b -> com.example.a`.
@@ -212,25 +212,22 @@ Java has four levels: `public`, `protected`, the package level without a keyword
 
 ### The feature
 
-Anti has four levels. Each applies where it makes sense.
+Anti has two levels, by `C-4` of the specification. An item of a module and a member of a class are `pub` or private.
 
-| Marker | A module item | A function of a class | A field of a class |
+| Marker | An item | A function of a class | A field of a class |
 |---|---|---|---|
 | `pub` | every module | everywhere, through the table | everywhere |
-| `internal` | the modules of the same package | refused | refused |
-| `protected` | refused | the class and every class below it | the class and every class below it |
-| none | the module | the class | the class |
+| none | the module | the module | the module |
 
-The package of a module is the `name` of `[package]` in `anti.toml`. `anti build`, `anti check`, `anti test` and `anti doc` hand it to antic with every compile, and antic takes it as `--package-name`. The library file marks an `internal` item, and the checker gives it to an importer of the same package alone.
+A private member is visible in the whole module: in its class, in a class below it, in a function of the module and in an `operator fn` at module level. A module that imports another reaches its `pub` items and members alone. `protected` and `internal`, the other levels of version 1, are no levels, and each is refused with one message.
 
-Four more rules complete the table.
+Three more rules complete the table.
 
 - `abstract fn`, `concrete fn` and `operator fn` are `pub`.
-- An `operator fn` at module level reaches the private and protected members of the classes of its module, and gives them their `==`, hash and order. An ordinary function of the module does not.
-- A class of another module that inherits a class reaches its protected members.
+- A class of another module that inherits a class reaches its `pub` members alone.
 - Visibility is checked by name. `serialize` writes every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
-The program below holds a private function, a protected field that a function of the class reads, and a class below that writes the field.
+The program below holds a private function, a private field that a function of the class reads, and a class below that writes the field.
 
 ```anti
 //! name: visible
@@ -240,7 +237,7 @@ import anti.text;
 pub class Counter
 {
 	pub count: int = 0,
-	protected step: int = 1,
+	step: int = 1,
 
 	pub fn add(self)
 	{
@@ -284,42 +281,19 @@ fn main() -> int
 count 3, probed 10
 ```
 
-The checker refuses the following.
+The checker refuses a level of version 1.
 
 ```anti refused
-//! error: `secret` is private to `Square`
-class Square
-{
-	pub side: int = 0,
-
-	fn secret(self) -> int
-	{
-		return 7;
-	}
-}
-
-fn peek(s: *Square) -> int
-{
-	return s.secret();
-}
-```
-
-```anti refused
-//! error: `cached` is protected in `Square`
+//! error: `protected` is no level, an item or a member is `pub` or private to its module
 class Square
 {
 	pub side: int = 0,
 	protected cached: int = 0,
 }
-
-fn peek(s: *Square) -> int
-{
-	return s.cached;
-}
 ```
 
 ```anti refused
-//! error: `internal` marks a module item, and a class member is `pub`, `protected` or neither
+//! error: `internal` is no level, an item or a member is `pub` or private to its module
 class Square
 {
 	internal fn area(self) -> int
@@ -329,21 +303,16 @@ class Square
 }
 ```
 
-`protected fn helper()` at module level is refused the other way round, with `` `protected` marks a class member, and a module item is `pub`, `internal` or neither ``.
-
-Across modules the messages are the same for the members of a class. A private function of a class of a library is reported as private, since the library file carries its name. An item of a module that another module may not see is reported as missing. The module `com.example.shapes` below holds an `internal` and a private function, and was compiled with `--package-name com.example`.
+Across modules a private member of a class is reported with the module that declares it. A private function of a class of a library is reported as private, since the library file carries its name. A private item of a module is reported as missing. The module `com.example.shapes` below holds a private function and a class `Square` with the private function `secret`.
 
 ```text
 src/com/example/use_private.anti:5:9: error: `shapes` has no public item `private_here`
-src/com/example/use_secret.anti:5:9: error: `secret` is private to `Square`
-src/com/example/use_internal.anti:5:9: error: `shapes` has no public item `shared_inside`
+src/com/example/use_secret.anti:5:9: error: `secret` is private to `com.example.shapes`
 ```
-
-The third line comes from a compile with `--package-name com.other`. With `--package-name com.example` the same file compiles.
 
 ### How antic builds it
 
-Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. What changes is how a function of a class is called. A `pub` function of a class has an entry in the table of the class, and a call through a pointer to a class that is not `final` dispatches through it. A private or protected function has no entry, and every call of it is direct.
+Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. What changes is how a function of a class is called. A `pub` function of a class has an entry in the table of the class, and a call through a pointer to a class that is not `final` dispatches through it. A private function has no entry, and every call of it is direct.
 
 ```llvm excerpt=visible target=linux-x86_64 mode=dev
   call void (ptr, i64) @visible.Counter.bump(ptr %v4, i64 %v5)
@@ -357,7 +326,7 @@ ptr @visible.Counter.copy, ptr @visible.Counter.add, ptr @visible.Counter.probed
 - `bump` is `hidden`, as every function of the module is.
 - The table of `Counter` ends with `add` and `probed` after the seven functions of `Object`. It has 10 entries, and none is `bump`.
 
-The interface in the library file of a module carries its `pub` items, its `internal` items with their mark, and the `pub` and protected functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares every field of an exported class, with `/* private */` on the private ones, and no private or protected function.
+The interface in the library file of a module carries its `pub` items and the `pub` functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares every field of an exported class, with `/* private */` on the private ones, and no private function.
 
 Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, and `sema_declare_direct_names` of `src/antic/sema_declare.c` an item of a library. `carried_member` and `is_private_member` of `src/antic/antl_write.c` decide what the library file carries, and `src/antic/header.c` what the header declares.
 
@@ -366,18 +335,18 @@ Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, 
 | Cost | Dev | Release |
 |---|---|---|
 | A check of visibility | none at run time | none |
-| A call of a private or protected function | one direct call | one direct call, or none after inlining |
+| A call of a private function | one direct call | one direct call, or none after inlining |
 | A call of a `pub` function of a class that is not `final`, through a pointer | two loads and an indirect call | a direct call where the whole-program pass devirtualises it |
 | A table entry | one pointer, 8 bytes, per `pub` function of the class | the same |
 
-A helper of a class that no other class needs is private. It costs no table entry and is never dispatched. `protected` is for a member a class below needs. `internal` is for an item the modules of one package share and a user of the package does not see. An item a user calls is `pub`.
+A helper that no other module needs is private. It costs no table entry and is never dispatched. An item or a member another module calls is `pub`.
 
 ### Pitfalls
 
 For a Java programmer:
 
-- No level without a keyword is shared by a package. An item without a marker is private to its module, and `internal` is the package level.
-- `protected` gives nothing to the rest of the module. A function of the module that is no `operator fn` reads no protected field.
+- No level is shared by a package. An item without a marker is private to its module, and a member without one as well.
+- No `protected` exists. A class below in another module reaches the `pub` members of its base alone.
 
 For a C programmer:
 
@@ -386,7 +355,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- No `friend` exists. An `operator fn` of the module is the one way past a private member.
+- No `friend` exists. Every function of the module of a class reaches its private members, and no function of another module does.
 - A private function is never in the table, so a class below cannot replace it. A function that a class below replaces is `pub`.
 
 ## Library files
@@ -411,10 +380,10 @@ A library file serves every target. Its IR holds no size and no offset, only sym
 
 The interface in the file carries what another module may name, and what the checker of that module needs:
 
-- every `pub` item, and every `internal` one with its mark, with its type as the source spells it, so `anti doc` writes `f64` where the source writes `f64`;
+- every `pub` item, with its type as the source spells it, so `anti doc` writes `f64` where the source writes `f64`;
 - the parameter names of each function, its defaults, its `own` parameters and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
-- each class with its `pub` and protected functions, its constants and static fields, and the name alone of each private function;
+- each class with its `pub` functions, its constants and static fields, and the name alone of each private function;
 - the checked tree of each generic function and type, with every function of its body. A function of a class with type parameters of its own is not carried yet;
 - the imports, the `link` lines and the doc text of the module.
 

@@ -170,9 +170,8 @@ int check_run(const struct check_request *r)
     size_t i;
     int status = 0;
 
-    /* DESIGN: the package name of the manifest rides on every call. The
-       modules of one package share an `internal` item, and the interface
-       files this run writes carry the name. The source and the test
+    /* DESIGN: the package name of the manifest rides on every call, and
+       the interface files this run writes carry it. The source and the test
        directory are search roots of the run, because the directories
        under them mirror the module paths. */
     if (!manifest_layout_read(MANIFEST_FILE, &src, &test, &build,

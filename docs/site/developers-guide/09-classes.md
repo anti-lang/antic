@@ -25,7 +25,7 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
 - `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
 - `final class` cannot be inherited.
-- A field is private to its class unless it is `pub` or `protected`. `pub` is visible everywhere, and `protected` in the class and the classes below it.
+- A field is private to its module unless it is `pub`, which makes it visible everywhere. Every function of the module reaches a private field, and a function of another module is refused: "`hp` is private to `game.units`".
 - A derived class adds fields after those of its base. It redeclares no field and no function of its chain, apart from a `concrete fn`.
 
 A class is used as a value or behind a pointer, and the program chooses.
@@ -52,7 +52,7 @@ export abstract class Shape
 {
 	pub x: f32 = 0.0,
 	pub y: f32 = 0.0,
-	protected sides: u8 = 0,
+	sides: u8 = 0,
 
 	abstract fn area(self) -> f32;
 
@@ -183,25 +183,8 @@ class Big inherits Dot { }
 ```
 
 ```anti refused
-//! error: `secret` is private to `Safe`
-class Safe { secret: int = 0, }
-
-fn peek(s: *Safe) -> int
-{
-	return s.secret;
-}
-```
-
-```anti refused
-//! error: `x` is protected in `Base`
+//! error: `protected` is no level, an item or a member is `pub` or private to its module
 class Base { protected x: int = 0, }
-
-class Derived inherits Base { }
-
-fn peek(d: *Derived) -> int
-{
-	return d.x;
-}
 ```
 
 ```anti refused
@@ -760,7 +743,7 @@ A method of Java is virtual unless it is `private`, `static` or `final`, and the
 A function of a class body takes `self`, a `*Class`, as its first parameter. A field is always written `self.x`: a bare `x` in a body is a local, a parameter, a constant of the class or an item of the module.
 
 - `pub fn` has an entry in the table of the class and is visible everywhere.
-- `fn` without a marker is private to the class, and `protected fn` reaches the classes below. Neither has a table entry, and both are called directly.
+- `fn` without a marker is private to the module. It has no table entry and is called directly.
 - `abstract fn f(self) -> R;` has no body and is `pub`. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`.
 - `concrete fn f(self)` replaces an inherited entry. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
 - `concrete fn Animal::speak(self)` names the base whose entry it replaces, for the reader. A name that is no base and no interface of the class is refused. The interfaces of the next section take the same form, where it chooses one table.
@@ -818,7 +801,7 @@ import anti.text;
 export abstract class Shape
 {
 	pub scale: f32 = 1.0,
-	protected const UNIT: f32 = 1.0;
+	const UNIT: f32 = 1.0;
 
 	abstract fn area(self) -> f32;
 
@@ -1001,19 +984,6 @@ class Loud inherits Animal
 ```
 
 ```anti refused
-//! error: `helper` is private to `Animal`
-class Animal
-{
-	fn helper(self) -> int { return 1; }
-}
-
-fn poke(a: *Animal) -> int
-{
-	return a.helper();
-}
-```
-
-```anti refused
 //! error: `abstract fn make` takes `self` as its first parameter
 abstract class Shape
 {
@@ -1122,7 +1092,7 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 | Cost | Dev | Release |
 |---|---|---|
 | A field read or write | one load or store at a constant offset | one instruction |
-| A call of a private, protected, static or `final` function | one direct call | one direct call, or inlined |
+| A call of a private, static or `final` function | one direct call | one direct call, or inlined |
 | A call of a `pub` function through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
 | A call of a `pub` function on a value | one direct call, since the class of a value is known | the same, or inlined |
 | Bytes per `pub` function | 8 in the table of every class of the chain below | the same |
@@ -1131,9 +1101,9 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 
 The choice among the forms of a function:
 
-- A private, protected, static or `final` function is a direct call in every build, and `opt` may inline it.
+- A private, static or `final` function is a direct call in every build, and `opt` may inline it.
 - A `pub` function that a derived class may replace is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
-- A free function of the module with the object as its first parameter is a direct call and reaches the `pub` members alone. It suits an operation that the class does not need to own.
+- A free function of the module with the object as its first parameter is a direct call and reaches every member, the private ones included. It suits an operation that the class does not need to own.
 - A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value with a context of its own.
 
 ### Pitfalls

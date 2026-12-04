@@ -1,1 +1,1 @@
-types_struct_with_internal.anti:8:2: error: `internal` marks a module item, and a member of a struct is `pub` or neither
+types_struct_with_internal.anti:8:2: error: `internal` is no level, an item or a member is `pub` or private to its module

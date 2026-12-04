@@ -114,7 +114,6 @@ struct checker {
     struct diagnostics *diags;
     struct module *module;
     struct name module_name;
-    const char *package;        /* the package this compilation builds */
     const struct interface *const *libraries;
     size_t library_count;
     struct scope module_scope;
@@ -303,8 +302,7 @@ struct symbol *sema_module_find(const struct checker *c,
                                 const struct name *name);
 const struct interface *sema_find_library(const struct checker *c,
                                           const struct name *module);
-struct symbol *sema_library_item(const struct checker *c,
-                                 const struct interface *lib,
+struct symbol *sema_library_item(const struct interface *lib,
                                  const struct name *name);
 bool sema_direct_item(const struct symbol *sym);
 /* Put name with its symbol sym into the scope s. */
@@ -455,11 +453,10 @@ struct type *sema_check_binary(struct checker *c, struct expr *e,
                                struct type *expected);
 
 /* sema_call.c */
-/* The refusal of the member name, private or protected by vis, that the
-   class owner declares, where the code that names it may not see it. */
+/* The refusal of the private member name that the class owner
+   declares, where the code that names it stands in another module. */
 void sema_refuse_hidden(struct checker *c, struct pos pos,
-                        const struct name *name, enum visibility vis,
-                        const struct type *owner);
+                        const struct name *name, const struct type *owner);
 
 struct type *sema_struct_of(struct type *t);
 bool sema_refuse_abstract_value(struct checker *c, struct pos pos,

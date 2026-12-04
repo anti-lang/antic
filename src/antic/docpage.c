@@ -564,9 +564,7 @@ static void alias_signature(struct doc_entry *one, const struct name *name,
     }
 }
 
-/* One item of the public interface. DESIGN: an `internal` item stands in
-   the interface marked as internal, for the modules of its package. The
-   page of a library leaves it out. */
+/* One item of the public interface. */
 static void interface_item(struct doc_page *p, const struct symbol *sym)
 {
     struct fn_shown fn = {0};
@@ -574,7 +572,7 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
     struct name shown;
     const char *colon;
 
-    if (sym->type == NULL || sym->internal) {
+    if (sym->type == NULL) {
         return;
     }
     spelled_now = sym->spelled;

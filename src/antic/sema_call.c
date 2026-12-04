@@ -419,113 +419,35 @@ const struct type *sema_checking_class(const struct checker *c)
     return owner != NULL && owner->symbol != NULL ? owner->symbol->type : NULL;
 }
 
-/* DESIGN: the `tests` block is part of the module it stands in. It sees
-   every private item of that module, the insides of its classes included,
-   by TOOL-5 of docs/v2-spec.md. It reaches a class of the module being
-   compiled alone. A level of another module is checked as ever, and no
-   block reaches into a library. */
-static bool from_test_block(const struct checker *c, const struct type *t)
-{
-    const struct item *named = sema_named_function(c);
-
-    return named != NULL && named->in_tests && t != NULL &&
-           types_same_name(&t->module, &c->module_name);
-}
-
 static bool descends_or_copies(const struct type *a, const struct type *b);
 
-/* DESIGN: an `operator fn` at module level belongs with the classes of
-   its module, whose `==`, hash and order it gives. It reaches their
-   private and protected fields and functions, so a class keeps no public
-   function for its operators alone. An ordinary function of the module
-   and an operator of another module reach none. A copy of a generic
-   operator of a library keeps the module of the generic, which its
-   home names. A closure inside the operator reaches what it reaches. */
-static bool from_module_operator(const struct checker *c,
-                                 const struct type *t)
+/* DESIGN: C-4 of docs/v2-spec.md gives two levels. A public member is
+   visible everywhere. A private one is visible in the whole module that
+   declares it, its `tests` block and its operators included, and in no
+   other. A copy of a generic of a library is checked as part of the
+   module of its generic, which the home of the function names. The level
+   costs nothing at run time. */
+static bool level_allows(const struct checker *c, enum visibility vis,
+                         const struct type *declared_in)
 {
     const struct item *named = sema_named_function(c);
 
-    if (named == NULL || !named->is_operator || named->owner != NULL ||
-        t == NULL) {
-        return false;
-    }
-    if (named->home_module != NULL) {
-        return strlen(named->home_module) == t->module.length &&
-               memcmp(named->home_module, t->module.text,
-                      t->module.length) == 0;
-    }
-    return types_same_name(&t->module, &c->module_name);
-}
-
-/* The item of the module that declares the class t, a copy of a
-   generic read as the generic, or NULL for a class of another module. */
-static const struct item *class_item(const struct checker *c,
-                                     const struct type *t)
-{
-    const struct module *module = c->module;
-    size_t i;
-
-    if (t->generic != NULL) {
-        t = t->generic;
-    }
-    for (i = 0; module != NULL && i < module->item_count; i++) {
-        const struct item *it = module->items[i];
-        if (it->symbol != NULL && it->symbol->type == t) {
-            return it;
-        }
-    }
-    return NULL;
-}
-
-/* Whether the classes a and b are one class of the module, a copy of a
-   generic read as the generic. */
-static bool one_class(const struct checker *c, const struct type *a,
-                      const struct type *b)
-{
-    const struct item *x = class_item(c, a);
-
-    return x != NULL && x == class_item(c, b);
-}
-
-/* DESIGN: the four levels of the object model document. A public member
-   is visible everywhere. A protected one reaches the class that declares
-   it and every class below it. A private one reaches its own class
-   alone. Every level is decided here and costs nothing at run time. */
-static bool level_allows(const struct checker *c, enum visibility vis,
-                         const struct type *declared_in, const struct type *t)
-{
-    const struct type *from = sema_checking_class(c);
-
-    if (vis == VIS_PUB) {
+    if (vis == VIS_PUB || declared_in == NULL) {
         return true;
     }
-    if (from_test_block(c, declared_in != NULL ? declared_in : t) ||
-        from_module_operator(c, declared_in != NULL ? declared_in : t)) {
-        return true;
+    if (named != NULL && named->home_module != NULL) {
+        return strlen(named->home_module) == declared_in->module.length &&
+               memcmp(named->home_module, declared_in->module.text,
+                      declared_in->module.length) == 0;
     }
-    if (from == NULL) {
-        return false;
-    }
-    if (declared_in == NULL) {
-        declared_in = t;
-    }
-    /* A generic class below a generic base inherits a copy of it, whose
-       members are those of the generic. */
-    if (vis == VIS_PROTECTED && (sema_descends_from(from, declared_in) ||
-                                 descends_or_copies(from, declared_in))) {
-        return true;
-    }
-    return from == declared_in || one_class(c, from, declared_in);
+    return types_same_name(&declared_in->module, &c->module_name);
 }
 
 void sema_refuse_hidden(struct checker *c, struct pos pos,
-                        const struct name *name, enum visibility vis,
-                        const struct type *owner)
+                        const struct name *name, const struct type *owner)
 {
-    sema_error_at(c, pos, "`%.*s` is %s `%s`", (int)name->length, name->text,
-                  vis == VIS_PROTECTED ? "protected in" : "private to",
-                  sema_tn(owner));
+    sema_error_at(c, pos, "`%.*s` is private to `%.*s`", (int)name->length,
+                  name->text, (int)owner->module.length, owner->module.text);
 }
 
 /* The refusal of the atomic field name where it is named outside its own
@@ -545,23 +467,28 @@ static void refuse_atomic(struct checker *c, struct pos pos,
 static bool member_visible(const struct checker *c, const struct type *t,
                            const struct item *m)
 {
-    enum visibility vis = m->vis;
-    const struct type *home = sema_declaring_class(m);
+    const struct type *from = sema_checking_class(c);
+    const struct type *declared_in = sema_declaring_class(m);
 
     /* DESIGN: a function or a constant of a struct or an enum body is
        `pub` or private to its module, by `C-4` of docs/v2-spec.md. A
        module reaches its own wherever it names them, and another module
        finds the private ones among the names its library file carries
        without a type. */
-    if (home != NULL && home->kind != TYPE_CLASS &&
-        (vis == VIS_PUB || types_same_name(&home->module, &c->module_name))) {
+    if (declared_in != NULL && declared_in->kind != TYPE_CLASS &&
+        (m->vis == VIS_PUB ||
+         types_same_name(&declared_in->module, &c->module_name))) {
         return true;
     }
-    if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
-        vis != VIS_PUB) {
-        vis = VIS_PROTECTED;
+    if (declared_in == NULL) {
+        declared_in = t;
     }
-    return level_allows(c, vis, sema_declaring_class(m), t);
+    if (m->kind == ITEM_FN && sema_name_is(&m->name, "construct") &&
+        from != NULL && (sema_descends_from(from, declared_in) ||
+                         descends_or_copies(from, declared_in))) {
+        return true;
+    }
+    return level_allows(c, m->vis, declared_in);
 }
 
 /* Whether the class declares a `construct` that takes arguments. */
@@ -667,7 +594,7 @@ static bool field_visible(const struct checker *c, const struct type *s,
     if (s->kind != TYPE_CLASS || f->form != FIELD_PLAIN) {
         return true;
     }
-    return level_allows(c, f->vis, f->home != NULL ? f->home : s, s);
+    return level_allows(c, f->vis, f->home != NULL ? f->home : s);
 }
 
 /* The module-level `operator fn` of the module of s that shares the name
@@ -688,7 +615,7 @@ static struct symbol *shared_operator(const struct checker *c,
         return sema_scope_find_local(&c->module_scope, &shared);
     }
     lib = sema_find_library(c, &s->module);
-    return lib != NULL ? sema_library_item(c, lib, &shared) : NULL;
+    return lib != NULL ? sema_library_item(lib, &shared) : NULL;
 }
 
 /* DESIGN: a name on a value resolves in the body of its type first, and
@@ -727,7 +654,7 @@ struct symbol *sema_module_function(const struct checker *c,
         return sema_direct_item(sym) ? NULL : sym;
     }
     lib = sema_find_library(c, &s->module);
-    return lib != NULL ? sema_library_item(c, lib, name) : NULL;
+    return lib != NULL ? sema_library_item(lib, name) : NULL;
 }
 
 /* The import that the base of module.name refers to, or NULL when the
@@ -752,7 +679,7 @@ static struct type *check_qualified(struct checker *c, struct expr *e,
 {
     struct name base = e->as.field.base->as.name;
     struct name name = e->as.field.name;
-    struct symbol *item = sema_library_item(c, module->home, &name);
+    struct symbol *item = sema_library_item(module->home, &name);
 
     if (item == NULL) {
         sema_error_at(c, e->pos, "`%.*s` has no public item `%.*s`",
@@ -910,8 +837,7 @@ static bool private_of_library(struct checker *c, struct pos pos,
     if (owner == NULL) {
         return false;
     }
-    sema_error_at(c, pos, "`%.*s` is private to `%s`", (int)name->length,
-                  name->text, sema_tn(owner));
+    sema_refuse_hidden(c, pos, name, owner);
     return true;
 }
 
@@ -952,7 +878,7 @@ static bool no_method_call(struct checker *c, struct expr *call,
     }
     if (hidden != NULL && !member_visible(c, s, hidden)) {
         const struct type *owner = sema_declaring_class(hidden);
-        sema_refuse_hidden(c, field->pos, &field->as.field.name, hidden->vis,
+        sema_refuse_hidden(c, field->pos, &field->as.field.name,
                            owner != NULL ? owner : s);
         return false;
     }
@@ -1695,7 +1621,7 @@ struct type *sema_interface_named(struct checker *c,
                       qualifier->text);
         return NULL;
     }
-    sym = sema_library_item(c, lib, name);
+    sym = sema_library_item(lib, name);
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
         sema_error_at(c, pos, "`%.*s` has no public class `%.*s`",
                       (int)qualifier->length, qualifier->text,
@@ -1990,7 +1916,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         /* `m.C(args)` builds a class of another module, as `C(args)`
            does, by T030. */
         struct symbol *item =
-            sema_library_item(c, module->home, &callee->as.field.name);
+            sema_library_item(module->home, &callee->as.field.name);
         if (item != NULL && item->kind == SYMBOL_STRUCT &&
             item->type != NULL && item->type->kind == TYPE_CLASS) {
             struct name name = callee->as.field.name;
@@ -2043,7 +1969,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_FIELD &&
         (module = module_qualifier(c, callee->as.field.base)) != NULL &&
-        (sym = sema_library_item(c, module->home,
+        (sym = sema_library_item(module->home,
                  &callee->as.field.base->as.field.name)) != NULL &&
         sym->kind == SYMBOL_STRUCT) {
         return type_callee(c, sym->type, g, form);
@@ -2301,8 +2227,7 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
           c->ctx.within->symbol != NULL &&
           c->ctx.within->symbol->type == sema_declaring_class(m))) {
         const struct type *owner = sema_declaring_class(m);
-        sema_refuse_hidden(c, e->pos, name, m->vis,
-                           owner != NULL ? owner : t);
+        sema_refuse_hidden(c, e->pos, name, owner != NULL ? owner : t);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: a static field is a global of the class and not a
@@ -2390,7 +2315,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
         const struct symbol *outer = module_qualifier(c, e->as.field.base);
         struct symbol *sym =
             outer != NULL
-                ? sema_library_item(c, outer->home,
+                ? sema_library_item(outer->home,
                                     &e->as.field.base->as.field.name)
                 : NULL;
         /* `m.Pair<int, str>.make` names a member of a copy, as the
@@ -2448,8 +2373,7 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
        of it is. */
     if (m != NULL && m->kind == ITEM_FN && !member_visible(c, s, m)) {
         const struct type *owner = sema_declaring_class(m);
-        sema_refuse_hidden(c, e->pos, name, m->vis,
-                           owner != NULL ? owner : s);
+        sema_refuse_hidden(c, e->pos, name, owner != NULL ? owner : s);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: a function of a value named and not called is refused, by
@@ -2508,7 +2432,7 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
     /* A field the checker wrote to reach a base or a promoted name
        carries no level of its own. */
     if (!e->as.field.promoted && !field_visible(c, s, f)) {
-        sema_refuse_hidden(c, e->pos, name, f->vis, s);
+        sema_refuse_hidden(c, e->pos, name, s);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: an atomic field is read and written by its own calls
@@ -2622,7 +2546,7 @@ size_t sema_chain_fields(const struct type *t, struct struct_field *out)
    type. Every field appears exactly once, and a union literal names one
    field, which skip_missing allows. */
 /* DESIGN: a literal outside the class names its public fields alone. A
-   private or protected field then takes its default, so the value is
+   private field then takes its default, so the value is
    still complete. A literal inside the class may name any field. */
 bool sema_check_field_inits(struct checker *c, struct expr *e,
                             const struct struct_field *fields,
@@ -2668,8 +2592,7 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
         }
         if (f->home != NULL && f->home->kind == TYPE_CLASS &&
             !field_visible(c, f->home, f)) {
-            sema_refuse_hidden(c, inits[i].pos, &inits[i].name, f->vis,
-                               f->home);
+            sema_refuse_hidden(c, inits[i].pos, &inits[i].name, f->home);
             ok = false;
         }
         if (!sema_require(c, inits[i].value,

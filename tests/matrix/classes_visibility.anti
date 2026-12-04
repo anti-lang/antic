@@ -1,15 +1,15 @@
-//! What each level of a member lets through. A class reaches its private
-//! members, in a closure and in a literal as well. A class below reaches the
-//! protected members of its chain, on itself and on another object. An
-//! `operator fn` at module level reaches the private members of the classes of
-//! its module, and `use` promotes the public members of its type.
+//! A private member is visible in its whole module. Its class reaches it, in a
+//! closure and in a literal as well. A class below reaches the private members
+//! of its chain, on itself and on another object. A function of the module and
+//! an `operator fn` at module level reach the private members of its classes,
+//! and `use` promotes the public members of its type.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 class Shape
 {
 	secret: int = 1,
-	protected x: int = 4,
+	x: int = 4,
 	pub open: int = 16,
 
 	fn helper(self) -> int
@@ -17,7 +17,7 @@ class Shape
 		return self.secret * 2;
 	}
 
-	protected fn guard(self) -> int
+	fn guard(self) -> int
 	{
 		return self.helper() + self.x;
 	}
@@ -81,12 +81,18 @@ class Car
 	pub doors: int = 4,
 }
 
+fn outside(s: *Shape) -> int
+{
+	return s.secret + s.x + s.helper() + s.guard();
+}
+
 fn main() -> int
 {
 	let shape = Shape.with(5);
 	let circle = Circle { open: 32 };
 	printf("its own class: %d\n".ptr, shape.through_a_closure() as c_int);
 	printf("a class below: %d %d\n".ptr, circle.own_chain() as c_int, circle.other_object(&shape) as c_int);
+	printf("a function of the module: %d\n".ptr, outside(&shape) as c_int);
 	printf("public: %d %d\n".ptr, shape.open as c_int, circle.open as c_int);
 	let same = Account.of(5) == Account.of(5);
 	let other = Account.of(5) != Account.of(6);

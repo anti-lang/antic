@@ -1,6 +1,5 @@
-//! A module of the package of the levels library. It reaches every internal
-//! item of the library, and the protected members of `Account` from a class
-//! below it.
+//! A module beside the levels library. It reaches every public item of the
+//! library, and the public members of `Account` from a class below it.
 
 import com.example.levels.{NearCounter, NearPoint, near};
 

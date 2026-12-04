@@ -1,4 +1,5 @@
-//! `protected` is a level of a class member.
+//! `protected` is no level, and before a function of the module it gets one
+//! message.
 
 protected fn helper() -> int
 {

@@ -41,7 +41,7 @@ _Static_assert(ITEM_VAR == 9, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
-_Static_assert(VIS_PUB == 3, "raise ANTL_VERSION, then update this");
+_Static_assert(VIS_PUB == 1, "raise ANTL_VERSION, then update this");
 _Static_assert(FN_CONCRETE == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(EVAL_DONE == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(CONST_REPEAT == 10, "raise ANTL_VERSION, then update this");
@@ -1242,8 +1242,7 @@ static void put_extern(struct writer *w, struct io *io,
     antl_put_u8(w, (uint8_t)((unsigned)sym->exported |
                              (unsigned)sym->variadic << 1 |
                              (unsigned)sym->may_fail << 2 |
-                             (unsigned)sym->worker << 3 |
-                             (unsigned)sym->internal << 4));
+                             (unsigned)sym->worker << 3));
     antl_put_u8(w, lookup);
     if (lookup == LOOK_MEMBER) {
         antl_put_type_ref(w, it->owner->symbol->type);
@@ -1467,7 +1466,7 @@ static struct symbol *read_extern(struct reader *r)
     marks = antl_get_u8(r);
     lookup = antl_get_u8(r);
     if (r->failed || kind > SYMBOL_CONSTRAINT || type_index >= r->table_count ||
-        marks > 31 || lookup > LOOK_GENERIC) {
+        marks > 15 || lookup > LOOK_GENERIC) {
         antl_damaged(r);
         return NULL;
     }
@@ -1484,7 +1483,6 @@ static struct symbol *read_extern(struct reader *r)
     sym->variadic = (marks >> 1 & 1) != 0;
     sym->may_fail = (marks >> 2 & 1) != 0;
     sym->worker = (marks >> 3 & 1) != 0;
-    sym->internal = (marks >> 4 & 1) != 0;
     sym->state = EVAL_DONE;
     lib = antl_name_equals(&home, r->iface->module) ? r->iface
                                                     : antl_library(r, &home);

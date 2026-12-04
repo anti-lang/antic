@@ -1324,15 +1324,14 @@ void antl_read_items(struct reader *r)
         {
             uint8_t marks = antl_get_u8(r);
             sym->exported = (marks & 1) != 0;
-            sym->internal = (marks >> 1 & 1) != 0;
-            sym->may_fail = (marks >> 2 & 1) != 0;
-            sym->worker = (marks >> 3 & 1) != 0;
-            sym->alias = (marks >> 4 & 1) != 0;
+            sym->may_fail = (marks >> 1 & 1) != 0;
+            sym->worker = (marks >> 2 & 1) != 0;
+            sym->alias = (marks >> 3 & 1) != 0;
             /* A generic function is linked to its declaration once the
                section of the generics is read. */
-            generic = (marks >> 5 & 1) != 0;
-            sym->is_operator = (marks >> 6 & 1) != 0;
-            if (marks > 127 || (sym->alias && kind != SYMBOL_STRUCT) ||
+            generic = (marks >> 4 & 1) != 0;
+            sym->is_operator = (marks >> 5 & 1) != 0;
+            if (marks > 63 || (sym->alias && kind != SYMBOL_STRUCT) ||
                 ((generic || sym->is_operator) && kind != SYMBOL_FN)) {
                 antl_damaged(r);
             }

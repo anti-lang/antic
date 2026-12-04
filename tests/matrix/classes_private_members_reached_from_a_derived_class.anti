@@ -1,6 +1,5 @@
-//! A `protected` field and function of a base are reached from a function of a
-//! derived class and through its chain, and stay out of reach of `main`, which
-//! uses the public function.
+//! A private field and function of a base are reached from a function of a
+//! derived class of the module and through its chain.
 
 import anti.io;
 import anti.text;
@@ -13,9 +12,9 @@ fn say(s: str)
 
 class Account
 {
-	protected balance: int = 0,
+	balance: int = 0,
 
-	protected fn apply(self, n: int)
+	fn apply(self, n: int)
 	{
 		self.balance += n;
 	}

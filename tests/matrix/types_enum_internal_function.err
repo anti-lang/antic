@@ -1,1 +1,1 @@
-types_enum_internal_function.anti:14:2: error: `internal` marks a module item, and a member of an enum is `pub` or neither
+types_enum_internal_function.anti:14:2: error: `internal` is no level, an item or a member is `pub` or private to its module

@@ -381,7 +381,7 @@ static void add_constraint(struct checker *c, struct type *p,
             module != NULL && module->kind == SYMBOL_MODULE
                 ? module->home
                 : sema_find_library(c, &r->module);
-        sym = lib != NULL ? sema_library_item(c, lib, &r->name) : NULL;
+        sym = lib != NULL ? sema_library_item(lib, &r->name) : NULL;
         if (sym != NULL && sym->kind == SYMBOL_CONSTRAINT) {
             p->hooks |= sym->type->hooks;
             for (i = 0; i < sym->type->iface_count; i++) {
@@ -1655,7 +1655,7 @@ static bool resolve_arg(struct checker *c, const struct name *name,
         struct symbol *sym =
             a->module.length == 0
                 ? sema_lookup(c, &a->name)
-                : sema_library_item(c, sema_lookup(c, &a->module)->home,
+                : sema_library_item(sema_lookup(c, &a->module)->home,
                                     &a->name);
         /* A constant whose value was refused had its message, and one
            of another type names its type, by T282 of

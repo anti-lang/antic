@@ -51,7 +51,7 @@ pub class Canvas
 	/// The name of the drawing.
 	pub name: str,
 	/// How many shapes stand on it.
-	protected count: int = 0,
+	count: int = 0,
 	private_note: int = 0,
 
 	/// The most shapes a canvas holds.
@@ -137,7 +137,7 @@ pub worker fn measure(c: Circle) -> int
 }
 
 /// The count every canvas starts at, which the package alone sees.
-internal const START: int = 0;
+const START: int = 0;
 
 fn helper(n: int) -> int
 {

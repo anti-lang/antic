@@ -1,1 +1,1 @@
-modules_internal_field.anti:5:2: error: `internal` marks a module item, and a class member is `pub`, `protected` or neither
+modules_internal_field.anti:5:2: error: `internal` is no level, an item or a member is `pub` or private to its module

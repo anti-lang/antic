@@ -65,12 +65,8 @@ static void field_marks(struct parser *p, struct param *field)
     } else if (parser_accept(p, TOKEN_USE)) {
         field->form = FIELD_USE;
     }
-    if (field->form == FIELD_PLAIN) {
-        if (parser_accept(p, TOKEN_PUB)) {
-            field->vis = VIS_PUB;
-        } else if (parser_accept(p, TOKEN_PROTECTED)) {
-            field->vis = VIS_PROTECTED;
-        }
+    if (field->form == FIELD_PLAIN && parser_accept(p, TOKEN_PUB)) {
+        field->vis = VIS_PUB;
     }
     /* `own` is a contextual word before a field name, so a field may
        still carry that name. */
@@ -112,21 +108,11 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
        or the end of the body follows it. */
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
         struct param field;
-        /* `internal` is a level of a module item. The word is dropped
-           after its message, so the member after it parses and gives
-           no second message, by T071 of docs/audit/tests-findings.md. A
-           type has a message of its own for it. */
-        if (parser_check(p, TOKEN_INTERNAL) && !parser_starts_type(p)) {
-            const struct token *word = parser_peek(p);
-            diagnostics_add(p->diags, word->line, word->column,
-                            "`internal` marks a module item, and a class "
-                            "member is `pub`, `protected` or neither");
-            p->ok = false;
-            parser_next(p);
-            continue;
-        }
         if (parser_starts_type(p)) {
             parser_refuse_type(p, it);
+            continue;
+        }
+        if (parser_refuse_level(p)) {
             continue;
         }
         if (parser_starts_member(p)) {
@@ -377,17 +363,7 @@ static struct item *item_level(struct parser *p)
     it->exported = parser_accept(p, TOKEN_EXPORT);
     it->pub = it->exported || parser_accept(p, TOKEN_PUB);
     it->vis = it->pub ? VIS_PUB : VIS_PRIVATE;
-    /* DESIGN: `internal` reaches every module under the same package
-       root. It is a level of a module item, and never of a class
-       member, since a member is reached through its class, whose own
-       level says who may name it. */
-    if (!it->pub && parser_accept(p, TOKEN_INTERNAL)) {
-        it->vis = VIS_INTERNAL;
-    } else if (parser_check(p, TOKEN_PROTECTED)) {
-        parser_error_here(p, "`protected` marks a class member, and a module "
-                             "item is `pub`, `internal` or neither");
-        return NULL;
-    }
+    parser_refuse_level(p);
     /* DESIGN: export marks items that Anti defines for C. An extern fn is
        defined in C already, so exporting one would define it twice. */
     if (it->exported && parser_peek(p)->kind == TOKEN_EXTERN) {
@@ -544,12 +520,6 @@ static struct item *item_level(struct parser *p)
            row "Module variables" of the definition of done. */
         if (it->exported) {
             parser_error_here(p, "`export` takes no module variable");
-            return NULL;
-        }
-        /* P-5 gives a module variable two levels, private and `pub`. */
-        if (it->vis == VIS_INTERNAL) {
-            parser_error_here(p, "a module variable is private or `pub`, "
-                                 "and `internal` takes none");
             return NULL;
         }
         parser_next(p);

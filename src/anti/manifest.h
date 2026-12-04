@@ -60,9 +60,9 @@ const char *manifest_value(const struct anti_toml *doc, const char *key);
 /* The source, test and build directories of a project, which `[layout]`
    of the manifest may name, and the package name of `[package]`. The
    defaults of docs/tooling.md stand where the file does not, and a
-   missing file gives the defaults and no package name. The package name
-   decides which modules share an `internal` item, so every compile of
-   `anti check`, `anti build`, `anti test` and `anti doc` carries it. */
+   missing file gives the defaults and no package name. Every compile of
+   `anti check`, `anti build`, `anti test` and `anti doc` carries the
+   package name. */
 bool manifest_layout_read(const char *path, struct text *src,
                           struct text *test, struct text *build,
                           struct text *package);

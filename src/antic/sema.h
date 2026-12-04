@@ -106,7 +106,6 @@ struct symbol {
        reader does not make. A symbol with an item reads the item. */
     bool is_operator;
     bool may_fail;                  /* SYMBOL_FN written `may fail` */
-    bool internal;                  /* `internal`: the package alone sees it */
     bool caught;                    /* the error a `catch` binds */
     /* A local that a `let` or a `=` gave an address that a view by `as`
        made, or that was made from one, see sema_value_view. */
@@ -192,7 +191,6 @@ struct interface {
    libraries and the root that types holds. */
 struct sema_inputs {
     const char *module_name;        /* the module path */
-    const char *package;            /* NULL: the module path */
     const struct interface *const *libraries;   /* every loaded library */
     size_t library_count;
     struct types *types;

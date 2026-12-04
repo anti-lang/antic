@@ -795,9 +795,7 @@ static void class_fields(struct text *out, const struct type *t)
         text_append(out, text_cstr(&field));
         text_appendf(out, ";%s%s\n",
                      f->owned ? "   /* own */" : "",
-                     f->vis == VIS_PUB ? ""
-                     : f->vis == VIS_PROTECTED ? "   /* protected */"
-                                               : "   /* private */");
+                     f->vis == VIS_PUB ? "" : "   /* private */");
         text_free(&field);
     }
 }

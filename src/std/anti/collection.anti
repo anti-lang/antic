@@ -123,9 +123,9 @@ pub abstract class Collection<T>
 	/// The number of elements.
 	pub count: int = 0,
 	/// The allocator of every block the collection holds.
-	protected from: *mem.Allocator,
+	pub from: *mem.Allocator,
 	/// The changes of the size, which an iterator of the collection watches.
-	protected changes: lang.Changes = lang.Changes {
+	pub changes: lang.Changes = lang.Changes {
 		count: 0,
 		at: lang.SourceLocation {
 			file: "",
@@ -363,7 +363,7 @@ pub abstract class Collection<T>
 
 	/// Count a change of the size by `by` elements, made at `at`, which a `for`
 	/// over the collection sees.
-	protected fn resized(self, by: int, at: lang.SourceLocation)
+	pub fn resized(self, by: int, at: lang.SourceLocation)
 	{
 		self.count += by;
 		self.changes.count += 1;
@@ -371,14 +371,14 @@ pub abstract class Collection<T>
 	}
 
 	/// The watch of the changes that an iterator of the collection holds.
-	protected fn watch(self) -> lang.Watch
+	pub fn watch(self) -> lang.Watch
 	{
 		return lang.Watch { changes: &self.changes, count: self.changes.count };
 	}
 
 	/// Stop the program for a place that holds no element, which the place
 	/// function `form` was given.
-	protected fn no_element(self, form: str) -> never
+	pub fn no_element(self, form: str) -> never
 	{
 		let name = self.type_name();
 		let e = lang.Error.new(0,
@@ -393,7 +393,7 @@ pub abstract class Collection<T>
 	/// slot then finds a zero table and tears nothing down, as it does in the
 	/// room `alloc(T, n)` gives. A collection moves its elements as bytes and
 	/// zeroes the slots they leave, with `close_gap`.
-	protected fn room(self, n: int) -> ?*T
+	pub fn room(self, n: int) -> ?*T
 	{
 		if n <= 0 {
 			return none;
@@ -402,7 +402,7 @@ pub abstract class Collection<T>
 	}
 
 	/// Give back room that `room` gave.
-	protected fn give_back(self, p: ?*T)
+	pub fn give_back(self, p: ?*T)
 	{
 		self.from.free(p as ?*byte);
 	}
@@ -410,7 +410,7 @@ pub abstract class Collection<T>
 	/// Move the first `used` elements at `p` into new room for `n` and give
 	/// back the old room. Gives `none` and keeps `p` when the allocator has run
 	/// out.
-	protected fn moved(self, p: ?*T, used: int, n: int) -> ?*T
+	pub fn moved(self, p: ?*T, used: int, n: int) -> ?*T
 	{
 		let made = self.room(n) else {
 			return none;
@@ -425,7 +425,7 @@ pub abstract class Collection<T>
 
 	/// Move the elements after the slot `at` of the `used` at `p` one slot down
 	/// as bytes, over the element that left `at`, and zero the last slot.
-	protected fn close_gap(self, p: *T, at: int, used: int)
+	pub fn close_gap(self, p: *T, at: int, used: int)
 	{
 		if at + 1 < used {
 			memmove(&p[at] as ?*byte, &p[at + 1] as ?*byte,
@@ -436,7 +436,7 @@ pub abstract class Collection<T>
 
 	/// The capacity that holds `need` elements when `have` does not: the first
 	/// capacity, doubled as often as it takes.
-	protected fn grown(self, have: int, need: int) -> int
+	pub fn grown(self, have: int, need: int) -> int
 	{
 		let size = have;
 		if size < FIRST_CAPACITY {
@@ -451,7 +451,7 @@ pub abstract class Collection<T>
 	/// A copy of the element at `p`, which owns what it holds: a class value
 	/// takes the copy of its class, an owning struct or tuple a copy of each
 	/// part that owns something, and every other type its bytes.
-	protected fn copy_element(self, p: *T) -> T
+	pub fn copy_element(self, p: *T) -> T
 	{
 		return dup(*p);
 	}
@@ -459,7 +459,7 @@ pub abstract class Collection<T>
 	/// Tear down the element at `p`, which the collection then forgets.
 	///
 	/// The collection hands the element over with the call, so `p` is `own`.
-	protected fn destroy_element(self, own p: *T)
+	pub fn destroy_element(self, own p: *T)
 	{
 		destroy(p);
 	}
@@ -472,7 +472,7 @@ pub abstract class Collection<T>
 	}
 
 	/// Whether `test` accepts the element at the place `at`.
-	protected fn accepts(self, at: int, test: fn(T) -> bool) -> bool
+	pub fn accepts(self, at: int, test: fn(T) -> bool) -> bool
 	{
 		let yes = false;
 		self.lend_place(at, fn(p) {
@@ -648,7 +648,7 @@ fn element_align<T>() -> int
 
 /// The alignment of a block that holds elements of `T` beside words of `int`:
 /// that of the element, and at least that of an `int`.
-internal fn block_align<T>() -> int
+pub fn block_align<T>() -> int
 {
 	let align = element_align<T>();
 	if align < size_of(int) {
@@ -678,7 +678,7 @@ fn room_from<T>(from: *mem.Allocator, n: int) -> ?*T
 /// bytes of each, neither below 0. A product that no `int` holds stops the
 /// program as memory that runs out, since no allocator gives that much, in a
 /// dev build and a release build alike.
-internal fn room_times(a: int, b: int) -> int
+pub fn room_times(a: int, b: int) -> int
 {
 	if b > 0 && a > LARGEST / b {
 		anti_rt_out_of_memory(LARGEST);
@@ -688,7 +688,7 @@ internal fn room_times(a: int, b: int) -> int
 
 /// The sum of two sizes of a room, one of them at least 0, which stops the
 /// program as `room_times` does when no `int` holds it.
-internal fn room_plus(a: int, b: int) -> int
+pub fn room_plus(a: int, b: int) -> int
 {
 	if b > 0 && a > LARGEST - b {
 		anti_rt_out_of_memory(LARGEST);
@@ -705,9 +705,9 @@ internal fn room_plus(a: int, b: int) -> int
 pub abstract class Indexed<T> inherits Collection<T>
 {
 	/// The room, `capacity` slots, or `none` before any.
-	protected items: ?*T = none,
+	pub items: ?*T = none,
 	/// The number of slots that hold elements or room for them.
-	protected capacity: int = 0,
+	pub capacity: int = 0,
 
 	concrete fn first_place(self) -> int
 	{
@@ -765,7 +765,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	}
 
 	/// A walk of the elements from position 0, which lends each in turn.
-	protected fn walk(self) -> IndexedWalk<T>
+	pub fn walk(self) -> IndexedWalk<T>
 	{
 		return IndexedWalk<T>.over(self.items, self.count, self.watch());
 	}
@@ -776,7 +776,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// this for a full room alone, so `push` keeps one compare and no call. The
 	/// sum takes no check of `room_plus`. `count` counts elements that stand in
 	/// memory, so the sum always fits an `int`.
-	protected fn grow(self)
+	pub fn grow(self)
 	{
 		self.resize(self.grown(self.capacity, self.count + 1));
 	}
@@ -784,7 +784,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// Move the elements in order into room for `n` and give back the old room.
 	/// `n` is at least `count`, and 0 gives back the room alone. Stops the
 	/// program when the allocator has run out.
-	protected fn resize(self, n: int)
+	pub fn resize(self, n: int)
 	{
 		if n == 0 {
 			self.give_back(self.items);
@@ -805,7 +805,7 @@ pub abstract class Indexed<T> inherits Collection<T>
 	/// and a collection gives it the bytes of the element. The class copies its
 	/// own bytes into `to` first in both cases, its table among them, since
 	/// only it knows its size, and the copy then takes room of its own here.
-	protected fn copy_into(self, made: *Indexed<T>)
+	pub fn copy_into(self, made: *Indexed<T>)
 	{
 		made.items = none;
 		made.capacity = 0;
@@ -922,7 +922,7 @@ const RUN: int = 20;
 /// PERF DECISION: a merge in place costs a factor of log n over a merge into a
 /// second buffer. It allocates nothing, so a sort never fails and never takes
 /// room from the allocator of the list.
-internal fn sort_stable<T>(s: []T, less: fn(*T, *T) -> bool)
+pub fn sort_stable<T>(s: []T, less: fn(*T, *T) -> bool)
 {
 	let n = s.len;
 	let a = 0;
@@ -1060,7 +1060,7 @@ fn swap_run<T>(s: []T, a: int, b: int, n: int)
 
 /// Swap the elements `i` and `j` of `s` as bytes, so neither is copied or torn
 /// down.
-internal fn swap<T>(s: []T, i: int, j: int)
+pub fn swap<T>(s: []T, i: int, j: int)
 {
 	let x = &s[i] as *byte;
 	let y = &s[j] as *byte;

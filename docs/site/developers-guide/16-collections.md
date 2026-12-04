@@ -168,16 +168,6 @@ fn inside(l: *List<int>) -> *int
 `l[0]` is a call that gives a copy, and a copy has no address. No operation of a list gives a pointer that outlives a call.
 
 ```anti refused
-//! error: `items` is protected in `Indexed<int>`
-import anti.collection.list.{List};
-
-fn block(l: *List<int>) -> ?*int
-{
-	return l.items;
-}
-```
-
-```anti refused
 //! error: `P` has no `lt`, which `sort` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
 import anti.collection.list.{List};
 
@@ -405,7 +395,7 @@ b0:
   %v7 = load i64, ptr %v5, align 8
   %v10 = icmp eq i64 %v3, %v7
 ...
-  tail call fastcc void @"anti.collection.Indexed$3cint$3e.grow"(
+  tail call void @"anti.collection.Indexed$3cint$3e.grow"(
 ...
   store i64 %p1, ptr %v33, align 8
 ...
@@ -696,11 +686,11 @@ b0:
   %v8.i = or i64 %v46.i.i, -9223372036854775808
 ...
   %v23.i = add i64 %v21.i, -1
-  %t13.01.i = and i64 %v23.i, %v8.i
+  %t13.07.i = and i64 %v23.i, %v8.i
 ...
-  %v56.i = icmp eq i64 %v378.i, %v8.i
+  %v56.i = icmp eq i64 %v3714.i, %v8.i
 ...
-  %v86.i = add i64 %t13.06.i, 1
+  %v86.i = add i64 %t13.012.i, 1
   %t13.0.i = and i64 %v86.i, %v23.i
 ...
   %v39.not.i = icmp eq i64 %v37.i, 0

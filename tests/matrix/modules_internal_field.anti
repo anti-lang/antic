@@ -1,4 +1,4 @@
-//! `internal` marks an item of a module, never a field of a class.
+//! `internal` is no level, and before a field of a class it gets one message.
 
 class Counter
 {

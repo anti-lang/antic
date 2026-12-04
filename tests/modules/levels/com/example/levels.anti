@@ -1,10 +1,9 @@
-//! Every kind of item at the three levels of a module: `pub`, `internal` and
-//! none. A module of the package `com.example` reaches the first two, a module
-//! of another package the first alone, and the functions of this module reach
-//! all three. The class `Account` holds a member of each level of a class.
+//! Every kind of item at the two levels of a module, `pub` and private. Another
+//! module reaches the first, and the functions of this module reach both. The
+//! class `Account` holds a member of each level.
 
 pub const OPEN: int = 1;
-internal const NEAR: int = 2;
+pub const NEAR: int = 2;
 const HIDDEN: int = 3;
 
 pub fn open() -> int
@@ -12,7 +11,7 @@ pub fn open() -> int
 	return hidden() + OPEN;
 }
 
-internal fn near() -> int
+pub fn near() -> int
 {
 	return hidden() + NEAR;
 }
@@ -27,7 +26,7 @@ pub fn open_pick<T>(own a: T, own b: T) -> T
 	return hidden_pick(a, b);
 }
 
-internal fn near_pick<T>(own a: T, own b: T) -> T
+pub fn near_pick<T>(own a: T, own b: T) -> T
 {
 	return hidden_pick(b, a);
 }
@@ -37,7 +36,7 @@ fn hidden_pick<T>(own a: T, own b: T) -> T
 	return a;
 }
 
-internal extern fn labs(n: c_long) -> c_long;
+pub extern fn labs(n: c_long) -> c_long;
 
 extern fn llabs(n: c_longlong) -> c_longlong;
 
@@ -46,7 +45,7 @@ pub fn open_abs(n: int) -> int
 	return llabs(n as c_longlong) as int;
 }
 
-internal struct NearPoint
+pub struct NearPoint
 {
 	x: int,
 	y: int,
@@ -64,7 +63,7 @@ pub fn open_point_sum(x: int, y: int) -> int
 	return p.x + p.y;
 }
 
-internal struct NearPair<A, B>
+pub struct NearPair<A, B>
 {
 	first: A,
 	second: B,
@@ -76,7 +75,7 @@ struct HiddenPair<A, B>
 	second: B,
 }
 
-internal union NearWord
+pub union NearWord
 {
 	whole: u32,
 	low: u8,
@@ -88,7 +87,7 @@ union HiddenWord
 	low: u8,
 }
 
-internal enum NearLevel
+pub enum NearLevel
 {
 	Low,
 	High,
@@ -100,7 +99,7 @@ enum HiddenLevel
 	High,
 }
 
-internal class NearCounter
+pub class NearCounter
 {
 	pub n: int = 0,
 
@@ -131,7 +130,7 @@ pub fn open_count(times: int) -> int
 	return c.n;
 }
 
-internal abstract class NearNamed
+pub abstract class NearNamed
 {
 	abstract fn name(self) -> str;
 }
@@ -141,20 +140,20 @@ abstract class HiddenNamed
 	abstract fn name(self) -> str;
 }
 
-internal fn near_name(n: *NearNamed) -> str
+pub fn near_name(n: *NearNamed) -> str
 {
 	return n.name();
 }
 
-internal type NearRow = [2]int;
+pub type NearRow = [2]int;
 
 type HiddenRow = [2]int;
 
-internal constraint NearKey = eq + hash;
+pub constraint NearKey = eq + hash;
 
 constraint HiddenKey = eq + hash;
 
-internal fn near_keyed<K: NearKey>(k: K) -> bool
+pub fn near_keyed<K: NearKey>(k: K) -> bool
 {
 	return hidden_keyed(k);
 }
@@ -164,7 +163,7 @@ fn hidden_keyed<K: HiddenKey>(k: K) -> bool
 	return k == k && k.hash() == k.hash();
 }
 
-internal operator fn add(a: NearPoint, b: NearPoint) -> NearPoint
+pub operator fn add(a: NearPoint, b: NearPoint) -> NearPoint
 {
 	return NearPoint { x: a.x + b.x, y: a.y + b.y };
 }
@@ -175,7 +174,7 @@ let near_base: int = 5;
 pub class Account
 {
 	pub id: int = 0,
-	protected balance: int = 100,
+	pub balance: int = 100,
 	secret: int = 7,
 
 	pub fn total(self) -> int
@@ -183,7 +182,7 @@ pub class Account
 		return self.balance + self.fee();
 	}
 
-	protected fn add(self, n: int)
+	pub fn add(self, n: int)
 	{
 		self.balance += n;
 	}
@@ -198,7 +197,7 @@ pub class Account
 		return Account { id: id };
 	}
 
-	protected fn rate() -> int
+	pub fn rate() -> int
 	{
 		return 3;
 	}

@@ -1,0 +1,13 @@
+//! A module of the package with two public items.
+
+/// Public everywhere.
+pub fn open() -> int
+{
+	return 1 + tuning();
+}
+
+/// The number the program returns.
+pub fn tuning() -> int
+{
+	return 41;
+}

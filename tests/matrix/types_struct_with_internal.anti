@@ -1,5 +1,5 @@
-//! A member of a struct is `pub` or private, and `internal` marks a module
-//! item. [T-7]
+//! A member of a struct is `pub` or private, and `internal` is no level, which
+//! gets one message before a function of the body. [T-7]
 
 struct Pair
 {

@@ -2,21 +2,20 @@
 # [package] without `name`, which Q3 and Q6 of "Answers of 2026-11-01" in
 # docs/decisions.md allow for a project that requires no packages. Such a
 # project is the package of its root module. The project is
-# tests/anti-build/internal, whose modules share an internal item, copied
+# tests/anti-build/package, whose modules share a public item, copied
 # into a directory whose name no module path holds. Run with cmake -P and
 # these values:
 #   ANTI     the anti executable
 #   CASE     the case, one of those below
 #   RUNTIME  the runtime archive
-#   FIXTURE  the directory that holds internal/
+#   FIXTURE  the directory that holds package/
 #   HOST     the target name of this host
 #   WORK     a directory this run writes into
 #
 # program: an empty manifest. The package is the module that holds main,
 # com.example.app. The program of both modes takes the name of the project
-# directory, internal, and returns the internal item of com.example.core,
-# so the modules share their package. The notice names com.example.app
-# last.
+# directory, package, and returns the public item of com.example.core.
+# The notice names com.example.app last.
 #
 # named: [package] holds `program` alone, which names the program of both
 # modes tree.
@@ -42,7 +41,7 @@ cmake_minimum_required(VERSION 3.21)
 
 include("${CMAKE_CURRENT_LIST_DIR}/../program_output.cmake")
 
-set(directory internal)
+set(directory package)
 if(CASE STREQUAL "directory_space")
     set(directory "my tree")
 elseif(CASE STREQUAL "directory_device")
@@ -55,7 +54,7 @@ if(HOST MATCHES "^windows-")
 endif()
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
-file(COPY "${FIXTURE}/internal/" DESTINATION "${project}")
+file(COPY "${FIXTURE}/package/" DESTINATION "${project}")
 write_bytes("${project}/anti.toml" "")
 
 # Run anti in the project. It must succeed and write nothing to the
@@ -106,18 +105,18 @@ function(expect_programs name line)
 endfunction()
 
 if(CASE STREQUAL "program")
-    expect_programs(internal "com.example.app 0.0.0")
+    expect_programs(package "com.example.app 0.0.0")
 elseif(CASE STREQUAL "named")
     write_bytes("${project}/anti.toml" "[package]\nprogram = \"tree\"\n")
     expect_programs(tree "com.example.app 0.0.0")
 elseif(CASE STREQUAL "version")
     write_bytes("${project}/anti.toml" "[package]\nversion = \"1.2.3\"\n")
-    expect_programs(internal "com.example.app 1.2.3")
+    expect_programs(package "com.example.app 1.2.3")
 elseif(CASE STREQUAL "license")
     write_bytes("${project}/anti.toml"
                 "[package]\nlicense = \"MIT\"\nlicense_text = \"LICENSE\"\n")
     write_bytes("${project}/LICENSE" "The licence of the project.\n")
-    expect_programs(internal "com.example.app 0.0.0 MIT")
+    expect_programs(package "com.example.app 0.0.0 MIT")
 elseif(CASE MATCHES "^directory_")
     anti_run(status text err "${project}" build --runtime "${RUNTIME}")
     set(expected "anti: the project directory `${directory}` is no file name on every target, and `program` of [package] names the program")

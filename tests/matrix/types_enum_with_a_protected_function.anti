@@ -1,4 +1,5 @@
-//! A protected member belongs to a class, and an enum body refuses it. [T-10]
+//! `protected` is no level, and before a function of an enum body it gets one
+//! message. [T-10]
 
 enum Speed
 {

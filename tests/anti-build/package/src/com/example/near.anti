@@ -1,8 +1,8 @@
-//! A module of the same package whose tests reach the internal item.
+//! A module of the same package whose tests reach the item of core.
 
 import com.example.core;
 
-/// The internal item and the public one together.
+/// The two items of core together.
 pub fn total() -> int
 {
 	return core.open() + core.tuning();

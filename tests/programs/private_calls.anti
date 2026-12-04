@@ -1,15 +1,15 @@
-//! A `protected fn` called from the classes below its own, two levels down,
-//! with the protected field it writes. A protected function has no table entry
-//! and is a direct call.
+//! A private `fn` called from the classes below its own in the module, two
+//! levels down, with the private field it writes. A private function has no
+//! table entry and is a direct call.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
 class Shape
 {
 	pub x: int = 0,
-	protected guard: int = 1,
+	guard: int = 1,
 
-	protected fn recompute(self, by: int)
+	fn recompute(self, by: int)
 	{
 		self.guard = self.guard * by;
 	}

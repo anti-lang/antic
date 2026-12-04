@@ -205,32 +205,15 @@ const struct interface *sema_find_library(const struct checker *c,
     return NULL;
 }
 
-/* DESIGN: an `internal` item reaches the modules of its own package and
-   no others. The compilation names its package, and a library carries
-   the name of the package that built it, so the two are compared here.
-   From outside the package the item is not there at all, and the caller
-   reports the name as missing. */
-static bool package_shared(const struct checker *c,
-                           const struct interface *lib)
-{
-    return c->package != NULL && lib->package.name != NULL &&
-           strcmp(c->package, lib->package.name) == 0;
-}
-
-struct symbol *sema_library_item(const struct checker *c,
-                                 const struct interface *lib,
+struct symbol *sema_library_item(const struct interface *lib,
                                  const struct name *name)
 {
     size_t i;
 
     for (i = 0; i < lib->item_count; i++) {
-        if (!types_same_name(&lib->items[i]->name, name)) {
-            continue;
+        if (types_same_name(&lib->items[i]->name, name)) {
+            return lib->items[i];
         }
-        if (lib->items[i]->internal && !package_shared(c, lib)) {
-            return NULL;
-        }
-        return lib->items[i];
     }
     return NULL;
 }
@@ -551,7 +534,7 @@ struct type *sema_imported_struct(struct checker *c,
     if (lib == NULL) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    sym = sema_library_item(c, lib, name);
+    sym = sema_library_item(lib, name);
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
         sema_error_at(c, pos, "`%.*s` has no public struct `%.*s`",
                       (int)module->length, module->text, (int)name->length,
@@ -824,7 +807,7 @@ struct symbol *sema_std_item(struct checker *c, const struct name *module,
                              const struct name *name, bool own)
 {
     const struct interface *lib = sema_find_library(c, module);
-    struct symbol *sym = lib != NULL ? sema_library_item(c, lib, name) : NULL;
+    struct symbol *sym = lib != NULL ? sema_library_item(lib, name) : NULL;
 
     if (sym == NULL && own && types_same_name(&c->module_name, module)) {
         sym = sema_lookup(c, name);
@@ -857,7 +840,7 @@ struct symbol *sema_std_function(struct checker *c, struct pos pos,
     }
     name.text = text;
     name.length = strlen(text);
-    f = sema_library_item(c, lib, &name);
+    f = sema_library_item(lib, &name);
     if (f == NULL || f->kind != SYMBOL_FN || f->type == NULL ||
         f->type->kind != TYPE_FN) {
         sema_error_at(c, pos, "%s `%.*s.%s`, which this `%.*s` lacks", what, (int)module->length, module->text, text,
@@ -1267,7 +1250,6 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     module_spelled = module->spelled;
     c.module_name.text = in->module_name;
     c.module_name.length = strlen(in->module_name);
-    c.package = in->package != NULL ? in->package : in->module_name;
     c.libraries = in->libraries;
     c.library_count = in->library_count;
     top = sema_declaration_context(&c, NULL);

@@ -869,15 +869,11 @@ void sema_interface(const struct module *module, const char *module_name,
              (it->kind == ITEM_TYPE && sema_is_error(it->symbol->type)))) {
             continue;
         }
-        /* DESIGN: an `internal` item goes into the interface marked
-           as internal. A module of the same package may then import it,
-           and a module of another package may not. */
-        if ((!it->pub && it->vis != VIS_INTERNAL) || it->symbol == NULL) {
+        if (!it->pub || it->symbol == NULL) {
             continue;
         }
         sym = arena_alloc(arena, sizeof *sym);
         *sym = *it->symbol;
-        sym->internal = it->vis == VIS_INTERNAL;
         sym->spelled = types_item_spelled(it);
         {
             struct type_spelling *found = NULL;

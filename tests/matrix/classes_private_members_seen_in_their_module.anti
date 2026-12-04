@@ -1,0 +1,54 @@
+//! A member without `pub` is private to its module, which reaches it from
+//! everywhere: `main` calls a private function and a private static function,
+//! reads a private constant and names a private field in a literal, and a class
+//! below reaches the private field and function of its base.
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+class Counter
+{
+	n: int = 0,
+
+	const STEP: int = 3;
+
+	fn bump(self) -> int
+	{
+		self.n += Counter.STEP;
+		return self.n;
+	}
+
+	fn helper() -> int
+	{
+		return 4;
+	}
+}
+
+class Shape
+{
+	r: int = 5,
+
+	fn twice(self) -> int
+	{
+		return self.r * 2;
+	}
+}
+
+class Circle inherits Shape
+{
+	pub fn both(self) -> int
+	{
+		return self.r + self.twice();
+	}
+}
+
+fn main() -> int
+{
+	let c = Counter { n: 10 };
+	printf("private function: %d\n".ptr, c.bump() as c_int);
+	printf("private static function: %d\n".ptr, Counter.helper() as c_int);
+	printf("private constant: %d\n".ptr, Counter.STEP as c_int);
+	printf("private field in a literal: %d\n".ptr, c.n as c_int);
+	let circle = Circle { };
+	printf("from a class below: %d\n".ptr, circle.both() as c_int);
+	return 0;
+}

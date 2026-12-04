@@ -366,7 +366,7 @@ static void check_replacement(struct checker *c, const struct item *it,
     entry = types_holds_entry(t, m)
                 ? chain_entry(sema_inherited(t), &m->name, &owner)
                 : NULL;
-    /* A protected or a private function has no entry and is called
+    /* A private function has no entry and is called
        directly, by "Visibility" in docs/anti-object-model.md, so a
        `concrete fn` of its name replaces nothing, by T188 of
        docs/audit/tests-findings.md. A name that a public function above

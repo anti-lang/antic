@@ -1,4 +1,4 @@
-//! A module variable is private or `pub`, and `internal` takes none. [P-5]
+//! A module variable is private or `pub`, and `internal` before it is no level.
 
 internal let calls: int = 0;
 

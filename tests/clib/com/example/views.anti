@@ -47,11 +47,11 @@ export packed struct Header
 	size: u32,
 }
 
-/// A class with a protected field and a packed field.
+/// A class with a private field and a packed field.
 export class Box
 {
 	head: Header = Header { tag: 1, size: 2 },
-	protected depth: i32 = 5,
+	depth: i32 = 5,
 	pub width: i32 = 4,
 
 	/// The size the header names.

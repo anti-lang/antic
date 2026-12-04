@@ -1,4 +1,4 @@
-//! An exported item is public, so `export` and `internal` do not meet.
+//! `internal` after `export` is no level either, and gets one message.
 
 export internal fn both() -> c_int
 {

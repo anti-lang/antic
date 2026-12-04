@@ -3,8 +3,8 @@
 //! one, a `construct` whose first argument does not convert, a struct called as
 //! a function, a struct whose field `hash` is called, a local named `Regex`, a
 //! function of `Object` that is not there, a function of a struct that is not
-//! there, a field called and a private constant of another class. A class field
-//! without a default takes the literal of a class that implements an interface.
+//! there and a field called. A class field without a default takes the literal
+//! of a class that implements an interface.
 
 import anti.lang;
 
@@ -46,22 +46,6 @@ class Pair
 	fn construct(self, a: int, b: int)
 	{
 		self.n = a + b;
-	}
-}
-
-class A
-{
-	const SECRET: int = 1;
-	pub n: int = 0,
-}
-
-class B
-{
-	pub n: int = 0,
-
-	pub fn peek(self) -> int
-	{
-		return A.SECRET;
 	}
 }
 

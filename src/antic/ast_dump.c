@@ -713,8 +713,6 @@ static void dump_params(struct dumper *d, int depth, const char *label,
         }
         if (params[i].vis == VIS_PUB) {
             simple(d, depth + 1, "pub", NULL);
-        } else if (params[i].vis == VIS_PROTECTED) {
-            simple(d, depth + 1, "protected", NULL);
         }
         if (params[i].owned) {
             simple(d, depth + 1, "own", NULL);
@@ -767,8 +765,6 @@ static void dump_members(struct dumper *d, const struct item *it)
             text_append(d->out, "export ");
         } else if (m->pub) {
             text_append(d->out, "pub ");
-        } else if (m->vis == VIS_PROTECTED) {
-            text_append(d->out, "protected ");
         }
         label_name(d, m->kind == ITEM_CONST ? "const_decl" : "function", NULL,
                    &m->name);

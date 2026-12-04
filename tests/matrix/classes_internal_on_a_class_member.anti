@@ -1,4 +1,5 @@
-//! `internal` is a level of a module item.
+//! `internal` is no level, and before a function of a class it gets one
+//! message.
 
 class C
 {

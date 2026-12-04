@@ -171,7 +171,7 @@ hello
 
 `import anti.io;` makes the module `anti.io` reachable under its last segment, `io`. `main` returns an `int`, which becomes the exit status of the program. A `//` comment runs to the end of its line.
 
-One source file is one module. An item of a module is private to its file unless it is marked. `pub` makes it visible to every module, and `internal` to the modules of the same package. An `import` has two more forms.
+One source file is one module. An item of a module is private to its module unless it is marked `pub`, which makes it visible to every module. An `import` has two more forms.
 
 ```anti
 import anti.io.{println};

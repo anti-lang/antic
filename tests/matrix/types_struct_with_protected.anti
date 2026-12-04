@@ -1,4 +1,4 @@
-//! A protected member belongs to a class, and a struct body refuses it. [T-7]
+//! `protected` is no level, and before a field of a struct it gets one message.
 
 struct Pair
 {

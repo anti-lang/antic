@@ -3,7 +3,7 @@
    result, an optional result, a struct and a union that name their own
    type, a field whose name is a macro of <stdint.h>, a pointer parameter, a
    function that may fail as a parameter, an interface reached through the
-   base of a class, a protected field, a packed type of a class and a class
+   base of a class, a private field, a packed type of a class and a class
    under its lock. */
 #include "../binary_stdio.h"
 #include <stdio.h>

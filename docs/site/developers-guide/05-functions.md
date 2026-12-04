@@ -32,8 +32,7 @@ The word before `fn` sets who may call it.
 
 | Marking | Visible to |
 |---|---|
-| none | the file |
-| `internal` | the modules under the same package root |
+| none | the module |
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 

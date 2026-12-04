@@ -1391,7 +1391,6 @@ static int compile(const struct options *o, struct text *source,
     tree->compile_copies = o->library || !o->dump_types;
     memset(&in, 0, sizeof in);
     in.module_name = text_cstr(module);
-    in.package = o->package_name;
     in.libraries = libraries;
     in.library_count = paths.count;
     in.types = &types;

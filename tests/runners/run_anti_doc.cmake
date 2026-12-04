@@ -91,8 +91,7 @@ endif()
 same_file("${WORK}/md/com.example.shapes.md" "${FIXTURE}/shapes.expected.md"
           "the Markdown page")
 
-# An `internal` item stands in the library file, for the modules of its
-# package, and in no page. A private item stands in neither.
+# A private item stands in no page.
 file(READ "${WORK}/user/com.example.shapes.html" page)
 foreach(name START helper secret private_note)
     string(FIND "${page}" "${name}" at)

@@ -50,12 +50,8 @@ void unit_free(struct unit *u);
 /* DESIGN: every compile of a run over a project starts from
    unit_options, so what each call carries stands once: the search roots,
    the runtime archive, the target with its processor level and the
-   package name of `[package]` in the manifest. The package name decides
-   which modules share an `internal` item, and a library file carries the
-   name of the package that wrote it. A compile without it refused an
-   item that a compile with it accepted, so `anti check` passed a project
-   that `anti build`, `anti test` and `anti doc` refused. package is NULL
-   outside a project. Every other field of o is zero. */
+   package name of `[package]` in the manifest, which a library file
+   carries. package is NULL outside a project. Every other field of o is zero. */
 void unit_options(struct options *o, const char *package, const char *runtime,
                   const char *const *roots, size_t root_count, enum target target,
                   enum cpu_level cpu);

@@ -1,0 +1,6 @@
+exit 0
+private function: 13
+private static function: 4
+private constant: 3
+private field in a literal: 13
+from a class below: 15

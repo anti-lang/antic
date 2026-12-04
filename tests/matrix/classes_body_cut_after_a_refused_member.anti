@@ -6,4 +6,4 @@
 class Counter
 {
 	count: int,
-	protected internal
+	pub internal

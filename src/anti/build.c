@@ -659,10 +659,9 @@ static size_t root_module(const struct build *b)
 /* [provisional] DESIGN: a project whose manifest names no package is
    the package of its root module: the module that holds main, or the
    root module of a library project, which is the last of the order. Its
-   path is the package name that every compile carries, so the modules of
-   the project share their internal items. Q3 and Q6 of "Answers of
-   2026-11-01" in docs/decisions.md make [package] and its `name`
-   optional. The program takes its name from name_program. */
+   path is the package name that every compile carries. Q3 and Q6 of
+   "Answers of 2026-11-01" in docs/decisions.md make [package] and its
+   `name` optional. The program takes its name from name_program. */
 static void name_project(struct build *b)
 {
     size_t at = linking_module(b);

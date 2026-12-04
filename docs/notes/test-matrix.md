@@ -68,7 +68,7 @@ Three limits of this reading matter to a matrix step:
 `c_uint` `c_ulonglong` `c_ushort` `c_long` `c_ulong` `c_wchar` `worker`
 `self` `abstract` `concrete` `enum` `use` `inherits` `class`
 `super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
-`implements` `internal` `protected` `catch` `try` `yield` `tests`
+`implements` `catch` `try` `yield` `tests`
 `fail` `here` `atomic` `constraint` `type`
 
 It reserves one more word, `thread`, which is no keyword and no name.
@@ -133,7 +133,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 
 | Form | Node kind |
 |---|---|
-| field `x: T = e`, with `pub` or `protected` | `FIELD_PLAIN` |
+| field `x: T = e`, with `pub` or private | `FIELD_PLAIN` |
 | field with `use` | `FIELD_USE` |
 | field with `implements` | `FIELD_IMPL` |
 | field marks `atomic`, `own`, `static atomic` | marks of a field |
@@ -1265,7 +1265,7 @@ The rules of threads of "Rules of 2026-10-13":
 | field with `implements` | `programs/alias_class_pointers` | none |
 | field with `use` | `programs/checked_once` | none |
 | `pub` member | `programs/alias_class_pointers` | none |
-| `protected` member | `programs/protected_calls` | none |
+| private member | `programs/private_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
 | `static` member | `matrix/classes_statics` | none |
 
@@ -1369,7 +1369,6 @@ Where two rules meet, and where three do:
 | module doc comment `//!` | `programs/alias_access` | none |
 | doc comment `///` | `programs/alias_access` | none |
 | `import a.b as c` | `doc/src/com/example/foreign` | none |
-| `internal` item | `modules/internal/com/example/core` | none |
 | `link framework` | `anti-build/clock/src/com/example/cf` | none |
 | `link linux` | `anti-build/window/src/com/example/xlib` | none |
 | `tests` block | `programs/test_blocks` | none |
@@ -1437,9 +1436,8 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
   the name of the module, by an alias and by a direct import.
   `modules_items_stripped` runs it with a library file written with
   `--strip-docs`.
-- `modules_levels`: every kind of item at the level `internal`, from a
-  module of the same package. A class below a class of the library reaches
-  its protected members.
+- `modules_levels`: every kind of public item of a library, from another
+  module. A class below a class of the library reaches its public members.
 - `modules_kinds`: one function per kind of value, which takes the kind
   and gives it back. The scalars are the eleven integers, twelve C types,
   the floats, `bool`, `char` and `str`. The parts are a slice, an
@@ -1460,7 +1458,7 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
 - `modules_generic_private`: generics of a library whose bodies reach
   the private items of their module, in copies the client compiles. The
   items are a function, a constant, a struct, an enum, a class, a generic,
-  an `extern fn`, an operator and an internal function.
+  an `extern fn`, an operator and a second function.
 - `modules_exports`: the items that `export` marks, reached from Anti.
 - `modules_constants`: the constants of a library where a constant
   expression stands. The places are the length of an array, a constant,
@@ -1471,17 +1469,15 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
 
 The refusals at the boundary, `error_modules_*`, one message each:
 
-- A private item and an internal item from another package, fifteen kinds
-  each. They are a constant, a function, a generic function and an
-  `extern fn`. A struct as a literal and as a type, a generic struct, a
-  union and an enum follow. A class as a literal and as a base,
-  an interface, an alias, a constraint and a name of a direct import
-  complete them. A private module variable makes the thirty-first. Two of
-  them are T087.
-- The members of a class of a library: ten refusals
-  `error_modules_member_*`. They hold a private and a protected field and
-  function, in a literal, from a class below and from another class. A
-  protected static function is T086.
+- A private item, fifteen kinds. They are a constant, a function, a
+  generic function and an `extern fn`. A struct as a literal and as a
+  type, a generic struct, a union and an enum follow. A class as a literal
+  and as a base, an interface, an alias, a constraint and a name of a
+  direct import complete them. A private module variable makes the
+  sixteenth, and the interface is T087.
+- The members of a class of a library: six refusals
+  `error_modules_member_*`. They hold a private field and function, in a
+  literal and from a class below, and a private static function.
 - `error_modules_direct_import_clash`, `_module_of_a_dependency`,
   `_constant_assigned`, `_function_as_a_type`, `_type_called`,
   `_export_symbol_twice`, `_missing_dependency` and `_import_cycle`, T088.
@@ -1497,9 +1493,10 @@ In one file, the refusals of `tests/matrix/`:
 - Thirty for the forms of an `import`, of a name of a module and of a
   direct import, `matrix/modules_import_*`, `modules_module_*` and
   `modules_direct_import_*`.
-- The visibility words: `matrix/modules_pub_*`, `modules_protected_item`,
-  `modules_internal_field` and eight `modules_export_*` for what `export`
-  does not mark.
+- The visibility words: `matrix/modules_pub_*`, the refused levels
+  `protected` and `internal` in `classes_protected_on_a_module_item`,
+  `modules_internal_field` and four more, and eight `modules_export_*` for
+  what `export` does not mark.
 - An exported signature per kind of value C cannot hold: fifteen
   `matrix/modules_export_function_takes_*` and two `_gives_*`. Fourteen
   more hold a field of an exported struct, union and class, a
@@ -1526,8 +1523,6 @@ Where two rules meet, and where three do:
 
 - A class of a library, a field of type `?T` and its default:
   `modules_optional_default`, T085.
-- A class of a library, `protected` and a function without `self`:
-  `error_modules_member_protected_static_function`, T086.
 - A type parameter `N: int`, a constant and the name of a module:
   `modules_constant_argument`, T094.
 - A generic of a library, a private item of its module and a copy the
