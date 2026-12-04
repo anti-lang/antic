@@ -1603,13 +1603,13 @@ static struct symbol *listed(struct reader *r, const struct name *name,
 }
 
 /* The symbol of the declaration it of type: the one the items section
-   listed for a public or an internal generic, or a new one. NULL when the
+   listed for a public generic, or a new one. NULL when the
    listed symbol has another type. */
 static struct symbol *declared_symbol(struct reader *r, struct item *it,
                                       struct type *type)
 {
     enum symbol_kind kind = it->kind == ITEM_FN ? SYMBOL_FN : SYMBOL_STRUCT;
-    /* The items section lists a public and an internal generic, and the
+    /* The items section lists a public generic, and the
        declaration joins the symbol listed there. */
     struct symbol *sym = listed(r, &it->name, kind);
 
