@@ -31,7 +31,7 @@ pub fn is_point(o: *Object) -> bool
 /// Something that has a size.
 pub abstract class Sized
 {
-	abstract fn size(self) -> int;
+	pub abstract fn size(self) -> int;
 }
 
 /// A crate, which has a size through its interface.
@@ -56,13 +56,13 @@ pub class Crate
 /// Something drawn.
 pub abstract class Drawable
 {
-	abstract fn draw(self) -> int;
+	pub abstract fn draw(self) -> int;
 }
 
 /// Something dealt from.
 pub abstract class Dealt
 {
-	abstract fn draw(self, n: int) -> int;
+	pub abstract fn draw(self, n: int) -> int;
 }
 
 /// A deck, which fills `draw` once for each interface.

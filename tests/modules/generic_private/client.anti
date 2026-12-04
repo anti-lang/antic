@@ -1,6 +1,7 @@
 //! The client of the hidden library. It makes copies of the generics for `int`,
 //! for `str` and for a struct of its own, and each copy reaches a private item
-//! of the library.
+//! of the library. [P-1]
+// done: P-1 generic
 
 import com.example.hidden;
 

@@ -18,7 +18,7 @@ pub abstract class Slots<T>
 	pub count: int = 0,
 
 	/// The element of the slot `i`, which was taken.
-	abstract fn at(self, i: int) -> T;
+	pub abstract fn at(self, i: int) -> T;
 
 	/// The element of the slot of `t`, whatever its turn.
 	pub fn find(self, t: Ticket<T>) -> T may fail

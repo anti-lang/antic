@@ -42,12 +42,12 @@ pub abstract class Allocator
 	/// `align` is a power of two. A `size` below zero, an `align` that is no
 	/// power of two and memory that has run out give `none`. A `size` of zero
 	/// gives an address that `free` takes.
-	abstract fn alloc(self, size: int, align: int) -> ?*byte;
+	pub abstract fn alloc(self, size: int, align: int) -> ?*byte;
 
 	/// Give back `p`, which `alloc` of this allocator gave.
 	///
 	/// `none` does nothing.
-	abstract fn free(self, p: ?*byte);
+	pub abstract fn free(self, p: ?*byte);
 }
 
 /// The allocator over the C library.

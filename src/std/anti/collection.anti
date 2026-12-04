@@ -137,23 +137,23 @@ pub abstract class Collection<T>
 	},
 
 	/// The place of the first element, or -1 when there is none.
-	abstract fn first_place(self) -> int;
+	pub abstract fn first_place(self) -> int;
 
 	/// The place of the element after the one at `at`, or -1 after the last.
 	/// `at` holds an element.
-	abstract fn next_place(self, at: int) -> int;
+	pub abstract fn next_place(self, at: int) -> int;
 
 	/// Lend the element at the place `at` to `f`, which may change it.
-	abstract fn lend_place(self, at: int, f: fn(*T));
+	pub abstract fn lend_place(self, at: int, f: fn(*T));
 
 	/// A copy of the element at the place `at`, which owns what it holds.
-	abstract fn copy_place(self, at: int) -> T;
+	pub abstract fn copy_place(self, at: int) -> T;
 
 	/// Move the element at the place `at` out of the collection and give it
 	/// with the place of the element after it, or -1.
 	///
 	/// `count` still counts the element, and the caller takes it off.
-	abstract fn take_place(self, at: int) -> (T, int);
+	pub abstract fn take_place(self, at: int) -> (T, int);
 
 	/// Whether the collection holds no element.
 	pub fn is_empty(self) -> bool

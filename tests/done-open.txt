@@ -147,9 +147,6 @@ G-7 json
 # Module variables
 
 # Imports and visibility
-P-1 libfile
-P-1 generic
-P-1 dev_release
 
 # extern fn, export, the header
 P-8 libfile

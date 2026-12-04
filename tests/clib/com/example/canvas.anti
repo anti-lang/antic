@@ -8,7 +8,7 @@ import anti.lang;
 export abstract class Ink
 {
 	/// The colour the shape draws with.
-	abstract fn colour(self) -> c_int;
+	pub abstract fn colour(self) -> c_int;
 }
 
 /// A shape on the canvas.
@@ -70,7 +70,7 @@ export class Circle inherits Shape
 export abstract class Tint
 {
 	/// The colour at the shade k.
-	abstract fn colour(self, k: c_int) -> c_int;
+	pub abstract fn colour(self, k: c_int) -> c_int;
 }
 
 /// A stamp, which fills `colour` once for each ink.

@@ -633,6 +633,40 @@ void sema_declare_items(struct checker *c)
     }
 }
 
+/* DESIGN: C-4 of docs/v2-spec.md. A class of another module that
+   leaves a private abstract function open cannot be inherited, since no
+   class outside its module can fill it. One that fills it below, as a
+   class of that module may, is inherited as any other. Returns whether
+   it refused base. */
+static bool refuse_private_abstract(struct checker *c, const struct item *it,
+                                    const struct type *base)
+{
+    const struct type *home = base->generic != NULL ? base->generic : base;
+    const struct type *level;
+    size_t i;
+
+    if (types_same_name(&home->module, &c->module_name)) {
+        return false;
+    }
+    for (level = base; level != NULL; level = sema_inherited(level)) {
+        for (i = 0; i < level->member_count; i++) {
+            const struct item *m = level->members[i];
+            if (m->kind != ITEM_FN || m->contract != FN_ABSTRACT ||
+                m->vis != VIS_PRIVATE ||
+                types_primary_member(base, &m->name) != m) {
+                continue;
+            }
+            sema_error_at(c, it->base_pos, "`%s` leaves the private abstract "
+                          "function `%.*s` open and cannot be inherited "
+                          "outside `%.*s`", sema_tn(base),
+                          (int)m->name.length, m->name.text,
+                          (int)home->module.length, home->module.text);
+            return true;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: a class names its base in its header. The base is nested
    whole at offset 0, so the checker resolves it before the fields,
    which put the base at index 0. A base that is not a class is
@@ -699,6 +733,9 @@ static void resolve_base(struct checker *c, struct item *it)
         sema_error_at(c, it->base_pos, "class `%.*s` inherits itself",
                       (int)it->name.length, it->name.text);
         it->symbol->type->base = types_object(c->types);
+        return;
+    }
+    if (refuse_private_abstract(c, it, base_type)) {
         return;
     }
     it->symbol->type->base = base_type;

@@ -1,5 +1,8 @@
 //! A module beside the levels library. It reaches every public item of the
-//! library, and the public members of `Account` from a class below it.
+//! library, and the public members of `Account` from a class below it. `Diary`
+//! inherits `Book`, which fills the private abstract function of its base
+//! [C-4], and calls the `size` that `Book` keeps public [C-7]. [P-1]
+// done: P-1 libfile dev_release
 
 import com.example.levels.{NearCounter, NearPoint, near};
 
@@ -21,6 +24,14 @@ class Savings inherits levels.Account
 	{
 		self.add(n * levels.Account.rate());
 		return self.balance;
+	}
+}
+
+class Diary inherits levels.Book
+{
+	pub fn pages(self) -> int
+	{
+		return self.total() + self.size();
 	}
 }
 
@@ -60,5 +71,7 @@ fn main() -> int
 	let savings = Savings { id: 2 };
 	printf("members %lld %lld %lld %lld\n".ptr, account.id, account.total(),
 		savings.deposit(5), levels.audit(&account));
+	let diary = Diary { };
+	printf("filled below %lld %lld\n".ptr, diary.pages(), diary.size());
 	return 0;
 }

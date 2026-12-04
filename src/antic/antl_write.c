@@ -49,7 +49,9 @@ static bool is_local_struct(const struct writer *w, const struct type *t)
 /* DESIGN: a class carries its public functions, and its
    `construct` and `destruct` whatever their level. A class of another
    module that inherits it runs them, and a private function it cannot
-   name. */
+   name. It carries an abstract and a `concrete fn` at either level as
+   well, since each stands in its table, and a private abstract one
+   refuses a base of another module, by C-4. */
 /* DESIGN: a generic struct or class carries every function of
    its body, private ones among them. A module that makes a copy of it
    compiles the body of each. A function with type parameters of
@@ -63,7 +65,7 @@ static bool carried_member(const struct type *t, const struct item *m)
     if (t->type_param_count > 0) {
         return m->type_param_count == 0;
     }
-    return m->vis != VIS_PRIVATE ||
+    return m->vis != VIS_PRIVATE || m->contract != FN_PLAIN ||
            (m->body != NULL && (antl_name_equals(&m->name, "construct") ||
                                 antl_name_equals(&m->name, "destruct")));
 }

@@ -56,7 +56,7 @@ pub class Tally
 
 pub abstract class Named
 {
-	abstract fn name(self) -> str;
+	pub abstract fn name(self) -> str;
 }
 
 pub fn pass_i8(v: i8) -> i8

@@ -397,9 +397,16 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     } else if (parser_accept(p, TOKEN_CONCRETE)) {
         m->contract = FN_CONCRETE;
     }
-    /* A function of a contract is public wherever its class is, and so
-       is one an operator calls. */
-    if (m->contract != FN_PLAIN || m->is_operator) {
+    /* DESIGN: `pub` of a member is its entry in the table, and `vis` is
+       the level a name of it is checked against. A function of a
+       contract stands in the table whatever its level, by C-4: an
+       abstract function keeps the level it is written with, and a
+       `concrete fn` takes that of the function it replaces, by C-7,
+       which the checker writes. One an operator calls is public. */
+    if (m->contract != FN_PLAIN) {
+        m->pub = true;
+    }
+    if (m->is_operator) {
         m->pub = true;
         m->vis = VIS_PUB;
     }

@@ -491,6 +491,29 @@ static const struct item *matched_above(const struct type *t,
     return above;
 }
 
+/* DESIGN: C-7 of docs/v2-spec.md. A `concrete fn` keeps the level of
+   the function it replaces, so its level is that of the first function
+   of its name above it that is no `concrete fn`: the abstract or the
+   plain one that declared the entry. The level is read here at each
+   use and not only written once, since a copy of a generic takes the
+   members of its generic before its class is checked. */
+enum visibility sema_member_visibility(const struct item *m)
+{
+    const struct item *at = m;
+    const struct type *level = sema_declaring_class(m);
+
+    while (at->kind == ITEM_FN && at->contract == FN_CONCRETE &&
+           level != NULL) {
+        const struct item *up = matched_above(level, at);
+        if (up == NULL) {
+            break;
+        }
+        at = up;
+        level = sema_declaring_class(up);
+    }
+    return at->vis;
+}
+
 /* DESIGN: a contract is declared with `abstract fn` and filled with
    `concrete fn` of the same signature. The checker walks the chain of
    `inherits` fields of every struct and refuses one that leaves a
@@ -520,6 +543,30 @@ static bool abstract_lifecycle(const struct item *m)
     return m->kind == ITEM_FN && m->contract == FN_ABSTRACT &&
            (sema_name_is(&m->name, "construct") ||
             sema_name_is(&m->name, "destruct"));
+}
+
+/* A `concrete fn` written `pub` over a private function, whose level
+   it keeps by C-7. */
+static void refuse_written_level(struct checker *c, const struct item *it,
+                                 const struct type *t, const struct item *m,
+                                 const struct item *above)
+{
+    const struct type *owner = sema_declaring_class(above);
+
+    if (m->vis != VIS_PUB || sema_member_visibility(m) == VIS_PUB) {
+        return;
+    }
+    /* A function read from a library file names no owner, so the level
+       of the chain that declares it names the class. */
+    if (owner == NULL && sema_inherited(t) != NULL) {
+        owner = types_member_level(sema_inherited(t), above);
+    }
+    sema_error_at(c, m->pos, "`concrete fn %.*s` of `%.*s` keeps the level "
+                  "of `%s%s%.*s`, which is private, and takes no `pub`",
+                  (int)m->name.length, m->name.text, (int)it->name.length,
+                  it->name.text, owner != NULL ? sema_tn(owner) : "",
+                  owner != NULL ? "." : "", (int)above->name.length,
+                  above->name.text);
 }
 
 static void check_contracts(struct checker *c, const struct item *it,
@@ -573,6 +620,8 @@ static void check_contracts(struct checker *c, const struct item *it,
                           it->name.text, (int)m->name.length, m->name.text);
         } else if (m->contract == FN_CONCRETE) {
             check_replacement(c, it, t, m);
+            refuse_written_level(c, it, t, m, above);
+            m->vis = sema_member_visibility(m);
         } else if (m->contract == FN_PLAIN && above != NULL &&
                    above->contract != FN_PLAIN) {
             sema_error_at(c, m->name_pos, "`%.*s` of `%.*s` matches an "

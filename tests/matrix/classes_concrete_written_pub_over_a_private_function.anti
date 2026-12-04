@@ -1,0 +1,21 @@
+//! A `concrete fn` keeps the level of the function it replaces, so one written
+//! `pub` over a private abstract function is refused [C-7].
+
+abstract class Shape
+{
+	abstract fn secret(self) -> int;
+}
+
+class Square inherits Shape
+{
+	pub concrete fn secret(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	let s = Square { };
+	return s.secret() - 1;
+}

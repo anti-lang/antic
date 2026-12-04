@@ -1,0 +1,1 @@
+modules_private_abstract_function_left_open.anti:6:12: error: `Ledger` leaves the private abstract function `entry` open and cannot be inherited outside `com.example.levels`

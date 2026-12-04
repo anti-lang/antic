@@ -132,7 +132,36 @@ pub fn open_count(times: int) -> int
 
 pub abstract class NearNamed
 {
-	abstract fn name(self) -> str;
+	pub abstract fn name(self) -> str;
+}
+
+/// A class whose private abstract function no other module can fill, so no
+/// class of another module inherits it [C-4].
+pub abstract class Ledger
+{
+	abstract fn entry(self) -> int;
+	pub abstract fn size(self) -> int;
+
+	pub fn total(self) -> int
+	{
+		return self.entry() * 10 + self.size();
+	}
+}
+
+/// A class of this module that fills both functions of `Ledger`. Another module
+/// inherits it [C-4]. Its `entry` stays private and its `size` public, the
+/// levels of the functions they replace [C-7].
+pub class Book inherits Ledger
+{
+	concrete fn entry(self) -> int
+	{
+		return 3;
+	}
+
+	concrete fn size(self) -> int
+	{
+		return 4;
+	}
 }
 
 abstract class HiddenNamed

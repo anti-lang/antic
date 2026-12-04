@@ -231,7 +231,7 @@ static void decides_table_facts(void)
     static const char allocator[] =
         "pub abstract class Allocator\n"
         "{\n"
-        "    abstract fn alloc(self, size: int, align: int) -> ?*byte;\n"
+        "    pub abstract fn alloc(self, size: int, align: int) -> ?*byte;\n"
         "}\n";
     static const char reuses[] =
         "import anti.mem;\n"

@@ -741,8 +741,8 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 
 - `pub fn` has an entry in the table of the class and is visible everywhere.
 - `fn` without a marker is private to the module. It has no table entry and is called directly.
-- `abstract fn f(self) -> R;` has no body and is `pub`. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`.
-- `concrete fn f(self)` replaces an inherited entry. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
+- `abstract fn f(self) -> R;` has no body and an entry in the table at either level. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`. A private one is filled in its own module alone, so a class of another module that leaves it open is not inherited there.
+- `concrete fn f(self)` replaces an inherited entry and keeps the level of the function it replaces. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
 - `concrete fn Animal::speak(self)` names the base whose entry it replaces, for the reader. A name that is no base and no interface of the class is refused. The interfaces of the next section take the same form, where it chooses one table.
 - A function without `self` is static and is called as `Circle.unit()`.
 - `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.

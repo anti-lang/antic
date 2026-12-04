@@ -479,6 +479,11 @@ static bool member_visible(const struct checker *c, const struct type *t,
          types_same_name(&declared_in->module, &c->module_name))) {
         return true;
     }
+    /* A member read from a library file names no owner, so the level of
+       the chain of t that declares it gives its module. */
+    if (declared_in == NULL && t != NULL && t->kind == TYPE_CLASS) {
+        declared_in = types_member_level(t, m);
+    }
     if (declared_in == NULL) {
         declared_in = t;
     }
@@ -487,7 +492,7 @@ static bool member_visible(const struct checker *c, const struct type *t,
                          descends_or_copies(from, declared_in))) {
         return true;
     }
-    return level_allows(c, m->vis, declared_in);
+    return level_allows(c, sema_member_visibility(m), declared_in);
 }
 
 /* Whether the class declares a `construct` that takes arguments. */

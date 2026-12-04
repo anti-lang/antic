@@ -1,0 +1,17 @@
+//! A class of another module that leaves a private abstract function open is
+//! not inherited, since no class here can fill it [C-4].
+
+import com.example.levels;
+
+class Mine inherits levels.Ledger
+{
+	concrete fn size(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

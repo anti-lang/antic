@@ -411,7 +411,7 @@ export class SubMaker inherits Maker
 export abstract class Asked
 {
 	/// The answer.
-	abstract fn answer(self) -> c_int;
+	pub abstract fn answer(self) -> c_int;
 }
 
 /// A class whose functions take the names of the helpers of the header.

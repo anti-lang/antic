@@ -65,7 +65,7 @@ export class Box
 export abstract class Named
 {
 	/// The length of the name.
-	abstract fn length(self) -> c_int;
+	pub abstract fn length(self) -> c_int;
 }
 
 /// A class that has a name.

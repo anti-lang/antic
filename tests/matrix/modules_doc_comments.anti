@@ -53,7 +53,7 @@ abstract class Named
 {
 	/// An abstract function.
 	//# A note on an abstract function.
-	abstract fn name(self) -> int;
+	pub abstract fn name(self) -> int;
 }
 
 /// A struct that a class uses.

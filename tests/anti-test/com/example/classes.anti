@@ -11,7 +11,7 @@ abstract class Shape
 {
 	pub side: int = 0,
 
-	abstract fn area(self) -> int;
+	pub abstract fn area(self) -> int;
 
 	pub fn twice(self) -> int
 	{
@@ -21,7 +21,7 @@ abstract class Shape
 
 abstract class Named
 {
-	abstract fn name(self) -> int;
+	pub abstract fn name(self) -> int;
 }
 
 class Square inherits Shape
@@ -235,7 +235,7 @@ struct Wrap<T>
 
 abstract class Source<T>
 {
-	abstract fn next(self) -> T;
+	pub abstract fn next(self) -> T;
 }
 
 class Steps inherits Source<int>

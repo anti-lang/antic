@@ -1,0 +1,1 @@
+classes_concrete_written_pub_over_a_private_function.anti:11:2: error: `concrete fn secret` of `Square` keeps the level of `Shape.secret`, which is private, and takes no `pub`

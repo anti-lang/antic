@@ -400,151 +400,151 @@ pub abstract class Display
 	/// Open the window with the config flags of raylib, `width` by `height`
 	/// screen points, as `side` gives them. It fails where the system gives no
 	/// window.
-	abstract fn open(self, title: str, flags: u32, width: int, height: int) may fail;
+	pub abstract fn open(self, title: str, flags: u32, width: int, height: int) may fail;
 
 	/// Open the window hidden with the config flags of raylib, so that the
 	/// monitors answer before `open`. It gives whether the window stands.
-	abstract fn prepare(self, flags: u32) -> bool;
+	pub abstract fn prepare(self, flags: u32) -> bool;
 
 	/// Whether a window of the display stands, as `IsWindowReady`.
-	abstract fn ready(self) -> bool;
+	pub abstract fn ready(self) -> bool;
 
 	/// Close the window.
-	abstract fn close(self);
+	pub abstract fn close(self);
 
 	/// Whether the window asks to close, as `WindowShouldClose`.
-	abstract fn should_close(self) -> bool;
+	pub abstract fn should_close(self) -> bool;
 
 	/// Start a frame and give its canvas, as `BeginDrawing` and `BeginMode2D`.
-	abstract fn begin(self) -> Canvas;
+	pub abstract fn begin(self) -> Canvas;
 
 	/// End the frame, as `EndMode2D` and `EndDrawing`.
-	abstract fn end(self);
+	pub abstract fn end(self);
 
 	/// Fill the whole window with `color`, as `ClearBackground`.
-	abstract fn clear(self, color: Color);
+	pub abstract fn clear(self, color: Color);
 
 	/// Fill the unit square of `m` with `color`.
-	abstract fn square(self, m: *Transform, color: Color);
+	pub abstract fn square(self, m: *Transform, color: Color);
 
 	/// Fill `r` with `color`, as `DrawRectangleRec`.
-	abstract fn rect(self, m: *Transform, r: Rect, color: Color);
+	pub abstract fn rect(self, m: *Transform, r: Rect, color: Color);
 
 	/// Draw the edges of `r` `thickness` wide, as `DrawRectangleLinesEx`.
-	abstract fn rect_lines(self, m: *Transform, r: Rect, thickness: f32, color: Color);
+	pub abstract fn rect_lines(self, m: *Transform, r: Rect, thickness: f32, color: Color);
 
 	/// Fill `r` from `top` to `bottom`, as `DrawRectangleGradientEx`.
-	abstract fn rect_gradient_v(self, m: *Transform, r: Rect, top: Color, bottom: Color);
+	pub abstract fn rect_gradient_v(self, m: *Transform, r: Rect, top: Color, bottom: Color);
 
 	/// Fill a circle, as `DrawCircleV`, with the segments raylib gives the
 	/// circle in pixels.
-	abstract fn circle(self, m: *Transform, at: Vec2, radius: f32, color: Color);
+	pub abstract fn circle(self, m: *Transform, at: Vec2, radius: f32, color: Color);
 
 	/// Fill a circle from `inner` to `outer`, as `DrawCircleGradient`.
-	abstract fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
+	pub abstract fn circle_gradient(self, m: *Transform, at: Vec2, radius: f32, inner: Color,
 		outer: Color);
 
 	/// Draw the edge of a circle, as `DrawCircleLinesV`, with the segments
 	/// raylib gives the circle in pixels.
-	abstract fn circle_lines(self, m: *Transform, at: Vec2, radius: f32, color: Color);
+	pub abstract fn circle_lines(self, m: *Transform, at: Vec2, radius: f32, color: Color);
 
 	/// Fill an ellipse, as `DrawEllipseV`.
-	abstract fn ellipse(self, m: *Transform, at: Vec2, rx: f32, ry: f32, color: Color);
+	pub abstract fn ellipse(self, m: *Transform, at: Vec2, rx: f32, ry: f32, color: Color);
 
 	/// Draw a line `thickness` wide, as `DrawLineEx`.
-	abstract fn line(self, m: *Transform, from: Vec2, to: Vec2, thickness: f32,
+	pub abstract fn line(self, m: *Transform, from: Vec2, to: Vec2, thickness: f32,
 		color: Color);
 
 	/// Fill a triangle, its corners in either order, as `DrawTriangle`.
-	abstract fn triangle(self, m: *Transform, p: Vec2, q: Vec2, r: Vec2, color: Color);
+	pub abstract fn triangle(self, m: *Transform, p: Vec2, q: Vec2, r: Vec2, color: Color);
 
 	/// Fill a regular polygon, as `DrawPoly`.
-	abstract fn poly(self, m: *Transform, at: Vec2, sides: int, radius: f32, rotation: f32,
+	pub abstract fn poly(self, m: *Transform, at: Vec2, sides: int, radius: f32, rotation: f32,
 		color: Color);
 
 	/// Write `s` in `font`, or the default font where it is `none`, as
 	/// `DrawTextEx`.
-	abstract fn text(self, m: *Transform, font: ?*Font, at: Vec2, size: f32, s: str,
+	pub abstract fn text(self, m: *Transform, font: ?*Font, at: Vec2, size: f32, s: str,
 		color: Color);
 
 	/// Draw `t` `width` wide from `at`, as `DrawTexturePro`.
-	abstract fn texture(self, m: *Transform, t: *Texture, at: Vec2, width: f32, tint: Color);
+	pub abstract fn texture(self, m: *Transform, t: *Texture, at: Vec2, width: f32, tint: Color);
 
 	/// Load the image at `path` into `t`, as `LoadTexture`. It fails where the
 	/// image does not load.
-	abstract fn load_texture(self, path: str, t: *Texture) may fail;
+	pub abstract fn load_texture(self, path: str, t: *Texture) may fail;
 
 	/// Give back what `load_texture` took for `t`, as `UnloadTexture`.
-	abstract fn unload_texture(self, t: *Texture);
+	pub abstract fn unload_texture(self, t: *Texture);
 
 	/// Load the TTF at `path` at `size` pixels into `f`, as `LoadFontEx`. It
 	/// fails where the font does not load.
-	abstract fn load_font(self, path: str, size: int, f: *Font) may fail;
+	pub abstract fn load_font(self, path: str, size: int, f: *Font) may fail;
 
 	/// Give back what `load_font` took for `f`, as `UnloadFont`.
-	abstract fn unload_font(self, f: *Font);
+	pub abstract fn unload_font(self, f: *Font);
 
 	/// Whether `k` went down since the frame before, as `IsKeyPressed`.
-	abstract fn key_pressed(self, k: Key) -> bool;
+	pub abstract fn key_pressed(self, k: Key) -> bool;
 
 	/// Whether `k` is down, as `IsKeyDown`.
-	abstract fn key_down(self, k: Key) -> bool;
+	pub abstract fn key_down(self, k: Key) -> bool;
 
 	/// Whether `k` came up since the frame before, as `IsKeyReleased`.
-	abstract fn key_released(self, k: Key) -> bool;
+	pub abstract fn key_released(self, k: Key) -> bool;
 
 	/// Where the mouse stands in units of the square, as `GetMousePosition`.
-	abstract fn mouse(self) -> Vec2;
+	pub abstract fn mouse(self) -> Vec2;
 
 	/// Whether `b` went down since the frame before, as `IsMouseButtonPressed`.
-	abstract fn mouse_pressed(self, b: Mouse) -> bool;
+	pub abstract fn mouse_pressed(self, b: Mouse) -> bool;
 
 	/// Whether `b` is down, as `IsMouseButtonDown`.
-	abstract fn mouse_down(self, b: Mouse) -> bool;
+	pub abstract fn mouse_down(self, b: Mouse) -> bool;
 
 	/// Whether `b` came up since the frame before, as `IsMouseButtonReleased`.
-	abstract fn mouse_released(self, b: Mouse) -> bool;
+	pub abstract fn mouse_released(self, b: Mouse) -> bool;
 
 	/// The turn of the wheel since the frame before, as `GetMouseWheelMove`.
-	abstract fn mouse_wheel(self) -> f32;
+	pub abstract fn mouse_wheel(self) -> f32;
 
 	/// Where touch `i` stands in units of the square, as `GetTouchPosition`.
-	abstract fn touch(self, i: int) -> Vec2;
+	pub abstract fn touch(self, i: int) -> Vec2;
 
 	/// Whether `b` of gamepad `pad` is down, as `IsGamepadButtonDown`.
-	abstract fn gamepad_button_down(self, pad: int, b: Pad) -> bool;
+	pub abstract fn gamepad_button_down(self, pad: int, b: Pad) -> bool;
 
 	/// The seconds since the window opened, as `GetTime`.
-	abstract fn time(self) -> f64;
+	pub abstract fn time(self) -> f64;
 
 	/// The seconds of the frame before, as `GetFrameTime`.
-	abstract fn frame_time(self) -> f32;
+	pub abstract fn frame_time(self) -> f32;
 
 	/// The frames per second, as `GetFPS`.
-	abstract fn fps(self) -> int;
+	pub abstract fn fps(self) -> int;
 
 	/// Aim at `n` frames per second, as `SetTargetFPS`.
-	abstract fn set_target_fps(self, n: int);
+	pub abstract fn set_target_fps(self, n: int);
 
 	/// Switch to a borderless window the size of the monitor and back, as
 	/// `ToggleBorderlessWindowed`.
-	abstract fn toggle_borderless(self);
+	pub abstract fn toggle_borderless(self);
 
 	/// Switch to the full screen and back, as `ToggleFullscreen`.
-	abstract fn toggle_fullscreen(self);
+	pub abstract fn toggle_fullscreen(self);
 
 	/// The width of the current monitor in screen points, as `GetMonitorWidth`.
-	abstract fn monitor_width(self) -> int;
+	pub abstract fn monitor_width(self) -> int;
 
 	/// The height of the current monitor in screen points, as
 	/// `GetMonitorHeight`.
-	abstract fn monitor_height(self) -> int;
+	pub abstract fn monitor_height(self) -> int;
 
 	/// The width of the window in screen points, as `GetScreenWidth`.
-	abstract fn screen_width(self) -> int;
+	pub abstract fn screen_width(self) -> int;
 
 	/// The height of the window in screen points, as `GetScreenHeight`.
-	abstract fn screen_height(self) -> int;
+	pub abstract fn screen_height(self) -> int;
 }
 
 /// The display that `set_display` named, for the program.

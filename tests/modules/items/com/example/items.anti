@@ -72,7 +72,7 @@ pub class Counter
 
 pub abstract class Named
 {
-	abstract fn name(self) -> str;
+	pub abstract fn name(self) -> str;
 }
 
 pub class Tag
@@ -106,7 +106,7 @@ pub class Stack<T>
 
 pub abstract class Source<T>
 {
-	abstract fn next(self) -> ?T;
+	pub abstract fn next(self) -> ?T;
 }
 
 pub type Points = [2]Point;

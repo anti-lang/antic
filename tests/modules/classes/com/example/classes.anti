@@ -9,7 +9,7 @@ pub abstract class Shape
 {
 	pub side: int = 0,
 
-	abstract fn area(self) -> int;
+	pub abstract fn area(self) -> int;
 
 	pub fn twice(self) -> int
 	{
@@ -19,7 +19,7 @@ pub abstract class Shape
 
 pub abstract class Named
 {
-	abstract fn name(self) -> int;
+	pub abstract fn name(self) -> int;
 }
 
 pub class Square inherits Shape
@@ -235,7 +235,7 @@ pub struct Wrap<T>
 
 pub abstract class Source<T>
 {
-	abstract fn next(self) -> T;
+	pub abstract fn next(self) -> T;
 }
 
 pub class Steps inherits Source<int>
@@ -279,12 +279,12 @@ pub class Watched
 
 pub abstract class Reader
 {
-	abstract fn read(self) -> int;
+	pub abstract fn read(self) -> int;
 }
 
 pub abstract class Writer
 {
-	abstract fn read(self) -> int;
+	pub abstract fn read(self) -> int;
 }
 
 /// Fills the two tables with two bodies of one name.

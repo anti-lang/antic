@@ -724,7 +724,9 @@ static void read_members(struct reader *r, struct field_refs *s)
         m->doc.text = note.text;
         m->doc.length = note.length;
         m->kind = ITEM_FN;
-        m->pub = m->vis == VIS_PUB;
+        /* A function of a contract stands in the table at either level,
+           by C-4, as parser_decl.c writes it. */
+        m->pub = m->vis == VIS_PUB || m->contract != FN_PLAIN;
         m->symbol = sym;
         read_param_names(r, m, sym);
         sym->kind = SYMBOL_FN;

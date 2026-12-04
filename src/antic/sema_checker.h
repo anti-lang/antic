@@ -506,6 +506,9 @@ void sema_refuse_atomic_field(struct checker *c, struct pos pos,
                               const struct type *t);
 
 /* sema_class.c */
+/* The level of the member m. A `concrete fn` takes that of the function
+   it replaces, by C-7. */
+enum visibility sema_member_visibility(const struct item *m);
 /* Whether a is b or a class below b, so a pointer to a converts to a
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b);

@@ -223,7 +223,8 @@ A private member is visible in the whole module: in its class, in a class below 
 
 Three more rules complete the table.
 
-- `abstract fn`, `concrete fn` and `operator fn` are `pub`.
+- An `abstract fn` keeps the level it is written with, and stands in the table at either level. A class of another module that leaves a private one open cannot be inherited outside its module, since no class there can fill it.
+- A `concrete fn` keeps the level of the function it replaces, and one written `pub` over a private function is refused. An `operator fn` is `pub`.
 - A class of another module that inherits a class reaches its `pub` members alone.
 - Visibility is checked by name. `serialize` writes every field, as [chapter 9]({{% relref "09-classes" %}}) describes.
 
