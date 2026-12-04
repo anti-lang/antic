@@ -187,9 +187,8 @@ static bool refuse_generic_member(struct checker *c, const struct expr *e,
    interface, and a plain body beside one qualified by a base. Each fills
    the table of an interface sub-object instead. The use goes through the
    first sub-object of the chain whose table it fills. A class below that
-   replaces it is therefore honoured. A `final` function and a `final` class
-   have no class below them, and a use of either stays direct. NULL when
-   the use goes through the primary table or needs no table. */
+   replaces it is therefore honoured. NULL when the use goes through the
+   primary table or needs no table. */
 static const struct struct_field *table_sub_object(const struct type *s,
                                                    const struct item *m)
 {
@@ -197,7 +196,7 @@ static const struct struct_field *table_sub_object(const struct type *s,
     size_t i;
 
     if (s == NULL || s->kind != TYPE_CLASS || m == NULL ||
-        m->kind != ITEM_FN || !m->pub || m->is_final || s->is_final ||
+        m->kind != ITEM_FN || !m->pub ||
         types_holds_entry(s, m)) {
         return NULL;
     }
@@ -1087,17 +1086,17 @@ static bool method_call(struct checker *c, struct expr *call)
     }
     /* DESIGN: a call on a class reached through a pointer goes through
        the table. The object may be of a class below the static type. A
-       `final` function and a `final` class have no class below them, so
-       both call directly. A value has its concrete type, and a private
-       function has no entry, so both call directly as well.
+       value has its concrete type, and a private function has no entry,
+       so both call directly.
 
        DESIGN: a call is never made direct because no class replaces the
        function. The checker reads one module, and a class of a module
        that imports this one replaces what this one cannot see. Such a
-       direct call is a miscompile, so `final` is the only way to one. */
+       direct call is a miscompile, so the whole-program pass alone makes
+       one. */
     if ((t->kind == TYPE_POINTER || names_sub_object(field->as.field.base)) &&
         s->kind == TYPE_CLASS && member != NULL && member->pub &&
-        !member->is_final && !s->is_final && types_holds_entry(s, member)) {
+        types_holds_entry(s, member)) {
         call->as.call.dispatch = s;
         call->as.call.entry = field->as.field.name;
     }

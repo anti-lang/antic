@@ -22,7 +22,7 @@ class Shape
 	}
 }
 
-final class Circle inherits Shape
+class Circle inherits Shape
 {
 	pub r: f32 = 3.0,
 

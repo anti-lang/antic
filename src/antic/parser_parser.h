@@ -143,7 +143,8 @@ bool parser_params(struct parser *p, bool allow_variadic, bool *variadic,
                    bool *has_self, struct param **out, size_t *count);
 void parser_may_fail_after(struct parser *p, struct item *it);
 bool parser_never_result(const struct parser *p);
-bool parser_refuse_level(struct parser *p);
+/* Refuse a word whose form v2 drops, written where the form stood. */
+bool parser_refuse_word(struct parser *p);
 bool parser_starts_member(const struct parser *p);
 struct constraint_ref *parser_constraint_list(struct parser *p,
                                               size_t *count);

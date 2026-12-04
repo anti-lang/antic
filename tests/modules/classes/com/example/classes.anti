@@ -304,7 +304,7 @@ pub class Both
 	}
 }
 
-pub final class Sealed
+pub class Sealed
 {
 	pub n: int = 4,
 

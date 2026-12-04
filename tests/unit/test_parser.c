@@ -885,14 +885,13 @@ void test_parser(void)
        another module is qualified by it. `align` stays next to the
        name. */
     parses_to("abstract class Shape inherits Base {}\n"
-              "final class Circle inherits shapes.Shape {}\n"
+              "class Circle inherits shapes.Shape {}\n"
               "pub class Square inherits Shape {}\n"
               "packed class Wide align(16) inherits Base { x: u8 }\n",
               "class_decl Shape\n"
               "  abstract\n"
               "  inherits Base\n"
               "class_decl Circle\n"
-              "  final\n"
               "  inherits shapes.Shape\n"
               "pub class_decl Square\n"
               "  inherits Shape\n"
@@ -915,7 +914,7 @@ void test_parser(void)
         static const struct expected_error e[] = {
             {3, 5, "inherits belongs in the class header: class Circle "
                    "inherits shapes.Shape"}};
-        errors("final class Circle\n{\n    inherits shapes.Shape,\n}\n",
+        errors("class Circle\n{\n    inherits shapes.Shape,\n}\n",
                e, 1);
     }
     {

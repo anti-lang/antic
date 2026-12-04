@@ -1,0 +1,1 @@
+classes_final_is_no_mark.anti:5:1: error: `final` is no mark, a class may be inherited and a `pub` function replaced

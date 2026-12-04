@@ -671,8 +671,8 @@ static struct ir_operand call_into_slot(struct lowerer *l,
    compound assignment reads the old value before it evaluates the new
    operand, as x = x + e reads x first. */
 /* DESIGN: `=` between values copies bytes, table pointers included. A
-   place reached through a pointer to a class that is not final may hold
-   an object of a class below it, which `=` then gives the table of the
+   place reached through a pointer to a class may hold an object of a
+   class below it, which `=` then gives the table of the
    class of the place. The function is marked, and a program that holds
    it writes no table facts. Every other place of a class value holds an
    object of its own class, whose table `=` writes again. */
@@ -684,7 +684,7 @@ static bool assign_writes_tables(const struct expr *target)
         (target->kind == EXPR_INDEX &&
          target->as.index.base->type->kind == TYPE_POINTER);
 
-    return through_pointer && t->kind == TYPE_CLASS && !t->is_final;
+    return through_pointer && t->kind == TYPE_CLASS;
 }
 
 static void lower_assign(struct lowerer *l, const struct stmt *s)

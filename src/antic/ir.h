@@ -380,7 +380,7 @@ struct ir_function {
     enum ir_effects effects;
     uint8_t guarantees;
     /* The function may give an object another table than the one it
-       holds: `=` through a pointer to a class that is not final, which may
+       holds: `=` through a pointer to a class, which may
        point at an object of a class below it, or a view by `as` outside
        the standard library of memory as class values or of class values
        as other memory. */
@@ -463,8 +463,7 @@ struct ir_global {
    rest. */
 enum ir_class_flag {
     IR_CLASS_ABSTRACT = 1,
-    IR_CLASS_FINAL = 2,
-    IR_CLASS_REQUIRED = 4           /* an inline class field no default fills */
+    IR_CLASS_REQUIRED = 2           /* an inline class field no default fills */
 };
 
 /* The table of one interface sub-object of a concrete class, the ones it

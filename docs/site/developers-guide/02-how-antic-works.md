@@ -91,7 +91,7 @@ The keywords are reserved everywhere: `abstract alloc as assert atomic break cat
 let thread = 1;
 ```
 
-A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `final`, `own`, `lent`, `keep`, `operator` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
+A contextual word is a keyword in one place and a name everywhere else. `packed`, `align`, `by`, `in`, `own`, `lent`, `keep`, `operator` and `allow` are such words. So are `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. "Reserved words" of `docs/anti-syntax-overview.md` lists every one with its place.
 
 The spelling `null` of C is refused with a message that names `none`, and a letter outside ASCII in a name is refused where it stands.
 
@@ -182,7 +182,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- The contextual words, as `in`, `by` and `final`, are names wherever their construct does not stand. A variable may be called `final`.
+- The contextual words, as `in`, `by` and `own`, are names wherever their construct does not stand. A variable may be called `own`.
 - `thread` is reserved, although no rule of the grammar takes it.
 - A raw text is `r"..."` with every backslash kept, and `#"..."#` holds quotes.
 

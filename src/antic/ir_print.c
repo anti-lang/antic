@@ -464,7 +464,6 @@ static void class_record(struct text *out, const struct ir_module *m,
     text_append(out, "class ");
     ir_name_append(out, c->module, c->name);
     text_append(out, (c->flags & IR_CLASS_ABSTRACT) != 0 ? " abstract" : "");
-    text_append(out, (c->flags & IR_CLASS_FINAL) != 0 ? " final" : "");
     text_append(out,
                 (c->flags & IR_CLASS_REQUIRED) != 0 ? " required" : "");
     global_ref(out, m, "descriptor", c->descriptor);

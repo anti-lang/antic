@@ -375,7 +375,7 @@ static void passes(bool release, const char *expected)
 
     text_append(&source, shapes);
     text_append(&source,
-                "final class Dot\n"
+                "class Dot\n"
                 "{\n"
                 "    pub fn size(self) -> int\n"
                 "    {\n"

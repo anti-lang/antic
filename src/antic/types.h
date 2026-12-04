@@ -193,7 +193,6 @@ struct type {
     struct type *base;              /* TYPE_ENUM: the underlying integer,
                                        TYPE_CLASS: the class it inherits */
     bool has_abstract;              /* TYPE_CLASS: an open function */
-    bool is_final;                  /* TYPE_CLASS: no class inherits it */
     /* DESIGN: a match of a pattern is the struct `Match` of `anti.lang`,
        and a result that may be `none` is its `?Match`, a `?T` as any
        other. A match found with a pattern literal carries the literal, so

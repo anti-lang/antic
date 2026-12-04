@@ -719,7 +719,6 @@ struct item {
     struct type_expr **base_args;
     size_t base_arg_count;
     bool is_abstract;               /* ITEM_CLASS, or ITEM_FN in a body */
-    bool is_final;                  /* ITEM_CLASS, ITEM_FN */
     bool is_static;                 /* a static atomic field of a class. */
     bool atomic;                    /* ITEM_CONST with is_static */
     bool is_operator;               /* ITEM_FN that an operator calls */

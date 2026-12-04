@@ -15,7 +15,7 @@ class Circle
 	pub r: int = 1,
 }
 
-final class Oops
+class Oops
 {
 	pub extra: int = 4,
 	inherits lang.Error,

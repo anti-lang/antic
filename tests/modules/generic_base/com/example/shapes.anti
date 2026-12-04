@@ -12,7 +12,7 @@ pub class Base
 	}
 
 	/// The count and n, called by its name.
-	pub final fn plus(self, n: int) -> int
+	pub fn plus(self, n: int) -> int
 	{
 		return self.v + n;
 	}

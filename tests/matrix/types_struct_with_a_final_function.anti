@@ -1,4 +1,5 @@
-//! `final fn` belongs to a class, and a struct body refuses it. [T-7]
+//! `final` is no mark, and before a function of a struct body it gets one
+//! message. [T-7]
 
 struct Pair
 {

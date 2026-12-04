@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: uint = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 136, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 137, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1627,9 +1627,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 137;
+    copy[4] = 138;
     refuses_file(copy, sizeof copy,
-                 "has format version 137, and antic reads version 136");
+                 "has format version 138, and antic reads version 137");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -2723,7 +2723,7 @@ static void keeps_classes(void)
         "{\n"
         "    abstract fn label(self) -> int;\n"
         "}\n"
-        "pub final class Square inherits Shape\n"
+        "pub class Square inherits Shape\n"
         "{\n"
         "    implements n: Named,\n"
         "    side: int = 2,\n"
@@ -3797,14 +3797,15 @@ static size_t marks_of(const struct text *bytes, uint8_t kind,
 
 /* The declaration of a generic carries the marks of its kind, and each
    tree names the generic it belongs to. The reader refuses a function or
-   a struct whose byte of marks holds more than its four marks, a function
+   a struct whose byte of marks holds more than its marks, a function
    that names more parameters than its type has, a tree of no kind or of a
    function the generic lacks, and a struct that the declaration calls a
    class. */
 static void damaged_declarations(void)
 {
     static const uint8_t marks = 16;
-    /* Bit 2 of the marks of a struct or a class marked a singleton. */
+    /* The marks of a struct or a class take two bits. Bit 1 marked a
+       `final` class and bit 2 a singleton before. */
     static const uint8_t singleton_mark = 4;
     static const uint8_t names = 2;
     static const uint8_t tree[] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
@@ -5043,10 +5044,10 @@ static bool struct_reads(const struct scale_struct *s,
     return ok;
 }
 
-/* The marks of a struct of the type table, flags of four bits. The fifth
-   marked a singleton. A constant of the body has a type of the table and a
-   value of that type, and a field that takes a function by default names
-   one. */
+/* The marks of a struct of the type table, flags of three bits. The
+   fourth marked a `final` class and the fifth a singleton. A constant of
+   the body has a type of the table and a value of that type, and a field
+   that takes a function by default names one. */
 static void damaged_struct_entries(void)
 {
     struct scale_struct plain = {0, 0, false, 0, 0, VIS_PUB};
@@ -5055,9 +5056,9 @@ static void damaged_struct_entries(void)
 
     put_u8(&d, 0);                      /* the field takes no default */
     CHECK(struct_reads(&s, &d));
-    s.flags = 15;
+    s.flags = 7;
     CHECK(struct_reads(&s, &d));
-    s.flags = 16;
+    s.flags = 8;
     CHECK(!struct_reads(&s, &d));
     /* The constant `K: uint = 7`, then one of a type past the table, and
        one whose value is text. */
@@ -5184,16 +5185,16 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
 }
 
 /* A function of a struct body is plain: it carries no contract, no
-   `final`, no operator mark and no qualifier, which a class may, and it is
+   operator mark and no qualifier, which a class may, and it is
    `pub` or private, never a level above them. */
 static void damaged_struct_functions(void)
 {
     CHECK(body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB));
-    CHECK(body_function_reads(TYPE_STRUCT, 64, "", VIS_PUB));
+    CHECK(body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
-    CHECK(!body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 64, "", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0", VIS_PUB));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 1));
     CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB + 2));
@@ -5264,7 +5265,7 @@ static void damaged_enum_bodies(void)
     CHECK(enum_body_reads(0, 0, 5, VIS_PUB));
     CHECK(!enum_body_reads(FN_ABSTRACT, 0, 5, VIS_PUB));
     CHECK(!enum_body_reads(16, 0, 5, VIS_PUB));
-    CHECK(!enum_body_reads(32, 0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(64, 0, 5, VIS_PUB));
     CHECK(!enum_body_reads(0, 1, 5, VIS_PUB));
     CHECK(!enum_body_reads(0, 0, 6, VIS_PUB));
     CHECK(!enum_body_reads(0, 0, 3, VIS_PUB));
@@ -5309,12 +5310,12 @@ static void damaged_type_entries(void)
     text_free(&e);
 }
 
-/* The marks of an item take seven bits. An alias is a type, and a
+/* The marks of an item take six bits. An alias is a type, and a
    generic and an operator are functions. The marks of `SCALE`, the first
    item, follow its kind, its name and its type. */
 static void damaged_item_marks(void)
 {
-    static const uint8_t refused[] = {128, 16, 32, 64};
+    static const uint8_t refused[] = {128, 64, 8, 16, 32};
     enum { MARKS = SCALE_ITEMS + 4 + 1 + 4 + 5 + 4 };
     uint8_t copy[sizeof scale_antl];
     size_t i;
@@ -6008,6 +6009,59 @@ static size_t bytes_at(const struct text *bytes, const uint8_t *pattern,
     return SIZE_MAX;
 }
 
+/* The marks of a function of a class body take six bits, and those of
+   the function record of an extern symbol seven. Bit 4 and bit 2 marked
+   `final`, which left with step B3 of v2, and the reader refuses a byte
+   with a bit above the marks. The member `get` of `Box` stands with its
+   name, an empty qualifier and its type before its marks, and the record
+   of `thelper` with its flag of an item, its name and an empty qualifier
+   before its flags. */
+static void damaged_function_marks(void)
+{
+    static const char box_source[] =
+        "pub class Box\n"
+        "{\n"
+        "    pub n: int = 0,\n"
+        "\n"
+        "    pub fn get(self) -> int\n"
+        "    {\n"
+        "        return self.n;\n"
+        "    }\n"
+        "}\n";
+    static const uint8_t get[] = {3, 0, 0, 0, 'g', 'e', 't', 0, 0, 0, 0};
+    static const uint8_t helper[] = {1, 7, 0, 0, 0, 't', 'h', 'e', 'l',
+                                     'p', 'e', 'r', 0, 0, 0, 0};
+    struct compilation s;
+    struct text bytes = {0};
+    size_t at;
+    uint8_t marks;
+
+    compilation_open(&s);
+    if (build_library(&s, "gb", box_source, &bytes)) {
+        CHECK(reads_file(&bytes));
+        at = bytes_at(&bytes, get, sizeof get);
+        if (at != SIZE_MAX) {
+            at += sizeof get + 4;
+            marks = (uint8_t)(bytes.data[at] | 64);
+            refuses_poke(&bytes, at, &marks, 1);
+        }
+    }
+    text_free(&bytes);
+    compilation_close(&s);
+    compilation_open(&s);
+    if (build_library(&s, "tt", tree_source, &bytes)) {
+        CHECK(reads_file(&bytes));
+        at = bytes_at(&bytes, helper, sizeof helper);
+        if (at != SIZE_MAX) {
+            at += sizeof helper;
+            marks = (uint8_t)(bytes.data[at] | 128);
+            refuses_poke(&bytes, at, &marks, 1);
+        }
+    }
+    text_free(&bytes);
+    compilation_close(&s);
+}
+
 /* The bytes of a tree the writer never puts. The alignment and the kind
    of `{n:>7x}` take ASCII alone. */
 static void damaged_ops_bytes(void)
@@ -6197,6 +6251,7 @@ void test_modules(void)
     damaged_struct_entries();
     damaged_struct_functions();
     damaged_enum_bodies();
+    damaged_function_marks();
     damaged_item_marks();
     damaged_type_entries();
     damaged_symbolic_ops();

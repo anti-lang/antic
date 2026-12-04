@@ -1010,7 +1010,7 @@ to `src/anti/fmt.c`. The rows of the sections of `trace.c` and
 | `anti_rt_trace_text` of `trace.c` | A trace whose every frame lies outside every module, so that no line of a module stands first. | A capture starts inside the program, which is a module. |
 | `range_start` of `lower_stmt.c` | A range of no integer type, and a constant low bound of a type whose width follows the target. | The checker types every range with an integer type, and lowering writes `0 as c_long` as a conversion rather than as a constant. |
 | `token_ahead` and `piece_is_word` of `src/anti/fmt.c` | No token after a line break in the body of a class or an enum, a dropped piece, and a piece that is none. | The body closes with `}` after the line, the dropped pieces are the parentheses of a condition, which no line of a body opens with, and each caller passes a piece it found. |
-| `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `final` or `operator` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
+| `opens_member` of `src/anti/fmt.c` | `pub` or `export` after a marker, and `operator` before a token that is no `fn`. | It reads the tokens as `parser_starts_member` does, and antic refuses each after a field without its comma, with `` expected `fn` `` or `` expected `,` ``. |
 
 ## The sides of batch 3w
 

@@ -3,9 +3,9 @@
 //! default of a field. The refusal of each base is the one message of the
 //! program, and the checker reads no part of the class it lacks.
 
-final class Dot
+struct Dot
 {
-	pub r: int = 0,
+	r: int,
 }
 
 class Spot inherits Dot

@@ -1154,7 +1154,7 @@ static void read_classes(struct reader *r, struct ir_module *program,
         struct ir_class *c;
 
         if (r->failed ||
-            flags > (IR_CLASS_ABSTRACT | IR_CLASS_FINAL | IR_CLASS_REQUIRED) ||
+            flags > (IR_CLASS_ABSTRACT | IR_CLASS_REQUIRED) ||
             module[0] == '\0' ||
             (init != IR_NO_INDEX && init >= maps->function_count)) {
             antl_damaged(r);

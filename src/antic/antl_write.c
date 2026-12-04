@@ -474,9 +474,8 @@ static void put_body(struct writer *w, const struct type *t)
         antl_put_bytes(w, m->qualifier.text, m->qualifier.length);
         antl_put_type_ref(w, m->symbol->type);
         antl_put_u8(w, (uint8_t)((unsigned)m->contract |
-                                 (unsigned)m->is_final << 4 |
-                                 (unsigned)m->is_operator << 5 |
-                                 (unsigned)m->may_fail << 6));
+                                 (unsigned)m->is_operator << 4 |
+                                 (unsigned)m->may_fail << 5));
         antl_put_u8(w, (uint8_t)m->vis);
         /* A private function of a generic and every function of
            a private type are private items, whose `///` text is
@@ -647,8 +646,7 @@ static void put_type(struct writer *w, const struct type *t)
         if (is_local_struct(w, t)) {
             antl_put_u8(w, (uint8_t)((unsigned)t->is_union |
                                      (unsigned)t->packed << 1 |
-                                     (unsigned)t->has_abstract << 2 |
-                                     (unsigned)t->is_final << 3));
+                                     (unsigned)t->has_abstract << 2));
             antl_put_u64(w, t->align);
             antl_put_count(w, t->field_count);
             for (i = 0; i < t->field_count; i++) {

@@ -370,7 +370,7 @@ pub class Error
 	///
 	/// The function that `error.on_fatal` registered runs first. No class
 	/// replaces it, so `catch fatal` calls it directly, and it never returns.
-	pub final fn fatal(self) -> never
+	pub fn fatal(self) -> never
 	{
 		let last = Fatal.hook.load();
 		if last != none {

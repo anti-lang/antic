@@ -1,15 +1,15 @@
 //! A call on a class pointer reads the entry of a table, because the object may
-//! be of a class below the static type. A `final class` and a `final fn` have
-//! no class below them, so both call directly. The two modes lower the same
-//! calls, because lowering never makes a call direct by a scan of the classes
-//! one module can see.
+//! be of a class below the static type. The two modes lower the same calls,
+//! because lowering never makes a call direct by a scan of the classes one
+//! module can see.
 //!
 //! The pass over the whole program runs after lowering. In release mode it
-//! calls `Dog.speak` directly, because every table a `*Speaker` may point at
-//! holds it. `Base.value` stays a call through the table, since `Derived`
-//! replaces it. Dev mode keeps every call through a table.
+//! calls `Only.value`, `Base.same` and `Dog.speak` directly, because every
+//! table a pointer of their class may point at holds one function there.
+//! `Base.value` stays a call through the table, since `Derived` replaces it.
+//! Dev mode keeps every call through a table.
 
-final class Only
+class Only
 {
 	n: int = 1,
 
@@ -28,7 +28,7 @@ class Base
 		return self.n;
 	}
 
-	pub final fn same(self) -> int
+	pub fn same(self) -> int
 	{
 		return 7;
 	}

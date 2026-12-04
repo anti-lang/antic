@@ -705,19 +705,18 @@ static void read_members(struct reader *r, struct field_refs *s)
         s->member_types[j] = antl_get_u32(r);
         marks = antl_get_u8(r);
         m->contract = (enum fn_contract)(marks & 15);
-        m->is_final = (marks >> 4 & 1) != 0;
-        m->is_operator = (marks >> 5 & 1) != 0;
-        m->may_fail = (marks >> 6 & 1) != 0;
+        m->is_operator = (marks >> 4 & 1) != 0;
+        m->may_fail = (marks >> 5 & 1) != 0;
         m->vis = (enum visibility)antl_get_u8(r);
-        if ((marks & 15) > FN_CONCRETE || m->vis > VIS_PUB) {
+        if ((marks & 15) > FN_CONCRETE || marks > 63 || m->vis > VIS_PUB) {
             antl_damaged(r);
         }
         /* DESIGN: a function of a struct or an enum body is plain. It
-           fills no table, so it has no contract, no `final` and no
-           qualifier, and the operators of a struct stay free functions
-           of its module. It is `pub` or private, by `C-4`. */
+           fills no table, so it has no contract and no qualifier, and
+           the operators of a struct stay free functions of its module.
+           It is `pub` or private, by `C-4`. */
         if (s->s->kind != TYPE_CLASS &&
-            (marks != (marks & 64) || m->qualifier.length > 0 ||
+            (marks != (marks & 32) || m->qualifier.length > 0 ||
              (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
             antl_damaged(r);
         }
@@ -792,9 +791,8 @@ static void read_struct_marks(struct reader *r, struct type *t)
     t->is_union = (flags & 1) != 0;
     t->packed = (flags & 2) != 0;
     t->has_abstract = (flags & 4) != 0;
-    t->is_final = (flags & 8) != 0;
     t->align = antl_get_u64(r);
-    if (flags > 15 || (t->align & (t->align - 1)) != 0) {
+    if (flags > 7 || (t->align & (t->align - 1)) != 0) {
         antl_damaged(r);
     }
 }

@@ -94,7 +94,7 @@ pub class Base
 }
 
 /// A class with every kind of field.
-pub final class Leaf inherits Base
+pub class Leaf inherits Base
 {
 	implements named: Named,
 	/// A part whose functions the class takes.

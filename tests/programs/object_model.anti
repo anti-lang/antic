@@ -54,7 +54,7 @@ abstract class Shape inherits Drawable
 	}
 }
 
-final class Circle inherits Shape
+class Circle inherits Shape
 {
 	implements ser: Serializable,
 

@@ -198,35 +198,54 @@ void parser_may_fail_after(struct parser *p, struct item *it)
     it->may_fail = true;
 }
 
-/* Whether the token at ahead is `protected` or `internal` written as a
-   level, before a word or a name. */
-static bool level_word_at(const struct parser *p, size_t ahead)
+/* DESIGN: words of v1 whose forms v2 drops, each a name in v2. Written
+   where its form stood, before a word or a name that starts the rest of a
+   declaration, each gets one message of its own. The word is dropped
+   after it, so the declaration parses on and gives no second message.
+   `protected` and `internal` are levels that C-4 of docs/v2-spec.md leaves
+   out, and `final` a mark that row "final" of docs/v2-feature-ledger.md
+   drops. */
+static const char *const removed_words[] = {"protected", "internal",
+                                            "final"};
+
+/* The removed word that the token at ahead writes where its form stood,
+   or NULL. */
+static const char *removed_word_at(const struct parser *p, size_t ahead)
 {
     const struct token *word = parser_peek_at(p, ahead);
     const struct token *next = parser_peek_at(p, ahead + 1);
+    size_t i;
 
-    return (parser_is_word(p, word, "protected") ||
-            parser_is_word(p, word, "internal")) &&
-           (next->kind == TOKEN_IDENT ||
-            strcmp(lexer_token_category(next->kind), "keyword") == 0);
+    if (next->kind != TOKEN_IDENT &&
+        strcmp(lexer_token_category(next->kind), "keyword") != 0) {
+        return NULL;
+    }
+    for (i = 0; i < sizeof removed_words / sizeof removed_words[0]; i++) {
+        if (parser_is_word(p, word, removed_words[i])) {
+            return removed_words[i];
+        }
+    }
+    return NULL;
 }
 
-/* DESIGN: C-4 of docs/v2-spec.md gives an item and a member two levels,
-   `pub` and private to the module. `protected` and `internal`, the other
-   levels of v1, are names. Written as a level, before a word or a name,
-   each gets one message. The word is dropped after it, so the
-   declaration parses on and gives no second message. */
-bool parser_refuse_level(struct parser *p)
+bool parser_refuse_word(struct parser *p)
 {
     const struct token *word = parser_peek(p);
+    const char *found = removed_word_at(p, 0);
 
-    if (!level_word_at(p, 0)) {
+    if (found == NULL) {
         return false;
     }
-    diagnostics_add(p->diags, word->line, word->column,
-                    "`%.*s` is no level, an item or a member is `pub` or "
-                    "private to its module",
-                    (int)word->length, p->source + word->offset);
+    if (strcmp(found, "final") == 0) {
+        diagnostics_add(p->diags, word->line, word->column,
+                        "`final` is no mark, a class may be inherited and a "
+                        "`pub` function replaced");
+    } else {
+        diagnostics_add(p->diags, word->line, word->column,
+                        "`%.*s` is no level, an item or a member is `pub` or "
+                        "private to its module",
+                        (int)word->length, p->source + word->offset);
+    }
     p->ok = false;
     parser_next(p);
     return true;
@@ -234,8 +253,8 @@ bool parser_refuse_level(struct parser *p)
 
 /* Whether the next token opens a function or a constant of a body.
    DESIGN: `pub` stands before a field as well as before a function, so
-   the test looks past the marker, and past a level that
-   parser_refuse_level refuses. A field is a name and a colon, and
+   the test looks past the marker, and past a word that
+   parser_refuse_word refuses. A field is a name and a colon, and
    everything else at that point opens a member. */
 bool parser_starts_member(const struct parser *p)
 {
@@ -247,8 +266,10 @@ bool parser_starts_member(const struct parser *p)
         i = 1;
         break;
     default:
-        i = level_word_at(p, 0) ? 1 : 0;
         break;
+    }
+    if (removed_word_at(p, i) != NULL) {
+        i++;
     }
     switch (parser_peek_at(p, i)->kind) {
     case TOKEN_FN:
@@ -260,8 +281,7 @@ bool parser_starts_member(const struct parser *p)
     case TOKEN_STATIC:
         return true;
     default:
-        return (parser_is_word(p, parser_peek_at(p, i), "final") ||
-                parser_is_word(p, parser_peek_at(p, i), "operator")) &&
+        return parser_is_word(p, parser_peek_at(p, i), "operator") &&
                parser_peek_at(p, i + 1)->kind == TOKEN_FN;
     }
 }
@@ -360,13 +380,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     m->exported = parser_accept(p, TOKEN_EXPORT);
     m->pub = m->exported || parser_accept(p, TOKEN_PUB);
     m->vis = m->pub ? VIS_PUB : VIS_PRIVATE;
-    /* `final` before `fn` forbids replacement, as it forbids inheritance
-       before `class`. It is a contextual word in both places. */
-    if (parser_is_word(p, parser_peek(p), "final") &&
-        parser_peek_at(p, 1)->kind == TOKEN_FN) {
-        parser_next(p);
-        m->is_final = true;
-    }
+    parser_refuse_word(p);
     /* `operator` before `fn` marks a function an operator calls. It is a
        contextual word and implies `pub`. */
     if (parser_is_word(p, parser_peek(p), "operator") &&
@@ -538,7 +552,7 @@ bool parser_starts_type(const struct parser *p)
             continue;
         default:
             if (!parser_is_word(p, t, "packed") &&
-                !parser_is_word(p, t, "final") && !level_word_at(p, i)) {
+                removed_word_at(p, i) == NULL) {
                 return false;
             }
         }
@@ -559,9 +573,9 @@ void parser_refuse_type(struct parser *p, const struct item *body)
     size_t depth = 0;
 
     while (parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_EXPORT) ||
-           level_word_at(p, 0) || parser_check(p, TOKEN_ABSTRACT) ||
-           parser_is_word(p, parser_peek(p), "packed") ||
-           parser_is_word(p, parser_peek(p), "final")) {
+           removed_word_at(p, 0) != NULL ||
+           parser_check(p, TOKEN_ABSTRACT) ||
+           parser_is_word(p, parser_peek(p), "packed")) {
         parser_next(p);
     }
     at = parser_peek_at(p, 1)->kind == TOKEN_IDENT ? parser_peek_at(p, 1)
@@ -619,7 +633,7 @@ bool parser_members_of(struct parser *p, struct item *it)
             parser_refuse_type(p, it);
             continue;
         }
-        if (parser_refuse_level(p)) {
+        if (parser_refuse_word(p)) {
             continue;
         }
         /* DESIGN: an enum body declares plain functions and constants
@@ -663,14 +677,12 @@ static bool class_word(const struct parser *p)
         return after->kind == TOKEN_IDENT &&
                parser_peek_at(p, 2)->kind == TOKEN_COLON;
     default:
-        return (parser_is_word(p, t, "final") ||
-                parser_is_word(p, t, "operator")) &&
-               after->kind == TOKEN_FN;
+        return parser_is_word(p, t, "operator") && after->kind == TOKEN_FN;
     }
 }
 
-/* Step over a `pub` before a word of a class body, so `pub final fn` and
-   `pub abstract fn` get the message of their word. */
+/* Step over a `pub` before a word of a class body, so `pub operator fn`
+   and `pub abstract fn` get the message of their word. */
 static void skip_pub_of_class_word(struct parser *p)
 {
     const struct token *after = parser_peek_at(p, 1);
@@ -688,8 +700,7 @@ static void skip_pub_of_class_word(struct parser *p)
     default:
         break;
     }
-    if ((parser_is_word(p, after, "final") ||
-         parser_is_word(p, after, "operator")) &&
+    if (parser_is_word(p, after, "operator") &&
         parser_peek_at(p, 2)->kind == TOKEN_FN) {
         parser_next(p);
     }
@@ -745,10 +756,6 @@ static void refuse_class_word(struct parser *p, const struct item *it)
     default:
         break;
     }
-    if (parser_is_word(p, t, "final")) {
-        parser_error_here(p, "a `final fn` belongs to a class");
-        return;
-    }
     /* DESIGN: the operators of a struct stay free functions of its module
        until its body takes the hooks of `C-20`, which an enum takes none
        of. */
@@ -771,7 +778,7 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
         parser_refuse_type(p, it);
         return false;
     }
-    parser_refuse_level(p);
+    parser_refuse_word(p);
     skip_pub_of_class_word(p);
     if (it->kind == ITEM_UNION &&
         (class_word(p) || parser_starts_member(p))) {
@@ -805,7 +812,7 @@ bool parser_struct_members(struct parser *p, struct item *it)
             free(list.data);
             return false;
         }
-        if (parser_refuse_level(p)) {
+        if (parser_refuse_word(p)) {
             continue;
         }
         skip_pub_of_class_word(p);

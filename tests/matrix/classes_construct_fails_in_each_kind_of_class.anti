@@ -1,10 +1,11 @@
 //! A `construct` that fails tears down the base whose `construct` finished, by
 //! R114 and R025 of the rules of 2026-10-13, in each kind of class: a copy of a
 //! generic class, a class below a copy of a generic base, a class that another
-//! class makes, a class that implements an interface, a final class and a class
-//! two levels below the base. Each fails after its base was built and after it
-//! set a field of its own. The line of each prints the teardown: the field of
-//! the failing class, the `destruct` of the base, then the field of the base.
+//! class makes, a class that implements an interface, a class one level below
+//! the base and a class two levels below the base. Each fails after its base
+//! was built and after it set a field of its own. The line of each prints the
+//! teardown: the field of the failing class, the `destruct` of the base, then
+//! the field of the base.
 
 import anti.lang;
 
@@ -138,7 +139,7 @@ class WithInterface inherits Base
 	}
 }
 
-final class Closed inherits Base
+class Closed inherits Base
 {
 	own second: ?*Part = none,
 
@@ -146,7 +147,7 @@ final class Closed inherits Base
 	{
 		try self.super.construct(n);
 		self.second = Part.make(2);
-		fail lang.Error.new(n, "the final class fails");
+		fail lang.Error.new(n, "the class below fails");
 	}
 }
 
@@ -216,7 +217,7 @@ fn with_interface()
 
 fn closed()
 {
-	printf("final:".ptr);
+	printf("below:".ptr);
 	let f = Closed(5) catch e {
 		printf(", error %d\n".ptr, e.code as c_int);
 		return;

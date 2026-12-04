@@ -794,7 +794,7 @@ abstract class Shape
 	}
 }
 
-final class Circle inherits Shape
+class Circle inherits Shape
 {
 	r: f32,
 
@@ -817,7 +817,7 @@ c.move(1.0, 1.0);
 
 - `class Name inherits Base` names the base in the header, after the name and after `align(N)` when the class has one. One base, `anti.lang.Object` when absent, and `module.Class` for a base of another module. The base is no member, so `inherits` in the body is refused, and `implements` and `use` stay there as named sub-objects. `self.super` is the base part and `self.super.f()` the base's function, which is refused when that function is abstract.
 - `pub fn` goes into the table and is visible everywhere, `fn` in its module only. A function without `self` is static: `Circle.new(...)`. A `const` of the body is reached by its bare name inside the class, in its fields, their defaults and its functions, and as `Shape.MAX` outside it. A local or a parameter of the same name wins. Every function of the module reaches the private fields and functions of its classes, and a function of another module does not: "`hp` is private to `game.units`".
-- `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final class` and `final fn` forbid inheritance and replacement.
+- `abstract class` is required when any function has no body. An abstract function takes `self`, and `construct` and `destruct` are never abstract. `final` is no mark and is refused.
 - `concrete fn` replaces an inherited entry, `concrete fn Base::f` documents which, `concrete fn Iface::f` fills one interface's table only.
 - Fields are private to the module unless `pub`, and a field may be a bitfield as in a struct. A literal outside the class names `pub` fields only, and names a class of another module as `shapes.Circle { }`. Defaults fill the rest, then `construct` runs. The default of a field of a function type names a function declared at module level in the module of its class, and a function of another module, an `extern fn` and a function of a class body are refused. An inline class field without a default takes `T { }` when every field of `T` has a default or `T` has none, and `construct` runs on it. Otherwise the literal must name it.
 - `alloc T { fields }` and `alloc T(args)` create on the heap and return `*T`. `T { fields }` and `T(args)` are values. A class has one `construct`, and every other maker is a static function. `construct` runs after a literal and after `alloc`, and `destruct` runs in `delete` and in the teardown at the end of a block, so neither is called by name. A `construct` with arguments that can fail is written `may fail`, leaves with `fail` and succeeds at its end. Every path that succeeds assigns every field without a default, which the compiler checks. `T(args)` carries the error of `construct` to the handler at the call, and a failed `alloc` frees the object.
@@ -1754,7 +1754,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 Keywords: `abstract alloc as assert atomic break catch class concrete const constraint continue defer delete destroy do dup else enum export extern fail false fn for free here if implements import inherits is let none pub return self size_of static struct super switch tests true try type union use while worker yield`. The type names are keywords as well: `bool byte char f32 f64 float i8 i16 i32 i64 int str u8 u16 u32 u64 uint` and the C types `c_char c_uchar c_short c_ushort c_int c_uint c_long c_ulong c_longlong c_ulonglong c_size_t c_float c_double c_wchar`. `thread` is reserved, and no rule of the grammar accepts it. `null` is refused with a message that names `none`.
 
-Contextual words: `packed align by in final own operator keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
+Contextual words: `packed align by in own operator keep allow lent`, `fatal` after `catch`, `may fail` after a signature, `never` after `->`, and `link framework` and `link linux` at module level. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`. `super` names a member after `.` alone, as in `self.super`.
 
 Tokens beside the operators of C: `:: => -> .. ... ?* ??`, `as?`, the wrapping forms `+% -% *%`, their compound assignments `+%= -%= *%=`, `<` and `>` around type parameters and type arguments with `>>` closing two lists, `?` before any type, and `.{` of a direct import.
 

@@ -24,7 +24,6 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
 - `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
-- `final class` cannot be inherited.
 - A field is private to its module unless it is `pub`, which makes it visible everywhere. Every function of the module reaches a private field, and a function of another module is refused: "`hp` is private to `game.units`".
 - A derived class adds fields after those of its base. It redeclares no field and no function of its chain, apart from a `concrete fn`.
 
@@ -63,7 +62,7 @@ export abstract class Shape
 	}
 }
 
-export final class Circle inherits Shape
+export class Circle inherits Shape
 {
 	pub r: f32 = 1.0,
 	hits: int = 0,
@@ -176,10 +175,8 @@ fn same(c: *Circle, b: *Box) -> bool
 ```
 
 ```anti refused
-//! error: `Big` cannot inherit `final` class `Dot`
+//! error: `final` is no mark, a class may be inherited and a `pub` function replaced
 final class Dot { pub x: int = 0, }
-
-class Big inherits Dot { }
 ```
 
 ```anti refused
@@ -747,7 +744,6 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `abstract fn f(self) -> R;` has no body and is `pub`. It takes `self`, since an object reaches it through its table. A class with one is an `abstract class`.
 - `concrete fn f(self)` replaces an inherited entry. The word is required: a function that matches an inherited one without it is refused, and so is a `concrete fn` that matches nothing.
 - `concrete fn Animal::speak(self)` names the base whose entry it replaces, for the reader. A name that is no base and no interface of the class is refused. The interfaces of the next section take the same form, where it chooses one table.
-- `pub final fn` cannot be replaced, so every call of it is direct.
 - A function without `self` is static and is called as `Circle.unit()`.
 - `const NAME: T = e;` is a constant of the class. Inside the class its bare name `UNIT` reaches it: in another constant, the type and the default of a field and every function. Outside the class, and in a class that inherits it, it is `Shape.UNIT`. A local or a parameter of the same name wins, and the constant hides an item of the module of the same name. `self.UNIT` is refused.
 - `self.super.f(args)` calls the body of the base, directly.
@@ -810,7 +806,7 @@ export abstract class Shape
 		return self.area() * self.scale;
 	}
 
-	pub final fn doubled(self) -> f32
+	fn doubled(self) -> f32
 	{
 		return 2.0 * self.scale;
 	}
@@ -971,19 +967,6 @@ class Loud inherits Animal
 ```
 
 ```anti refused
-//! error: `Loud.speak` replaces `final` function `Animal.speak`
-class Animal
-{
-	pub final fn speak(self) -> int { return 1; }
-}
-
-class Loud inherits Animal
-{
-	concrete fn speak(self) -> int { return 2; }
-}
-```
-
-```anti refused
 //! error: `abstract fn make` takes `self` as its first parameter
 abstract class Shape
 {
@@ -1044,14 +1027,14 @@ b0:
     %1 = call f32 @calls.Shape.doubled(%0)
 ```
 
-`any_area` calls `s.area()` on a `*Shape`. `area` is `pub` and not final, so the call goes through the table.
+`any_area` calls `s.area()` on a `*Shape`. `area` is `pub`, so the call goes through the table.
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
 - `8 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the seven functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
-`twice` calls a `final` function. It is one direct call in dev mode too, with no load.
+`twice` calls the private function `doubled`. It is one direct call in dev mode too, with no load.
 
 A release build runs the whole-program pass over the IR of every module. A call through a table becomes direct when every table that can stand behind the static class holds one function at that slot.
 
@@ -1083,7 +1066,7 @@ retq
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions before the select of the canonical NaN.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
 
-This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and relies on `final`.
+This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and keeps every call through a table.
 
 Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table and writes the dev check. `devirtualise` of `src/antic/whole.c`. `docs/notes/whole-program.md` holds the choices of the pass.
 
@@ -1092,7 +1075,7 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 | Cost | Dev | Release |
 |---|---|---|
 | A field read or write | one load or store at a constant offset | one instruction |
-| A call of a private, static or `final` function | one direct call | one direct call, or inlined |
+| A call of a private or static function | one direct call | one direct call, or inlined |
 | A call of a `pub` function through a pointer | two loads, one test of the table, one indirect call | two loads and one indirect call, or a direct call when one function fills the slot |
 | A call of a `pub` function on a value | one direct call, since the class of a value is known | the same, or inlined |
 | Bytes per `pub` function | 8 in the table of every class of the chain below | the same |
@@ -1101,7 +1084,7 @@ Where it lives: `lower_load_table` of `src/antic/lower_expr.c` loads the table a
 
 The choice among the forms of a function:
 
-- A private, static or `final` function is a direct call in every build, and `opt` may inline it.
+- A private or static function is a direct call in every build, and `opt` may inline it.
 - A `pub` function that a derived class may replace is an entry of the table. Through a pointer it is two loads and an indirect call in dev mode. A release build keeps that wherever more than one class fills the entry. It is the form for behaviour that a derived class changes.
 - A free function of the module with the object as its first parameter is a direct call and reaches every member, the private ones included. It suits an operation that the class does not need to own.
 - A closure of [chapter 5]({{% relref "05-functions" %}}) that calls `c.scaled()` is a function value with a context of its own.
@@ -1121,7 +1104,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- Every `pub` function is virtual in dev mode. `final` makes a call direct there, and a release build finds the direct calls itself.
+- Every `pub` function is virtual in dev mode, and a release build finds the direct calls itself.
 - A `use` field gives the names of a member without a conversion to it. Private inheritance is the nearest C++ form.
 - A release build may bind a call through an abstract class to its one implementation. Adding a second implementation brings the dispatch back.
 
@@ -1494,7 +1477,7 @@ The choice among the forms that call one of a set of implementations:
 
 - A pointer to the interface, `*Shape`, is two loads and an indirect call per use. Code that holds objects of more than one class in one list takes this form. A release build binds the call when one class of the program fills the entry.
 - A generic with an interface constraint, `area_of<S: Shape>`, makes one copy per class and still dispatches, as `by_copy` shows. It earns its copies when the result or another parameter has the type `S`, which a `*Shape` loses.
-- A call on the class itself, or through a `final` class, is direct and may be inlined. Code that knows the class takes this form.
+- A call on the class itself is direct and may be inlined. Code that knows the class takes this form.
 
 ### Pitfalls
 

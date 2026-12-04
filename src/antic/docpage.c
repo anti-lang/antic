@@ -336,9 +336,8 @@ static void type_signature(struct text *out, const struct name *name,
         }
         break;
     case TYPE_CLASS:
-        text_appendf(out, "pub %s%sclass %.*s",
+        text_appendf(out, "pub %sclass %.*s",
                      t->has_abstract ? "abstract " : "",
-                     t->is_final ? "final " : "",
                      (int)name->length, name->text);
         type_params(out, t);
         /* DESIGN: `anti.lang.Object` is the root of every class chain,

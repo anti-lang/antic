@@ -605,7 +605,6 @@ void sema_declare_items(struct checker *c)
             it->symbol->type = types_struct(c->types, c->module_name, it->name);
             it->symbol->type->kind = TYPE_CLASS;
             it->symbol->type->has_abstract = it->is_abstract;
-            it->symbol->type->is_final = it->is_final;
         } else if (it->kind == ITEM_ENUM) {
             /* DESIGN: the underlying type of an enum is c_int unless the
                declaration names one, as an unfixed C enum is an int. */
@@ -636,8 +635,8 @@ void sema_declare_items(struct checker *c)
 
 /* DESIGN: a class names its base in its header. The base is nested
    whole at offset 0, so the checker resolves it before the fields,
-   which put the base at index 0. A base that is not a class, or that
-   is `final`, is refused. A class without `inherits` takes the root
+   which put the base at index 0. A base that is not a class is
+   refused. A class without `inherits` takes the root
    `anti.lang.Object`, which the compiler declares. */
 static void resolve_base(struct checker *c, struct item *it)
 {
@@ -690,13 +689,6 @@ static void resolve_base(struct checker *c, struct item *it)
             sema_error_at(c, it->base_pos, "`%.*s` is not a class",
                           (int)it->base_name.length, it->base_name.text);
         }
-        return;
-    }
-    if (base_type->is_final) {
-        sema_error_at(c, it->base_pos,
-                      "`%.*s` cannot inherit `final` class `%.*s`",
-                      (int)it->name.length, it->name.text,
-                      (int)it->base_name.length, it->base_name.text);
         return;
     }
     /* The bases of the module are set in the order of the items.

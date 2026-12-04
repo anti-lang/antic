@@ -13,7 +13,7 @@ abstract class Source
 	abstract fn read(self, n: int) -> int may fail;
 }
 
-final class Doubler inherits Source
+class Doubler inherits Source
 {
 	concrete fn read(self, n: int) -> int may fail
 	{
@@ -22,7 +22,7 @@ final class Doubler inherits Source
 	}
 }
 
-final class Refuser inherits Source
+class Refuser inherits Source
 {
 	pub code: int = 9,
 

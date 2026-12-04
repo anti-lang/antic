@@ -144,7 +144,7 @@ static void allocates_zeroed_classes(void)
    an object is made and each load of it for dispatch or `is` are marked
    !table, and each load of an entry of a table !entry. A function that may
    give an object another table than the one it holds writes tables: `=`
-   through a pointer to a class that is not final, and a view by `as` of
+   through a pointer to a class, and a view by `as` of
    memory as class values or of class values as other memory. A struct
    holds its class values at their own class, and a conversion between two
    classes keeps the object. A union that holds a class value is the
@@ -156,14 +156,12 @@ static void marks_table_accesses(void)
         " pub fn area(self) -> int { return self.n; } }\n"
         "class Circle inherits Shape {"
         " concrete fn area(self) -> int { return 2; } }\n"
-        "final class Dot { pub n: int = 0 }\n"
         "struct Holder { s: Shape }\n"
         "fn make() -> *Shape { return alloc Circle { }; }\n"
         "fn call(s: *Shape) -> int { return s.area(); }\n"
         "fn test(s: *Shape) -> bool { return s is *Circle; }\n"
         "fn reset(p: *Shape) { *p = Shape { }; }\n"
         "fn reset_at(p: *Shape) { p[0] = Shape { }; }\n"
-        "fn reset_final(p: *Dot) { *p = Dot { }; }\n"
         "fn hold(h: *Holder) { *h = Holder { s: Shape { } }; }\n"
         "fn view(b: *byte) -> *Shape { return b as *Shape; }\n"
         "fn bytes(s: *Shape) -> *byte { return s as *byte; }\n"
@@ -181,7 +179,6 @@ static void marks_table_accesses(void)
     CHECK(body_holds(source, "main.reset_at", ") writes tables {"));
     CHECK(body_holds(source, "main.view", " writes tables {"));
     CHECK(body_holds(source, "main.bytes", " writes tables {"));
-    CHECK(!body_holds(source, "main.reset_final", "writes tables"));
     CHECK(!body_holds(source, "main.hold", "writes tables"));
     CHECK(!body_holds(source, "main.up", "writes tables"));
     CHECK(!body_holds(source, "main.down", "writes tables"));
@@ -448,7 +445,7 @@ static void records_classes(void)
             "{\n"
             "    abstract fn label(self) -> int;\n"
             "}\n"
-            "final class Square inherits Shape\n"
+            "class Square inherits Shape\n"
             "{\n"
             "    implements n: Named,\n"
             "    side: int = 2,\n"
@@ -490,7 +487,7 @@ static void records_classes(void)
                   "anti_lang_Object_descriptor");
     }
     if (square != NULL) {
-        CHECK(square->flags == IR_CLASS_FINAL);
+        CHECK(square->flags == 0);
         CHECK_STR(global_name(&l.ir, square->table), "Square.table:written");
         CHECK_STR(global_name(&l.ir, square->base), "Shape.descriptor:written");
         CHECK(square->subtable_count == 1);

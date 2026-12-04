@@ -312,7 +312,7 @@ src/com/example/use_secret.anti:5:9: error: `secret` is private to `com.example.
 
 ### How antic builds it
 
-Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. What changes is how a function of a class is called. A `pub` function of a class has an entry in the table of the class, and a call through a pointer to a class that is not `final` dispatches through it. A private function has no entry, and every call of it is direct.
+Visibility exists in the checker alone. A private function has the same symbol and the same linkage as a `pub` one: global and `hidden` in a dev object, `internal` in a release build. What changes is how a function of a class is called. A `pub` function of a class has an entry in the table of the class, and a call through a pointer to a class dispatches through it. A private function has no entry, and every call of it is direct.
 
 ```llvm excerpt=visible target=linux-x86_64 mode=dev
   call void (ptr, i64) @visible.Counter.bump(ptr %v4, i64 %v5)
@@ -336,7 +336,7 @@ Where it lives: `sema_call.c` and `sema_expr.c` of `src/antic/` check a member, 
 |---|---|---|
 | A check of visibility | none at run time | none |
 | A call of a private function | one direct call | one direct call, or none after inlining |
-| A call of a `pub` function of a class that is not `final`, through a pointer | two loads and an indirect call | a direct call where the whole-program pass devirtualises it |
+| A call of a `pub` function of a class, through a pointer | two loads and an indirect call | a direct call where the whole-program pass devirtualises it |
 | A table entry | one pointer, 8 bytes, per `pub` function of the class | the same |
 
 A helper that no other module needs is private. It costs no table entry and is never dispatched. An item or a member another module calls is `pub`.

@@ -1,0 +1,17 @@
+//! `final` is no mark of a class, and before `class` it gets one message. The
+//! class it stands before is declared, so a class below it gives no second
+//! message.
+
+final class Config
+{
+	pub path: str = "",
+}
+
+class Local inherits Config
+{
+}
+
+fn main() -> int
+{
+	return 0;
+}

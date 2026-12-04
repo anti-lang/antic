@@ -273,25 +273,6 @@ static bool one_table(const struct type *t, const struct item *a,
     return false;
 }
 
-/* Whether the `concrete fn` m of the class it may fill entry, which
-   owner declares. A `final fn` has no replacement, since a call of one
-   is direct and would pass over the body of m. Any other entry takes the
-   signature of m as `same_signature` compares it. */
-static bool may_fill(struct checker *c, const struct item *it,
-                     const struct item *m, const struct item *entry,
-                     const struct type *owner)
-{
-    if (entry->is_final) {
-        sema_error_at(c, m->name_pos, "`%.*s.%.*s` replaces `final` "
-                      "function `%.*s.%.*s`", (int)it->name.length,
-                      it->name.text, (int)m->name.length, m->name.text,
-                      (int)owner->name.length, owner->name.text,
-                      (int)entry->name.length, entry->name.text);
-        return false;
-    }
-    return same_signature(c, m, entry, owner);
-}
-
 /* Whether t or a class it inherits implements a type that had its
    message, such as an interface another module does not make public.
    Nothing says what a `concrete fn` of t fills from it, so one that
@@ -360,7 +341,7 @@ static void check_replacement(struct checker *c, const struct item *it,
                           (int)it->name.length, it->name.text);
             return;
         }
-        may_fill(c, it, m, entry, owner);
+        same_signature(c, m, entry, owner);
         return;
     }
     entry = types_holds_entry(t, m)
@@ -372,12 +353,12 @@ static void check_replacement(struct checker *c, const struct item *it,
        docs/audit/tests-findings.md. A name that a public function above
        it declares keeps its entry, as `destruct` of `anti.lang.Error`
        keeps the one of `Object`. A static function of the base keeps
-       the message of may_fill, which names the `self` it lacks. */
+       the message of same_signature, which names the `self` it lacks. */
     if (entry != NULL && entry->has_self &&
         !public_in_chain(sema_inherited(t), &m->name)) {
         entry = NULL;
     }
-    if (entry != NULL && !may_fill(c, it, m, entry, owner)) {
+    if (entry != NULL && !same_signature(c, m, entry, owner)) {
         return;
     }
     filled = entry != NULL;
@@ -389,7 +370,7 @@ static void check_replacement(struct checker *c, const struct item *it,
                 continue;
             }
             entry = chain_entry(iface, &m->name, &owner);
-            if (entry != NULL && !may_fill(c, it, m, entry, owner)) {
+            if (entry != NULL && !same_signature(c, m, entry, owner)) {
                 return;
             }
             filled = filled || entry != NULL;

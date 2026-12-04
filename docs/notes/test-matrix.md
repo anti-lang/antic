@@ -98,8 +98,8 @@ asks for it with `parser_is_word`:
 |---|---|
 | `parser.c` | `framework`, `link`, `linux` |
 | `parser_clause.c` | `allow` |
-| `parser_decl.c` | `allow`, `final`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
-| `parser_item.c` | `align`, `final`, `may`, `operator`, `own`, `packed` |
+| `parser_decl.c` | `allow`, `keep`, `lent`, `may`, `never`, `operator`, `own`, `packed` |
+| `parser_item.c` | `align`, `may`, `operator`, `own`, `packed` |
 | `parser_stmt.c` | `by`, `fatal`, `in` |
 | `parser_type.c` | `lent`, `may`, `own` |
 
@@ -122,7 +122,7 @@ asks for it with `parser_is_word`:
 | `union U { }` | `ITEM_UNION` | `parser_item.c` |
 | `enum E: u8 { A, B = 4 }` | `ITEM_ENUM` | `parser_item.c` |
 | `class C<T> inherits B { }` | `ITEM_CLASS` | `parser_item.c` |
-| `abstract`, `final` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
+| `abstract` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
 | `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
 | `constraint Ordered = eq + lt;` | `ITEM_CONSTRAINT` | `parser_item.c` |
@@ -140,7 +140,7 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 | bitfield `x: u8 : 3` | a field with bits |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
-| `final fn`, `static fn`, `operator fn` | `ITEM_FN` with a mark |
+| `static fn`, `operator fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
 
 The body of a struct, from `struct_item` of `parser_item.c` and
@@ -1251,7 +1251,6 @@ The rules of threads of "Rules of 2026-10-13":
 |---|---|---|
 | `class` | module level `programs/alias_class_pointers`, generic `programs/generic_constants`, library module `modules/access/com/example/ledger` | none |
 | `abstract class` | module level `programs/alias_class_pointers`, generic `programs/generic_copies`, library module `modules/direct/com/example/shapes` | none |
-| `final class` | module level `programs/classes`, library module `modules/sealed/com/example/sealed` | none |
 | `inherits` | `programs/alias_class_pointers` | none |
 | function with `self` | class body `programs/alias_class_pointers`, generic `programs/generic_constants`, library module `modules/access/com/example/ledger` | none |
 | static function of a class | class body `programs/catch_exits`, generic `programs/generic_static`, library module `modules/access/com/example/ledger` | none |

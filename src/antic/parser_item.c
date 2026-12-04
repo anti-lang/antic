@@ -112,7 +112,7 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
             parser_refuse_type(p, it);
             continue;
         }
-        if (parser_refuse_level(p)) {
+        if (parser_refuse_word(p)) {
             continue;
         }
         if (parser_starts_member(p)) {
@@ -363,25 +363,20 @@ static struct item *item_level(struct parser *p)
     it->exported = parser_accept(p, TOKEN_EXPORT);
     it->pub = it->exported || parser_accept(p, TOKEN_PUB);
     it->vis = it->pub ? VIS_PUB : VIS_PRIVATE;
-    parser_refuse_level(p);
+    parser_refuse_word(p);
     /* DESIGN: export marks items that Anti defines for C. An extern fn is
        defined in C already, so exporting one would define it twice. */
     if (it->exported && parser_peek(p)->kind == TOKEN_EXTERN) {
         parser_error_here(p, "an `extern fn` cannot be exported");
         return NULL;
     }
-    /* DESIGN: `abstract` marks a class with an open function, and the
-       contextual `final` forbids inheritance. Both stand before `class`,
-       after `pub`, so the header of a class says all it is before its
-       name, as `pub` does for its reach. */
+    /* DESIGN: `abstract` marks a class with an open function. It stands
+       before `class`, after `pub`, so the header of a class says all it is
+       before its name, as `pub` does for its reach. */
     if (parser_peek(p)->kind == TOKEN_ABSTRACT &&
         parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
         parser_next(p);
         it->is_abstract = true;
-    } else if (parser_is_word(p, parser_peek(p), "final") &&
-               parser_peek_at(p, 1)->kind == TOKEN_CLASS) {
-        parser_next(p);
-        it->is_final = true;
     }
     /* `operator fn` at module level gives a struct its operators, since
        a struct holds no functions of its own. */

@@ -1,1 +1,1 @@
-types_enum_with_a_protected_function.anti:8:2: error: `protected` is no level, an item or a member is `pub` or private to its module
+types_enum_with_a_protected_function.anti:9:2: error: `protected` is no level, an item or a member is `pub` or private to its module

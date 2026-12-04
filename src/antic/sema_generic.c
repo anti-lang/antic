@@ -1327,7 +1327,6 @@ static void fill_copy(struct checker *c, struct type *copy)
     copy->packed = g->packed;
     copy->align = g->align;
     copy->has_abstract = g->has_abstract;
-    copy->is_final = g->is_final;
     fields = types_alloc_array(c->arena, g->field_count + 1, sizeof *fields);
     for (i = 0; i < g->field_count; i++) {
         fields[i] = g->fields[i];

@@ -899,9 +899,6 @@ static void dump_module(struct dumper *d, const struct module *module)
             if (it->is_abstract) {
                 simple(d, 1, "abstract", NULL);
             }
-            if (it->is_final) {
-                simple(d, 1, "final", NULL);
-            }
             if (it->base_name.length > 0) {
                 size_t at = begin(d, 1);
                 label_name(d, "inherits", &it->base_module, &it->base_name);

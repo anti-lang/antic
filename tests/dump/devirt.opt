@@ -14,7 +14,7 @@ extern fn anti_lang_Object_type_name(ptr nonnull deref(size_of anti.lang.Object)
 extern fn anti_lang_Object_to_text(ptr nonnull deref(size_of anti.lang.Object)) -> agg str
 extern fn anti_lang_Object_serialize(ptr nonnull deref(size_of anti.lang.Object), ptr nonnull deref(size_of anti.lang.Object))
 extern fn anti_rt_descriptor(ptr) -> ptr
-extern fn devirt.fn.0(ptr nonnull deref(size_of devirt.Base)) -> i64
+extern fn devirt.fn.0(ptr nonnull deref(size_of devirt.Only)) -> i64
 extern fn anti_rt_check_failed(ptr, i64, i32, i64, i64) -> never
 global devirt.Only.table:written [9]ptr { @devirt.Only.descriptor:written, @anti_lang_Object_type_name, @anti_lang_Object_to_text, @devirt.Only.equals, @devirt.Only.hash, @anti_lang_Object_serialize, @devirt.Only.destroy, @devirt.Only.copy, @devirt.Only.value }
 global devirt.Only.descriptor:written anti.rt.Descriptor { @devirt.2, i64 4, @anti_lang_Object_descriptor, size_of devirt.Only, i64 1, @devirt.Only.ancestors:written, i64 1, @devirt.Only.fields:written, i64 0, i64 0, ptr 0, @devirt.<module>:written }

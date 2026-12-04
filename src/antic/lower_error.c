@@ -64,8 +64,9 @@ static void lower_handler(struct lowerer *l, const struct handler *h,
 }
 
 /* `catch fatal`: call `fatal` of anti.lang.Error on the error err, whose
-   type error_type is a pointer to its class. The function is `final`, so
-   the call is direct, and it never returns, so the block ends there. */
+   type error_type is a pointer to its class. The call names the body of
+   `Error`, so it ends the program as E-6 of docs/v2-spec.md says whatever
+   a class below replaces, and it never returns, so the block ends there. */
 static void call_fatal(struct lowerer *l, struct ir_operand err,
                        const struct type *error_type)
 {

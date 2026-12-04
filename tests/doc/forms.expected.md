@@ -156,7 +156,7 @@ A base.
 ## Leaf
 
 ```anti
-pub final class Leaf inherits Base
+pub class Leaf inherits Base
 ```
 
 A class with every kind of field.

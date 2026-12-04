@@ -13,7 +13,7 @@ pub class Counter
 	}
 
 	/// The next count, called by its name.
-	pub final fn step(self) -> int
+	pub fn step(self) -> int
 	{
 		return self.v + 2;
 	}
@@ -122,7 +122,7 @@ pub class Tin<T>
 	pub v: T,
 
 	/// The count, called by its name.
-	pub final fn fin(self) -> int
+	pub fn fin(self) -> int
 	{
 		return 4;
 	}

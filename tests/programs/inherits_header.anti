@@ -1,5 +1,5 @@
-//! A class names its base in its header, after `abstract`, `final` or `pub`,
-//! and after `align(N)`. A base of another module is qualified by the module.
+//! A class names its base in its header, after `abstract` or `pub`, and after
+//! `align(N)`. A base of another module is qualified by the module.
 
 import anti.lang;
 
@@ -17,7 +17,7 @@ abstract class Solid inherits Shape
 	pub depth: int = 2,
 }
 
-final class Box align(16) inherits Solid
+class Box align(16) inherits Solid
 {
 	concrete fn area(self) -> int
 	{

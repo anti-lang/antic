@@ -1,5 +1,5 @@
-//! `final fn` belongs to a class, and a struct body refuses it after `pub` as
-//! well. [T-7]
+//! `final` is no mark, and after `pub` before a function of a struct body it
+//! gets one message as well. [T-7]
 
 struct Pair
 {

@@ -1256,12 +1256,11 @@ static void put_extern(struct writer *w, struct io *io,
         antl_put_bytes(w, it->name.text, it->name.length);
         antl_put_bytes(w, it->qualifier.text, it->qualifier.length);
         antl_put_u8(w, (uint8_t)((unsigned)it->contract |
-                                 (unsigned)it->is_final << 2 |
-                                 (unsigned)it->is_operator << 3 |
-                                 (unsigned)it->has_self << 4 |
-                                 (unsigned)it->may_fail << 5 |
-                                 (unsigned)it->is_abstract << 6 |
-                                 (unsigned)it->never << 7));
+                                 (unsigned)it->is_operator << 2 |
+                                 (unsigned)it->has_self << 3 |
+                                 (unsigned)it->may_fail << 4 |
+                                 (unsigned)it->is_abstract << 5 |
+                                 (unsigned)it->never << 6));
         antl_put_u8(w, (uint8_t)it->vis);
     }
     antl_put_u8(w, sym->kind == SYMBOL_CONST && sym->value != NULL);
@@ -1299,15 +1298,14 @@ static void read_extern_fn(struct reader *r, struct symbol *sym,
     it->qualifier = antl_get_name(r);
     flags = antl_get_u8(r);
     it->contract = (enum fn_contract)(flags & 3);
-    it->is_final = (flags >> 2 & 1) != 0;
-    it->is_operator = (flags >> 3 & 1) != 0;
-    it->has_self = (flags >> 4 & 1) != 0;
-    it->may_fail = (flags >> 5 & 1) != 0;
-    it->is_abstract = (flags >> 6 & 1) != 0;
-    it->never = (flags >> 7 & 1) != 0;
+    it->is_operator = (flags >> 2 & 1) != 0;
+    it->has_self = (flags >> 3 & 1) != 0;
+    it->may_fail = (flags >> 4 & 1) != 0;
+    it->is_abstract = (flags >> 5 & 1) != 0;
+    it->never = (flags >> 6 & 1) != 0;
     it->vis = (enum visibility)antl_get_u8(r);
     it->pub = it->vis == VIS_PUB;
-    if ((flags & 3) > FN_CONCRETE || it->vis > VIS_PUB) {
+    if ((flags & 3) > FN_CONCRETE || flags > 127 || it->vis > VIS_PUB) {
         antl_damaged(r);
     }
     if (runtime[0] != '\0') {
@@ -1553,8 +1551,7 @@ static void put_declaration(struct writer *w, const struct item *it)
         }
     } else {
         antl_put_u8(w, (uint8_t)((unsigned)it->is_abstract |
-                                 (unsigned)it->is_final << 1 |
-                                 (unsigned)it->packed << 3));
+                                 (unsigned)it->packed << 1));
     }
     antl_put_bytes(w, it->doc.text, w->strip_docs ? 0 : it->doc.length);
 }
@@ -1700,10 +1697,8 @@ static bool read_type_declaration(struct reader *r, struct item *it,
     size_t i;
 
     it->is_abstract = (marks & 1) != 0;
-    it->is_final = (marks >> 1 & 1) != 0;
-    it->packed = (marks >> 3 & 1) != 0;
-    /* Bit 2 marked a singleton, which no file of this version writes. */
-    if (marks > 15 || (marks & 4) != 0 || type->type_param_count == 0 ||
+    it->packed = (marks >> 1 & 1) != 0;
+    if (marks > 3 || type->type_param_count == 0 ||
         (int)type->kind !=
         (it->kind == ITEM_STRUCT ? TYPE_STRUCT : TYPE_CLASS)) {
         antl_damaged(r);
@@ -2103,7 +2098,6 @@ static void digest_type_entry(struct reader *r, const struct type *t)
         antl_digest_bytes(r, m->name.text, m->name.length);
         antl_digest_bytes(r, "", 1);
         antl_digest_u64(r, (uint64_t)m->kind | (uint64_t)m->pub << 8 |
-                               (uint64_t)m->is_final << 9 |
                                (uint64_t)m->is_abstract << 10 |
                                (uint64_t)m->has_self << 11 |
                                (uint64_t)m->contract << 12);

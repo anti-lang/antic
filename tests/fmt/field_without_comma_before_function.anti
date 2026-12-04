@@ -49,7 +49,7 @@ class Marks
 	pub b: int
 	pub static atomic seen: int = 0;
 	pub c: int
-	pub final fn first(self) -> int
+	pub fn first(self) -> int
 	{
 		return self.a;
 	}

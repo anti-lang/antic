@@ -1,1 +1,1 @@
-types_enum_with_a_final_function.anti:8:6: error: a `final fn` belongs to a class
+types_enum_with_a_final_function.anti:9:6: error: `final` is no mark, a class may be inherited and a `pub` function replaced
