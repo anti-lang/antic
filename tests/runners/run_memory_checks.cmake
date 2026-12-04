@@ -163,7 +163,8 @@ if(NOT HOST MATCHES "^windows")
     reports(lost_by_assign
         "ERROR: LeakSanitizer: detected memory leaks"
         "Direct leak of 16 byte\\(s\\) in 1 object\\(s\\) allocated from:"
-        "allocated from:\n[^\n]*malloc[^\n]*\n[^\n]*${in_lost_by_assign}")
+        "allocated from:\n[^\n]*malloc[^\n]*\n[^\n]*${in_lost_by_assign}"
+        "SUMMARY: AddressSanitizer: 16 byte\\(s\\) leaked in 1 allocation\\(s\\)")
 endif()
 
 # The leak check is on: the runtime marks the arguments, the environment
