@@ -1,0 +1,1 @@
+modules_member_private_struct_constant.anti:9:9: error: `LIMIT` is private to `Gauge`

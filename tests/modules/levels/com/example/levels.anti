@@ -219,6 +219,8 @@ pub struct Gauge
 {
 	level: int = 1,
 
+	const LIMIT: int = 9;
+
 	/// The level, which the private function reads.
 	pub fn read(self) -> int
 	{

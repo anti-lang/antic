@@ -1,0 +1,10 @@
+//! A private constant of a struct of a library is not reached from another
+//! module, and the message names it as private, as it names a private function.
+//! [T-7]
+
+import com.example.levels;
+
+fn main() -> int
+{
+	return levels.Gauge.LIMIT;
+}

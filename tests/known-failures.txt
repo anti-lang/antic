@@ -26,3 +26,4 @@ matrix_classes_generic_calls_its_generic_function_across_a_library_file_dev T491
 matrix_classes_generic_calls_its_generic_function_across_a_library_file_release T491 antic refuses a library file whose generic class calls a function of it with a type parameter of its own.
 matrix_classes_generic_calls_its_generic_function_across_a_library_file_memory_checks T491 antic refuses a library file whose generic class calls a function of it with a type parameter of its own.
 matrix_closures_two_words_before_a_function_type_refused T501 The parser takes the `fn` of the type for an item and gives a second message.
+error_modules_member_private_struct_constant T640 antic names a private constant of a struct of another module as no function of it.
