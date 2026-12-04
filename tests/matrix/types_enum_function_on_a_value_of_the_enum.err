@@ -1,0 +1,1 @@
+types_enum_function_on_a_value_of_the_enum.anti:17:9: error: calling `Speed.rank` needs a place

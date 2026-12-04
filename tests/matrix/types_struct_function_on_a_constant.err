@@ -1,0 +1,1 @@
+types_struct_function_on_a_constant.anti:18:9: error: calling `Point.len` needs a place

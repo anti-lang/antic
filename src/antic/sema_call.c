@@ -2547,6 +2547,17 @@ static struct type *check_builtin_field(struct checker *c, struct expr *e,
                       name->text + 1);
         return sema_builtin(c, TYPE_ERROR);
     }
+    /* A function of an enum body named on a value and not called is no
+       function value, by `F-12` of docs/v2-spec.md, as one of a struct
+       body is. */
+    if (body_of(base) != NULL && body_of(base)->kind == TYPE_ENUM) {
+        const struct item *m = reached_member(body_of(base), name);
+        if (m != NULL && m->kind == ITEM_FN) {
+            sema_error_at(c, e->pos, "call `%.*s`, a function of a value is "
+                          "no function value", (int)name->length, name->text);
+            return sema_builtin(c, TYPE_ERROR);
+        }
+    }
     refuse_field(c, e, base, name);
     return sema_builtin(c, TYPE_ERROR);
 }

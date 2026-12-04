@@ -1,0 +1,1 @@
+types_enum_function_named_without_a_call.anti:18:10: error: call `rank`, a function of a value is no function value

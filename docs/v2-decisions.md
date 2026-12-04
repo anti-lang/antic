@@ -156,7 +156,8 @@ each, until Eddie reviews them.
   definition of done asks the header for the body functions of a struct and of an
   enum, and v1 named the functions of an export class the same way.
 - `[provisional]` `T-7`: a call of a function with `self` on a value that is no place
-  and neither a literal nor the result of a call, such as a constant `geo.ORIGIN`,
-  is refused with "calling `S.f` needs a place". Reason: `S-8` gives an address to
-  a literal and to a call result alone, and an enum that a call gives takes a slot
-  of its own as a struct does.
+  and neither a literal nor the result of a call is refused with "calling `S.f`
+  needs a place". That covers a module constant such as `geo.ORIGIN`, a value of an
+  enum named through its type such as `Speed.Fast`, and the result of `as`, such as
+  `(1 as Speed)`. Reason: `S-8` gives an address to a literal and to a call result
+  alone, and an enum that a call gives takes a slot of its own as a struct does.

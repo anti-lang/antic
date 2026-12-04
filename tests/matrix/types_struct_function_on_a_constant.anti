@@ -1,0 +1,19 @@
+//! A function with `self` takes the address of its receiver, and a module
+//! constant is no place, so a call on it is refused. [T-7]
+
+struct Point
+{
+	x: int = 1,
+
+	fn len(self) -> int
+	{
+		return self.x;
+	}
+}
+
+const ORIGIN: Point = Point { };
+
+fn main() -> int
+{
+	return ORIGIN.len();
+}

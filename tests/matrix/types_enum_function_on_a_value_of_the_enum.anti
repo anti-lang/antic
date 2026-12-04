@@ -1,0 +1,18 @@
+//! A value of an enum named through its type is no place, so a call of a
+//! function with `self` on it is refused. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	fn rank(self) -> int
+	{
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	return Speed.Fast.rank();
+}

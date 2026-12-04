@@ -4,7 +4,7 @@
 //! reads a constant, which the body names by its bare name. A literal and the
 //! result of a call take a call of their own, a function of the body calls
 //! another through `self`, and a private function is reached from anywhere in
-//! its module. [T-7] [F-12] [S-8] [S-10]
+//! its module. [T-7] [F-12] [S-10]
 // done: T-6 dev_release
 
 extern fn printf(format: ?*byte, ...) -> c_int;
