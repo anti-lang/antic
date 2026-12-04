@@ -1,0 +1,15 @@
+//! A struct has at least one field, so a body of functions alone is refused.
+//! [T-7]
+
+struct Tools
+{
+	fn twice(n: int) -> int
+	{
+		return n * 2;
+	}
+}
+
+fn main() -> int
+{
+	return Tools.twice(0);
+}

@@ -1,0 +1,1 @@
+types_enum_with_an_abstract_function.anti:8:6: error: an abstract function belongs to a class

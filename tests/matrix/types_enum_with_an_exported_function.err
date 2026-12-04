@@ -1,0 +1,1 @@
+types_enum_with_an_exported_function.anti:9:2: error: a function of an enum takes no `export`, since an exported enum exports its public functions

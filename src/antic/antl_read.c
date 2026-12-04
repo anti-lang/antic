@@ -715,9 +715,10 @@ static void read_members(struct reader *r, struct field_refs *s)
         /* DESIGN: a function of a struct or an enum body is plain. It
            fills no table, so it has no contract, no `final` and no
            qualifier, and the operators of a struct stay free functions
-           of its module. */
+           of its module. It is `pub` or private, by `C-4`. */
         if (s->s->kind != TYPE_CLASS &&
-            (marks != (marks & 64) || m->qualifier.length > 0)) {
+            (marks != (marks & 64) || m->qualifier.length > 0 ||
+             (m->vis != VIS_PUB && m->vis != VIS_PRIVATE))) {
             antl_damaged(r);
         }
         note = antl_get_name(r);

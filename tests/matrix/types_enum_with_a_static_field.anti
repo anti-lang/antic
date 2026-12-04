@@ -1,0 +1,14 @@
+//! A static field belongs to a class, and an enum body refuses it. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	static atomic hits: int = 0;
+}
+
+fn main() -> int
+{
+	return 0;
+}

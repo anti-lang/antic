@@ -1,0 +1,1 @@
+types_enum_with_a_static_field.anti:8:2: error: a static field belongs to a class

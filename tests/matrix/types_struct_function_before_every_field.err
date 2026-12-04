@@ -1,1 +1,1 @@
-types_struct_function_before_every_field.anti:6:2: error: the fields of a struct stand before its functions and constants
+types_struct_function_before_every_field.anti:6:2: error: a struct body opens with at least one field, before its functions and constants

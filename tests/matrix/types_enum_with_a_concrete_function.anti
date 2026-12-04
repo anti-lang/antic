@@ -1,0 +1,14 @@
+//! A `concrete fn` belongs to a class, and an enum body refuses it. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	concrete fn rank(self) -> int { return 1; }
+}
+
+fn main() -> int
+{
+	return 0;
+}

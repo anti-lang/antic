@@ -1,0 +1,14 @@
+//! An abstract function belongs to a class, and an enum body refuses it. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	pub abstract fn rank(self) -> int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

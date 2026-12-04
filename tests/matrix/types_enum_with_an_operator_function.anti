@@ -1,0 +1,14 @@
+//! An enum takes no `operator fn`, which a struct or a class body takes. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	operator fn eq(self, o: Speed) -> bool { return true; }
+}
+
+fn main() -> int
+{
+	return 0;
+}

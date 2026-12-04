@@ -945,8 +945,8 @@ void test_parser(void)
        word of a class body name the rule. */
     {
         static const struct expected_error e[] = {
-            {3, 5, "the fields of a struct stand before its functions and "
-                   "constants"}};
+            {3, 5, "a struct body opens with at least one field, before its "
+                   "functions and constants"}};
         errors("struct P\n{\n    pub fn f(self) {}\n}\n", e, 1);
     }
     {
@@ -956,8 +956,8 @@ void test_parser(void)
     }
     {
         static const struct expected_error e[] = {
-            {1, 12, "the fields of a struct stand before its functions and "
-                    "constants"}};
+            {1, 12, "a struct body opens with at least one field, before "
+                    "its functions and constants"}};
         errors("struct P { const N: int = 1; }\n", e, 1);
     }
     {

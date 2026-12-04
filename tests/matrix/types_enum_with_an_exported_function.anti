@@ -1,0 +1,15 @@
+//! An exported enum exports its public functions, so a function of an enum body
+//! takes no `export` of its own. [T-10]
+
+enum Speed
+{
+	Slow,
+	Fast,
+
+	export fn rank(self) -> int { return 1; }
+}
+
+fn main() -> int
+{
+	return 0;
+}

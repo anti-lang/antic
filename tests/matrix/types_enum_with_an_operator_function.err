@@ -1,0 +1,1 @@
+types_enum_with_an_operator_function.anti:8:2: error: an enum takes no `operator fn`

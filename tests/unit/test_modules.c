@@ -5136,7 +5136,7 @@ static void damaged_struct_entries(void)
    qualifier: the type at index 2, a pointer to it, `void` and the type of
    `g`. Whether scale_antl with them reads. */
 static bool body_function_reads(uint8_t kind, uint8_t marks,
-                                const char *qualifier)
+                                const char *qualifier, uint8_t vis)
 {
     struct text e = {0};
     struct text d = {0};
@@ -5160,7 +5160,7 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
     put_str(&e, qualifier);
     put_u32(&e, 5);
     put_u8(&e, marks);
-    put_u8(&e, VIS_PUB);
+    put_u8(&e, vis);
     put_str(&e, "");
     put_u32(&e, 0);                     /* no names besides `self` */
     put_u32(&e, 0);                     /* no private functions */
@@ -5184,17 +5184,21 @@ static bool body_function_reads(uint8_t kind, uint8_t marks,
 }
 
 /* A function of a struct body is plain: it carries no contract, no
-   `final`, no operator mark and no qualifier, which a class may. */
+   `final`, no operator mark and no qualifier, which a class may, and it is
+   `pub` or private, never protected or internal. */
 static void damaged_struct_functions(void)
 {
-    CHECK(body_function_reads(TYPE_STRUCT, 0, ""));
-    CHECK(body_function_reads(TYPE_STRUCT, 64, ""));
-    CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, ""));
-    CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, ""));
-    CHECK(!body_function_reads(TYPE_STRUCT, 16, ""));
-    CHECK(!body_function_reads(TYPE_STRUCT, 32, ""));
-    CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0"));
-    CHECK(body_function_reads(TYPE_CLASS, 16, ""));
+    CHECK(body_function_reads(TYPE_STRUCT, 0, "", VIS_PUB));
+    CHECK(body_function_reads(TYPE_STRUCT, 64, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_ABSTRACT, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, FN_CONCRETE, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 16, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 32, "", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "s0", VIS_PUB));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_PROTECTED));
+    CHECK(!body_function_reads(TYPE_STRUCT, 0, "", VIS_INTERNAL));
+    CHECK(body_function_reads(TYPE_CLASS, 16, "", VIS_PUB));
+    CHECK(body_function_reads(TYPE_CLASS, 0, "", VIS_PROTECTED));
 }
 
 /* The entries of an enum `e0` over `uint` of the value `A` whose body holds
@@ -5202,7 +5206,7 @@ static void damaged_struct_functions(void)
    static mark is_static: the type at index 2, a pointer to it, `void` and the
    type of `g`. Whether scale_antl with them reads. */
 static bool enum_body_reads(uint8_t marks, uint8_t is_static,
-                            uint32_t fn_type)
+                            uint32_t fn_type, uint8_t vis)
 {
     struct text e = {0};
     struct text d = {0};
@@ -5221,7 +5225,7 @@ static bool enum_body_reads(uint8_t marks, uint8_t is_static,
     put_str(&e, "");
     put_u32(&e, fn_type);
     put_u8(&e, marks);
-    put_u8(&e, VIS_PUB);
+    put_u8(&e, vis);
     put_str(&e, "");
     put_u32(&e, 0);                     /* no names besides `self` */
     put_u32(&e, 1);                     /* the private function `h` */
@@ -5252,17 +5256,20 @@ static bool enum_body_reads(uint8_t marks, uint8_t is_static,
 }
 
 /* The body of an enum carries its functions, the names of its private
-   ones and its constants, as a struct does. A function is plain, a
-   constant is no static field, and the type of a function stands in the
-   table and is a function type. */
+   ones and its constants, as a struct does. A function is plain and `pub`
+   or private, a constant is no static field, and the type of a function
+   stands in the table and is a function type. */
 static void damaged_enum_bodies(void)
 {
-    CHECK(enum_body_reads(0, 0, 5));
-    CHECK(!enum_body_reads(FN_ABSTRACT, 0, 5));
-    CHECK(!enum_body_reads(32, 0, 5));
-    CHECK(!enum_body_reads(0, 1, 5));
-    CHECK(!enum_body_reads(0, 0, 6));
-    CHECK(!enum_body_reads(0, 0, 3));
+    CHECK(enum_body_reads(0, 0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(FN_ABSTRACT, 0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(16, 0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(32, 0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(0, 1, 5, VIS_PUB));
+    CHECK(!enum_body_reads(0, 0, 6, VIS_PUB));
+    CHECK(!enum_body_reads(0, 0, 3, VIS_PUB));
+    CHECK(!enum_body_reads(0, 0, 5, VIS_PROTECTED));
+    CHECK(!enum_body_reads(0, 0, 5, VIS_INTERNAL));
 }
 
 /* A pointer whose marks take two bits, a `?T` of a pointer that may be

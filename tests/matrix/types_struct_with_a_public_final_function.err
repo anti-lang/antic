@@ -1,0 +1,1 @@
+types_struct_with_a_public_final_function.anti:8:6: error: a `final fn` belongs to a class

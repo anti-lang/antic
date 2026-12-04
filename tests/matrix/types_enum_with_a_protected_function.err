@@ -1,0 +1,1 @@
+types_enum_with_a_protected_function.anti:8:2: error: a protected member belongs to a class

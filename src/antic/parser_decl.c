@@ -579,7 +579,11 @@ void parser_refuse_type(struct parser *p, const struct item *body)
     }
 }
 
-/* Read the functions and constants of a body into it->members. */
+static bool class_word(const struct parser *p);
+static void skip_pub_of_class_word(struct parser *p);
+static void refuse_class_word(struct parser *p, const struct item *it);
+
+/* Read the functions and constants of an enum body into it->members. */
 bool parser_members_of(struct parser *p, struct item *it)
 {
     struct list list = {NULL, 0, 0, sizeof(struct item *)};
@@ -598,13 +602,21 @@ bool parser_members_of(struct parser *p, struct item *it)
            the function after it parses and gives no second message, T165
            of docs/audit/tests-findings.md. */
         if (parser_check(p, TOKEN_INTERNAL)) {
-            const struct token *word = parser_peek(p);
-            diagnostics_add(p->diags, word->line, word->column,
-                            "`internal` marks a module item, and a class "
-                            "member is `pub`, `protected` or neither");
+            refuse_class_word(p, it);
             p->ok = false;
+            p->panic = false;
             parser_next(p);
             continue;
+        }
+        /* DESIGN: an enum body declares plain functions and constants
+           after its values, by `T-10` of docs/v2-spec.md, so a word of a
+           class body has the one message a struct body gives it, and the
+           parser leaves the body there. */
+        skip_pub_of_class_word(p);
+        if (class_word(p) && !parser_check(p, TOKEN_PUB)) {
+            refuse_class_word(p, it);
+            free(list.data);
+            return false;
         }
         m = parser_member(p, it);
         if (m == NULL) {
@@ -645,11 +657,40 @@ static bool class_word(const struct parser *p)
     }
 }
 
-/* Refuse the word of a class body that class_word finds, with the kind of
-   body that takes it. */
-static void refuse_class_word(struct parser *p)
+/* Step over a `pub` before a word of a class body, so `pub final fn` and
+   `pub abstract fn` get the message of their word. */
+static void skip_pub_of_class_word(struct parser *p)
+{
+    const struct token *after = parser_peek_at(p, 1);
+
+    if (!parser_check(p, TOKEN_PUB)) {
+        return;
+    }
+    switch (after->kind) {
+    case TOKEN_ABSTRACT:
+    case TOKEN_CONCRETE:
+    case TOKEN_STATIC:
+    case TOKEN_PROTECTED:
+    case TOKEN_INTERNAL:
+    case TOKEN_EXPORT:
+        parser_next(p);
+        return;
+    default:
+        break;
+    }
+    if ((parser_is_word(p, after, "final") ||
+         parser_is_word(p, after, "operator")) &&
+        parser_peek_at(p, 2)->kind == TOKEN_FN) {
+        parser_next(p);
+    }
+}
+
+/* Refuse the word of a class body that class_word finds in the body of
+   the struct or the enum it, with the kind of body that takes it. */
+static void refuse_class_word(struct parser *p, const struct item *it)
 {
     const struct token *t = parser_peek(p);
+    bool is_enum = it->kind == ITEM_ENUM;
 
     switch (t->kind) {
     case TOKEN_ABSTRACT:
@@ -674,6 +715,11 @@ static void refuse_class_word(struct parser *p)
         parser_error_here(p, "a protected member belongs to a class");
         return;
     case TOKEN_INTERNAL:
+        if (is_enum) {
+            parser_error_here(p, "`internal` marks a module item, and a "
+                                 "member of an enum is `pub` or neither");
+            return;
+        }
         parser_error_here(p, "`internal` marks a module item, and a member "
                              "of a struct is `pub` or neither");
         return;
@@ -681,6 +727,12 @@ static void refuse_class_word(struct parser *p)
        header with it, so a function of the body takes no `export` of its
        own. */
     case TOKEN_EXPORT:
+        if (is_enum) {
+            parser_error_here(p, "a function of an enum takes no `export`, "
+                                 "since an exported enum exports its public "
+                                 "functions");
+            return;
+        }
         parser_error_here(p, "a function of a struct takes no `export`, "
                              "since an exported struct exports its public "
                              "functions");
@@ -700,7 +752,12 @@ static void refuse_class_word(struct parser *p)
         return;
     }
     /* DESIGN: the operators of a struct stay free functions of its module
-       until its body takes the hooks of `C-20`. */
+       until its body takes the hooks of `C-20`, which an enum takes none
+       of. */
+    if (is_enum) {
+        parser_error_here(p, "an enum takes no `operator fn`");
+        return;
+    }
     parser_error_here(p, "an `operator fn` of a struct stands at module level");
 }
 
@@ -716,18 +773,20 @@ bool parser_struct_field_only(struct parser *p, const struct item *it)
         parser_refuse_type(p, it);
         return false;
     }
+    skip_pub_of_class_word(p);
     if (it->kind == ITEM_UNION &&
         (class_word(p) || parser_starts_member(p))) {
         parser_error_here(p, "a union holds fields alone");
         return false;
     }
     if (class_word(p)) {
-        refuse_class_word(p);
+        refuse_class_word(p, it);
         return false;
     }
+    /* A struct has at least one field, and the fields open its body. */
     if (parser_starts_member(p)) {
-        parser_error_here(p, "the fields of a struct stand before its "
-                             "functions and constants");
+        parser_error_here(p, "a struct body opens with at least one field, "
+                             "before its functions and constants");
         return false;
     }
     return true;
@@ -747,8 +806,9 @@ bool parser_struct_members(struct parser *p, struct item *it)
             free(list.data);
             return false;
         }
+        skip_pub_of_class_word(p);
         if (class_word(p)) {
-            refuse_class_word(p);
+            refuse_class_word(p, it);
             free(list.data);
             return false;
         }
