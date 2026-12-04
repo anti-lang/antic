@@ -1,0 +1,17 @@
+//! An exported struct writes its public functions into the C header, so each
+//! signature follows the export rule, which takes no `str`.
+
+export struct Label
+{
+	size: int = 12,
+
+	pub fn text(self) -> str
+	{
+		return "label";
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

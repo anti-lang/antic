@@ -1,0 +1,20 @@
+//! A struct with a field without a default has no default, so an inline class
+//! field of it is named in every literal. [T-15]
+
+struct Size
+{
+	w: int = 3,
+	h: int,
+}
+
+class Box
+{
+	pub size: Size,
+	pub depth: int = 1,
+}
+
+fn main() -> int
+{
+	let b = Box { };
+	return b.depth;
+}

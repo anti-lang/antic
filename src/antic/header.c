@@ -875,8 +875,10 @@ static void member_signature(struct text *out, const struct type *owner,
         struct text buffer = {0};
         size_t k = i - (m->has_self ? 1 : 0);
         /* An enum crosses as its integer, which C names in place of the
-           enum in every signature, `self` included. */
-        if (i == 0 && m->has_self && owner->kind == TYPE_ENUM) {
+           enum in every signature, `self` included. The `self` of a struct
+           or an enum is a `*T`, which the declaration marks non-null as it
+           marks every other `*T`. */
+        if (i == 0 && m->has_self && owner->kind != TYPE_CLASS) {
             declaration(&param, t->params[0], "self", NULL);
             text_append(&inner, text_cstr(&param));
             text_free(&param);

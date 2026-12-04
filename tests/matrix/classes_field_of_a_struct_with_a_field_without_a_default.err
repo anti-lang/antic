@@ -1,0 +1,1 @@
+classes_field_of_a_struct_with_a_field_without_a_default.anti:18:10: error: the literal of `Box` misses the field `size`

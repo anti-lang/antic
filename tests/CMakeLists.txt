@@ -7037,7 +7037,10 @@ endforeach()
 # the forms of float_literal and a base of `anti.lang` other than the
 # root. fields holds the marks of a field that a page
 # writes, by 2 of the answers of 2026-11-23. variables holds two public
-# module variables and a private one, which the page leaves out.
+# module variables and a private one, which the page leaves out. bodies
+# holds the functions and the constants of a struct body and of an enum
+# body, which a page lists as those of a class, and leaves out a private
+# function.
 foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "prose_markdown|--markdown|prose|com.example.prose.md|prose.expected.md"
              "wrapped_link||wrapped|com.example.wrapped.html|wrapped.expected.html"
@@ -7054,7 +7057,8 @@ foreach(pair "prose_html||prose|com.example.prose.html|prose.expected.html"
              "foreign_markdown|--markdown|foreign|com.example.foreign.md|foreign.expected.md"
              "sides_markdown|--markdown|sides|com.example.sides.md|sides.expected.md"
              "fields_markdown|--markdown|fields|com.example.fields.md|fields.expected.md"
-             "variables_markdown|--markdown|variables|com.example.variables.md|variables.expected.md")
+             "variables_markdown|--markdown|variables|com.example.variables.md|variables.expected.md"
+             "bodies_markdown|--markdown|bodies|com.example.bodies.md|bodies.expected.md")
     string(REPLACE "\\|" "!" pair "${pair}")
     string(REPLACE "|" ";" pair "${pair}")
     list(GET pair 0 case)

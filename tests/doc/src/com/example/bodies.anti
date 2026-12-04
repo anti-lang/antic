@@ -1,0 +1,51 @@
+//! The functions and the constants of the body of a struct and of an enum.
+
+/// A vector of two floats.
+pub struct Vec2
+{
+	/// The horizontal part.
+	x: f32 = 0.0,
+	/// The vertical part.
+	y: f32,
+
+	/// The longest a vector may be.
+	pub const MOST: f32 = 100.0;
+
+	/// The square of the length.
+	pub fn length2(self) -> f32
+	{
+		return self.x * self.x + self.y * self.y;
+	}
+
+	/// The vector of length one along `x`.
+	pub fn unit() -> Vec2
+	{
+		return Vec2 { x: 1.0, y: 0.0 };
+	}
+
+	fn hidden(self) -> f32
+	{
+		return self.x;
+	}
+}
+
+/// A speed.
+pub enum Speed
+{
+	/// Below the limit.
+	Slow,
+	/// At the limit.
+	Fast,
+
+	/// The number of speeds.
+	pub const COUNT: int = 2;
+
+	/// The rank of the speed, 1 or 2.
+	pub fn rank(self) -> int
+	{
+		if *self == Speed.Fast {
+			return 2;
+		}
+		return 1;
+	}
+}

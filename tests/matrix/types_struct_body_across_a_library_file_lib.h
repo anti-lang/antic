@@ -21,13 +21,13 @@ typedef struct Vec2 {
 } Vec2;
 
 /** The square of the length. */
-float Vec2_length2(Vec2 *self);
+float Vec2_length2(Vec2 * /* non-null */ self);
 /** The vector times `k`. */
-Vec2 Vec2_scaled(Vec2 *self, float k);
+Vec2 Vec2_scaled(Vec2 * /* non-null */ self, float k);
 /** The vector at the origin. */
 Vec2 Vec2_zero(void);
 /** Twice `x`, through a private function of the body. */
-float Vec2_twice_x(Vec2 *self);
+float Vec2_twice_x(Vec2 * /* non-null */ self);
 
 #ifdef __cplusplus
 }

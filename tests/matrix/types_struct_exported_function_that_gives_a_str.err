@@ -1,0 +1,1 @@
+types_struct_exported_function_that_gives_a_str.anti:8:9: error: the result of `Label.text` has type `str`, which C cannot represent
