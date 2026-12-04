@@ -1,0 +1,2 @@
+exit 0
+try 3 catch 3 1

@@ -1,0 +1,49 @@
+//! A function of an enum body called on the value of a call that may fail, once
+//! through `try` and once through `catch`. The receiver is the value the
+//! handled call gives, which takes a slot of its own. [T-10] [F-12]
+
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c_int;
+
+enum Speed: u8
+{
+	Slow,
+	Fast,
+
+	fn rank(self) -> int
+	{
+		if *self == Speed.Fast {
+			return 3;
+		}
+		return 1;
+	}
+}
+
+fn pick(fast: bool) -> Speed may fail
+{
+	if fast {
+		return Speed.Fast;
+	}
+	fail "no speed";
+}
+
+fn through_try() -> int may fail
+{
+	return (try pick(true)).rank();
+}
+
+fn main() -> int
+{
+	let a = through_try() catch e {
+		yield 0;
+	};
+	let b = (pick(true) catch e {
+		yield Speed.Slow;
+	}).rank();
+	let c = (pick(false) catch e {
+		yield Speed.Slow;
+	}).rank();
+	printf("try %d catch %d %d\n".ptr, a as c_int, b as c_int, c as c_int);
+	return 0;
+}
