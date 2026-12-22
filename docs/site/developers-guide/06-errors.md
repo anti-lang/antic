@@ -63,7 +63,7 @@ fn quarter(n: int) -> int may fail
 fn report(n: int)
 {
 	let q = quarter(n) catch e {
-		let line = f"quarter({n}) failed: code {e.code}, {e.message}, odd {e is *Odd}";
+		let line = f"quarter({n}) failed: code {e.code}, {e.message}, odd {e as? *Odd != none}";
 		io.println(line);
 		free(line.ptr);
 		yield -1;
@@ -361,7 +361,7 @@ For a Java programmer:
 
 - A failing call is visible in the source. Every one carries `try` or a handler, and no error passes a function that does not say so.
 - An error is deleted when its handler ends. A handler that wants to keep it wraps it or hands it on.
-- A class of errors is tested with `e is *Odd`, not chosen by the type in the `catch`.
+- A class of errors is tested with `e as? *Odd`, not chosen by the type in the `catch`.
 
 For a C programmer:
 

@@ -919,98 +919,93 @@ struct ir_operand lower_load_table(struct lowerer *l, struct ir_operand p,
     return table;
 }
 
-/* DESIGN: `p is *T` holds when the object is T or a class below it. The
-   ancestors of a class are its descriptors from the root down. The entry
-   at T's depth is therefore T's descriptor for every class below T. An
-   object shallower than T has no entry there, so the depth is compared
-   first. The two comparisons are one branch each. */
-static struct ir_operand class_test(struct lowerer *l, struct ir_operand p,
-                                    const struct type *from,
-                                    const struct type *to)
+/* Go on in a new block where the condition holds, and in other where it
+   does not. */
+static void go_on_when(struct lowerer *l, uint32_t condition,
+                       struct ir_block *other)
 {
-    uint32_t depth = lower_class_depth(to);
-    struct ir_operand table;
-    struct ir_operand descriptor;
-    struct ir_operand object_depth;
-    struct ir_block *deep;
-    struct ir_block *join;
-    uint32_t result;
-    struct ir_operand ancestors;
-    struct ir_operand at;
-    struct ir_operand found;
+    struct ir_block *held = lower_new_block(l);
 
-    result = ir_unary(l->f, l->b, IR_COPY, IR_I8, ir_int_op(IR_I8, 0));
-    deep = lower_new_block(l);
-    join = lower_new_block(l);
-    /* DESIGN: `is` and `as?` take a `?*T` as readily as a `*T`, and
-       `none` is of no class. The table lies behind the pointer, so the
-       test reads it only once the pointer proves to be there. This is
-       the one place the nullable rules add an instruction, and it sits
-       in a test that already branches. */
-    if (types_is_nullable(from)) {
-        struct ir_block *held = lower_new_block(l);
-        ir_branch(l->f, l->b,
-                  lower_temp(l, ir_binary(l->f, l->b, IR_NE, IR_I8, p,
-                                          ir_int_op(IR_PTR, 0))),
-                  held, join);
-        l->b = held;
-    }
-    table = lower_load_table(l, p, from);
-    descriptor =
-        lower_temp(l, ir_load_access(l->f, l->b, table, IR_ACCESS_ENTRY));
-    object_depth =
-        descriptor_field(l, descriptor, RT_DESCRIPTOR_DEPTH, IR_I64);
-    ir_branch(l->f, l->b,
-              lower_temp(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, object_depth,
-                                      ir_int_op(IR_I64, depth))),
-              deep, join);
-    l->b = deep;
-    ancestors =
-        descriptor_field(l, descriptor, RT_DESCRIPTOR_ANCESTORS, IR_PTR);
-    at = lower_temp(
-        l, ir_load(l->f, l->b, IR_PTR,
-                   lower_offset_address(l, ancestors,
-                                        lower_entry_offset(l, depth))));
-    found = lower_temp(
-        l, ir_binary(l->f, l->b, IR_EQ, IR_I8, at,
-                     lower_temp(l, ir_addr(l->f, l->b,
-                                           ir_global_op(lower_class_descriptor(
-                                               l, to))))));
-    ir_assign(l->f, l->b, result, found);
-    ir_jump(l->f, l->b, join);
-    l->b = join;
-    return lower_temp(l, result);
+    ir_branch(l->f, l->b, lower_temp(l, condition), held, other);
+    l->b = held;
 }
 
-/* `p as *T` traps on a mismatch and `p as? *T` gives `none`. */
-static struct ir_operand checked_cast(struct lowerer *l, struct ir_operand p,
-                                      const struct type *from,
-                                      const struct type *to,
-                                      bool gives_null)
-{
-    struct ir_operand ok = class_test(l, p, from, to);
-    struct ir_block *bad = lower_new_block(l);
-    struct ir_block *join = lower_new_block(l);
-    struct token_text text;
-    const struct ir_global *name;
-    struct ir_operand args[2];
-    uint32_t result = ir_unary(l->f, l->b, IR_COPY, IR_PTR, p);
+/* DESIGN: `p as? *C` gives the object when it is of C or of a class below
+   it, by `C-17` of docs/v2-spec.md. The ancestors of a class are its
+   descriptors from the root down. The entry at C's depth is therefore C's
+   descriptor for every class below C. An object shallower than C has no
+   entry there, so the depth is compared first. The two comparisons are
+   one branch each. The runtime tests the class of an object that
+   `deserialize` makes the same way.
 
-    ir_branch(l->f, l->b, ok, join, bad);
-    l->b = bad;
-    if (gives_null) {
-        ir_assign(l->f, l->b, result, ir_int_op(IR_PTR, 0));
+   The depth of C comes from its descriptor and not from the type, since a
+   later library file may put a class between C and its base. The module
+   that asks was compiled against the file before. A release build sees
+   the descriptor, which is constant, and folds the load.
+
+   The descriptor is the type id: entry 0 of the table of a class, and the
+   entry TABLE_TYPE of the table of an interface. A struct behind an
+   interface has a descriptor of depth 0 without ancestors, so no class
+   but the root takes the test of the depth for it, and the root asks for
+   the ancestors. */
+static struct ir_operand downcast(struct lowerer *l, struct ir_operand p,
+                                  const struct type *from,
+                                  const struct type *to)
+{
+    bool behind = types_is_interface_pointer(from);
+    struct ir_operand object = p;
+    struct ir_operand table;
+    struct ir_operand descriptor;
+    struct ir_operand ancestors;
+    struct ir_block *join = lower_new_block(l);
+    uint32_t result =
+        ir_unary(l->f, l->b, IR_COPY, IR_PTR, ir_int_op(IR_PTR, 0));
+
+    if (behind) {
+        object = lower_interface_words(l, p, &table);
+    }
+    /* DESIGN: `as?` takes a `?*T` as readily as a `*T`, and `none` is of
+       no class. The table lies behind the pointer, so the test reads it
+       only once the pointer proves to be there. */
+    if (types_is_nullable(from)) {
+        go_on_when(l, ir_binary(l->f, l->b, IR_NE, IR_I8, object,
+                                ir_int_op(IR_PTR, 0)), join);
+    }
+    if (behind) {
+        table = lower_offset_address(l, table,
+                                     lower_entry_offset(l, TABLE_TYPE));
     } else {
-        text.bytes = to->name.text;
-        text.length = to->name.length;
-        name = lower_literal_global(l, &text);
-        args[0] = lower_temp(l, ir_addr(l->f, l->b, ir_global_op(name)));
-        args[1] = ir_int_op(IR_I64, to->name.length);
-        lower_rt_call(l, RT_FN_CAST_FAILED, args);
+        table = lower_load_table(l, object, from);
     }
-    if (l->b != NULL) {
-        ir_jump(l->f, l->b, join);
+    descriptor =
+        lower_temp(l, ir_load_access(l->f, l->b, table, IR_ACCESS_ENTRY));
+    if (lower_class_depth(to) == 0) {
+        ancestors =
+            descriptor_field(l, descriptor, RT_DESCRIPTOR_ANCESTORS, IR_PTR);
+        go_on_when(l, ir_binary(l->f, l->b, IR_NE, IR_I8, ancestors,
+                                ir_int_op(IR_PTR, 0)), join);
+    } else {
+        struct ir_operand class =
+            lower_temp(l, ir_addr(l->f, l->b, ir_global_op(
+                                                  lower_class_descriptor(
+                                                      l, to))));
+        struct ir_operand depth =
+            descriptor_field(l, class, RT_DESCRIPTOR_DEPTH, IR_I64);
+        struct ir_operand own =
+            descriptor_field(l, descriptor, RT_DESCRIPTOR_DEPTH, IR_I64);
+        struct ir_operand at;
+
+        go_on_when(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, own, depth), join);
+        ancestors =
+            descriptor_field(l, descriptor, RT_DESCRIPTOR_ANCESTORS, IR_PTR);
+        at = lower_temp(l, ir_binary(l->f, l->b, IR_MUL, IR_I64, depth,
+                                     lower_entry_offset(l, 1)));
+        at = lower_temp(l, ir_load(l->f, l->b, IR_PTR,
+                                   lower_offset_address(l, ancestors, at)));
+        go_on_when(l, ir_binary(l->f, l->b, IR_EQ, IR_I8, at, class), join);
     }
+    ir_assign(l->f, l->b, result, object);
+    ir_jump(l->f, l->b, join);
     l->b = join;
     return lower_temp(l, result);
 }
@@ -1075,25 +1070,15 @@ static struct ir_operand lower_cast(struct lowerer *l, const struct expr *e)
     }
     /* `as` to the type the value has already gives the value, by R059 of
        "Rules of 2026-10-13": a number as it is, and an aggregate at its
-       address. A class pointer keeps the path below, whose `is` gives a
-       bool. */
-    if (from == to && !e->as.cast.test && e->as.cast.target == NULL) {
+       address. */
+    if (from == to) {
         return v;
     }
-
-    /* A class test, and a conversion down a chain, which needs a check.
-       A conversion up a chain is the same address and needs none. */
-    if (e->as.cast.test) {
-        return class_test(l, v, from, e->as.cast.target);
-    }
-    if (from->kind == TYPE_POINTER && from->element->kind == TYPE_CLASS &&
-        to->kind == TYPE_POINTER && to->element->kind == TYPE_CLASS) {
-        /* A conversion up a chain is the same address. */
-        if (lower_class_depth(to->element) <=
-            lower_class_depth(from->element)) {
-            return v;
-        }
-        return checked_cast(l, v, from, to->element, e->as.cast.checked);
+    /* A conversion up a chain is the same address and needs no test. */
+    if (e->as.cast.checked &&
+        (types_is_interface_pointer(from) ||
+         lower_class_depth(to->element) > lower_class_depth(from->element))) {
+        return downcast(l, v, from, to->element);
     }
     if (converts_as_integer(from) && converts_as_integer(to)) {
         lower_narrow_check(l, e, from, to, v);

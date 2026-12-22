@@ -67,8 +67,8 @@ Three limits of this reading matter to a matrix step:
 `let` `none` `pub` `return` `self` `size_of` `struct` `switch` `tests`
 `true` `try` `union` `while` `yield`
 
-Seven words of v1 stay beside them until their steps: `atomic` `destroy`
-`dup` `free` `here` `is` `static`.
+Six words of v1 stay beside them until their steps: `atomic` `destroy`
+`dup` `free` `here` `static`.
 
 `src/antic/types.c` holds the names of the types in `type_names`. The 15 of
 `anti.lang` are `bool` `byte` `char` `f32` `f64` `i8` `i16` `i32` `i64`
@@ -256,7 +256,7 @@ from 1, the loosest, to 11:
 The other operators of `parser_expr.c`:
 
 - The prefix operators `-`, `!`, `~`, `*` and `&`, and `try`.
-- `as` and `is`, which bind tighter than every binary operator.
+- `as` and `as?`, which bind tighter than every binary operator.
 - The postfix forms: a call, an index, a slice, `.` and a handler.
 
 `parser_is_assign_op` of `parser_stmt.c` takes the 14 assignments: `=`, `+=`,
@@ -740,7 +740,6 @@ of lowering meet:
 | `values_const_optional`, `values_const_optional_in_struct` | a constant of an optional type, alone and as a part | T012 |
 | `values_array_repeat_widens` | `[v; n]` where the element is a `?T` or a pointer to an interface | T013 |
 | `values_const_fn`, `values_const_may_fail_fn` | the refusal of a function in a constant | T014 |
-| `values_is_after_error` | `is` on a value that has an error already | T015 |
 | `values_class_constant`, `values_class_constant_as_default` | a constant of a class in a constant expression and as the default of a field | T018, T019 |
 | `values_types_and_constants` | tuples as values, constants that name constants and what a narrow type folds to, each place a literal takes its type from, and `size_of` of each form of type | |
 | `values_text_kinds` | the literals of text and bytes, and `f"..."` on each kind it writes | |
@@ -791,7 +790,7 @@ has no test here.
 | Construct | Held, with the first source that holds it | Open |
 |---|---|---|
 | named or built-in type | `let` `programs/alias_bytes`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_access`, `as` `programs/alias_access`, `alloc` `programs/alias_integers`, `size_of` `programs/alias_view_passed`, `const` `programs/alloc_owning`, slice literal `programs/assign_owned`, call `programs/caller_params`, library module `modules/access/com/example/ledger`, base of an enum `programs/alias_integers`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list` | none |
-| `*T` | `let` `programs/class_is`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_pointers`, `as` `programs/alias_access`, `alloc` `programs/generic_copies`, slice literal `programs/generic_copies`, call `std/collection`, library module `modules/access/com/example/ledger`, literal `programs/generic_copies`, `size_of` `matrix/types_forms`, `const` `matrix/types_const_of_a_pointer` | none |
+| `*T` | `let` `programs/class_downcast`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_pointers`, `as` `programs/alias_access`, `alloc` `programs/generic_copies`, slice literal `programs/generic_copies`, call `std/collection`, library module `modules/access/com/example/ledger`, literal `programs/generic_copies`, `size_of` `matrix/types_forms`, `const` `matrix/types_const_of_a_pointer` | none |
 | `?*T` | `let` `programs/handler_yields_none`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alloc_owning`, `as` `programs/alias_c_functions`, `alloc` `std/builder_take_in`, `size_of` `programs/optional_values`, library module `modules/chain/com/example/animal`, `const` `matrix/types_forms`, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
 | `?T` | `let` `programs/argument_order`, parameter `programs/optional_values`, result `programs/argument_order`, field `programs/optional_values`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, slice literal `programs/owned_buffers`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms` | none |
 | `[]T` | `let` `programs/optional_values`, parameter `programs/alias_arrays`, result `programs/eq_kinds`, field `programs/alias_pointers`, `alloc` `std/serialize_null`, slice literal `programs/assign_owned`, call `errors/copies_many`, library module `modules/closures/com/example/walk`, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice` | none |
@@ -1058,7 +1057,7 @@ The step `errors` filled the two tables above on 2026-10-12.
 - `modules/errors/com/example/errors` is the library of the test
   `modules_errors`. It holds each construct in a plain function and in a
   generic one. `client` handles the errors of the library and tests the
-  class of one with `is`.
+  class of one with `as?`.
 - `matrix/errors_yield_kinds` takes each kind through a function that may
   fail and through the `yield` of its handler. `matrix/errors_optional_kinds`
   takes each kind as the `T` of a `?T` that a failing function gives, with
@@ -1222,7 +1221,7 @@ The programs below hold them in the places of "The contexts".
   function `in_<context>` and one line of output per place and input, as
   `matrix/flow_<construct>` does. The first three hold the calls through
   the tables with `self.super.f()` and a second call, the ways an
-  object is made and torn down, and `is`, `as`, `as?` and `==` on pointers
+  object is made and torn down, and `as?` and `==` on pointers
   of a chain. The other four hold the static functions and two module
   variables, the
   operators with the default `==` and the hash, the generics, and the

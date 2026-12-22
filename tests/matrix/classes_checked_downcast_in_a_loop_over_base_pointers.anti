@@ -42,10 +42,9 @@ fn main() -> int
 	for n in all {
 		if let l = n as? *Leaf {
 			leaves += l.value;
-		} else if n is *Branch {
-			let br = n as *Branch;
+		} else if let br = n as? *Branch {
 			kids += br.kids;
-			say(f"branch {br.id} twig {n is *Twig}");
+			say(f"branch {br.id} twig {n as? *Twig != none}");
 		}
 	}
 	say(f"{leaves} {kids}");

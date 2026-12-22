@@ -30,11 +30,10 @@ fn main() -> int
 	k.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Words) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let e = back as? *Words else {
 		return 2;
-	}
-	let e = back as *Words;
+	};
 	io.println(f"w {e.w.i}");
 	if let w = e.ow {
 		io.println(f"ow {w.i}");

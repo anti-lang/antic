@@ -1,4 +1,4 @@
-//! `fallthrough` and `undo` are no words of the language, so each names a
+//! `fallthrough`, `is` and `undo` are no words of the language, so each names a
 //! function, a parameter, a local and a field.
 
 import anti.c;
@@ -11,6 +11,7 @@ struct Step
 {
 	fallthrough: int,
 	undo: int,
+	is: int,
 }
 
 fn fallthrough(fallthrough: int) -> int
@@ -23,12 +24,19 @@ fn undo(undo: int) -> int
 	return undo * 2;
 }
 
+fn is(is: int) -> int
+{
+	return is - 1;
+}
+
 fn main() -> int
 {
-	let s = Step { fallthrough: fallthrough(1), undo: undo(4) };
+	let s = Step { fallthrough: fallthrough(1), undo: undo(4), is: is(7) };
 	let fallthrough = s.fallthrough + 3;
 	let undo = s.undo + 1;
 	printf("%d %d\n".ptr, s.fallthrough as c.int, fallthrough as c.int);
 	printf("%d %d\n".ptr, s.undo as c.int, undo as c.int);
+	let is = s.is * 3;
+	printf("%d %d\n".ptr, s.is as c.int, is as c.int);
 	return 0;
 }

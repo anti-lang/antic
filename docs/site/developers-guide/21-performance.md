@@ -221,7 +221,7 @@ Outside dev mode a program holds no check of that mode and no assertion. The opt
 | The bounds of `s[lo..hi]` | [Bounds checks]({{% relref "12-memory#bounds-checks" %}}) | dropped, kept by `--checks` | the slice reaches memory outside its value |
 | The index of `l[i]` and `remove_at(i)` | [List]({{% relref "16-collections#list" %}}) | dropped, kept by `--checks` | the same |
 | A collection changed during a loop over it | [Walking a collection]({{% relref "16-collections#walking-a-collection" %}}) | dropped, kept by `--checks` | the loop reads a block that a growth freed |
-| The zero table before `is`, `as` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped, and `--checks` does not bring it back. `--no-checks` leaves it in a dev build. The check of `p as *T` stays | a zero table pointer is not reported before the dispatch reads through it |
+| The zero table before `as?` and a dispatch | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) | dropped, and `--checks` does not bring it back. `--no-checks` leaves it in a dev build. | a zero table pointer is not reported before the dispatch reads through it |
 | `assert` | [assert and the dev checks]({{% relref "06-errors#assert-and-the-dev-checks" %}}) | dropped with its condition, kept by `--asserts` | the condition is not evaluated |
 
 The programs of `tests/traps/` show every row apart from the zero table and `assert`. Each was built on macos-arm64 in release mode with and without `--checks`.
@@ -230,7 +230,6 @@ These checks stand in every build, and no option of antic removes them.
 
 | Check of every build | Section |
 |---|---|
-| The check of `p as *T` to a class | [Classes and the object in memory]({{% relref "09-classes#classes-and-the-object-in-memory" %}}) |
 | The zero table in `delete` and in the teardown of an `own` pointer | [own]({{% relref "11-ownership#own" %}}) |
 | The level of the processor at start | [The processor levels]({{% relref "20-targets#the-processor-levels" %}}) |
 

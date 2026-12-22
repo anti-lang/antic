@@ -12,7 +12,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn failed(e: *lang.Error) -> int
 {
 	printf("  failed: %d %s, refused %d, origin %d\n".ptr, e.code as c.int,
-		e.message.ptr, (e is *errors.Refused) as c.int,
+		e.message.ptr, (e as? *errors.Refused != none) as c.int,
 		(e.at.line > 0) as c.int);
 	return -1;
 }

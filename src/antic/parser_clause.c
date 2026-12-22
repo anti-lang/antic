@@ -70,7 +70,7 @@ bool parser_statement_clause(const struct parser *p)
     after = p->tokens[i + 1].kind;
     return after != TOKEN_SEMICOLON && after != TOKEN_DOT &&
            after != TOKEN_LBRACKET && after != TOKEN_LPAREN &&
-           after != TOKEN_CATCH && after != TOKEN_AS && after != TOKEN_IS &&
+           after != TOKEN_CATCH && after != TOKEN_AS &&
            !parser_is_assign_op(after) && parser_precedence(after) == 0;
 }
 

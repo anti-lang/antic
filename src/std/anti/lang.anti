@@ -213,7 +213,7 @@ pub class StackTrace
 		   field is written through its address, since `=` to an `own` field
 		   would first delete the frames of this trace, whose address the
 		   copy holds until then. */
-		let made = to as *StackTrace;
+		let made = to as? *StackTrace else { return; };
 		made.named = none;
 		made.text_cache = none;
 		let count = self.frames.len;

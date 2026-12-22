@@ -11,8 +11,8 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 fn main() -> int
 {
 	let o = boxes.made();
-	printf("is %d\n".ptr, (o is *boxes.Box<c.int>) as c.int);
-	if let b = o as ?*boxes.Box<c.int> {
+	printf("is %d\n".ptr, (o as? *boxes.Box<c.int> != none) as c.int);
+	if let b = o as? *boxes.Box<c.int> {
 		b.add(6);
 		printf("count %d\n".ptr, b.count);
 	}

@@ -1,0 +1,115 @@
+//! `p as? *C` on a class pointer and on a pointer to an interface: an object of
+//! `C`, one of a class below it, one of another class, a struct and `none`. The
+//! classes come from this module and from a library file, and the copies of a
+//! generic class from both.
+// [C-17]
+// [C-18]
+// done: C-17 libfile generic dev_release
+
+import anti.c;
+import matrix.classes_downcasts_lib.{Box, Label, Named, Shape, Square, Tile};
+import matrix.classes_downcasts_lib as shapes;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Circle inherits Shape
+{
+	pub concrete fn area(self) -> int
+	{
+		return 3 * self.side;
+	}
+}
+
+class Disc inherits Circle implements Named
+{
+	pub fn name(self) -> int
+	{
+		return 40;
+	}
+}
+
+fn side(p: ?*Shape) -> int
+{
+	if p == none {
+		return -1;
+	}
+	return p.side;
+}
+
+fn from_class(what: str, p: ?*Shape)
+{
+	let square = side(p as? *Square);
+	let tile = side(p as? *Tile);
+	let circle = side(p as? *Circle);
+	let above = side(p as? *Shape);
+	let there = side(shapes.square_of(p));
+	printf("%s: %d %d %d %d %d\n".ptr, what.ptr, square as c.int, tile as c.int, circle as c.int, above as c.int, there as c.int);
+}
+
+fn from_interface(what: str, p: ?*Named)
+{
+	let square = side(p as? *Square);
+	let tile = side(p as? *Tile);
+	let circle = side(p as? *Circle);
+	let shape = side(p as? *Shape);
+	let object = p as? *Object != none;
+	printf("%s: %d %d %d %d %d\n".ptr, what.ptr, square as c.int, tile as c.int, circle as c.int, shape as c.int, object as c.int);
+}
+
+fn boxes(what: str, p: *Named)
+{
+	let here_int = side(p as? *Box<int>);
+	let here_byte = side(p as? *Box<byte>);
+	let there_int = side(shapes.int_box_of(p));
+	let copy_int = side(shapes.box_of<int>(p));
+	let copy_byte = side(shapes.box_of<byte>(p));
+	printf("%s: %d %d %d %d %d\n".ptr, what.ptr, here_int as c.int, here_byte as c.int, there_int as c.int, copy_int as c.int, copy_byte as c.int);
+}
+
+fn find(square: bool) -> *Named may fail
+{
+	if square {
+		return alloc Square { side: 9 };
+	}
+	fail "nothing";
+}
+
+fn main() -> int
+{
+	let sq = Square { side: 1 };
+	let ti = Tile { side: 2 };
+	let ci = Circle { side: 3 };
+	let di = Disc { side: 4 };
+	let label = Label { n: 5 };
+
+	from_class("square", &sq);
+	from_class("tile", &ti);
+	from_class("circle", &ci);
+	from_class("none", none);
+	from_interface("square", &sq);
+	from_interface("tile", &ti);
+	from_interface("disc", &di);
+	from_interface("struct", &label);
+	from_interface("none", none);
+
+	let mine = Box<int> { side: 6 };
+	let bytes = Box<byte> { side: 7 };
+	let theirs = shapes.boxed();
+	boxes("mine", &mine);
+	boxes("bytes", &bytes);
+	boxes("theirs", theirs);
+	boxes("square", &sq);
+	delete(theirs);
+
+	let i: *Named = &ti;
+	if let t = i as? *Tile {
+		printf("color %d, one object %d\n".ptr, t.color as c.int, (t == &ti) as c.int);
+	}
+	let found = find(true) catch fatal;
+	let kept = found as? *Square else {
+		return 1;
+	};
+	printf("found %d\n".ptr, kept.area() as c.int);
+	delete(found);
+	return 0;
+}

@@ -534,7 +534,7 @@ The binary operators bind in the order of the table, from the loosest to the tig
 | | `<< >>` |
 | | `+ - +% -%` |
 | | `* / % *%` |
-| | `as`, `as?` and `is` |
+| | `as` and `as?` |
 | | `- ! ~ & *` before an operand |
 | tightest | `.`, a call and an index after an operand |
 

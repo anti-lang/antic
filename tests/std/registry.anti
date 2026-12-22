@@ -61,18 +61,16 @@ class Square inherits Shape
 fn main() -> int
 {
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let o = Object.deserialize("{\"type\":\"Point\"}", &arena);
-	if o == none || !(o is *Point) {
+	let o: ?*Object = Object.deserialize("{\"type\":\"Point\"}", &arena);
+	let p = o as? *Point else {
 		return 1;
-	}
-	let p = o as *Point;
+	};
 	printf("%d %d\n".ptr, p.x as c.int, p.y as c.int);
 
-	let q = Object.deserialize("{\"type\":\"registry.Marked\"}", &arena);
-	if q == none || !(q is *Marked) {
+	let q: ?*Object = Object.deserialize("{\"type\":\"registry.Marked\"}", &arena);
+	let m = q as? *Marked else {
 		return 2;
-	}
-	let m = q as *Marked;
+	};
 	printf("%d %d %d\n".ptr, m.y as c.int, m.tag as c.int, m.small as c.int);
 
 	/* No complete value, or no such class. */
@@ -91,11 +89,10 @@ fn main() -> int
 	let b = text.Builder.new();
 	made.serialize(&b);
 	io.println(b.text());
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Marked) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let r = back as? *Marked else {
 		return 4;
-	}
-	let r = back as *Marked;
+	};
 	printf("%d %d %d %d %d %g %d\n".ptr, r.x as c.int, r.y as c.int,
 		r.tag as c.int, r.next.x as c.int, r.next.y as c.int, r.ratio,
 		r.small as c.int);
@@ -106,12 +103,12 @@ fn main() -> int
 
 	/* A class whose construct takes arguments comes back with its
 	   fields, since they come from the text. */
-	let sized = Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }",
+	let sized: ?*Object = Object.deserialize("{ \"type\" : \"Sized\", \"n\" : 4 }",
 		&arena);
-	if sized == none || !(sized is *Sized) {
+	let four = sized as? *Sized else {
 		return 5;
-	}
-	printf("%d\n".ptr, (sized as *Sized).n as c.int);
+	};
+	printf("%d\n".ptr, four.n as c.int);
 
 	if Object.deserialize("{\"type\":\"Nothing\"}", &arena) != none ||
 		Object.deserialize("{\"type\":\"Shape\"}", &arena) != none ||

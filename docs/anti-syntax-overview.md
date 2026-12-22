@@ -258,7 +258,7 @@ Not built yet: `undefined`.
 
 ## Operators
 
-C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, checked downcast `p as *T`, nullable downcast `p as? *T`, whose `?` stands at `as`, type test `p is *T`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operator hooks](#operator-hooks) gives. No `++`, no `?:`.
+C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `== != < <= > >=`, logic `&& || !`, bits `& | ^ ~ << >>`, unary `- ! ~`, address `&p` and dereference `*p`. Conversion `x as T`, which does nothing where `x` has the type `T` already, downcast `p as? *T`, which gives a `?*T` and whose `?` stands at `as`. Wrapping `+% -% *%`, which bind as the operator they extend. Coalescing `??` over `none`. Ranges `lo..hi`, half-open. Compound assignment `+=` and the rest, `+%=` among them, on numbers. A compound assignment calls no `operator fn`, as [Operator hooks](#operator-hooks) gives. No `++`, no `?:`.
 
 | Binds | Operators |
 |---|---|
@@ -273,10 +273,10 @@ C precedence, with the differences below. Arithmetic `+ - * / %`, comparison `==
 | | `<< >>` |
 | | `+ - +% -%` |
 | | `* / % *%` |
-| | `as`, `as?` and `is` |
+| | `as` and `as?` |
 | tightest | `- ! ~ & *` before an operand |
 
-`as` binds tighter than every binary operator and looser than the unary ones, so `-x as u8` is `(-x) as u8`, and `is` binds as `as` does. `??` groups from the right, `a ?? b ?? c` is `a ?? (b ?? c)`.
+`as` binds tighter than every binary operator and looser than the unary ones, so `-x as u8` is `(-x) as u8`, and `as?` binds as `as` does. `??` groups from the right, `a ?? b ?? c` is `a ?? (b ?? c)`.
 
 <!-- overview: context, docs-style:ignore
 ```anti
@@ -826,7 +826,7 @@ c.move(1.0, 1.0);
 - A `construct` below that wants its base initialised calls `self.super.construct(args)` as the first statement of its body, and `try` forwards a failure of the base. One that leaves the call out keeps the defaults of the base's fields. A `construct` that fails tears down what was built before it, in reverse order: every field already set, then each base whose `construct` finished, with its `destruct`. Its own `destruct` does not run.
 - `delete(p)` runs `destruct` up the chain, frees owned fields, frees the object. `delete(p, from)` gives every piece of owned memory and the object back to the `anti.mem.Allocator` `from`. Memory goes back to the allocator it came from. A value is destroyed at the end of its block, and so is each element of a local array of them, last to first.
 - `=` that copies an existing value with owned fields is refused. A fresh value on the right, a literal or `T(args)`, moves, and `=` destroys the value it replaces first.
-- `p is *T`, `p as *T` checked, `p as? *T` gives `none` on a mismatch. `==` on class pointers is object identity.
+- `p as? *C` on a pointer to a class or to an interface gives a `?*C`: the object when its class is `C` or below it, and `none` otherwise, for a struct too. `as` goes to a base alone, and `p as *C` down a chain is refused with a message that names `as? *C`. `as?` to an interface, to a struct and to a class that cannot hold the object is refused. `==` on class pointers is object identity.
 
 ```anti refused
 //! error: `Circle` has one `construct`, and every other maker is a static function
@@ -1117,7 +1117,7 @@ let first = queue.first() else { return 1; };
 
 ## Descriptors and JSON
 
-Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `is`, `as`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
+Every class has a descriptor: name, module, parent, size and the fields with name, offset, type and ownership. `as?`, `serialize` and `Object.deserialize` read it. `serialize` writes `module.Class` in `type`, from the descriptor of the module that the class descriptor points at.
 
 `anti.lang.Object` gives every class `type_name`, `to_text` and `serialize` with defaults over the descriptor, and `copy` and `destruct`, whose defaults the compiler writes per class. `copy(self, to: *Object)` fills an object that the copy of an `own` field has already allocated at its concrete size, and a replacement fills the fields and never allocates. `Object.deserialize(text, from)` reads the text of `serialize` back into an object, which comes with its strings and the objects it owns from the `anti.mem.Allocator` `from`. The caller gives them back through `from` at once. A tuple and a `?T` of a value have descriptors of their own, so a field of each serializes and reads back, and an array field is written as a JSON array of its elements, nested once per level.
 

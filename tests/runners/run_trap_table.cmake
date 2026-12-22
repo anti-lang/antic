@@ -7,8 +7,8 @@
 #   WORK      a directory for the files
 #
 # delete is a call into the runtime, which checks in every mode, and so do
-# the teardown and the copy of a class value held inline. A dispatch, `is`
-# and `as` check in dev mode, and release mode keeps the raw load.
+# the teardown and the copy of a class value held inline. A dispatch and
+# `as?` check in dev mode, and release mode keeps the raw load.
 #
 # The copy stands in a program of its own, since release mode inlines it
 # into main, which the check below reads. It runs as a test of its own,
@@ -41,14 +41,14 @@ antic_program("${WORK}/table_release" "${SOURCE}")
 antic_program("${WORK}/table_dev" "${SOURCE}" --dev)
 traps(release delete Square)
 traps(dev delete Square)
-foreach(case call is as)
+foreach(case call as?)
     traps(dev ${case} Shape)
 endforeach()
 traps(release inline Part)
 traps(dev inline Part)
 
 antic_build(--runtime "${RUNTIME}" -S -o "${WORK}/release.s" "${SOURCE}")
-# The function run holds the dispatch, `is` and `as`, and release mode
+# The function run holds the dispatch and `as?`, and release mode
 # inlines it into main. The teardown of Holder, a function of its own,
 # checks in every mode. The body of main runs from
 # its label to the comment llc writes after every function.

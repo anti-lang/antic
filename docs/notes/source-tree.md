@@ -290,7 +290,6 @@ reads as well says so in its row.
 | `src/rt/atomic.c` | The atomic operations at a width that comes with the address, by the builtins of the compiler. |
 | `src/rt/atomic.h` | The calls of `atomic.c`. |
 | `src/rt/backtrace.c` | Whether `fail` captures frames, alone so a program that never fails links no default. |
-| `src/rt/cast.c` | The traps of a failed checked cast and of an object whose table is not set. |
 | `src/rt/check.c` | The traps of a failed dev-mode check and of a collection changed during a walk. |
 | `src/rt/conf.c` | The three options under `--anti.` that the runtime takes from the command line. |
 | `src/rt/conf.h` | The call that takes an option, and the count of `--anti.threads`. |
@@ -299,7 +298,7 @@ reads as well says so in its row.
 | `src/rt/digest.c` | SHA-256 for antic and `anti`. |
 | `src/rt/digest.h` | The calls of `digest.c`, in pieces and over a stream. |
 | `src/rt/errno.c` | The value of `errno` for an `extern fn`. |
-| `src/rt/fail.h` | The failure routines: the one form of every failure the runtime reports, and the failed assertions, checks and casts of a program. |
+| `src/rt/fail.h` | The failure routines: the one form of every failure the runtime reports, and the failed assertions and checks of a program. |
 | `src/rt/fault.c` | The seam of fault injection, which the copies of `tools/faults.cmake` alone compile: the count of each kind of call and the error that `ANTI_FAULT` names. |
 | `src/rt/fault.h` | The seam through which a call of the system goes in the runtime, `anti` and antic, and the macros that compile to the call itself without `ANTI_FAULTS`. |
 | `src/rt/fs.c` | The C side of `anti.fs`: open, size, read whole, list, remove and rename. |
@@ -343,6 +342,7 @@ reads as well says so in its row.
 | `src/rt/symbols.h` | The calls of `symbols.c`. |
 | `src/rt/sync.c` | The channels of the runtime, for `thread.Channel<T>`. |
 | `src/rt/sync.h` | The functions of a channel. |
+| `src/rt/table.c` | The trap of an object whose table is not set. |
 | `src/rt/text.c` | The C behind `anti.text`: text helpers, the buffer of a Builder, floats to text and text to floats. |
 | `src/rt/threads.c` | The worker pool of the runtime, for `thread.parallel` and `thread.start`. |
 | `src/rt/threads.h` | The functions of the pool. |

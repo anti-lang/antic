@@ -177,7 +177,7 @@ fn criteria() may fail
 	let many = b.find_one(fn(x) {
 		return x > 3;
 	}) catch e {
-		let n = e as *collection.NotOne;
+		let n = e as? *collection.NotOne else { return; };
 		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
 			n.count as c.int);
 		return;
@@ -193,7 +193,7 @@ fn failures()
 	let none_found = b.find_one(fn(x) {
 		return x > 10;
 	}) catch e {
-		let n = e as *collection.NotOne;
+		let n = e as? *collection.NotOne else { return; };
 		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
 			n.count as c.int);
 		yield 0;

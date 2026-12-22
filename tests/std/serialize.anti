@@ -84,16 +84,15 @@ fn main() -> int
 	io.println(first);
 
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(first, &arena);
-	if back == none || !(back is *Every) {
+	let back: ?*Object = Object.deserialize(first, &arena);
+	let e = back as? *Every else {
 		return 1;
-	}
-	let again = write(back, &two);
+	};
+	let again = write(e, &two);
 	io.println(again);
 	if !text.equal(first, again) {
 		return 2;
 	}
-	let e = back as *Every;
 	let e_spot = e.spot else { return 3; };
 	if e.letter != 'é' || e.counts.len != 3 || e.counts[1] != -2 ||
 		e.size.h != 4.5 || e.tag.weight != 7 || e.mode != Mode.Fast ||
@@ -111,11 +110,10 @@ fn main() -> int
 	made.call = twice;
 	let three = text.Builder.new();
 	let far_text = write(made, &three);
-	let far = Object.deserialize(far_text, &arena);
-	if far == none {
+	let far: ?*Object = Object.deserialize(far_text, &arena);
+	let f = far as? *Every else {
 		return 4;
-	}
-	let f = far as *Every;
+	};
 	printf("%d %d %d %d %d\n".ptr, text.equal(first, far_text) as c.int,
 		(f.other == none) as c.int, (f.view.ptr == none) as c.int,
 		(f.view.len == 0) as c.int, (f.call == none) as c.int);

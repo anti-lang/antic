@@ -354,7 +354,7 @@ static const struct escape_local *root_of(const struct escape_walk *w,
         return e->as.unary.op == TOKEN_AMP ? place_root(w, e->as.unary.operand)
                                            : NULL;
     case EXPR_CAST:
-        return e->as.cast.test ? NULL : root_of(w, e->as.cast.operand);
+        return root_of(w, e->as.cast.operand);
     case EXPR_SLICE:
         base = e->as.slice.base->type;
         if (base != NULL && base->kind == TYPE_ARRAY) {
@@ -425,7 +425,7 @@ static const struct escape_local *reached_param(const struct escape_walk *w,
     const struct escape_local *r;
     const struct type *t;
 
-    while (e != NULL && e->kind == EXPR_CAST && !e->as.cast.test) {
+    while (e != NULL && e->kind == EXPR_CAST) {
         e = e->as.cast.operand;
     }
     if (e == NULL || e->kind != EXPR_NAME || e->type == NULL) {

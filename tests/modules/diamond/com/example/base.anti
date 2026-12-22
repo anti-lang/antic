@@ -41,7 +41,7 @@ pub let last: int = 0;
 
 pub fn is_thing(o: *Object) -> bool
 {
-	return o is *Thing;
+	return o as? *Thing != none;
 }
 
 pub fn count() -> int

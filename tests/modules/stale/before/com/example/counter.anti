@@ -192,3 +192,14 @@ pub class Can<T>
 		return self.n;
 	}
 }
+
+/// The base of `Lower`.
+pub class Upper
+{
+	pub n: int = 1,
+}
+
+/// A class whose later file puts a class between it and `Upper`.
+pub class Lower inherits Upper
+{
+}

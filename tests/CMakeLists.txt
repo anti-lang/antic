@@ -581,7 +581,7 @@ add_test(NAME unit_signal COMMAND rt_signal_tests)
 # program of its own with stand-ins for the classes and the registry. The
 # runtime of an Anti program carries no sanitizer, and this program does in
 # the sanitizer builds.
-antic_rt_sources(deserialize_sources registry object json utf text cast hash
+antic_rt_sources(deserialize_sources registry object json utf text table hash
     mem assert atomic fs platform_posix platform_windows)
 add_executable(rt_deserialize_tests unit/test_deserialize.c
     ${deserialize_sources})
@@ -591,7 +591,7 @@ add_test(NAME unit_deserialize COMMAND rt_deserialize_tests)
 
 # The walks of src/rt/object.c over records that antic does not write, in
 # a program of its own.
-antic_rt_sources(object_sources object json utf text cast hash mem assert
+antic_rt_sources(object_sources object json utf text table hash mem assert
     atomic fs platform_posix platform_windows)
 add_executable(rt_object_tests unit/test_object.c ${object_sources})
 target_link_libraries(rt_object_tests PRIVATE Threads::Threads
@@ -627,7 +627,7 @@ add_test(NAME unit_platform COMMAND rt_platform_tests one "two words" "ü")
 # its own, since each case ends the process. The files of the runtime it
 # links build with malloc and realloc named after the stand-ins of the
 # test, which refuse on request.
-antic_rt_sources(oom_sources text object json cast assert mem atomic utf hash
+antic_rt_sources(oom_sources text object json table assert mem atomic utf hash
     fs platform_posix platform_windows)
 add_library(rt_oom_runtime OBJECT ${oom_sources})
 target_compile_definitions(rt_oom_runtime PRIVATE
@@ -1863,8 +1863,7 @@ add_test(NAME trap_table_copy
 # pattern. pattern_patch_into: a `patch` whose computed `into` names no
 # group of its pattern literal stops with the count of the pattern and the
 # `into`, pattern_patch_into_two_groups with two groups.
-# cast_failed: `p as *T` on an object of no class below T stops it with
-# the name of T. pattern_group_name and pattern_template: a group name and
+# pattern_group_name and pattern_template: a group name and
 # a template computed at run time that the pattern literal lacks stop the
 # program with the name or the template, and pattern_group_name_empty an
 # empty name as well. pattern_patch_name_empty: a `patch` with a pattern
@@ -1887,7 +1886,7 @@ foreach(name IN ITEMS alloc_literal alloc_construct
         pattern_limit pattern_limit_without_its_text
         pattern_group_count pattern_patch_into
         pattern_patch_into_two_groups
-        cast_failed pattern_group_name pattern_group_name_empty
+        pattern_group_name pattern_group_name_empty
         pattern_patch_name_empty
         pattern_template pattern_group_bytes pattern_group_below_zero
         pattern_group_name_long
@@ -3714,7 +3713,7 @@ set_tests_properties(antl_stale_counter_before PROPERTIES
 set(stale_users "")
 foreach(user item static table moved reach gone pusher filler
         keeper grower copy copy_read tin pick tally jar changer turner half
-        halver doubler thrice can)
+        halver doubler thrice can lower)
     add_test(NAME antl_stale_${user}_user
         COMMAND antic -c -I "${STALE}/before" -I "${LIBS}/stale_before"
                 --runtime "${ANTIC_RUNTIME_DIR}"
@@ -3925,6 +3924,21 @@ add_expect_test(error_modules_later_file_without_a_class_of_the_table STATUS 1
             modules_later_file_without_a_class_of_the_table.anti)
 set_tests_properties(error_modules_later_file_without_a_class_of_the_table
     PROPERTIES FIXTURES_REQUIRED stale_antl)
+
+# The class that `as?` of lower_user asks for stands one level deeper in the
+# later file, which the program links and runs, T781.
+add_test(NAME antl_stale_lower_program
+    COMMAND antic -I "${LIBS}/stale" --runtime "${ANTIC_RUNTIME_DIR}"
+            -o "${LIBS}/stale/lower${CMAKE_EXECUTABLE_SUFFIX}"
+            "${STALE}/lower.anti")
+set_tests_properties(antl_stale_lower_program PROPERTIES
+    FIXTURES_REQUIRED stale_antl FIXTURES_SETUP stale_lower_program)
+add_expect_test(modules_later_file_with_a_class_in_between STATUS 0
+    DIRECTORY "${STALE}"
+    EXPECTED "${STALE}/lower.expected"
+    COMMAND "${LIBS}/stale/lower${CMAKE_EXECUTABLE_SUFFIX}")
+set_tests_properties(modules_later_file_with_a_class_in_between
+    PROPERTIES FIXTURES_REQUIRED stale_lower_program)
 
 # A library file whose own import no search root holds. The command names
 # the file of the left side of the diamond and no root, so the base is

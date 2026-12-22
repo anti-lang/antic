@@ -21,8 +21,14 @@ fn main() -> int
 	k.serialize(&b);
 	let written = b.text();
 	printf("%.*s\n".ptr, written.len as c.int, written.ptr);
-	let one = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
-	let two = Object.deserialize(written, mem.LibcAllocator.shared()) as *Holder;
+	let one_back: ?*Object = Object.deserialize(written, mem.LibcAllocator.shared());
+	let one = one_back as? *Holder else {
+		return 1;
+	};
+	let two_back: ?*Object = Object.deserialize(written, mem.LibcAllocator.shared());
+	let two = two_back as? *Holder else {
+		return 1;
+	};
 	printf("the pattern: %d\n".ptr, (one.r == k.r) as c.int);
 	printf("no pattern twice: %d\n".ptr, (one.r == two.r) as c.int);
 	printf("one hash: %d\n".ptr, (one.r.hash() == two.r.hash()) as c.int);

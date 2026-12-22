@@ -353,3 +353,15 @@ each, until Eddie reviews them.
   itself. The rule asks for no table, and that of the interface is gone. A direct call
   on `*Shape` would pass over the function of a `Circle` behind it, which `p.f()`
   outside a generic never does.
+- `[provisional]` `C-17`: `as?` takes a pointer to an interface to every class,
+  whether the class implements the interface or not, since a class below it may.
+  On a class pointer it goes to a class above as well, where it always gives the
+  object. `as? ?*C` is refused, since the rule writes `*C`. Every refusal but the
+  one of the rule names the type found: "`as?` takes a pointer to a class, as in
+  `p as? *C`, found `*Named`".
+- `[provisional]` `C-18`: `as` from a class pointer to a class below, or from an
+  interface pointer to a class, is refused with "cannot convert `*Shape` to
+  `*Circle` with `as`, write `as? *Circle`". `is` is an ordinary name by `L-10`,
+  so `p is *Circle` gets the message of the parser for what stands after `p`.
+- `[provisional]` `L-14`: a `?` that touches `as` belongs to it, so `p as?*C` is
+  `p as? *C`. `p as ?*C` stays the conversion to a pointer that may be `none`.

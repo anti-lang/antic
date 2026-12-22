@@ -1,0 +1,45 @@
+//! `as?` to a class that is neither below the class of the pointer nor above it
+//! can never hold. [C-17]
+
+class Shape
+{
+	pub side: int = 0,
+}
+
+class Circle inherits Shape
+{
+}
+
+class Square inherits Shape implements Named
+{
+	pub fn name(self) -> int
+	{
+		return self.side;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+struct Point implements Named
+{
+	x: int,
+
+	pub fn name(self) -> int
+	{
+		return self.x;
+	}
+}
+
+fn f(p: *Circle) -> bool
+{
+	let q = p as? *Square;
+	return q == none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -157,8 +157,7 @@ fn main() -> int
 	c.move(1.0, 1.0);
 	let shapes: [2]*Shape = [c, &s];
 	let t = total(shapes[0..2]);
-	if shapes[1] is *Square {
-		let q = shapes[1] as *Square;
+	if let q = shapes[1] as? *Square {
 		io.println(q.describe());
 	}
 	let a = c.area();

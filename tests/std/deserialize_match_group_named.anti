@@ -15,9 +15,9 @@ class Holder
 
 fn main() -> int
 {
-	let back = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"m\":null}",
+	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"m\":null}",
 		mem.LibcAllocator.shared());
-	let h = back as *Holder;
+	let h = back as? *Holder else { return 2; };
 	io.println(h.m.group("year"));
 	return 0;
 }

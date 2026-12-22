@@ -22,7 +22,7 @@
    the class name. */
 
 /* DESIGN: the descriptor of the root belongs to the runtime. Every
-   module of a program refers to this one, so `p is *Object` compares the
+   module of a program refers to this one, so a class compares the
    same address wherever it is written, and no two modules define it. */
 static const unsigned char object_name[] = "Object";
 static const unsigned char lang_path[] = "anti.lang";

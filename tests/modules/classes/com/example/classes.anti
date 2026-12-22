@@ -421,19 +421,21 @@ pub fn lib_conversions(k: int) -> int
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
 	let again: *Named = &sq;
-	if shape is *Square {
+	if shape as? *Square != none {
 		acc += 1;
 	}
-	if other is *Square {
+	if other as? *Square != none {
 		acc += 10;
 	}
-	let back = shape as *Square;
-	acc += back.side * 100;
+	let back = shape as? *Square;
+	if back != none {
+		acc += back.side * 100;
+	}
 	let found = other as? *Square;
 	if found == none {
 		acc += 2000;
 	}
-	let whole = shape as *Square;
+	let whole = shape as? *Square;
 	if whole == shape {
 		acc += 10000;
 	}
@@ -456,19 +458,21 @@ pub fn generic_conversions<T>(k: int, extra: T) -> int
 	let other: *Shape = &ci;
 	let named: *Named = &sq;
 	let again: *Named = &sq;
-	if shape is *Square {
+	if shape as? *Square != none {
 		acc += 1;
 	}
-	if other is *Square {
+	if other as? *Square != none {
 		acc += 10;
 	}
-	let back = shape as *Square;
-	acc += back.side * 100;
+	let back = shape as? *Square;
+	if back != none {
+		acc += back.side * 100;
+	}
 	let found = other as? *Square;
 	if found == none {
 		acc += 2000;
 	}
-	let whole = shape as *Square;
+	let whole = shape as? *Square;
 	if whole == shape {
 		acc += 10000;
 	}

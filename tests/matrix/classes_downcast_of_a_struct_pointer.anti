@@ -1,0 +1,45 @@
+//! A struct carries no type at run time, so `as?` takes no pointer to one.
+//! [C-17]
+
+class Shape
+{
+	pub side: int = 0,
+}
+
+class Circle inherits Shape
+{
+}
+
+class Square inherits Shape implements Named
+{
+	pub fn name(self) -> int
+	{
+		return self.side;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+struct Point implements Named
+{
+	x: int,
+
+	pub fn name(self) -> int
+	{
+		return self.x;
+	}
+}
+
+fn f(p: *Point) -> bool
+{
+	let q = p as? *Circle;
+	return q == none;
+}
+
+fn main() -> int
+{
+	return 0;
+}

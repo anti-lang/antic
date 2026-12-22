@@ -1,6 +1,6 @@
-//! `p is *T` compares the ancestor of the object at T's depth with T's
-//! descriptor, so it holds for T and every class below it. `p as? *T` gives
-//! `none` where the test fails, and `p as *T` traps there.
+//! `p as? *T` compares the ancestor of the object at T's depth with T's
+//! descriptor, so it gives the object for T and every class below it and `none`
+//! for any other.
 
 import anti.c;
 
@@ -38,15 +38,13 @@ fn main() -> int
 	let p: *Shape = &s;
 	let q: *Shape = &b;
 
-	printf("%d %d %d %d\n".ptr, (p is *Square) as c.int,
-		(p is *Box) as c.int, (q is *Square) as c.int,
-		(p is *Shape) as c.int);
+	printf("%d %d %d %d\n".ptr, (p as? *Square != none) as c.int,
+		(p as? *Box != none) as c.int, (q as? *Square != none) as c.int,
+		(p as? *Shape != none) as c.int);
 	let r = p as? *Square;
 	let n = q as? *Square;
 	if r != none {
 		printf("%d %d\n".ptr, r.area() as c.int, (n == none) as c.int);
 	}
-	let t = p as *Square;
-	printf("%d\n".ptr, t.side as c.int);
 	return 0;
 }

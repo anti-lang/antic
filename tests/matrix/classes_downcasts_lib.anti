@@ -1,0 +1,78 @@
+//! The classes of `classes_downcasts`, an interface they implement and
+//! functions that ask for a class in this module. `Box<int>` has a copy here
+//! and one in the program.
+
+pub interface Named
+{
+	fn name(self) -> int;
+}
+
+pub abstract class Shape
+{
+	pub side: int = 0,
+
+	pub abstract fn area(self) -> int;
+}
+
+pub class Square inherits Shape implements Named
+{
+	pub concrete fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+
+	pub fn name(self) -> int
+	{
+		return self.side + 100;
+	}
+}
+
+pub class Tile inherits Square
+{
+	pub color: int = 5,
+}
+
+pub class Box<T> inherits Shape implements Named
+{
+	pub held: ?T = none,
+
+	pub concrete fn area(self) -> int
+	{
+		return 1;
+	}
+
+	pub fn name(self) -> int
+	{
+		return size_of(T) as int;
+	}
+}
+
+pub struct Label implements Named
+{
+	n: int,
+
+	pub fn name(self) -> int
+	{
+		return self.n;
+	}
+}
+
+pub fn boxed() -> *Named
+{
+	return alloc Box<int> { side: 8 };
+}
+
+pub fn square_of(p: ?*Shape) -> ?*Square
+{
+	return p as? *Square;
+}
+
+pub fn int_box_of(p: *Named) -> ?*Box<int>
+{
+	return p as? *Box<int>;
+}
+
+pub fn box_of<T>(p: *Named) -> ?*Box<T>
+{
+	return p as? *Box<T>;
+}

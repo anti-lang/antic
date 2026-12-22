@@ -410,6 +410,15 @@ void test_lexer(void)
             TOKEN_IDENT, TOKEN_AS, TOKEN_QUESTION, TOKEN_STAR, TOKEN_IDENT};
         kinds("a ?? b?.c ?*d as? *e", k, sizeof k / sizeof k[0]);
     }
+    /* A `?` that touches `as` belongs to it, and one after a space opens
+       the type. */
+    {
+        static const enum token_kind k[] = {
+            TOKEN_AS, TOKEN_QUESTION, TOKEN_STAR, TOKEN_IDENT,
+            TOKEN_AS, TOKEN_QUESTION_STAR, TOKEN_IDENT,
+            TOKEN_IDENT, TOKEN_QUESTION_STAR, TOKEN_IDENT};
+        kinds("as?*e as ?*e has?*e", k, sizeof k / sizeof k[0]);
+    }
     /* The wrapping operators are one token each. A `%` after the plain
        operator joins it, and a `=` after that makes the compound
        assignment. A `%` after `<<` and a `|` after `+` are tokens of
@@ -452,8 +461,8 @@ void test_lexer(void)
     /* The words of v1 that a later step removes with their forms. */
     {
         static const enum token_kind k[] = {
-            TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE, TOKEN_HERE, TOKEN_IS};
-        kinds("destroy dup free here is", k, sizeof k / sizeof k[0]);
+            TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE, TOKEN_HERE};
+        kinds("destroy dup free here", k, sizeof k / sizeof k[0]);
     }
     /* Identifiers: the contextual words of L-11, the type names of L-12 and
        words that earlier versions reserved. */
@@ -461,7 +470,7 @@ void test_lexer(void)
           "packed super worker",
           14);
     names("bool byte char f32 f64 i8 i16 i32 i64 int str u8 u16 u32 u64", 15);
-    names("constraint type", 2);
+    names("constraint is type", 3);
     names("thread float uint c_int use singleton internal protected r b br _ "
           "Fn c_",
           14);

@@ -14,9 +14,9 @@ class Holder
 
 fn main() -> int
 {
-	let back = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"r\":null}",
+	let back: ?*Object = Object.deserialize("{\"type\":\"Holder\",\"name\":1,\"r\":null}",
 		mem.LibcAllocator.shared());
-	let h = back as *Holder;
+	let h = back as? *Holder else { return 2; };
 	let found = regex.matched("aaa", h.r) catch e {
 		io.println(e.message);
 		return 1;

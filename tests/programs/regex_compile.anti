@@ -42,12 +42,11 @@ fn show(what: str, r: Regex, s: str)
 fn compiled(text: str)
 {
 	let r = Regex.compile(text) catch e {
-		if e is *regex.BadPattern {
-			let bad = e as *regex.BadPattern;
+		if let bad = e as? *regex.BadPattern {
 			printf("bad %.*s: %.*s, code %d at %d, regex.Error %d\n".ptr,
 				text.len as c.int, text.ptr, bad.message.len as c.int,
 				bad.message.ptr, bad.code as c.int, bad.position as c.int,
-				(e is *regex.Error) as c.int);
+				(e as? *regex.Error != none) as c.int);
 		}
 		return;
 	};

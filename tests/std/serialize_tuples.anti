@@ -42,11 +42,8 @@ fn same(p: *Record, q: *Record) -> bool
 /// Read text back, or `none` where it fails.
 fn read(text: str, arena: *mem.ArenaAllocator) -> ?*Record
 {
-	let back = Object.deserialize(text, arena);
-	if back == none || !(back is *Record) {
-		return none;
-	}
-	return back as *Record;
+	let back: ?*Object = Object.deserialize(text, arena);
+	return back as? *Record;
 }
 
 fn main() -> int

@@ -127,8 +127,6 @@
       (I64, int64_t), (PTR, void *), (I64, int64_t), (I64, int64_t))       \
     X(RT_FN_BACKTRACE_ON, anti_rt_backtrace_on, RETURNS, RT_ANY,           \
       (I8, bool))                                                          \
-    X(RT_FN_CAST_FAILED, anti_rt_cast_failed, NEVER, RT_ANY, (VOID, void), \
-      (PTR, const unsigned char *), (I64, int64_t))                        \
     X(RT_FN_CHECK_FAILED, anti_rt_check_failed, NEVER, RT_ANY,             \
       (VOID, void), (PTR, const unsigned char *), (I64, int64_t),          \
       (I32, int32_t), (I64, int64_t), (I64, int64_t))                      \

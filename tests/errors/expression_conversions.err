@@ -16,10 +16,10 @@ expression_conversions.anti:97:11: error: unknown name `nothing`
 expression_conversions.anti:98:11: error: unary `&` needs a place
 expression_conversions.anti:99:10: error: cannot convert `bool` to `f64`
 expression_conversions.anti:101:10: error: cannot convert `u32` to `bool`
-expression_conversions.anti:103:10: error: `as` needs a class pointer on each side, found `int` and `*Circle`
-expression_conversions.anti:105:10: error: `as` needs a class pointer on each side, found `*int` and `*Circle`
-expression_conversions.anti:106:10: error: `as` needs a class pointer on each side, found `*Circle` and `int`
-expression_conversions.anti:107:10: error: `is` needs a class pointer on each side, found `*Circle` and `int`
+expression_conversions.anti:103:10: error: `as?` needs a pointer to a class or an interface, found `int`
+expression_conversions.anti:105:10: error: `as?` needs a pointer to a class or an interface, found `*int`
+expression_conversions.anti:106:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `int`
+expression_conversions.anti:107:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*H`
 expression_conversions.anti:108:11: error: cannot convert `*Circle` to `int`
 expression_conversions.anti:109:11: error: cannot convert `int` to `str`
 expression_conversions.anti:110:16: error: unknown type `Missing`

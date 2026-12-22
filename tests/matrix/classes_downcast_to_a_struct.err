@@ -1,0 +1,1 @@
+classes_downcast_to_a_struct.anti:37:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*Point`

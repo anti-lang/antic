@@ -43,8 +43,8 @@ fn main() -> int
 	let d = anti_rt_descriptor(&a as ?*byte);
 	let e = anti_rt_descriptor(&b as ?*byte);
 	printf("%d %d %d %d\n".ptr, (f.hash() == g.hash()) as c.int,
-		(d.hash() == e.hash()) as c.int, (p is *Second) as c.int,
-		(q is *First) as c.int);
+		(d.hash() == e.hash()) as c.int, (p as? *Second != none) as c.int,
+		(q as? *First != none) as c.int);
 	printf("%d\n".ptr, (f(2) + g(2)) as c.int);
 	return 0;
 }

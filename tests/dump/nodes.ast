@@ -271,7 +271,7 @@ function casts
       cast
         ident t
         type *
-          type Tagged
+          type Named
     for_stmt y
       pattern
       name x

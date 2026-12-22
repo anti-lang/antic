@@ -1,0 +1,1 @@
+classes_downcast_to_an_interface.anti:37:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `*Named`

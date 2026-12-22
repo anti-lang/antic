@@ -1,5 +1,4 @@
-//! `as` between two classes that share no chain always traps, and the checker
-//! refuses it.
+//! `as` converts no pointer to a class that shares no chain with its own.
 
 class A
 {

@@ -102,7 +102,7 @@ fn casts(t: *Named, pairs: [](int, int)) -> int
 {
 	let a = false;
 	let c = t as? *Tagged;
-	let d = t as *Tagged;
+	let d = t as *Named;
 	for (x, y) in pairs {
 		a = x == y;
 	}

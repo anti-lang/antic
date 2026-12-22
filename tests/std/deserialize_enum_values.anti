@@ -34,13 +34,12 @@ class Holder
 fn read(label: str, text: str)
 {
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(text, &arena);
-	if back == none || !(back is *Holder) {
+	let back: ?*Object = Object.deserialize(text, &arena);
+	let h = back as? *Holder else {
 		printf("%s: refused\n".ptr, label.ptr);
 		arena.free_all();
 		return;
-	}
-	let h = back as *Holder;
+	};
 	let maybe = -1;
 	if let m = h.maybe {
 		maybe = m as int;

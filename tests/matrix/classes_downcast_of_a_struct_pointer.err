@@ -1,0 +1,1 @@
+classes_downcast_of_a_struct_pointer.anti:38:10: error: `as?` needs a pointer to a class or an interface, found `*Point`

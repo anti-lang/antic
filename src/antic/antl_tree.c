@@ -887,8 +887,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_expr(io, &e->as.cast.operand);
         io_typex(io, &e->as.cast.type);
         io_bool(io, &e->as.cast.checked);
-        io_bool(io, &e->as.cast.test);
-        io_type(io, &e->as.cast.target);
         break;
     case EXPR_CALL:
         io_call(io, e);

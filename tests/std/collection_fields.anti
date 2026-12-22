@@ -54,7 +54,7 @@ class Item
 	concrete fn copy(self, to: *Object)
 	{
 		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as *Item;
+		let made = to as? *Item else { return; };
 		made.n = block(self.value());
 	}
 

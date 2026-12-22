@@ -158,7 +158,7 @@ fn compiled() may fail
 	};
 	flag("yielded none", counted == none);
 	let caught = text.matches(slow) catch e {
-		if e is *regex.TooExpensive {
+		if e as? *regex.TooExpensive != none {
 			io.println("too expensive");
 		}
 		yield none;

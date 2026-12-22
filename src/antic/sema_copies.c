@@ -1141,8 +1141,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_CAST:
         n->as.cast.operand = xe(cl, e->as.cast.operand);
         n->as.cast.type = xt(cl, e->as.cast.type);
-        n->as.cast.target =
-            ty(cl, e->as.cast.target, e->pos);
         break;
     case EXPR_CALL:
         xcall(cl, n, e);

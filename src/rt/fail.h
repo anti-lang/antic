@@ -1,6 +1,6 @@
 /* The failure routines of the runtime: the one form of every failure it
-   reports in src/rt/assert.c, and the failed assertions, checks and
-   casts of a program in assert.c, check.c and cast.c. */
+   reports in src/rt/assert.c, and the failed assertions and checks of a
+   program in assert.c, check.c and table.c. */
 
 #ifndef ANTI_RT_FAIL_H
 #define ANTI_RT_FAIL_H
@@ -96,13 +96,8 @@ _Noreturn void anti_rt_walk_changed(const unsigned char *text,
                                     const unsigned char *file,
                                     int64_t file_length, int64_t line);
 
-/* Print the name of the class a checked cast wanted and abort. The name
-   is not a C string, so its length comes with it. */
-_Noreturn void anti_rt_cast_failed(const unsigned char *name,
-                                   int64_t length);
-
 /* Print the name of the class an object with a zero table was taken for
-   and abort. */
+   and abort. The name is not a C string, so its length comes with it. */
 _Noreturn void anti_rt_table_unset(const unsigned char *name,
                                    int64_t length);
 

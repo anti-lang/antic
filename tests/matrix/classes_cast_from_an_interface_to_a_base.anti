@@ -1,0 +1,42 @@
+//! `as?` on a pointer to an interface reaches the abstract base of the class
+//! behind it, which does not implement the interface itself. [C-17]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+abstract class Shape
+{
+	pub side: int = 0,
+
+	abstract fn area(self) -> int;
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+class Square inherits Shape implements Named
+{
+	concrete fn area(self) -> int
+	{
+		return self.side * self.side;
+	}
+
+	pub fn name(self) -> int
+	{
+		return 7;
+	}
+}
+
+fn main() -> int
+{
+	let sq = Square { side: 3 };
+	let named: *Named = &sq;
+	let shape = named as? *Shape else {
+		return 1;
+	};
+	printf("%d %d\n".ptr, (shape == &sq) as c.int, shape.area() as c.int);
+	return 0;
+}

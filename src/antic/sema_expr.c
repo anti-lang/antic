@@ -1002,37 +1002,69 @@ static bool can_convert(const struct type *from, const struct type *to)
     return from->kind == TYPE_POINTER && to->kind == TYPE_POINTER;
 }
 
-/* DESIGN: `p is *T` and `p as *T` on a class pointer compare the
-   ancestor of the object at T's depth with T's descriptor. `is` gives a
-   bool, `as` traps on a mismatch and `as?` gives `none`. Both need a class
-   pointer on each side, and a conversion up the chain is the implicit
-   one, which needs no check. */
-static struct type *check_class_cast(struct checker *c, struct expr *e,
-                                     struct type *from, struct type *to)
+/* Whether t is a pointer to a class. */
+static bool class_pointer(const struct type *t)
 {
-    const char *op = e->as.cast.test ? "is" : "as";
+    return t->kind == TYPE_POINTER && t->element->kind == TYPE_CLASS;
+}
 
-    if (from->kind != TYPE_POINTER || from->element->kind != TYPE_CLASS ||
-        to->kind != TYPE_POINTER || to->element->kind != TYPE_CLASS) {
+/* Whether t is a pointer to a class or to an interface, through which the
+   program reads the type of the object. */
+static bool knows_its_class(const struct type *t)
+{
+    return class_pointer(t) || types_is_interface_pointer(t);
+}
+
+/* DESIGN: `p as? *C` reads the class of the object from its table, by
+   `C-17` of docs/v2-spec.md, and gives `none` for an object of another
+   class. So p points to a class or to an interface, and C is a class. A
+   pointer to an interface may lead to any class, since a class below C may
+   implement it where C does not. Between two classes of which neither is
+   above the other no object is of both, so the program is refused. A
+   conversion to a base always holds. */
+static struct type *check_downcast(struct checker *c, struct expr *e,
+                                   struct type *from, struct type *to)
+{
+    if (!knows_its_class(from)) {
         sema_error_at(c, e->pos,
-                      "`%s` needs a class pointer on each side, found "
-                      "`%s` and `%s`", op, sema_tn(from), sema_tn(to));
+                      "`as?` needs a pointer to a class or an interface, "
+                      "found `%s`", sema_tn(from));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (!sema_descends_from(to->element, from->element) &&
+    if (!class_pointer(to) || to->nullable) {
+        sema_error_at(c, e->pos, "`as?` takes a pointer to a class, as in "
+                      "`p as? *C`, found `%s`", sema_tn(to));
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (class_pointer(from) &&
+        !sema_descends_from(to->element, from->element) &&
         !sema_descends_from(from->element, to->element)) {
-        sema_error_at(c, e->pos,
-                      "`%s` is never `%s`, the classes share no chain",
-                      sema_tn(from), sema_tn(to));
+        sema_error_at(c, e->pos, "`%s` is no class below `%s`",
+                      sema_tn(to->element), sema_tn(from->element));
         return sema_builtin(c, TYPE_ERROR);
     }
-    e->as.cast.target = to->element;
-    /* `as?` gives `none` for an object of another class, so its result
-       is a `?*T`, by "Nullable pointers" in docs/decisions.md. */
-    if (e->as.cast.checked) {
-        return types_pointer_nullable(c->types, to->element);
+    return types_pointer_nullable(c->types, to->element);
+}
+
+/* `as` between two pointers to classes, or from a pointer to an interface
+   to one: a conversion to a base alone, by `C-18` of docs/v2-spec.md. */
+static struct type *check_upcast(struct checker *c, struct expr *e,
+                                 struct type *from, struct type *to)
+{
+    if (class_pointer(from) &&
+        sema_descends_from(from->element, to->element)) {
+        return to;
     }
-    return e->as.cast.test ? sema_builtin(c, TYPE_BOOL) : to;
+    if (class_pointer(from) &&
+        !sema_descends_from(to->element, from->element)) {
+        sema_error_at(c, e->pos, "cannot convert `%s` to `%s`", sema_tn(from),
+                      sema_tn(to));
+    } else {
+        sema_error_at(c, e->pos, "cannot convert `%s` to `%s` with `as`, "
+                      "write `as? *%s`", sema_tn(from), sema_tn(to),
+                      sema_tn(to->element));
+    }
+    return sema_builtin(c, TYPE_ERROR);
 }
 
 static struct type *check_cast(struct checker *c, struct expr *e)
@@ -1054,10 +1086,11 @@ static struct type *check_cast(struct checker *c, struct expr *e)
                       "`as? %s`", sema_tn(to));
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (e->as.cast.test || e->as.cast.checked ||
-        (from->kind == TYPE_POINTER && from->element->kind == TYPE_CLASS &&
-         to->kind == TYPE_POINTER && to->element->kind == TYPE_CLASS)) {
-        return check_class_cast(c, e, from, to);
+    if (e->as.cast.checked) {
+        return check_downcast(c, e, from, to);
+    }
+    if (knows_its_class(from) && class_pointer(to)) {
+        return check_upcast(c, e, from, to);
     }
     /* DESIGN: `as` to the type a value has already is a conversion that
        does nothing, for every type, by R059 of "Rules of 2026-10-13". A type

@@ -1,0 +1,17 @@
+//! `as?` in a module built against an earlier file of the class: the later file
+//! holds the class one level deeper, and the test still finds it. [C-17]
+
+import anti.c;
+import com.example.counter;
+import com.example.lower_user;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+fn main() -> int
+{
+	let lower = counter.Lower { };
+	let middle = counter.Middle { };
+	let upper = counter.Upper { };
+	printf("%d %d %d\n".ptr, lower_user.is_lower(&lower) as c.int, lower_user.is_lower(&middle) as c.int, lower_user.is_lower(&upper) as c.int);
+	return 0;
+}

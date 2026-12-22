@@ -845,7 +845,8 @@ pub class Copies<T> inherits Indexed<T>
 	concrete fn copy(self, to: *Object)
 	{
 		memcpy(to as ?*byte, self as ?*byte, size_of(Copies<T>) as c.size_t);
-		self.copy_into(to as *Copies<T>);
+		let made = to as? *Copies<T> else { return; };
+		self.copy_into(made);
 	}
 
 	/// Add `x` at the end, which the collection now owns.
@@ -1222,7 +1223,8 @@ pub class List<T> inherits Indexed<T>
 	concrete fn copy(self, to: *Object)
 	{
 		memcpy(to as ?*byte, self as ?*byte, size_of(List<T>) as c.size_t);
-		self.copy_into(to as *List<T>);
+		let made = to as? *List<T> else { return; };
+		self.copy_into(made);
 	}
 
 	/// The element at `i`, which must be inside the list. A dev build traps
@@ -1475,7 +1477,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 	concrete fn copy(self, to: *Object)
 	{
 		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as *EntryTable<E>;
+		let made = to as? *EntryTable<E> else { return; };
 		made.entries = none;
 		made.hashes = none;
 		made.block = none;

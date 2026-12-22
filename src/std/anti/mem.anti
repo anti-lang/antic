@@ -178,7 +178,7 @@ pub class ArenaAllocator inherits Allocator
 		   copy of the bytes gave every block back twice. */
 		memcpy(to as ?*byte, self as ?*byte,
 			size_of(ArenaAllocator) as c.size_t);
-		let made = to as *ArenaAllocator;
+		let made = to as? *ArenaAllocator else { return; };
 		made.head = none;
 		made.used = 0;
 		made.limit = 0;

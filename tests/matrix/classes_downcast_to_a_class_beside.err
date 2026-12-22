@@ -1,0 +1,1 @@
+classes_downcast_to_a_class_beside.anti:38:10: error: `Square` is no class below `Circle`

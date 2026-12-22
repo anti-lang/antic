@@ -89,13 +89,12 @@ fn main() -> int
 	t.serialize(&out);
 	delete(t);
 	let written = out.take();
-	let back = Object.deserialize(written, &strict);
+	let back: ?*Object = Object.deserialize(written, &strict);
 	free(written.ptr);
-	if back == none || !(back is *lang.StackTrace) {
+	let read = back as? *lang.StackTrace else {
 		printf("no trace\n".ptr);
 		return 1;
-	}
-	let read = back as *lang.StackTrace;
+	};
 	let named = read.symbolize();
 	printf("named %d\n".ptr, (named.len == read.frames.len) as c.int);
 	delete(read, &strict);

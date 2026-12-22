@@ -1,0 +1,1 @@
+classes_as_from_an_interface_to_a_class.anti:37:10: error: cannot convert `*Named` to `*Square` with `as`, write `as? *Square`

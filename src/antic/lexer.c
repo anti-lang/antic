@@ -24,10 +24,10 @@ struct kind_info {
     enum category category;
 };
 
-/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and five words
-   of v1 that a later step of sprint 2 of v2 removes with their forms: `is`
-   in B7, `dup` and `destroy` in D12b, `free` in D13 and `here` with the
-   errors of E-9. Each is a name from its step on.
+/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and four words
+   of v1 that a later step of sprint 2 of v2 removes with their forms:
+   `dup` and `destroy` in D12b, `free` in D13 and `here` with the errors of
+   E-9. Each is a name from its step on.
    The contextual words of L-11 are identifiers here, and the parser reads
    each in its one place. */
 static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
@@ -60,7 +60,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_ENUM] = {"enum", CAT_KEYWORD},
     [TOKEN_INHERITS] = {"inherits", CAT_KEYWORD},
     [TOKEN_CLASS] = {"class", CAT_KEYWORD},
-    [TOKEN_IS] = {"is", CAT_KEYWORD},
     [TOKEN_DUP] = {"dup", CAT_KEYWORD},
     [TOKEN_DELETE] = {"delete", CAT_KEYWORD},
     [TOKEN_DESTROY] = {"destroy", CAT_KEYWORD},
@@ -106,7 +105,10 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     /* DESIGN: `?*` is one token, so that `p as ?*Circle` reads as a cast
        to a nullable pointer and `p as? *Circle` as a checked cast. The
        longest match takes `?*` whenever the two are written together,
-       which is how the nullable type is spelled. */
+       which is how the nullable type is spelled. A `?` that touches the
+       `as` before it belongs to that word, since `as?` is a token of
+       `L-14` of docs/v2-spec.md, so `p as?*Circle` is a checked cast as
+       well. */
     [TOKEN_QUESTION_STAR] = {"?*", CAT_SYMBOL},
     /* `p ?? q` on a `?*T`. The longest match reads the pair as one token,
        so `??` never stands for two `?`. */
@@ -1434,6 +1436,16 @@ static bool step_operator(struct lexer *lx, size_t start, int line,
     return true;
 }
 
+/* Whether the token before the byte at start is an `as` that touches it. */
+static bool after_as(const struct lexer *lx, size_t start)
+{
+    const struct token *t = lx->out->count == 0
+                                ? NULL
+                                : &lx->out->items[lx->out->count - 1];
+
+    return t != NULL && t->kind == TOKEN_AS && t->offset + t->length == start;
+}
+
 static bool symbol(struct lexer *lx, size_t start, int line, int column)
 {
     size_t best_length = 0;
@@ -1455,6 +1467,10 @@ static bool symbol(struct lexer *lx, size_t start, int line, int column)
     }
     if (best < 0) {
         return false;
+    }
+    if (best == TOKEN_QUESTION_STAR && after_as(lx, start)) {
+        best = TOKEN_QUESTION;
+        best_length = 1;
     }
     while (best_length-- > 0) {
         advance(lx);

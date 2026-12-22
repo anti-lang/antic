@@ -1625,7 +1625,7 @@ void optimize_module(struct ir_module *program, const char *module)
     }
     /* DESIGN: the object of a module holds the one copy of its data, and
        every other object refers to it by symbol. A class's descriptor and
-       tables then have one address in the program, which `is`, `==` and
+       tables then have one address in the program, which `as?`, `==` and
        the registry compare. The passes over the whole program write data
        of the runtime module and data without a module, and those belong
        to the object that links. */

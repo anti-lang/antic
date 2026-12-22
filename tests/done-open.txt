@@ -106,9 +106,6 @@ C-1 json
 C-13 json
 
 # as?
-C-17 libfile
-C-17 generic
-C-17 dev_release
 
 # Object members
 C-19 libfile

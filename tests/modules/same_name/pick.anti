@@ -12,13 +12,13 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn show(name: str, source: str)
 {
-	let made = Object.deserialize(source, mem.LibcAllocator.shared());
+	let made: ?*Object = Object.deserialize(source, mem.LibcAllocator.shared());
 	if made == none {
 		printf("%.*s: none\n".ptr, name.len as c.int, name.ptr);
 		return;
 	}
 	printf("%.*s: left %d right %d\n".ptr, name.len as c.int, name.ptr,
-		(made is *left.Thing) as c.int, (made is *right.Thing) as c.int);
+		(made as? *left.Thing != none) as c.int, (made as? *right.Thing != none) as c.int);
 	delete(made);
 }
 

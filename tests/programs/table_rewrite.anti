@@ -68,7 +68,7 @@ pub fn main() -> int
 	reset(p);
 	printf("%d %d\n".ptr, p.area() as c.int, q.area() as c.int);
 	*q = Shape { n: 4 };
-	printf("%d %d\n".ptr, p.area() as c.int, (p is *Circle) as c.int);
+	printf("%d %d\n".ptr, p.area() as c.int, (p as? *Circle != none) as c.int);
 	delete(c);
 	let t: *Mark = alloc Tick { };
 	printf("%d\n".ptr, t.area() as c.int);

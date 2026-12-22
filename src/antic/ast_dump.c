@@ -329,8 +329,7 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         dump_expr(d, depth + 1, e->as.binary.right);
         break;
     case EXPR_CAST:
-        text_append(d->out, e->as.cast.test      ? "is_test"
-                            : e->as.cast.checked ? "checked_cast"
+        text_append(d->out, e->as.cast.checked ? "checked_cast"
                                                  : "cast");
         end(d, start, type);
         dump_expr(d, depth + 1, e->as.cast.operand);

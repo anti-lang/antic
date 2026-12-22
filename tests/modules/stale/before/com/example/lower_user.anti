@@ -1,0 +1,10 @@
+//! A user of the first version of `counter` that asks for a class, which stands
+//! one level deeper in the later file.
+
+import com.example.counter;
+
+/// Whether the object is a `Lower`.
+pub fn is_lower(p: *counter.Upper) -> bool
+{
+	return p as? *counter.Lower != none;
+}

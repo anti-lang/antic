@@ -19,7 +19,7 @@ worker fn elsewhere(started: *thread.Channel<int>) -> int
 {
 	started.send(0);
 	let w = graphics.open("Elsewhere") catch e {
-		let refused = e is *graphics.NotMainThread;
+		let refused = e as? *graphics.NotMainThread != none;
 		line(f"a worker: {e.message}, NotMainThread {refused}");
 		yield graphics.Window { };
 	};

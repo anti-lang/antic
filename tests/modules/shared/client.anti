@@ -47,24 +47,30 @@ fn main() -> int
 	let o: *Object = made;
 	let same: *Object = made;
 
-	printf("%d %d\n".ptr, (o is *points.Point) as c.int,
+	printf("%d %d\n".ptr, (o as? *points.Point != none) as c.int,
 		points.is_point(local) as c.int);
 	printf("%d %d %d\n".ptr, (o == same) as c.int, (o == local) as c.int,
 		(*made == *local) as c.int);
-	let built = Object.deserialize("{\"type\":\"com.example.points.Point\"}",
+	let built: ?*Object = Object.deserialize("{\"type\":\"com.example.points.Point\"}",
 		mem.LibcAllocator.shared());
 	if built == none {
 		return 1;
 	}
-	printf("%d %d\n".ptr, (built is *points.Point) as c.int,
+	printf("%d %d\n".ptr, (built as? *points.Point != none) as c.int,
 		points.is_point(built) as c.int);
-	printf("%d\n".ptr, (o as *points.Point).shift(4) as c.int);
+	let point = o as? *points.Point else {
+		return 2;
+	};
+	printf("%d\n".ptr, point.shift(4) as c.int);
 
 	let crate = alloc points.Crate { w: 3 };
 	let sized: *points.Sized = crate;
 	let inside: *Object = crate;
 	printf("grow %d\n".ptr, sized.size() as c.int);
-	let grown = (inside as *points.Crate).grow(2);
+	let narrowed = inside as? *points.Crate else {
+		return 3;
+	};
+	let grown = narrowed.grow(2);
 	printf("%d %d\n".ptr, grown as c.int, sized.size() as c.int);
 	let grew = crate.grow(1);
 	printf("grew %d\n".ptr, grew as c.int);

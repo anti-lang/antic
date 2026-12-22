@@ -177,3 +177,19 @@ pub class Can<T>
 		return self.n;
 	}
 }
+
+/// The base of `Middle`.
+pub class Upper
+{
+	pub n: int = 1,
+}
+
+/// The class that the first file does not have.
+pub class Middle inherits Upper
+{
+}
+
+/// A class with one more class above it than in the first file.
+pub class Lower inherits Middle
+{
+}

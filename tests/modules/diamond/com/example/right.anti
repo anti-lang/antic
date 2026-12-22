@@ -45,7 +45,7 @@ pub fn unwrap(b: base.Box<int>) -> int
 
 pub fn is_right_thing(o: *Object) -> bool
 {
-	return o is *Thing;
+	return o as? *Thing != none;
 }
 
 pub fn state() -> (int, int)

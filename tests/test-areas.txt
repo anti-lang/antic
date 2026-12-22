@@ -189,7 +189,6 @@ src/rt/LICENSE anti-license
 src/rt/assert.c programs checks rt-start
 src/rt/atomic.* programs threads
 src/rt/backtrace.c programs rt-trace
-src/rt/cast.c programs checks
 src/rt/check.c programs checks std-collection
 src/rt/conf.* programs rt-start
 src/rt/cpu.c programs rt-start
@@ -228,6 +227,7 @@ src/rt/std.h programs core
 src/rt/str.h programs core
 src/rt/symbols.* programs rt-trace anti-symbols
 src/rt/sync.* programs threads
+src/rt/table.c programs checks
 src/rt/text.c programs std-text text
 src/rt/threads.* programs threads
 src/rt/trace.* programs rt-trace

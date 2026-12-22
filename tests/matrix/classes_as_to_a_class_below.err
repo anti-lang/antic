@@ -1,0 +1,1 @@
+classes_as_to_a_class_below.anti:37:10: error: cannot convert `*Shape` to `*Circle` with `as`, write `as? *Circle`

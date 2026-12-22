@@ -360,7 +360,7 @@ fn shared() may fail
 	let many = l.find_one(fn(x) {
 		return x > 0;
 	}) catch e {
-		let e1 = e as *collection.NotOne;
+		let e1 = e as? *collection.NotOne else { yield -2; };
 		printf("%.*s (count %d)\n".ptr, e.message.len as c.int, e.message.ptr,
 			e1.count as c.int);
 		yield -1;

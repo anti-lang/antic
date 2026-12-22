@@ -87,11 +87,10 @@ fn main() -> int
 	k.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Kinds) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let e = back as? *Kinds else {
 		return 2;
-	}
-	let e = back as *Kinds;
+	};
 	show(e);
 	arena.free_all();
 	delete(k);

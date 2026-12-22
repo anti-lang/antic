@@ -1148,7 +1148,7 @@ bool lower_is_fresh(const struct expr *e)
     case EXPR_ARRAY_LIT:
         return true;
     case EXPR_CAST:
-        return !e->as.cast.test && e->type != NULL &&
+        return e->type != NULL &&
                e->type == e->as.cast.operand->type &&
                lower_is_fresh(e->as.cast.operand);
     case EXPR_BINARY:

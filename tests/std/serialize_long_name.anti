@@ -18,12 +18,11 @@ fn main() -> int
 	k.serialize(&b);
 	io.println(f"{b.text().len}");
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Long) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let e = back as? *Long else {
 		io.println("refused");
 		return 2;
-	}
-	let e = back as *Long;
+	};
 	io.println(f"{e.f_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long_long}");
 	arena.free_all();
 	delete(k);

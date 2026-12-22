@@ -63,7 +63,7 @@ fn compiled() may fail
 	let walked = 0;
 	let all = text.find_all(slow) catch e {
 		printf("the walk fails at the call: %d\n".ptr,
-			(e is *regex.TooExpensive) as c.int);
+			(e as? *regex.TooExpensive != none) as c.int);
 		return;
 	};
 	for m in all {

@@ -297,7 +297,7 @@ struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
     /* DESIGN: a class's table and descriptor belong to the module that
        declares it, which writes them whether it builds one or not. A
        module that names a class of another refers to them, so a program
-       holds one descriptor per class and `is` compares one address. A
+       holds one descriptor per class and `as?` compares one address. A
        copy of a generic of another module is the exception. The module
        that uses it writes its data under the path of the generic's
        module. Every module that uses it does the same, and the link
@@ -945,7 +945,7 @@ static struct ir_global *runtime_global(struct lowerer *l, const char *name)
 
 /* DESIGN: the ancestors of a class are its descriptors from the root
    down to the class itself, one entry per level. The entry at a level is
-   the same address in every class below it, so `p is *T` compares the
+   the same address in every class below it, so `p as? *T` compares the
    entry at T's depth with T's descriptor. */
 static struct ir_global *class_ancestors(struct lowerer *l,
                                          const struct type *t)
@@ -1040,7 +1040,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
     char *name;
 
     /* DESIGN: the root's descriptor belongs to the runtime, so that two
-       modules of one program share one and `p is *Object` compares the
+       modules of one program share one and a class compares the
        same address everywhere. */
     if (t->base == NULL) {
         return runtime_global(l, RUNTIME_ROOT "descriptor");

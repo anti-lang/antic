@@ -74,12 +74,11 @@ fn main() -> int
 	let m = Made(12);
 	show("construct", m.low, m.flag, m.high, m.call());
 	dirty();
-	let o = Object.deserialize("{\"type\":\"object_defaults.Plain\"}",
+	let o: ?*Object = Object.deserialize("{\"type\":\"object_defaults.Plain\"}",
 		mem.LibcAllocator.shared());
-	if o == none || !(o is *Plain) {
+	let r = o as? *Plain else {
 		return 1;
-	}
-	let r = o as *Plain;
+	};
 	show("deserialize", r.low, r.flag, r.high, r.call());
 	delete(r);
 	return 0;

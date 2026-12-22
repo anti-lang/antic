@@ -689,7 +689,7 @@ static bool after_implements(const struct angles *a, size_t at)
 }
 
 /* Whether the name at the token index at stands where a type does:
-   after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `inherits`,
+   after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `inherits`,
    `size_of(` or `alloc(`, or in the list after `implements`. end is the
    token after the list that follows the name. */
 static bool type_position(const struct angles *a, size_t at, size_t end)
@@ -729,7 +729,6 @@ static bool type_position(const struct angles *a, size_t at, size_t end)
     case TOKEN_RBRACKET:
     case TOKEN_ALLOC:
     case TOKEN_AS:
-    case TOKEN_IS:
     case TOKEN_INHERITS:
     case TOKEN_IMPLEMENTS:
         return true;

@@ -15,7 +15,7 @@ set(src "${ROOT}/src/rt")
 # Each pair is a file and its header.
 set(pairs
     "platform_posix.c=platform.h" "platform_windows.c=platform.h"
-    "assert.c=fail.h" "check.c=fail.h" "cast.c=fail.h"
+    "assert.c=fail.h" "check.c=fail.h" "table.c=fail.h"
     "hash.c=hash.h" "init.c=rt.h" "json.c=json.h")
 set(failures "")
 

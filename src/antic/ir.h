@@ -164,7 +164,7 @@ enum ir_op {
 /* DESIGN: what a load or a store reaches, for the table facts of "Tables
    and dispatch" in docs/work-order-llvm-optimization.md. The table pointer
    of an object is stored when the object is made and loaded for a call
-   through its table and for `is`. An entry is a slot of a table, which no
+   through its table and for `as?`. An entry is a slot of a table, which no
    program writes. The LLVM text of a program whose module sets table_facts
    writes !invariant.group on the first two and !invariant.load on the
    third. Every other access is IR_ACCESS_PLAIN, the load of a table that

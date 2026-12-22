@@ -32,11 +32,11 @@ fn main() -> int
 	k.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Wide) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let read = back as? *Wide else {
 		return 2;
-	}
-	show(back as *Wide);
+	};
+	show(read);
 	arena.free_all();
 	delete(k);
 	return 0;

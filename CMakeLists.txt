@@ -224,11 +224,11 @@ set(ANTIC_RUNTIME_DIR "${CMAKE_BINARY_DIR}/runtime")
 # to nothing elsewhere, an empty member changed the bytes of a macOS link,
 # which link_identity_macos-arm64 pins, and as bitcode the entry would take
 # main into itself under LTO, and the weak printf family would be strong.
-set(ANTIC_RUNTIME_SOURCES assert atomic backtrace cast check conf cpu
+set(ANTIC_RUNTIME_SOURCES assert atomic backtrace check conf cpu
     errno fs handle hash init io json leaks libm license lock mem object
     platform_entry platform_posix platform_stdio platform_windows
     registry signal start
-    symbols sync text threads trace trap utf)
+    symbols sync table text threads trace trap utf)
 set(ANTIC_RUNTIME_WINDOWS_OBJECTS platform_entry platform_stdio)
 # DESIGN: the runtime library of every target comes from the cross build
 # below, on every host and for the host's own target as well. Eddie

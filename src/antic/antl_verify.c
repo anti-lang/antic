@@ -395,6 +395,19 @@ static bool thread_args_read(const struct expr *e)
     return false;
 }
 
+/* Whether the two types of an `as?` are what lowering reads: a pointer to
+   a class or an interface, and one to a class. */
+static bool downcast_types(const struct expr *e)
+{
+    const struct type *from = e->as.cast.operand->type;
+
+    return from != NULL && from->kind == TYPE_POINTER &&
+           (from->element->kind == TYPE_CLASS ||
+            from->element->kind == TYPE_INTERFACE) &&
+           e->type != NULL && e->type->kind == TYPE_POINTER &&
+           e->type->element->kind == TYPE_CLASS;
+}
+
 /* The rules of one expression apart from what it holds. */
 static void check_expr(struct verify *v, const struct expr *e)
 {
@@ -407,7 +420,8 @@ static void check_expr(struct verify *v, const struct expr *e)
                     all_set(e->as.binary.eq_calls, e->as.binary.eq_count));
         break;
     case EXPR_CAST:
-        need(v, e->as.cast.operand != NULL);
+        need(v, e->as.cast.operand != NULL &&
+                    (!e->as.cast.checked || downcast_types(e)));
         break;
     case EXPR_CALL:
         need(v, e->as.call.callee != NULL &&

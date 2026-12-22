@@ -36,9 +36,9 @@ A class is used as a value or behind a pointer, and the program chooses.
 
 A pointer to a class says what the object is at run time.
 
-- `p is *Box` gives a `bool`.
-- `p as *Circle` is checked and ends the program on a mismatch, in dev mode and in release mode.
-- `p as? *Box` gives a `?*Box`, `none` on a mismatch.
+- `p as? *Box` gives a `?*Box`: the object when its class is `Box` or below it, and `none` otherwise. `if let b = p as? *Box { }` binds it.
+- A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
+- `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
 - `==` on two class pointers compares the identity of the objects.
 - `p.type_name()` gives the name of the class. Every class has the five functions of `Object`: `type_name`, `to_text`, `serialize`, `copy` and `destruct`.
 
@@ -104,7 +104,7 @@ pub fn drop(own c: *Circle)
 
 pub fn is_box(s: *Shape) -> bool
 {
-	return s is *Box;
+	return s as? *Box != none;
 }
 
 fn main() -> int
@@ -113,7 +113,7 @@ fn main() -> int
 	let b = Box { w: 3.0 };
 	let p = fresh(4.0);
 	let s: *Shape = p;
-	let again = s as *Circle;
+	let again = s as? *Circle;
 	let maybe = s as? *Box;
 	c.move(1.0, 1.0);
 	let line = f"area {c.area()} {b.area()} {s.area()}, x {c.x}, r {radius(p)}, same {s == again}, is_box {is_box(s)} {is_box(&b)}, maybe {maybe == none}, name {s.type_name()}";
@@ -288,16 +288,16 @@ vmovss %xmm0, 0x18(%rax)
 <objects.is_box>:
 movq (%rdi), %rax
 movq (%rax), %rax
-cmpq $0x2, 0x20(%rax)
-jl 0x20 <objects.is_box+0x20>
+cmpq $0x1, 0x20(%rax)
+jle 0x20 <objects.is_box+0x20>
 movq 0x28(%rax), %rax
 ```
 
 `fresh` asks `malloc` for `0x28` bytes, 40, and tests the result. It stores the address of the table at offset 0 and `r` at offset `0x18`, which is 24. The heap is memory a view reaches, so `vcmpunordss` and `vblendvps` give a NaN in `r` the canonical bits before the store. The stores of the defaults follow.
 
-`is_box` is `s is *Box` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
+`is_box` is `s as? *Box != none` on a `*Shape`. It loads the table, then entry 0, the descriptor. The descriptor holds the depth of the class in its chain at offset `0x20` and an array of its ancestors at `0x28`. `Box` has depth 2, so the test reads ancestor 2 of the object's class and compares it with the descriptor of `Box`. The cost is the same for a chain of any length.
 
-A dev build adds one test before a dispatch, an `is` and an `as`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory from `alloc(T, n)` that was never filled has such a pointer.
+A dev build adds one test before a dispatch and an `as?`. A table pointer of zero ends the program in `anti_rt_table_unset` with the class name. Memory from `alloc(T, n)` that was never filled has such a pointer.
 
 Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` write the tables and the descriptors. `lower_init_function` of `src/antic/lower_class.c` writes the stores of a new object. `anti_rt_delete`, `anti_rt_destroy_from` and `checked_object` of `src/rt/object.c`.
 
@@ -311,10 +311,9 @@ Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` 
 | `alloc T { }` | one `malloc`, one test, the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
 | `&d` to a base pointer | nothing | nothing |
-| `p is *T`, `p as? *T` | five loads and two compares, and the test of the table | five loads and two compares |
-| `p as *T` | the same and a branch to `anti_rt_cast_failed` | the same |
+| `p as? *T` | six loads and two compares, and the test of the table | five loads and two compares |
 | Locks, atomic operations | 0 | 0 |
-| Checks inserted | the zero table before `is`, `as` and a dispatch | none of those, the check of `as` stays |
+| Checks inserted | the zero table before `as?` and a dispatch | none |
 
 Two fields as a struct and as a class value show what the class adds to a local. Each function below makes one and reads a field.
 
@@ -352,7 +351,7 @@ Both functions are the move of the argument into the result. Nothing takes the a
 The choice between a class and the other forms:
 
 - A struct of [chapter 8]({{% relref "08-structs-enums" %}}) costs its fields. A function that makes one and reads it is free of memory traffic, as `make_struct` shows.
-- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `is`, `as` and `serialize` read.
+- A class value adds 8 bytes and the store of its table pointer. It brings defaults, private fields, `construct`, `destruct`, dispatch and the descriptor that `as?` and `serialize` read.
 - A class on the heap adds a `malloc` and a `delete` to that. It is the form for an object whose life does not follow a block, or whose class the code that holds it does not know.
 - Many small values of one kind in a loop are a struct. A thing with identity, behaviour and a life of its own is a class.
 
@@ -1899,7 +1898,7 @@ Java keeps the name, the fields and the methods of every class at run time. C++ 
 
 ### The feature
 
-Every class has a descriptor: its name, its module, its base, its size and its fields. The runtime reads it for `is` and `as`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
+Every class has a descriptor: its name, its module, its base, its size and its fields. The runtime reads it for `as?`, for `type_name` and `to_text`, and for JSON. No module of the standard library gives a program the lists of a descriptor.
 
 `obj.serialize(&builder)` writes an object as JSON with its class in the member `type`. `Object.deserialize(text, from)` builds the object back, with its memory from the allocator `from`. Both reach every field, the private ones included. A field that the text cannot carry, such as a bitfield or a union, is written as `null` and keeps its default on the way back.
 
@@ -1932,12 +1931,12 @@ fn main() -> int
 	obj.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
-	let back = Object.deserialize(b.text(), &arena);
-	let circle = back as *Circle;
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let circle = back as? *Circle else { return 1; };
 	let line = f"read back a {back.type_name()}, r {circle.r}, same object {obj == back}";
 	io.println(line);
 	free(line.ptr);
-	delete(back, &arena);
+	delete(circle, &arena);
 	arena.free_all();
 	return 0;
 }
@@ -1959,7 +1958,7 @@ type anti.rt.Field = struct { name: ptr, name_length: i64, offset: i64, type: i6
 type anti.rt.Module = struct { path: ptr, path_length: i64 }
 ```
 
-- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `is` and `as`. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
+- A descriptor has 11 words, 88 bytes. `depth` and `ancestors` serve `as?`. `module` points at the descriptor of the module of the class, whose path `serialize` writes before the name of the class.
 - A field record has 6 words, 48 bytes: the name, the offset, a type id and the `own` mark. For an inline struct or class it also holds the descriptor of that type.
 - A module descriptor has 2 words, 16 bytes: the module path and its length. A program holds one per module.
 
@@ -1976,7 +1975,7 @@ Where it lives: `src/antic/lower_desc.c` writes the descriptors and the field li
 | `serialize` | one walk of the field list, and the appends of the text | the same |
 | `Object.deserialize` | a search of the registry by name, the memory of the object, the defaults, `construct` without arguments, one pass over the text | the same |
 
-The descriptor costs space in the program and nothing in an object. Every program carries the descriptors of the classes it reaches, because `is`, `as`, `delete` and the default `serialize` read them.
+The descriptor costs space in the program and nothing in an object. Every program carries the descriptors of the classes it reaches, because `as?`, `delete` and the default `serialize` read them.
 
 The choice among the forms that act on a class the code does not name:
 
@@ -1995,4 +1994,4 @@ For a C programmer:
 
 For a C++ programmer:
 
-- `is` and `as` do not search. They compare one entry of the ancestor array, at a cost that does not grow with the hierarchy.
+- `as?` does not search. It compares one entry of the ancestor array, at a cost that does not grow with the hierarchy.

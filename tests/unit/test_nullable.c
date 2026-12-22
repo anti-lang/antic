@@ -222,11 +222,11 @@ void test_nullable(void)
                  "fn f() -> int { return getenv(\"HOME\".ptr)[0] as int; }\n",
                  "the value may be `none`, check it or use `?*T`");
 
-    /* `is`, `as` and `as?` take a `?*T`: `none` is of no class. `delete`
-       reads the table and needs a checked one. */
+    /* `as?` takes a `?*T`: `none` is of no class. `delete` reads the
+       table and needs a checked one. */
     accepts("class Shape { pub n: int = 0 }\n"
             "class Circle inherits Shape { pub r: int = 0 }\n"
-            "fn f(p: ?*Shape) -> bool { return p is *Circle; }\n");
+            "fn f(p: ?*Shape) -> bool { return p as? *Circle != none; }\n");
     accepts("class Shape { pub n: int = 0 }\n"
             "class Circle inherits Shape { pub r: int = 0 }\n"
             "fn f(p: ?*Shape) -> ?*Circle { return p as? *Circle; }\n");

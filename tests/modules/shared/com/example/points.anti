@@ -25,7 +25,7 @@ pub fn make(x: int) -> *Point
 /// Whether `o` is a point, tested against the descriptor this module names.
 pub fn is_point(o: *Object) -> bool
 {
-	return o is *Point;
+	return o as? *Point != none;
 }
 
 /// Something that has a size.

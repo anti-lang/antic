@@ -63,7 +63,7 @@ class Owned
 	concrete fn copy(self, to: *Object)
 	{
 		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as *Owned;
+		let made = to as? *Owned else { return; };
 		made.n = block(self.value());
 	}
 
@@ -103,7 +103,7 @@ class Id
 	concrete fn copy(self, to: *Object)
 	{
 		anti_lang_Object_copy(self as ?*byte, to as ?*byte);
-		let made = to as *Id;
+		let made = to as? *Id else { return; };
 		made.n = block(self.value());
 	}
 

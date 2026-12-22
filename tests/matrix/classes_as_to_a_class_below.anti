@@ -1,0 +1,44 @@
+//! `as` goes to no class below the one of the pointer. [C-18]
+
+class Shape
+{
+	pub side: int = 0,
+}
+
+class Circle inherits Shape
+{
+}
+
+class Square inherits Shape implements Named
+{
+	pub fn name(self) -> int
+	{
+		return self.side;
+	}
+}
+
+interface Named
+{
+	fn name(self) -> int;
+}
+
+struct Point implements Named
+{
+	x: int,
+
+	pub fn name(self) -> int
+	{
+		return self.x;
+	}
+}
+
+fn f(p: *Shape) -> int
+{
+	let q = p as *Circle;
+	return q.side;
+}
+
+fn main() -> int
+{
+	return 0;
+}

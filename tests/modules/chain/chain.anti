@@ -53,9 +53,9 @@ fn main() -> int
 
 	printf("%d %d %d\n".ptr, a.sound() as c.int, b.sound() as c.int,
 		a.count() as c.int);
-	printf("%d %d %d %d\n".ptr, (a is *Puppy) as c.int,
-		(a is *dog.Dog) as c.int, (b is *Puppy) as c.int,
-		(b is *animal.Animal) as c.int);
+	printf("%d %d %d %d\n".ptr, (a as? *Puppy != none) as c.int,
+		(a as? *dog.Dog != none) as c.int, (b as? *Puppy != none) as c.int,
+		(b as? *animal.Animal != none) as c.int);
 	printf("%d %d %d\n".ptr, p.legs as c.int, p.tail as c.int,
 		p.age as c.int);
 	delete(p);
@@ -63,7 +63,7 @@ fn main() -> int
 
 	let cat = alloc Cat(4) catch fatal;
 	let pet: *animal.Pet = cat;
-	printf("%d %d\n".ptr, pet.owner as c.int, (pet is *Cat) as c.int);
+	printf("%d %d\n".ptr, pet.owner as c.int, (pet as? *Cat != none) as c.int);
 	delete(cat);
 	let stray: ?*Cat = alloc Cat(-1) catch e {
 		printf("stray %d\n".ptr, e.code as c.int);

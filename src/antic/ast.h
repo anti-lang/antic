@@ -272,8 +272,6 @@ struct expr {
             struct type_expr *type;
             bool checked;           /* `as?`, which gives `none` on a mismatch */
             bool apart;             /* its `?` stood apart from `as` */
-            bool test;              /* `is`, which gives a bool */
-            struct type *target;        /* the class of `is` and `as` */
         } cast;
         struct {
             struct expr *callee;

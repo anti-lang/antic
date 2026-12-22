@@ -16,14 +16,13 @@ class Floats
 fn main() -> int
 {
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize("{\"type\":\"Floats\",\"f\":1e39,\"d\":-1e309}",
+	let back: ?*Object = Object.deserialize("{\"type\":\"Floats\",\"f\":1e39,\"d\":-1e309}",
 		&arena);
-	if back == none || !(back is *Floats) {
+	let g = back as? *Floats else {
 		io.println("refused");
 		arena.free_all();
 		return 0;
-	}
-	let g = back as *Floats;
+	};
 	if g.f > 0.0 && g.f == g.f * 2.0 {
 		io.println("f32 above its range: infinity");
 	}

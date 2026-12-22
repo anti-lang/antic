@@ -104,7 +104,7 @@ fn main() -> int
 	let ip = &c.r;
 	let x = ip as? *Circle;
 	let y = &c as? int;
-	let z = &c is int;
+	let z = &c as? *H;
 	let aa = &c as int;
 	let ab = ~3 as str;
 	let ac = n as Missing;

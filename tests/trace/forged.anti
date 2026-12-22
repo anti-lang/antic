@@ -45,12 +45,11 @@ fn main() -> int
 		"\"module\":\"/nonexistent/forged\"");
 	free(based.ptr);
 	let from = mem.LibcAllocator.shared();
-	let back = Object.deserialize(forged, from);
+	let back: ?*Object = Object.deserialize(forged, from);
 	free(forged.ptr);
-	if back == none || !(back is *lang.StackTrace) {
+	let read = back as? *lang.StackTrace else {
 		return 1;
-	}
-	let read = back as *lang.StackTrace;
+	};
 	printf("forged base %d\n".ptr, (read.frames[0].base == 16) as c.int);
 	put("read back", read.symbolize());
 	delete(read, from);

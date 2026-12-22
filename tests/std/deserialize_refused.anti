@@ -69,9 +69,8 @@ fn main() -> int
 	let n = 0;
 	while n < 16 do {
 		let budget = Budget { left: n };
-		let back = Object.deserialize(input, &budget);
-		if back != none && back is *Record {
-			let r = back as *Record;
+		let back: ?*Object = Object.deserialize(input, &budget);
+		if let r = back as? *Record {
 			let at = r.at else { return 2; };
 			let name = r.name.ptr;
 			printf("budget %d: %.*s %d %d at %d %d\n".ptr, n as c.int,

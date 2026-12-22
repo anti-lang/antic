@@ -143,7 +143,7 @@ fn main() -> int
 
 	let shared = mid.listed(10);
 	printf("%d %d %d\n".ptr, shared.get(1) as c.int,
-		gen.sum(shared, 0) as c.int, (shared is *gen.List<int>) as c.int);
+		gen.sum(shared, 0) as c.int, (shared as? *gen.List<int> != none) as c.int);
 
 	let p = gen.make(3, 2.5);
 	printf("%d %d\n".ptr, p.first as c.int, p.second as c.int);

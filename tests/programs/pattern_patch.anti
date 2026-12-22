@@ -32,13 +32,13 @@ fn show(label: str, n: int, data: []byte)
 
 fn fail_name(e: *lang.Error) -> str
 {
-	if e is *regex.LengthMismatch {
+	if e as? *regex.LengthMismatch != none {
 		return "LengthMismatch";
 	}
-	if e is *regex.MissingGroup {
+	if e as? *regex.MissingGroup != none {
 		return "MissingGroup";
 	}
-	if e is *regex.TooExpensive {
+	if e as? *regex.TooExpensive != none {
 		return "TooExpensive";
 	}
 	return "other";

@@ -246,11 +246,10 @@ fn main() -> int
 	let input = written(&b);
 
 	let kept = Kept.new();
-	let back = Object.deserialize(input, &kept);
-	if back == none || !(back is *Tree) {
+	let back: ?*Object = Object.deserialize(input, &kept);
+	let t = back as? *Tree else {
 		return 1;
-	}
-	let t = back as *Tree;
+	};
 	let left = t.left else { return 2; };
 	if !text.equal(t.title, "oak") || !text.equal(left.name, "low") ||
 		left.weight != 3 || t.counts.len != 3 || t.counts[1] != -2 ||
@@ -283,24 +282,23 @@ fn main() -> int
 
 	let behind = Kept.new();
 	let lender = Lender { to: &behind };
-	let lent = Object.deserialize(input, &lender);
-	if lent == none || !(lent is *Tree) {
+	let lent: ?*Object = Object.deserialize(input, &lender);
+	let held = lent as? *Tree else {
 		return 5;
-	}
+	};
 	printf("lender: %d lent, strings kept %d\n".ptr, behind.lent as c.int,
-		strings_kept(lent as *Tree, &behind) as c.int);
-	delete(lent as *Tree, &lender);
+		strings_kept(held, &behind) as c.int);
+	delete(held, &lender);
 	printf("after delete through the lender: %d live\n".ptr, behind.live as c.int);
 	behind.free_all();
 	printf("after free_all: %d live\n".ptr, behind.live as c.int);
 
 	let counting = Counting { };
 	let arena = mem.ArenaAllocator.new(&counting, 4096);
-	let from_arena = Object.deserialize(input, &arena);
-	if from_arena == none || !(from_arena is *Tree) {
+	let from_arena: ?*Object = Object.deserialize(input, &arena);
+	let a = from_arena as? *Tree else {
 		return 4;
-	}
-	let a = from_arena as *Tree;
+	};
 	printf("arena: %.*s, %d live\n".ptr, a.title.len as c.int, a.title.ptr,
 		counting.live as c.int);
 	delete(a, &arena);

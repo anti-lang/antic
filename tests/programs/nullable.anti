@@ -54,10 +54,10 @@ fn main() -> int
 
 	/* `is` and `as?` take a `?*T`, and `none` is of no class. */
 	let missing = shape(false);
-	if missing is *Circle {
+	if missing as? *Circle != none {
 		return 2;
 	}
-	if (missing as? *Circle) != none {
+	if missing as? *Circle != none {
 		return 3;
 	}
 	io.println("none is no Circle");

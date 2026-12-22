@@ -12,12 +12,12 @@ fn main() -> int
 	let slow = Regex.compile(r"(*LIMIT_MATCH=1000)(\w+\s?)*$") catch fatal;
 	let text = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!";
 	let all = text.replace(slow, "x") catch e {
-		printf("template expensive %d\n".ptr, (e is *regex.TooExpensive) as c.int);
+		printf("template expensive %d\n".ptr, (e as? *regex.TooExpensive != none) as c.int);
 		yield "";
 	};
 	let last = text.replace(slow, "x", -1) catch e {
 		printf("template from the end expensive %d\n".ptr,
-			(e is *regex.TooExpensive) as c.int);
+			(e as? *regex.TooExpensive != none) as c.int);
 		yield "";
 	};
 	printf("lengths %d %d\n".ptr, all.len as c.int, last.len as c.int);

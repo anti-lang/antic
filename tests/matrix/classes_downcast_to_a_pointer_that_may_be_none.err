@@ -1,0 +1,1 @@
+classes_downcast_to_a_pointer_that_may_be_none.anti:37:10: error: `as?` takes a pointer to a class, as in `p as? *C`, found `?*Circle`

@@ -41,12 +41,11 @@ fn trip(b: *text.Builder, c: *text.Builder, f: *Floats)
 	let first = b.text();
 	io.println(first);
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(first, &arena);
-	if back == none || !(back is *Floats) {
+	let back: ?*Object = Object.deserialize(first, &arena);
+	let g = back as? *Floats else {
 		io.println("refused");
 		return;
-	}
-	let g = back as *Floats;
+	};
 	c.clear();
 	g.serialize(c);
 	if !text.equal(first, c.text()) || *(&g.d as *u64) != *(&f.d as *u64) ||
@@ -74,7 +73,7 @@ fn single(b: *text.Builder, c: *text.Builder, v: f32)
 fn read(c: *text.Builder, input: str)
 {
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(input, &arena);
+	let back: ?*Object = Object.deserialize(input, &arena);
 	if back == none {
 		io.println("refused");
 		return;

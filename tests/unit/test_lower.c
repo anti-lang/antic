@@ -160,14 +160,14 @@ static void marks_table_accesses(void)
         "struct Holder { s: Shape }\n"
         "fn make() -> *Shape { return alloc Circle { }; }\n"
         "fn call(s: *Shape) -> int { return s.area(); }\n"
-        "fn test(s: *Shape) -> bool { return s is *Circle; }\n"
+        "fn test(s: *Shape) -> bool { return s as? *Circle != none; }\n"
         "fn reset(p: *Shape) { *p = Shape { }; }\n"
         "fn reset_at(p: *Shape) { p[0] = Shape { }; }\n"
         "fn hold(h: *Holder) { *h = Holder { s: Shape { } }; }\n"
         "fn view(b: *byte) -> *Shape { return b as *Shape; }\n"
         "fn bytes(s: *Shape) -> *byte { return s as *byte; }\n"
         "fn up(c: *Circle) -> *Shape { return c as *Shape; }\n"
-        "fn down(s: *Shape) -> *Circle { return s as *Circle; }\n";
+        "fn down(s: *Shape) -> ?*Circle { return s as? *Circle; }\n";
 
     CHECK(body_holds(source, "main.make", ", %0 !table\n"));
     CHECK(body_holds(source, "main.call", " !table\n"));

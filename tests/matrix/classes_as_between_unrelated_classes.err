@@ -1,1 +1,1 @@
-classes_as_between_unrelated_classes.anti:18:10: error: `*A` is never `*B`, the classes share no chain
+classes_as_between_unrelated_classes.anti:17:10: error: cannot convert `*A` to `*B`

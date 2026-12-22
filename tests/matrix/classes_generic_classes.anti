@@ -121,8 +121,8 @@ fn main() -> int
 	printf("a function of a function type: %d %d\n".ptr, number.apply(doubled) as c.int, word.apply(length) as c.int);
 
 	let base: *Base<int> = &number;
-	let back = base as *Named<int>;
-	printf("is and as: %d %d\n".ptr, (base is *Named<int>) as c.int, back.tag as c.int);
+	let back = base as? *Named<int> else { return 1; };
+	printf("as?: %d\n".ptr, back.tag as c.int);
 
 	let holder = Holder<int> { v: 6 };
 	let words = Holder<str> { v: "six" };

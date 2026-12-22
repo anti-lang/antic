@@ -226,7 +226,7 @@ static bool reads_existing(const struct expr *e)
     case EXPR_CAST:
         /* `as` to the type a value has already gives that value, by R059
            of "Rules of 2026-10-13", and no fresh one. */
-        return !e->as.cast.test && e->type != NULL &&
+        return e->type != NULL &&
                e->type == e->as.cast.operand->type &&
                reads_existing(e->as.cast.operand);
     default:
@@ -243,7 +243,7 @@ static bool copies_existing(const struct expr *e)
         return copies_existing(e->as.binary.left) ||
                copies_existing(e->as.binary.right);
     }
-    if (e->kind == EXPR_CAST && !e->as.cast.test && e->type != NULL &&
+    if (e->kind == EXPR_CAST && e->type != NULL &&
         e->type == e->as.cast.operand->type) {
         return copies_existing(e->as.cast.operand);
     }

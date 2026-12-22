@@ -43,7 +43,7 @@ fn read(n: int)
 		arena.free_all();
 		return;
 	}
-	let at = back as ?*Deep;
+	let at = back as? *Deep;
 	while at != none && at.next != none do {
 		at = at.next;
 	}

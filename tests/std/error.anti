@@ -93,7 +93,7 @@ fn main() -> int
 	}
 
 	read_config() catch e {
-		if !(e is *error.SystemError) {
+		if e as? *error.SystemError == none {
 			return 9;
 		}
 		e.print();

@@ -1,6 +1,6 @@
 //! Forms of expressions that the checker refuses, one mistake per line. Each
 //! gets its one message: `to_slice` on a name that is not there, on an `int`
-//! and on a struct that is no iterator, `is` with a type of a module that is
+//! and on a struct that is no iterator, `as` with a type of a module that is
 //! not there and with an unknown type, on a value and on a name that is not
 //! there, an interpolation of a pointer, formats an integer does not take,
 //! literals of a module and of a function, `dup` of a function named on a
@@ -68,15 +68,15 @@ fn main() -> int
 	let p = &down;
 	let walked = p.to_slice();
 	free(walked.ptr);
-	let l = n is H.X;
-	let l2 = n is Circle;
-	let l3 = n is nope.X;
-	let l4 = n is f.X;
-	let l5 = nothing is Circle;
-	let l9 = nothing is int;
-	let l6 = nothing is Nope.X;
-	let l7 = nothing is f.X;
-	let l8 = nothing is H.X;
+	let l = n as H.X;
+	let l2 = n as Circle;
+	let l3 = n as nope.X;
+	let l4 = n as f.X;
+	let l5 = nothing as Circle;
+	let l9 = nothing as int;
+	let l6 = nothing as Nope.X;
+	let l7 = nothing as f.X;
+	let l8 = nothing as H.X;
 	let ip = &n;
 	let fp = f"{ip}";
 	let fe = f"{n:e}";

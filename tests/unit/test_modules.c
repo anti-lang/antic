@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 147, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 220, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1635,9 +1635,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 148;
+    copy[4] = 221;
     refuses_file(copy, sizeof copy,
-                 "has format version 148, and antic reads version 147");
+                 "has format version 221, and antic reads version 220");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -4406,6 +4406,13 @@ static void cast_operand_without_type(struct damaged *s)
     tree_let(s, "tested")->as.cast.operand->type = NULL;
 }
 
+/* `n as i32` as an `as?`, which goes from a pointer to a class or an
+   interface to a pointer to a class alone. */
+static void downcast_of_an_int(struct damaged *s)
+{
+    tree_let(s, "tested")->as.cast.checked = true;
+}
+
 /* The callee of the copy `tpair(x, n)` as the expression `-n` that names
    the function `tpair`. The copy pass finds the arguments of a copy
    through a callee that is a name or a field alone. */
@@ -4845,7 +4852,7 @@ static void damaged_forms(void)
 {
     void (*const trees[])(struct damaged *) = {
         name_target_without_type, cast_operand_without_type,
-        copy_callee_not_a_name,
+        copy_callee_not_a_name,    downcast_of_an_int,
         callee_field_without_base, range_with_two_names,
         walk_with_three_names,     range_with_element,
         walk_over_without_type,    arm_without_value,

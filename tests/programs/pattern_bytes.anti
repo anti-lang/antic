@@ -133,15 +133,13 @@ fn compiled()
 	}
 	let fallback = ByteRegex.compile("x") catch fatal;
 	let negated = ByteRegex.compile("x[^ó]") catch e {
-		if e is *regex.BadPattern {
-			let bad = e as *regex.BadPattern;
+		if let bad = e as? *regex.BadPattern {
 			count("negated at", bad.position);
 		}
 		yield fallback;
 	};
 	let range = ByteRegex.compile("[a-é]") catch e {
-		if e is *regex.BadPattern {
-			let bad = e as *regex.BadPattern;
+		if let bad = e as? *regex.BadPattern {
 			count("range at", bad.position);
 		}
 		yield negated;

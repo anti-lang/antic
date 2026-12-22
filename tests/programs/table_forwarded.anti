@@ -75,7 +75,7 @@ pub fn main() -> int
 	printf("%d\n".ptr, q.area() as c.int);
 	let sized: *Sized = c;
 	printf("%d\n".ptr, sized.size() as c.int);
-	printf("%d %d\n".ptr, (s is *Circle) as c.int, (q is *Circle) as c.int);
+	printf("%d %d\n".ptr, (s as? *Circle != none) as c.int, (q as? *Circle != none) as c.int);
 	let all = [s, q];
 	printf("%d\n".ptr, total(all[0..2]) as c.int);
 	delete(c);

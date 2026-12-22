@@ -1,0 +1,20 @@
+//! `is` is an ordinary name and no operator, so nothing reads it after a value.
+//! [C-17]
+
+class Shape
+{
+}
+
+class Circle inherits Shape
+{
+}
+
+fn round(p: *Shape) -> bool
+{
+	return p is * Circle;
+}
+
+fn main() -> int
+{
+	return 0;
+}

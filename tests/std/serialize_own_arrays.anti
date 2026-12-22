@@ -28,11 +28,10 @@ fn main() -> int
 	k.serialize(&b);
 	io.println(b.text());
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 1024);
-	let back = Object.deserialize(b.text(), &arena);
-	if back == none || !(back is *Rows) {
+	let back: ?*Object = Object.deserialize(b.text(), &arena);
+	let e = back as? *Rows else {
 		return 2;
-	}
-	let e = back as *Rows;
+	};
 	let again = text.Builder.new();
 	e.serialize(&again);
 	io.println(f"equal {again.text() == b.text()}");

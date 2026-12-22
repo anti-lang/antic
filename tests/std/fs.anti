@@ -85,7 +85,7 @@ fn print_file(path: str) may fail
 /// Print the number of `e` when it is a `SystemError`.
 fn system_number(what: str, e: *lang.Error)
 {
-	if e is *error.SystemError {
+	if e as? *error.SystemError != none {
 		number(what, e.code);
 	} else {
 		io.println("not a system error");
