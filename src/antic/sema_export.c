@@ -347,8 +347,8 @@ static const char *c_library_header(const struct name *name)
 }
 
 /* What an export item whose C name is a tag, a macro or the prefix of
-   helpers is called in a message, as `struct`, `union`, `class`, `enum`,
-   `type` or `const`, or NULL for any other export symbol. */
+   helpers is called in a message, as `struct`, `union`, `class`, `enum`
+   or `const`, or NULL for any other export symbol. */
 static const char *c_name_kind(const struct symbol *sym)
 {
     if (sym->kind == SYMBOL_CONST) {
@@ -356,9 +356,6 @@ static const char *c_name_kind(const struct symbol *sym)
     }
     if (sym->kind != SYMBOL_STRUCT || sym->type == NULL) {
         return NULL;
-    }
-    if (sym->alias) {
-        return "type";
     }
     switch (sym->type->kind) {
     case TYPE_STRUCT:
@@ -372,7 +369,7 @@ static const char *c_name_kind(const struct symbol *sym)
     }
 }
 
-/* DESIGN: an export struct, union, class, enum, `type` or
+/* DESIGN: an export struct, union, class, enum or
    constant is a name of the C header: a tag, the prefix of the helpers
    of a class, or a macro. One header holds the interfaces
    of every library a module imports. Another module that exports any of
@@ -494,7 +491,7 @@ static bool c_name_taken(const struct checker *c, const char *text,
             (it->kind != ITEM_STRUCT && it->kind != ITEM_ENUM)) {
             continue;
         }
-        owner = types_c_name(it->symbol->type);
+        owner = it->symbol->type->name;
         /* A value of the enum of self that has the name of self is the
            name declared twice, which declare_members refuses. */
         for (j = 0; it->kind == ITEM_ENUM && it != self->owner &&
@@ -535,7 +532,7 @@ static const char *library_body_name(const struct checker *c,
                 (t->kind != TYPE_STRUCT && t->kind != TYPE_ENUM)) {
                 continue;
             }
-            owner = types_c_name(t);
+            owner = t->name;
             for (k = 0; k < t->member_count; k++) {
                 const struct item *m = t->members[k];
                 if (m->kind == ITEM_FN && m->pub &&
@@ -604,7 +601,7 @@ static void check_c_name_of_bodies(struct checker *c, const struct item *it,
    of the header has is refused. */
 static void check_body_c_names(struct checker *c, const struct item *it)
 {
-    struct name owner = types_c_name(it->symbol->type);
+    struct name owner = it->symbol->type->name;
     const char *module;
     char joined[256];
     size_t i;
@@ -864,11 +861,6 @@ void sema_interface(const struct module *module, const char *module_name,
             (k < module->stripped_count &&
              before(module->stripped[k], module->items[i]));
         it = take_stripped ? module->stripped[k++] : module->items[i++];
-        if (take_stripped &&
-            (it->symbol == NULL ||
-             (it->kind == ITEM_TYPE && sema_is_error(it->symbol->type)))) {
-            continue;
-        }
         if (!it->pub || it->symbol == NULL) {
             continue;
         }
@@ -927,7 +919,6 @@ void sema_interface(const struct module *module, const char *module_name,
                         ? it
                         : NULL;
         sym->is_operator = it->kind == ITEM_FN && it->is_operator;
-        sym->alias = it->kind == ITEM_TYPE;
         sym->home = out;
         out->items[out->item_count++] = sym;
     }

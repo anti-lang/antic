@@ -1,6 +1,6 @@
 // Generics through the checker: type parameters on a function, a struct, a
-// class and an interface, copies named with their type arguments, the arguments
-// a call infers, and a `type`.
+// class and an interface, copies named with their type arguments, and the
+// arguments a call infers.
 
 abstract class Shape
 {
@@ -101,13 +101,10 @@ class Box<T>
 	}
 }
 
-type Named = Pair<int, str>;
-type Count = int;
-
 fn uses(squares: []*Square, bytes: []u8)
 {
 	let p: Pair<int, str> = Pair { first: 1, second: "one" };
-	let q: Named = Pair<int, str> { first: 2, second: "two" };
+	let q: Pair<int, str> = Pair<int, str> { first: 2, second: "two" };
 	let m = max(3, 7);
 	let f = max<float>(1.5, 2.5);
 	let s = smallest(1, 2);
@@ -120,7 +117,7 @@ fn uses(squares: []*Square, bytes: []u8)
 	let got = boxed.get();
 	let paired = boxed.pair("five");
 	let area = area_of(squares);
-	let n: Count = width<Pair<int, u8>>();
+	let n: int = width<Pair<int, u8>>();
 	let counter = Counter { count: 0 };
 	let next = counter.next();
 }

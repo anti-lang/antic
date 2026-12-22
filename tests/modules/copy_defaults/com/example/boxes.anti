@@ -1,5 +1,4 @@
-//! A generic box of a library module, and the copy of it that an `export type`
-//! names.
+//! A generic box of a library module and a function that makes a copy of it.
 
 /// Up to eight values, their count and their limit.
 pub class Box<T>
@@ -9,5 +8,8 @@ pub class Box<T>
 	pub limit: c_int = 8,
 }
 
-/// The box of `c_int` that C uses.
-export type Ints = Box<c_int>;
+/// A box of eight values of zero.
+pub fn empty() -> Box<c_int>
+{
+	return Box<c_int> { items: [0; 8] };
+}

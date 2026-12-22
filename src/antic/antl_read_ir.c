@@ -1438,7 +1438,7 @@ static const struct type *library_class(const struct interface *lib,
 
     for (i = 0; i < lib->item_count; i++) {
         const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT && !sym->alias && sym->type != NULL &&
+        if (sym->kind == SYMBOL_STRUCT && sym->type != NULL &&
             sym->type->kind == TYPE_CLASS &&
             antl_name_equals(&sym->name, class_name)) {
             return sym->type;

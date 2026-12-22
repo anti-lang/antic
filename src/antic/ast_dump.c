@@ -833,7 +833,6 @@ static void dump_module(struct dumper *d, const struct module *module)
                             : it->kind == ITEM_UNION     ? "union_decl"
                             : it->kind == ITEM_ENUM      ? "enum_decl"
                             : it->kind == ITEM_CLASS     ? "class_decl"
-                            : it->kind == ITEM_TYPE      ? "type_decl"
                             : it->kind == ITEM_VAR       ? "var_decl"
                                                          : "const_decl";
         size_t start = begin(d, 0);
@@ -916,9 +915,6 @@ static void dump_module(struct dumper *d, const struct module *module)
         case ITEM_VAR:
             dump_type(d, 1, it->type);
             dump_expr(d, 1, it->value);
-            break;
-        case ITEM_TYPE:
-            dump_type(d, 1, it->type);
             break;
         }
     }

@@ -13,7 +13,7 @@ pub enum self_
 	fn_ = 1,
 }
 
-pub struct type_
+pub struct type
 {
 	a: c_int,
 	s: self_,
@@ -25,4 +25,4 @@ pub struct dup_
 	fn_: c_int,
 }
 
-pub extern fn take(t: ?*type_, s: self_, d: dup_);
+pub extern fn take(t: ?*type, s: self_, d: dup_);

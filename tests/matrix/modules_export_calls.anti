@@ -1,9 +1,9 @@
 //! The exported items of a module, used by the module itself: an `export fn`,
-//! an `export struct`, an `export union`, an `export const`, the function of an
-//! `export class` and a copy that `export type` names, in each of these places:
-//! function, method, loop body, switch arm, if let, defer, catch handler,
-//! closure, worker, generic body, a class at module level. Each place is a
-//! function of its own, and the program prints one line per place and input.
+//! an `export struct`, an `export union`, an `export const` and the function of
+//! an `export class`, in each of these places: function, method, loop body,
+//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
+//! class at module level. Each place is a function of its own, and the program
+//! prints one line per place and input.
 
 import anti.lang;
 
@@ -50,13 +50,11 @@ export class MatrixMeter
 	}
 }
 
-struct Span<T>
+export struct MatrixSpan
 {
-	low: T,
-	high: T,
+	low: c_int,
+	high: c_int,
 }
-
-export type MatrixSpan = Span<c_int>;
 
 export fn matrix_width(s: MatrixSpan) -> c_int
 {

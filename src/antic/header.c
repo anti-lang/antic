@@ -74,45 +74,6 @@ static bool name_among(const struct name *name, const char *const *list,
     return false;
 }
 
-bool header_copy_named_once(const struct interface *const *ifaces,
-                            size_t count, struct text *out)
-{
-    size_t i;
-    size_t j;
-    size_t k;
-    size_t m;
-
-    for (i = 0; i < count; i++) {
-        for (j = 0; j < ifaces[i]->item_count; j++) {
-            const struct symbol *a = ifaces[i]->items[j];
-            if (!a->alias || !a->exported || a->type == NULL ||
-                a->type->generic == NULL) {
-                continue;
-            }
-            for (k = i + 1; k < count; k++) {
-                for (m = 0; m < ifaces[k]->item_count; m++) {
-                    const struct symbol *b = ifaces[k]->items[m];
-                    struct text shown = {0};
-                    if (!b->alias || !b->exported || b->type != a->type) {
-                        continue;
-                    }
-                    types_name_qualified(&shown, a->type);
-                    text_appendf(out, "`export type %.*s` of module `%s` "
-                                 "names `%s`, which `export type %.*s` of "
-                                 "module `%s` names already, and one header "
-                                 "holds both", (int)b->name.length,
-                                 b->name.text, ifaces[k]->module,
-                                 text_cstr(&shown), (int)a->name.length,
-                                 a->name.text, ifaces[i]->module);
-                    text_free(&shown);
-                    return false;
-                }
-            }
-        }
-    }
-    return true;
-}
-
 bool header_is_keyword(const struct name *name)
 {
     return name_among(name, keywords, sizeof keywords / sizeof *keywords);
@@ -263,23 +224,21 @@ static void tuple_elements(struct text *out, const struct type *t)
     }
 }
 
-/* DESIGN: a tuple has no name of its own, so the header makes one from
-   its elements: `(int, str)` becomes `anti_tuple_int_str`. A pointer
-   writes `ptr_` before what it points at and a nullable pointer `optr_`,
-   an array its length, and a tuple its own elements. A `?T` of a value
-   has none either, and is `opt_` before its value: `?int` becomes
-   `anti_opt_int`. Two tuples of the same elements are one type, and so
-   are two `?T` of one T, so one name stands for one type. A tuple inside
-   a name ends with `_end`, so `((int, int), int, int)` and
-   `((int, int, int), int)` have two names. A function writes `fn`, its
-   parameters, `to` and its result, and ends with `_end` as well:
-   `fn_int_to_bool_end`. A named type writes the name C knows it by, the
-   one an `export type` gives a copy of a generic. Inside the name of a
-   tuple the count of its bytes stands before it, as `7my_type`, so a name
-   that holds `_` never reads as two elements, by T342 of
-   docs/audit/tests-findings.md and B of "Answers of 2026-11-19" in
-   docs/decisions.md. tupled says a tuple holds t. A built-in type keeps
-   its name, and `(int, str)` stays `anti_tuple_int_str`. */
+/* DESIGN: a tuple has no name of its own, so the header makes one from its
+   elements: `(int, str)` becomes `anti_tuple_int_str`. A pointer writes
+   `ptr_` before what it points at and a nullable pointer `optr_`, an array
+   its length, and a tuple its own elements. A `?T` of a value has none
+   either, and is `opt_` before its value: `?int` becomes `anti_opt_int`. Two
+   tuples of the same elements are one type, and so are two `?T` of one T, so
+   one name stands for one type. A tuple inside a name ends with `_end`, so
+   `((int, int), int, int)` and `((int, int, int), int)` have two names. A
+   function writes `fn`, its parameters, `to` and its result, and ends with
+   `_end` as well: `fn_int_to_bool_end`. A named type writes the name C knows
+   it by. Inside the name of a tuple the count of its bytes stands before it,
+   as `7my_type`, so a name that holds `_` never reads as two elements, by
+   T342 of docs/audit/tests-findings.md and B of "Answers of 2026-11-19" in
+   docs/decisions.md. tupled says a tuple holds t. A built-in type keeps its
+   name, and `(int, str)` stays `anti_tuple_int_str`. */
 static void element_c_name(struct text *out, const struct type *t,
                            bool tupled)
 {
@@ -365,7 +324,7 @@ static const char *owned_note(const struct symbol *sym, size_t i)
 /* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
-    struct name name = types_c_name(t);
+    struct name name = t->name;
 
     if (t->kind != TYPE_CLASS) {
         c_name(out, &name);

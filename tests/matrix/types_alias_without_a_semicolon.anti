@@ -1,8 +1,0 @@
-//! A type alias ends with a semicolon after its type.
-
-fn main() -> int
-{
-	return 0;
-}
-
-type Count = int

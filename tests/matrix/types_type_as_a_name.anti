@@ -1,0 +1,46 @@
+//! `type` is an ordinary name: of a function, a parameter, a local, a field, a
+//! value of an enum and a type parameter.
+
+import anti.io;
+import anti.text;
+
+fn line(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+struct Token
+{
+	type: int,
+}
+
+enum Part
+{
+	head,
+	type,
+}
+
+fn type(type: int) -> int
+{
+	return type * 2;
+}
+
+fn held<type: add>(a: type, b: type) -> type
+{
+	return a + b;
+}
+
+fn main() -> int
+{
+	line(f"function {type(4)}");
+	line(f"type parameter {held(2, 3)}");
+	let t = Token { type: 6 };
+	t.type += 1;
+	line(f"field {t.type}");
+	line(f"enum value {Part.type as int}");
+	let type = 9;
+	type = type + 1;
+	line(f"local {type}");
+	return 0;
+}

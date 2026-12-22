@@ -1,12 +1,9 @@
-//! `type Scores = List<int>;` names a copy of a generic class, and the alias
-//! stands in a parameter, a result and a local, interchangeable with the type
-//! it names.
+//! A copy of a generic class of a library stands in a parameter, a result and a
+//! local, and `List<int>.new()` makes one.
 
 import anti.collection.{List};
 import anti.io;
 import anti.text;
-
-type Scores = List<int>;
 
 fn say(s: str)
 {
@@ -14,16 +11,16 @@ fn say(s: str)
 	free(s.ptr);
 }
 
-fn make(n: int) -> Scores
+fn make(n: int) -> List<int>
 {
-	let s = Scores.new();
+	let s = List<int>.new();
 	for i in 0..n {
 		s.push(i * i);
 	}
 	return s;
 }
 
-fn total(s: *Scores) -> int
+fn total(s: *List<int>) -> int
 {
 	let sum = 0;
 	for x in s {

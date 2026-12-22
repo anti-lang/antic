@@ -1,5 +1,4 @@
-//! A generic box of a library module, the copy of it that an `export type`
-//! names, and a function that makes one.
+//! A generic box of a library module and a function that makes a copy of it.
 
 import anti.lang;
 
@@ -17,13 +16,10 @@ pub class Box<T>
 	}
 }
 
-/// The box of `c_int` that C uses.
-export type Ints = Box<c_int>;
-
 /// A box that holds 5, as an object.
 pub fn made() -> *Object
 {
-	let b = alloc Ints { items: [0; 8] };
+	let b = alloc Box<c_int> { items: [0; 8] };
 	b.add(5);
 	return b;
 }

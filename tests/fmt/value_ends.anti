@@ -4,8 +4,9 @@
 //! function after `[`, `yield`, `=>` and `??`, `union` named after `.` and
 //! `::`, lists of types inside angle brackets and the block doc comments.
 
-type Pairs = Map<[N]int, fn(keep fn(int), int) -> int may fail>;
-type Plain = List<fn(int)>;
+fn lists(a: Map<[N]int, fn(keep fn(int), int) -> int may fail>, b: List<fn(int)>)
+{
+}
 
 union Bits
 {

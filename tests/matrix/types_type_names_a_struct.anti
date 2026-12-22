@@ -1,0 +1,30 @@
+//! `type` names a struct, which a literal, a parameter, a pointer and a type
+//! argument name.
+
+import anti.io;
+import anti.text;
+
+struct type
+{
+	n: int,
+}
+
+struct Box<T>
+{
+	v: T,
+}
+
+fn read(t: *type) -> int
+{
+	return t.n;
+}
+
+fn main() -> int
+{
+	let t = type { n: 3 };
+	let b = Box<type> { v: t };
+	let s = f"{read(&t)} {b.v.n}";
+	io.println(s);
+	free(s.ptr);
+	return 0;
+}

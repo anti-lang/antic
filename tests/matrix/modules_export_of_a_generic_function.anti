@@ -1,4 +1,4 @@
-//! An `export fn` is not generic. `export type` names a copy.
+//! An `export fn` is not generic, since C has no open generic.
 
 export fn pick<T>(a: T, first: bool) -> bool
 {

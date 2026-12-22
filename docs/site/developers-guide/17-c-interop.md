@@ -330,7 +330,7 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 
 ### The feature
 
-`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum`, `class`, `const` and `type`, and it implies `pub`.
+`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum`, `class` and `const`, and it implies `pub`.
 
 | Item | What C sees |
 |---|---|
@@ -340,7 +340,6 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 | `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green` |
 | `export class Counter { ... }` | a `struct Counter` behind its table pointer, the struct of its table, its descriptor and the helpers `anti_Counter_init`, `anti_Counter_delete` and the others of [chapter 9]({{% relref "09-classes" %}}) |
 | `export const LIMIT: c_int = 8;` | a `#define`, or a `static const` for a `str` |
-| `export type IntList = List<int>;` | one copy of a generic struct or class, under the name `IntList` |
 
 A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three.
 
@@ -659,7 +658,7 @@ A header maps as follows.
 | a struct, a union | `pub struct`, `pub union` with the same fields |
 | an enum | `pub enum` with the same values |
 | a `#define` of a constant expression | `pub const`, typed as C types the expression |
-| a `typedef` | the type it names. Anti has no alias in a binding |
+| a `typedef` | the type it names |
 | a function pointer type | `?fn(...)` of the same signature |
 | `const`, `volatile`, `restrict` | dropped |
 | `int64_t`, `uint8_t` and the other names of `<stdint.h>` | `i64`, `u8` and the like, on every host |

@@ -161,13 +161,3 @@ A shelf of up to `N` measurements.
 - `pub fn first(self) -> T`
   The first measurement.
 
-## Radii
-
-```anti
-pub type Radii = Shelf<int, 4>
-```
-
-A copy of [`Shelf`](#Shelf).
-
-A shelf of four radii.
-

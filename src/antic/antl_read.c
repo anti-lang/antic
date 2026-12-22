@@ -95,7 +95,7 @@ static struct type *foreign_struct(struct reader *r, const struct name *module,
     }
     for (i = 0; i < lib->item_count; i++) {
         const struct symbol *sym = lib->items[i];
-        if (sym->kind == SYMBOL_STRUCT && !sym->alias &&
+        if (sym->kind == SYMBOL_STRUCT &&
             types_same_name(&sym->name, name)) {
             return sym->type;
         }
@@ -1318,12 +1318,11 @@ void antl_read_items(struct reader *r)
             sym->exported = (marks & 1) != 0;
             sym->may_fail = (marks >> 1 & 1) != 0;
             sym->worker = (marks >> 2 & 1) != 0;
-            sym->alias = (marks >> 3 & 1) != 0;
             /* A generic function is linked to its declaration once the
                section of the generics is read. */
-            generic = (marks >> 4 & 1) != 0;
-            sym->is_operator = (marks >> 5 & 1) != 0;
-            if (marks > 63 || (sym->alias && kind != SYMBOL_STRUCT) ||
+            generic = (marks >> 3 & 1) != 0;
+            sym->is_operator = (marks >> 4 & 1) != 0;
+            if (marks > 31 ||
                 ((generic || sym->is_operator) && kind != SYMBOL_FN)) {
                 antl_damaged(r);
             }
@@ -1360,16 +1359,6 @@ void antl_read_items(struct reader *r)
         if (sym->exported && kind == SYMBOL_STRUCT && sym->type != NULL) {
             sym->type->item_exported = true;
         }
-        /* The copy an `export type` names has the name of the `type` in
-           C, as the checker gives it to a copy of its own module, by 3 of
-           "Answers of 2026-11-20" in docs/decisions.md. */
-        if (sym->exported && sym->alias && kind == SYMBOL_STRUCT &&
-            sym->type != NULL && sym->type->generic != NULL &&
-            sym->type->c_name.length == 0) {
-            sym->type->c_name = sym->name;
-            sym->type->c_name_read = true;
-            sym->type->c_name_home = iface->module;
-        }
         sym->kind = (enum symbol_kind)kind;
         sym->state = EVAL_DONE;
         sym->home = iface;
@@ -1397,13 +1386,12 @@ void antl_read_items(struct reader *r)
             ok = ok && !r->failed;
             break;
         case SYMBOL_STRUCT:
-            /* A struct, a class and an enum share this
-               symbol kind. The name a `type` declares may stand for
-               any type. */
-            ok = sym->alias ||
-                 ((types_has_fields(sym->type) ||
-                   sym->type->kind == TYPE_ENUM) &&
-                  antl_name_equals(&sym->type->module, iface->module));
+            /* A struct, a class and an enum share this symbol kind, and
+               the item has the name of its type. */
+            ok = (types_has_fields(sym->type) ||
+                  sym->type->kind == TYPE_ENUM) &&
+                 types_same_name(&sym->type->name, &sym->name) &&
+                 antl_name_equals(&sym->type->module, iface->module);
             break;
         case SYMBOL_CONST: {
             struct const_value *value = arena_alloc(r->arena, sizeof *value);

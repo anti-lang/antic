@@ -149,7 +149,7 @@ fn main() -> int
 	printf("%d\n".ptr, gen.apply(5, fn(x: int) -> int { return x * 2; }) as c_int);
 
 	let a = mid.boxed(4);
-	let b: gen.IntBox = gen.made();
+	let b: gen.Box<int> = gen.made();
 	b = a;
 	printf("%d %.*s\n".ptr, b.get() as c_int, b.type_name().len as c_int,
 		b.type_name().ptr);

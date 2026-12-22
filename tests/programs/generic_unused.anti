@@ -43,12 +43,10 @@ class Counter
 	}
 }
 
-type Count = int;
-
 fn main() -> int
 {
 	let counter = Counter { count: 1 };
-	let n: Count = counter.bump();
+	let n: int = counter.bump();
 	printf("count %d\n".ptr, n as c_int);
 	return 0;
 }

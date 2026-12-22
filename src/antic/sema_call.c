@@ -1942,9 +1942,7 @@ static bool resolve_callee(struct checker *c, struct expr *e,
         callee->as.field.base->kind == EXPR_NAME &&
         (sym = sema_lookup(c, &callee->as.field.base->as.name)) != NULL &&
         sym->kind == SYMBOL_STRUCT) {
-        struct type *owner = sym->item != NULL && sym->item->kind == ITEM_TYPE
-                                 ? sema_alias_type(c, sym)
-                                 : sym->type;
+        struct type *owner = sym->type;
         if (sema_is_error(owner)) {
             form->result = owner;
             return true;
@@ -2292,9 +2290,7 @@ static bool type_namespace(struct checker *c, struct expr *e,
         struct symbol *sym = sema_lookup(c, &e->as.field.base->as.name);
         if (sym != NULL && sym->kind == SYMBOL_STRUCT) {
             /* `Pair<int, str>.make` names a member of a copy. */
-            struct type *t = sym->item != NULL && sym->item->kind == ITEM_TYPE
-                                 ? sema_alias_type(c, sym)
-                                 : sym->type;
+            struct type *t = sym->type;
             t = sema_generic_named(c, e->as.field.base, t,
                                    &e->as.field.base->as.name, NULL);
             *member = sema_is_error(t) ? t : check_type_member(c, e, t);

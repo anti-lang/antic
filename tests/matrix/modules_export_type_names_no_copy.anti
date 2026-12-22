@@ -1,0 +1,14 @@
+//! `export type` offers no copy of a generic to C. It gets the message of
+//! `type` and no second one.
+
+struct Box<T>
+{
+	v: T,
+}
+
+export type IntBox = Box < c_int >;
+
+fn main() -> int
+{
+	return 0;
+}

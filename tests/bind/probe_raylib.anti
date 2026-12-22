@@ -799,7 +799,7 @@ fn main() -> int
 	v35.frame = 1;
 	dump("AutomationEvent.frame", v35 as *byte, size_of(raylib.AutomationEvent));
 	clear(v35 as *byte, size_of(raylib.AutomationEvent));
-	v35.type_ = 1;
+	v35.type = 1;
 	dump("AutomationEvent.type", v35 as *byte, size_of(raylib.AutomationEvent));
 	clear(v35 as *byte, size_of(raylib.AutomationEvent));
 	v35.params[0] = 1;

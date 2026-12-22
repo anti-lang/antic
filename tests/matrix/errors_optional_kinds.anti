@@ -891,7 +891,9 @@ fn seen_enum(k: int, a: Level, b: Level)
 		second as c_int);
 }
 
-fn opt_function(k: int, keep v: Op) -> ?Op may fail
+// A `may fail` after a function type belongs to that type, so a function that
+// may fail names a result that cannot through its type parameter.
+fn opt_function<F>(k: int, own v: F) -> ?F may fail
 {
 	if k == 0 {
 		fail "no function value";
@@ -902,9 +904,9 @@ fn opt_function(k: int, keep v: Op) -> ?Op may fail
 	return v;
 }
 
-fn seen_function(k: int, keep a: Op, keep b: Op)
+fn seen_function(k: int, keep a: fn(int) -> int, keep b: fn(int) -> int)
 {
-	let o = opt_function(k, a) catch {
+	let o = opt_function<fn(int) -> int>(k, a) catch {
 		yield b;
 	};
 	let first = -99;
@@ -912,7 +914,7 @@ fn seen_function(k: int, keep a: Op, keep b: Op)
 		first = (v(5) as c_int) as int;
 	}
 	let second = -99;
-	let p = opt_function(k, a) catch {
+	let p = opt_function<fn(int) -> int>(k, a) catch {
 		yield none;
 	};
 	let w = p else {
@@ -924,7 +926,7 @@ fn seen_function(k: int, keep a: Op, keep b: Op)
 		second as c_int);
 }
 
-fn opt_failing(k: int, keep v: Risky) -> ?Risky may fail
+fn opt_failing(k: int, keep v: fn(int) -> int may fail) -> ?fn(int) -> int may fail may fail
 {
 	if k == 0 {
 		fail "no may-fail function value";
@@ -935,7 +937,7 @@ fn opt_failing(k: int, keep v: Risky) -> ?Risky may fail
 	return v;
 }
 
-fn seen_failing(k: int, keep a: Risky, keep b: Risky)
+fn seen_failing(k: int, keep a: fn(int) -> int may fail, keep b: fn(int) -> int may fail)
 {
 	let o = opt_failing(k, a) catch {
 		yield b;
@@ -1160,7 +1162,3 @@ fn main() -> int
 	delete(gauge_a);
 	return 0;
 }
-
-type Op = fn(int) -> int;
-
-type Risky = fn(int) -> int may fail;

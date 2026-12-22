@@ -2,9 +2,6 @@
 
 import anti.lang;
 
-/// A count of things.
-pub type Count = int;
-
 /// Checks `n`, and fails for one below zero.
 pub fn check(n: int) may fail
 {

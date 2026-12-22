@@ -1,5 +1,5 @@
-/* Takes apart a long chain of declarations that name each other, of
-   constants and of `type` lines, and resolves it from its leaves. */
+/* Takes apart a long chain of constants that name each other and
+   resolves it from its leaves. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -7,16 +7,14 @@
 #include "alloc.h"
 #include "sema_checker.h"
 
-/* DESIGN: a declaration that names another resolves that one first, and
-   the checker recursed once per link of a chain. Constants and `type`
-   lines are such chains. A chain deeper than
-   CHAIN_DIRECT links is taken apart first. A walk with a stack of its
-   own finds the declarations the first one depends on. Each is then
-   resolved after the ones it names, so no resolution goes more than one
+/* DESIGN: a declaration that names another resolves that one first, and the
+   checker recursed once per link of a chain. Constants are such chains. A
+   chain deeper than CHAIN_DIRECT links is taken apart first. A walk with a
+   stack of its own finds the declarations the first one depends on. Each is
+   then resolved after the ones it names, so no resolution goes more than one
    link deep. A shallower chain is resolved as it is met, which keeps the
-   order of the messages. Each kind bounds what is left with a depth of
-   its own: a cycle through a long chain, or a form the walk does not
-   follow. */
+   order of the messages. The caller bounds what is left with a depth of its
+   own: a cycle through a long chain, or a form the walk does not follow. */
 #define CHAIN_DIRECT 16
 
 void sema_chain_add(struct chain_deps *d, struct symbol *sym)

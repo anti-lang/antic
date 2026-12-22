@@ -1,0 +1,17 @@
+//! C sees no copy of a generic, so an `export fn` over one is refused at its
+//! parameter.
+
+struct Box<T>
+{
+	v: T,
+}
+
+export fn unbox(b: Box<c_int>) -> c_int
+{
+	return b.v;
+}
+
+fn main() -> int
+{
+	return 0;
+}

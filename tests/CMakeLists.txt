@@ -2495,10 +2495,10 @@ add_test(NAME float_digits
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
 foreach(case static shared exports two loader header bundle classes
         failing tuples names ledger
-        generics optional forms views never never_cpp ctypes
+        optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
-        levels copy_header notice_static
+        levels notice_static
         options_static)
     # The C program of ledger starts its threads with pthreads.
     if(case STREQUAL "ledger" AND ANTIC_HOST_OS STREQUAL "windows")
@@ -3326,18 +3326,18 @@ antic_modules_test(generic_own_fields
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic_own_fields")
 
-# T367 of docs/audit/tests-findings.md. A literal of the copy that a
-# library module names with `export type` leaves out the fields with
-# defaults, which the library file carries.
+# T367 of docs/audit/tests-findings.md. A literal of a copy of a generic
+# class of a library leaves out the fields with defaults, which the library
+# file carries.
 antic_modules_test(copy_defaults
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/copy_defaults"
     LIBRARIES boxes
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/copy_defaults")
 
-# 3 of "Answers of 2026-11-21" in docs/decisions.md. The client refers to
-# the symbols of the copy that the library names with `export type`, so an
-# object the library made is an object of the same copy there.
+# A library and its client both name one copy of a generic class, and the
+# program holds one copy, so an object the library made is an object of the
+# same copy in the client.
 antic_modules_test(copy_symbols
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/copy_symbols"
     LIBRARIES boxes
@@ -3630,7 +3630,6 @@ foreach(case
         "modules_enum_value_named_as_an_export_function|exports"
         "modules_export_struct_under_a_class|exports"
         "modules_export_struct_under_a_constant|exports"
-        "modules_export_struct_under_a_type|exports"
         "modules_export_symbol_twice|exports"
         "modules_export_union_twice|exports"
         "modules_function_as_a_type|items"
@@ -3650,7 +3649,6 @@ foreach(case
         "modules_member_private_struct_constant|levels"
         "modules_module_of_a_dependency|diamond"
         "modules_private_abstract_function_left_open|levels"
-        "modules_private_alias|levels"
         "modules_private_class|levels"
         "modules_private_class_as_a_base|levels"
         "modules_private_constant|levels"
@@ -3907,8 +3905,8 @@ set_tests_properties(
     error_modules_later_file_with_another_signature_of_a_function_of_a_base
     PROPERTIES FIXTURES_REQUIRED stale_antl)
 # A generic of the user calls a function of a class without `self`, which
-# the read finds among the functions of the classes of `counter` past the
-# alias `Twin`, or a generic function of `counter`. The later file gives
+# the read finds among the functions of the classes of `counter`, or a
+# generic function of `counter`. The later file gives
 # each an `f64` in place of an `int`.
 foreach(case
         "modules_later_file_with_another_signature_of_a_function_of_a_class|doubler_user|counter\\.Doubler\\.first|fn\\(\\)"
@@ -4780,7 +4778,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "to_slice_may_be_none|--front-end,to_slice_may_be_none.anti"
         "static_function_named_on_a_value|--front-end,static_function_named_on_a_value.anti"
         "private_function_named_on_a_value|--front-end,private_function_named_on_a_value.anti"
-        "export_type_twice|--front-end,export_type_twice.anti"
         "generic_constant_of_another_type|--front-end,generic_constant_of_another_type.anti"
         "generic_argument_none|--front-end,generic_argument_none.anti"
         "escape_paths|--front-end,--runtime,${ANTIC_RUNTIME_DIR},escape_paths.anti"
@@ -6736,14 +6733,6 @@ add_test(NAME anti_fmt_comments_with_crlf
         "-DNAME=comments_with_crlf"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/fmt-comments-with-crlf"
         -P "${ANTIC_RUNNERS}/run_anti_fmt.cmake")
-
-# A `type` alias of a function type leaves the functions after it as they
-# stand. The source is in the canonical form, so fmt_canonical passes over
-# it until `anti fmt` agrees: finding T025 of docs/audit/tests-findings.md.
-add_expect_test(fmt_alias_of_function STATUS 0
-    PATTERN "^$"
-    COMMAND "$<TARGET_FILE:anti>" fmt --check
-            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/alias_of_function.anti")
 
 # A comment after the brace of an item body, of a block and of an
 # anonymous function keeps its place on the line of the brace. The source

@@ -26,7 +26,6 @@ A function, a struct, a class and an abstract class take type parameters between
 - `struct Pair<A, B> { first: A, second: B }` has two.
 - `struct Ring<T, N: int>` takes a constant beside a type. `N` reads as a value in the body, here the length of an array.
 - `class Cell<T>` and `abstract class Source<T>` follow the same form, and a class implements a generic interface as `implements src: Source<int>`.
-- `type Point = Pair<int, int>;` gives a use a name.
 
 A use names its arguments, or the compiler infers them.
 
@@ -41,7 +40,7 @@ In an expression, `<` after a name opens type arguments when a list of types clo
 
 Two uses with the same arguments are one type, in every module. A generic that nothing uses compiles to nothing.
 
-A union and a `type` alias take no type parameters. A struct holds the generic field where a union would.
+A union takes no type parameters. A struct holds the generic field where a union would.
 
 A value of a type parameter moves. A parameter that the function keeps, returns or passes on is marked `own`, and `dup(x)` copies one, which is the one place `dup` stands. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
 
@@ -109,8 +108,6 @@ class Countdown
 	}
 }
 
-type Point = Pair<int, int>;
-
 fn drain(s: *Source<int>) -> int
 {
 	let total = 0;
@@ -126,7 +123,7 @@ fn main() -> int
 {
 	let p: Pair<int, str> = Pair { first: 1, second: "one" };
 	let q = Pair<f32, f32> { first: 2.0, second: 3.0 };
-	let at = Point { first: 4, second: 5 };
+	let at = Pair<int, int> { first: 4, second: 5 };
 	let r = Ring<u8, 4> { items: [1, 2, 3, 4], head: 0 };
 	let c = Cell<f64> { value: 2.5 };
 	let down = Countdown { };
@@ -289,8 +286,8 @@ union Bits<T> { whole: T, raw: u64 }
 ```
 
 ```anti refused
-//! error: a `type` alias takes no type parameters
-type Items<T> = []T;
+//! error: `type` declares no alias, write the type itself
+pub type Point = Pair<int, int>;
 ```
 
 ```anti refused
@@ -951,7 +948,7 @@ Every use of a generic with concrete arguments has a compiled copy, and two uses
 - A copy of a class is its functions, the functions the compiler writes for every class, its table and its descriptor.
 - A dev build compiles one module at a time. Each object carries the copies its module uses, and the linker keeps one of each name.
 - A release build compiles the whole program, so each copy exists once. It then merges the copies whose code is identical and keeps the first.
-- `export type PersonList = List<Person>;` writes a copy into the C header of a library as an exported class. A generic `export fn` is refused, since C has no open generic.
+- C sees no generic and no copy of one. `export` before a generic function, struct or class is refused.
 - Every build checks every copy, `antic --front-end` and `anti check` included. An error that a copy alone shows stands in their output as in a build.
 - A generic whose copies name ever deeper copies of it, as `deep<T>` calling `deep<Tag<T>>`, would make copies without end, and the checker refuses it.
 
@@ -1028,7 +1025,7 @@ The program uses `pick` with four type arguments and `Slot` with three.
 The checker refuses each of the following.
 
 ```anti refused
-//! error: an `export fn` cannot be generic. Export a named copy with `export type`
+//! error: `export` takes a function, a struct, a union, an enum or a constant, and `id` is generic
 export fn id<T>(own a: T) -> T
 {
 	return a;
@@ -1167,7 +1164,7 @@ For a C programmer:
 For a C++ programmer:
 
 - A dev build compiles a copy in every module that uses it, as C++ instantiates per translation unit. A release build compiles each once.
-- No `extern template` and no explicit instantiation exist. `export type` is the form that puts one named copy into a library for C.
+- No `extern template` and no explicit instantiation exist.
 - The merge is by antic's IR. Two copies that differ only in a type of the same size, `i64` against a pointer, stay apart until the linker folds them.
 
 ## Generic declaration forms
@@ -1273,11 +1270,9 @@ fn positive(n: int) -> bool
 	return n > 0;
 }
 
-type Numbers = Stack<int>;
-
 fn main() -> int
 {
-	let s = Numbers { };
+	let s = Stack<int> { };
 	s.push(4);
 	s.push(9);
 	let empty = Stack<int> { };
@@ -1394,7 +1389,7 @@ A C++ template ships as source in a header, and every translation unit that incl
 
 ### The feature
 
-`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct, a class or a `type`, it carries the checked syntax tree with the type parameters open. It carries no source text.
+`antic -c` writes the library file of a module, `<module>.antl`, which [chapter 18]({{% relref "18-the-tool" %}}) describes. For every `pub` generic of the module, a function, a struct or a class, it carries the checked syntax tree with the type parameters open. It carries no source text.
 
 - A module that imports the library makes its copies from that tree with its own arguments. A copy has the path of the module that declares the generic, `com.example.shelf.largest<int>`. Two modules that make one copy therefore make one type and one symbol.
 - A copy reaches what the body of the generic reaches, the private functions and constants of the library module among them. `counted` below calls the private `clamp`.
@@ -1525,7 +1520,7 @@ The choice among the forms of a library that serves many types:
 
 - A generic in a library costs each user a copy and nothing at run time. It suits containers and algorithms whose speed depends on the type.
 - A function of the library over an interface pointer is compiled once, into the library, and every user calls the same code through the table. It suits behaviour whose cost lies in the work and not in the call.
-- `export type IntList = List<int>;` puts one named copy into a library for C, as the section on copies shows, since C has no open generic.
+- A library for C exports functions over the types it chose, since C sees no generic. The `export class` of a library holds its list in a private field.
 
 ### Pitfalls
 

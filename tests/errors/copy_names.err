@@ -1,1 +1,1 @@
-copy_names.anti:4:13: error: a copy of `Pair` has a name longer than 65536 bytes
+copy_names.anti:10:9: error: a copy of `deep` has a name longer than 65536 bytes

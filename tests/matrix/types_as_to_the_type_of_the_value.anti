@@ -21,13 +21,16 @@ union Word
 	low: u8,
 }
 
-type Pair = (int, int);
-
-type Maybe = ?int;
-
 fn twice(n: int) -> int
 {
 	return n * 2;
+}
+
+// `as` takes no `?` before its type, so an optional is named by a type
+// parameter.
+fn same<T>(own v: T) -> T
+{
+	return v as T;
 }
 
 fn main() -> int
@@ -47,12 +50,12 @@ fn main() -> int
 	let w = Word { whole: 258 } as Word;
 	printf("union %d\n".ptr, w.low as c_int);
 	let o: ?int = 6;
-	let q = o as Maybe;
+	let q = same<?int>(o);
 	printf("optional %lld\n".ptr, q ?? 0);
 	let f = twice as fn(int) -> int;
 	printf("function %lld\n".ptr, f(4));
-	let t: Pair = (8, 9);
-	printf("alias %lld\n".ptr, (t as Pair).0 + (t as (int, int)).1);
+	let t: (int, int) = (8, 9);
+	printf("tuple %lld\n".ptr, (t as (int, int)).0 + (t as (int, int)).1);
 	let b = true as bool;
 	let c = 'x' as char;
 	printf("bool and char %d %d\n".ptr, b as c_int, (c == 'x') as c_int);

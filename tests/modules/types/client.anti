@@ -39,16 +39,16 @@ fn main() -> int
 	}
 	printf("enum %lld %d %d\n".ptr, n, l as c_int,
 		(types.level_of(5) == types.Level.Low) as c_int);
-	let row: types.Row = [1, 2, 3];
+	let row: [3]int = [1, 2, 3];
 	let i = 2;
 	row[i] += 10;
-	printf("alias of an array %lld %lld\n".ptr, types.row_sum(row), row.len);
-	let maybe: types.Maybe = o;
+	printf("array %lld %lld\n".ptr, types.row_sum(row), row.len);
+	let maybe: ?types.Odd = o;
 	n = 0;
 	if let v = maybe {
 		n = v.tag as int;
 	}
-	printf("alias of an optional %lld\n".ptr, n);
+	printf("optional %lld\n".ptr, n);
 	let p = types.Pressed<u32> { a: 1, v: 99 };
 	let at = &p.v;
 	*at += 1;

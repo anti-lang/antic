@@ -1131,9 +1131,9 @@ static struct type *check_cast(struct checker *c, struct expr *e)
         return check_class_cast(c, e, from, to);
     }
     /* DESIGN: `as` to the type a value has already is a conversion that
-       does nothing, for every type, by R059 of "Rules of 2026-10-13". An
-       alias and a type parameter may name that type, so the program
-       cannot always leave the `as` out. */
+       does nothing, for every type, by R059 of "Rules of 2026-10-13". A type
+       parameter may name that type, so the program cannot always leave
+       the `as` out. */
     if (from == to) {
         return to;
     }
@@ -1687,9 +1687,7 @@ static struct type *check_struct_lit(struct checker *c, struct expr *e,
                           (int)name->length, name->text);
             return sema_builtin(c, TYPE_ERROR);
         } else {
-            t = sym->item != NULL && sym->item->kind == ITEM_TYPE
-                    ? sema_alias_type(c, sym)
-                    : sym->type;
+            t = sym->type;
         }
     }
     if (t->kind == TYPE_STRUCT && sema_generic_open(c, e, t, expected)) {

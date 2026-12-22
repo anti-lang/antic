@@ -1190,21 +1190,19 @@ bool antl_write(struct text *out, const struct interface *iface,
            file sees the form the declaration wrote. The type alone gives
            the `?*Error` of the ABI and never the form. `worker` is
            recorded for the same reason, and `anti doc` prints it. */
-        /* Bit 3 marks the name a `type` declares, bit 4 a generic
-           function, whose declaration the section of the generics
-           holds, and bit 5 a function written `operator fn`, which an
-           importing module finds as the hook of a struct. */
+        /* Bit 3 marks a generic function, whose declaration the section of
+           the generics holds, and bit 4 a function written `operator fn`,
+           which an importing module finds as the hook of a struct. */
         antl_put_u8(&w, (uint8_t)((unsigned)sym->exported |
                                   (unsigned)sym->may_fail << 1 |
                                   (unsigned)sym->worker << 2 |
-                                  (unsigned)sym->alias << 3 |
                                   (unsigned)(sym->kind == SYMBOL_FN &&
                                              sym->item != NULL &&
                                              sym->item->type_param_count > 0)
-                                      << 4 |
+                                      << 3 |
                                   (unsigned)(sym->kind == SYMBOL_FN &&
                                              sym->is_operator)
-                                      << 5));
+                                      << 4));
         /* R178 of "Rules of 2026-10-13": the names the declaration spells
            its types with, which `anti doc` writes. */
         antl_put_u32(&w, sym->spelled);

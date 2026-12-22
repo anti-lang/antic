@@ -214,21 +214,21 @@ fn main() -> int
 		r43 as c_int,
 		r44 as c_int,
 		r45 as c_int);
-	let r51 = settle<Op>(true, twice, thrice);
-	let r52 = settle<Op>(false, twice, thrice);
-	let r53 = chosen<Op>(0, twice, thrice);
-	let r54 = chosen<Op>(1, twice, thrice);
-	let r55 = chosen<Op>(2, twice, thrice);
+	let r51 = settle<fn(int) -> int>(true, twice, thrice);
+	let r52 = settle<fn(int) -> int>(false, twice, thrice);
+	let r53 = chosen<fn(int) -> int>(0, twice, thrice);
+	let r54 = chosen<fn(int) -> int>(1, twice, thrice);
+	let r55 = chosen<fn(int) -> int>(2, twice, thrice);
 	printf("function value: %d %d, %d %d %d\n".ptr, r51(5) as c_int,
 		r52(5) as c_int,
 		r53(5) as c_int,
 		r54(5) as c_int,
 		r55(5) as c_int);
-	let r56 = settle<Risky>(true, failing, passing);
-	let r57 = settle<Risky>(false, failing, passing);
-	let r58 = chosen<Risky>(0, failing, passing);
-	let r59 = chosen<Risky>(1, failing, passing);
-	let r60 = chosen<Risky>(2, failing, passing);
+	let r56 = settle<fn(int) -> int may fail>(true, failing, passing);
+	let r57 = settle<fn(int) -> int may fail>(false, failing, passing);
+	let r58 = chosen<fn(int) -> int may fail>(0, failing, passing);
+	let r59 = chosen<fn(int) -> int may fail>(1, failing, passing);
+	let r60 = chosen<fn(int) -> int may fail>(2, failing, passing);
 	printf("may-fail function value: %d %d, %d %d %d\n".ptr, result_of(r56) as c_int,
 		result_of(r57) as c_int,
 		result_of(r58) as c_int,
@@ -246,7 +246,3 @@ fn main() -> int
 		r65.n as c_int);
 	return 0;
 }
-
-type Op = fn(int) -> int;
-
-type Risky = fn(int) -> int may fail;

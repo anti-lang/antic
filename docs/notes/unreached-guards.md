@@ -881,7 +881,7 @@ that the suite misses.
 | `take` of `bindexpr.c` | An operator of one byte, `<` or `>`. | The levels of `binary` name `<<` and `>>`, and no operator of one byte of them. |
 | `member_end` | A POSIX class whose scan stops at its closing pair, but not at the end of the class. | The scan goes on past every pair that is not the closing one. |
 | `anti_rt_regex_group_number` | A name that PCRE2 names more than once and the name table lacks. | PCRE2 gives `PCRE2_ERROR_NOUNIQUESUBSTRING` for a name its table holds. |
-| `is_item`, `resolve_name`, `copy_link` | No page. | Every page and the index pass the page they write. |
+| `is_item`, `resolve_name` | No page. | Every page and the index pass the page they write. |
 | `resolve_name` | A name that ends in `(` and a byte other than `)`. | `is_name` refuses a `(` that is not the `()` at its end. |
 | `doc_html` | A list without an item. | A list starts with its first item. |
 
@@ -2003,7 +2003,7 @@ neither file. Each file misses two sides, and each side is a guard.
 |---|---|---|
 | `ir_reach` of `src/antic/reach.c`, line 188 | Every datum of the unit as an entry with no unit named. | `optimize_module` of `src/antic/optimize.c` alone asks for `all`, with the module that `back_end` of `src/antic/driver.c` passes, the path of the source or the module of a library file. |
 | `ir_reach` of `src/antic/reach.c`, line 189 | A datum without a module, defined and kept, that is no export. | Each datum without a module is written by `runtime_global` of `src/antic/lower_desc.c` or by `src/antic/whole_tables.c`, and each is an export, which the line before takes. |
-| `sema_chain_add` of `src/antic/sema_chain.c`, line 25 | No declaration. | `const_deps_add` of `src/antic/sema_const.c` and `alias_deps_of` of `src/antic/sema_generic.c` pass a declaration they found alone. |
+| `sema_chain_add` of `src/antic/sema_chain.c`, line 25 | No declaration. | `const_deps_add` of `src/antic/sema_const.c` passes a declaration it found alone. |
 | `sema_chain_prepare` of `src/antic/sema_chain.c`, line 82 | A declaration on the walk that is resolved or busy. | `sema_chain_add` adds a declaration that is neither. The walk resolves nothing, and each caller runs it with no declaration of its kind busy, at a depth of zero. |
 
 ## Not in this note

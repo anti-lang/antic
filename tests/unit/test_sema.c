@@ -789,7 +789,7 @@ void test_sema_generic_copies(void)
                  1, 10, "struct `A<int>` contains itself");
     /* The cycle closes when its last copy is filled, after a check of
        the first measured the second as empty. */
-    rejects_also("struct A<T> { b: B<T>, }\ntype X = A<int>;\n"
+    rejects_also("struct A<T> { b: B<T>, }\nstruct X { a: A<int>, }\n"
                  "struct B<T> { a: A<T>, }\nfn f(x: X) { }\n",
                  3, 10, "struct `B<int>` contains itself");
     /* A copy whose base is the copy itself, and a base that comes back
@@ -930,42 +930,6 @@ void test_sema_chains(void)
     rejects(text_cstr(&source), 257, 8,
             "the values of struct `D` nest deeper than 256 levels");
     text_free(&source);
-
-    /* Each `type` line names the next. */
-    for (i = 0; i < 30000; i++) {
-        text_appendf(&source, "type T%d = T%d;\n", i, i + 1);
-    }
-    text_append(&source, "type T30000 = int;\n"
-                         "fn f() -> T0 { let x: T0 = 1; return x; }\n");
-    accepts(text_cstr(&source));
-    text_free(&source);
-    /* A cycle through the whole chain is refused where the resolution
-       nests too deep. */
-    for (i = 0; i < 3000; i++) {
-        text_appendf(&source, "type T%d = T%d;\n", i, (i + 1) % 3000);
-    }
-    rejects(text_cstr(&source), 63, 6,
-            "type `T62` needs a chain of more than 64 types");
-    text_free(&source);
-    /* A short cycle keeps its message. */
-    rejects("type A = B;\ntype B = A;\nfn f(a: A) { }\n", 1, 6,
-            "type `A` names itself");
-    /* A chain of `type` lines puts types inside each other, deeper than
-       any the program writes. */
-    for (i = 0; i < 300; i++) {
-        text_appendf(&source, "type P%d = *P%d;\n", i, i + 1);
-    }
-    text_append(&source, "type P300 = int;\nfn f(p: P0) { }\n");
-    rejects(text_cstr(&source), 44, 12,
-            "the type nests deeper than 256 levels");
-    text_free(&source);
-    for (i = 0; i < 150; i++) {
-        text_appendf(&source, "type Q%d = ?(Q%d, int);\n", i, i + 1);
-    }
-    text_append(&source, "type Q150 = int;\nfn f(q: Q0) { }\n");
-    rejects(text_cstr(&source), 22, 13,
-            "the type nests deeper than 256 levels");
-    text_free(&source);
 }
 
 /* A member reached through a type, a function named on a value and the
@@ -1004,5 +968,5 @@ void test_sema_members(void)
     rejects("enum B { Y }\nenum A: B { X }\nfn f() -> A { return A.X; }", 2,
             9, "the underlying type of an enum is an integer type, found "
             "`B`");
-    accepts("type W = u8;\nenum A: W { X = 3 }\nfn f() -> A { return A.X; }");
+    accepts("enum A: u8 { X = 3 }\nfn f() -> A { return A.X; }");
 }

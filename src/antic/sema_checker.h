@@ -58,15 +58,15 @@ struct narrowing {
     struct type *type;
 };
 
-/* DESIGN: the context of the code being checked is where it stands and how
-   it is checked. sema_enter makes one current and sema_leave puts the one
-   before it back, and nothing else writes it. A switch written by hand saved
-   some fields and not others, so a constant first evaluated in a signature
-   resolved its names there (S04 of the audit). A declaration that is
-   resolved on its first use, a constant or an alias, is resolved in the context of the declaration, which sema_declaration_context
-   gives. That context is never quiet, so a probe caches no result a loud
-   check would not, and the declaration reports its own errors at its
-   place. */
+/* DESIGN: the context of the code being checked is where it stands and how it
+   is checked. sema_enter makes one current and sema_leave puts the one before
+   it back, and nothing else writes it. A switch written by hand saved some
+   fields and not others, so a constant first evaluated in a signature
+   resolved its names there (S04 of the audit). A constant is
+   resolved on its first use, and it is resolved in the context of the
+   declaration, which sema_declaration_context gives. That context is never
+   quiet, so a probe caches no result a loud check would not, and the
+   declaration reports its own errors at its place. */
 struct context {
     struct scope *scope;        /* the innermost block, or the module's */
     struct item *function;      /* the function whose body is checked */
@@ -153,7 +153,6 @@ struct checker {
     /* The constant whose value is being folded, innermost first, which a
        field default that reaches its own fold names as the cycle. */
     const struct symbol *folding;
-    int alias_depth;            /* `type` lines resolved inside each other */
     /* The callee of the call checked now, which may name a generic
        function without its arguments. */
     const struct expr *callee;
@@ -705,7 +704,6 @@ struct symbol *sema_type_param_find(const struct checker *c,
                                     const struct name *name);
 void sema_declare_generics(struct checker *c);
 void sema_resolve_generics(struct checker *c);
-struct type *sema_alias_type(struct checker *c, struct symbol *sym);
 void sema_run_pending(struct checker *c);
 bool sema_has_params(const struct type *t);
 bool sema_names_param(const struct type *t, const struct type *param);

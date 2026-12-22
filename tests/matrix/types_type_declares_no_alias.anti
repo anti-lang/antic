@@ -1,0 +1,22 @@
+//! `type` declares no alias, and before a name at the start of an item it gets
+//! one message. Type parameters after the name change nothing, and the struct
+//! after it is declared as written.
+
+struct Box<T>
+{
+	v: T,
+}
+
+/// Another name of a box.
+type Wrap < T > = Box < T >;
+
+struct Point
+{
+	x: int,
+}
+
+fn main() -> int
+{
+	let p = Point { x: 0 };
+	return p.x;
+}

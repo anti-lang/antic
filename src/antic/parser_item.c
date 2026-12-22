@@ -473,25 +473,6 @@ static struct item *item_level(struct parser *p)
         return class_item(p, it);
     case TOKEN_ENUM:
         return enum_item(p, it);
-    case TOKEN_TYPE:
-        /* `type People = List<Person>;` names a type, and
-           `export type PersonList = List<Person>;` offers it to C. */
-        parser_next(p);
-        it->kind = ITEM_TYPE;
-        if (!parser_expect_name(p, &it->name)) {
-            return NULL;
-        }
-        /* An alias names one type, by R060. */
-        if (parser_check(p, TOKEN_LT)) {
-            parser_error_here(p, "a `type` alias takes no type parameters");
-            return NULL;
-        }
-        if (!parser_expect(p, TOKEN_ASSIGN) ||
-            (it->type = parser_type(p)) == NULL ||
-            !parser_expect(p, TOKEN_SEMICOLON)) {
-            return NULL;
-        }
-        return it;
     case TOKEN_LET:
         /* DESIGN: a module variable, by `P-5` of docs/v2-spec.md. C reads
            no variable of a module, so the header declares none, by the

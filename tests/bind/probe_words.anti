@@ -8,7 +8,7 @@ extern fn printf(format: ?*byte, ...) -> c_int;
 struct Boxtype
 {
 	c: u8,
-	t: words.type_,
+	t: words.type,
 }
 
 struct Boxdup
@@ -39,15 +39,15 @@ fn dump(name: str, p: *byte, n: int)
 
 fn main() -> int
 {
-	printf("type size %d align %d\n".ptr, size_of(words.type_) as c_int,
-		(size_of(Boxtype) - size_of(words.type_)) as c_int);
-	let v0 = alloc(words.type_, 1) else { return 1; };
-	clear(v0 as *byte, size_of(words.type_));
+	printf("type size %d align %d\n".ptr, size_of(words.type) as c_int,
+		(size_of(Boxtype) - size_of(words.type)) as c_int);
+	let v0 = alloc(words.type, 1) else { return 1; };
+	clear(v0 as *byte, size_of(words.type));
 	v0.a = 1;
-	dump("type.a", v0 as *byte, size_of(words.type_));
-	clear(v0 as *byte, size_of(words.type_));
+	dump("type.a", v0 as *byte, size_of(words.type));
+	clear(v0 as *byte, size_of(words.type));
 	v0.s = words.self_.fn_;
-	dump("type.s", v0 as *byte, size_of(words.type_));
+	dump("type.s", v0 as *byte, size_of(words.type));
 	free(v0);
 	printf("dup size %d align %d\n".ptr, size_of(words.dup_) as c_int,
 		(size_of(Boxdup) - size_of(words.dup_)) as c_int);

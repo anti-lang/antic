@@ -653,7 +653,6 @@ enum item_kind {
     ITEM_CONST,
     ITEM_ENUM,
     ITEM_CLASS,
-    ITEM_TYPE,                      /* `type People = List<Person>;` */
     ITEM_VAR                        /* `let calls: int = 0;` */
 };
 
@@ -684,7 +683,7 @@ struct item {
        is then NULL. */
     bool never;
     struct block *body;             /* ITEM_FN */
-    struct type_expr *type;         /* ITEM_CONST, ITEM_TYPE, ITEM_VAR */
+    struct type_expr *type;         /* ITEM_CONST, ITEM_VAR */
     /* The type parameters between `<` and `>` after the name of a
        function, a struct or a class. None for an item that is
        not generic. */

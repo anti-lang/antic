@@ -179,6 +179,3 @@ pub class Shelf<T: eq + lt, N: int>
 		return self.items[0];
 	}
 }
-
-/// A shelf of four radii.
-pub type Radii = Shelf<int, 4>;

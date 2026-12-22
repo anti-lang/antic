@@ -41,10 +41,6 @@ enum Level
 	High,
 }
 
-/// An alias.
-//# A note on the alias.
-type Row = [2]int;
-
 /// An interface.
 abstract class Named
 {
@@ -130,7 +126,7 @@ fn main() -> int
 	let p = Point { x: 1, y: 2 } + Point { x: 10, y: 20 };
 	let w = Word { whole: 0x0102 };
 	let l = Level.High;
-	let row: Row = [5, /*# in a literal */ 6]; //# after a statement
+	let row: [2]int = [5, /*# in a literal */ 6]; //# after a statement
 	let c = Counter { };
 	let named: *Named = &c.named;
 	printf("%lld %lld %lld %d %d %lld %lld %lld %d %lld %lld\n".ptr, LIMIT, p.x, p.y,

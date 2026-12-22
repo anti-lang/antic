@@ -3,7 +3,7 @@
 
 import com.example.frame.{corner, twice};
 import com.example.shapes.{Color, Counter, Holder, Measured, ORIGIN_X, Pair,
-	Point, Row, area, larger};
+	Point, area, larger};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -43,7 +43,7 @@ fn main() -> int
 	printf("size %d\n".ptr, m.size() as c_int);
 	delete(sq);
 	let pair = Pair<int> { a: 1, b: 9 };
-	let row: Row = pair;
+	let row: Pair<int> = pair;
 	printf("larger %d %d\n".ptr, larger(row.a, row.b) as c_int,
 		least(row.a, row.b) as c_int);
 	let held = alloc Holder<int> { item: 11 };

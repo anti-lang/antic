@@ -81,8 +81,6 @@ export fn exported<T>(own a: T) -> T
 	return a;
 }
 
-export type Exported = Circle;
-
 fn loose<T: nothing>(own a: T) -> T
 {
 	return a;
@@ -92,8 +90,6 @@ fn classy<T: Plain>(own a: T) -> T
 {
 	return a;
 }
-
-type Itself = Itself;
 
 // Each copy names a deeper one.
 struct Grow<T>

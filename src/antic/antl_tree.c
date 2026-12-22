@@ -34,10 +34,10 @@
 /* The file stores these enums as bytes. */
 _Static_assert(EXPR_PATTERN == 29, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
-_Static_assert(ITEM_TYPE == 7, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
    the reader of an item refuses the kind. */
-_Static_assert(ITEM_VAR == 8, "raise ANTL_VERSION, then update this");
+_Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 8, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
 _Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
@@ -815,7 +815,7 @@ static void io_item_body(struct io *io, struct item *it)
     void *array;
     size_t i;
 
-    IO_ENUM(io, it->kind, ITEM_TYPE);
+    IO_ENUM(io, it->kind, ITEM_CLASS);
     io_pos(io, &it->pos);
     io_name(io, &it->name);
     io_pos(io, &it->name_pos);
@@ -1342,7 +1342,7 @@ static const struct symbol *class_has(const struct interface *lib,
 
     for (i = 0; i < lib->item_count; i++) {
         const struct symbol *s = lib->items[i];
-        if (s->kind != SYMBOL_STRUCT || s->alias || s->type == NULL) {
+        if (s->kind != SYMBOL_STRUCT || s->type == NULL) {
             continue;
         }
         for (j = 0; j < s->type->member_count; j++) {
@@ -1592,7 +1592,7 @@ static struct symbol *listed(struct reader *r, const struct name *name,
 
     for (i = 0; i < r->iface->item_count; i++) {
         struct symbol *sym = r->iface->items[i];
-        if (sym->kind == kind && !sym->alias &&
+        if (sym->kind == kind &&
             types_same_name(&sym->name, name)) {
             return sym;
         }

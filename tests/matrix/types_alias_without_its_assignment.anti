@@ -1,8 +1,0 @@
-//! A type alias gives its type after `=`.
-
-type People int;
-
-fn main() -> int
-{
-	return 0;
-}

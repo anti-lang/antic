@@ -215,20 +215,6 @@ struct type {
     const struct symbolic **values; /* a copy: the constants, or NULL */
     struct type *copies;            /* a generic: its copies */
     struct type *next_copy;
-    /* DESIGN: a copy that `export type Name = G<Args>;` offers to C is
-       an export class to C under the name the `type` gives it. Its
-       table, its descriptor, its init and its functions carry that name
-       in their C symbols, and the header writes it. Empty for every
-       other type, whose C name is its name. */
-    struct name c_name;
-    /* DESIGN: a copy whose C name the reader of a library file gave, from
-       an `export type` of another module, by 3 of "Answers of 2026-11-20"
-       in docs/decisions.md. The header writes the copy by that name. The
-       module of that `type`, c_name_home, defines the symbols of the
-       name, and a module that uses the copy refers to them, so the
-       program holds one copy, by 3 of "Answers of 2026-11-21". */
-    bool c_name_read;
-    const char *c_name_home;
     bool generic_ready;             /* a generic: its fields are known */
     /* A copy whose generic has not given it its fields yet. types_nest
        measures it as empty and keeps no height of a type that holds it,
@@ -253,9 +239,11 @@ struct type {
     /* DESIGN: how many levels of pointers, arrays, slices, function
        types, tuples, `?T` and type arguments the type stands above
        the names in it, 0 for a name. Each constructor sets it from the
-       parts, so the checker refuses a type deeper than TYPES_NEST_MAX
-       where it is made from what the program writes, and no walk over
-       the parts of a type recurses past the limit. */
+       parts. A type the program writes nests no deeper than its source,
+       which the parser refuses past PARSE_DEPTH_MAX levels. The checker
+       refuses a copy of a generic whose arguments stand deeper than
+       TYPES_NEST_MAX, so no walk over the parts of a type recurses
+       without a limit. */
     uint32_t depth;
     /* The walk of types_nest: its state, and the number of levels the
        values of the type nest once it is done. */
@@ -624,9 +612,6 @@ bool types_holds_union(const struct type *t);
 struct type *types_match_plain(struct types *types, struct type *t);
 /* A new type parameter named name. Each call returns a distinct type. */
 struct type *types_param(struct types *types, struct name name);
-/* The name of t in C: the name an `export type` gives a copy, and the
-   name of any other type. */
-struct name types_c_name(const struct type *t);
 
 /* The tuple of the element types, interned. Its fields are `_0`, `_1`
    and on, in the order the elements were written. */

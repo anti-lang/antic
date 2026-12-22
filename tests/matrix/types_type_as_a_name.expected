@@ -1,0 +1,6 @@
+exit 0
+function 8
+type parameter 5
+field 7
+enum value 1
+local 10

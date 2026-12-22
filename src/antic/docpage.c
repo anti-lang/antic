@@ -54,8 +54,6 @@ static void entry_free(struct doc_entry *e)
     text_free(&e->signature);
     text_free(&e->name);
     text_free(&e->doc);
-    text_free(&e->copy_of_module);
-    text_free(&e->copy_of);
 }
 
 void antic_doc_page_free(struct doc_page *page)
@@ -531,22 +529,6 @@ static void body_entries(struct doc_entry *item, const struct type *t)
     }
 }
 
-/* `type Name = T`. A name of a copy of a generic links to the generic. */
-static void alias_signature(struct doc_entry *one, const struct name *name,
-                            const struct type *t)
-{
-    text_appendf(&one->signature, "pub type %.*s = ", (int)name->length,
-                 name->text);
-    types_name_doc(&one->signature, t, spelled_now, quals_now,
-                   qual_count_now);
-    if (t->generic != NULL) {
-        text_append_bytes(&one->copy_of_module, t->generic->module.text,
-                          t->generic->module.length);
-        text_append_bytes(&one->copy_of, t->generic->name.text,
-                          t->generic->name.length);
-    }
-}
-
 /* One item of the public interface. */
 static void interface_item(struct doc_page *p, const struct symbol *sym)
 {
@@ -571,10 +553,6 @@ static void interface_item(struct doc_page *p, const struct symbol *sym)
     colon = memchr(shown.text, ':', shown.length);
     if (colon != NULL) {
         shown.length = (size_t)(colon - shown.text);
-    }
-    if (sym->alias) {
-        alias_signature(one, &sym->name, sym->type);
-        return;
     }
     switch (sym->kind) {
     case SYMBOL_FN:

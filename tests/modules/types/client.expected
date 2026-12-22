@@ -5,8 +5,8 @@ sizes here 11 16 4 1
 bitfields 6 29 28999
 union 123f 63
 enum 2 200 1
-alias of an array 16 3
-alias of an optional 7
+array 16 3
+optional 7
 generic packed struct 100 5 9 3
 keep fn 4
 fn 6

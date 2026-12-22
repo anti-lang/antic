@@ -1,8 +1,0 @@
-//! A type alias names itself after `type`, as `type Count = int;` does.
-
-type = int;
-
-fn main() -> int
-{
-	return 0;
-}

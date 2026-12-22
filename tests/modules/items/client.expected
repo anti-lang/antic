@@ -15,6 +15,6 @@ interface tag second third mine
 variable 7 111
 generic class 4 1 1 2
 generic interface 6
-alias 10 100 1
-alias of a copy 2 4 6
+array of a struct 10 100 1
+copy 2 4 6
 constraint 1

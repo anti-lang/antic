@@ -58,7 +58,7 @@ Three limits of this reading matter to a matrix step:
 
 ### Keywords and symbols
 
-`src/antic/lexer.c` holds 80 keywords in `kinds`:
+`src/antic/lexer.c` holds 79 keywords in `kinds`:
 
 `as` `break` `const` `continue` `do` `else` `export` `extern` `fn` `if`
 `import` `let` `pub` `return` `struct` `while` `union` `true` `false` `none`
@@ -69,7 +69,7 @@ Three limits of this reading matter to a matrix step:
 `self` `abstract` `concrete` `enum` `inherits` `class`
 `super` `is` `dup` `delete` `destroy` `static` `assert` `switch` `for` `defer`
 `implements` `catch` `try` `yield` `tests`
-`fail` `here` `atomic` `type`
+`fail` `here` `atomic`
 
 It reserves one more word, `thread`, which is no keyword and no name.
 
@@ -125,7 +125,6 @@ asks for it with `parser_is_word`:
 | `abstract` before `class` | `ITEM_CLASS` with a mark | `parser_item.c` |
 | `const N: T = e;` | `ITEM_CONST` | `parser_item.c` |
 | `let name: T = e;` | `ITEM_VAR` | `parser_item.c` |
-| `type Name<T> = ...;` | `ITEM_TYPE` | `parser_item.c` |
 | `pub`, `export` before an item | `enum visibility`, the export mark | `parser_item.c` |
 
 The members of a class body, from `parser_item.c` and `parser_decl.c`:
@@ -309,12 +308,12 @@ result of an exported function and of a callback.
 | `int`, `u8`, `f32`, `str`, `c_int` and the other built-in names | `TYPEX_BUILTIN` |
 | `Name`, `module.Name`, `Name<A, B>` | `TYPEX_NAMED` |
 | `*T`, `?*T` | `TYPEX_POINTER` |
-| `[N]T` | `TYPEX_ARRAY` |, slice literal `matrix/types_forms`, call `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| `[]T` | `TYPEX_SLICE` |, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice`, `type` alias `matrix/types_forms` | none |
+| `[N]T` | `TYPEX_ARRAY` |, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
+| `[]T` | `TYPEX_SLICE` |, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice` | none |
 | `fn(A) -> R`, `fn(A) -> R may fail`, `?fn(A)`, `keep fn` | `TYPEX_FN` |
 | `(A, B)` | `TYPEX_TUPLE` |
 | a constant as a type argument, `Ring<int, 8>` | `TYPEX_CONST` |
-| `?T` | `TYPEX_OPTIONAL` |, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
+| `?T` | `TYPEX_OPTIONAL` |, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms` | none |
 
 The mark `own` stands before a type, `lent` before the result of `operator
 fn value` and a part of its tuple, and `atomic` before the name of a field.
@@ -350,8 +349,8 @@ A statement has no cell at module level. An item has five contexts, and each
 row holds the ones that apply to it: module level, class body, generic,
 `tests` block and library module. A type form
 stands in a position instead: a `let`, a parameter, a result, a field, an
-`as`, an `alloc`, a `size_of`, a `const`, a slice literal, a call, a `type`
-alias and a library module.
+`as`, an `alloc`, a `size_of`, a `const`, a slice literal, a call and a
+library module.
 
 The library module is the nearest the dumps come to "a type in a library
 file". A matrix step that takes it compiles the module with `-c` and uses
@@ -420,14 +419,14 @@ column means that no source holds the row at all.
 |---|---|---|---|---|---|
 | Flow | 23 | 256 | 0 | 71 | 0 |
 | Values | 37 | 474 | 0 | 845 | 1 |
-| Types | 29 | 164 | 9 | 0 | 0 |
+| Types | 28 | 151 | 9 | 0 | 0 |
 | Ownership | 16 | 152 | 6 | 74 | 0 |
 | Errors | 11 | 93 | 0 | 34 | 0 |
 | Threads | 10 | 107 | 1 | 120 | 0 |
 | Classes | 17 | 39 | 0 | 0 | 0 |
 | Modules | 16 | 28 | 0 | 0 | 0 |
 | Checks | 6 | 54 | 0 | 0 | 0 |
-| All | 165 | 1367 | 16 | 1144 | 1 |
+| All | 164 | 1354 | 16 | 1144 | 1 |
 
 ### Flow
 
@@ -794,17 +793,17 @@ has no test here.
 
 | Construct | Held, with the first source that holds it | Open |
 |---|---|---|
-| named or built-in type | `let` `programs/alias_bytes`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_access`, `as` `programs/alias_access`, `alloc` `programs/alias_integers`, `size_of` `programs/alias_view_passed`, `const` `programs/alloc_owning`, slice literal `programs/assign_owned`, call `programs/caller_params`, `type` alias `programs/generic_unused`, library module `modules/access/com/example/ledger`, base of an enum `programs/alias_integers`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list` | none |
-| `*T` | `let` `programs/class_is`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_pointers`, `as` `programs/alias_access`, `alloc` `programs/generic_copies`, slice literal `programs/generic_copies`, call `std/collection`, library module `modules/access/com/example/ledger`, literal `programs/generic_copies`, `size_of` `matrix/types_forms`, `const` `matrix/types_const_of_a_pointer`, `type` alias `matrix/types_forms` | none |
-| `?*T` | `let` `programs/handler_yields_none`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alloc_owning`, `as` `programs/alias_c_functions`, `alloc` `std/builder_take_in`, `size_of` `programs/optional_values`, library module `modules/chain/com/example/animal`, `const` `matrix/types_forms`, slice literal `matrix/types_forms`, call `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| `?T` | `let` `programs/argument_order`, parameter `programs/optional_values`, result `programs/argument_order`, field `programs/optional_values`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, slice literal `programs/owned_buffers`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| `[]T` | `let` `programs/optional_values`, parameter `programs/alias_arrays`, result `programs/eq_kinds`, field `programs/alias_pointers`, `alloc` `std/serialize_null`, slice literal `programs/assign_owned`, call `errors/copies_many`, library module `modules/closures/com/example/walk`, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice`, `type` alias `matrix/types_forms` | none |
-| `[N]T` | `let` `programs/alias_pointers`, parameter `programs/alias_arrays`, result `programs/generic_constants`, field `programs/alias_arrays`, `as` `programs/alias_arrays`, `alloc` `programs/loops`, `size_of` `matrix/values_types_and_constants`, `const` `programs/const_data`, library module `modules/generic_hooks/com/example/row`, slice literal `matrix/types_forms`, call `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| `fn(A) -> R` | `let` `programs/callbacks`, parameter `programs/alias_c_functions`, result `programs/closures`, field `programs/alias_pointers`, `as` `programs/alias_pointers`, call `programs/generic_fn_args`, library module `modules/closures/com/example/walk`, literal `programs/generic_fn_args`, `alloc` `matrix/types_forms`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_fn` T014, slice literal `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| `keep fn` | parameter `matrix/types_forms`, library module `modules/types/com/example/types`, `let` `matrix/types_keep_fn_in_a_let` | `keep` marks a parameter and a parameter of a function type, and the parser reads it in no other place: result, field, `as`, `alloc`, `size_of`, `const`, slice literal, call, `type` alias |
-| tuple type `(A, B)` | `let` `programs/for_patterns`, parameter `programs/for_patterns`, result `programs/caller_params`, field `programs/for_patterns`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, call `std/collection_parts`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_a_tuple`, `const` `matrix/types_forms`, slice literal `matrix/types_forms`, `type` alias `matrix/types_forms` | none |
-| constant as a type argument | `let` `dump/generics`, parameter `matrix/types_forms`, field `matrix/types_constant_type_argument_in_a_field`, `size_of` `programs/generic_constants`, call `programs/checker_context`, `type` alias `doc/src/com/example/app`, library module `doc/src/com/example/shapes`, literal `programs/generic_constants`, result `matrix/types_forms`, `as` `matrix/types_as_to_a_constant_argument`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
-| type arguments `Name<A>` | `let` `matrix/types_forms`, parameter `programs/generic_constants`, result `programs/generic_copies`, field `programs/generic_hooks`, `as` `modules/generics/client`, `size_of` `programs/generic_constants`, call `programs/caller_params`, `type` alias `modules/direct/com/example/shapes`, library module `modules/access/com/example/ledger`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
+| named or built-in type | `let` `programs/alias_bytes`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_access`, `as` `programs/alias_access`, `alloc` `programs/alias_integers`, `size_of` `programs/alias_view_passed`, `const` `programs/alloc_owning`, slice literal `programs/assign_owned`, call `programs/caller_params`, library module `modules/access/com/example/ledger`, base of an enum `programs/alias_integers`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list` | none |
+| `*T` | `let` `programs/class_is`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alias_pointers`, `as` `programs/alias_access`, `alloc` `programs/generic_copies`, slice literal `programs/generic_copies`, call `std/collection`, library module `modules/access/com/example/ledger`, literal `programs/generic_copies`, `size_of` `matrix/types_forms`, `const` `matrix/types_const_of_a_pointer` | none |
+| `?*T` | `let` `programs/handler_yields_none`, parameter `programs/alias_access`, result `programs/alias_access`, field `programs/alloc_owning`, `as` `programs/alias_c_functions`, `alloc` `std/builder_take_in`, `size_of` `programs/optional_values`, library module `modules/chain/com/example/animal`, `const` `matrix/types_forms`, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
+| `?T` | `let` `programs/argument_order`, parameter `programs/optional_values`, result `programs/argument_order`, field `programs/optional_values`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, slice literal `programs/owned_buffers`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms` | none |
+| `[]T` | `let` `programs/optional_values`, parameter `programs/alias_arrays`, result `programs/eq_kinds`, field `programs/alias_pointers`, `alloc` `std/serialize_null`, slice literal `programs/assign_owned`, call `errors/copies_many`, library module `modules/closures/com/example/walk`, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice` | none |
+| `[N]T` | `let` `programs/alias_pointers`, parameter `programs/alias_arrays`, result `programs/generic_constants`, field `programs/alias_arrays`, `as` `programs/alias_arrays`, `alloc` `programs/loops`, `size_of` `matrix/values_types_and_constants`, `const` `programs/const_data`, library module `modules/generic_hooks/com/example/row`, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
+| `fn(A) -> R` | `let` `programs/callbacks`, parameter `programs/alias_c_functions`, result `programs/closures`, field `programs/alias_pointers`, `as` `programs/alias_pointers`, call `programs/generic_fn_args`, library module `modules/closures/com/example/walk`, literal `programs/generic_fn_args`, `alloc` `matrix/types_forms`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_fn` T014, slice literal `matrix/types_forms` | none |
+| `keep fn` | parameter `matrix/types_forms`, library module `modules/types/com/example/types`, `let` `matrix/types_keep_fn_in_a_let` | `keep` marks a parameter and a parameter of a function type, and the parser reads it in no other place: result, field, `as`, `alloc`, `size_of`, `const`, slice literal, call |
+| tuple type `(A, B)` | `let` `programs/for_patterns`, parameter `programs/for_patterns`, result `programs/caller_params`, field `programs/for_patterns`, `alloc` `programs/alloc_owning`, `size_of` `programs/alloc_owning`, call `std/collection_parts`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_a_tuple`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
+| constant as a type argument | `let` `dump/generics`, parameter `matrix/types_forms`, field `matrix/types_constant_type_argument_in_a_field`, `size_of` `programs/generic_constants`, call `programs/checker_context`, library module `doc/src/com/example/shapes`, literal `programs/generic_constants`, result `matrix/types_forms`, `as` `matrix/types_as_to_a_constant_argument`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
+| type arguments `Name<A>` | `let` `matrix/types_forms`, parameter `programs/generic_constants`, result `programs/generic_copies`, field `programs/generic_hooks`, `as` `modules/generics/client`, `size_of` `programs/generic_constants`, call `programs/caller_params`, library module `modules/access/com/example/ledger`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | `struct` | module level `programs/alias_access`, generic `programs/eq_default`, library module `modules/blocks/com/example/geo` | none |
 | default of a field of a struct | module level `matrix/types_struct_field_defaults`, generic `matrix/types_struct_generic_functions`, library module `matrix/types_struct_body_across_a_library_file_lib` | none |
 | function of a struct body | module level `matrix/types_struct_functions`, generic `matrix/types_struct_generic_functions`, library module `matrix/types_struct_body_across_a_library_file_lib` | none |
@@ -815,7 +814,6 @@ has no test here.
 | `enum` | module level `programs/alias_integers`, library module `modules/classlib/com/example/shapes` | none |
 | `enum` with a base type | `programs/alias_integers` | none |
 | `enum` value with a number | `programs/alias_integers` | none |
-| `type` alias | module level `programs/generic_unused`, library module `modules/direct/com/example/shapes`, generic `matrix/types_alias_with_type_parameters` | none |
 | type parameter `<T>` | `programs/caller_params` | none |
 | constant parameter `<N: int>` | `programs/checker_context` | none |
 | constraint on a parameter `<T: C>` | `programs/caller_params` | none |
@@ -850,10 +848,10 @@ themselves. `tests/matrix/` holds its sources under the names `types_*`.
   and an Anti source print the size, the alignment and the bytes of a
   field for the same types, so the layout of `size_of` is the C layout of
   the host. `abi/probe` held structs, unions and bitfields before.
-- 103 sources are refusals of one message each. They hold what `as`,
-  `const` and a `type` alias refuse, the words `packed` and `align` where
-  they do not stand, the types and widths of a bitfield, the values and
-  bases of an enum, and every pattern that the checker refuses.
+- 103 sources are refusals of one message each. They hold what `as`
+  and `const` refuse, the words `packed` and `align` where they do not
+  stand, the types and widths of a bitfield, the values and bases of an
+  enum, and every pattern that the checker refuses.
 - An `align(N)` below the alignment of the fields is an error of the back
   end that names the target. So is a bitfield whose unit is larger than
   its struct. `errors/layout` and `errors/layout_unit` hold them for
@@ -912,8 +910,7 @@ Where two rules meet, and where three do:
   part `arrays_of_arrays` of `types_arrays`.
 
 Three more refusals show T016, a constant index past the end of an array
-in a field, in an inner array and in a write. `fmt/alias_of_function` is
-the source of the test `fmt_alias_of_function`, T025.
+in a field, in an inner array and in a write.
 
 ### Ownership
 
@@ -1469,12 +1466,12 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
 
 The refusals at the boundary, `error_modules_*`, one message each:
 
-- A private item, fifteen kinds. They are a constant, a function, a
+- A private item, fourteen kinds. They are a constant, a function, a
   generic function and an `extern fn`. A struct as a literal and as a
   type, a generic struct, a union and an enum follow. A class as a literal
-  and as a base, an interface in a constraint, an alias and a name of a
-  direct import complete them. A private module variable makes the
-  sixteenth, and the interface is T087.
+  and as a base, an interface in a constraint and a name of a direct
+  import complete them. A private module variable makes the
+  fifteenth, and the interface is T087.
 - The members of a class of a library: six refusals
   `error_modules_member_*`. They hold a private field and function, in a
   literal and from a class below, and a private static function.

@@ -7,5 +7,5 @@ enum 2
 union 2
 optional 6
 function 8
-alias 17
+tuple 17
 bool and char 1 1

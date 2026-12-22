@@ -574,38 +574,6 @@ static void entry_list(struct text *out, const struct doc_entry *list,
     }
 }
 
-static const char *suffix_of(enum doc_form form);
-
-/* DESIGN: the name a `type` gives a copy of a generic links to that
-   generic, on the page of its module. The link stands after the
-   signature, which the page writes as code. */
-static void copy_link(struct text *out, const struct doc_entry *e,
-                      const struct doc_page *page, enum doc_form form)
-{
-    struct text href = {0};
-
-    if (e->copy_of.length == 0) {
-        return;
-    }
-    if (page == NULL || strcmp(text_cstr(&e->copy_of_module),
-                               text_cstr(&page->module)) != 0) {
-        text_appendf(&href, "%s%s", text_cstr(&e->copy_of_module),
-                     suffix_of(form));
-    }
-    text_appendf(&href, "#%s", text_cstr(&e->copy_of));
-    if (form == DOC_HTML) {
-        text_append(out, "<p>A copy of <a href=\"");
-        escape_html(out, text_cstr(&href), href.length);
-        text_append(out, "\"><code>");
-        escape_html(out, text_cstr(&e->copy_of), e->copy_of.length);
-        text_append(out, "</code></a>.</p>\n");
-    } else {
-        text_appendf(out, "A copy of [`%s`](%s).\n\n", text_cstr(&e->copy_of),
-                     text_cstr(&href));
-    }
-    text_free(&href);
-}
-
 static void entry_page(struct text *out, const struct doc_entry *e,
                        const struct doc_page *page, enum doc_form form)
 {
@@ -623,7 +591,6 @@ static void entry_page(struct text *out, const struct doc_entry *e,
         text_appendf(out, "## %s\n\n```anti\n%s\n```\n\n",
                      text_cstr(&e->name), text_cstr(&e->signature));
     }
-    copy_link(out, e, page, form);
     doc_body(out, &e->doc, page, form);
     entry_list(out, e->fields, e->field_count, DOC_CLASS_FIELDS, page, form);
     entry_list(out, e->members, e->member_count, DOC_CLASS_MEMBERS, page,

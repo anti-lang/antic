@@ -9,5 +9,8 @@ pub fn draw(radius: int) -> int
 	return shapes.area(c);
 }
 
-/// The shelf the program keeps two radii on.
-pub type Pair = shapes.Shelf<int, 2>;
+/// Give the shelf the program keeps two radii on.
+pub fn keep(s: *shapes.Shelf<int, 2>) -> *shapes.Shelf<int, 2>
+{
+	return s;
+}

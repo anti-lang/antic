@@ -32,7 +32,7 @@ fn main() -> int
 	meter.export_meter_reset();
 	printf("export class %d %d\n".ptr, before, meter.total);
 	let span = IntSpan { low: 3, high: 10 };
-	let other: exports.Span<c_int> = span;
-	printf("export type %d %d\n".ptr, exports.export_width(span), exports.export_width(other));
+	let other: exports.IntSpan = span;
+	printf("exported struct as a parameter %d %d\n".ptr, exports.export_width(span), exports.export_width(other));
 	return 0;
 }

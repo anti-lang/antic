@@ -2,7 +2,7 @@
 //! message: a constraint that names a module, a function or a struct of another
 //! module, `for` over a parameter that `value` alone constrains, a type without
 //! `lt` where a constraint names it, a type, a field and a struct where a
-//! constant stands, and `export type` of a tuple.
+//! constant stands.
 
 import anti.lang;
 import anti.text;
@@ -44,8 +44,6 @@ fn walk<T: value>(x: T)
 	for e in x {
 	}
 }
-
-export type V = (int, int);
 
 fn main() -> int
 {

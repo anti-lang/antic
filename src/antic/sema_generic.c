@@ -1,6 +1,6 @@
-/* The generics of the checker: type parameters and constraints, `type`
-   aliases, the copies of generic types, substitution and inference, and
-   the strip of generics before the later passes. */
+/* The generics of the checker: type parameters and constraints, the
+   copies of generic types, substitution and inference, and the strip of
+   generics before the later passes. */
 
 #include <stdlib.h>
 #include <string.h>
@@ -224,11 +224,6 @@ static void add_iface(struct checker *c, struct type *p, struct type *iface)
     p->ifaces = ifaces;
 }
 
-/* DESIGN: a `type` line that names others resolves them first. sema_chain_prepare takes a long chain apart, and
-   a chain of more than CHAIN_DEPTH_MAX of them resolved inside each
-   other is refused, which a cycle through a long chain reaches. */
-#define CHAIN_DEPTH_MAX 64
-
 /* Add the constraint r to the set of p. */
 static void add_constraint(struct checker *c, struct type *p,
                            const struct constraint_ref *r)
@@ -321,114 +316,6 @@ static void resolve_params(struct checker *c, struct item *it)
     sema_leave(c, &saved);
 }
 
-/* Add to d the `type` lines that the written type t names. The parser
-   bounds how deep t nests. */
-static void alias_deps_of(struct chain_deps *d, const struct type_expr *t)
-{
-    size_t i;
-
-    if (t == NULL) {
-        return;
-    }
-    if (t->kind == TYPEX_NAMED && t->module.length == 0) {
-        struct symbol *named = sema_module_find(d->c, &t->name);
-        if (named != NULL && named->item != NULL &&
-            named->item->kind == ITEM_TYPE) {
-            sema_chain_add(d, named);
-        }
-    }
-    alias_deps_of(d, t->element);
-    alias_deps_of(d, t->result);
-    for (i = 0; i < t->param_count; i++) {
-        alias_deps_of(d, t->params[i]);
-    }
-    for (i = 0; i < t->arg_count; i++) {
-        alias_deps_of(d, t->args[i]);
-    }
-}
-
-/* Add to d the `type` lines that the `type` line sym names. */
-static void alias_deps(struct chain_deps *d, struct symbol *sym)
-{
-    struct context at = sema_declaration_context(d->c, NULL);
-    struct context saved;
-
-    sema_enter(d->c, &at, &saved);
-    alias_deps_of(d, sym->item->type);
-    sema_leave(d->c, &saved);
-}
-
-static void alias_resolve(struct checker *c, struct symbol *sym)
-{
-    sema_alias_type(c, sym);
-}
-
-/* DESIGN: `type Name = T;` names T, and every use of the name is T.
-   The target is resolved on the first use, so a name may stand before
-   the types it names. One that names itself is refused. */
-struct type *sema_alias_type(struct checker *c, struct symbol *sym)
-{
-    const struct item *it = sym->item;
-    struct context at = sema_declaration_context(c, NULL);
-    struct context saved;
-    struct type *t;
-
-    if (sym->state == EVAL_DONE) {
-        return sym->type;
-    }
-    if (sym->state == EVAL_BUSY) {
-        sema_error_at(c, it->name_pos, "type `%.*s` names itself",
-                      (int)it->name.length, it->name.text);
-        sym->type = sema_builtin(c, TYPE_ERROR);
-        return sym->type;
-    }
-    if (c->alias_depth == 0) {
-        c->alias_depth++;
-        sema_chain_prepare(c, sym, alias_deps, alias_resolve);
-        c->alias_depth--;
-        if (sym->state == EVAL_DONE) {
-            return sym->type;
-        }
-    }
-    if (c->alias_depth >= CHAIN_DEPTH_MAX) {
-        sema_error_at(c, it->name_pos, "type `%.*s` needs a chain of more "
-                      "than %d types", (int)it->name.length, it->name.text,
-                      CHAIN_DEPTH_MAX);
-        sym->type = sema_builtin(c, TYPE_ERROR);
-        sym->state = EVAL_DONE;
-        return sym->type;
-    }
-    sym->state = EVAL_BUSY;
-    c->alias_depth++;
-    sema_enter(c, &at, &saved);
-    t = sema_resolve_type(c, it->type);
-    sema_leave(c, &saved);
-    c->alias_depth--;
-    if (sym->state == EVAL_BUSY) {
-        sym->type = t;
-    }
-    sym->state = EVAL_DONE;
-    return sym->type;
-}
-
-/* The `export type` before the item at index of the module that names
-   the copy t, or NULL. */
-static const struct item *exported_before(struct checker *c,
-                                          const struct module *module,
-                                          size_t index, const struct type *t)
-{
-    size_t i;
-
-    for (i = 0; i < index; i++) {
-        const struct item *it = module->items[i];
-        if (it->symbol != NULL && it->kind == ITEM_TYPE && it->exported &&
-            sema_alias_type(c, it->symbol) == t) {
-            return it;
-        }
-    }
-    return NULL;
-}
-
 void sema_resolve_generics(struct checker *c)
 {
     const struct module *module = c->module;
@@ -443,40 +330,6 @@ void sema_resolve_generics(struct checker *c)
         resolve_params(c, it);
         for (j = 0; j < it->member_count; j++) {
             resolve_params(c, it->members[j]);
-        }
-    }
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        const struct item *first;
-        struct type *t;
-        if (it->symbol == NULL || it->kind != ITEM_TYPE) {
-            continue;
-        }
-        t = sema_alias_type(c, it->symbol);
-        if (!it->exported || sema_is_error(t) || t->generic == NULL ||
-            sema_has_params(t)) {
-            continue;
-        }
-        /* A copy has one name in C, so a second `export type` of it in
-           the module is refused, by T281 of
-           docs/audit/tests-findings.md. */
-        first = exported_before(c, module, i, t);
-        if (first != NULL) {
-            sema_error_at(c, it->name_pos.line != 0 ? it->name_pos : it->pos,
-                          "`export type %.*s` names `%s`, which `export "
-                          "type %.*s` names already", (int)it->name.length,
-                          it->name.text, sema_tn(t), (int)first->name.length,
-                          first->name.text);
-            continue;
-        }
-        /* The copy an `export type` names is an export class or struct
-           to C, under the name of the `type`. The checks of what crosses
-           to C read that. */
-        if (t->c_name.length == 0 || t->c_name_read) {
-            t->c_name = it->name;
-            t->c_name_read = false;
-            t->c_name_home = NULL;
-            t->item_exported = true;
         }
     }
 }
@@ -1066,16 +919,15 @@ static struct type *subst(struct checker *c, struct type *t,
 /* Copies */
 
 /* DESIGN: the name of a copy spells its arguments, so `Pair<A, A>` holds
-   the name of A twice, and a chain of copies or of `type` lines doubles
-   it at each step. A name is cut at COPY_NAME_MAX bytes and ends in three
-   periods. Every name then stays below a few times the bound, so a chain
-   that the depth bound below refuses costs little memory on the way. A
-   copy is found by its arguments and never by its name, so a cut name
-   finds no other copy. A cut name is refused once, since the symbols of
-   two copies could then be one and a symbol spells the arguments in
-   full. Outside a chain of copies it is refused at once. Inside one it
-   is refused when the chain ends, unless the chain was refused for its
-   depth. */
+   the name of A twice, and a chain of copies doubles it at each step. A
+   name is cut at COPY_NAME_MAX bytes and ends in three periods. Every name
+   then stays below a few times the bound, so a chain that the depth bound
+   below refuses costs little memory on the way. A copy is found by its
+   arguments and never by its name, so a cut name finds no other copy. A
+   cut name is refused once, since the symbols of two copies could then be
+   one and a symbol spells the arguments in full. Outside a chain of copies
+   it is refused at once. Inside one it is refused when the chain ends,
+   unless the chain was refused for its depth. */
 
 /* The name of a copy that out holds, cut as the DESIGN above says, in
    the arena of c. Frees out and sets whether it cut the name. The copies
@@ -2607,11 +2459,9 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
     size_t j;
 
     if (it->exported && it->type_param_count > 0) {
-        sema_error_at(c, it->name_pos, "an `export %s` cannot be generic. "
-                      "Export a named copy with `export type`",
-                      it->kind == ITEM_FN       ? "fn"
-                      : it->kind == ITEM_STRUCT ? "struct"
-                                                : "class");
+        sema_error_at(c, it->name_pos, "`export` takes a function, a struct, "
+                      "a union, an enum or a constant, and `%.*s` is "
+                      "generic", (int)it->name.length, it->name.text);
     }
     for (j = 0; j < it->member_count; j++) {
         const struct item *m = it->members[j];
@@ -2621,21 +2471,12 @@ void sema_check_generic_item(struct checker *c, const struct item *it)
                           (int)m->name.length, m->name.text);
         }
     }
-    if (it->kind == ITEM_TYPE && it->exported && it->symbol != NULL &&
-        !sema_is_error(it->symbol->type) &&
-        (it->symbol->type->generic == NULL ||
-         (it->symbol->type->kind != TYPE_STRUCT &&
-          it->symbol->type->kind != TYPE_CLASS))) {
-        sema_error_at(c, it->type->pos, "`export type` names a copy of a "
-                      "generic struct or class, and `%s` is none",
-                      sema_tn(it->symbol->type));
-    }
 }
 
 /* Whether the passes after the checker leave the item out. */
 static bool stripped(const struct item *it)
 {
-    return it->type_param_count > 0 || it->kind == ITEM_TYPE;
+    return it->type_param_count > 0;
 }
 
 void sema_strip_generics(struct module *module, struct arena *arena)

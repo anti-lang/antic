@@ -1,8 +1,7 @@
-//! Each form of type in the places of the area types that no test held: a
-//! `type` alias of the form, `size_of`, a slice literal of it, a call that
-//! names it as a type argument, `alloc`, a `const` and a result. A line names
-//! the form and the place. `keep` marks a parameter and a parameter of a
-//! function type.
+//! Each form of type in the places of the area types that no test held: a `let`
+//! with the type, `size_of`, a slice literal of it, a call that names it as a
+//! type argument, `alloc`, a `const` and a result. A line names the form and
+//! the place. `keep` marks a parameter and a parameter of a function type.
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -32,30 +31,21 @@ fn nth<T>(xs: []T, i: int) -> T
 	return xs[i];
 }
 
-// The aliases, one per form.
+// A `let` with a type, one per form.
 
-type PointPtr = *Point;
-type MaybePoint = ?*Point;
-type MaybeInt = ?int;
-type Ints = []int;
-type Three = [3]int;
-type Pair = (int, str);
-type IntBox = Box<int>;
-type Buf4 = Buf<4>;
-
-fn alias_of_pointer()
+fn let_of_pointer()
 {
 	let p = Point { x: 1, y: 2 };
-	let q: PointPtr = &p;
+	let q: *Point = &p;
 	q.y += 40;
-	printf("pointer alias %lld\n".ptr, p.y);
+	printf("pointer in a let %lld\n".ptr, p.y);
 }
 
-fn alias_of_nullable_pointer()
+fn let_of_nullable_pointer()
 {
 	let p = Point { x: 3, y: 4 };
-	let none_yet: MaybePoint = none;
-	let some: MaybePoint = &p;
+	let none_yet: ?*Point = none;
+	let some: ?*Point = &p;
 	let n = 0;
 	if none_yet == none {
 		n = 1;
@@ -63,54 +53,54 @@ fn alias_of_nullable_pointer()
 	if let q = some {
 		n += q.x * 10;
 	}
-	printf("nullable pointer alias %lld\n".ptr, n);
+	printf("nullable pointer in a let %lld\n".ptr, n);
 }
 
-fn alias_of_optional()
+fn let_of_optional()
 {
-	let some: MaybeInt = 4;
-	let nothing: MaybeInt = none;
-	printf("optional alias %lld %lld\n".ptr, some ?? 0, nothing ?? 9);
+	let some: ?int = 4;
+	let nothing: ?int = none;
+	printf("optional in a let %lld %lld\n".ptr, some ?? 0, nothing ?? 9);
 }
 
-fn alias_of_slice()
+fn let_of_slice()
 {
 	let xs = [5, 6, 7];
-	let s: Ints = xs[1..3];
-	printf("slice alias %lld %lld\n".ptr, s.len, s[1]);
+	let s: []int = xs[1..3];
+	printf("slice in a let %lld %lld\n".ptr, s.len, s[1]);
 }
 
-fn alias_of_array()
+fn let_of_array()
 {
-	let xs: Three = [1, 2, 3];
+	let xs: [3]int = [1, 2, 3];
 	let i = 2;
 	xs[i] += 10;
-	printf("array alias %lld %lld %lld\n".ptr, xs[2], xs.len, size_of(Three));
+	printf("array in a let %lld %lld %lld\n".ptr, xs[2], xs.len, size_of([3]int));
 }
 
-fn alias_of_function()
+fn let_of_function()
 {
-	let f: Op = twice;
-	printf("function alias %lld\n".ptr, f(21));
+	let f: fn(int) -> int = twice;
+	printf("function in a let %lld\n".ptr, f(21));
 }
 
-fn alias_of_tuple()
+fn let_of_tuple()
 {
-	let t: Pair = (5, "five");
-	printf("tuple alias %lld %lld\n".ptr, t.0, t.1.len);
+	let t: (int, str) = (5, "five");
+	printf("tuple in a let %lld %lld\n".ptr, t.0, t.1.len);
 }
 
-fn alias_of_type_arguments()
+fn let_of_type_arguments()
 {
-	let b: IntBox = IntBox { v: 9 };
+	let b: Box<int> = Box<int> { v: 9 };
 	let c: Box<int> = b;
-	printf("type arguments alias %lld\n".ptr, c.v);
+	printf("type arguments in a let %lld\n".ptr, c.v);
 }
 
-fn alias_of_constant_argument()
+fn let_of_constant_argument()
 {
-	let b: Buf4 = Buf4 { xs: [1, 2, 3, 4] };
-	printf("constant argument alias %lld %lld\n".ptr, b.xs[3], size_of(Buf4));
+	let b: Buf<4> = Buf<4> { xs: [1, 2, 3, 4] };
+	printf("constant argument in a let %lld %lld\n".ptr, b.xs[3], size_of(Buf<4>));
 }
 
 // `size_of` of a pointer, a slice and a function, which are a word, two
@@ -259,15 +249,15 @@ fn marks()
 
 fn main() -> int
 {
-	alias_of_pointer();
-	alias_of_nullable_pointer();
-	alias_of_optional();
-	alias_of_slice();
-	alias_of_array();
-	alias_of_function();
-	alias_of_tuple();
-	alias_of_type_arguments();
-	alias_of_constant_argument();
+	let_of_pointer();
+	let_of_nullable_pointer();
+	let_of_optional();
+	let_of_slice();
+	let_of_array();
+	let_of_function();
+	let_of_tuple();
+	let_of_type_arguments();
+	let_of_constant_argument();
 	sizes();
 	slice_literals();
 	calls();
@@ -277,9 +267,3 @@ fn main() -> int
 	marks();
 	return 0;
 }
-
-// The alias of a function type stands last in the file. `anti fmt` reads the
-// `fn` of such an alias as the start of a function and moves what follows
-// it, which is finding T025 of docs/audit/tests-findings.md.
-
-type Op = fn(int) -> int;

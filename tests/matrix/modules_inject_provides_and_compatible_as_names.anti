@@ -13,7 +13,10 @@ fn line(s: str)
 
 const inject: int = 1;
 
-type compatible = int;
+struct compatible
+{
+	n: int,
+}
 
 struct Fields
 {
@@ -88,8 +91,8 @@ class Holder
 
 fn types()
 {
-	let n: compatible = 15;
-	line(f"type {n}");
+	let c = compatible { n: 15 };
+	line(f"type {c.n}");
 }
 
 fn fields()

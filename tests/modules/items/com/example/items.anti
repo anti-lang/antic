@@ -107,10 +107,6 @@ pub abstract class Source<T>
 	pub abstract fn next(self) -> ?T;
 }
 
-pub type Points = [2]Point;
-
-pub type IntPair = Pair<int, int>;
-
 pub operator fn add(a: Point, b: Point) -> Point
 {
 	return Point { x: a.x + b.x, y: a.y + b.y };

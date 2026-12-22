@@ -259,10 +259,11 @@ bool parser_refuse_word(struct parser *p)
 /* DESIGN: an item of v1 whose form v2 drops, whose word is a name in v2.
    Before a name, at the start of an item, the word gets one message of
    its own, and the rest of the declaration goes with it, up to its `;`,
-   so the items after it parse with no second message. `constraint` is
-   the named set that row "Named `constraint` sets, `Number`, `type`
-   aliases" of docs/v2-feature-ledger.md drops, since `+` joins the
-   constraints where a parameter needs them. */
+   so the items after it parse with no second message. `constraint`
+   and `type` are the named set and the alias that row "Named
+   `constraint` sets, `Number`, `type` aliases" of
+   docs/v2-feature-ledger.md drops. `+` joins the constraints where a
+   parameter needs them, and a type is written where it stands. */
 bool parser_refuse_declaration(struct parser *p)
 {
     size_t at = parser_check(p, TOKEN_PUB) || parser_check(p, TOKEN_EXPORT)
@@ -273,12 +274,16 @@ bool parser_refuse_declaration(struct parser *p)
     if (parser_peek_at(p, at + 1)->kind != TOKEN_IDENT) {
         return false;
     }
-    if (!parser_is_word(p, word, "constraint")) {
+    if (parser_is_word(p, word, "constraint")) {
+        diagnostics_add(p->diags, word->line, word->column,
+                        "`constraint` names no set, write the constraints "
+                        "joined by `+`");
+    } else if (parser_is_word(p, word, "type")) {
+        diagnostics_add(p->diags, word->line, word->column,
+                        "`type` declares no alias, write the type itself");
+    } else {
         return false;
     }
-    diagnostics_add(p->diags, word->line, word->column,
-                    "`constraint` names no set, write the constraints "
-                    "joined by `+`");
     p->ok = false;
     parser_skip_declaration(p);
     return true;

@@ -1,1 +1,1 @@
-modules_export_of_a_generic_function.anti:3:11: error: an `export fn` cannot be generic. Export a named copy with `export type`
+modules_export_of_a_generic_function.anti:3:11: error: `export` takes a function, a struct, a union, an enum or a constant, and `pick` is generic

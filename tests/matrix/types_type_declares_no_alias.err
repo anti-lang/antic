@@ -1,0 +1,1 @@
+types_type_declares_no_alias.anti:11:1: error: `type` declares no alias, write the type itself

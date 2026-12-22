@@ -1,0 +1,1 @@
+modules_export_fn_over_a_copy_of_a_generic.anti:9:17: error: the parameter `b` of export fn `unbox` has type `Box<i32>`, and `Box<i32>` is not exported

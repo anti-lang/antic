@@ -319,8 +319,7 @@ static enum symbol_kind item_symbol_kind(enum item_kind kind)
     case ITEM_STRUCT:
     case ITEM_UNION:
     case ITEM_ENUM:
-    case ITEM_CLASS:
-    case ITEM_TYPE: return SYMBOL_STRUCT;
+    case ITEM_CLASS: return SYMBOL_STRUCT;
     case ITEM_VAR: return SYMBOL_GLOBAL;
     default: return SYMBOL_CONST;
     }
@@ -692,16 +691,6 @@ static void resolve_base(struct checker *c, struct item *it)
         base_type = base != NULL && base->kind == SYMBOL_STRUCT
                         ? base->type
                         : NULL;
-        if (base != NULL && base->item != NULL &&
-            base->item->kind == ITEM_TYPE) {
-            base_type = sema_alias_type(c, base);
-            /* An alias of the error type had its message where it was
-               declared, as a base of another module of the error type
-               had, by T393 of docs/audit/tests-findings.md. */
-            if (sema_is_error(base_type)) {
-                return;
-            }
-        }
     }
     /* A generic base is named with its arguments,
        `inherits Iterable<T>`. */

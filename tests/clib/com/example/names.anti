@@ -495,14 +495,11 @@ export struct After
 	w: c_int,
 }
 
-/// A generic box, whose copy C names IntBox.
-pub struct Box<T>
+/// A box of a `c_int`.
+export struct IntBox
 {
-	v: T,
+	v: c_int,
 }
-
-/// The box of `c_int` that C uses.
-export type IntBox = Box<c_int>;
 
 /// The second of a tuple that holds a tuple of two first.
 export fn nest_two(t: ((c_int, c_int), c_int, c_int)) -> c_int

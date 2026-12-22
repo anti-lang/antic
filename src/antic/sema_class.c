@@ -1344,18 +1344,14 @@ void sema_check_classes(struct checker *c)
 
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL && it->kind != ITEM_TYPE
-                             ? it->symbol->type
-                             : NULL;
+        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
         if (types_has_fields(t)) {
             check_implements(c, it, t);
         }
     }
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL && it->kind != ITEM_TYPE
-                             ? it->symbol->type
-                             : NULL;
+        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
         if (types_has_fields(t)) {
             refuse_abstract_fields(c, t);
         }
@@ -1364,9 +1360,7 @@ void sema_check_classes(struct checker *c)
     refuse_abstract_values(c);
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL && it->kind != ITEM_TYPE
-                             ? it->symbol->type
-                             : NULL;
+        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
         if (!types_has_fields(t)) {
             continue;
         }

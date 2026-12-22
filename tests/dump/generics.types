@@ -221,13 +221,6 @@ class_decl Box             Box
               ident self   *Box
           field_init second
             ident other    U
-type_decl Named            Pair<int, str>
-  type Pair
-    type_args
-      type int
-      type str
-type_decl Count            int
-  type int
 function uses              fn([]*Square, []byte)
   param squares            []*Square
     type []
@@ -248,7 +241,10 @@ function uses              fn([]*Square, []byte)
         field_init second
           string_lit "one" str
     let_stmt q             Pair<int, str>
-      type Named
+      type Pair
+        type_args
+          type int
+          type str
       struct_lit Pair      Pair<int, str>
         type_args
           type int
@@ -344,7 +340,7 @@ function uses              fn([]*Square, []byte)
         ident area_of      fn([]*Square) -> f32
         ident squares      []*Square
     let_stmt n             int
-      type Count
+      type int
       call                 int
         ident width        fn() -> int
           type_args

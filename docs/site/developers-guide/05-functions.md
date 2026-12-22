@@ -1350,23 +1350,26 @@ A C function pointer is one address, called through `(*f)(x)` or `f(x)`. `std::f
 
 `fn(A) -> R may fail` is the type of a function that may fail. A call through it is handled as a direct call is. A function that may fail does not fit a type without the marking.
 
-A `may fail` after a function type in a result belongs to that type. A function that may fail and gives a function that cannot fail therefore names its result through a `type` alias.
+A `may fail` after a function type in a result belongs to that type. A function that may fail and gives a function that cannot fail therefore gives it in a struct.
 
 ```anti
-//! name: alias
-type Op = fn(int) -> int;
+//! name: wrapped
+struct Choice
+{
+	run: fn(int) -> int,
+}
 
 fn twice(n: int) -> int
 {
 	return n * 2;
 }
 
-fn pick(n: int) -> Op may fail
+fn pick(n: int) -> Choice may fail
 {
 	if n < 0 {
 		fail "no operation for a negative number";
 	}
-	return twice;
+	return Choice { run: twice };
 }
 ```
 
@@ -1499,7 +1502,7 @@ fn pick(n: int) -> fn(int) -> int may fail
 }
 ```
 
-Without the alias the result of `pick` is a function that may fail, and `pick` itself cannot.
+The result of this `pick` is a function that may fail, and `pick` itself cannot.
 
 ### How antic builds it
 

@@ -2,14 +2,6 @@
 
 The forms of an item that the pages of `forms` and `shapes` do not hold.
 
-## Count
-
-```anti
-pub type Count = int
-```
-
-A count of things.
-
 ## check
 
 ```anti

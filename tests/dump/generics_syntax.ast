@@ -114,11 +114,3 @@ class_decl List
             ident List
               type_args
                 type U
-type_decl People
-  type List
-    type_args
-      type Person
-export type_decl PersonList
-  type List
-    type_args
-      type Person

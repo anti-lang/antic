@@ -197,7 +197,7 @@ bool bind_named(const struct bind_module *b, const char *kind,
                 const char *name);
 
 /* Whether name, an identifier of C, is a word of Anti: one the lexer of
-   Anti reads as no identifier, as `fn`, `type` and `none`. */
+   Anti reads as no identifier, as `fn`, `class` and `none`. */
 bool bind_is_anti_word(const char *name);
 
 /* Append the name of C as the binding writes it in Anti. A word of Anti

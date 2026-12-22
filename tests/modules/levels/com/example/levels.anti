@@ -174,10 +174,6 @@ pub fn near_name(n: *NearNamed) -> str
 	return n.name();
 }
 
-pub type NearRow = [2]int;
-
-type HiddenRow = [2]int;
-
 pub fn near_keyed<K: eq + hash>(k: K) -> bool
 {
 	return hidden_keyed(k);

@@ -1,13 +1,13 @@
 exit 0
-pointer alias 42
-nullable pointer alias 31
-optional alias 4 9
-slice alias 2 7
-array alias 13 3 24
-function alias 42
-tuple alias 5 4
-type arguments alias 9
-constant argument alias 4 32
+pointer in a let 42
+nullable pointer in a let 31
+optional in a let 4 9
+slice in a let 2 7
+array in a let 13 3 24
+function in a let 42
+tuple in a let 5 4
+type arguments in a let 9
+constant argument in a let 4 32
 size_of pointer 8
 size_of slice 16
 size_of function 8

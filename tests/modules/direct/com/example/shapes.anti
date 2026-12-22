@@ -1,7 +1,7 @@
 //! A library whose public items another module names without the name of this
 //! module, through a direct import: a struct, a constant, functions, an enum, a
-//! variant, a class, an interface, a generic struct, a generic class, a generic
-//! function and a type.
+//! variant, a class, an interface, a generic struct, a generic class and a
+//! generic function.
 
 /// A point of the plane.
 pub struct Point
@@ -78,6 +78,3 @@ pub fn larger<T: eq + lt>(own a: T, own b: T) -> T
 	}
 	return a;
 }
-
-/// A pair of integers.
-pub type Row = Pair<int>;

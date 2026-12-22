@@ -25,6 +25,3 @@ class List<T> inherits Iterable<T>
 		return List<U>.new();
 	}
 }
-
-type People = List<Person>;
-export type PersonList = List<Person>;

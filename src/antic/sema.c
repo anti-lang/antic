@@ -603,15 +603,6 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
                       t->name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
-    if (sym->item != NULL && sym->item->kind == ITEM_TYPE) {
-        struct type *aliased = sema_alias_type(c, sym);
-        if (t->arg_count > 0 && !sema_is_error(aliased)) {
-            sema_error_at(c, t->pos, "`%.*s` is not generic",
-                          (int)t->name.length, t->name.text);
-            return sema_builtin(c, TYPE_ERROR);
-        }
-        return aliased;
-    }
     /* A generic is named with its type arguments, and the name of
        anything else takes none. */
     if (sym->type != NULL && sym->type->type_param_count > 0) {
@@ -623,8 +614,7 @@ static struct type *resolve_named(struct checker *c, struct type_expr *t)
         }
         return sema_copy_of(c, sym->type, t->args, t->arg_count, t->pos);
     }
-    if (t->arg_count > 0 && sym->type != NULL &&
-        !sema_is_error(sym->type)) {
+    if (t->arg_count > 0 && sym->type != NULL) {
         sema_error_at(c, t->pos, "`%.*s` is not generic",
                       (int)t->name.length, t->name.text);
         return sema_builtin(c, TYPE_ERROR);
@@ -783,19 +773,10 @@ struct type *sema_param_form(struct checker *c, struct type *t, bool keep,
     return types_fn_form(c->types, t, !keep && !c->ctx.plain_fns);
 }
 
-/* Resolve t and record the result in the node for later stages. A
-   `type` line and a copy of a generic put a type inside another, so a
-   type may nest deeper than any the program writes. */
+/* Resolve t and record the result in the node for later stages. */
 struct type *sema_resolve_type(struct checker *c, struct type_expr *t)
 {
-    struct type *resolved = resolve_type_inner(c, t);
-
-    if (resolved->depth > TYPES_NEST_MAX) {
-        sema_error_at(c, t->pos, "the type nests deeper than %d levels",
-                      TYPES_NEST_MAX);
-        resolved = sema_builtin(c, TYPE_ERROR);
-    }
-    t->type = resolved;
+    t->type = resolve_type_inner(c, t);
     return t->type;
 }
 
@@ -1187,9 +1168,7 @@ static void report_program(struct checker *c)
     }
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
-        struct type *t = it->symbol != NULL && it->kind != ITEM_TYPE
-                             ? it->symbol->type
-                             : NULL;
+        struct type *t = it->symbol != NULL ? it->symbol->type : NULL;
         if (it->kind != ITEM_CLASS || !it->is_abstract || t == NULL) {
             continue;
         }
@@ -1214,8 +1193,7 @@ static void check_boundary(struct checker *c)
             continue;
         }
         sema_check_generic_item(c, module->items[i]);
-        if (module->items[i]->kind == ITEM_TYPE ||
-            module->items[i]->type_param_count > 0) {
+        if (module->items[i]->type_param_count > 0) {
             continue;
         }
         if (module->items[i]->exported) {

@@ -481,7 +481,9 @@ fn kind_enum(ok: bool, a: Level, b: Level) -> int
 	return (got as c_int) as int;
 }
 
-fn give_function(ok: bool, keep v: Op) -> Op may fail
+// A `may fail` after a function type belongs to that type, so a function that
+// may fail names a result that cannot through its type parameter.
+fn give_function<F>(ok: bool, own v: F) -> F may fail
 {
 	if !ok {
 		fail "no function value";
@@ -489,15 +491,15 @@ fn give_function(ok: bool, keep v: Op) -> Op may fail
 	return v;
 }
 
-fn kind_function(ok: bool, keep a: Op, keep b: Op) -> int
+fn kind_function(ok: bool, keep a: fn(int) -> int, keep b: fn(int) -> int) -> int
 {
-	let got = give_function(ok, a) catch {
+	let got = give_function<fn(int) -> int>(ok, a) catch {
 		yield b;
 	};
 	return (got(5) as c_int) as int;
 }
 
-fn give_failing(ok: bool, keep v: Risky) -> Risky may fail
+fn give_failing(ok: bool, keep v: fn(int) -> int may fail) -> fn(int) -> int may fail may fail
 {
 	if !ok {
 		fail "no may-fail function value";
@@ -505,7 +507,7 @@ fn give_failing(ok: bool, keep v: Risky) -> Risky may fail
 	return v;
 }
 
-fn kind_failing(ok: bool, keep a: Risky, keep b: Risky) -> int
+fn kind_failing(ok: bool, keep a: fn(int) -> int may fail, keep b: fn(int) -> int may fail) -> int
 {
 	let got = give_failing(ok, a) catch {
 		yield b;
@@ -672,7 +674,3 @@ fn main() -> int
 	delete(gauge_a);
 	return 0;
 }
-
-type Op = fn(int) -> int;
-
-type Risky = fn(int) -> int may fail;

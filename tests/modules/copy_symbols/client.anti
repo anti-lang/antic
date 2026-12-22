@@ -1,6 +1,6 @@
-//! The client of the boxes library. An object the library made of the copy it
-//! names with `export type` is an object of the same copy here, since the
-//! program holds one copy.
+//! The client of the boxes library. An object the library made of a copy of its
+//! generic is an object of the same copy here, since the program holds one
+//! copy.
 
 import anti.lang;
 import com.example.boxes;

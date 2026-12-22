@@ -36,10 +36,6 @@ pub enum Level: u8
 	High = 200,
 }
 
-pub type Row = [3]int;
-
-pub type Maybe = ?Odd;
-
 pub packed struct Pressed<T>
 {
 	a: u8,
@@ -77,7 +73,7 @@ pub fn level_of(n: int) -> Level
 	return Level.Low;
 }
 
-pub fn row_sum(r: Row) -> int
+pub fn row_sum(r: [3]int) -> int
 {
 	return r[0] + r[1] + r[2];
 }

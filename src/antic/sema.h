@@ -157,9 +157,6 @@ struct symbol {
     const struct symbol *holds;
     /* An export item, whose function has the C symbol of its name. */
     bool exported;
-    /* The name a `type` declares, in an interface. Its type is the one
-       the name stands for. */
-    bool alias;
     struct doc_text doc;            /* the /// text of a pub item */
     const struct interface *home;   /* the library of an imported item */
     uint32_t ir;                    /* set by lowering, see lower.h */

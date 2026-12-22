@@ -4,7 +4,7 @@
 //! `extern fn` is taken as a value through the module and its alias as well.
 
 import com.example.items as it;
-import com.example.items.{Counter, IntPair, LIMIT, Level, Named, Pair, Point, Points, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
+import com.example.items.{Counter, LIMIT, Level, Named, Pair, Point, Source, Stack, Tag, Word, abs, base, last, pick, snprintf, twice};
 
 extern fn printf(format: ?*byte, ...) -> c_int;
 
@@ -124,14 +124,14 @@ fn main() -> int
 		total += v;
 	}
 	printf("generic interface %lld\n".ptr, total);
-	let pts: items.Points = [a, b];
-	let pts2: it.Points = [b, c];
-	let pts3: Points = [c, a];
-	printf("alias %lld %lld %lld\n".ptr, pts[1].x, pts2[1].x, pts3[1].x);
-	let ip: items.IntPair = items.Pair<int, int> { first: 1, second: 2 };
-	let ip2: it.IntPair = it.IntPair { first: 3, second: 4 };
-	let ip3 = IntPair { first: 5, second: 6 };
-	printf("alias of a copy %lld %lld %lld\n".ptr, ip.second, ip2.second, ip3.second);
+	let pts: [2]items.Point = [a, b];
+	let pts2: [2]it.Point = [b, c];
+	let pts3: [2]Point = [c, a];
+	printf("array of a struct %lld %lld %lld\n".ptr, pts[1].x, pts2[1].x, pts3[1].x);
+	let ip: items.Pair<int, int> = items.Pair<int, int> { first: 1, second: 2 };
+	let ip2: it.Pair<int, int> = it.Pair<int, int> { first: 3, second: 4 };
+	let ip3 = Pair<int, int> { first: 5, second: 6 };
+	printf("copy %lld %lld %lld\n".ptr, ip.second, ip2.second, ip3.second);
 	printf("constraint %d\n".ptr, (both(7) <= 2) as c_int);
 	return 0;
 }

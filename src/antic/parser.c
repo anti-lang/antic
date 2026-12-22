@@ -420,7 +420,6 @@ static void sync_item(struct parser *p)
         case TOKEN_EXTERN:
         case TOKEN_CONST:
         case TOKEN_LET:
-        case TOKEN_TYPE:
         case TOKEN_PUB:
         case TOKEN_EXPORT:
         case TOKEN_IMPORT:

@@ -1,0 +1,8 @@
+//! `type` with no name after it is an ordinary name, which starts no item.
+
+type = int;
+
+fn main() -> int
+{
+	return 0;
+}
