@@ -741,7 +741,7 @@ function(antic_dev_object module)
     set_tests_properties(dev_object_${name} PROPERTIES
         FIXTURES_SETUP ${name}_dev_object)
 endfunction()
-foreach(module lang regex raylib graphics text collection)
+foreach(module lang regex raylib audio graphics text collection)
     antic_dev_object(${module})
 endforeach()
 
@@ -1044,10 +1044,10 @@ file(GLOB std_sources CONFIGURE_DEPENDS
 # whose programs link musl.
 foreach(source IN LISTS std_sources)
     get_filename_component(name "${source}" NAME_WE)
-    # The programs of anti.graphics stand in a list of their own below,
-    # since most of them build with an option and one opens a window.
+    # The programs of anti.graphics and anti.audio stand in lists of their own
+    # below, since most of them build with an option and one opens a window.
     # text_allocations takes --memory-checks alone, further down.
-    if(name MATCHES "^graphics_|^text_allocations$")
+    if(name MATCHES "^(graphics|audio)_|^text_allocations$")
         continue()
     endif()
     set(expected "")
@@ -1128,6 +1128,56 @@ add_test(NAME std_graphics_stale
         "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_stale.anti"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-graphics-stale"
         -P "${ANTIC_RUNNERS}/run_graphics_stale.cmake")
+
+# anti.audio. No test makes a sound: the programs name a test to the runtime,
+# so no device opens, or run on the null device of miniaudio, which plays
+# nothing. Those hold the `dlopen` that miniaudio calls and refuse it, so it
+# finds no library of the system. miniaudio loads its libraries by that name on
+# the Mac, so they run there alone. audio_bounce opens a window, so
+# graphics_link_<target> links it and anti_test_graphics_bounce runs it over the
+# recorder. The sound files are those of the
+# examples of the pinned raylib source, under the licences its LICENSE.md
+# names. No copy of them stands in the tree.
+set(antic_sound_files "${ANTIC_RAYLIB_SOURCE}/examples/audio/resources")
+antic_dev_imports(modules "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti")
+foreach(module IN LISTS modules)
+    antic_dev_object(${module})
+endforeach()
+antic_program_test(std_audio_recorder
+    "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti"
+    ARGUMENTS "${antic_sound_files}"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
+antic_program_test(std_audio_recorder_dev
+    "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_recorder.anti"
+    OPTIONS "--dev"
+    DEV ${modules}
+    ARGUMENTS "${antic_sound_files}"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-dev")
+add_test(NAME std_audio_stale
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/audio_stale.anti"
+        "-DMUSIC=${antic_sound_files}/target.ogg"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-audio-stale"
+        -P "${ANTIC_RUNNERS}/run_audio_stale.cmake")
+if(ANTIC_HOST_OS STREQUAL "macos")
+    foreach(name device music no_device)
+        antic_program_test(std_audio_${name}
+            "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
+            ARGUMENTS "${antic_sound_files}"
+            WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
+    endforeach()
+    # The end of a program whose device the module opened, and of one that
+    # opened the device itself.
+    antic_program_test(std_audio_exit
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.anti"
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio")
+    antic_program_test(std_audio_exit_own
+        "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.anti"
+        EXPECTED "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_exit.own.expected"
+        ARGUMENTS own
+        WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-own")
+endif()
 
 # A hidden window of raylib with FLAG_WINDOW_HIGHDPI off, on the screen of
 # the Mac alone, T217 of docs/audit/tests-findings.md. The Linux and Windows
@@ -2039,6 +2089,18 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
         set_tests_properties(std_graphics_${name}_memory_checks PROPERTIES
             TIMEOUT 120)
     endforeach()
+    # anti.audio under --memory-checks, on the null device of miniaudio.
+    if(ANTIC_HOST_OS STREQUAL "macos")
+        foreach(name blocks worker_exit)
+            antic_program_test(std_audio_${name}_memory_checks
+                "${CMAKE_CURRENT_SOURCE_DIR}/std/audio_${name}.anti"
+                OPTIONS "--memory-checks"
+                ARGUMENTS "${antic_sound_files}"
+                WORK "${CMAKE_CURRENT_BINARY_DIR}/std-audio-memory-checks")
+            set_tests_properties(std_audio_${name}_memory_checks PROPERTIES
+                TIMEOUT 120)
+        endforeach()
+    endif()
     # Hidden windows of raylib under --memory-checks, on the Mac alone. The
     # frameworks of the system leave blocks behind that the leak check would
     # report, so it is off here, and graphics_font_closed counts the blocks of
@@ -2364,6 +2426,7 @@ antic_test_area(rules)
 # anti.graphics under `anti test`. The test of tree.anti draws the Pythagoras
 # tree of docs/notes/graphics.md, and the test of window.anti reads the calls
 # of a frame. Their windows open over the recorder, so neither needs a display.
+# The tests of sound.anti read the plays of anti.audio, which plays nothing.
 foreach(mode dev release)
     set(extra "")
     if(mode STREQUAL "release")
@@ -2371,12 +2434,21 @@ foreach(mode dev release)
     endif()
     add_expect_test(anti_test_graphics_${mode} STATUS 0
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics"
-        PATTERN "2 tests in 2 modules, 0 modules failed"
+        PATTERN "4 tests in 3 modules, 0 modules failed"
         COMMAND "$<TARGET_FILE:anti>" test ${extra}
                 --work "${CMAKE_CURRENT_BINARY_DIR}/anti-test-graphics-${mode}"
                 -I src --runtime "${ANTIC_RUNTIME_DIR}"
- src/com/example/tree.anti src/com/example/window.anti)
+ src/com/example/tree.anti src/com/example/window.anti
+                src/com/example/sound.anti)
 endforeach()
+# The program of docs/v2-spec.md that draws and sounds, whose `tests` block runs
+# its `main` over the recorder.
+add_expect_test(anti_test_graphics_bounce STATUS 0
+    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/std"
+    PATTERN "1 tests in 1 modules, 0 modules failed"
+    COMMAND "$<TARGET_FILE:anti>" test
+            --work "${CMAKE_CURRENT_BINARY_DIR}/anti-test-graphics-bounce"
+            --runtime "${ANTIC_RUNTIME_DIR}" audio_bounce.anti)
 antic_test_area(rules)
 
 # Every `anti` block of docs/notes/graphics.md stands word for word in a
@@ -2389,11 +2461,17 @@ add_test(NAME graphics_note_examples
         "-DFILES=${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_hello.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_tree.anti,${CMAKE_CURRENT_SOURCE_DIR}/anti-test/graphics/src/com/example/tree.anti,${CMAKE_CURRENT_SOURCE_DIR}/std/graphics_window.anti"
         -P "${ANTIC_RUNNERS}/run_note_examples.cmake")
 
-# No raylib type stands in a public signature of anti.graphics.
-add_test(NAME graphics_signatures
-    COMMAND "${CMAKE_COMMAND}"
-        "-DSOURCE=${ANTIC_STD_SOURCE_DIR}/graphics.anti"
-        -P "${ANTIC_RUNNERS}/run_graphics_signatures.cmake")
+# No raylib type stands in a public signature of anti.graphics or anti.audio.
+foreach(module "graphics|90" "audio|20")
+    string(REPLACE "|" ";" module "${module}")
+    list(GET module 0 name)
+    list(GET module 1 least)
+    add_test(NAME ${name}_signatures
+        COMMAND "${CMAKE_COMMAND}"
+            "-DSOURCE=${ANTIC_STD_SOURCE_DIR}/${name}.anti"
+            "-DLEAST=${least}"
+            -P "${ANTIC_RUNNERS}/run_graphics_signatures.cmake")
+endforeach()
 
 # The readers of the symbol table and the line table, on the binaries
 # that this host links for the other targets.

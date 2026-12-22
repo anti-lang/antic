@@ -150,7 +150,3 @@ LIB-14 libfile
 LIB-14 generic
 LIB-14 dev_release
 LIB-14 json
-
-# anti.graphics, anti.audio
-LIB-16 libfile
-LIB-16 dev_release

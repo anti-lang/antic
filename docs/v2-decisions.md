@@ -640,3 +640,20 @@ each, until Eddie reviews them.
 - `[provisional]` `R-1`: until step L5 removes `ByteRegex`, a literal stays a byte
   pattern of that type where one is expected. Reason: the methods of `[]byte` take
   it, and L5 deletes them.
+- `[provisional]` `LIB-31`: `audio.recorded()` holds the plays of sounds of the test
+  that runs, up to 65536, with the volume, pitch and pan as raylib takes them. Music
+  leaves no record. Reason: the rule gives a play a sound, and the tests of a
+  module share one process.
+- `[provisional]` `LIB-30`, `LIB-31`: a silent sound and silent music never play, so
+  `playing()` is false. `load` and `music` read the file all the same and fail where it
+  does not load. Reason: a loop that waits for an end that never comes hangs, and a
+  file that is missing is no lack of a device.
+- `[provisional]` `LIB-29`: music begins again at its end until `stop()`. A WAV of
+  other than 16 or 32 bits fails in `audio.music`. Reason: that is the default of
+  raylib, which plays the wrong samples for the others.
+- `[provisional]` `LIB-28`: a tone is the bare sine wave at full height, with no fade
+  at its ends. It lasts ten minutes at most, and one of no length is silent. Reason:
+  the rule names a sine wave, and raylib counts the bytes of a sound in 32 bits.
+- `[provisional]` `LIB-30`: the end of the program closes the device after the last
+  sound, unless the program opened it through `anti.raylib`. Reason: `LIB-3` closes
+  what the library opened.

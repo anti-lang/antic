@@ -360,6 +360,7 @@ The modules of the standard library, in Anti. The header of a module is its
 |---|---|
 | `src/std/LICENSE` | The 0BSD text of the library. |
 | `src/std/anti/args.anti` | A command line declared once, parsed and read by name. |
+| `src/std/anti/audio.anti` | Sounds and music over raylib: the device, the tones, the files, the update of the music and the record of the plays under `anti test`. |
 | `src/std/anti/collection.anti` | `List<T>`, `Map<K, V>` and `Set<T>`, whose set stands on the table of the map, their walks, and the stable `sort` and `sort_by` over a slice. |
 | `src/std/anti/error.anti` | `SystemError`, `on_fatal` and `check`, beside the `Error` of `anti.lang`. |
 | `src/std/anti/fs.anti` | Files by handle and by whole file. |
@@ -397,7 +398,7 @@ The sources are downloaded under `build/deps/` and never tracked.
 | `src/native/pcre2-source.cmake` | Fetches PCRE2, writes its generated files and builds the copy antic links. |
 | `src/native/pcre2.cmake` | Builds PCRE2 and the regex code of the runtime for every target, with their tests. |
 | `src/native/raylib-source.cmake` | Fetches the pinned raylib source as `ANTIC_RAYLIB_SOURCE` before `tests/` and `src/native/` read it. |
-| `src/native/raylib.cmake` | Builds raylib for every media target and writes `anti.raylib` into the runtime archive, with their tests and the audio link test. |
+| `src/native/raylib.cmake` | Builds raylib for every media target and writes `anti.raylib`, `anti.audio` and `anti.graphics` into the runtime archive, with their tests and the audio link test. |
 | `src/native/sqlite.cmake` | Builds SQLite for every target, with its tests. |
 | `src/native/warnings.cmake` | Holds the warning flags of each third-party library. |
 
@@ -602,6 +603,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_asm.cmake` | Writes assembly with `-S` and assembles it with llvm-mc. |
 | `tests/runners/run_asserts.cmake` | Checks `assert` in each build mode and through a library file. |
 | `tests/runners/run_atomic_load.cmake` | Checks the instruction of the atomic load in an ARM64 runtime. |
+| `tests/runners/run_audio_stale.cmake` | Runs the cases of `tests/std/audio_stale.anti`: a call on a sound or music that is unloaded or was never made. |
 | `tests/runners/run_banned_calls.cmake` | Refuses a call of a function that rule 9 of `docs/c-guidelines.md` bans in a file of antic, of the runtime or of anti. |
 | `tests/runners/run_bench.cmake` | Builds and times the benchmark programs and their C twins. |
 | `tests/runners/run_build_id.cmake` | Checks that links of one program share a build id. |
@@ -656,8 +658,8 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_function_alignment.cmake` | Checks the 16-byte alignment of ARM64 functions. |
 | `tests/runners/run_glibc_link.cmake` | Links a C probe of a native library against the glibc sysroot. |
 | `tests/runners/run_glibc_sysroot.cmake` | Checks the glibc pins and runs the sysroot script on stand-in packages. |
-| `tests/runners/run_graphics_link.cmake` | Links the examples of `docs/notes/graphics.md` for one target. |
-| `tests/runners/run_graphics_signatures.cmake` | Refuses a public item of `anti.graphics` that names a raylib type. |
+| `tests/runners/run_graphics_link.cmake` | Links programs that call every public function of `anti.graphics` and `anti.audio` for one target. |
+| `tests/runners/run_graphics_signatures.cmake` | Refuses a public item of `anti.graphics` or `anti.audio` that names a raylib type. |
 | `tests/runners/run_graphics_stale.cmake` | Runs the cases of `tests/std/graphics_stale.anti`: a call on a window, a canvas, a texture or a font that is not open. |
 | `tests/runners/run_handles.cmake` | Runs the cases of `tests/traps/handles.anti` in three builds: a stale handle, and the handles open at exit. |
 | `tests/runners/run_hash_seed.cmake` | Runs a program twice and expects two seeds. |

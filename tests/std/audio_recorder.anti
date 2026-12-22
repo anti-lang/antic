@@ -1,0 +1,115 @@
+//! Sound under `anti test`: nothing is heard, no device opens, and every play
+//! lands in the record with its sound, volume, pitch and pan. A file is still
+//! read, so one that is missing or broken fails. Each test starts its own
+//! record. The argument is the directory of the sound files of raylib.
+// [LIB-31] [LIB-32]
+import anti.audio;
+import anti.c;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import anti.text;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+// `anti test` names a test to the runtime this way.
+fn under_test(name: str)
+{
+	anti_rt_test_running(name.ptr, name.len);
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// Print the plays of the record, naming each sound by its place in `known`.
+fn show(known: []audio.Sound)
+{
+	for p in audio.recorded() {
+		let name = -1;
+		for i in 0..known.len {
+			if known[i] == p.sound {
+				name = i;
+			}
+		}
+		line(f"  sound {name} volume {p.volume} pitch {p.pitch} pan {p.pan}");
+	}
+}
+
+fn load(path: str)
+{
+	let made = audio.load(path) catch e {
+		line(f"  no sound: {e.message}");
+		return;
+	};
+	line(f"  a sound, playing {made.playing()}");
+	made.unload();
+}
+
+fn stream(path: str)
+{
+	let made = audio.music(path) catch e {
+		line(f"  no music: {e.message}");
+		return;
+	};
+	made.set_volume(0.5);
+	made.play();
+	audio.update();
+	made.pause();
+	made.resume();
+	line(f"  music, playing {made.playing()}");
+	made.stop();
+	made.unload();
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	line(f"before any test: {audio.recorded().len} plays");
+	under_test("first");
+	line(f"before any sound: {audio.recorded().len} plays");
+	let ping = audio.tone(880.0, 0.08);
+	let pong = audio.tone(440.0, 0.08);
+	let known: [2]audio.Sound = [ping, pong];
+	ping.play();
+	pong.set_volume(0.25);
+	pong.set_pitch(2.0);
+	pong.set_pan(-0.5);
+	pong.play();
+	line(f"playing {pong.playing()}");
+	pong.stop();
+	// raylib takes no pitch of 0 or less and holds a pan within -1 to 1.
+	ping.set_pitch(0.0);
+	ping.set_pan(3.0);
+	ping.set_volume(0.0);
+	ping.play();
+	ping.set_pan(-3.0);
+	ping.play();
+	show(known[0..2]);
+
+	under_test("second");
+	line(f"the next test: {audio.recorded().len} plays");
+	pong.play();
+	show(known[0..2]);
+	for i in 0..70000 {
+		pong.play();
+	}
+	line(f"70001 plays: {audio.recorded().len} kept");
+
+	line("files");
+	let files: [6]str = ["coin.wav", "target.ogg", "country.mp3", "target.qoa", "LICENSE.md", "missing.wav"];
+	for name in files {
+		load(text.format(f"{args[1]}/{name}"));
+	}
+	load("");
+	line("streams");
+	let streams: [8]str = ["spring.wav", "coin.wav", "target.ogg", "country.mp3", "target.qoa", "mini1111.xm", "LICENSE.md", "missing.wav"];
+	for name in streams {
+		stream(text.format(f"{args[1]}/{name}"));
+	}
+	stream("");
+	line(f"device open: {rl.IsAudioDeviceReady()}");
+	return 0;
+}

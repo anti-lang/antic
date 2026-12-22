@@ -1,0 +1,111 @@
+//! The memory of sound, with `--memory-checks`, on the null device of miniaudio
+//! as `audio_device.anti` makes it, so nothing is heard. `play()` and
+//! `update()` allocate nothing, not even the first ones, and `unload()` gives
+//! back every block of a sound and of music, also after the device closed. The
+//! runtime of AddressSanitizer calls a hook of the program at every block that
+//! is allocated or freed, and the hook counts those of the main thread. The
+//! argument is the directory of the sound files of raylib.
+import anti.audio;
+import anti.c;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import anti.text;
+import anti.time;
+
+extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
+	on_free: ?fn(?*byte)) -> c.int;
+extern fn pthread_main_np() -> c.int;
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
+let count_made: int = 0;
+let count_freed: int = 0;
+
+fn made(p: ?*byte, size: c.size_t)
+{
+	if pthread_main_np() != 0 {
+		count_made += 1;
+	}
+}
+
+fn freed(p: ?*byte)
+{
+	if p != none && pthread_main_np() != 0 {
+		count_freed += 1;
+	}
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// Load, use and unload what is at `path`, and give the blocks that stay.
+fn left(path: str, closes: bool) -> int
+{
+	let before = count_made - count_freed;
+	let coin = audio.load(path) catch fatal;
+	let song = audio.music(path) catch fatal;
+	coin.play();
+	song.play();
+	audio.update();
+	if closes {
+		let open = count_freed;
+		rl.CloseAudioDevice();
+		// The blocks of the device are no blocks of the sounds.
+		before -= count_freed - open;
+		line(f"device closed: playing {coin.playing()} {song.playing()}");
+		coin.play();
+		song.play();
+		audio.update();
+		line(f"played then: playing {coin.playing()} {song.playing()}");
+	}
+	coin.unload();
+	song.unload();
+	return count_made - count_freed - before;
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	let installed = __sanitizer_install_malloc_and_free_hooks(made, freed);
+	line(f"hooks installed: {installed != 0}");
+	let ping = audio.tone(880.0, 0.08);
+	rl.SetMasterVolume(0.0);
+	let songs: [5]audio.Music = [audio.Music { }; 5];
+	let names: [5]str = ["spring.wav", "target.ogg", "country.mp3", "target.qoa", "mini1111.xm"];
+	for i in 0..5 {
+		let path = text.format(f"{args[1]}/{names[i]}");
+		songs[i] = audio.music(path) catch fatal;
+		free(path.ptr);
+	}
+	let before = count_made;
+	for i in 0..5 {
+		songs[i].play();
+	}
+	for frame in 0..100 {
+		ping.play();
+		audio.update();
+		time.sleep(time.milliseconds(2));
+	}
+	line(f"allocated by play and update: {count_made - before}");
+	// One between two others goes, and the next update visits the rest.
+	songs[2].unload();
+	audio.update();
+	for name in names {
+		let path = text.format(f"{args[1]}/{name}");
+		if name != "mini1111.xm" {
+			line(f"{name}: blocks left {left(path, false)}");
+		}
+		free(path.ptr);
+	}
+	let path = text.format(f"{args[1]}/spring.wav");
+	line(f"device closed: blocks left {left(path, true)}");
+	free(path.ptr);
+	return 0;
+}

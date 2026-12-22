@@ -1,0 +1,22 @@
+//! Sound under `anti test`, which plays nothing. Each test starts with an empty
+//! record of the plays.
+// [LIB-31]
+import anti.audio;
+
+tests
+{
+	fn the_ball_pings()
+	{
+		let ping = audio.tone(880.0, 0.08);
+		ping.set_volume(0.5);
+		ping.play();
+		let plays = audio.recorded();
+		assert(plays.len == 1 && plays[0].sound == ping);
+		assert(plays[0].volume == 0.5 && plays[0].pitch == 1.0 && plays[0].pan == 0.0);
+	}
+
+	fn nothing_plays_before_a_ball()
+	{
+		assert(audio.recorded().len == 0);
+	}
+}

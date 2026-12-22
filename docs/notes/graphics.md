@@ -240,8 +240,9 @@ the module with raylib's values.
 ## Testing
 
 Under `anti test` a window opens over a recorder and not on the screen. The
-runner names each test to the runtime before it calls it, and the module asks
-the runtime through `anti_rt_test_is_running`. The recorder stands for a monitor
+runner names each test to the runtime before it calls it. The module asks the
+runtime through `anti_rt_test_is_running`, which gives the number of the test
+or 0. The recorder stands for a monitor
 of 1920 by 1080 points, and a window opens at the size it asks for within that
 monitor, or at 1280 by 720. It runs one frame of 1/60 of a second with every key
 up.
@@ -281,5 +282,6 @@ draws as a whole, in the font Anonymous Pro of the pinned raylib source.
   any other thread. So do `Texture.load` and `Font.load`.
 - All six targets build every example of this page, and the tests over the
   recorder run on every host.
-- 3D, cameras, shaders, render textures and audio are not part of it. A
-  program imports `anti.raylib` for them.
+- 3D, cameras, shaders and render textures are not part of it. A program
+  imports `anti.raylib` for them. Sound is `anti.audio`, `docs/notes/audio.md`,
+  and each frame fills its music.

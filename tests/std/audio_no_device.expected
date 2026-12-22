@@ -1,0 +1,11 @@
+exit 0
+device open: false, refused true
+sound: playing false
+sound: playing false
+spring.wav: playing false
+target.ogg: playing false
+country.mp3: playing false
+target.qoa: playing false
+mini1111.xm: playing false
+load: the sound does not load
+music: the music does not load

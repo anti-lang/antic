@@ -1,0 +1,41 @@
+//! The end of a program closes the device after every sound, on the null device
+//! of miniaudio as `audio_device.anti` makes it. A handle of the program that
+//! is older than the device closes after it. The argument `own` lets the
+//! program open the device itself, which the module then leaves open.
+import anti.audio;
+import anti.c;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
+let kind: lang.HandleKind = lang.HandleKind { };
+let value: int = 0;
+
+fn oldest(p: ?*byte)
+{
+	io.println(f"at the end of the exit: device open {rl.IsAudioDeviceReady()}");
+}
+
+fn newest(p: ?*byte)
+{
+	io.println(f"at its start: device open {rl.IsAudioDeviceReady()}");
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	kind.open(&value as *byte, oldest);
+	if args.len > 1 {
+		rl.InitAudioDevice();
+	}
+	let ping = audio.tone(880.0, 0.08);
+	rl.SetMasterVolume(0.0);
+	ping.play();
+	kind.open(&value as *byte, newest);
+	return 0;
+}

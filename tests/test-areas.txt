@@ -30,7 +30,7 @@ areas: parse constants values text patterns types enums layout
 areas: conversions operators generics fields classes closures flow
 areas: ownership modules library errors threads checks ir emit clib
 areas: output driver
-areas: std-args std-collection std-error std-fs std-graphics std-io
+areas: std-args std-audio std-collection std-error std-fs std-graphics std-io
 areas: std-json std-lang std-license std-math std-mem std-os std-random
 areas: std-regex std-text std-time
 areas: rt-handle rt-memory rt-object rt-platform rt-start rt-trace
@@ -237,6 +237,7 @@ src/rt/utf.* programs std-text text
 # The standard library, src/std/.
 src/std/LICENSE anti-license
 src/std/anti/args.anti std-args output
+src/std/anti/audio.anti std-audio std-graphics output
 src/std/anti/collection.anti std-collection output
 src/std/anti/error.anti std-error errors output
 src/std/anti/fs.anti std-fs output
@@ -245,7 +246,7 @@ src/std/anti/io.anti std-io output
 src/std/anti/json.anti std-json output
 src/std/anti/lang.anti std-lang rt-handle rt-object core
 src/std/anti/license.anti std-license output
-src/std/anti/math.anti std-math std-graphics output
+src/std/anti/math.anti std-math std-audio std-graphics output
 src/std/anti/os.anti std-os output
 src/std/anti/random.anti std-random output
 src/std/anti/regex.anti std-regex patterns output
@@ -257,7 +258,7 @@ src/std/anti/time.anti std-time output
 # The build, the pins and the native libraries.
 CMakeLists.txt core packaging
 CMakePresets.json core packaging
-src/native/ packaging clib std-regex std-graphics
+src/native/ packaging clib std-regex std-audio std-graphics
 tools/warnings.cmake core packaging
 tools/fuzz/ ir
 tools/*.cmake core packaging
@@ -314,6 +315,7 @@ test matrix_types_enum enums
 test matrix_types_array_.*index values layout
 test matrix_types_(bitfield|packed|align|union|array|alloc|size_of|atomic) layout
 test matrix_types_handles rt-handle
+test matrix_modules_audio std-audio std-graphics
 test matrix_types_ types
 test matrix_flow_.*worker flow threads
 test matrix_flow_ flow
@@ -457,6 +459,8 @@ test std_arena std-mem
 test std_(text|builder|float|format|faults_text) std-text text
 test std_(fs|faults_fs) std-fs
 test std_(faults_os|userdirs) std-os rt-platform
+test std_audio std-audio
+test audio_signatures std-audio
 test std_(graphics|raylib) std-graphics
 test std_(io|faults_io) std-io
 test std_json std-json
@@ -469,10 +473,11 @@ test std_(backtrace|trace|faults_trace) rt-trace std-lang
 test std_(lang|direct|delete) std-lang
 test dev_object_(lang|object|error) std-lang
 test dev_object_(args|raylib|graphics) std-graphics
+test dev_object_audio std-audio
 test dev_object_collection std-collection
 test dev_object_regex std-regex
 test dev_object_ std-lang
-test (graphics_|anti_test_graphics) std-graphics
+test (graphics_|anti_test_graphics) std-graphics std-audio
 
 # The refusals of tests/errors/ that need options.
 test error_modules_(export|extern|library_exports|body_function|library_kind|enum_value_named) clib modules

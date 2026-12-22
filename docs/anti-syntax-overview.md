@@ -1678,6 +1678,7 @@ The 17 modules, with their public items and the functions among them that may fa
 | `anti.math` | `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `cbrt`, `pow`, `exp`, `exp2`, `log`, `log2`, `log10`, `hypot`, `floor`, `ceil`, `round`, `trunc`, `fmod`, `abs`, `min`, `max`, `copysign`, `is_nan`, `is_inf`, `clamp`, `lerp`, `normalize`, `remap`, `wrap`, `PI`, `TAU`, `E`, `DEG2RAD`, `RAD2DEG`, `PI_F64`, `TAU_F64`, `E_F64`, `DEG2RAD_F64`, `RAD2DEG_F64` | |
 | `anti.mem` | `Arena` with `copy`, `slice` | |
 | `anti.graphics` | `open`, `Window`, `Frames`, `Canvas`, `Texture`, `Font`, `recorded`, `count`, `Call`, `Shape`, `Vec2`, `xy`, `Rect`, `Color`, `hex`, `hsv`, the named colours of raylib, `Key`, `Mouse`, `Pad`, `NoDisplay`, `NotMainThread` | `open`, `Window.start`, `Texture.load`, `Font.load` |
+| `anti.audio` | `load`, `tone`, `Sound`, `music`, `Music`, `update`, `recorded`, `Play` | `load`, `music` |
 | `anti.regex` | `Error`, `BadPattern`, `TooExpensive`, `MissingGroup`, `LengthMismatch`, `compile`, `compile_bytes`, `Cursor`, `Matches`, `Pieces`, `ByteMatches`, `BytePieces`, and the functions behind the methods of `str` and `[]byte` | `compile`, `compile_bytes`, and a method with a compiled pattern |
 
 `anti.math` gives the functions of the C library, the scalar helpers of raymath and the constants `PI`, `TAU`, `E`, `DEG2RAD` and `RAD2DEG` in `f32`, with `PI_F64` and the four others of its kind in `f64`. Each function has one generic name over the constraint `Float` of `anti.lang`, which `f32` and `f64` meet, so `math.sin(a)` takes the type of `a`. A domain error gives NaN, and no function fails. Every function gives the result of the libm of musl, which the runtime carries for all six targets, so every target gives the same bits. A program that links it names musl in its notice. Every target gives one NaN, with the same bits on all six. Every place where a program can see the bits of a float, memory, a union, C, `hash` and `copysign`, gets the canonical NaN `0x7fc00000` or `0x7ff8000000000000`. A call through a function value of two words takes it where the context is `none`, since a closure, whose context is not, never reaches C.
@@ -1693,6 +1694,21 @@ for f in w.frames() {
 	f.circle(xy(0.5, 0.5), 0.25, PINK);
 	f.move(0.5, 0.5).turn(45.0).scale(0.1).square(LIME);
 	f.text(xy(0.0, 0.0), 0.05, f"t = {w.time():.2f}", graphics.DARKGRAY);
+}
+```
+
+`anti.audio` plays sound over raylib. `audio.load` reads a sound, `audio.tone` makes one from a sine wave, and `audio.music` streams a file. The loop of `w.frames()` fills the music, and a program without a window calls `audio.update()`. The device opens at the first sound, and without one every sound is silent. A sound and music are handles. Under `anti test` nothing is heard, and `audio.recorded()` gives the plays of the test.
+
+```anti
+import anti.audio;
+
+let ping = audio.tone(880.0, 0.08);
+ping.set_volume(0.5);
+ping.play();
+let song = audio.music("song.ogg") catch fatal;
+song.play();
+while song.playing() do {
+	audio.update();
 }
 ```
 

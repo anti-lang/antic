@@ -1,0 +1,24 @@
+//! A sound and a drawing of a library module, for
+//! `modules_audio_and_graphics_across_a_library_file.anti`.
+import anti.audio;
+import anti.graphics;
+
+/// A ball with the sound it makes.
+pub struct Ball
+{
+	ping: audio.Sound = audio.Sound { },
+	at: graphics.Vec2 = graphics.Vec2 { x: 0.5, y: 0.5 },
+
+	/// Draw the ball on `f` and let it sound.
+	pub fn show(self, f: graphics.Canvas)
+	{
+		f.circle(self.at, 0.1, graphics.PINK);
+		self.ping.play();
+	}
+}
+
+/// A ball that sounds at `hz`.
+pub fn ball(hz: f32) -> Ball
+{
+	return Ball { ping: audio.tone(hz, 0.08) };
+}

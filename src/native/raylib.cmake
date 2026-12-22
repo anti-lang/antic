@@ -61,27 +61,33 @@ add_dependencies(raylib_module anti_std)
 # standard library of CMakeLists.txt. It is Anti classes over raylib, by
 # "Standard interfaces" in docs/anti-language-additions.md, and a program
 # finds it in std/anti/ of the runtime archive as it finds anti.raylib.
-# Its library file holds copies of the generics of anti.lang, and a link
-# refuses one made from another tree, so it follows the files it imports.
-set(antic_graphics_library "${ANTIC_RUNTIME_DIR}/std/anti/graphics.antl")
-set(antic_graphics_imports "")
+# anti.audio stands on the sound part of raylib the same way. The loop of
+# anti.graphics updates its music, so it compiles before that module.
+# A library file holds copies of the generics of the modules it imports, and
+# a link refuses one made from another tree, so the two follow those files.
+set(antic_media_modules "${antic_raylib_library}")
+set(antic_media_imports "")
 foreach(module IN ITEMS lang math text)
-    list(APPEND antic_graphics_imports
+    list(APPEND antic_media_imports
         "${ANTIC_RUNTIME_DIR}/std/anti/${module}.antl")
 endforeach()
-add_custom_command(OUTPUT "${antic_graphics_library}"
-    COMMAND antic -c --anti-internal -I "${PROJECT_SOURCE_DIR}/src/std"
-        -I "${ANTIC_RUNTIME_DIR}/std"
-        --license 0BSD --license-text "${PROJECT_SOURCE_DIR}/src/std/LICENSE"
-        -o "${antic_graphics_library}" "${ANTIC_STD_SOURCE_DIR}/graphics.anti"
-    DEPENDS antic "${ANTIC_STD_SOURCE_DIR}/graphics.anti"
-        "${antic_raylib_library}" ${antic_graphics_imports}
-    VERBATIM)
-add_custom_target(graphics_module ALL DEPENDS "${antic_graphics_library}")
+foreach(module audio graphics)
+    set(library "${ANTIC_RUNTIME_DIR}/std/anti/${module}.antl")
+    add_custom_command(OUTPUT "${library}"
+        COMMAND antic -c --anti-internal -I "${PROJECT_SOURCE_DIR}/src/std"
+            -I "${ANTIC_RUNTIME_DIR}/std"
+            --license 0BSD --license-text "${PROJECT_SOURCE_DIR}/src/std/LICENSE"
+            -o "${library}" "${ANTIC_STD_SOURCE_DIR}/${module}.anti"
+        DEPENDS antic "${ANTIC_STD_SOURCE_DIR}/${module}.anti"
+            ${antic_media_modules} ${antic_media_imports}
+        VERBATIM)
+    list(APPEND antic_media_modules "${library}")
+endforeach()
+add_custom_target(graphics_module ALL DEPENDS ${antic_media_modules})
 add_dependencies(graphics_module raylib_module)
 # The modules of the runtime archive that are built here, for the last step
 # of CMakeLists.txt.
-set(ANTIC_STD_NATIVE_MODULES raylib graphics PARENT_SCOPE)
+set(ANTIC_STD_NATIVE_MODULES raylib audio graphics PARENT_SCOPE)
 
 # The seven modules of the library. rglfw.c holds GLFW, and raudio.c the
 # audio module over miniaudio.
@@ -311,11 +317,23 @@ endforeach()
 # Every example of docs/notes/graphics.md links for every target:
 # graphics_hello is its first program and graphics_tree holds the sketch of
 # the tree, which the test graphics_note_examples finds word for word.
+# audio_bounce is the program of docs/v2-spec.md that draws and sounds. The
+# programs together call every public function of anti.graphics and
+# anti.audio.
+set(antic_graphics_sources "")
+foreach(name graphics_hello graphics_tree graphics_colors graphics_recorder
+        graphics_window graphics_window_points graphics_input audio_bounce
+        audio_recorder)
+    list(APPEND antic_graphics_sources
+        "${PROJECT_SOURCE_DIR}/tests/std/${name}.anti")
+endforeach()
+list(JOIN antic_graphics_sources "," antic_graphics_sources)
 foreach(target IN LISTS ANTIC_MEDIA_TARGETS)
     add_test(NAME graphics_link_${target}
         COMMAND "${CMAKE_COMMAND}" "-DANTIC=$<TARGET_FILE:antic>"
             "-DRUNTIME=${ANTIC_RUNTIME_DIR}"
-            "-DSOURCES=${PROJECT_SOURCE_DIR}/tests/std/graphics_hello.anti,${PROJECT_SOURCE_DIR}/tests/std/graphics_tree.anti"
+            "-DSOURCES=${antic_graphics_sources}"
+            "-DMODULES=${ANTIC_STD_SOURCE_DIR}/audio.anti,${ANTIC_STD_SOURCE_DIR}/graphics.anti"
             "-DTARGET=${target}"
             "-DWORK=${ANTIC_RAYLIB_WORK}/graphics/${target}"
             -P "${ANTIC_RUNNERS}/run_graphics_link.cmake")

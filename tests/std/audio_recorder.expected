@@ -1,0 +1,30 @@
+exit 0
+before any test: 0 plays
+before any sound: 0 plays
+playing false
+  sound 0 volume 1 pitch 1 pan 0
+  sound 1 volume 0.25 pitch 2 pan -0.5
+  sound 0 volume 0 pitch 1 pan 1
+  sound 0 volume 0 pitch 1 pan -1
+the next test: 0 plays
+  sound 1 volume 0.25 pitch 2 pan -0.5
+70001 plays: 65536 kept
+files
+  a sound, playing false
+  a sound, playing false
+  a sound, playing false
+  a sound, playing false
+  no sound: the sound does not load
+  no sound: the sound does not load
+  no sound: the sound does not load
+streams
+  music, playing false
+  no music: the samples of the music have neither 16 nor 32 bits
+  music, playing false
+  music, playing false
+  music, playing false
+  music, playing false
+  no music: the music does not load
+  no music: the music does not load
+  no music: the music does not load
+device open: false

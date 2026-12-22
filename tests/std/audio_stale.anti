@@ -1,0 +1,41 @@
+//! A call on a sound or music that is unloaded or was never made. The argument
+//! names the case, and `tests/runners/run_audio_stale.cmake` holds what it
+//! writes. The first argument is a sound file. The program runs as under `anti
+//! test`, so nothing is heard.
+import anti.audio;
+import anti.c;
+import anti.io;
+import anti.raylib as rl;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	let name = "audio";
+	anti_rt_test_running(name.ptr, name.len);
+	let what = args[2];
+	io.println(what);
+	let ping = audio.tone(880.0, 0.08);
+	let copy = ping;
+	let song = audio.music(args[1]) catch fatal;
+	ping.unload();
+	song.unload();
+	if what == "play" { copy.play(); }
+	if what == "stop" { ping.stop(); }
+	if what == "set_volume" { ping.set_volume(1.0); }
+	if what == "set_pitch" { ping.set_pitch(1.0); }
+	if what == "set_pan" { ping.set_pan(0.0); }
+	if what == "playing" { ping.playing(); }
+	if what == "unload" { ping.unload(); }
+	if what == "empty" { let s = audio.Sound { }; s.play(); }
+	if what == "music_play" { song.play(); }
+	if what == "music_stop" { song.stop(); }
+	if what == "music_pause" { song.pause(); }
+	if what == "music_resume" { song.resume(); }
+	if what == "music_set_volume" { song.set_volume(1.0); }
+	if what == "music_playing" { song.playing(); }
+	if what == "music_unload" { song.unload(); }
+	if what == "music_empty" { let m = audio.Music { }; m.play(); }
+	return 0;
+}

@@ -1,0 +1,70 @@
+//! A machine without a sound device. The program holds the `dlopen` and the
+//! `pthread_create` that miniaudio calls, and both refuse, so neither the
+//! system nor the null device of miniaudio opens. Every sound is then silent
+//! and no call fails for it, while a file that does not load still fails. The
+//! argument is the directory of the sound files of raylib.
+// [LIB-30]
+import anti.audio;
+import anti.c;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import anti.text;
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
+let count_refused: int = 0;
+
+export fn pthread_create(thread: ?*byte, attributes: ?*byte, start: ?*byte, value: ?*byte) -> c.int
+{
+	count_refused += 1;
+	return 35;
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	let ping = audio.tone(880.0, 0.08);
+	line(f"device open: {rl.IsAudioDeviceReady()}, refused {count_refused > 0}");
+	let coin = audio.load(text.format(f"{args[1]}/coin.wav")) catch fatal;
+	let both: [2]audio.Sound = [ping, coin];
+	for s in both {
+		s.set_volume(0.5);
+		s.set_pitch(2.0);
+		s.set_pan(1.0);
+		s.play();
+		line(f"sound: playing {s.playing()}");
+		s.stop();
+		s.unload();
+	}
+	let files: [5]str = ["spring.wav", "target.ogg", "country.mp3", "target.qoa", "mini1111.xm"];
+	for name in files {
+		let song = audio.music(text.format(f"{args[1]}/{name}")) catch fatal;
+		song.set_volume(0.5);
+		song.play();
+		audio.update();
+		song.pause();
+		song.resume();
+		line(f"{name}: playing {song.playing()}");
+		song.stop();
+		song.unload();
+	}
+	audio.load(text.format(f"{args[1]}/missing.wav")) catch e {
+		line(f"load: {e.message}");
+		yield ping;
+	};
+	audio.music("missing.wav") catch e {
+		line(f"music: {e.message}");
+		yield audio.Music { };
+	};
+	return 0;
+}

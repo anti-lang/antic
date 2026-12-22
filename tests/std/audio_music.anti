@@ -1,0 +1,132 @@
+//! Music on the null device of miniaudio, as `audio_device.anti` makes it, so
+//! nothing is heard. `audio.update()` keeps a stream filled, and so does the
+//! loop of `frames()`, here of a window over the recorder. The argument is the
+//! directory of the sound files of raylib.
+// [LIB-20] [LIB-29]
+import anti.audio;
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.lang;
+import anti.raylib as rl;
+import anti.text;
+import anti.time;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+export fn dlopen(path: ?*byte, mode: c.int) -> ?*byte
+{
+	return none;
+}
+
+// The frames of sound that the device got, counted on its thread.
+let count_heard: int = 0;
+
+fn mixed(frames: ?*byte, count: c.uint)
+{
+	let at = frames as ?*f32 else {
+		return;
+	};
+	for i in 0..count as int {
+		if at[2 * i] != 0.0 || at[2 * i + 1] != 0.0 {
+			count_heard += 1;
+		}
+	}
+}
+
+// Print an f"...".
+fn line(s: lang.Format)
+{
+	io.println(s);
+}
+
+// Run a loop until the device got `wanted` more frames of sound, or for `turns`
+// turns. Without `updates` nothing fills the stream.
+fn hears(wanted: int, updates: bool, turns: int = 2000) -> bool
+{
+	let from = count_heard;
+	for turn in 0..turns {
+		if updates {
+			audio.update();
+		}
+		if count_heard - from >= wanted {
+			return true;
+		}
+		time.sleep(time.milliseconds(5));
+	}
+	return false;
+}
+
+// Let what the device mixes now pass, and tell whether more comes after it.
+fn silent() -> bool
+{
+	time.sleep(time.milliseconds(60));
+	let from = count_heard;
+	for turn in 0..12 {
+		audio.update();
+		time.sleep(time.milliseconds(5));
+	}
+	return count_heard == from;
+}
+
+fn open(directory: str, name: str) -> audio.Music
+{
+	return audio.music(text.format(f"{directory}/{name}")) catch fatal;
+}
+
+fn main(args: []str) -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
+	let song = open(args[1], "country.mp3");
+	rl.SetMasterVolume(0.0);
+	rl.AttachAudioMixedProcessor(mixed);
+	line(f"loaded: playing {song.playing()}, silent {silent()}");
+	song.resume();
+	line(f"resume before play: playing {song.playing()}");
+	song.play();
+	line(f"play: playing {song.playing()}, heard {hears(5000, true)}");
+	song.pause();
+	line(f"pause: playing {song.playing()}, silent {silent()}");
+	song.resume();
+	line(f"resume: playing {song.playing()}, heard {hears(5000, true)}");
+	song.set_volume(0.0);
+	line(f"volume 0: playing {song.playing()}, silent {silent()}");
+	song.set_volume(1.0);
+	song.stop();
+	line(f"stop: playing {song.playing()}, silent {silent()}");
+	song.play();
+	song.pause();
+	song.stop();
+	song.resume();
+	line(f"resume after pause and stop: playing {song.playing()}");
+	song.play();
+	line(f"play again: heard {hears(5000, true)}");
+	song.unload();
+	line(f"unload: silent {silent()}");
+
+	// The stream begins again at its end: spring.wav lasts 0.7 seconds, and the
+	// device gets 48000 frames in a second.
+	let short = open(args[1], "spring.wav");
+	short.play();
+	line(f"past its end: heard {hears(60000, true)}, playing {short.playing()}");
+	let other = open(args[1], "mini1111.xm");
+	other.play();
+	other.set_volume(0.0);
+	// More than the buffer of a stream holds, so an update filled the older one.
+	line(f"both: playing {short.playing()} {other.playing()}, heard {hears(60000, true)}");
+	other.unload();
+	line(f"without the other one: playing {short.playing()}, heard {hears(5000, true)}");
+	short.stop();
+
+	// The one frame of the recorder fills the stream, and nothing else does.
+	let shown = open(args[1], "country.mp3");
+	shown.play();
+	line(f"no update: heard {hears(1, false, 60)}");
+	let name = "music";
+	anti_rt_test_running(name.ptr, name.len);
+	let w = graphics.open("Music") catch fatal;
+	for f in w.frames() {
+		line(f"a frame: heard {hears(1, false)}");
+	}
+	return 0;
+}

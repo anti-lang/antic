@@ -1,0 +1,40 @@
+//! The program of `docs/v2-spec.md` before `LIB-27`. It opens a window and
+//! plays a sound, so the suite links it for every target and runs it under
+//! `anti test` alone, over the recorder.
+// [LIB-16] [LIB-27]
+import anti.audio;
+import anti.graphics;
+import anti.math;
+
+fn main() -> int
+{
+	let w = graphics.open("Bounce") catch fatal;
+	let ping = audio.tone(880.0, 0.08);
+	let x: f32 = 0.5;
+	let speed: f32 = 0.6;
+	for f in w.frames() {
+		x += speed * w.frame_time();
+		if x < 0.1 || x > 0.9 {
+			x = math.clamp(x, 0.1, 0.9);
+			speed = -speed;
+			ping.play();
+		}
+		f.clear(graphics.RAYWHITE);
+		f.circle(graphics.xy(x, 0.5), 0.1, graphics.PINK);
+	}
+	return 0;
+}
+
+tests
+{
+	fn the_ball_moves()
+	{
+		let status = main();
+		let calls = graphics.recorded();
+		assert(status == 0 && calls.len == 2);
+		assert(calls[1].at.x == 0.5 + 0.6 / 60.0);
+		// The ball is far from the edge at its first frame.
+		let plays = audio.recorded();
+		assert(plays.len == 0);
+	}
+}

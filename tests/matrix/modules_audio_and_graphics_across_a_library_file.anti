@@ -1,0 +1,24 @@
+//! `anti.graphics` and `anti.audio` in a library file: a struct of the library
+//! holds a sound and a point, draws and plays. The program runs as under `anti
+//! test`, so it opens no window and nothing is heard.
+// done: LIB-16 libfile dev_release
+import anti.audio;
+import anti.graphics;
+import anti.io;
+import matrix.modules_audio_and_graphics_across_a_library_file_lib;
+
+extern fn anti_rt_test_running(name: ?*byte, length: int);
+
+fn main() -> int
+{
+	let name = "library";
+	anti_rt_test_running(name.ptr, name.len);
+	let ball = modules_audio_and_graphics_across_a_library_file_lib.ball(880.0);
+	let w = graphics.open("Library") catch fatal;
+	for f in w.frames() {
+		ball.show(f);
+	}
+	let plays = audio.recorded();
+	io.println(f"{graphics.count(graphics.Shape.Circle)} circle, {plays.len} play, of the ball {plays[0].sound == ball.ping}");
+	return 0;
+}

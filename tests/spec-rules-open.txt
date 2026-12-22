@@ -157,18 +157,10 @@ LIB-14
 LIB-15
 
 # Graphics
-LIB-16
 LIB-17
-LIB-20
 LIB-23
 
 # Audio
-LIB-27
-LIB-28
-LIB-29
-LIB-30
-LIB-31
-LIB-32
 LIB-33
 
 # Tooling

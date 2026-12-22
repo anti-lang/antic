@@ -69,8 +69,9 @@ _Noreturn void anti_rt_assert_failed(const unsigned char *text,
    its position. The runner of `anti test` is the one caller. */
 void anti_rt_test_running(const unsigned char *name, int64_t length);
 
-/* 1 while anti_rt_test_running names a test, else 0. A window of
-   anti.graphics opens over a recorder then, and not on the screen. */
+/* The number of the test that anti_rt_test_running names, from 1, else 0.
+   A window of anti.graphics opens over a recorder while it is not 0, and
+   anti.audio starts a record of its plays for each number. */
 int anti_rt_test_is_running(void);
 
 /* Which values a failed dev-mode check prints after its text. The

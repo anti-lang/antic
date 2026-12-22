@@ -1,0 +1,579 @@
+//! Sounds and music over the sound part of raylib.
+//!
+//! `audio.load(path)` reads a short sound into memory and `audio.tone(hz,
+//! seconds)` makes one from a sine wave. `audio.music(path)` streams a long
+//! file. A volume is 1.0 for the sound as it is, a pitch is 1.0 for its own
+//! speed, and a pan runs from -1.0 at the left to 1.0 at the right.
+//!
+//! The audio device opens at the first sound or music, and closes when the
+//! program ends. Without a device every sound is silent, and no call fails for
+//! it. A silent sound never plays, so a loop that waits for its end ends.
+//!
+//! The loop of `frames()` of `anti.graphics` keeps the music filled. A program
+//! without a window calls `update` in its own loop, many times a second.
+//!
+//! A sound and music are handles. A copy names the same one, and a call on one
+//! that was unloaded ends the program. All of them unload when the program
+//! ends.
+//!
+//! Under `anti test` every sound is silent, and `recorded` gives the plays of
+//! the test. A play and an update allocate nothing. No raylib type stands in a
+//! public signature.
+
+import anti.c;
+import anti.lang;
+import anti.math;
+import anti.raylib as rl;
+
+extern fn anti_rt_main_thread() -> c.int;
+extern fn anti_rt_test_is_running() -> c.int;
+extern fn anti_rt_out_of_memory(size: int) -> never;
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
+extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
+
+/// One play of a sound under `anti test`, with what the sound was set to then.
+pub struct Play
+{
+	sound: Sound,
+	volume: f32,
+	pitch: f32,
+	pan: f32,
+}
+
+/// The number of plays the record of a test has room for.
+const RECORD_PLAYS: int = 65536;
+
+/// The plays of the test that runs.
+struct Record
+{
+	/// The number that the runtime gives the test.
+	test: c.int,
+	room: *Play,
+	used: int,
+}
+
+/// What a sound holds behind its handle.
+struct SoundState
+{
+	/// The sound of raylib, or `none` for a silent one.
+	sound: ?rl.Sound,
+	volume: f32 = 1.0,
+	pitch: f32 = 1.0,
+	pan: f32 = 0.0,
+}
+
+/// What music holds behind its handle.
+struct MusicState
+{
+	/// The stream of raylib, or `none` for silent music.
+	stream: ?rl.Music,
+	/// Whether `UnloadMusicStream` leaves the block of the decoder behind.
+	keeps_decoder: bool,
+	/// Whether `pause` holds it, so that `resume` has something to resume.
+	paused: bool = false,
+	/// The music loaded before this one, which `update` visits next.
+	older: ?*MusicState,
+}
+
+// DESIGN: a sound is made, played and unloaded on one thread, the main one, so
+// the variables below need no lock. K-1 lets no handle be sent to a worker. K-9
+// still leaves a function that a worker calls the module variable of a program,
+// and a sound from there is a race. The thread of the device reads what raylib
+// guards with a lock of its own.
+
+/// The record of the program, once a sound under `anti test` made it.
+let record: ?*Record = none;
+
+/// The music loaded last. `update` follows `older` from it.
+let newest: ?*MusicState = none;
+
+/// Whether the module opened the device and closes it at the end.
+let device_owned: bool = false;
+
+/// The device, whose handle no program sees. It is older than every sound on
+/// it, so the end of the program closes it after them.
+let devices: lang.HandleKind = lang.HandleKind { };
+
+/// The sounds, whose handles `Sound` holds.
+let sounds: lang.HandleKind = lang.HandleKind { };
+
+/// The music, whose handles `Music` holds.
+let songs: lang.HandleKind = lang.HandleKind { };
+
+/// The plays of the test that runs under `anti test`, in their order, up to
+/// 65536 of them. Outside `anti test` there are none.
+pub fn recorded() -> []Play
+{
+	if let r = record_now() {
+		return []Play { ptr: r.room, len: r.used };
+	}
+	return []Play { ptr: none, len: 0 };
+}
+
+/// The record, empty when another test runs than at its last play.
+fn record_now() -> ?*Record
+{
+	let r = record else {
+		return none;
+	};
+	let test = anti_rt_test_is_running();
+	if r.test != test {
+		r.test = test;
+		r.used = 0;
+	}
+	return r;
+}
+
+/// Make the record at the first sound under `anti test`, so that a play
+/// allocates nothing.
+fn make_record()
+{
+	if record != none {
+		return;
+	}
+	let room = alloc(Play, RECORD_PLAYS) else {
+		anti_rt_out_of_memory_for(RECORD_PLAYS, size_of(Play));
+	};
+	record = alloc Record { test: anti_rt_test_is_running(), room: room, used: 0 };
+}
+
+/// Whether a device plays what is made now. The first sound opens it, as
+/// `InitAudioDevice`. Under `anti test` none opens.
+fn device_plays() -> bool
+{
+	if anti_rt_test_is_running() != 0 {
+		make_record();
+		return false;
+	}
+	if !rl.IsAudioDeviceReady() {
+		rl.InitAudioDevice();
+		if rl.IsAudioDeviceReady() && !device_owned {
+			device_owned = true;
+			devices.open(&device_owned as *byte, end_device);
+		}
+	}
+	return rl.IsAudioDeviceReady();
+}
+
+/// Close the device at the end of the program.
+///
+/// DESIGN: an exit on another thread closes the handles while the main thread
+/// may still play. The three functions that end a handle leave everything to
+/// the system then.
+fn end_device(value: ?*byte)
+{
+	if anti_rt_main_thread() != 0 && rl.IsAudioDeviceReady() {
+		rl.CloseAudioDevice();
+	}
+}
+
+/// The bytes of `s` with a NUL after them, which a `str` need not have. The
+/// caller frees them.
+fn c_text(s: str) -> *byte
+{
+	let copy = alloc(byte, s.len + 1) else {
+		anti_rt_out_of_memory(s.len + 1);
+	};
+	memcpy(copy, s.ptr, s.len as c.size_t);
+	copy[s.len] = 0;
+	return copy;
+}
+
+/// End the sound at `value` when a program unloads it or ends.
+fn end_sound(value: ?*byte)
+{
+	if anti_rt_main_thread() == 0 {
+		return;
+	}
+	if let state = value as ?*SoundState {
+		if let sound = state.sound {
+			rl.UnloadSound(sound);
+		}
+		free(state);
+	}
+}
+
+/// End the music at `value` when a program unloads it or ends.
+fn end_music(value: ?*byte)
+{
+	if anti_rt_main_thread() == 0 {
+		return;
+	}
+	if let state = value as ?*MusicState {
+		if newest == state {
+			newest = state.older;
+		}
+		let at = newest;
+		while true do {
+			let m = at else {
+				break;
+			};
+			if m.older == state {
+				m.older = state.older;
+			}
+			at = m.older;
+		}
+		if let stream = state.stream {
+			drop_stream(stream, state.keeps_decoder);
+		}
+		free(state);
+	}
+}
+
+/// Give a stream back, as `UnloadMusicStream`. raylib 6.0 frees the decoder of
+/// every format but WAV.
+fn drop_stream(stream: rl.Music, keeps_decoder: bool)
+{
+	rl.UnloadMusicStream(stream);
+	if keeps_decoder {
+		rl.MemFree(stream.ctxData);
+	}
+}
+
+/// The sound of raylib in `state` while a device can play it. A program may
+/// close the device through `anti.raylib`, and its sounds are silent from then
+/// on.
+fn heard(state: *SoundState) -> ?rl.Sound
+{
+	if rl.IsAudioDeviceReady() {
+		return state.sound;
+	}
+	return none;
+}
+
+/// The stream of raylib in `state` while a device can play it.
+fn streamed(state: *MusicState) -> ?rl.Music
+{
+	if rl.IsAudioDeviceReady() {
+		return state.stream;
+	}
+	return none;
+}
+
+/// The handle of a new sound over `sound`.
+fn made(sound: ?rl.Sound) -> Sound
+{
+	let state = alloc SoundState { sound: sound };
+	return Sound { handle: sounds.open(state as *byte, end_sound) };
+}
+
+/// The sound of raylib of the samples in `wave`, or `none` where raylib makes
+/// none.
+fn sound_of(wave: rl.Wave) -> ?rl.Sound
+{
+	let sound = rl.LoadSoundFromWave(wave);
+	if rl.IsSoundValid(sound) {
+		return sound;
+	}
+	rl.UnloadSound(sound);
+	return none;
+}
+
+/// The samples per second of a tone, which raylib converts to those of the
+/// device.
+const TONE_RATE: int = 44100;
+
+/// The longest tone in seconds. raylib counts the bytes of a sound in 32 bits.
+const TONE_SECONDS: f32 = 600.0;
+
+/// A sound that is a sine wave of `hz` waves a second and lasts `seconds`, made
+/// in memory. A tone longer than ten minutes lasts ten, and one of no length is
+/// silent.
+pub fn tone(hz: f32, seconds: f32) -> Sound
+{
+	if !device_plays() || !(seconds > 0.0) {
+		return made(none);
+	}
+	let count = (math.min(seconds, TONE_SECONDS) as f64 * TONE_RATE as f64) as int;
+	if count == 0 {
+		return made(none);
+	}
+	let samples = alloc(f32, count) else {
+		anti_rt_out_of_memory_for(count, size_of(f32));
+	};
+	let step = math.TAU_F64 * hz as f64 / TONE_RATE as f64;
+	for i in 0..count {
+		samples[i] = math.sin(step * i as f64) as f32;
+	}
+	let sound = sound_of(rl.Wave {
+		frameCount: count as c.uint,
+			sampleRate: TONE_RATE as c.uint,
+			sampleSize: 32,
+			channels: 1,
+			data: samples as ?*byte,
+	});
+	free(samples);
+	return made(sound);
+}
+
+/// The sound of the file at `path`, as `LoadSound`: a WAV, OGG, MP3 or QOA. It
+/// fails where the file does not load.
+pub fn load(path: str) -> Sound may fail
+{
+	let plays = device_plays();
+	let name = c_text(path);
+	defer free(name);
+	// raylib compares the extension of a file and reads through NULL for a file
+	// that has none.
+	if rl.GetFileExtension(name) == none {
+		fail "the sound does not load";
+	}
+	let wave = rl.LoadWave(name);
+	defer rl.UnloadWave(wave);
+	if !rl.IsWaveValid(wave) {
+		fail "the sound does not load";
+	}
+	if !plays {
+		return made(none);
+	}
+	let sound = sound_of(wave) else {
+		fail "the sound does not load";
+	};
+	return made(sound);
+}
+
+/// The music of the file at `path`, as `LoadMusicStream`: a WAV, OGG, MP3, QOA,
+/// XM or MOD, which is read while it plays. It begins again at its end. It
+/// fails where the file does not load, and for a WAV whose samples have neither
+/// 16 nor 32 bits.
+pub fn music(path: str) -> Music may fail
+{
+	let plays = device_plays();
+	let name = c_text(path);
+	defer free(name);
+	let stream = rl.LoadMusicStream(name);
+	let keeps_decoder = rl.IsFileExtension(name, ".wav".ptr);
+	if stream.ctxData == none {
+		fail "the music does not load";
+	}
+	// raylib opens a WAV of 8 bits and never reads its samples, so it would play
+	// what its buffer held before.
+	let bits = stream.stream.sampleSize;
+	if bits != 16 && bits != 32 {
+		drop_stream(stream, keeps_decoder);
+		fail "the samples of the music have neither 16 nor 32 bits";
+	}
+	let held: ?rl.Music = none;
+	if plays {
+		if !rl.IsMusicValid(stream) || stream.stream.buffer == none {
+			drop_stream(stream, keeps_decoder);
+			fail "the music does not load";
+		}
+		// PERF DECISION: raylib allocates the buffer of its updates, and a
+		// decoder the ones it needs, at the first update of a stream that
+		// plays. One update of the stream while it is paused does that here, so
+		// that none does in a frame. The stream holds silence until then, and
+		// `StopMusicStream` goes back to its start.
+		rl.PlayMusicStream(stream);
+		rl.PauseMusicStream(stream);
+		rl.UpdateMusicStream(stream);
+		rl.StopMusicStream(stream);
+		held = stream;
+	} else {
+		// Without a device the decoder tells that the file is music.
+		drop_stream(stream, keeps_decoder);
+	}
+	let state = alloc MusicState { stream: held, keeps_decoder: keeps_decoder, older: newest };
+	newest = state;
+	return Music { handle: songs.open(state as *byte, end_music) };
+}
+
+/// Fill every playing `Music`, as `UpdateMusicStream`. The loop of `frames()`
+/// of `anti.graphics` calls it. A program without a window calls it at least
+/// every twentieth of a second.
+pub fn update()
+{
+	let at = newest;
+	while true do {
+		let m = at else {
+			return;
+		};
+		if let stream = streamed(m) {
+			rl.UpdateMusicStream(stream);
+		}
+		at = m.older;
+	}
+}
+
+/// A sound in memory, as raylib's `Sound`.
+///
+/// A copy names the same sound, which `unload` or the end of the program ends.
+pub struct Sound
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// What the sound holds, for the function `operation`.
+	fn state(self, operation: str) -> *SoundState
+	{
+		return sounds.get(self.handle, operation) as *SoundState;
+	}
+
+	/// Play the sound from its start, as `PlaySound`. One that plays starts
+	/// again.
+	pub fn play(self)
+	{
+		let state = self.state("Sound.play");
+		if let sound = heard(state) {
+			rl.PlaySound(sound);
+		}
+		if anti_rt_test_is_running() == 0 {
+			return;
+		}
+		if let r = record_now() {
+			if r.used < RECORD_PLAYS {
+				r.room[r.used] = Play {
+					sound: *self,
+					volume: state.volume,
+					pitch: state.pitch,
+					pan: state.pan,
+				};
+				r.used += 1;
+			}
+		}
+	}
+
+	/// Stop the sound, as `StopSound`.
+	pub fn stop(self)
+	{
+		if let sound = heard(self.state("Sound.stop")) {
+			rl.StopSound(sound);
+		}
+	}
+
+	/// Set the volume, 1.0 for the sound as it is, as `SetSoundVolume`.
+	pub fn set_volume(self, v: f32)
+	{
+		let state = self.state("Sound.set_volume");
+		state.volume = v;
+		if let sound = heard(state) {
+			rl.SetSoundVolume(sound, v);
+		}
+	}
+
+	/// Set the pitch, 1.0 for the sound as it is and 2.0 for an octave above it
+	/// in half the time, as `SetSoundPitch`. A pitch of 0.0 or less changes
+	/// nothing.
+	pub fn set_pitch(self, p: f32)
+	{
+		let state = self.state("Sound.set_pitch");
+		if !(p > 0.0) {
+			return;
+		}
+		state.pitch = p;
+		if let sound = heard(state) {
+			rl.SetSoundPitch(sound, p);
+		}
+	}
+
+	/// Set the pan, from -1.0 at the left to 1.0 at the right, as
+	/// `SetSoundPan`.
+	pub fn set_pan(self, p: f32)
+	{
+		let state = self.state("Sound.set_pan");
+		state.pan = math.clamp(p, -1.0, 1.0);
+		if let sound = heard(state) {
+			rl.SetSoundPan(sound, state.pan);
+		}
+	}
+
+	/// Whether the sound plays, as `IsSoundPlaying`. A silent one never does.
+	pub fn playing(self) -> bool
+	{
+		if let sound = heard(self.state("Sound.playing")) {
+			return rl.IsSoundPlaying(sound);
+		}
+		return false;
+	}
+
+	/// Give the memory of the sound back, as `UnloadSound`. Every copy is stale
+	/// from then on.
+	pub fn unload(self)
+	{
+		end_sound(sounds.take(self.handle, "Sound.unload"));
+	}
+}
+
+/// Music that is read from its file while it plays, as raylib's `Music`.
+///
+/// A copy names the same music, which `unload` or the end of the program ends.
+pub struct Music
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// What the music holds, for the function `operation`.
+	fn state(self, operation: str) -> *MusicState
+	{
+		return songs.get(self.handle, operation) as *MusicState;
+	}
+
+	/// Play the music, as `PlayMusicStream`. It begins again at its end.
+	pub fn play(self)
+	{
+		let state = self.state("Music.play");
+		state.paused = false;
+		if let stream = streamed(state) {
+			rl.PlayMusicStream(stream);
+		}
+	}
+
+	/// Stop the music and go back to its start, as `StopMusicStream`.
+	pub fn stop(self)
+	{
+		let state = self.state("Music.stop");
+		// raylib leaves a paused stream paused at a stop, and `resume` must not
+		// start it.
+		state.paused = false;
+		if let stream = streamed(state) {
+			rl.StopMusicStream(stream);
+		}
+	}
+
+	/// Hold the music where it is, as `PauseMusicStream`.
+	pub fn pause(self)
+	{
+		let state = self.state("Music.pause");
+		if let stream = streamed(state) {
+			if rl.IsMusicStreamPlaying(stream) {
+				rl.PauseMusicStream(stream);
+				state.paused = true;
+			}
+		}
+	}
+
+	/// Go on after `pause`, as `ResumeMusicStream`.
+	pub fn resume(self)
+	{
+		let state = self.state("Music.resume");
+		if state.paused {
+			state.paused = false;
+			if let stream = streamed(state) {
+				rl.ResumeMusicStream(stream);
+			}
+		}
+	}
+
+	/// Set the volume, 1.0 for the music as it is, as `SetMusicVolume`.
+	pub fn set_volume(self, v: f32)
+	{
+		if let stream = streamed(self.state("Music.set_volume")) {
+			rl.SetMusicVolume(stream, v);
+		}
+	}
+
+	/// Whether the music plays, as `IsMusicStreamPlaying`. Music that is paused
+	/// or silent does not.
+	pub fn playing(self) -> bool
+	{
+		if let stream = streamed(self.state("Music.playing")) {
+			return rl.IsMusicStreamPlaying(stream);
+		}
+		return false;
+	}
+
+	/// Close the file and give the memory back, as `UnloadMusicStream`. Every
+	/// copy is stale from then on.
+	pub fn unload(self)
+	{
+		end_music(songs.take(self.handle, "Music.unload"));
+	}
+}

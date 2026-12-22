@@ -1,0 +1,16 @@
+exit 0
+loaded: playing false, silent true
+resume before play: playing false
+play: playing true, heard true
+pause: playing false, silent true
+resume: playing true, heard true
+volume 0: playing true, silent true
+stop: playing false, silent true
+resume after pause and stop: playing false
+play again: heard true
+unload: silent true
+past its end: heard true, playing true
+both: playing true true, heard true
+without the other one: playing true, heard true
+no update: heard false
+a frame: heard true

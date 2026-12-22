@@ -97,12 +97,16 @@ void *anti_rt_start_alloc(size_t size)
    pointer and the length as one pair. */
 static const unsigned char *running_name;
 static int64_t running_length;
+static int running_count;   /* the tests named so far */
 
 void anti_rt_test_running(const unsigned char *name, int64_t length)
 {
     anti_rt_lock_hold(ANTI_RT_LOCK_TEST);
     running_name = name;
     running_length = length;
+    if (name != NULL) {
+        running_count++;
+    }
     anti_rt_lock_release(ANTI_RT_LOCK_TEST);
 }
 
@@ -111,7 +115,7 @@ int anti_rt_test_is_running(void)
     int running;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_TEST);
-    running = running_name != NULL;
+    running = running_name != NULL ? running_count : 0;
     anti_rt_lock_release(ANTI_RT_LOCK_TEST);
     return running;
 }

@@ -26,6 +26,7 @@
 //! text and every shape. A window opens on the main thread, which macOS
 //! requires, and `start` fails on any other.
 
+import anti.audio;
 import anti.c;
 import anti.lang;
 import anti.math;
@@ -1460,7 +1461,8 @@ pub struct Frames
 
 	/// End the frame before and start the next one, whose canvas it gives. It
 	/// gives `none` when the window asks to close or is closed. The window
-	/// closes at the end of the frames.
+	/// closes at the end of the frames. Each frame fills the music that plays,
+	/// as `audio.update()`.
 	operator fn next(self) -> ?Canvas
 	{
 		let state = standing else {
@@ -1470,6 +1472,7 @@ pub struct Frames
 			return none;
 		}
 		state.end();
+		audio.update();
 		if !state.should_close() {
 			return state.begin();
 		}

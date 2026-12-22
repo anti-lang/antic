@@ -1,0 +1,21 @@
+exit 0
+open before the first sound: false
+open after it: true, playing false
+100 waves: true
+centre: true true, ended true
+half the volume, left: true true
+right: true true
+twice the pitch takes half the time: true
+long, playing true
+stopped, playing false
+a tone of no length, playing false
+a tone of no length, playing false
+a tone of no length, playing false
+coin.wav: playing true
+target.ogg: playing true
+country.mp3: playing true
+target.qoa: playing true
+LICENSE.md: the sound does not load
+missing.wav: the sound does not load
+a part of a text: heard true
+recorded outside a test: 0
