@@ -76,8 +76,8 @@ raylib keeps the flags that a program gave its `SetConfigFlags` before the
 window opens. A program reaches the flags that `Window` leaves out that way,
 through `anti.raylib`. One that asks for `FLAG_WINDOW_HIDDEN` gets a window that
 stays hidden, which the tests of the suite use. raylib also keeps the flags of a
-window that closed. The module takes `vsync`, `resizable`, `fullscreen` and
-`borderless` away with `ClearWindowState` before `CloseWindow`, and leaves those
+window that closed. The module takes `vsync`, `resizable`, `fullscreen`,
+`borderless`, `maximized` and `minimized` away with `ClearWindowState` before `CloseWindow`, and leaves those
 the program gave raylib. No function of raylib takes `highdpi` or `msaa` away, so
 a second window cannot turn them off again, T921 of `docs/audit/tests-findings.md`.
 

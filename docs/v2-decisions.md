@@ -470,3 +470,6 @@ each, until Eddie reviews them.
   units of the square of the window, after `move`, `turn` or `scale`. `c.pixel` is in
   the units of the canvas. Reason: a turned canvas sees no box of its own axes, and
   the rule names one `Rect`.
+- `[provisional]` `LIB-22`: the next line of a text stands `size` below the one before,
+  with no space between them. Reason: the rule names one size, and the two units that
+  raylib adds are twice the height of the square.

@@ -3,6 +3,7 @@
 //! under `anti test`, so no window opens on the screen. A `join` runs a job
 //! that no thread has taken, so `main` waits for a value from the worker before
 //! it joins.
+// [LIB-18]
 import anti.graphics;
 import anti.io;
 import anti.lang;

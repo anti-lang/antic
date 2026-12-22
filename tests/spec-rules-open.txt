@@ -170,7 +170,6 @@ LIB-15
 # Graphics
 LIB-16
 LIB-17
-LIB-18
 LIB-20
 LIB-23
 

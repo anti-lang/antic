@@ -1,0 +1,42 @@
+//! A window where the system gives no display, and the next one. GLFW takes a
+//! platform by a hint, and the one of X11 is not part of its build for macOS,
+//! so raylib opens no window. The flags of the window that did not open are not
+//! those of the program, so the next window has its own. It is hidden, and the
+//! suite opens it on the screen of the Mac alone.
+// [LIB-18]
+import anti.c;
+import anti.graphics;
+import anti.io;
+import anti.raylib as rl;
+
+// libraylib holds GLFW. The numbers are `GLFW_PLATFORM`, `GLFW_ANY_PLATFORM` and
+// `GLFW_PLATFORM_X11` of its header.
+extern fn glfwInitHint(hint: c.int, value: c.int);
+
+const PLATFORM: c.int = 0x50003;
+const ANY_PLATFORM: c.int = 0x60000;
+const X11: c.int = 0x60004;
+
+const VSYNC: c.uint = rl.ConfigFlags.FLAG_VSYNC_HINT as c.uint;
+const RESIZABLE: c.uint = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+
+fn main() -> int
+{
+	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_NONE as c.int);
+	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
+	glfwInitHint(PLATFORM, X11);
+	for i in 0..2 {
+		graphics.open("None") catch e {
+			io.println(f"no display: {(e as? *graphics.NoDisplay) != none}");
+			yield graphics.Window { };
+		};
+	}
+	glfwInitHint(PLATFORM, ANY_PLATFORM);
+	for i in 0..2 {
+		let w = graphics.Window { vsync: false, resizable: false };
+		w.start("Next") catch fatal;
+		io.println(f"vsync {rl.IsWindowState(VSYNC)}, resizable {rl.IsWindowState(RESIZABLE)}, hidden {rl.IsWindowHidden()}");
+		w.close();
+	}
+	return 0;
+}

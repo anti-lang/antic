@@ -462,8 +462,9 @@ let standing: ?*WindowState = none;
 /// The title that raylib holds the address of.
 let title_kept: ?*byte = none;
 
-/// Whether a window that the system refused left the hidden flag in raylib.
-let hidden_left: bool = false;
+/// The flags that the module gave raylib for windows that the system refused,
+/// and that the program did not give it.
+let flags_left: u32 = 0;
 
 /// The windows, whose handles `Window`, `Frames` and `Canvas` hold.
 let windows: lang.HandleKind = lang.HandleKind { };
@@ -861,9 +862,12 @@ fn end_window(value: ?*byte)
 		// DESIGN: raylib keeps the flags of a window past CloseWindow. Those
 		// that `ClearWindowState` can take away go here, so the next window has
 		// its own. The program's own stay. `highdpi` and `msaa` stay too, T921
-		// of docs/audit/tests-findings.md. raylib drops `maximized` itself.
-		rl.ClearWindowState((CLEARED & ~state.given) as c.uint);
+		// of docs/audit/tests-findings.md.
+		let own = raylib_flags(state.given & RESTORED);
+		clear_flags(CLEARED & ~state.given);
 		rl.CloseWindow();
+		// raylib restores a window from both flags at once.
+		rl.SetConfigFlags(own as c.uint);
 	}
 	delete(state);
 }
@@ -896,6 +900,24 @@ fn raylib_flags(asked: u32) -> u32
 	return held;
 }
 
+/// Take `flags` away from the open window and from raylib.
+fn clear_flags(flags: u32)
+{
+	// raylib restores a resizable window alone, and `ClearWindowState` takes
+	// that flag away before it restores.
+	let restored = raylib_flags(flags & RESTORED);
+	if restored != 0 {
+		let resizable = rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as c.uint;
+		let held = rl.IsWindowState(resizable);
+		rl.SetWindowState(resizable);
+		rl.ClearWindowState(restored as c.uint);
+		if !held {
+			rl.ClearWindowState(resizable);
+		}
+	}
+	rl.ClearWindowState(flags as c.uint);
+}
+
 /// Make the window with the config flags `flags`, hidden, so that the monitors
 /// answer before `start`. It gives `none` where the system gives no window.
 fn prepare(flags: u32) -> ?*WindowState
@@ -909,18 +931,17 @@ fn prepare(flags: u32) -> ?*WindowState
 		// `SetConfigFlags` before the window opens. A program reaches the
 		// flags that `Window` leaves out that way, and one that asked for a
 		// hidden window gets it.
-		given = raylib_flags(CLEARED | HIDDEN);
-		if hidden_left {
-			given = given & ~HIDDEN;
-		}
+		given = raylib_flags(CLEARED | HIDDEN) & ~flags_left;
 		rl.SetConfigFlags((flags | HIDDEN) as c.uint);
 		// raylib takes no empty title and would take the one before.
 		rl.InitWindow(640, 360, "window".ptr);
-		// Without a window nothing takes the flag away again.
-		hidden_left = !rl.IsWindowReady() && (given & HIDDEN) == 0;
 		if !rl.IsWindowReady() {
+			// Without a window nothing takes the flags away again.
+			flags_left = (flags_left | flags | HIDDEN) & ~given;
 			return none;
 		}
+		clear_flags(flags_left & CLEARED & ~flags);
+		flags_left = 0;
 	}
 	let state = alloc WindowState {
 		record: into,
@@ -1745,12 +1766,17 @@ const MONITOR_HEIGHT: int = 1080;
 /// The config flag of raylib for a window that does not show.
 const HIDDEN: u32 = rl.ConfigFlags.FLAG_WINDOW_HIDDEN as u32;
 
-/// The flags of `Window` that raylib keeps after a window closed and that
+/// The flags that raylib takes away when it restores the window.
+const RESTORED: u32 = rl.ConfigFlags.FLAG_WINDOW_MAXIMIZED as u32
+	| rl.ConfigFlags.FLAG_WINDOW_MINIMIZED as u32;
+
+/// The flags that raylib keeps after a window closed and that
 /// `ClearWindowState` takes away.
 const CLEARED: u32 = rl.ConfigFlags.FLAG_VSYNC_HINT as u32
 	| rl.ConfigFlags.FLAG_WINDOW_RESIZABLE as u32
 	| rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
-	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32;
+	| rl.ConfigFlags.FLAG_BORDERLESS_WINDOWED_MODE as u32
+	| RESTORED;
 
 /// The config flags of raylib that give a window its size themselves.
 const SIZED: u32 = rl.ConfigFlags.FLAG_FULLSCREEN_MODE as u32
