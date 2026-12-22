@@ -25,7 +25,6 @@ T-16
 
 # Expressions and statements
 S-1
-S-2
 S-3
 S-4
 S-8
