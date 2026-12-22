@@ -3713,7 +3713,7 @@ set_tests_properties(antl_stale_counter_before PROPERTIES
 set(stale_users "")
 foreach(user item static table moved reach gone pusher filler
         keeper grower copy copy_read tin pick tally jar changer turner half
-        halver doubler thrice can lower)
+        halver doubler thrice can lower leaf sprig)
     add_test(NAME antl_stale_${user}_user
         COMMAND antic -c -I "${STALE}/before" -I "${LIBS}/stale_before"
                 --runtime "${ANTIC_RUNTIME_DIR}"
@@ -3785,6 +3785,27 @@ foreach(case
     add_expect_test(error_${name} STATUS 1
         DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
         PATTERN "${user}\\.antl fills the table of `com\\.example\\.${user}\\.${class}` ${what}"
+        COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
+                --runtime "${ANTIC_RUNTIME_DIR}"
+                -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)
+    set_tests_properties(error_${name} PROPERTIES
+        FIXTURES_REQUIRED stale_antl)
+endforeach()
+# T781: a class of the user inherits `Lower` or `Under`, above which the
+# later file puts a class that leaves every entry of the table in place.
+foreach(case
+        "modules_later_file_with_an_empty_class_above_a_base|leaf_user|Leaf|Lower|Middle"
+        "modules_later_file_with_a_class_of_a_field_above_a_base|sprig_user|Sprig|Under|Between")
+    string(REPLACE "|" ";" parts "${case}")
+    list(GET parts 0 name)
+    list(GET parts 1 user)
+    list(GET parts 2 class)
+    list(GET parts 3 base)
+    list(GET parts 4 above)
+    set(counter "com\\.example\\.counter\\.")
+    add_expect_test(error_${name} STATUS 1
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
+        PATTERN "${user}\\.antl holds `com\\.example\\.${user}\\.${class}` with `${counter}${base}` below `${counter}Upper`, and the library holds it below `${counter}${above}, ${counter}Upper`"
         COMMAND "$<TARGET_FILE:antic>" -S -I "${LIBS}/stale"
                 --runtime "${ANTIC_RUNTIME_DIR}"
                 -o "${CMAKE_CURRENT_BINARY_DIR}/${name}.s" ${name}.anti)

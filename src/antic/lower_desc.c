@@ -166,6 +166,7 @@ void lower_note_table_write(struct lowerer *l, const struct type *t,
     struct table generic = {0};
     struct ir_table_slot *slots;
     struct text class_name = {0};
+    struct text chain = {0};
     char *module;
     char *base;
     size_t i;
@@ -205,8 +206,10 @@ void lower_note_table_write(struct lowerer *l, const struct type *t,
     }
     module = lower_cstr(&b->module);
     base = lower_cstr(&b->name);
-    ir_table_write_add(l->m, text_cstr(&class_name), module, base, slots,
-                       table.count);
+    sema_chain_name(b, &chain);
+    ir_table_write_add(l->m, text_cstr(&class_name), module, base,
+                       text_cstr(&chain), slots, table.count);
+    text_free(&chain);
     for (i = 0; i < table.count; i++) {
         free((char *)slots[i].function);
         free((char *)slots[i].signature);

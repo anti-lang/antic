@@ -527,11 +527,17 @@ struct ir_table_slot {
    wrong function. The record names the class whose table the module
    writes, for the message, and the base by its module and its name, as
    struct ir_table_read names a class, so the reader lays out the table
-   of the base of the later file and compares the entries in order. */
+   of the base of the later file and compares the entries in order.
+
+   The record holds the chain above the base as well, each class by its
+   qualified name. The class carries its ancestors as a constant, and a
+   later file that puts a class above the base, or takes one away, leaves
+   that list wrong where no entry of the table changed. */
 struct ir_table_write {
     const char *class_name;         /* the class whose table is written */
     const char *module;             /* the module of the base */
     const char *base;               /* the base it is laid out against */
+    const char *chain;              /* the classes above it, nearest first */
     struct ir_table_slot *slots;    /* the entries of the base, in order */
     size_t slot_count;
 };
@@ -619,11 +625,12 @@ void ir_table_read_add(struct ir_module *m, const char *module,
                        uint32_t params, uint32_t slot, const char *signature);
 
 /* Add to m the table of class_name, laid out against the class base of
-   module, whose entries slots holds in order, unless m holds the same
-   record already. The record keeps a copy of slots in the arena of m. */
+   module, whose entries slots holds in order and whose chain above it
+   chain names, unless m holds the same record already. The record keeps a
+   copy of slots in the arena of m. */
 void ir_table_write_add(struct ir_module *m, const char *class_name,
                         const char *module, const char *base,
-                        const struct ir_table_slot *slots, size_t count);
+                        const char *chain, const struct ir_table_slot *slots, size_t count);
 
 /* Add to m the copy of the generic name of module, a function when fn
    is set, made from the tree of that digest, unless m holds it already. */

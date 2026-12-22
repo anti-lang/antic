@@ -203,3 +203,8 @@ pub class Upper
 pub class Lower inherits Upper
 {
 }
+
+/// A class whose later file puts a class with a field between it and `Upper`.
+pub class Under inherits Upper
+{
+}

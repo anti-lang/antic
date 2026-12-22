@@ -1,0 +1,16 @@
+//! A library file writes a class that inherits `Lower` of `counter`, and the
+//! later file of `counter` puts an empty class above `Lower`. The ancestors
+//! that the library file holds would make `as?` miss `Lower`, so the read
+//! refuses it.
+
+import com.example.counter;
+import com.example.leaf_user;
+
+fn main() -> int
+{
+	let o: *counter.Upper = leaf_user.make();
+	if o as? *counter.Lower == none {
+		return 1;
+	}
+	return 0;
+}

@@ -1305,10 +1305,10 @@ static void table_records(void)
     CHECK(m.table_read_count == 1);
     ir_table_read_add(&m, "lib", "Shape", "edge", 1, 3, "fn(self) -> int");
     CHECK(m.table_read_count == 2);
-    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
-    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", "", &slot, 1);
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", "", &slot, 1);
     CHECK(m.table_write_count == 1);
-    ir_table_write_add(&m, "app.Dog", "tally", "Animal", &slot, 1);
+    ir_table_write_add(&m, "app.Dog", "tally", "Animal", "", &slot, 1);
     CHECK(m.table_write_count == 2);
     ir_module_free(&m);
     arena_free(&arena);
@@ -1328,7 +1328,7 @@ static void mark_and_cut(void)
     mark = ir_module_mark(&m);
     ir_interface_table_add(&m, 2, 3);
     ir_table_read_add(&m, "lib", "Shape", "area", 1, 3, "fn(self) -> int");
-    ir_table_write_add(&m, "app.Dog", "animal", "Animal", &slot, 1);
+    ir_table_write_add(&m, "app.Dog", "animal", "Animal", "", &slot, 1);
     ir_generic_copy_add(&m, "lib", "Box", false, 7);
     ir_module_cut(&m, &mark);
     CHECK(m.interface_table_count == 1);

@@ -1075,6 +1075,7 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
         put_str(w, t->class_name);
         put_str(w, t->module);
         put_str(w, t->base);
+        put_str(w, t->chain);
         antl_put_count(w, t->slot_count);
         for (j = 0; j < t->slot_count; j++) {
             put_str(w, t->slots[j].function);

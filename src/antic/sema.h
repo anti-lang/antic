@@ -310,6 +310,9 @@ void sema_entry_signature(const struct table_entry *e, struct text *out);
 /* Append the name that a record of the entry e carries to out: that of its
    function, or the name of its interface with the path of its module. */
 void sema_entry_name(const struct table_entry *e, struct text *out);
+/* Append the classes above the class t to out, nearest first and each with
+   the path of its module, without the root. An interface has none. */
+void sema_chain_name(const struct type *t, struct text *out);
 /* The function that the struct or class t, or a class above it, gives for
    the function f of an interface it implements, or NULL. */
 const struct item *sema_implementation(const struct type *t,

@@ -1,0 +1,16 @@
+//! A library file writes a class that inherits `Under` of `counter`, and the
+//! later file of `counter` puts a class with one field above `Under`. The
+//! ancestors that the library file holds would make `as?` miss `Under`, so the
+//! read refuses it.
+
+import com.example.counter;
+import com.example.sprig_user;
+
+fn main() -> int
+{
+	let o: *counter.Upper = sprig_user.make();
+	if o as? *counter.Under == none {
+		return 1;
+	}
+	return 0;
+}

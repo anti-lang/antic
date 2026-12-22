@@ -597,7 +597,7 @@ void ir_table_read_add(struct ir_module *m, const char *module,
 
 void ir_table_write_add(struct ir_module *m, const char *class_name,
                         const char *module, const char *base,
-                        const struct ir_table_slot *slots, size_t count)
+                        const char *chain, const struct ir_table_slot *slots, size_t count)
 {
     struct ir_table_write *grown;
     struct ir_table_write *w;
@@ -617,6 +617,7 @@ void ir_table_write_add(struct ir_module *m, const char *class_name,
     w->class_name = keep(m->arena, class_name);
     w->module = keep(m->arena, module);
     w->base = keep(m->arena, base);
+    w->chain = keep(m->arena, chain);
     w->slots = arena_alloc(m->arena, (count + 1) * sizeof *w->slots);
     w->slot_count = count;
     for (i = 0; i < count; i++) {

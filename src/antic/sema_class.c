@@ -1072,6 +1072,16 @@ void sema_entry_name(const struct table_entry *e, struct text *out)
     }
 }
 
+void sema_chain_name(const struct type *t, struct text *out)
+{
+    const struct type *up = t->kind == TYPE_CLASS ? t->base : NULL;
+
+    for (; up != NULL && up->base != NULL; up = up->base) {
+        text_append(out, out->length > 0 ? ", " : "");
+        types_name_qualified(out, up);
+    }
+}
+
 /* Whether a is b or a class below b, so a pointer to a converts to a
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b)

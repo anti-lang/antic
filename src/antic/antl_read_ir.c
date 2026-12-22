@@ -1573,6 +1573,13 @@ static void read_table_reads(struct reader *r)
     }
 }
 
+/* The chain of a record for a message, where a class whose base is the
+   root has none. */
+static const char *chain_or_root(const char *chain)
+{
+    return chain[0] != '\0' ? chain : "Object";
+}
+
 /* DESIGN: by "Answers of 2026-11-12" in docs/decisions.md, the file
    carries the table of each class of another module that a table it
    writes was laid out against, the DESIGN of struct ir_table_write. The
@@ -1585,9 +1592,15 @@ static void read_table_reads(struct reader *r)
    that differs. It never rewrites the table of the file, which the IR
    holds as constants, to fit the later base. A module that no file of
    the program holds is not judged here, as check_table_read does not
-   judge it. */
+   judge it.
+
+   The chain above the base is compared last, by its names. The file holds
+   the ancestors of its class as a constant, so a class that came between
+   two of them, or left, would make `as?` miss the class, by T781 of
+   docs/audit/tests-findings.md. */
 static void check_table_write(struct reader *r, const char *class_name,
                               const char *module, const char *base,
+                              const char *chain,
                               const struct ir_table_slot *slots,
                               uint32_t slot_count)
 {
@@ -1646,22 +1659,34 @@ static void check_table_write(struct reader *r, const char *class_name,
                   (unsigned)slot_count + 1);
         text_free(&name);
     }
+    if (!r->failed) {
+        struct text later = {0};
+        sema_chain_name(t, &later);
+        if (strcmp(chain, text_cstr(&later)) != 0) {
+            antl_fail(r, "holds `%s` with `%s.%s` below `%s`, and the "
+                         "library holds it below `%s`",
+                      class_name, module, base, chain_or_root(chain),
+                      chain_or_root(text_cstr(&later)));
+        }
+        text_free(&later);
+    }
     free(entries);
 }
 
 /* The tables the file writes against classes of other modules, each the
    class whose table it writes, the module and the name of the class it
-   was laid out against and the entries of that class in order, each a
+   was laid out against, the classes above that one and the entries of that class in order, each a
    name, the count of its parameters and the signature. */
 static void read_table_writes(struct reader *r)
 {
-    uint32_t count = antl_get_count(r, 16);
+    uint32_t count = antl_get_count(r, 20);
     uint32_t i;
 
     for (i = 0; i < count && !r->failed; i++) {
         const char *class_name = antl_get_cstr(r);
         const char *module = antl_get_cstr(r);
         const char *base = antl_get_cstr(r);
+        const char *chain = antl_get_cstr(r);
         uint32_t slot_count = antl_get_count(r, 8);
         struct ir_table_slot *slots =
             antl_allocate(r, slot_count, sizeof *slots);
@@ -1672,7 +1697,7 @@ static void read_table_writes(struct reader *r)
             slots[j].signature = antl_get_cstr(r);
         }
         if (!r->failed) {
-            check_table_write(r, class_name, module, base, slots,
+            check_table_write(r, class_name, module, base, chain, slots,
                               slot_count);
         }
     }

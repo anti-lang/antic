@@ -193,3 +193,14 @@ pub class Middle inherits Upper
 pub class Lower inherits Middle
 {
 }
+
+/// A class with a field that the first file does not have.
+pub class Between inherits Upper
+{
+	pub k: int = 4,
+}
+
+/// A class with `Between` above it, where the first file has `Upper`.
+pub class Under inherits Between
+{
+}
