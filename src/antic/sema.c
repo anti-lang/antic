@@ -504,7 +504,7 @@ struct type *sema_imported_struct(struct checker *c,
     }
     sym = sema_library_item(lib, name);
     if (sym == NULL || sym->kind != SYMBOL_STRUCT) {
-        sema_error_at(c, pos, "`%.*s` has no public struct `%.*s`",
+        sema_error_at(c, pos, "`%.*s` has no public type `%.*s`",
                       (int)module->length, module->text, (int)name->length,
                       name->text);
         return sema_builtin(c, TYPE_ERROR);

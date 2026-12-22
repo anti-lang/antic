@@ -103,7 +103,7 @@ static void imports(void)
     geometry_rejects("import geometry;\nfn f() -> int {\n    return geometry.hidden();\n}\n",
                      3, 12, "`geometry` has no public item `hidden`");
     geometry_rejects("import geometry;\nfn f(p: *geometry.Private) {}\n", 2, 10,
-                     "`geometry` has no public struct `Private`");
+                     "`geometry` has no public type `Private`");
     geometry_rejects("import geometry;\nfn f() {\n    let m = geometry;\n}\n", 3, 13,
                      "`geometry` is a module, not a value");
     geometry_rejects("import geometry;\nfn f() {\n    let t = geometry.Rect;\n}\n", 3, 13,

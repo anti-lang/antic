@@ -2,4 +2,4 @@ types_names_of_anti_c_misused.anti:4:22: error: `long` of `anti.c` is listed twi
 types_names_of_anti_c_misused.anti:4:28: error: `anti.c` has no public item `nope`
 types_names_of_anti_c_misused.anti:8:10: error: `c.int` is a type, not a value
 types_names_of_anti_c_misused.anti:9:10: error: `short` is a type, not a value
-types_names_of_anti_c_misused.anti:10:9: error: `c` has no public struct `word`
+types_names_of_anti_c_misused.anti:10:9: error: `c` has no public type `word`
