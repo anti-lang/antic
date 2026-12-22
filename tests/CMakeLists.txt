@@ -728,7 +728,7 @@ add_test(NAME unit_hash_seed COMMAND rt_hash_seed_tests)
 # coverage tree measures src/rt/ through them.
 antic_coverage(rt_signal_tests rt_object_tests rt_deserialize_tests
     rt_platform_tests rt_oom_runtime rt_oom_tests rt_lock_runtime
-    rt_lock_tests rt_channels_tests rt_threads_tests
+    rt_lock_tests rt_channels_tests rt_threads_tests rt_handles_tests
     rt_hash_seed_runtime rt_hash_seed_tests)
 
 # Programs that antic builds and runs: tests/programs/, tests/std/, the

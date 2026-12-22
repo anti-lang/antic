@@ -20,7 +20,8 @@ typedef void anti_rt_handle_close(void *value);
 /* Open an entry that holds value, and give its handle. kind is an address
    that tells the entries of one library type from those of every other,
    and nothing reads what stands there. At exit the runtime calls close on
-   the value of an entry that is still open. report is the line that a dev
+   the value of an entry that is still open. close waits for no other
+   thread, which may wait for the exit itself. report is the line that a dev
    build then writes, whose bytes stay as they are until the program ends. A
    length of 0 writes none. Memory that runs out for the table ends the
    program. */
@@ -31,7 +32,8 @@ struct anti_handle anti_rt_handle_open(const void *kind, void *value,
 
 /* The value of the entry that index and generation name. It ends the
    program with "stale handle in `<operation>`" when no open entry of kind
-   has them. */
+   has them. Once the exit closes the handles, such a call on any other
+   thread waits for the process to end instead. */
 void *anti_rt_handle_get(const void *kind, int64_t index,
                          int64_t generation, const unsigned char *operation,
                          int64_t operation_length);

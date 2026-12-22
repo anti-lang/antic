@@ -32,3 +32,11 @@ it shows the whole form.
   `Job<str>`. A generic type keeps in its object what tells the copies apart, such
   as the size of the result, and compares it after `get` or `take`.
 - A stale handle aborts, so no other handle closes then.
+- Once the exit closes the handles, a stale handle on any other thread makes that
+  thread wait for the process to end. The function that `open` takes must
+  therefore not wait for another thread, which may never come back. This
+  holds for the job of L6 and its worker as well.
+- An object that another thread still uses at exit is freed under it. The library
+  does not wait for that thread.
+- A close may open a handle, which closes next. One that always opens another
+  never ends the exit.

@@ -186,8 +186,8 @@ static int64_t ended;
 static int64_t wrong;
 
 /* Open, read and close handles of values of this thread alone, while the
-   other threads do the same, so the table grows and shrinks under every
-   call. */
+   other threads do the same, so the table grows under the calls of
+   others. It never shrinks. */
 static void turn(void)
 {
     int64_t values_held[HELD];
@@ -223,6 +223,54 @@ static void threads(void)
         anti_rt_sleep(1000000);
     }
     CHECK(anti_rt_atomic_load(&wrong, (int64_t)sizeof wrong) == 0);
+}
+
+/* The exit that closes a handle while two other threads use it. The close
+   waits until both are about to call and then a while longer, so their
+   calls find the entry closed. */
+static struct anti_handle shared;
+static int64_t closing;
+static int64_t calling;
+
+static void close_slowly(void *value)
+{
+    anti_rt_atomic_store(&closing, (int64_t)sizeof closing, 1);
+    while (anti_rt_atomic_load(&calling, (int64_t)sizeof calling) < 2) {
+        anti_rt_sleep(1000000);
+    }
+    anti_rt_sleep(200000000);
+    close_named(value);
+}
+
+static void wait_for_the_close(void)
+{
+    while (anti_rt_atomic_load(&closing, (int64_t)sizeof closing) == 0) {
+        anti_rt_sleep(1000000);
+    }
+    anti_rt_atomic_add(&calling, (int64_t)sizeof calling, 1);
+}
+
+static void get_at_exit(void)
+{
+    wait_for_the_close();
+    get(&lamps, shared);
+    printf("get came back\n");
+}
+
+static void take_at_exit(void)
+{
+    wait_for_the_close();
+    take(&lamps, shared);
+    printf("take came back\n");
+}
+
+static void used_at_exit(void)
+{
+    shared = anti_rt_handle_open(&lamps, (void *)(uintptr_t)names[0],
+                                 close_slowly, NULL, 0);
+    CHECK(anti_rt_thread_start(get_at_exit) == 0);
+    CHECK(anti_rt_thread_start(take_at_exit) == 0);
+    exit(check_failures != 0 ? 1 : 3);
 }
 
 /* The stale handles, each of which ends the program. */
@@ -280,6 +328,28 @@ static void stale_below(void)
     get(&lamps, h);
 }
 
+/* Without a table the entry below the first one is no memory. */
+static void stale_below_without_a_table(void)
+{
+    struct anti_handle h = {-1, 1};
+
+    get(&lamps, h);
+}
+
+/* The thread that closes the handles at exit uses the one it closes. */
+static void close_and_use(void *value)
+{
+    close_named(value);
+    fflush(stdout);
+    get(&lamps, shared);
+}
+
+static void stale_in_a_close(void)
+{
+    shared = anti_rt_handle_open(&lamps, (void *)(uintptr_t)names[0],
+                                 close_and_use, NULL, 0);
+}
+
 static void stale_past_the_end(void)
 {
     struct anti_handle h = lamp(names[0]);
@@ -309,6 +379,7 @@ static const struct {
     {"no_room_taken", no_room_taken},
     {"grows", grows},
     {"threads", threads},
+    {"used_at_exit", used_at_exit},
     {"stale_closed", stale_closed},
     {"stale_reopened", stale_reopened},
     {"stale_closed_twice", stale_closed_twice},
@@ -316,6 +387,8 @@ static const struct {
     {"stale_empty_without_a_table", stale_empty_without_a_table},
     {"stale_kind", stale_kind},
     {"stale_below", stale_below},
+    {"stale_below_without_a_table", stale_below_without_a_table},
+    {"stale_in_a_close", stale_in_a_close},
     {"stale_past_the_end", stale_past_the_end},
     {"stale_not_open_yet", stale_not_open_yet},
 };

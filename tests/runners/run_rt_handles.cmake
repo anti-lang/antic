@@ -38,6 +38,11 @@ program_expect("rt_handles_close_opens" COMMAND "${PROGRAM}" close_opens
 program_expect("rt_handles_open_at_exit" COMMAND "${PROGRAM}" open_at_exit
                OUT "close one\nlate\nclose two\n" TIMEOUT ${limit})
 
+# Two other threads use the handle that the exit closes. The program ends
+# with the status it gave.
+program_expect("rt_handles_used_at_exit" COMMAND "${PROGRAM}" used_at_exit
+               STATUS 3 OUT "close one\n" TIMEOUT ${limit})
+
 # A case that ends at the operation with a stale handle.
 function(stale case operation)
     program_expect("rt_handles_stale_${case}" COMMAND "${PROGRAM}"
@@ -47,10 +52,13 @@ function(stale case operation)
 endfunction()
 
 foreach(case closed reopened empty empty_without_a_table kind below
-        past_the_end not_open_yet)
+        below_without_a_table past_the_end not_open_yet)
     stale(${case} "Lamp.on")
 endforeach()
 stale(closed_twice "Lamp.unload")
+program_expect("rt_handles_stale_in_a_close" COMMAND "${PROGRAM}"
+               stale_in_a_close ${ends} OUT "close one\n"
+               ERR "trap: stale handle in `Lamp.on`\n" TIMEOUT ${limit})
 
 # A case whose memory the fault refuses.
 function(refused case fault text)

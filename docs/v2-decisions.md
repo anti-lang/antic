@@ -211,3 +211,8 @@ each, until Eddie reviews them.
   "anti: a `File` was never closed". It leaves the exit status as it is, since
   the runtime closes the entry and `B-7` gives the status 1 to the memory checks
   alone.
+- `[provisional]` `LIB-3`, `E-6`, `K-10`: once the exit closes the handles, an
+  operation on a stale handle on any other thread waits for the process to end
+  and does not abort. The thread that closes still aborts. Reason: the exit made
+  the handle stale and not the program, and the process ends with the status it
+  was given.

@@ -56,6 +56,14 @@ static int64_t count;
 static int64_t newest = NONE;   /* the open entry opened last */
 static int64_t closed = NONE;   /* the closed entry that opens next */
 static bool registered;         /* whether close_all runs at exit */
+static bool exiting;            /* whether close_all ever began */
+
+/* Whether the calling thread is the one that runs close_all. No lock
+   guards it, since each thread reads its own. */
+static _Thread_local bool closes;
+
+/* The nanoseconds of one wait of a thread that the exit outruns. */
+#define EXIT_WAIT 1000000000
 
 /* Whether the build is a dev build. The pass over the whole program writes
    the default of the backtraces, which is on in dev mode alone. */
@@ -95,6 +103,29 @@ static _Noreturn void stale(const unsigned char *operation, int64_t length)
                        text != NULL ? (const char *)text : "");
 }
 
+/* What a call does whose handle names no open entry of its kind. exits
+   says whether the exit had begun when the call looked. The caller holds no
+   lock.
+
+   DESIGN: an exit closes the handles while other threads still run, so a
+   handle that was right a moment ago is stale on them, and no fault of the
+   program made it so. By E-6 and K-10 the process ends with the status it
+   was given, which an abort here would replace. Such a thread waits for the
+   process to end and never returns to the program. The wait also covers a
+   handle that was stale before the exit, since the table keeps no record
+   of why an entry closed. The thread that closes is the one the process
+   waits for, so a stale handle there ends the program as ever. */
+static _Noreturn void refuse(bool exits, const unsigned char *operation,
+                             int64_t length)
+{
+    if (exits && !closes) {
+        for (;;) {
+            anti_rt_sleep(EXIT_WAIT);
+        }
+    }
+    stale(operation, length);
+}
+
 /* The open entry of kind that the two numbers name, or NULL. */
 static struct entry *find(const void *kind, int64_t index, int64_t generation)
 {
@@ -132,13 +163,16 @@ static void *close_entry(struct entry *e)
    given back before each close, which may use handles of its own. An entry
    that a close opens is the newest and closes next. The function registers
    again for a handle that opens after it, in an exit function that the
-   program registered earlier. */
+   program registered earlier. exiting stays set after the last close, since
+   the exit goes on. */
 static void close_all(void)
 {
     struct entry e;
 
+    closes = true;
     for (;;) {
         anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
+        exiting = true;
         if (newest == NONE) {
             registered = false;
             anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
@@ -210,15 +244,17 @@ void *anti_rt_handle_get(const void *kind, int64_t index,
 {
     const struct entry *e;
     void *value = NULL;
+    bool exits;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
+    exits = exiting;
     e = find(kind, index, generation);
     if (e != NULL) {
         value = e->value;
     }
     anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     if (e == NULL) {
-        stale(operation, operation_length);
+        refuse(exits, operation, operation_length);
     }
     return value;
 }
@@ -229,15 +265,17 @@ void *anti_rt_handle_take(const void *kind, int64_t index,
 {
     struct entry *e;
     void *value = NULL;
+    bool exits;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
+    exits = exiting;
     e = find(kind, index, generation);
     if (e != NULL) {
         value = close_entry(e);
     }
     anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     if (e == NULL) {
-        stale(operation, operation_length);
+        refuse(exits, operation, operation_length);
     }
     return value;
 }
