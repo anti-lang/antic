@@ -1,0 +1,1 @@
+ownership_array_element_of_a_class_without_a_default.anti:11:14: error: the literal of `Enemy` misses the field `hp`

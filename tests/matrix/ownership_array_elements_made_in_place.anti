@@ -1,0 +1,29 @@
+//! An array literal and a repeat make each element of a class in place, by `T {
+//! }`, which may name fields. Each element is an object of its own. This is the
+//! part of rule M-3 that a class without a `construct` shows.
+
+import anti.io;
+
+class Enemy
+{
+	pub hp: int = 10,
+	pub state: str = "asleep",
+}
+
+fn main() -> int
+{
+	let wave = [Enemy { }; 3];
+	wave[1].hp = 4;
+	io.println(f"repeat {wave[0].hp} {wave[1].hp} {wave[2].hp}");
+	let two = [Enemy { }, Enemy { hp: 7 }];
+	two[0].state = "awake";
+	io.println(f"fields {two[0].hp} {two[1].hp} {two[0].state} {two[1].state}");
+	let same = [Enemy { hp: 2 }; 2];
+	same[0].hp += 1;
+	io.println(f"repeated fields {same[0].hp} {same[1].hp}");
+	let heap = alloc [2]Enemy;
+	heap[1].hp = 1;
+	io.println(f"alloc {heap[0].hp} {heap[1].hp}");
+	delete(heap);
+	return 0;
+}

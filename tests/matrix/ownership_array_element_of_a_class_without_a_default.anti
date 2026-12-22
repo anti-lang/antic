@@ -1,0 +1,13 @@
+//! `T { }` makes an element of a class whose every field has a default. A field
+//! without one must be named, for an element as for a `let`. A part of M-3.
+
+class Enemy
+{
+	pub hp: int,
+}
+
+fn main() -> int
+{
+	let wave = [Enemy { }; 8];
+	return wave.len;
+}

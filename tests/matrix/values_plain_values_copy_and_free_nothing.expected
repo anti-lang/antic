@@ -1,0 +1,6 @@
+exit 0
+scalars 1 2 true false a b
+parts 1 2 1 9 1 9 4 0
+shared 7 3 1 true
+dropped 100 1 6 3
+after 3 1 6

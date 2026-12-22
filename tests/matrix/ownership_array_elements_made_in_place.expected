@@ -1,0 +1,5 @@
+exit 0
+repeat 10 4 10
+fields 10 7 awake asleep
+repeated fields 3 2
+alloc 10 1

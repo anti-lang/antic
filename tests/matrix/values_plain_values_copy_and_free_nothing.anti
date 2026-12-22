@@ -1,0 +1,79 @@
+//! A value that is no class value copies as bytes: a number, a `bool`, a
+//! `char`, a struct, a tuple, an array, a `?T`. A change of the copy leaves the
+//! source alone. A pointer, a slice, a `str`, an interface pointer and a
+//! function value copy as the words they are, and reach the same memory. No
+//! copy frees it, which the memory checks see when `main` deletes it once.
+//! [M-1]
+
+import anti.io;
+
+interface Counted
+{
+	fn count(self) -> int;
+}
+
+struct Pair implements Counted
+{
+	a: int = 0,
+	at: ?*int = none,
+
+	pub fn count(self) -> int { return self.a; }
+}
+
+fn one() -> int
+{
+	return 1;
+}
+
+/// The parameters are copies, and their end frees nothing.
+fn drop(p: Pair, s: []int, q: *int, i: *Counted)
+{
+	p.a = 100;
+	s[0] += 1;
+	*q += 1;
+	io.println(f"dropped {p.a} {s[0]} {*q} {i.count()}");
+}
+
+fn main() -> int
+{
+	let n = 1;
+	let m = n;
+	m = 2;
+	let b = true;
+	let nb = b;
+	nb = false;
+	let c = 'a';
+	let d = c;
+	d = 'b';
+	io.println(f"scalars {n} {m} {b} {nb} {c} {d}");
+	let block = alloc [1]int;
+	let heap = &block[0];
+	*heap = 5;
+	let p = Pair { a: 1, at: heap };
+	let q = p;
+	q.a = 2;
+	let t = (1, 2);
+	let u = t;
+	u.0 = 9;
+	let xs = [1, 2, 3];
+	let ys = xs;
+	ys[0] = 9;
+	let o: ?int = 4;
+	let r = o;
+	r = none;
+	io.println(f"parts {p.a} {q.a} {t.0} {u.0} {xs[0]} {ys[0]} {o ?? 0} {r ?? 0}");
+	let s = alloc [2]int;
+	let same = s;
+	same[1] = 7;
+	let i: *Counted = &p;
+	let j = i;
+	p.a = 3;
+	let f: fn() -> int = one;
+	let g = f;
+	io.println(f"shared {s[1]} {j.count()} {g()} {q.at == p.at}");
+	drop(p, s, heap, i);
+	io.println(f"after {p.a} {s[0]} {*heap}");
+	delete(s);
+	delete(block);
+	return 0;
+}

@@ -666,3 +666,7 @@ each, until Eddie reviews them.
   the `Zlib` of the entry on `notice_component_license` in `docs/decisions.md`. Reason:
   a program that links raylib links their code, and the MIT licence asks for the notice
   in every copy.
+- `[provisional]` `M-3`: the `T { }` of an element of an array literal or a
+  repeat may name fields, `[Enemy { hp: 3 }; 8]`, and must name a field without
+  a default. Reason: `S-8` and `C-9` write a class literal so, and an element is
+  one of its four places.
