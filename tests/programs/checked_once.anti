@@ -18,7 +18,7 @@ struct Vec2
 	}
 }
 
-/// A value that holds a pointer, so it moves into an `own` parameter.
+/// A value that holds a pointer, which each copy of it shares.
 struct Ref
 {
 	n: int,

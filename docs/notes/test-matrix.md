@@ -1313,7 +1313,7 @@ hold what stands in a function.
 - `matrix/modules_file_clauses` holds the clause of the whole file, one
   before the imports and one among them, and five
   refusals `matrix/modules_file_*` hold its forms.
-- `matrix/modules_count_read` holds `count` of three collections, and
+- `matrix/modules_count_read` holds `len()` of three collections, and
   `modules_variadic_arguments` every type a variadic argument takes, and
   `modules_variadic_argument_of_a_c_long` the two of R128.
   `modules_doc_comments` holds the two comments of documentation before
@@ -1469,7 +1469,7 @@ antic 0.2.0 does otherwise, the test becomes an expected failure by decision
 | 22 | ownership | `return` of a field that is a class value | T037, `matrix/ownership_return_of_a_field_copies_a_class_with_an_own_field`, and `matrix/ownership_return_through_a_pointer_copies` and `matrix/ownership_return_of_an_element_copies` for `*p` and an element |
 | 24 | values, types | a constant index past the end of a fixed array | T016, the refusal `matrix/values_index_past_end`, and `matrix/types_array_field_index_past_end`, `matrix/types_array_inner_index_past_end` and `matrix/types_array_write_past_end` for a field, an inner array and a write |
 | 24 | values, ownership | `xs[lo..hi]` past the length, trapped in dev mode | T017, the test `check_slice_range` of `traps/slice_range`, and `check_slice_of_slice_range`, `check_slice_range_reversed` and `check_slice_range_negative` for a slice of a slice, a low bound above the high one and one below zero |
-| 25 | modules | a write of `count` of a collection outside its module | T090, the seven refusals `matrix/modules_count_of_*`, and the program `matrix/modules_count_read` for a read |
+| 25 | modules | a write of the number of elements of a collection outside its module | T090. v2 has no `count`, and the program `matrix/modules_count_read` reads the number through `len()` |
 | 26 | modules | a `str` in the signature of an `extern fn` | T089, the five refusals `matrix/modules_extern_function_takes_a_str`, `_gives_a_str`, `_callback_takes_a_str`, `_takes_a_pointer_to_a_str` and `matrix/modules_variadic_extern_function_takes_a_str` |
 | 27 | classes | a class with an `abstract fn` that is not `abstract` | T064, the refusal `matrix/classes_open_functions_without_abstract` |
 | 27 | classes | a direct call of `destruct` | the refusal `matrix/ownership_destruct_called_directly`, and T068, the refusal `matrix/classes_super_destruct_called_directly` for `self.super.destruct()` |

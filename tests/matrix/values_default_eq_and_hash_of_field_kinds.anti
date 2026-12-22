@@ -1,7 +1,7 @@
-//! [T-17] The default `==` and `hash` of a struct and the copy that `dup` of a
-//! value of a type parameter makes, with a field of each kind of value that has
-//! them. Two fresh values are equal and hash alike, a change of one field makes
-//! them differ, and a copy equals what it was made from. A line holds the four
+//! [T-17] The default `==` and `hash` of a struct and the copy that a generic
+//! function makes of a value, with a field of each kind of value that has them.
+//! Two fresh values are equal and hash alike, a change of one field makes them
+//! differ, and a copy equals what it was made from. A line holds the four
 //! answers for one kind: equal, equal after the change, the same hash, and the
 //! copy equal.
 
@@ -106,7 +106,7 @@ fn fresh(x: *int) -> Kinds
 	};
 }
 
-/// A copy of a value of a type parameter: the copy of the class of `T`.
+/// A copy of a value of a type parameter.
 fn twin<T>(x: T) -> T
 {
 	return x;

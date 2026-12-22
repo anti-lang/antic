@@ -10,9 +10,6 @@
 #include "types.h"
 #include "lower_lowerer.h"
 
-/* The part of the name of the copy the compiler writes for a class whose
-   chain declares `copy`. */
-
 bool lower_same_name(const struct name *a, const struct name *b)
 {
     return a->length == b->length &&
@@ -1175,14 +1172,10 @@ bool lower_has_body(const struct item *fn)
     return sema_has_body(fn);
 }
 
-/* DESIGN: the compiler writes a teardown and a copy for every complete
-   class, `Class.destroy` and `Class.copy` in the module that declares it.
-   They fill the destruct and the copy entries of its table, and delete,
-   destroy and dup reach them through it. Ownership therefore never reads
-   the field list. A chain that declares `copy` gets a written copy as
-   well, which calls that function last. Its name is `Class.copy:written`,
-   since the declared one is `Class.copy`, and no member of a class takes
-   it, by LOWER_WRITTEN. The teardown takes the anti.mem.Allocator that the
+/* DESIGN: the compiler writes a teardown for every complete class,
+   `Class.destroy` in the module that declares it. It fills the destruct
+   entry of its table, through which `delete` reaches it, so a teardown
+   never reads the field list. It takes the anti.mem.Allocator that the
    memory the object owns goes back to, which is zero for the C library. */
 struct ir_function *lower_class_function(struct lowerer *l,
                                          const struct type *t,

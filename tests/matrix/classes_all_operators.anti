@@ -1,4 +1,4 @@
-//! C-20: Every operator of the table, on a struct and on a class through an
+//! [C-20] Every operator of the table, on a struct and on a class through an
 //! `operator fn` of its body. `!=` is the opposite of `eq`, `>` swaps the
 //! operands of `lt`, and `<=` and `>=` derive from it. A class takes `eq`, `lt`
 //! and `hash` alone of them. Two structs of one module have the same operators,

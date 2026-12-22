@@ -267,10 +267,6 @@ enum { ANTI_INTERFACE_TEARDOWN, ANTI_INTERFACE_TYPE };
 void anti_rt_delete_interface(void *object, const void *const *table,
                               struct anti_object *from);
 
-/* A copy of the object behind a pointer to an interface, on the heap of the
-   C library, or NULL for a NULL object. */
-void *anti_rt_dup_interface(void *object, const void *const *table);
-
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy
    holds. The functions below write one element

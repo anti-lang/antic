@@ -1,6 +1,7 @@
 # S312. The text builder stops the program through
-# anti_rt_out_of_memory when the C library refuses its memory, and never come back with a literal or
-# NULL. Each case aborts with the message of the failure routine, which
+# anti_rt_out_of_memory when the C library refuses its memory, and never
+# comes back with a literal or NULL. The routine for a count of elements
+# does the same. Each case aborts with the message of the failure routine, which
 # names the bytes asked for. The case start ends with status 70 and the
 # line of the memory of the start of a program. Run with cmake -P and these values:
 #   PROGRAM  rt_oom_tests, built from tests/unit/test_rt_oom.c

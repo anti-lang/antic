@@ -316,7 +316,7 @@ A value copies as its bytes, by `let`, `=`, an argument, `return` and a literal.
 A class value is the exception, since its teardown would run once per copy. It is made in one of four places and stays there.
 
 - In a `let`.
-- In an inline field of a class, by the literal, the default of the field or the `construct` of its owner.
+- In an inline field of a class, by the literal of its owner or the default of the field. A `construct` changes the parts of such a field and never assigns the field.
 - As an element of an array that a `let` or a class field holds.
 - On the heap, by `alloc`.
 

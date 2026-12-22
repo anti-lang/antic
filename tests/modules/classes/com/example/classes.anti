@@ -620,9 +620,8 @@ fn is_watched(said: str, n: int) -> bool
 	return text.equal(said, wanted.text());
 }
 
-/// Holds `type_name` of `Object` and `==` by identity through a `*Object`,
-/// `dup` of a class value, and the field list that the default `serialize`
-/// reads.
+/// Holds `type_name` of `Object` and `==` by identity through a `*Object`, and
+/// the field list that the default `serialize` reads.
 pub fn lib_root(k: int) -> int
 {
 	let acc = 0;

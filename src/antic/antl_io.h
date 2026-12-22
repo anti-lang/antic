@@ -194,8 +194,8 @@ void antl_visit_symbolic(struct writer *w, const struct symbolic *s);
    writes ANTL_NO_TYPE for a NULL t. */
 void antl_put_type_ref(struct writer *w, const struct type *t);
 void antl_put_type_or_none(struct writer *w, const struct type *t);
-/* Write a constant, a symbolic value, and the default values and the
-   `own` marks of the parameters of sym. */
+/* Write a constant, a symbolic value, and the default values of the
+   parameters of sym. */
 void antl_put_value(struct writer *w, const struct const_value *v);
 void antl_put_symbolic(struct writer *w, const struct symbolic *s);
 void antl_put_param_defaults(struct writer *w, const struct symbol *sym);
@@ -217,8 +217,8 @@ bool antl_read_value(struct reader *r, struct type *t, struct const_value *v,
    antl_read_value. It is memory of the pool. */
 const struct symbolic *antl_read_symbolic(struct reader *r, uint32_t limit,
                                           int depth);
-/* Read the default values and the `own` marks of the parameters of sym,
-   into memory of the pool. */
+/* Read the default values of the parameters of sym, into memory of the
+   pool. */
 void antl_read_param_defaults(struct reader *r, struct symbol *sym);
 /* Read the type table into the table of the reader, its types made in
    the types of the reader, and the items into its interface. Both lie in

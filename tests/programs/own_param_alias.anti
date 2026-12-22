@@ -12,8 +12,8 @@ class Node
 	pub v: int = 0,
 }
 
-/// Write 1 through the owner and 2 through the plain pointer, then read the
-/// node through the owner and delete it.
+/// Write 1 through `n` and 2 through `plain`, then read the node through `n`
+/// and delete it.
 fn adopt(n: *Node, plain: *Node) -> int
 {
 	n.v = 1;

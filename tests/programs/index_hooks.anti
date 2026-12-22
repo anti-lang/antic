@@ -1,4 +1,4 @@
-//! C-20: `operator fn index` makes `g[i]` read and `set_index` with the same
+//! [C-20] `operator fn index` makes `g[i]` read and `set_index` with the same
 //! index makes `g[i] = v` write. The index has a type of its own, here a tuple
 //! of two and a `str`, and a generic reaches the two through the constraints
 //! `index` and `set_index`.

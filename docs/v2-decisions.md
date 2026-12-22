@@ -200,24 +200,19 @@ each, until Eddie reviews them.
   `Shape.secret`, which is private, and takes no `pub`". Reason: C-7 gives it
   the level of the function it replaces, so the written `pub` could only be
   dropped in silence.
-- `[provisional]` `C-4`, `LIB-14`: every member of the collection bases that
-  holds the room or counts the changes is private to `anti.collection`, the
-  five functions that reach an element by its place among them, so no class of
-  a program inherits `Collection<T>`, and `count` is written in that module
-  alone. Step L4 keeps them private when it rewrites the collections. A class
+- `[provisional]` `C-4`, `LIB-14`: every field of a collection is private to
+  `anti.collection`, so a program reads the number of elements through `len()`
+  and writes neither that number nor the room. A class
   below `lang.Error` may replace `fatal`, since `C-5` puts every function with
   `self` in the table, and `e.fatal()` then runs the replacement, which never
   returns. `catch fatal` runs the body of `Error` by `E-6`. Reason: no member of
   the library may let a program break it, and v2 has no `final`.
-- `[provisional]` `E-8`, `LIB-5`: three names of `anti.lang` that the
+- `[provisional]` `E-8`, `LIB-5`: two names of `anti.lang` that the
   specification does not list stay public, since another module of the library
-  calls each of them. `NotOne` of `anti.collection` keeps its message through
-  `Error.keep`. `anti.collection` and `anti.regex` call `missing` where a
+  calls each of them. `anti.collection` and `anti.regex` call `missing` where a
   pointer they hold is `none`. `on_fatal` of `anti.error` stores the hook of
-  `Fatal`. The copy that `dup` makes of an error takes its text through a
-  private function, so a class that replaces `keep` cannot break it. Reason: a
-  module of the library reaches another one through its public items alone, by
-  `C-4`, and v2 has no level between public and private.
+  `Fatal`. Reason: a module of the library reaches another one through its
+  public items alone, by `C-4`, and v2 has no level between public and private.
 - `[provisional]` `LIB-2`, `LIB-5`: `anti.lang` has one public name that the
   specification does not list, `HandleKind`, through which a module of the
   library builds a type on handles. It has `open`, `get` and `take`, and a
@@ -390,9 +385,10 @@ each, until Eddie reviews them.
 - `[provisional]` `M-2`: the refusal of a type that would hold a class value
   reads "a struct holds no class value, and `Key` is one", with "a union", "a
   tuple" or "a `?T`" in the first place. A generic given a class reads "`List`
-  copies `T`, so `Key` is no type argument of it" until step B9 builds `G-7`.
-  `thread.Locked` takes a class by its name until then, by `K-7`.
-  Reason: the rules refuse the forms and give no message.
+  copies `T`, so `Key` is no type argument of it", since no pass finds the
+  function that copies. Step B9 builds `G-7` and brings the text of that rule.
+  `thread.Locked` takes a class by its name until then, by `K-7`. Reason: the
+  rules refuse the other forms and give no message for them.
 - `[provisional]` `M-2`: `[v; n]` of a class whose value has a teardown is
   refused until step D13, and heap room of class values is filled by
   `alloc [n]T` of that step. Reason: the repeat of v1 copied the value.
@@ -408,9 +404,9 @@ each, until Eddie reviews them.
 - `[provisional]` `E-7`: `delete(e)` of the error a `catch` binds is refused
   with "the handler deletes `e` itself". Reason: the handler deletes it at
   every exit, so a second `delete` would free it twice.
-- `[provisional]` `E-9`: `lang.Error.wrap` is gone, and a program sets
+- `[provisional]` `E-8`: `lang.Error.wrap` is gone, and a program sets
   the `own` field `cause` of an error it makes. Reason: `wrap` took the error
-  over through an `own` parameter, and `E-8` names no such function.
+  over through an `own` parameter, and the rule names no such function.
 - `[provisional]` `C-20`: a plain function named `hash` of a body is reached
   by the call `x.hash()` before the default hash, T741. Reason: a call by name
   takes the member the program wrote.

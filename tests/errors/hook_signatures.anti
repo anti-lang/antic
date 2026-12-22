@@ -1,5 +1,5 @@
-//! C-20: The hooks have twelve names and one signature each, and a wrong one is
-//! refused where it is declared with the message that gives the right one. A
+//! [C-20] The hooks have twelve names and one signature each, and a wrong one
+//! is refused where it is declared with the message that gives the right one. A
 //! class takes `eq` and `lt` with a pointer and no hook that returns its value.
 import anti.lang;
 

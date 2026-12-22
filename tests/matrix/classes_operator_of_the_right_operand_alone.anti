@@ -1,4 +1,4 @@
-//! C-20: The type of the left operand alone decides, so `3 * v` finds no
+//! [C-20] The type of the left operand alone decides, so `3 * v` finds no
 //! `operator fn mul` of `V`.
 
 struct V

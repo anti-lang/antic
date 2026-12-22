@@ -1,6 +1,6 @@
-//! A language hook carries a name of the table and the signature the table
-//! gives it. A misspelled name lists the valid ones, a wrong signature states
-//! the right one, and a construct refuses a type without its hook.
+//! [C-20] A language hook carries a name of the table and the signature the
+//! table gives it. A misspelled name lists the valid ones, a wrong signature
+//! states the right one, and a construct refuses a type without its hook.
 
 import anti.lang;
 

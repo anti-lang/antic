@@ -1,7 +1,8 @@
 //! `for` over the hooks `iter` and `next`, one line per form. `iter` runs once,
 //! `next` runs once more than the body, and a `next` that gives `?*T` binds the
 //! pointer. `break`, `continue`, `return`, a `defer` in the body, a walk inside
-//! a walk, an iterator of a call and one in a field each have a line. [S-20]
+//! a walk, an iterator of a call and one in a field each have a line. [C-20]
+//! [S-20]
 
 import anti.c;
 

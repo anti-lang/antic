@@ -417,7 +417,7 @@ struct type *types_object(struct types *types);
    function named `Float` in the module wins over it. */
 #define LANG_FLOAT "Float"
 /* The bit of the hooks of a TYPE_PARAM that `Float` sets. The hook table
-   of sema_generic.c holds 13 entries, bits 0 to 12, so the bit stands
+   of sema_generic.c holds 12 entries, bits 0 to 11, so the bit stands
    after them, and a library file carries it with the hooks. */
 #define TYPE_PARAM_FLOAT_BIT 12
 #define TYPE_PARAM_FLOAT (1u << TYPE_PARAM_FLOAT_BIT)

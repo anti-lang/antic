@@ -36,7 +36,8 @@ static struct kept_text *kept_texts;
 
 /* DESIGN: the system writes a message into storage that its next call may
    write over, M302 of the third audit. An error keeps its message in a
-   str, which `dup` copies as a pointer, so no error can own the bytes.
+   str, which copies as a pointer, so a program may hold the message past
+   the error.
    The runtime keeps one copy of each distinct text from its first use to
    the end of the program, and every error of that text shares it. A
    system has few texts, about one per code. A thread adds a text with a
