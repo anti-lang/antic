@@ -76,13 +76,11 @@ fn main(args: []str) -> int
 	let font = graphics.Font.load(args[1], 32) catch fatal;
 	let face = rl.LoadFontEx(args[1].ptr, 32, none, 0);
 	let plain = rl.GetFontDefault();
-	// The room of the module holds 255 bytes. Each text spans several rooms,
-	// and the characters of two bytes stand at an odd place, so one of them
-	// lies across each edge.
+	// The room of the module holds 255 bytes, and each long text spans three.
+	// `wide` holds characters of two bytes alone, so one lies across each edge.
 	let long = many("abc defg", 90);
 	let accents = "\u{e9}\u{fc}";
-	let pairs = many(accents, 90);
-	let wide = text.format(f"a{pairs}");
+	let wide = many(accents, 140);
 	let lines = many("first line\nsecond, longer line\n\nab\n", 9);
 	for f in w.frames() {
 		f.clear(graphics.RAYWHITE);
@@ -97,9 +95,9 @@ fn main(args: []str) -> int
 		whole(plain, xy(-0.2, 0.1), 0.004, long);
 		compare("a long text", ours, taken(f));
 
-		f.text(xy(-0.2, 0.1), 0.012, wide, INK);
+		f.text(xy(-0.2, 0.1), 0.007, wide, INK);
 		ours = taken(f);
-		whole(plain, xy(-0.2, 0.1), 0.012, wide);
+		whole(plain, xy(-0.2, 0.1), 0.007, wide);
 		compare("a long text of wide characters", ours, taken(f));
 
 		f.text(xy(0.0, 0.0), 0.02, lines, INK);

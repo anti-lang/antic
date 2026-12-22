@@ -1,10 +1,9 @@
-//! A font whose window closed before the program unloads it, with
-//! `--memory-checks`. raylib allocated the glyphs, their images and their
-//! places, and `unload` frees every one. The runtime of AddressSanitizer calls
-//! two hooks of the program, which keep the blocks that the load of the font
-//! left on the main thread and count those that go. The window is hidden, and
-//! the suite opens it on the screen of the Mac alone. The argument names the
-//! font.
+//! A font that the program unloads while its window is open, and one whose
+//! window closed before, with `--memory-checks`. raylib allocated the glyphs,
+//! their images and their places, and `unload` frees every one. The runtime of
+//! AddressSanitizer calls a hook of the program at every block that is freed,
+//! and the hook counts those of the main thread. The window is hidden, and the
+//! suite opens it on the screen of the Mac alone. The argument names the font.
 import anti.c;
 import anti.graphics;
 import anti.io;
@@ -16,6 +15,10 @@ extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size
 // hook on every thread of the system too, some before their variables stand, so
 // the hook asks the system and not the runtime.
 extern fn pthread_main_np() -> c.int;
+
+// An image for each of the 95 glyphs, the block of the glyphs, the one of their
+// places and the state of the font.
+const FONT_BLOCKS: int = 95 + 3;
 
 let count_freed: int = 0;
 
@@ -36,13 +39,17 @@ fn main(args: []str) -> int
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
 	let w = graphics.open("Font") catch fatal;
 	let font = graphics.Font.load(args[1], 32) catch fatal;
-	w.close();
+	let other = graphics.Font.load(args[1], 32) catch fatal;
 	let installed = __sanitizer_install_malloc_and_free_hooks(made, freed);
 	let before = count_freed;
+	other.unload();
+	// The driver of the display may free blocks of its own beside these.
+	io.println(f"window open, blocks of the font freed: {count_freed - before >= FONT_BLOCKS}");
+	w.close();
+	before = count_freed;
 	font.unload();
 	let count = count_freed - before;
-	// An image for each of the 95 glyphs but the one of the space, the block
-	// of the glyphs, the one of their places and the state of the font.
-	io.println(f"hooks installed: {installed != 0}, blocks freed: {count}");
+	io.println(f"window closed, blocks freed: {count - FONT_BLOCKS} beside those of the font");
+	io.println(f"hooks installed: {installed != 0}");
 	return 0;
 }
