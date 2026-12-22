@@ -348,6 +348,70 @@ static void teardown_level(struct lowerer *l, const struct type *up,
     }
 }
 
+/* Whether t or a class above it declares the function name. */
+static bool replaces_function(const struct type *t, const struct name *name)
+{
+    size_t i;
+
+    for (; t != NULL; t = t->base) {
+        for (i = 0; i < t->member_count; i++) {
+            if (t->members[i]->kind == ITEM_FN &&
+                lower_same_name(&t->members[i]->name, name)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/* Whether the teardown of the class t leaves less for a function of t to
+   read than there was, or t replaces a function of its base. */
+static bool hides_from_base(const struct type *t)
+{
+    size_t i;
+
+    for (i = 0; i < t->field_count; i++) {
+        const struct struct_field *f = &t->fields[i];
+        if (f->form == FIELD_PLAIN &&
+            (f->owned || sema_needs_teardown(f->type))) {
+            return true;
+        }
+    }
+    for (i = 0; i < t->member_count; i++) {
+        const struct item *m = t->members[i];
+        if (m->kind == ITEM_FN && m->has_self &&
+            !lower_name_is(&m->name, "construct") &&
+            !lower_name_is(&m->name, "destruct") &&
+            replaces_function(t->base, &m->name)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* DESIGN: `M-7` of docs/v2-spec.md runs the `destruct` of a base after the
+   fields of the class below it are gone. A call in that `destruct` therefore
+   reaches the functions of the base, as in C++: the object gets the tables of
+   the level up first. hidden says that a class below up has a part that is
+   gone or replaces a function, and no other object pays for the store.
+   LLVM takes one table for every load through one pointer, so the levels from
+   up on read the object through a new pointer, which it knows nothing of. */
+static struct ir_operand level_tables(struct lowerer *l, const struct type *up,
+                                      struct ir_operand self, bool hidden)
+{
+    struct ir_operand at = self;
+
+    if (hidden && lower_has_destruct(up)) {
+        at = lower_temp(l, ir_call(l->f, l->b, IR_PTR,
+                                   ir_func_op(lower_c_function(
+                                       l, "llvm.launder.invariant.group.p0",
+                                       IR_PTR, IR_PTR)),
+                                   &self, 1));
+        lower_store_tables(l, up, at);
+    }
+    return at;
+}
+
 /* The part of the base of the class t in the object at self, torn down
    as the teardown of an object of the base does, level by level. A level
    whose `construct` takes arguments is built once the level below called it
@@ -362,6 +426,7 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
     static const struct name destruct_name = {"destruct", 8};
     const struct type *up;
     bool built = true;
+    bool hidden = hides_from_base(t);
     size_t i;
 
     for (up = t->base; up != NULL && up->base != NULL; up = up->base) {
@@ -371,11 +436,14 @@ static void unbuild_base(struct lowerer *l, const struct type *t,
             made != NULL && made->symbol->type->param_count > 1;
         built = !takes_arguments || (built && called);
         if (built && m != NULL) {
-            struct ir_operand arg = self;
+            struct ir_operand arg;
+            self = level_tables(l, up, self, hidden);
+            arg = self;
             ir_call(l->f, l->b, IR_VOID,
                     ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
         }
         called = made != NULL && lower_base_construct_call(made) != NULL;
+        hidden = hidden || hides_from_base(up);
         if (built) {
             teardown_level(l, up, self, true);
         } else {
@@ -441,6 +509,7 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     struct ir_function *f = lower_class_function(l, t, "destroy");
     const struct type *up;
     struct ir_operand self;
+    bool hidden = false;
 
     l->f = f;
     l->b = ir_block_add(f);
@@ -448,11 +517,14 @@ void lower_class_teardown(struct lowerer *l, const struct type *t)
     for (up = t; up->base != NULL; up = up->base) {
         const struct item *m = lower_level_fn(up, &destruct_name);
         if (m != NULL) {
-            struct ir_operand arg = self;
+            struct ir_operand arg;
+            self = level_tables(l, up, self, hidden);
+            arg = self;
             ir_call(l->f, l->b, IR_VOID,
                     ir_func_op(lower_callee_function(l, m->symbol)), &arg, 1);
         }
         teardown_level(l, up, self, false);
+        hidden = hidden || hides_from_base(up);
     }
     ir_ret(l->f, l->b, IR_VOID, lower_none());
 }

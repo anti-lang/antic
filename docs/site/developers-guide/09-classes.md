@@ -398,7 +398,7 @@ A constructor of C++ runs the constructors of the bases and members first. A des
 4. the same three steps for each base, up the chain,
 5. the memory of the object.
 
-A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so it calls no function that the class overrides and that reads them. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
+A local of a class whose chain declares `destruct` or owns something is torn down at the end of its block, on every exit, which does the first four. The `destruct` of a base runs after the fields of the class below it are gone, so a call there reaches the functions of the base. Where the class below overrides a function or has a field to tear down, `as?` and `type_name()` see the base as well. A call that reaches an abstract function of the base ends the program with the name of the function. `destruct` is never called by name: `delete` is the call that runs it. The `destruct` of a class does not run on an object whose `construct` failed. What was built before the failure is torn down: every field already set, and each base whose `construct` finished, with its `destruct`.
 
 ```anti
 //! name: build

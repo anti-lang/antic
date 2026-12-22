@@ -1203,7 +1203,8 @@ void lower_module(struct module *module, const char *module_name,
     /* DESIGN: the table and the descriptor of a class are data of the
        module that declares it. Every class builds them, whether or not a
        literal here constructs one. An abstract class has no complete
-       value and therefore no table. */
+       value. It has tables where it has a `destruct`, which reads the object
+       through them in the teardown of a class below it. */
     for (i = 0; i < module->item_count; i++) {
         const struct item *it = module->items[i];
         note_generic_copy(&l, it);
@@ -1217,6 +1218,11 @@ void lower_module(struct module *module, const char *module_name,
             lower_implemented_tables(&l, t);
             lower_class_init(&l, it);
             lower_class_teardown(&l, t);
+        } else if (it->kind == ITEM_CLASS && it->symbol != NULL &&
+                   it->symbol->type != NULL &&
+                   lower_has_destruct(it->symbol->type)) {
+            lower_class_table(&l, it->symbol->type);
+            lower_implemented_tables(&l, it->symbol->type);
         }
     }
     for (i = 0; i < module->item_count; i++) {

@@ -1235,6 +1235,51 @@ const struct item *lower_level_fn(const struct type *t,
     return NULL;
 }
 
+/* The function that stands for the abstract function fn in the table of the
+   class t. It has the signature of fn and stops the program, see
+   anti_rt_abstract_called. */
+static struct ir_function *abstract_entry(struct lowerer *l,
+                                          const struct type *t,
+                                          const struct item *fn)
+{
+    const struct type *signature = fn->symbol->type;
+    struct ir_function *caller = l->f;
+    struct ir_block *block = l->b;
+    char *module = lower_cstr(&t->module);
+    struct text name = {0};
+    struct token_text text;
+    struct ir_operand args[2];
+    struct ir_function *f;
+
+    types_symbol_name(&name, t);
+    text_appendf(&name, ".%.*s", (int)fn->name.length, fn->name.text);
+    text.bytes = lower_copy_text(&name);
+    text.length = name.length;
+    text_append(&name, LOWER_WRITTEN);
+    f = ir_function_add(l->m, module, text_cstr(&name),
+                        lower_ir_type_of(signature->result),
+                        lower_result_agg(l, signature->result));
+    lower_add_params(l, f, signature);
+    l->f = f;
+    l->b = ir_block_add(f);
+    args[0] = lower_literal_address(l, &text);
+    args[1] = ir_int_op(IR_I64, text.length);
+    lower_rt_call(l, RT_FN_ABSTRACT_CALLED, args);
+    l->f = caller;
+    l->b = block;
+    free((void *)text.bytes);
+    text_free(&name);
+    free(module);
+    return f;
+}
+
+bool lower_has_destruct(const struct type *t)
+{
+    static const struct name destruct_name = {"destruct", 8};
+
+    return lower_level_fn(t, &destruct_name) != NULL;
+}
+
 /* The global that holds the table of t, built once per class. */
 struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
 {
@@ -1263,6 +1308,7 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
         const struct item *fn = table.entries[i].fn;
         const struct ir_function *written =
             lower_same_name(&table.entries[i].name, &destruct_name)
+                && !t->has_abstract
                 ? lower_class_function(l, t, "destroy")
                 : NULL;
         value->items[i + 1].scalar = IR_PTR;
@@ -1277,6 +1323,9 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
             value->items[i + 1].kind = IR_CONST_FUNC;
             value->items[i + 1].global =
                 lower_callee_function(l, fn->symbol)->index;
+        } else if (fn != NULL && fn->runtime == NULL) {
+            value->items[i + 1].kind = IR_CONST_FUNC;
+            value->items[i + 1].global = abstract_entry(l, t, fn)->index;
         } else {
             value->items[i + 1].kind = IR_CONST_INT;
             value->items[i + 1].integer = 0;
@@ -1334,6 +1383,8 @@ void lower_class_record(struct lowerer *l, const struct item *it)
         f = lower_find_function(l->m, module_path, text_cstr(&init));
         text_free(&init);
         c->init = f != NULL ? f->index : IR_NO_INDEX;
+    }
+    if (!it->is_abstract || lower_has_destruct(t)) {
         c->table = lower_class_table(l, t)->index;
     }
     free(module_path);

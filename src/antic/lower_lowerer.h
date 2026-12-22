@@ -464,6 +464,8 @@ void lower_note_interface_read(struct lowerer *l, const struct type *t,
 void lower_class_name(struct text *out, const struct type *t);
 /* The global `name` that the runtime defines. */
 struct ir_global *lower_runtime_global(struct lowerer *l, const char *name);
+/* Whether the class t declares a `destruct` itself. */
+bool lower_has_destruct(const struct type *t);
 /* Append to out the name of the part `part` of class t. */
 void lower_class_part(struct text *out, const struct type *t,
                       const char *part);

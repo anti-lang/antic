@@ -147,6 +147,8 @@
     X(RT_FN_SAME_BYTES, anti_rt_same_bytes, RETURNS, RT_READS, (I32, int), \
       (PTR, const unsigned char *), (I64, int64_t),                        \
       (PTR, const unsigned char *), (I64, int64_t))                        \
+    X(RT_FN_ABSTRACT_CALLED, anti_rt_abstract_called, NEVER, RT_ANY,       \
+      (VOID, void), (PTR, const unsigned char *), (I64, int64_t))          \
     X(RT_FN_TABLE_UNSET, anti_rt_table_unset, NEVER, RT_ANY, (VOID, void), \
       (PTR, const unsigned char *), (I64, int64_t))                        \
     X(RT_FN_WALK_CHANGED, anti_rt_walk_changed, NEVER, RT_ANY,             \

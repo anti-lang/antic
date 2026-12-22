@@ -1,0 +1,18 @@
+//! An abstract class of a library whose `destruct` calls a function that the
+//! class of a program replaces.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+pub abstract class Keeper
+{
+	pub fn number(self) -> int { return 1; }
+
+	pub abstract fn never(self) -> int;
+
+	fn destruct(self)
+	{
+		printf(" keeper=%d".ptr, self.number() as c.int);
+	}
+}

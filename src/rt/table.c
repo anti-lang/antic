@@ -13,3 +13,14 @@ _Noreturn void anti_rt_table_unset(const unsigned char *name,
     anti_rt_fail_abort("table not set: the object is no %.*s",
                        anti_rt_print_width(length), (const char *)name);
 }
+
+/* DESIGN: the `destruct` of a base sees the tables of the base, by `M-7` of
+   docs/v2-spec.md, and an abstract function of the base has no body there.
+   Its entry holds a function that antic writes, which comes here with the name
+   of the class and of the function. */
+_Noreturn void anti_rt_abstract_called(const unsigned char *name,
+                                       int64_t length)
+{
+    anti_rt_fail_abort("abstract function called: `%.*s` has no body",
+                       anti_rt_print_width(length), (const char *)name);
+}

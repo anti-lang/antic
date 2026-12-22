@@ -1,0 +1,6 @@
+exit 0
+ ord=aa label self=base inner=base count=1 helper=base iface=base is=0 type=Base
+ ord=cc label self=base inner=base count=1 helper=base iface=base is=0 type=Base
+ self=base inner=base count=1 helper=base iface=base is=0 type=Base failed
+area=7 shape=0
+number=5 keeper=1

@@ -80,6 +80,11 @@ static void function_symbol(struct text *out, enum target t,
 {
     struct text symbol = {0};
 
+    /* An intrinsic, whose name no C or Anti function can have. */
+    if (f->module == NULL && strncmp(f->name, "llvm.", 5) == 0) {
+        text_append(out, f->name);
+        return;
+    }
     if (f->module == NULL || f->exported) {
         target_c_symbol(&symbol, t, f->name);
     } else {

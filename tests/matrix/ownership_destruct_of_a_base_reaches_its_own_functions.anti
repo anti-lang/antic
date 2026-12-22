@@ -1,0 +1,163 @@
+//! The `destruct` of a base runs after the fields of the class below it are
+//! gone. A call there reaches the function of the base: on `self`, through a
+//! helper that takes a pointer to the base, and through an interface. `as?` and
+//! `type_name` see the base as well. The replaced functions read an `own` text,
+//! an inline class field and an `own` list, which would be gone. The same holds
+//! after a `construct` that fails, for a base with an abstract function and
+//! for one in a library file.
+
+import anti.c;
+import anti.collection.{List};
+import anti.text;
+import matrix.ownership_destruct_of_a_base_reaches_its_own_functions_lib as lib;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Named
+{
+	fn name(self) -> str;
+}
+
+class Label
+{
+	pub own text: str = "",
+
+	fn destruct(self)
+	{
+		printf(" label".ptr);
+	}
+}
+
+fn heap(letter: byte) -> str
+{
+	let bytes = alloc [3]byte;
+	bytes[0] = letter;
+	bytes[1] = letter;
+	return text.from_bytes(bytes[0..2]);
+}
+
+fn through_pointer(b: *Base)
+{
+	printf(" helper=%s".ptr, b.name().ptr);
+}
+
+fn through_interface(n: *Named)
+{
+	printf(" iface=%s".ptr, n.name().ptr);
+}
+
+class Base implements Named
+{
+	pub fn name(self) -> str { return "base"; }
+
+	pub fn inner(self) -> str { return "base"; }
+
+	pub fn count(self) -> int { return 1; }
+
+	fn destruct(self)
+	{
+		printf(" self=%s".ptr, self.name().ptr);
+		printf(" inner=%s".ptr, self.inner().ptr);
+		printf(" count=%d".ptr, self.count() as c.int);
+		through_pointer(self);
+		through_interface(self);
+		let o: *Object = self;
+		printf(" is=%d".ptr, (o as? *Ord != none) as c.int);
+		printf(" type=%s".ptr, o.type_name().ptr);
+	}
+}
+
+class Ord inherits Base
+{
+	pub own held: str = "",
+	pub label: Label = Label { },
+	pub own numbers: List<int> = List<int> { },
+
+	concrete fn name(self) -> str { return self.held; }
+
+	concrete fn count(self) -> int { return self.numbers.get(0) ?? 9; }
+
+	concrete fn inner(self) -> str { return self.label.text; }
+
+	fn destruct(self)
+	{
+		printf(" ord=%s".ptr, self.name().ptr);
+	}
+}
+
+class Fails inherits Base
+{
+	pub own held: str = "",
+
+	concrete fn name(self) -> str { return self.held; }
+
+	fn construct(self, n: int) may fail
+	{
+		self.held = heap(0x64);
+		if n > 0 { fail alloc Error { message: "no" }; }
+	}
+}
+
+abstract class Shape
+{
+	pub abstract fn area(self) -> int;
+
+	pub fn sides(self) -> int { return 0; }
+
+	fn destruct(self)
+	{
+		printf(" shape=%d".ptr, self.sides() as c.int);
+	}
+}
+
+class Square inherits Shape
+{
+	pub own corners: List<int> = List<int> { },
+
+	concrete fn area(self) -> int { return 7; }
+
+	concrete fn sides(self) -> int { return self.corners.len(); }
+}
+
+class Held inherits lib.Keeper
+{
+	pub own held: List<int> = List<int> { },
+
+	concrete fn number(self) -> int { return self.held.get(0) ?? 9; }
+
+	concrete fn never(self) -> int { return 0; }
+}
+
+fn make(n: int) may fail
+{
+	let f = try Fails(n);
+}
+
+fn main() -> int
+{
+	{
+		let o = Ord { };
+		o.held = heap(0x61);
+		o.numbers.push(5);
+		o.label.text = heap(0x62);
+	}
+	printf("\n".ptr);
+	let p: *Base = alloc Ord { held: heap(0x63) };
+	delete(p);
+	printf("\n".ptr);
+	make(1) catch { printf(" failed".ptr); };
+	printf("\n".ptr);
+	{
+		let s = Square { };
+		s.corners.push(1);
+		printf("area=%d".ptr, s.area() as c.int);
+	}
+	printf("\n".ptr);
+	{
+		let h = Held { };
+		h.held.push(5);
+		printf("number=%d".ptr, h.number() as c.int);
+	}
+	printf("\n".ptr);
+	return 0;
+}

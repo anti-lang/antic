@@ -1976,6 +1976,25 @@ foreach(name IN ITEMS alloc_literal alloc_construct
             "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps"
             -P "${ANTIC_RUNNERS}/run_trap.cmake")
 endforeach()
+# abstract_call_in_destruct and abstract_call_through_a_helper: the `destruct`
+# of an abstract class reaches an abstract function of the class, on `self`
+# and in a function that takes it. The program stops with the name of the
+# function in every build.
+foreach(name IN ITEMS abstract_call_in_destruct abstract_call_through_a_helper)
+    foreach(build IN ITEMS release dev memory_checks)
+        set(option "")
+        if(NOT build STREQUAL "release")
+            string(REPLACE "_" "-" option "-DOPTIONS=--${build}")
+        endif()
+        add_test(NAME trap_${name}_${build}
+            COMMAND "${CMAKE_COMMAND}"
+                ${ANTIC_AND_RUNTIME}
+                "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/traps/${name}.anti"
+                ${option}
+                "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/traps/${build}"
+                -P "${ANTIC_RUNNERS}/run_trap.cmake")
+    endforeach()
+endforeach()
 # fatal_call: `catch fatal` on a call that fails runs the function of
 # `error.on_fatal`, prints the error and exits with 1, in release mode,
 # where the error path calls `Error.fatal` directly and ends with unreachable.

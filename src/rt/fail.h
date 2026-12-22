@@ -111,4 +111,9 @@ _Noreturn void anti_rt_walk_changed(const unsigned char *text,
 _Noreturn void anti_rt_table_unset(const unsigned char *name,
                                    int64_t length);
 
+/* The end of a program whose `destruct` of an abstract class calls the
+   abstract function that name names, `Class.function`. */
+_Noreturn void anti_rt_abstract_called(const unsigned char *name,
+                                       int64_t length);
+
 #endif

@@ -1,0 +1,27 @@
+//! The `destruct` of an abstract class hands `self` to a function that calls an
+//! abstract function of the class. The class below is gone by then, so the
+//! function has no body and the program stops with its name.
+
+abstract class Shape
+{
+	pub abstract fn sides(self) -> int;
+
+	fn destruct(self)
+	{
+		let n = sides_of(self);
+	}
+}
+
+class Square inherits Shape
+{
+	concrete fn sides(self) -> int { return 4; }
+}
+
+fn sides_of(s: *Shape) -> int { return s.sides(); }
+
+fn main() -> int
+{
+	let s: *Shape = alloc Square { };
+	delete(s);
+	return 0;
+}

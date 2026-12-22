@@ -635,6 +635,17 @@ each, until Eddie reviews them.
 - `[provisional]` `M-7`: the `own` fields of a class go in reverse order of
   declaration. Reason: the rule gives an order for the inline class fields
   alone, and this is the order the compiler had.
+- `[provisional]` `M-7`: a call in the `destruct` of a base reaches the
+  functions of that base, on `self`, through a pointer and through an
+  interface. `as?` and `type_name()` see the base there as well. A
+  class below that replaces no function and has no field to tear down changes
+  none of this, and `type_name()` gives its name. Reason: the fields of the
+  class below are gone, and a function of that class would read deleted
+  memory. An object without either pays for no store.
+- `[provisional]` `M-7`: an abstract function that the `destruct` of its own
+  class reaches ends the program with "abstract function called:
+  `Shape.area` has no body", in every mode. Reason: the function has no body,
+  and a call of address zero is no sure stop in release mode.
 - `[provisional]` `M-8`: an `own` map deletes the value of an entry and then
   its key, the last entry first. Reason: the rule gives no order, and a slice
   goes last to first.
