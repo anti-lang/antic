@@ -1426,7 +1426,7 @@ A `break` or a `continue` ends the path of a handler and of the `else` of a `let
 import anti.io;
 import anti.text;
 
-enum Dir { North, East, South, West }
+export enum Dir { North, East, South, West }
 
 export fn turn(d: Dir) -> Dir
 {

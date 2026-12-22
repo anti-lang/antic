@@ -78,10 +78,13 @@ static bool c_representable(const struct type *t, bool field,
        header writes for it, so it crosses when its value does. */
     case TYPE_OPTIONAL:
         return c_representable(t->element, true, hidden);
-    /* An enum is its underlying integer, which the header writes as an
-       enum of the same name. */
+    /* An enum is its underlying integer, and the header writes the values
+       of an exported one as an enum of the same name. */
     case TYPE_ENUM:
-        return true;
+        if (!t->item_exported) {
+            *hidden = t;
+        }
+        return t->item_exported;
     default:
         return true;
     }

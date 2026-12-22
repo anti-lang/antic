@@ -1,0 +1,1 @@
+modules_export_function_takes_an_enum_that_is_not_exported.anti:9:16: error: the parameter `m` of export fn `code` has type `Mode`, and `Mode` is not exported

@@ -171,9 +171,8 @@ static bool exported_function(const struct item *m)
            m->symbol->type != NULL && m->symbol->type->kind == TYPE_FN;
 }
 
-/* Whether a signature names the error class, which the header then
-   declares once. A struct and an enum are asked about the functions of
-   their bodies, which the header declares. */
+/* Whether the declaration of a type names the error class. A struct, a
+   union or an enum inside it has its own declaration in the header. */
 static bool type_names_error(const struct type *t)
 {
     size_t i;
@@ -181,30 +180,48 @@ static bool type_names_error(const struct type *t)
     if (t == NULL) {
         return false;
     }
-    if (t->kind == TYPE_STRUCT || t->kind == TYPE_ENUM) {
-        for (i = 0; i < t->member_count; i++) {
-            const struct item *m = t->members[i];
-            if (exported_function(m) && type_names_error(m->symbol->type)) {
+    switch (t->kind) {
+    case TYPE_CLASS:
+        return types_is_lang_error(t);
+    case TYPE_POINTER:
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return type_names_error(t->element);
+    case TYPE_FN:
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (type_names_error(t->params[i])) {
                 return true;
             }
         }
+        return t->kind == TYPE_FN && type_names_error(t->result);
+    default:
         return false;
     }
-    if (t->kind != TYPE_FN) {
+}
+
+/* Whether what the header writes for the exported item sym names the
+   error class: the signature of a function, or the fields of a type and
+   the functions of its body. */
+static bool item_names_error(const struct symbol *sym)
+{
+    const struct type *t = sym->type;
+    size_t i;
+
+    if (sym->kind == SYMBOL_FN) {
+        return type_names_error(t);
+    }
+    if (sym->kind != SYMBOL_STRUCT || t == NULL) {
         return false;
     }
-    if (t->result->kind == TYPE_POINTER &&
-        types_is_lang_error(t->result->element)) {
-        return true;
-    }
-    for (i = 0; i < t->param_count; i++) {
-        if (t->params[i]->kind == TYPE_POINTER &&
-            types_is_lang_error(t->params[i]->element)) {
+    for (i = 0; t->kind == TYPE_STRUCT && i < t->field_count; i++) {
+        if (type_names_error(t->fields[i].type)) {
             return true;
         }
-        /* A parameter of a `may fail` function type names the error in
-           its ABI form. */
-        if (t->params[i]->kind == TYPE_FN && type_names_error(t->params[i])) {
+    }
+    for (i = 0; i < t->member_count; i++) {
+        if (exported_function(t->members[i]) &&
+            type_names_error(t->members[i]->symbol->type)) {
             return true;
         }
     }
@@ -473,31 +490,74 @@ static void doc_comment(struct text *out, const struct doc_text *doc,
     text_appendf(out, "%s */\n", indent);
 }
 
+/* How far the header is with a type: its definition has begun, it stands
+   complete, or a declaration of its name stands. */
+struct entry {
+    const struct type *type;
+    bool begun;
+    bool complete;
+    bool named;
+};
+
 struct emitted {
-    const struct type **items;
+    struct entry *items;
     size_t count;
     size_t capacity;
 };
 
-static bool was_emitted(const struct emitted *e, const struct type *t)
+/* The entry of t. The list grows, because the tuples of a signature are as
+   many as its elements and no count of the items bounds them. The next
+   call may move the entry. */
+static struct entry *entry_of(struct emitted *e, const struct type *t)
 {
     size_t i;
 
     for (i = 0; i < e->count; i++) {
-        if (e->items[i] == t) {
-            return true;
+        if (e->items[i].type == t) {
+            return &e->items[i];
         }
     }
-    return false;
+    e->items = alloc_grow(e->items, &e->capacity, e->count, sizeof *e->items);
+    memset(&e->items[e->count], 0, sizeof *e->items);
+    e->items[e->count].type = t;
+    return &e->items[e->count++];
 }
 
-/* A type is written once. The list grows, because the tuples of a
-   signature are as many as its elements and no count of the items
-   bounds them. */
-static void mark_emitted(struct emitted *e, const struct type *t)
+/* DESIGN: C reads a name after its declaration alone, and two exported
+   structs may point at each other. A struct or union that the
+   declaration of t names before its definition gets a typedef of its own
+   there, which C11 and C++ let the definition repeat. owner writes its
+   own name with its tag and needs none. */
+static void declare_named(struct text *out, const struct type *t,
+                          const struct type *owner, struct emitted *done)
 {
-    e->items = alloc_grow(e->items, &e->capacity, e->count, sizeof *e->items);
-    e->items[e->count++] = t;
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_POINTER:
+    case TYPE_ARRAY:
+        declare_named(out, t->element, owner, done);
+        return;
+    case TYPE_FN:
+        for (i = 0; i < t->param_count; i++) {
+            declare_named(out, t->params[i], owner, done);
+        }
+        declare_named(out, t->result, owner, done);
+        return;
+    case TYPE_STRUCT:
+        if (t != owner && !entry_of(done, t)->named) {
+            const char *kind = t->is_union ? "union" : "struct";
+            entry_of(done, t)->named = true;
+            text_appendf(out, "typedef %s ", kind);
+            c_type_name(out, t);
+            text_append(out, " ");
+            c_type_name(out, t);
+            text_append(out, ";\n\n");
+        }
+        return;
+    default:
+        return;
+    }
 }
 
 static void aggregate(struct text *out, const struct symbol *sym,
@@ -520,7 +580,7 @@ static void emit_uses(struct text *out, const struct type *t,
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
     }
-    if (t->kind != TYPE_STRUCT || was_emitted(done, t)) {
+    if (t->kind != TYPE_STRUCT || entry_of(done, t)->begun) {
         return;
     }
     for (i = 0; i < count; i++) {
@@ -532,7 +592,38 @@ static void emit_uses(struct text *out, const struct type *t,
     }
 }
 
-/* DESIGN: the header writes one struct per distinct tuple of an
+/* Whether t holds by value a struct whose definition has begun and is not
+   complete. */
+static bool holds_begun(const struct type *t, struct emitted *done)
+{
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_ARRAY:
+        return holds_begun(t->element, done);
+    case TYPE_STRUCT:
+        if (entry_of(done, t)->begun) {
+            return !entry_of(done, t)->complete;
+        }
+        break;
+    case TYPE_TUPLE:
+    case TYPE_OPTIONAL:
+        break;
+    default:
+        return false;
+    }
+    for (i = 0; i < t->field_count; i++) {
+        if (holds_begun(t->fields[i].type, done)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* DESIGN: a struct may point at a tuple that holds the struct by value. C
+   needs the tuple complete after the struct, so the header declares its
+   tag first, and write_tuples defines it once every struct stands.
+   DESIGN: the header writes one struct per distinct tuple of an
    exported signature, because C has no anonymous struct that two
    translation units agree on. A `?T` of a value is the struct of the
    value and a `bool`, `value` and `has`, one per T. What an element holds
@@ -545,12 +636,24 @@ static void tuple_view(struct text *out, const struct type *t,
     struct text written = {0};
     size_t i;
 
-    if (was_emitted(done, t)) {
+    if (entry_of(done, t)->begun) {
         return;
     }
-    mark_emitted(done, t);
+    if (holds_begun(t, done)) {
+        if (!entry_of(done, t)->named) {
+            entry_of(done, t)->named = true;
+            tuple_c_name(&tag, t);
+            text_appendf(out, "struct %s;\n\n", text_cstr(&tag));
+            text_free(&tag);
+        }
+        return;
+    }
+    entry_of(done, t)->begun = true;
     for (i = 0; i < t->field_count; i++) {
         emit_uses(out, t->fields[i].type, ifaces, count, done);
+    }
+    for (i = 0; i < t->field_count; i++) {
+        declare_named(out, t->fields[i].type, t, done);
     }
     tuple_c_name(&tag, t);
     types_name(&written, t);
@@ -715,10 +818,10 @@ static void aggregate(struct text *out, const struct symbol *sym,
     const char *kind = t->is_union ? "union" : "struct";
     size_t i;
 
-    if (was_emitted(done, t)) {
+    if (entry_of(done, t)->begun) {
         return;
     }
-    mark_emitted(done, t);
+    entry_of(done, t)->begun = true;
     if (t->kind == TYPE_ENUM) {
         enum_view(out, t, &sym->doc);
         return;
@@ -726,6 +829,11 @@ static void aggregate(struct text *out, const struct symbol *sym,
     for (i = 0; i < t->field_count; i++) {
         emit_uses(out, t->fields[i].type, ifaces, count, done);
     }
+    for (i = 0; i < t->field_count; i++) {
+        declare_named(out, t->fields[i].type, t, done);
+    }
+    entry_of(done, t)->named = true;
+    entry_of(done, t)->complete = true;
     doc_comment(out, &sym->doc, "");
     if (t->packed) {
         text_append(out, "#pragma pack(push, 1)\n");
@@ -969,7 +1077,7 @@ static void write_preamble(struct text *out, const char *name,
                      "#endif\n\n");
 }
 
-/* The error class, declared once when an exported signature names it. A
+/* The error class, declared once when an exported item names it. A
    C caller passes the pointer on and never reads it. */
 static void write_error_class(struct text *out,
                               const struct interface *const *ifaces,
@@ -981,9 +1089,7 @@ static void write_error_class(struct text *out,
     for (i = 0; i < count; i++) {
         for (j = 0; j < ifaces[i]->item_count; j++) {
             const struct symbol *sym = ifaces[i]->items[j];
-            if (sym->exported &&
-                (sym->kind == SYMBOL_FN || sym->kind == SYMBOL_STRUCT) &&
-                type_names_error(sym->type)) {
+            if (sym->exported && item_names_error(sym)) {
                 text_append(out,
                     "/* An Anti error. A function that may fail returns a "
                     "pointer to one,\n   or NULL on success. C passes it on "
@@ -1009,8 +1115,8 @@ static void signature_tuples(struct text *out, const struct type *t,
 }
 
 /* One struct per distinct tuple of an exported signature, a function of
-   the body of an exported type among them, after the aggregates an
-   element may hold by value. */
+   the body of an exported type among them, and of a field that tuple_view
+   put off, after the aggregates an element may hold by value. */
 static void write_tuples(struct text *out,
                          const struct interface *const *ifaces, size_t count,
                          struct emitted *done)
@@ -1029,6 +1135,11 @@ static void write_tuples(struct text *out,
             if (sym->kind == SYMBOL_FN) {
                 signature_tuples(out, t, ifaces, count, done);
                 continue;
+            }
+            for (k = 0; sym->kind == SYMBOL_STRUCT && t != NULL &&
+                        t->kind == TYPE_STRUCT && k < t->field_count;
+                 k++) {
+                emit_tuples(out, t->fields[k].type, ifaces, count, done);
             }
             for (k = 0; sym->kind == SYMBOL_STRUCT && t != NULL &&
                         k < t->member_count;
@@ -1072,7 +1183,7 @@ static void write_symbols(struct text *out,
    function of its body after the functions of the module. Its symbol is
    `<Type>_<fn>`, and a function with `self` takes a pointer to the type
    first, as C passes it. A function of a union is refused before the
-   header, and so is an exported class. */
+   header, and so is `export` before a class. */
 static void write_body_functions(struct text *out,
                                  const struct interface *const *ifaces,
                                  size_t count)
@@ -1155,7 +1266,7 @@ void header_write(struct text *out, const char *name,
     text_append(out, text_cstr(&body));
     text_append(out, "#ifdef __cplusplus\n}\n#endif\n\n#endif\n");
     text_free(&body);
-    free((void *)done.items);
+    free(done.items);
     macro_ifaces = NULL;
     macro_iface_count = 0;
 }

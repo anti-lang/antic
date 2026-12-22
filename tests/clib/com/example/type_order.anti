@@ -1,0 +1,47 @@
+//! Exported types that name each other, in every order: C reads the header,
+//! where each name is declared before its first use.
+
+/// Two structs that point at each other.
+export struct Parent
+{
+	child: ?*Child,
+}
+
+export struct Child
+{
+	parent: ?*Parent,
+}
+
+/// A struct that holds one that points back.
+export struct Outer
+{
+	inner: Inner,
+}
+
+export struct Inner
+{
+	outer: ?*Outer,
+}
+
+/// A callback over types declared later.
+export struct Caller
+{
+	call: fn(*Bits, Late) -> ?*Late,
+}
+
+export union Bits
+{
+	whole: u32,
+	late: ?*Late,
+}
+
+export packed struct Late align(16)
+{
+	n: i8,
+}
+
+/// A struct that points at a tuple of itself.
+export struct Node
+{
+	pairs: ?*(int, Node),
+}

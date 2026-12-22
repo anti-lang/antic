@@ -8,12 +8,14 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             failing, tuples, names, generics,
+#             failing, tuples, names,
 #             optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
 #             doc_close, constant_names, tuple_names, keyword_names,
-#             levels, copy_header, notice_static or chunks_static
+#             type_order, error_in_field, error_in_pointer,
+#             error_in_tuple, error_in_optional,
+#             levels, notice_static or chunks_static
 #   CC        the C compiler of the build, with its options
 #   HOST_LINK the options of a link of a program of this host
 #   CXX       the same compiler for C++, which checks the headers
@@ -373,12 +375,14 @@ elseif(CASE STREQUAL "callbacks")
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/callbacks${EXE}" "${SOURCES}/callbacks.expected")
 elseif(CASE STREQUAL "doc_close" OR CASE STREQUAL "constant_names" OR
-       CASE STREQUAL "tuple_names" OR CASE STREQUAL "keyword_names")
+       CASE STREQUAL "tuple_names" OR CASE STREQUAL "keyword_names" OR
+       CASE STREQUAL "type_order" OR CASE MATCHES "^error_in_")
     # The header of a library compiles as C11 and as C++17. doc_close
     # holds a doc text with `/*` and `*/`, constant_names a constant whose
     # name a parameter and a field carry, tuple_names a struct whose name
     # spells the elements of a tuple, and keyword_names export items named
-    # after keywords of C and C++.
+    # after keywords of C and C++. type_order holds types that name each
+    # other, and each error_in_* one place that names the error class.
     # The C++ check reads a file of its own suffix, since clang deprecates
     # a `.c` file read as C++ and the warning is an error here.
     library(${CASE} static "${dir}")

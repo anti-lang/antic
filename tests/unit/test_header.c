@@ -128,6 +128,57 @@ static void body_functions(void)
     text_free(&out);
 }
 
+/* The header of source holds text, and holds before in front of it. */
+static void header_orders(const char *source, const char *before,
+                          const char *text)
+{
+    struct text out = {0};
+    const char *first;
+    const char *second;
+
+    if (header_text("com.example.geo", source, false, &out)) {
+        first = strstr(text_cstr(&out), before);
+        second = strstr(text_cstr(&out), text);
+        CHECK(first != NULL && second != NULL && first < second);
+    }
+    text_free(&out);
+}
+
+/* The functions of the body of an exported enum, by T710. */
+static void enum_functions(void)
+{
+    header_orders("export enum Mode: u8 { Read, Write,"
+                  " pub fn next(self, p: (int, int)) -> int { return p.1; } }\n",
+                  "struct anti_tuple_int_int {\n",
+                  "int64_t Mode_next(uint8_t * /* non-null */ self, "
+                  "struct anti_tuple_int_int p);\n");
+}
+
+/* A name that the header writes before the definition of its struct has a
+   declaration there, by T711. */
+static void named_before(void)
+{
+    header_orders("export struct A { p: ?*B }\n"
+                  "export struct B { q: ?*A }\n",
+                  "typedef struct B B;\n", "    B *p;\n");
+    header_orders("export struct A { b: B }\n"
+                  "export struct B { q: ?*A }\n",
+                  "typedef struct A A;\n", "    A *q;\n");
+    header_orders("export struct A { cb: fn(*U) -> ?*B }\n"
+                  "export union U { n: int }\n"
+                  "export struct B { n: int }\n",
+                  "typedef union U U;\n", "typedef struct A {\n");
+    header_orders("export struct A { p: ?*(int, ?*B) }\n"
+                  "export struct B { n: int }\n",
+                  "typedef struct B B;\n", "struct anti_tuple_int_optr_1B {\n");
+    header_orders("export struct A { p: ?*(int, B), n: int }\n"
+                  "export struct B { a: A }\n",
+                  "} B;\n", "struct anti_tuple_int_1B {\n");
+    header_orders("export struct A { p: ?*(int, B), n: int }\n"
+                  "export struct B { a: A }\n",
+                  "struct anti_tuple_int_1B;\n", "typedef struct A {\n");
+}
+
 /* The include guard of a header is its name in capitals, with its digits
    and capitals as they are and `_` for any other byte. The name of a
    header comes from `-o`, so `-o libGeo-3.a` names the header `Geo-3`. */
@@ -348,5 +399,7 @@ void test_header(void)
     element_names();
     optional_lengths();
     body_functions();
+    enum_functions();
+    named_before();
     guard_names();
 }

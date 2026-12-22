@@ -1,0 +1,17 @@
+//! An enum that is not exported crosses to C in no field.
+
+enum Mode: u8
+{
+	Read,
+	Write,
+}
+
+export struct File
+{
+	modes: [2]Mode,
+}
+
+fn main() -> int
+{
+	return 0;
+}

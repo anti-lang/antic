@@ -1,0 +1,9 @@
+//! A field of a function type alone names the error class, which the header
+//! declares.
+
+import anti.lang;
+
+export struct Watcher
+{
+	report: fn(?*lang.Error) -> int,
+}

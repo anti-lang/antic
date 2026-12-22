@@ -1,0 +1,9 @@
+//! A pointer to a pointer alone names the error class, which the header
+//! declares.
+
+import anti.lang;
+
+export fn last(e: ?*?*lang.Error) -> int
+{
+	return 0;
+}

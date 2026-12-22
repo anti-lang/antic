@@ -2506,6 +2506,8 @@ foreach(case static shared exports two loader header bundle
         optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
+        type_order error_in_field error_in_pointer error_in_tuple
+        error_in_optional
         levels notice_static
         options_static)
     # A trace on Windows reads the notice of a module that exports it, and

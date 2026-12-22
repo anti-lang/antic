@@ -1,0 +1,8 @@
+//! An optional tuple alone names the error class, which the header declares.
+
+import anti.lang;
+
+export fn found(t: ?(int, ?*lang.Error)) -> int
+{
+	return 0;
+}
