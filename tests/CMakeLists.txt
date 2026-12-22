@@ -7988,7 +7988,10 @@ add_test(NAME spec_examples
         "-DOPEN=${CMAKE_CURRENT_SOURCE_DIR}/spec-examples-open.txt"
         -P "${ANTIC_RUNNERS}/run_document_examples.cmake")
 
-antic_test_area(rules)
+antic_test_area(packaging)
+# DESIGN: guide_examples compiles every page of the guide in turn, which
+# takes minutes, so no change of a source file selects it. emit_identity
+# shows that the output moved, and then this test runs by name.
 # Every page of the developer's guide, through the same runner and its
 # marks: every `anti` block compiles, a program prints its `text output`
 # block, a `refused` block fails with the error it names, and an `llvm`

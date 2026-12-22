@@ -298,6 +298,9 @@ eight programs of the matrix stand in it in release mode too.
 ./c test areas flow errors   # the tests of two areas
 ```
 
+`guide_examples` takes three minutes and stands in `packaging`, so no source file selects
+it. Run it by name when `emit_identity` shows that the output of antic moved.
+
 `tests/test_areas.cmake` gives the tests their labels and chooses them, and the test
 `test_areas_selection` holds the choice on made-up files. ctest adds the fixtures a chosen
 test needs beyond the count. The map was compared with 307 earlier commits that fixed a
