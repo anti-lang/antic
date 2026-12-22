@@ -47,13 +47,10 @@ class Cube inherits Square
 	}
 }
 
-class Tally
-{
-	pub static atomic parts_made: int = 0;
-	pub static atomic parts_gone: int = 0;
-	pub static atomic wholes_made: int = 0;
-	pub static atomic wholes_gone: int = 0;
-}
+pub let parts_made: int = 0;
+pub let parts_gone: int = 0;
+pub let wholes_made: int = 0;
+pub let wholes_gone: int = 0;
 
 class Part
 {
@@ -61,12 +58,12 @@ class Part
 
 	fn construct(self)
 	{
-		Tally.parts_made.add(1);
+		parts_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.parts_gone.add(1);
+		parts_gone += 1;
 	}
 }
 
@@ -80,12 +77,12 @@ class Whole inherits Part
 			fail "below zero";
 		}
 		self.m = m;
-		Tally.wholes_made.add(1);
+		wholes_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.wholes_gone.add(1);
+		wholes_gone += 1;
 	}
 }
 
@@ -97,9 +94,10 @@ class Circle inherits Shape
 	}
 }
 
+pub let counter_total: int = 0;
+
 class Counter
 {
-	pub static atomic total: int = 0;
 	pub const STEP: int = 3;
 
 	pub fn step(n: int) -> int
@@ -272,21 +270,22 @@ fn is_watched(said: str, n: int) -> bool
 	return text.equal(said, wanted.text());
 }
 
+pub let made: int = 0;
+pub let gone: int = 0;
+
 class Watched
 {
 	pub n: int = 0,
 	pub tag: str = "w",
-	pub static atomic made: int = 0;
-	pub static atomic gone: int = 0;
 
 	fn construct(self)
 	{
-		Watched.made.add(1);
+		made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Watched.gone.add(1);
+		gone += 1;
 		self.n = 0;
 	}
 }
@@ -356,7 +355,7 @@ fn helper_conversions(k: int) -> int
 fn helper_statics(k: int) -> int
 {
 	let acc = 0;
-	Counter.total.add(k);
+	counter_total += k;
 	last = k;
 	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
@@ -535,7 +534,7 @@ tests
 	{
 		let k = 3;
 		let acc = 0;
-		Counter.total.add(k);
+		counter_total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		assert(acc == 21);

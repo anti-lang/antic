@@ -128,9 +128,8 @@ fn in_closure(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let maybe = half(n);
 	if let h = maybe {
@@ -203,13 +202,13 @@ fn main() -> int
 	printf("closure %d\n".ptr, in_closure(3) as c.int);
 	printf("closure %d\n".ptr, in_closure(4) as c.int);
 	task.n = 1;
-	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("worker %d\n".ptr, in_worker(task.n) as c.int);
 	task.n = 2;
-	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("worker %d\n".ptr, in_worker(task.n) as c.int);
 	task.n = 3;
-	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("worker %d\n".ptr, in_worker(task.n) as c.int);
 	task.n = 4;
-	printf("worker %d\n".ptr, in_worker(task) as c.int);
+	printf("worker %d\n".ptr, in_worker(task.n) as c.int);
 	let outer = Outer { };
 	printf("nested %d\n".ptr, outer.go(1) as c.int);
 	printf("nested %d\n".ptr, outer.go(2) as c.int);

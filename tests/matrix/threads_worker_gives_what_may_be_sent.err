@@ -1,0 +1,3 @@
+threads_worker_gives_what_may_be_sent.anti:6:27: error: the result `str` cannot be sent back from a worker
+threads_worker_gives_what_may_be_sent.anti:8:26: error: the result `Job<int>` cannot be sent back from a worker
+threads_worker_gives_what_may_be_sent.anti:10:34: error: the result `[]int` cannot be sent back from a worker

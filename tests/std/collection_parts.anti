@@ -58,12 +58,12 @@ class Spot
 	}
 }
 
+let torn: int = 0;
+
 /// A class that owns memory and counts its teardowns.
 class Tag
 {
 	pub own n: ?*int = none,
-
-	pub static atomic torn: int = 0;
 
 	pub fn of(n: int) -> Tag
 	{
@@ -83,7 +83,7 @@ class Tag
 
 	fn destruct(self)
 	{
-		Tag.torn.add(1);
+		torn += 1;
 	}
 }
 
@@ -293,14 +293,14 @@ fn owned()
 			let p = t.n else { stop(); };
 			return p[0] == 1;
 		});
-		printf("copies %d, torn %d\n".ptr, ones.count as c.int, Tag.torn.load() as c.int);
+		printf("copies %d, torn %d\n".ptr, ones.count as c.int, torn as c.int);
 		let gone = tags.remove_all(fn(t) {
 			let p = t.n else { stop(); };
 			return p[0] == 2;
 		});
-		printf("removed %d, torn %d\n".ptr, gone as c.int, Tag.torn.load() as c.int);
+		printf("removed %d, torn %d\n".ptr, gone as c.int, torn as c.int);
 	}
-	printf("after the block, torn %d\n".ptr, Tag.torn.load() as c.int);
+	printf("after the block, torn %d\n".ptr, torn as c.int);
 }
 
 fn walks()
@@ -318,7 +318,7 @@ fn walks()
 /// of what each element owns.
 fn owning_elements()
 {
-	let before = Tag.torn.load();
+	let before = torn;
 	{
 		let held = List<Held>.new();
 		held.push(Held { tag: Tag.of(1), n: 1 });
@@ -327,11 +327,11 @@ fn owning_elements()
 		let ones = held.find_all(fn(h) { return h.n != 2; });
 		let gone = held.remove_all(fn(h) { return h.n == 2; });
 		printf("held: %d copies, %d removed, torn %d\n".ptr, ones.count as c.int,
-			gone as c.int, (Tag.torn.load() - before) as c.int);
+			gone as c.int, (torn - before) as c.int);
 	}
 	printf("held after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c.int);
-	before = Tag.torn.load();
+		(torn - before) as c.int);
+	before = torn;
 	{
 		let pairs = List<(Tag, int)>.new();
 		pairs.push((Tag.of(1), 1));
@@ -340,10 +340,10 @@ fn owning_elements()
 		let gone = pairs.remove_all(fn(t) { return t.1 == 2; });
 		printf("tuples: %d copies, %d removed, torn %d\n".ptr,
 			copies.count as c.int, gone as c.int,
-			(Tag.torn.load() - before) as c.int);
+			(torn - before) as c.int);
 	}
 	printf("tuples after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c.int);
+		(torn - before) as c.int);
 }
 
 fn main() -> int

@@ -24,7 +24,7 @@ enum symbol_kind {
     SYMBOL_EXTERN_FN,
     SYMBOL_STRUCT,
     SYMBOL_MODULE,  /* the name an import declares */
-    SYMBOL_GLOBAL   /* a module variable or a static atomic field */
+    SYMBOL_GLOBAL   /* a module variable */
 };
 
 enum const_kind {
@@ -233,8 +233,7 @@ bool sema_place_view(const struct expr *e);
    copy pass reads again. The verifier of library files asks it of a
    callee without a type. */
 bool sema_is_hash_call(const struct expr *e);
-/* Whether sym is a module variable, of this module or of another. A
-   static atomic field is a global as well, which its item marks. */
+/* Whether sym is a module variable, of this module or of another. */
 bool sema_is_module_variable(const struct symbol *sym);
 /* Whether fn has a body: here, in the runtime, or in the module whose
    library file declared it. */
@@ -245,6 +244,13 @@ bool sema_has_body(const struct item *fn);
    struct and a tuple do with a part that does. Lowering tears down what
    this names. */
 bool sema_needs_teardown(const struct type *t);
+
+/* How a message names what an owning type owns: its `own` fields for a
+   class, its parts for a struct or a tuple. */
+const char *sema_owns_phrase(const struct type *t);
+/* The name a message gives the place e: the name of its field or its
+   variable. */
+struct name sema_place_name(const struct expr *e);
 /* The largest `align(N)` of t and of the parts it holds in place, or 0. */
 uint64_t sema_declared_align(const struct type *t);
 

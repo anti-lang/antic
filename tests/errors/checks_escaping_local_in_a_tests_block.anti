@@ -1,17 +1,14 @@
-//! E1 in a `tests` block: a test stores the address of its local into a static
-//! field, a global, which outlives the local.
+//! E1 in a `tests` block: a test stores the address of its local into a module
+//! variable, which outlives the local.
 
-class Last
-{
-	pub static atomic seen: ?*int = none;
-}
+let seen: ?*int = none;
 
 tests
 {
 	fn keeps_an_address()
 	{
 		let x = 1;
-		Last.seen.store(&x);
+		seen = &x;
 	}
 }
 

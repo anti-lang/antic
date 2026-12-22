@@ -1,10 +1,11 @@
 //! Calls the functions of the library `com.example.threads`, which hold the
-//! constructs of the threads area, and calls four workers of the library from
-//! here. A direct import brings the names `add` and `sum`, and `threads.keep`
-//! and `threads.count` name a worker by its module.
+//! constructs of the threads area, and hands four workers of the library to
+//! `anti.thread` from here. A direct import brings the names `add` and `sum`,
+//! and `threads.keep` and `threads.count` name a worker by its module.
 
 import anti.c;
 import anti.lang;
+import anti.thread;
 import com.example.threads.{add, sum};
 
 extern fn printf(format: ?*byte, ...) -> c.int;
@@ -13,14 +14,18 @@ fn main() -> int
 {
 	printf("atomic_places %d %d\n".ptr, threads.lib_atomic_places(1) as c.int, threads.generic_atomic_places<i16>(2, 7) as c.int);
 	printf("atomic_arithmetic %d %d\n".ptr, threads.lib_atomic_arithmetic(1) as c.int, threads.generic_atomic_arithmetic<i16>(2, 7) as c.int);
-	let t = alloc threads.Task { n: 40 };
-	printf("worker %d\n".ptr, add(t, 2) as c.int);
+	printf("worker %d\n".ptr, thread.start(add, (40, 2)).join() as c.int);
 	let numbers = [1, 2, 3, 4];
-	printf("slices %d %d\n".ptr, sum(numbers[0..2], 10) as c.int,
-		sum(numbers[2..4], 10) as c.int);
-	let result = threads.keep(t, 3);
-	printf("qualified worker %d %d\n".ptr, result as c.int, t.n as c.int);
-	printf("qualified slice %d\n".ptr, threads.count(numbers[0..4]) as c.int);
-	delete(t);
+	let sums = thread.parallel(numbers[0..4], 2, sum);
+	printf("slices %d %d\n".ptr, sums[0] as c.int, sums[1] as c.int);
+	free(sums.ptr);
+	let n = alloc thread.Atomic<int> { };
+	n.store(40);
+	let result = thread.start(threads.keep, (n, 3)).join();
+	printf("qualified worker %d %d\n".ptr, result as c.int, n.load() as c.int);
+	let counts = thread.parallel(numbers[0..4], 4, threads.count);
+	printf("qualified slice %d\n".ptr, counts[0] as c.int);
+	free(counts.ptr);
+	delete(n);
 	return 0;
 }

@@ -1,0 +1,15 @@
+//! [K-4]. A constant size of a chunk below 1 is refused.
+
+import anti.thread;
+
+const NONE_AT_ALL: int = 0;
+
+worker fn sum(chunk: []int) -> int { return chunk.len; }
+
+fn main() -> int
+{
+	let data = [1, 2, 3];
+	let a = thread.parallel(data[0..3], NONE_AT_ALL, sum);
+	let b = thread.parallel(data[0..3], 2 - 5, sum);
+	return a.len + b.len;
+}

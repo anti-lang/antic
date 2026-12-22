@@ -81,24 +81,12 @@ struct type_expr {
     struct type_expr *result;       /* TYPEX_FN, NULL without a result */
     bool may_fail;                  /* TYPEX_FN: `fn(T) -> R may fail` */
     bool never;                     /* TYPEX_FN: `fn(T) -> never` */
+    bool worker;                    /* TYPEX_FN: `worker fn(T) -> R` */
     /* The marks of a parameter of a function type. `keep fn(E)` holds
        the one C function pointer. */
     bool keep;
     bool lent;                      /* `lent *T` in the tuple of a hook */
     struct type *type;              /* set by semantic analysis */
-};
-
-/* The operations of an atomic field. Each is a call on the field, and
-   the language offers no other way to read or write one. */
-enum atomic_op {
-    ATOMIC_LOAD,
-    ATOMIC_STORE,
-    ATOMIC_SWAP,
-    ATOMIC_ADD,
-    ATOMIC_SUB,
-    ATOMIC_AND,
-    ATOMIC_OR,
-    ATOMIC_CAS
 };
 
 enum expr_kind {
@@ -125,7 +113,6 @@ enum expr_kind {
     EXPR_ALLOC,
     EXPR_FREE,
     EXPR_OBJECT,                    /* dup, delete or destroy */
-    EXPR_ATOMIC,                    /* an operation on an atomic place */
     EXPR_SIZE_OF,
     EXPR_HERE,                      /* `here`, the position it stands at */
     EXPR_FORMAT,                    /* `f"..."` and `rf"..."` */
@@ -226,10 +213,9 @@ struct expr {
     struct token_text spelling;     /* source text of a literal */
     struct type *type;              /* set by semantic analysis */
     struct symbol *symbol;          /* EXPR_NAME, set by semantic analysis. */
-    /* EXPR_NAME: a name the checker rewrote from `module.name`, whose
-       symbol is the item of that module. A second check of the node, as
-       the probe of an atomic call makes of its base, takes the symbol as
-       it stands, since the name alone names nothing of this module. */
+    /* EXPR_NAME: a name the checker rewrote from `module.name`, whose symbol
+       is the item of that module. A second check of the node takes the symbol
+       as it stands, since the name alone names nothing of this module. */
     bool qualified;
     /* EXPR_NAME: an argument that moves the error a `catch` binds into
        an `own` parameter, so the handler holds it no longer. */
@@ -339,6 +325,13 @@ struct expr {
             bool hashes;
             struct expr **hash_calls;
             size_t hash_count;
+            /* The function of `anti.thread` that a dev build checks as it
+               calls it. Set by the checker. */
+            enum thread_call {
+                THREAD_CALL_NONE,
+                THREAD_CALL_PARALLEL,   /* the size of the chunks */
+                THREAD_CALL_WITH        /* the name of the lock */
+            } thread;
         } call;
         struct {
             struct expr *base;
@@ -398,12 +391,6 @@ struct expr {
             struct expr *operand;
             struct expr *from;      /* the allocator of delete, or NULL */
         } object;
-        struct {
-            enum atomic_op op;
-            struct expr *place;     /* the atomic field */
-            struct expr *a;         /* the value, or the expected one */
-            struct expr *b;         /* compare_swap: the new value */
-        } atomic;
         struct type_expr *size_of;  /* EXPR_SIZE_OF */
         struct {
             struct format_part *parts;
@@ -651,7 +638,6 @@ struct param {
     enum field_form form;           /* fields only */
     enum visibility vis;            /* fields only */
     bool owned;                     /* `own`: the object frees the memory */
-    bool atomic;                    /* `atomic`: read and written by calls */
     /* A parameter of function type that stores its argument. */
     bool keep;
 };
@@ -723,8 +709,6 @@ struct item {
     struct type_expr **base_args;
     size_t base_arg_count;
     bool is_abstract;               /* ITEM_CLASS, or ITEM_FN in a body */
-    bool is_static;                 /* a static atomic field of a class. */
-    bool atomic;                    /* ITEM_CONST with is_static */
     bool is_operator;               /* ITEM_FN that an operator calls */
     enum visibility vis;
     struct name qualifier;          /* `concrete fn X::f`, the X */

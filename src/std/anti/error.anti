@@ -56,7 +56,7 @@ pub class SystemError inherits lang.Error
 /// before it.
 pub fn on_fatal(keep f: fn())
 {
-	lang.Fatal.hook.store(f);
+	lang.fatal_hook = f;
 }
 
 /// Call `fatal` on an error, and return on `none`.

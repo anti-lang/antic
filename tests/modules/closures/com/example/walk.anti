@@ -10,13 +10,13 @@ pub fn each(items: []int, f: fn(int))
 	}
 }
 
-/// The sum of f over items, which a worker computes.
+/// The sum of f over items.
 pub fn map_sum(items: []int, keep f: fn(int) -> int) -> int
 {
 	return sum_of(items, f);
 }
 
-worker fn sum_of(chunk: []int, f: fn(int) -> int) -> int
+fn sum_of(chunk: []int, f: fn(int) -> int) -> int
 {
 	let sum = 0;
 	for x in chunk {

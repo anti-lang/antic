@@ -12,17 +12,19 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let leaf_live: int = 0;
+
 class Leaf
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn destruct(self)
 	{
-		Leaf.live.sub(1);
+		leaf_live -= 1;
 	}
 }
+
+let live: int = 0;
 
 /// A key that owns a leaf and counts its teardowns.
 class Key
@@ -30,11 +32,9 @@ class Key
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	pub static atomic live: int = 0;
-
 	fn destruct(self)
 	{
-		Key.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -64,8 +64,8 @@ class Holder
 
 fn key(n: int) -> Key
 {
-	Leaf.live.add(1);
-	Key.live.add(1);
+	leaf_live += 1;
+	live += 1;
 	return Key { n: n, leaf: alloc Leaf { n: n } };
 }
 
@@ -120,7 +120,7 @@ fn clear<T>(own p: *T)
 fn check(name: str)
 {
 	printf("%.*s %d %d\n".ptr, name.len as c.int, name.ptr,
-		Leaf.live.load() as c.int, Key.live.load() as c.int);
+		leaf_live as c.int, live as c.int);
 }
 
 fn main() -> int
@@ -181,8 +181,8 @@ fn main() -> int
 		let u = copy_of(&t);
 		/* Each copy copies one key and its leaf, which no constructor
 		 * counts. */
-		Leaf.live.add(2);
-		Key.live.add(2);
+		leaf_live += 2;
+		live += 2;
 		printf("dup %d %d\n".ptr, (q.k.leaf != p.k.leaf) as c.int,
 			(u.0.leaf != t.0.leaf) as c.int);
 		check("dup alive");
@@ -219,8 +219,8 @@ fn main() -> int
 		let q = copy_of(&p);
 		/* The key and the leaf the copy makes, and the leaf `alloc` makes
 		 * below. */
-		Leaf.live.add(2);
-		Key.live.add(1);
+		leaf_live += 2;
+		live += 1;
 		let leaf = alloc Leaf { };
 		let same = copy_of(&leaf);
 		printf("generic dup %d %d\n".ptr, (q.k.leaf != p.k.leaf) as c.int,

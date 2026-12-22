@@ -120,19 +120,17 @@ static const struct struct_field *bitfield_of(const struct expr *e,
 static void const_tree(struct lowerer *l, const struct const_value *v,
                        const struct type *t, struct ir_const *out);
 
-/* DESIGN: a static field is a global of the module that declares its
-   class, named `Class.field`, with the declared value written into it.
-   Every mention of the field reaches the same global. */
-struct ir_global *lower_static_global(struct lowerer *l,
-                                      const struct symbol *sym)
+/* DESIGN: a module variable is a global of the module that declares it,
+   with the declared value written into it. Every mention of the variable
+   reaches the same global. */
+struct ir_global *lower_variable(struct lowerer *l, const struct symbol *sym)
 {
     struct ir_module *m = l->m;
     struct ir_const *value;
     char *name = lower_cstr(&sym->name);
-    /* DESIGN: a static field is data of the module of its class, which
-       writes it whether its own code names it or not. A module that
-       names the field of a class of another, through a copy of a
-       generic of that module, refers to it. */
+    /* DESIGN: a module writes each of its variables, whether its own code
+       names it or not. A module that names one of another module, itself
+       or through a copy of a generic of that module, refers to it. */
     const char *module = sym->home != NULL ? sym->home->module
                                            : l->module_name;
     struct ir_global *g = lower_find_global(m, module, name);
@@ -274,7 +272,7 @@ static bool place_address(struct lowerer *l, const struct expr *e,
         if (sym->kind == SYMBOL_GLOBAL) {
             p->address = lower_temp(
                 l, ir_addr(l->f, l->b,
-                           ir_global_op(lower_static_global(l, sym))));
+                           ir_global_op(lower_variable(l, sym))));
             return true;
         }
         p->in_temp = !sym->address_taken && !lower_is_aggregate(sym->type) &&
@@ -289,13 +287,6 @@ static bool place_address(struct lowerer *l, const struct expr *e,
         p->address = lower_element_address(l, e);
         return true;
     case EXPR_FIELD:
-        /* A static field of a class is a global of the module. */
-        if (sym != NULL && sym->kind == SYMBOL_GLOBAL) {
-            p->address = lower_temp(
-                l, ir_addr(l->f, l->b,
-                           ir_global_op(lower_static_global(l, sym))));
-            return true;
-        }
         bits = bitfield_of(e, &owner);
         if (bits != NULL) {
             const struct expr *base = e->as.field.base;

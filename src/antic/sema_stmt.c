@@ -1,7 +1,6 @@
 /* The checks of statements and function bodies: narrowing, assignment,
-   `switch`, `main` and the `tests` blocks, the views an `as` gives,
-   whether a class of the program fills an abstract type, and the walk
-   over every function a worker reaches. */
+   `switch`, `main` and the `tests` blocks, the views an `as` gives, and
+   whether a class of the program fills an abstract type. */
 
 #include <stdint.h>
 #include <stdio.h>
@@ -11,82 +10,6 @@
 #include "alloc.h"
 #include "rt_abi.h"
 #include "sema_checker.h"
-
-struct worker_walk;
-
-static void walk_function(struct worker_walk *w, const struct item *it);
-
-/* DESIGN: analysis that only reports runs over every function a worker
-   can reach. A worker may not `delete` its object, because another
-   worker may hold the same one. The walk is over the checked tree of
-   this compilation. */
-
-/* DESIGN: the walk keeps the functions still to walk in a queue and not
-   on the stack. A chain of calls of any length then costs no depth. A
-   function is walked once per worker, after the body that calls it. */
-struct worker_walk {
-    struct checker *c;
-    const struct item *worker;      /* the worker the path started at */
-    struct ptr_set seen;
-    const struct item **queue;      /* every function seen, in order */
-    size_t queue_count;
-    size_t queue_capacity;
-};
-
-/* A visit of the walk: the rules a worker keeps, and the function each
-   call reaches, which joins the queue. */
-static bool visit_worker_expr(void *data, const struct expr *e)
-{
-    struct worker_walk *w = data;
-
-    switch (e->kind) {
-    case EXPR_OBJECT:
-        if (e->as.object.op == TOKEN_DELETE) {
-            sema_error_at(w->c, e->pos, "`%.*s` is a `worker fn` and cannot "
-                          "`delete` an object another one may hold",
-                          (int)w->worker->name.length, w->worker->name.text);
-        }
-        return true;
-    case EXPR_CALL:
-        if (e->as.call.callee != NULL && e->as.call.callee->symbol != NULL) {
-            walk_function(w, e->as.call.callee->symbol->item);
-        }
-        return true;
-    default:
-        return true;
-    }
-}
-
-/* Queue it to be walked, once. */
-static void walk_function(struct worker_walk *w, const struct item *it)
-{
-    if (it == NULL || it->kind != ITEM_FN || it->body == NULL ||
-        !ptr_set_add(&w->seen, it)) {
-        return;
-    }
-    w->queue = alloc_grow(w->queue, &w->queue_capacity,
-                          w->queue_count, sizeof *w->queue);
-    w->queue[w->queue_count++] = it;
-}
-
-/* Walk worker and every function it reaches. */
-void sema_walk_worker(struct checker *c, const struct item *worker)
-{
-    struct worker_walk w;
-    struct ast_visitor v = {visit_worker_expr, NULL, NULL};
-    size_t next;
-
-    memset(&w, 0, sizeof w);
-    w.c = c;
-    w.worker = worker;
-    v.data = &w;
-    walk_function(&w, worker);
-    for (next = 0; next < w.queue_count; next++) {
-        ast_walk_block(&v, w.queue[next]->body);
-    }
-    free(w.queue);
-    ptr_set_free(&w.seen);
-}
 
 /* Whether the class t inherits abstract or implements it. */
 static bool fills(const struct type *t, const struct type *abstract)
@@ -909,7 +832,6 @@ static bool visit_call(void *data, const struct expr *e)
     case EXPR_ALLOC:
     case EXPR_FREE:
     case EXPR_OBJECT:
-    case EXPR_ATOMIC:
     case EXPR_FORMAT:
     case EXPR_COLLECT:
         *found = true;

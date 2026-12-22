@@ -1,13 +1,13 @@
 ---
 title: "Classes"
-description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, static fields, module variables, operators and descriptors."
-summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, static fields and module variables, operators, and the descriptors, each with how antic builds it and what it costs."
+description: "Classes and the object in memory, construct and destruct, fields and methods, dispatch through interfaces, operators and descriptors."
+summary: "Classes and the object in memory, `construct` and `destruct`, fields and methods, interfaces as inline sub-objects with thunks and the dispatch through them, operators, and the descriptors, each with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
 lastmod: 2026-10-26T12:00:00+01:00
 draft: true
 weight: 90
 tags: [compilers, programming-languages]
-keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, module variables, operators, descriptors]
+keywords: [classes, objects, constructors, destructors, virtual dispatch, interfaces, vtable, operators, descriptors]
 ---
 
 A class is a struct whose first field is a pointer to a table of functions. The fields follow that pointer in C layout, the base class first. A call through a pointer loads the table and one entry. A release build turns that call into a direct one wherever the whole program has a single function for the entry.
@@ -20,7 +20,7 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 ### The feature
 
-`class Name { }` declares a class. Its body holds fields, constants, static fields and functions, and may hold `implements` lines.
+`class Name { }` declares a class. Its body holds fields, constants and functions, and may hold `implements` lines.
 
 - `class Circle inherits Shape` names the one base in the header. A class without `inherits` has the root `anti.lang.Object` as its base. A base of another module is written `shapes.Shape`.
 - `abstract class` is a class with a function that has no body. It has no complete value: no literal, no `alloc`, no variable of its type. It stands behind a pointer, as a base and as an interface.
@@ -749,7 +749,7 @@ A function of a class body takes `self`, a `*Class`, as its first parameter. A f
 - `self.super.f(args)` calls the body of the base, directly.
 - `let f = c.scaled;` is refused: a function of a value is no function value, since it would outlive its statement. `c.scaled()` calls it, and a closure that calls it is the value.
 
-A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` and `atomic` are markers of chapters [11]({{% relref "11-ownership" %}}) and [13]({{% relref "13-threads" %}}).
+A field takes a default, `pub r: f32 = 1.0`, a constant expression that every literal applies when it omits the field. A field may be a bitfield. `own` is a marker of [chapter 11]({{% relref "11-ownership" %}}). Every object has its own fields. What one module shares stands in a module variable of [chapter 3]({{% relref "03-values" %}}).
 
 `v.f(args)` looks in the class, then up its chain. A free function of the module is called as `f(&v)`. A class that holds another as a field reaches its members through the field, `car.engine.start()`. `use` is no form of a field and is refused.
 
@@ -1495,226 +1495,6 @@ For a C++ programmer:
 - `implements` is a named member. `self.dr.layer` says which sub-object a field belongs to, so two interfaces with a field of one name do not clash.
 - No virtual inheritance exists. Implementing one interface twice, directly or through the chain, is refused.
 - A release build of a whole program devirtualises across modules.
-
-## Static fields and module variables
-
-### What you know
-
-A `static` field of Java or C++ is one variable per class, shared by every thread, and safe only when the program guards it. C++ initialises a function-local static on first use behind a guard, and statics at namespace level in an order that is unspecified across files. A singleton is written by hand in both, with a private constructor and an accessor.
-
-### The feature
-
-`static atomic count: int = 0;` declares a field of the class itself, reached as `Class.count`. A static field is always `atomic`, so every thread reaches it without a race.
-
-An atomic field has no `=` and no `+=`, and it is not read by its name alone. It has these operations, all sequentially consistent.
-
-| Operation | Result |
-|---|---|
-| `load()` | the value |
-| `store(v)` | nothing |
-| `add(v)`, `sub(v)`, `and(v)`, `or(v)`, `swap(v)` | the value the field held before |
-| `compare_swap(expected, new)` | `true` when the field held `expected` and now holds `new` |
-
-An atomic field, static or not, holds an integer, a `bool`, a `char`, a pointer or a plain function pointer, which is one C function pointer. Any other type is refused at the name of the field, an `f64` among them. "Atomics" of [chapter 13]({{% relref "13-threads#atomics" %}}) gives the operations that each of these types takes and the instructions they compile to.
-
-```anti
-//! name: slots
-import anti.io;
-import anti.text;
-
-fn hello()
-{
-	io.println("hook");
-}
-
-class Slots
-{
-	pub atomic letter: char = 'a',
-	pub atomic count: u16 = 0,
-	pub atomic hook: ?fn() = none,
-}
-
-fn main() -> int
-{
-	let s = Slots { };
-	s.letter.store('z');
-	s.count.store(7);
-	s.hook.store(hello);
-	let h = s.hook.load() else {
-		return 1;
-	};
-	h();
-	let line = f"letter {s.letter.load()}, count {s.count.load()}, size {size_of(Slots)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-hook
-letter z, count 7, size 24
-```
-
-`atomic` also marks an instance field, which [chapter 13]({{% relref "13-threads" %}}) covers.
-
-A module variable, `let title: str = "untitled";` at module level, of [chapter 3]({{% relref "03-values" %}}), is the other state that outlives a call. Anti has no singleton classes: a module variable holds a value of no class, or a `?*T` that points at an object the program makes.
-
-```anti
-//! name: statics
-import anti.io;
-import anti.text;
-
-pub class Ticket
-{
-	pub number: int = 0,
-	pub static atomic issued: int = 0;
-
-	fn construct(self)
-	{
-		self.number = Ticket.issued.add(1) + 1;
-	}
-}
-
-pub let title: str = "untitled";
-pub let limit: int = 10;
-
-export fn issued() -> int
-{
-	return Ticket.issued.load();
-}
-
-export fn issue() -> int
-{
-	return Ticket.issued.add(1);
-}
-
-fn main() -> int
-{
-	let a = Ticket { };
-	let b = Ticket { };
-	let before = issue();
-	let swapped = Ticket.issued.compare_swap(3, 10);
-	title = "guide";
-	let line = f"numbers {a.number} {b.number}, before {before}, issued {issued()}, swapped {swapped}, limit {limit}, title {title}";
-	io.println(line);
-	free(line.ptr);
-	line = f"size: Ticket {size_of(Ticket)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-```text output
-numbers 1 2, before 2, issued 10, swapped true, limit 10, title guide
-size: Ticket 16
-```
-
-The static field adds nothing to a `Ticket`, which is its table pointer and `number`.
-
-The checker refuses each of the following.
-
-```anti refused
-//! error: `count` is `static` and must be `atomic`
-class Ticket
-{
-	pub number: int = 0,
-	static count: int = 0;
-}
-```
-
-```anti refused
-//! error: an atomic field holds an integer, a `bool`, a `char` or a pointer, found `f64`
-class Gauge
-{
-	pub static atomic ratio: f64 = 0.0;
-}
-```
-
-```anti refused
-//! error: `count` is atomic, so it is read with `load()` and written with `store(v)`
-class Ticket
-{
-	pub number: int = 0,
-	pub static atomic count: int = 0;
-}
-
-fn total() -> int
-{
-	return Ticket.count;
-}
-```
-
-### How antic builds it
-
-A static field is a global of the module, named after its class, in the writable data of the program. A module variable is a global there as well, named after itself. An operation on a static field is one atomic instruction of LLVM.
-
-```llvm excerpt=statics target=linux-x86_64 mode=dev
-define internal noundef i64 @issued() #0 {
-...
-  %v1 = load atomic i64, ptr %v0 seq_cst, align 8
-...
-define internal noundef i64 @issue() #0 {
-...
-  %v1 = atomicrmw add ptr %v0, i64 1 seq_cst, align 8
-...
-@statics.Ticket.issued = hidden global <{ [8 x i8] }> zeroinitializer, align 8
-```
-
-- `Ticket.issued` is 8 bytes, zero at start, the one mutable global that `Ticket` adds.
-- `load()` is `load atomic` and `add(1)` is `atomicrmw add`, both `seq_cst`. The IR of antic writes the two as calls of `anti_rt_atomic_load` and `anti_rt_atomic_add`, which the emitter replaces with the instructions. The runtime keeps the functions for C code.
-
-```asm excerpt=statics target=linux-x86_64 mode=release
-<issued>:
-movq (%rip), %rax
-retq
-...
-<issue>:
-movl $0x1, %eax
-lock
-xaddq %rax, (%rip)
-retq
-```
-
-On x86-64 an aligned load is atomic as it stands, so `load()` is a plain `movq`. `add(1)` is `lock xaddq`, which adds and gives back the old value. On linux-arm64, whose default level is `armv8.0`, the add is a loop of `ldaxr` and `stlxr`.
-
-Where it lives: `lower_static_global` of `src/antic/lower_place.c` writes the global of a static field and of a module variable. `src/rt/atomic.c` holds the functions for C.
-
-### What it costs
-
-| Cost | Dev | Release |
-|---|---|---|
-| Bytes of a static field | its type, once per program, 0 per object | the same |
-| `load()` | one atomic load | one `movq` on x86-64 |
-| `store(v)`, `add(v)`, `swap(v)` and the like | one atomic instruction | one locked instruction on x86-64 |
-| `compare_swap` | one `cmpxchg` | one `lock cmpxchg` on x86-64 |
-| A read or a write of a module variable | one load or one store | the same |
-| Locks | 0 | 0 |
-| Checks inserted | none | none |
-
-Every access of a static field is an atomic operation, also in a program with one thread. A locked instruction orders the memory of all cores and costs more than a plain one. No time for it stands here, since `tests/bench` holds no program that measures it.
-
-The choice among the forms of state that outlives a call:
-
-- A static atomic field is one word of the program, reached from any thread without a lock. Each access is an atomic instruction, `lock xaddq` for `add` on x86-64. It suits a counter or a flag.
-- A module variable is a plain load and store, which the body of a worker never names. It suits the state of one module that the main thread keeps.
-- An object that the program makes and passes by pointer costs no atomic instruction and no global. State that one part of the program owns is such an object, and a test makes a fresh one per case.
-
-### Pitfalls
-
-For a Java programmer:
-
-- A static field is always atomic, with the meaning of `AtomicLong`. `Ticket.issued += 1` does not compile, and `add(1)` is the form.
-- `add` gives the value before the addition, as `getAndAdd` does.
-- A module variable starts from a constant. No class loading runs a static initialiser.
-
-For a C programmer:
-
-- A module variable is a global variable of the module, private unless it is `pub`. Its initial value is a constant, so no code runs before `main`.
-
-For a C++ programmer:
-
-- No static initialisation order exists, since a static field and a module variable start from a constant.
 
 ## Operators
 

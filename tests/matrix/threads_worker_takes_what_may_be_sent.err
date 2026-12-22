@@ -1,0 +1,15 @@
+threads_worker_takes_what_may_be_sent.anti:31:16: error: `names: str` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:33:17: error: `names: []str` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:35:18: error: `chunk: []int` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:37:15: error: `p: *int` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:39:18: error: `c: *Cell` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:41:17: error: `c: Cell` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:43:20: error: `f: fn(int) -> int` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:45:17: error: `n: Named` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:47:17: error: `a: [2]Named` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:49:16: error: `o: Open` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:51:15: error: `j: Job<int>` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:53:16: error: `w: Word` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:55:17: error: `q: *Locked<List<*Cell>>` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:57:19: error: `q: *Locked<Cell>` cannot be sent to a worker
+threads_worker_takes_what_may_be_sent.anti:59:26: error: `name: str` cannot be sent to a worker

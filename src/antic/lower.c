@@ -221,7 +221,6 @@ uint32_t lower_agg_of(struct lowerer *l, const struct type *t)
             fields[i].ext = t->fields[i].bits == 0 ? IR_EXT_NONE
                             : types_is_signed(t->fields[i].type) ? IR_EXT_SIGN
                                                                 : IR_EXT_ZERO;
-            fields[i].atomic = t->fields[i].atomic;
         }
         struct ir_aggtype key;
         memset(&key, 0, sizeof key);
@@ -1355,17 +1354,12 @@ void lower_module(struct module *module, const char *module_name,
         if (it->kind == ITEM_FN) {
             lower_function(&l, it);
         } else if (it->kind == ITEM_VAR && it->symbol != NULL) {
-            lower_static_global(&l, it->symbol);
+            lower_variable(&l, it->symbol);
         }
         for (j = 0; j < it->member_count; j++) {
             if (it->members[j]->kind == ITEM_FN &&
                 it->members[j]->body != NULL) {
                 lower_function(&l, it->members[j]);
-            } else if (it->members[j]->kind == ITEM_CONST &&
-                       it->members[j]->is_static &&
-                       it->members[j]->symbol != NULL &&
-                       it->home_module == NULL) {
-                lower_static_global(&l, it->members[j]->symbol);
             }
         }
         /* The anonymous functions each body met, and the ones those

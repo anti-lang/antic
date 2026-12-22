@@ -17,8 +17,12 @@ set(FUZZ_SEED_NAME "seed")
 set(FUZZ_KIND_NAME "kind")
 set(FUZZ_DETAIL_NAME "detail.txt")
 set(FUZZ_REDUCED_NAME "reduced.anti")
-set(FUZZ_LANG_OBJECT_NAME "anti_lang_dev")
-set(FUZZ_LANG_KEY_NAME "${FUZZ_LANG_OBJECT_NAME}.key")
+# The modules of the standard library that a generated program imports, and
+# the names of the dev object of one and of its key.
+set(FUZZ_STD_MODULES lang thread)
+set(FUZZ_OBJECT_PREFIX "anti_")
+set(FUZZ_OBJECT_SUFFIX "_dev.o")
+set(FUZZ_KEY_SUFFIX "_dev.key")
 
 # The directory of the fuzzer under the root, and the finds in it.
 set(FUZZ_HOME "${FUZZ_ROOT}/${FUZZ_BUILD_NAME}/${FUZZ_DIR_NAME}")
@@ -52,40 +56,54 @@ macro(fuzz_default_tools)
     endforeach()
 endmacro()
 
-# Write the dev object of anti.lang into <dir> unless it stands there with
-# the key of this antic and this library file, and set <out> to its path.
-# Every generated program imports anti.lang alone, and a dev build links
-# the dev object of each module it imports.
-# DESIGN: the key is the SHA-256 of antic and of lang.antl, written beside
-# the object. An object that antic or the library file of another build
-# wrote names other symbols, and a work directory outlives the build that
-# filled it (T214). A digest holds where a time of a file does not, after
-# a checkout or a copy of the tree.
-function(fuzz_lang_object out dir)
-    set(base "${dir}/${FUZZ_LANG_OBJECT_NAME}")
-    set(library "${RUNTIME}/std/anti/lang.antl")
+# Write the dev object of the module of the standard library into <dir>
+# unless it stands there with the key of this antic and this library file,
+# and set <out> to its path. A dev build links the dev object of each
+# module that the program imports.
+# DESIGN: the key is the SHA-256 of antic and of the library file, written
+# beside the object. An object that antic or the library file of another
+# build wrote names other symbols, and a work directory outlives the build
+# that filled it (T214). A digest holds where a time of a file does not,
+# after a checkout or a copy of the tree.
+function(fuzz_std_object out dir module)
+    set(object "${dir}/${FUZZ_OBJECT_PREFIX}${module}${FUZZ_OBJECT_SUFFIX}")
+    set(key_file "${dir}/${FUZZ_OBJECT_PREFIX}${module}${FUZZ_KEY_SUFFIX}")
+    set(log "${dir}/${module}-object.out")
+    set(library "${RUNTIME}/std/anti/${module}.antl")
     file(SHA256 "${ANTIC}" antic_digest)
     file(SHA256 "${library}" library_digest)
     set(key "antic ${antic_digest}\nlibrary ${library_digest}\n")
     set(kept "")
-    if(EXISTS "${base}.o" AND EXISTS "${dir}/${FUZZ_LANG_KEY_NAME}")
-        file(READ "${dir}/${FUZZ_LANG_KEY_NAME}" kept)
+    if(EXISTS "${object}" AND EXISTS "${key_file}")
+        file(READ "${key_file}" kept)
     endif()
     if(NOT kept STREQUAL key)
         file(MAKE_DIRECTORY "${dir}")
-        file(REMOVE "${base}.o" "${dir}/${FUZZ_LANG_KEY_NAME}")
+        string(REGEX REPLACE "\\.o$" "" base "${object}")
+        file(REMOVE "${object}" "${key_file}")
         execute_process(COMMAND "${ANTIC}" --runtime "${RUNTIME}" --dev
                                 -I "${RUNTIME}/std" -o "${base}" "${library}"
                         RESULT_VARIABLE status
-                        OUTPUT_FILE "${dir}/lang-object.out"
-                        ERROR_FILE "${dir}/lang-object.out")
+                        OUTPUT_FILE "${log}"
+                        ERROR_FILE "${log}")
         if(NOT status EQUAL 0)
-            message(FATAL_ERROR "the dev object of anti.lang failed: see "
-                                "${dir}/lang-object.out")
+            message(FATAL_ERROR "the dev object of anti.${module} failed: see "
+                                "${log}")
         endif()
-        file(WRITE "${dir}/${FUZZ_LANG_KEY_NAME}" "${key}")
+        file(WRITE "${key_file}" "${key}")
     endif()
-    set(${out} "${base}.o" PARENT_SCOPE)
+    set(${out} "${object}" PARENT_SCOPE)
+endfunction()
+
+# Set <out> to the dev objects in <dir> of the modules that every generated
+# program imports.
+function(fuzz_std_objects out dir)
+    set(objects "")
+    foreach(module IN LISTS FUZZ_STD_MODULES)
+        fuzz_std_object(object "${dir}" ${module})
+        list(APPEND objects "${object}")
+    endforeach()
+    set(${out} "${objects}" PARENT_SCOPE)
 endfunction()
 
 # Set <out> to the kind of what antic printed into <log> for <source>
@@ -119,11 +137,11 @@ endfunction()
 #   differs   two modes printed other bytes or exited otherwise
 #   status    the three modes agree and exit with another status than 0
 # and <detail> to a text of a few lines that names the mode and the
-# output files. LANG_OBJECT names the dev object of anti.lang for the dev
-# link. ONLY optionally names the modes to build, for a reducer whose find
-# shows in them alone.
+# output files. STD_OBJECTS names the dev objects for the dev link. ONLY
+# optionally names the modes to build, for a reducer whose find shows in
+# them alone.
 function(fuzz_check kind detail source work)
-    cmake_parse_arguments(PARSE_ARGV 4 arg "" "LANG_OBJECT" "ONLY")
+    cmake_parse_arguments(PARSE_ARGV 4 arg "" "" "STD_OBJECTS;ONLY")
     file(MAKE_DIRECTORY "${work}")
     set(${kind} "" PARENT_SCOPE)
     set(${detail} "" PARENT_SCOPE)
@@ -135,7 +153,7 @@ function(fuzz_check kind detail source work)
         set(exe "${work}/${mode}")
         set(objects "")
         if(mode STREQUAL "dev")
-            set(objects "${arg_LANG_OBJECT}")
+            set(objects ${arg_STD_OBJECTS})
         endif()
         file(REMOVE "${exe}")
         execute_process(COMMAND "${ANTIC}" --runtime "${RUNTIME}"

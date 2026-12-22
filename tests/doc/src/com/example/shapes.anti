@@ -56,8 +56,6 @@ pub class Canvas
 
 	/// The most shapes a canvas holds.
 	pub const MOST: int = 64;
-	/// How many canvases were made.
-	pub static atomic made: int = 0;
 	const SPARE: int = 2;
 
 	/// A canvas with a name.

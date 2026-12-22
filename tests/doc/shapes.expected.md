@@ -68,8 +68,6 @@ A drawing that counts the shapes put on it.
 
 - `pub const MOST: int = 64`
   The most shapes a canvas holds.
-- `pub static atomic made: int`
-  How many canvases were made.
 - `pub fn new(name: str) -> *Canvas`
   A canvas with a name.
 - `pub fn add(self, shape: Circle)`

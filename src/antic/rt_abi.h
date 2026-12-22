@@ -114,15 +114,11 @@
       (VOID, void), (PTR, const unsigned char *), (I64, int64_t))          \
     X(RT_FN_ATOMIC_ADD, anti_rt_atomic_add, RETURNS, RT_ANY,               \
       (I64, int64_t), (PTR, void *), (I64, int64_t), (I64, int64_t))       \
-    X(RT_FN_ATOMIC_AND, anti_rt_atomic_and, RETURNS, RT_ANY,               \
-      (I64, int64_t), (PTR, void *), (I64, int64_t), (I64, int64_t))       \
     X(RT_FN_ATOMIC_COMPARE_SWAP, anti_rt_atomic_compare_swap, RETURNS,     \
       RT_ANY, (I8, int8_t), (PTR, void *), (I64, int64_t), (I64, int64_t), \
       (I64, int64_t))                                                      \
     X(RT_FN_ATOMIC_LOAD, anti_rt_atomic_load, RETURNS, RT_ANY,             \
       (I64, int64_t), (PTR, const void *), (I64, int64_t))                 \
-    X(RT_FN_ATOMIC_OR, anti_rt_atomic_or, RETURNS, RT_ANY, (I64, int64_t), \
-      (PTR, void *), (I64, int64_t), (I64, int64_t))                       \
     X(RT_FN_ATOMIC_STORE, anti_rt_atomic_store, RETURNS, RT_ANY,           \
       (VOID, void), (PTR, void *), (I64, int64_t), (I64, int64_t))         \
     X(RT_FN_ATOMIC_SUB, anti_rt_atomic_sub, RETURNS, RT_ANY,               \
@@ -157,6 +153,8 @@
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \
+    X(RT_FN_LOCK_PLACE, anti_rt_lock_place, RETURNS, RT_ANY, (VOID, void), \
+      (PTR, const char *), (PTR, const char *), (I64, int64_t))            \
     X(RT_FN_OBJECT_OF, anti_rt_object_of, RETURNS, RT_ANY, (PTR, void *),  \
       (PTR, void *))                                                       \
     X(RT_FN_OUT_OF_MEMORY, anti_rt_out_of_memory, NEVER, RT_ANY,           \
@@ -204,10 +202,13 @@ const struct rt_signature *rt_signature(enum rt_function f);
 /* The C name of function f, which the IR and the runtime share. */
 const char *rt_name(enum rt_function f);
 
-/* What the names of the runtime functions of src/rt/handle.h begin with.
-   `HandleKind` of anti.lang declares them, so no row of RT_FUNCTIONS holds
-   them, and they read the record anti_rt_backtrace_default. */
+/* What the names of the runtime functions begin with that may end in
+   anti_rt_trap, which reads the record anti_rt_backtrace_default: those of
+   a handle, a lock and a channel. `HandleKind` of anti.lang and the classes
+   of anti.thread declare them, so no row of RT_FUNCTIONS holds them. */
 #define RT_HANDLE_PREFIX "anti_rt_handle_"
+#define RT_MUTEX_PREFIX "anti_rt_mutex_"
+#define RT_CHANNEL_PREFIX "anti_rt_chan_"
 
 /* Whether the row named by the length bytes at name is a function
    without effects: one of the classes none or reads its arguments, with

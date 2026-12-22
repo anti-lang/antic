@@ -10,40 +10,40 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let box_live: int = 0;
+
 class Box
 {
 	pub own inner: ?*Box = none,
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	pub fn make(n: int) -> Box
 	{
-		Box.live.add(1);
+		box_live += 1;
 		return Box { n: n };
 	}
 
 	concrete fn destruct(self)
 	{
-		Box.live.sub(1);
+		box_live -= 1;
 	}
 }
+
+let plain_live: int = 0;
 
 class Plain
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	pub fn make(n: int) -> Plain
 	{
-		Plain.live.add(1);
+		plain_live += 1;
 		return Plain { n: n };
 	}
 
 	concrete fn destruct(self)
 	{
-		Plain.live.sub(1);
+		plain_live -= 1;
 	}
 }
 
@@ -143,7 +143,7 @@ fn kept_plain(own x: Plain) -> int
 fn live(label: str)
 {
 	printf("%.*s: %d boxes, %d plain\n".ptr, label.len as c.int, label.ptr,
-		Box.live.load() as c.int, Plain.live.load() as c.int);
+		box_live as c.int, plain_live as c.int);
 }
 
 fn arguments()

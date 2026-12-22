@@ -1,7 +1,7 @@
 //! The refusals of anonymous functions and closures. A closure never reaches a
 //! place that keeps a function, a parameter not marked `keep` is never stored,
-//! a worker takes no closure, and the types of an anonymous function come from
-//! its target.
+//! and the types of an anonymous function come from its target. The place of a
+//! worker takes none, by `threads_worker_as_an_argument` of the matrix.
 
 import anti.lang;
 
@@ -73,19 +73,6 @@ fn closures(h: *Holder, items: []int) -> fn()
 	};
 	each(items, fn(n) { count += n; });
 	return fn() { count += 2; };
-}
-
-worker fn apply(chunk: []int, f: fn(int) -> int) -> int
-{
-	return f(chunk.len);
-}
-
-fn workers(items: []int, f: fn(int) -> int)
-{
-	let base = 3;
-	let a = apply(items, fn(n) { return n + base; });
-	let b = apply(items, f);
-	let c = apply(items, fn(n) { return n; });
 }
 
 fn outlives()

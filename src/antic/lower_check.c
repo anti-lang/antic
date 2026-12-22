@@ -1,9 +1,10 @@
 /* The checks of a dev build in lowering. The text a failed check prints,
    the checks of the integer operators, the check of an index and of the
-   bounds of a slice against its length, the check of a table and the
-   checks of a conversion by `as`. */
+   bounds of a slice against its length, the check of a table, the
+   checks of a conversion by `as` and those of `anti.thread`. */
 
 #include <stdio.h>
+#include <string.h>
 
 #include "sema.h"
 #include "text.h"
@@ -483,4 +484,45 @@ void lower_narrow_check(struct lowerer *l, const struct expr *e,
     }
 done:
     text_free(&operation);
+}
+
+/* The size of the chunks of the call e of `thread.parallel`, which is v. */
+void lower_chunk_check(struct lowerer *l, const struct expr *e,
+                       struct ir_operand v)
+{
+    struct ir_operand ok =
+        lower_temp(l, ir_binary(l->f, l->b, IR_SGE, IR_I8, v,
+                                ir_int_op(IR_I64, 1)));
+
+    check_branch(l, ok, false,
+                 check_text(l, e->pos.line, "a chunk of `parallel` holds 1 "
+                                            "element or more"),
+                 CHECK_VALUE, v, lower_none(), NULL);
+}
+
+/* DESIGN: K-11 of docs/v2-spec.md names each lock as the program wrote it
+   and the place that takes it. A dev module hands both to the runtime right
+   before it calls `with`, which takes them with the lock. The signature of
+   `with` stays the one of the rule, and a release module writes nothing. */
+void lower_lock_place(struct lowerer *l, const struct expr *e)
+{
+    struct name name = sema_place_name(e->as.call.args[0]);
+    struct text site = {0};
+    struct token_text text;
+    struct ir_operand args[3];
+
+    text.bytes = name.length > 0 ? name.text : THREAD_LOCKED;
+    text.length = name.length > 0 ? name.length : strlen(THREAD_LOCKED);
+    args[0] = lower_temp(l, ir_addr(l->f, l->b,
+                                    ir_global_op(lower_literal_global(
+                                        l, &text))));
+    text_appendf(&site, "%s:%d", l->file, e->pos.line);
+    text.bytes = text_cstr(&site);
+    text.length = site.length;
+    args[1] = lower_temp(l, ir_addr(l->f, l->b,
+                                    ir_global_op(lower_literal_global(
+                                        l, &text))));
+    args[2] = ir_int_op(IR_I64, (uint64_t)e->pos.column);
+    text_free(&site);
+    lower_rt_call(l, RT_FN_LOCK_PLACE, args);
 }

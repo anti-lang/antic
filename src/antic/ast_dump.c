@@ -103,18 +103,6 @@ static void op_name(struct dumper *d, enum token_kind op)
     text_appendf(d->out, "%.*s", (int)(strlen(quoted) - 2), quoted + 1);
 }
 
-/* The name at index of a table of count names, or "?" for an index the
-   table lacks. A tree read from a library file may hold any value. The
-   index is an enum, which is unsigned under some ABIs and int under the
-   Microsoft one, and int64_t holds either. */
-static const char *name_in(const char *const *names, size_t count,
-                           int64_t index)
-{
-    return index >= 0 && (uint64_t)index < count && names[index] != NULL
-               ? names[index]
-               : "?";
-}
-
 static void dump_expr(struct dumper *d, int depth, const struct expr *e);
 static void dump_block(struct dumper *d, int depth, const struct block *b);
 static void dump_params(struct dumper *d, int depth, const char *label,
@@ -173,7 +161,8 @@ static void dump_type(struct dumper *d, int depth, const struct type_expr *t)
         break;
     case TYPEX_FN:
         text_append(d->out, t->keep ? "type keep " : "type ");
-        text_append(d->out, t->nullable ? "?fn" : "fn");
+        text_append(d->out, t->nullable ? "?" : "");
+        text_append(d->out, t->worker ? "worker fn" : "fn");
         end(d, start, NULL);
         for (i = 0; i < t->param_count; i++) {
             dump_type(d, depth + 1, t->params[i]);
@@ -433,28 +422,6 @@ static void dump_expr(struct dumper *d, int depth, const struct expr *e)
         end(d, start, NULL);
         dump_expr(d, depth + 1, e->as.free_pointer);
         break;
-    case EXPR_ATOMIC: {
-        static const char *const names[] = {
-            [ATOMIC_LOAD] = "load", [ATOMIC_STORE] = "store",
-            [ATOMIC_SWAP] = "swap", [ATOMIC_ADD] = "add",
-            [ATOMIC_SUB] = "sub", [ATOMIC_AND] = "and", [ATOMIC_OR] = "or",
-            [ATOMIC_CAS] = "compare_swap"
-        };
-        _Static_assert(sizeof names / sizeof *names == ATOMIC_CAS + 1,
-                       "a name for every atomic_op");
-        text_appendf(d->out, "atomic %s",
-                     name_in(names, sizeof names / sizeof *names,
-                             e->as.atomic.op));
-        end(d, start, type);
-        dump_expr(d, depth + 1, e->as.atomic.place);
-        if (e->as.atomic.a != NULL) {
-            dump_expr(d, depth + 1, e->as.atomic.a);
-        }
-        if (e->as.atomic.b != NULL) {
-            dump_expr(d, depth + 1, e->as.atomic.b);
-        }
-        break;
-    }
     case EXPR_OBJECT:
         text_append(d->out, e->as.object.op == TOKEN_DUP      ? "dup"
                             : e->as.object.op == TOKEN_DELETE ? "delete"

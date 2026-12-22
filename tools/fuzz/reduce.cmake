@@ -36,7 +36,7 @@ if(NOT WORK)
 endif()
 file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
-fuzz_lang_object(LANG_OBJECT "${WORK}")
+fuzz_std_objects(STD_OBJECTS "${WORK}")
 
 file(READ "${FIND}/${FUZZ_KIND_NAME}" KIND)
 string(STRIP "${KIND}" KIND)
@@ -184,7 +184,7 @@ function(fuzz_shows out)
     file(WRITE "${source}" "${text}")
     set(work "${WORK}/check")
     file(REMOVE_RECURSE "${work}")
-    fuzz_check(kind found "${source}" "${work}" LANG_OBJECT "${LANG_OBJECT}"
+    fuzz_check(kind found "${source}" "${work}" STD_OBJECTS ${STD_OBJECTS}
                ONLY ${MODES})
     set(${out} FALSE PARENT_SCOPE)
     if(NOT kind STREQUAL KIND)
@@ -205,7 +205,7 @@ set(SIGNATURE "")
 fuzz_text(text)
 file(WRITE "${WORK}/candidate.anti" "${text}")
 fuzz_check(kind found "${WORK}/candidate.anti" "${WORK}/check"
-           LANG_OBJECT "${LANG_OBJECT}" ONLY ${MODES})
+           STD_OBJECTS ${STD_OBJECTS} ONLY ${MODES})
 if(NOT kind STREQUAL KIND)
     message(FATAL_ERROR "the program of ${FIND} shows `${kind}` and not `${KIND}` "
                         "in mode ${MODES}, so there is nothing to keep")

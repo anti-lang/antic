@@ -1,31 +1,25 @@
-//! The atomic operations `add`, `sub`, `and` and `or`, on a field and on a
-//! static field, in each of these places: function, method, loop body, switch
-//! arm, if let, defer, catch handler, closure, worker, generic body, a class at
-//! module level. Each place is a function of its own, and the program prints
-//! one line per place and input. Each gives the value from before it.
+//! The atomic operations `add` and `sub`, on a field that holds an atomic and
+//! through a pointer to one, in each of these places: function, method, loop
+//! body, switch arm, if let, defer, catch handler, closure, worker, generic
+//! body, a class at module level. Each place is a function of its own, and the
+//! program prints one line per place and input. Each gives the value from
+//! before it.
 
 import anti.c;
 import anti.lang;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Task
-{
-	pub n: int = 0,
-	pub env: ?*Env = none,
-}
-
 struct Env
 {
-	task: *Task,
 	counter: *Counter,
 }
 
 class Counter
 {
-	pub atomic hits: int = 0,
-
-	pub static atomic total: int = 0;
+	pub hits: thread.Atomic<int> = thread.Atomic<int> { },
+	pub total: *thread.Atomic<int>,
 }
 
 fn in_function(e: *Env, k: int) -> int
@@ -34,15 +28,11 @@ fn in_function(e: *Env, k: int) -> int
 	e.counter.hits.store(k);
 	acc += e.counter.hits.add(3);
 	acc += e.counter.hits.sub(1);
-	acc += e.counter.hits.or(8);
-	acc += e.counter.hits.and(12);
 	acc += e.counter.hits.load();
-	Counter.total.store(k);
-	acc += Counter.total.add(3);
-	acc += Counter.total.sub(1);
-	acc += Counter.total.or(8);
-	acc += Counter.total.and(12);
-	acc += Counter.total.load();
+	e.counter.total.store(k);
+	acc += e.counter.total.add(3);
+	acc += e.counter.total.sub(1);
+	acc += e.counter.total.load();
 	return acc;
 }
 
@@ -56,15 +46,11 @@ class Host
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 		return acc;
 	}
 }
@@ -77,15 +63,11 @@ fn in_loop(e: *Env, k: int) -> int
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 	}
 	return acc;
 }
@@ -99,15 +81,11 @@ fn in_arm(e: *Env, k: int) -> int
 			e.counter.hits.store(k);
 			acc += e.counter.hits.add(3);
 			acc += e.counter.hits.sub(1);
-			acc += e.counter.hits.or(8);
-			acc += e.counter.hits.and(12);
 			acc += e.counter.hits.load();
-			Counter.total.store(k);
-			acc += Counter.total.add(3);
-			acc += Counter.total.sub(1);
-			acc += Counter.total.or(8);
-			acc += Counter.total.and(12);
-			acc += Counter.total.load();
+			e.counter.total.store(k);
+			acc += e.counter.total.add(3);
+			acc += e.counter.total.sub(1);
+			acc += e.counter.total.load();
 		},
 	}
 	return acc;
@@ -128,15 +106,11 @@ fn in_if_let(e: *Env, start: int) -> int
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 	} else {
 		acc = -9;
 	}
@@ -151,15 +125,11 @@ fn in_defer(e: *Env, k: int, out: *int)
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 	}
 	acc = 1;
 }
@@ -176,15 +146,11 @@ fn in_catch(e: *Env, k: int) -> int
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 	};
 	return acc;
 }
@@ -201,47 +167,33 @@ fn in_closure(e: *Env, start: int) -> int
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 	});
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(at: (*thread.Atomic<int>, *thread.Atomic<int>, int)) -> int
 {
-	let e = t.env else {
-		return -9;
-	};
-	let k = t.n;
+	let k = at.2;
 	let acc = 0;
-	e.counter.hits.store(k);
-	acc += e.counter.hits.add(3);
-	acc += e.counter.hits.sub(1);
-	acc += e.counter.hits.or(8);
-	acc += e.counter.hits.and(12);
-	acc += e.counter.hits.load();
-	Counter.total.store(k);
-	acc += Counter.total.add(3);
-	acc += Counter.total.sub(1);
-	acc += Counter.total.or(8);
-	acc += Counter.total.and(12);
-	acc += Counter.total.load();
+	at.0.store(k);
+	acc += at.0.add(3);
+	acc += at.0.sub(1);
+	acc += at.0.load();
+	at.1.store(k);
+	acc += at.1.add(3);
+	acc += at.1.sub(1);
+	acc += at.1.load();
 	return acc;
 }
 
 fn run_worker(e: *Env, k: int) -> int
 {
-	e.task.n = k;
-	let got = in_worker(e.task);
-
-	return got;
+	return thread.start(in_worker, (&e.counter.hits, e.counter.total, k)).join();
 }
 
 fn in_generic<T>(e: *Env, k: int) -> int
@@ -250,15 +202,11 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	e.counter.hits.store(k);
 	acc += e.counter.hits.add(3);
 	acc += e.counter.hits.sub(1);
-	acc += e.counter.hits.or(8);
-	acc += e.counter.hits.and(12);
 	acc += e.counter.hits.load();
-	Counter.total.store(k);
-	acc += Counter.total.add(3);
-	acc += Counter.total.sub(1);
-	acc += Counter.total.or(8);
-	acc += Counter.total.and(12);
-	acc += Counter.total.load();
+	e.counter.total.store(k);
+	acc += e.counter.total.add(3);
+	acc += e.counter.total.sub(1);
+	acc += e.counter.total.load();
 	return acc;
 }
 
@@ -272,15 +220,11 @@ class Inner
 		e.counter.hits.store(k);
 		acc += e.counter.hits.add(3);
 		acc += e.counter.hits.sub(1);
-		acc += e.counter.hits.or(8);
-		acc += e.counter.hits.and(12);
 		acc += e.counter.hits.load();
-		Counter.total.store(k);
-		acc += Counter.total.add(3);
-		acc += Counter.total.sub(1);
-		acc += Counter.total.or(8);
-		acc += Counter.total.and(12);
-		acc += Counter.total.load();
+		e.counter.total.store(k);
+		acc += e.counter.total.add(3);
+		acc += e.counter.total.sub(1);
+		acc += e.counter.total.load();
 		return acc;
 	}
 }
@@ -296,10 +240,9 @@ class Outer
 
 fn main() -> int
 {
-	let counter = alloc Counter { };
-	let task = alloc Task { };
-	let e = alloc Env { task: task, counter: counter };
-	task.env = e;
+	let total = alloc thread.Atomic<int> { };
+	let counter = alloc Counter { total: total };
+	let e = alloc Env { counter: counter };
 	let host = Host { base: 0 };
 	let outer = Outer { };
 	for k in 1..3 {
@@ -318,7 +261,7 @@ fn main() -> int
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
 	delete(counter);
+	delete(total);
 	free(e);
-	delete(task);
 	return 0;
 }

@@ -182,9 +182,8 @@ The evaluator of constants, sorted by batch 3a of the third phase.
 | `const_field` | A field that the value of a struct constant does not hold, and a constant `str` whose value is no text. | The checker finds the field, the value of a struct constant holds every field, and a constant of `str` holds a string or another such constant. |
 | `const_index` | An index past the end of a constant array. | `sema_index_outside` refuses it where the checker checks the expression. |
 | `sema_eval_const` | A name without a symbol, `free` and a descriptor in a constant, and a kind outside the `switch`. | The checker binds every name it accepts. `free` gives no value, and a descriptor stands among the arguments of a call. The `switch` names every kind. |
-| `const_deps_of` and `sema_refuse_runtime_parts` | An expression that is NULL, and an atomic operation in a default. | The parser gives every constant its value, and every operand the walks follow is set. The walk runs before the check, which makes the atomic node from a call. |
+| `const_deps_of` and `sema_refuse_runtime_parts` | An expression that is NULL. | The parser gives every constant its value, and every operand the walks follow is set. |
 | `sema_bitfield_constant` | A bitfield of no integer type. | The declaration refuses it with `a bitfield has a sized integer type`. |
-| `sema_const_symbol` | A `static` item of a class that is not `atomic`. | The parser refuses it with `` `n` is `static` and must be `atomic` ``. |
 
 ## `src/antic/sema_expr.c`
 
@@ -272,9 +271,8 @@ an error.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `bitfield_of` | An expression that is no field, or a field that names a symbol, and a field that its class lacks. | `place_address` asks for an `EXPR_FIELD` alone, after a static field took its own path, and `lower_field_owner` gives the class of the chain that declares the field the checker took. |
-| `type_place` | A static field, a field of a union, a field the struct lacks, and a field past the aggregate of the struct, a bitfield or one of another type there. | A static field is `atomic`, and the checker refuses it as a place, so its functions take its address through `lower_address`. `names_union` returns before for a union, and the aggregate of a struct holds each of its fields in order with its type, a bitfield in its unit, which `place_address` sends elsewhere. |
-| `place_address` | A static field as a place. | As in `type_place`. |
+| `bitfield_of` | An expression that is no field, or a field that names a symbol, and a field that its class lacks. | `place_address` asks for an `EXPR_FIELD` alone, and `lower_field_owner` gives the class of the chain that declares the field the checker took. |
+| `type_place` | A field of a union, a field the struct lacks, and a field past the aggregate of the struct, a bitfield or one of another type there. | `names_union` returns before for a union, and the aggregate of a struct holds each of its fields in order with its type, a bitfield in its unit, which `place_address` sends elsewhere. |
 | `lower_place` | A place that `place_address` cannot give. | `place_address` gives one on every path. |
 | `place_address` | A name that is a scalar in its temporary but an aggregate where it is read. | A name is read as an aggregate only where it is declared one, and a `?T` narrowed to a scalar is declared an aggregate. |
 | `const_tree` | A field of a `?T` of the length of `has` with another name. | A `?T` holds the fields `value` and `has` alone. |
@@ -440,7 +438,7 @@ phase.
 | `level_allows` | A copy of a generic function of a library, which keeps the module of the generic. | The checker checks the levels in the tree of the generic, where the library compiles it. A client that reads a private field of a copy through `==` and `<` of a library reaches no check of a level. |
 | `sema_resolve_origin` | No class `anti.lang.Error`, which it leaves. | A `may fail` function of a program whose roots hold no `anti.lang` is refused at its declaration, and its body is not checked. |
 | `refuse_field` | A missing field of a copy that a refused chain of copies left unfilled. | The copy past the limit of 256 levels has no name that a program can write. |
-| `check_type_member` | A member without a symbol, and a static field that is not atomic. | The declaration pass gives every member a symbol, and the parser refuses `static` without `atomic`. |
+| `check_type_member` | A member without a symbol. | The declaration pass gives every member a symbol. |
 | `type_namespace` | `Object` that no lookup finds. | `Object.deserialize` is checked as its own call before the namespace of a type. |
 
 ## `src/antic/sema_value.c`
@@ -485,7 +483,7 @@ The declarations of the parser, sorted by batch 3h of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `parser_member` | No `fn` after the marks. | The callers call it where `fn`, `const` or `static` follows the marks. |
+| `parser_member` | No `fn` after the marks. | The callers call it where `fn` or `const` follows the marks. |
 
 ## `src/antic/lexer.c`
 
@@ -588,7 +586,6 @@ The checks of atomics, sorted by batch 3j of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `atomic_place` | A name of a static field that is not marked atomic itself. | The symbol of a `static atomic` item is atomic, so the first test answers. |
 
 ## `src/antic/lower_owning.c`
 
@@ -1228,10 +1225,8 @@ and T372 in `src/antic/lower_check.c`.
 | `lower_bitfield_check` of `src/antic/lower_check.c` | A field of no bits or as wide as its type, and a constant that does not fit. | Lowering calls it for a bitfield narrower than its type alone, and the checker refuses a constant that does not fit. |
 | `lower_narrow_check` of `src/antic/lower_check.c` | A conversion to the type of the value. | `as` to the type of the value does nothing, by R059, so lowering asks for no check. |
 
-The sides left unsorted: `sema_refuse_worker_closure` of
-`src/antic/sema_closure.c` for an argument that is no function, which a
-worker given a value of another type reaches after its refusal, and
-`anonymous_type` there for a target that returns `never` where the
+The sides left unsorted: `anonymous_type` of
+`src/antic/sema_closure.c` for a target that returns `never` where the
 anonymous function writes its result. `types_plain_parts` of
 `src/antic/types.c` for an array of a symbolic length, `check_for` of `src/antic/sema_stmt.c` for a `for` of more than
 two names over a collection, and `enum_value` of `src/antic/lower_check.c`
@@ -1335,7 +1330,7 @@ headings above stand as they were.
 | `visit_worker_expr`, `sema_calls_never`, `walked_copy` and `check_assign` of `src/antic/sema_stmt.c` | A field without a base, a call without a callee, a local without a type, a base of an index or a field without a type, and a name of the target without a symbol. | The parser gives every field its base and every call its callee, and the checker gives every expression its type and every name its symbol before these tests, or refuses the statement. |
 | `switch_ends` of `src/antic/sema_stmt.c` | A `switch` without `else` on a value of no type. | The checker gives the value of every `switch` a type, the type of an error among them. |
 | `stmt_returns` of `src/antic/sema_stmt.c` | A `switch` that is not an `if let` at the test of an `if let`. | The test of a `switch` that is not an `if let` returns first. |
-| `check_assign` of `src/antic/sema_stmt.c` | A target that is no place, an index of a `str`, a field whose base is of no struct, and a name that is neither a local nor a parameter. | `check_index_target` and `sema_check_storage` refuse each of the first two with `cannot assign to this expression` first. Every field that `=` takes is one of a struct, a union, a class or a tuple, and the parts of a slice are no places. The one other name is a static atomic field, whose `=` is refused with the message of an atomic. |
+| `check_assign` of `src/antic/sema_stmt.c` | A target that is no place, an index of a `str`, a field whose base is of no struct, and a name that is neither a local nor a parameter. | `check_index_target` and `sema_check_storage` refuse each of the first two with `cannot assign to this expression` first. Every field that `=` takes is one of a struct, a union, a class or a tuple, and the parts of a slice are no places. |
 | `same_arm_value` of `src/antic/sema_stmt.c` | Two arms of which one alone is a text. | The checker takes the value of every arm as the type of the `switch`, so the arms of a `switch` on a `str` are texts alone. |
 | `name_function` of `src/antic/sema_stmt.c` | A function of a module or a class body without a name. | The parser gives each of them its name. |
 | `check_destructuring_let` of `src/antic/sema_stmt.c` | A name of a `let` without its symbol. | The checker declares every name of a `let` it checks. |
@@ -1347,8 +1342,6 @@ headings above stand as they were.
 | `check_stmt` of `src/antic/sema_stmt.c` | A statement of a kind the switch does not name, and an `if` of one branch whose names a branch before proved to outlive it. | The switch names every kind of statement, and an `if` of one branch has no branch before it. |
 | `sema_check_function` of `src/antic/sema_stmt.c` | `sema_declare` giving NULL for `self`, a function without a body, a function of the type of an error, and a function that may fail without a written `may fail`. | `self` is the first name of a scope opened for it, and the parser gives each function of a module and of a class body its body. The checker checks no body of a function whose type is an error. The parser sets `may fail` where it reads the words, and an anonymous function that takes it from its target goes through `sema_closure.c`. |
 | `sema_refuse_count_write` of `src/antic/sema_stmt.c` | A promoted field of no struct or of no field, a `count` of no struct, a `count` without its home, and a walk past the class that declares `count`. | The checker promotes a field of a base or a `use` field of a struct alone, gives every field the type that declares it, and the walk from the receiver reaches the home of `count` or the module first. |
-| `plain_swap` of `src/antic/sema_thread.c` | `compare_swap` on a place that is no field or has no type, and a field of a form other than plain. | `sema_atomic_call` hands on a field alone, checked before, and a `use` field and a base are no fields of one word. |
-| `sema_atomic_call` of `src/antic/sema_thread.c` | A place of no type. | `sema_check_storage` gives every place a type. |
 
 ## The sides of batch 3ap
 
@@ -1423,7 +1416,7 @@ their own headings above stand as they were.
 | `lower_address` of `src/antic/lower_expr.c` | A constant that is neither a name nor a field, a cast of an aggregate to another type, and a binary operation on aggregates other than `??`. | A constant is read by a name or by `T.NAME`. `as` between aggregates gives the type the value has already. |
 | `lower_unary` of `src/antic/lower_expr.c` | Unary `-` of an unsigned integer, and a dereference or an address that `lower_place` cannot resolve. | The checker refuses `-u` with `` unary `-` needs a signed integer or a float ``, and every operand of `*` and `&` is a place. |
 | `may_be_sub`, `lower_binary` and `lower_load_table` of `src/antic/lower_expr.c` | A pointer that is no class pointer at an identity test, a value that is not optional beside one that is, a `?T` that is no aggregate, an operation on `str` that is no comparison, and a table read through no class pointer. | The identity test runs on two class pointers alone, `none` takes the type of the other side, by `binary_operands` of `src/antic/sema_operator.c`, a `?T` of a value is a struct, the checker refuses every other operator on `str`, and a table is read through a pointer to a class. |
-| `descriptor_field` and `narrow_from_i64` of `src/antic/lower_expr.c` | Field 0 of a descriptor, and a result of a runtime operation of 64 bits. | Every caller reads a field after the first, and every caller narrows to a type below 64 bits. |
+| `descriptor_field` of `src/antic/lower_expr.c` | Field 0 of a descriptor. | Every caller reads a field after the first. |
 | `viewed`, `cast_writes_tables` and `lower_cast` of `src/antic/lower_expr.c` | A view of a slice, a function without a module, a cast to its own type that tests a class or a case, a class pointer converted to no pointer, and a float converted to a float of its own width. | The checker refuses `as` between slices, every function has its module, `is` gives a `bool`, a class pointer converts to another pointer alone, and a cast to the type the value has returns first. |
 | `lower_sym_of` of `src/antic/lower_expr.c` | A kind of symbolic value outside the switch. | The switch takes every kind. |
 | `fresh_argument`, `keep_address_argument`, `dispatched_params`, `lower_callee`, `own_marks`, `table_target` and `lower_call` of `src/antic/lower_expr.c` | A call without its function type, an argument past the parameters, a value at a pointer parameter, a call through the table without the symbol of its function or without `self`, and an entry that is not in the table. | The checker gives every callee its type and every call its arguments. It writes a call of a function of a class as a call of the function's name with the object first. |
@@ -1438,9 +1431,8 @@ their own headings above stand as they were.
 | `const_repeat` of `src/antic/sema_const.c` | `[v; n]` with a length from `size_of` outside the default of a field. | The checker refuses such a length outside a struct field and a local with `` a length computed from `size_of` is allowed only in a struct field or a local variable ``. |
 | `const_field` of `src/antic/sema_const.c` | A field of a call that has a value, a constant of a class whose value failed, a field without its place in the struct, and a `str` without its text. | A call is never a constant. A constant whose value failed takes the error type, so the check of its use stops first. The checker resolved every field, and a constant `str` holds its text. |
 | `sema_eval_const` of `src/antic/sema_const.c` | A kind outside the switch, a name without a symbol and `free(p)` as a constant. | The switch takes every kind, a name without a symbol had its message, and `free` gives no value. |
-| `const_deps_of`, `function_in` and `sema_refuse_runtime_parts` of `src/antic/sema_const.c` | A part that is `NULL`, and an atomic operation in an early place. | The parser gives every part its expression, and the checker writes `EXPR_ATOMIC` after the walk, where the call stands. |
+| `const_deps_of`, `function_in` and `sema_refuse_runtime_parts` of `src/antic/sema_const.c` | A part that is `NULL`. | The parser gives every part its expression. |
 | `sema_refuse_value_parts` of `src/antic/sema_const.c` | A function in an early place once the functions have their types. | The row of batch 3aq says why. |
-| `sema_const_symbol` of `src/antic/sema_const.c` | A static field that is not atomic. | The checker refuses one with `` `n` is `static` and must be `atomic` ``. |
 
 ## The sides of batch 3as
 
@@ -1533,11 +1525,11 @@ batch.
 | `xf` of `src/antic/sema_copies.c`, line 222 | A level of the chain without its copy, and a copy with fewer fields than its generic. | `ty` gives a copy of every level, and a copy has the fields of its generic in their order. |
 | `xsym` of `src/antic/sema_copies.c` | A substitution that gives none. | `sema_subst_symbolic` gives NULL for NULL alone, and a symbolic value holds its expression. |
 | `xsym` of `src/antic/sema_copies.c`, line 259 | The frame of a local that the clone has not mapped. | The frame is the function or the anonymous function that declares the local, and the clone maps each before it walks its body: `make_body` maps the function, and `xi` maps the anonymous function first. |
-| `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions, its constants and its static fields, each declared with its symbol. A field stands in the type. |
+| `type_item` of `src/antic/sema_copies.c`, lines 492 and 496 | A constant without its symbol, and a member that is no function and no constant, or one without its symbol. | The members of a type are its functions and its constants, each declared with its symbol. A field stands in the type. |
 | `copy_function` of `src/antic/sema_copies.c`, line 541 | Two copies of one generic with counts of arguments that differ. | A generic has one count: the parameters of its class and its own. |
 | `member_of_receiver` of `src/antic/sema_copies.c`, lines 639, 643 and 646 | A `construct` whose copy no type gives, a literal of the generic class itself without an argument, a copy that keeps a parameter, and a class that lacks the member. | The checker gives every literal the copy it builds, the call reaches `member_of_receiver` from a copy of the class alone, and the copy has the members of its generic. |
 | `callee_copy` of `src/antic/sema_copies.c` | A call without a symbol, and a call without arguments of a function that is generic itself. | `direct_callee` passes a callee with a symbol, and `sema_generic_call` records the arguments of every call of a generic function. |
-| `direct_callee` of `src/antic/sema_copies.c`, line 789 | A field callee whose symbol is no function. | A field of a value carries no symbol, a static field is atomic and holds no function, and a constant holds no function. |
+| `direct_callee` of `src/antic/sema_copies.c`, line 789 | A field callee whose symbol is no function. | A field of a value carries no symbol, and a constant holds no function. |
 | `member_of_copy` of `src/antic/sema_copies.c`, lines 823 and 830 | A member that is no constant and no function, a function with a symbol of another kind, and a copy without its item. | The members of a type are its functions and its constants, each function has a function symbol, and `type_item` gives an item to every copy of a generic of the program. |
 | `walked_param` and `is_param` of `src/antic/sema_copies.c`, lines 1009 and 1016 | No type, and a walk of a pointer that may be `none`. | Every node of a checked tree has a type, and the checker refuses `for x in p` of a `?*T` with `` `for` walks a range, a slice, an array, a collection or an iterator, found `?*T` ``. |
 | `xcall` of `src/antic/sema_copies.c`, line 1086 | The receiver of an interface of the constraints outside a copy. | The checker sets the type of the receiver in a generic body alone, which `walk_plain` never walks. |
@@ -1562,7 +1554,7 @@ The line numbers are those of the coverage run after the batch.
 | `is_local_struct` of `src/antic/antl_write.c`, line 44 | A type without fields. | `antl_visit_type` and `put_type` ask about a struct or a class alone, and `put_defaults` asks after `types_has_fields`. |
 | `carried_member` of `src/antic/antl_write.c`, line 60 | A function of a body without its symbol. | The checker declares every function of a body with its symbol, and a module is written once its check passed. |
 | `default_fn` of `src/antic/antl_write.c`, lines 93 to 96 | A name without its symbol, a function without its item, one of a body named alone, a generic function, a function of another module and one without its type. | The checker gives every name its symbol and every function its item and its type. A function of a body named alone is `` unknown name `get` ``, a generic one is `` `pick` is generic, and names a function where it is called ``, and since T426 a function of another module is `a function is not a constant expression`. |
-| `carried_value` of `src/antic/antl_write.c`, lines 115 and 116 | A constant without its symbol or its type, a constant of a copy, and one without its value. | The checker declares each constant and static field of a body with its symbol, its type and its value, and a copy of a generic holds no constant of its own. |
+| `carried_value` of `src/antic/antl_write.c`, lines 115 and 116 | A constant without its symbol or its type, a constant of a copy, and one without its value. | The checker declares each constant of a body with its symbol, its type and its value, and a copy of a generic holds no constant of its own. |
 | `antl_put_symbolic` and `antl_put_value` of `src/antic/antl_write.c`, lines 395 and 714 | A kind that no case names. | The cases name every kind of the enum. |
 | `put_header` of `src/antic/antl_write.c`, lines 1130, 1131 and 1157 | A package without its name or its version, and a module without its doc text. | `sema_interface` of `src/antic/sema_export.c` gives the package the module path and the default version, and the doc an empty text. |
 | `antl_write` of `src/antic/antl_write.c`, line 1218 | A function of the interface without its item. | `sema_interface` takes the functions of the interface from the items of the module, and no library file that a reader read is written again. |
@@ -1613,10 +1605,9 @@ T430 and T431. The line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `bitfield_of` of `src/antic/lower_place.c`, lines 104 and 115 | An expression that is no field, a static field, and a field that no struct or class of the chain declares. | `place_address` asks for a field alone, after it took a static field, and the checker gave every field its declaration. |
-| `type_place` of `src/antic/lower_place.c`, line 220 | A static field. | Every static field is `atomic`, and its reads and writes are lowered as atomic operations, never through `lower_place`. |
+| `bitfield_of` of `src/antic/lower_place.c`, lines 104 and 115 | An expression that is no field, and a field that no struct or class of the chain declares. | `place_address` asks for a field alone, and the checker gave every field its declaration. |
 | `type_place` of `src/antic/lower_place.c`, lines 227, 231, 236 and 237 | A union, a field its type does not declare, a member past the aggregate, a bitfield and a member of another IR type. | `names_union` returned for a path through a union, the checker writes `super` before a field of a base, a bitfield returned at the first guard, and the checker narrows names alone, so a field reads the type it holds. |
-| `place_address` of `src/antic/lower_place.c`, lines 266 and 278 | A name whose variable is a scalar while its value is an aggregate, and a static field. | A narrowed name reads the value inside its variable, so a variable of a scalar holds a scalar value, and a static field is lowered as an atomic operation. |
+| `place_address` of `src/antic/lower_place.c`, line 266 | A name whose variable is a scalar while its value is an aggregate. | A narrowed name reads the value inside its variable, so a variable of a scalar holds a scalar value. |
 | `lower_place` of `src/antic/lower_place.c`, line 331 | A place that `place_address` does not find. | `place_address` gives every expression an address, a value that is no place a slot of its own. |
 | `const_tree` of `src/antic/lower_place.c`, line 382 | A field of a `?T` of three bytes that is no `has`. | A `?T` has the fields `value` and `has` alone. |
 | `lower_store_constant` of `src/antic/lower_place.c`, line 549 | A type written part by part that has no fields. | A type that holds a class or a repeated array is a class, a `?T`, an array or a type with fields. |
@@ -1638,7 +1629,6 @@ batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `name_in` of `src/antic/ast_dump.c`, line 113 | An index outside its table, and a value the table names no name for. | antic dumps the tree of a source alone, which the parser and the checker built, and each table names every value of its enum, which a `_Static_assert` holds. |
 | `dump_type`, `dump_expr`, `dump_handler`, `dump_stmt` and `dump_module` of `src/antic/ast_dump.c`, lines 147, 279, 602, 668 and 1057 | A kind outside the `switch`. | Each `switch` names every kind. |
 | `dump_params` of `src/antic/ast_dump.c`, line 857 | A field past the fields of its struct. | The type of a struct holds one field per field of its item. |
 | `dump_module` of `src/antic/ast_dump.c`, lines 1060, 1062 and 1065 | A function at module level that is `abstract` or `concrete`, or takes `self`. | The parser takes the three in a class body alone. At module level it refuses them with `expected an item` and `expected identifier`. |

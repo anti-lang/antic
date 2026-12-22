@@ -1,0 +1,31 @@
+//! `static` and `atomic`, which marked the fields of v1, are names: a field, a
+//! function, a parameter and a local carry them.
+
+import anti.c;
+import anti.lang;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Held
+{
+	pub static: int = 4,
+	pub atomic: int = 5,
+
+	pub fn load(self) -> int
+	{
+		return self.static + self.atomic;
+	}
+}
+
+fn atomic(static: int) -> int
+{
+	return static * 2;
+}
+
+fn main() -> int
+{
+	let static = Held { atomic: 7 };
+	static.static += 1;
+	printf("%d %d\n".ptr, static.load() as c.int, atomic(3) as c.int);
+	return 0;
+}

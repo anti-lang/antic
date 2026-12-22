@@ -1,8 +1,8 @@
-//! A class of a library module with a public static field and a public
-//! constant.
+//! A public variable of a library module, and a class with a public constant.
+
+pub let total: int = 5;
 
 pub class Counter
 {
-	pub static atomic total: int = 5;
 	pub const STEP: int = 3;
 }

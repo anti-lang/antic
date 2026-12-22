@@ -25,14 +25,14 @@ catch 1 11
 closure 132:26 errors_here.in_closure.0 errors_here errors_here.anti
 closure default 133:10 errors_here.in_closure.0
 closure 1 11
-worker 142:24 errors_here.in_worker errors_here errors_here.anti
-worker default 143:9 errors_here.in_worker
+worker 141:24 errors_here.in_worker errors_here errors_here.anti
+worker default 142:9 errors_here.in_worker
 worker 1 11
-generic 150:25 errors_here.in_generic<int> errors_here errors_here.anti
-generic default 151:9 errors_here.in_generic<int>
-generic 150:25 errors_here.in_generic<bool> errors_here errors_here.anti
-generic default 151:9 errors_here.in_generic<bool>
+generic 149:25 errors_here.in_generic<int> errors_here errors_here.anti
+generic default 150:9 errors_here.in_generic<int>
+generic 149:25 errors_here.in_generic<bool> errors_here errors_here.anti
+generic default 150:9 errors_here.in_generic<bool>
 generic 1 80011 10011
-nested 162:25 errors_here.Inner.run errors_here errors_here.anti
-nested default 163:10 errors_here.Inner.run
+nested 161:25 errors_here.Inner.run errors_here errors_here.anti
+nested default 162:10 errors_here.Inner.run
 nested 1 11

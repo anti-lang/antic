@@ -3,59 +3,49 @@
 //! each test asserts what its constructs compute. The workers stand at module
 //! level.
 
-class Task
+import anti.thread;
+
+worker fn add(at: (int, int)) -> int
 {
-	pub n: int = 0,
+	return at.0 + at.1;
 }
 
-class Counter
+worker fn keep(at: (*thread.Atomic<int>, int)) -> int
 {
-	pub atomic hits: int = 0,
+	return at.0.swap(at.1);
 }
 
-worker fn add(t: *Task, k: int) -> int
+worker fn sum(chunk: []int) -> int
 {
-	return t.n + k;
-}
-
-worker fn keep(t: *Task, k: int) -> int
-{
-	t.n = k;
-	return 0;
-}
-
-worker fn sum(chunk: []int, plus: int) -> int
-{
-	let total = plus;
+	let total = 0;
 	for v in chunk {
 		total += v;
 	}
 	return total;
 }
 
-worker fn count(chunk: []int) -> int
-{
-	return chunk.len;
-}
-
 fn helper_worker(k: int) -> int
 {
-	let a = alloc Task { n: 100 };
+	let n = alloc thread.Atomic<int> { };
+	n.store(100);
 	let numbers = [1, 2, 3, 4, 5, 6, 7, 8];
-	let acc = add(a, k) + keep(a, k + 1) + a.n;
-	acc += sum(numbers[0..8], k) + count(numbers[0..8]);
-	delete(a);
+	let acc = thread.start(add, (100, k)).join();
+	acc += thread.start(keep, (n, k + 1)).join() + n.load();
+	let parts = thread.parallel(numbers[0..8], 4, sum);
+	acc += parts[0] * 1000 + parts[1] * 10000;
+	free(parts.ptr);
+	delete(n);
 	return acc;
 }
 
 fn helper_atomic_places(k: int) -> int
 {
 	let acc = 0;
-	let counter = Counter { };
-	counter.hits.store(k * 2);
-	acc += counter.hits.swap(1);
-	if counter.hits.compare_swap(1, 3) {
-		acc += counter.hits.load();
+	let counter = thread.Atomic<int> { };
+	counter.store(k * 2);
+	acc += counter.swap(1);
+	if counter.compare_swap(1, 3) {
+		acc += counter.load();
 	}
 	return acc;
 }
@@ -63,12 +53,11 @@ fn helper_atomic_places(k: int) -> int
 fn helper_atomic_arithmetic(k: int) -> int
 {
 	let acc = 0;
-	let counter = Counter { hits: k };
-	acc += counter.hits.add(3);
-	acc += counter.hits.sub(1);
-	acc += counter.hits.or(8);
-	acc += counter.hits.and(12);
-	acc += counter.hits.load();
+	let counter = thread.Atomic<int> { };
+	counter.store(k);
+	acc += counter.add(3);
+	acc += counter.sub(1);
+	acc += counter.load();
 	return acc;
 }
 
@@ -77,19 +66,18 @@ tests
 	fn worker_in_a_helper()
 	{
 		let first = helper_worker(1);
-		assert(first == 148);
+		assert(first == 270203);
 		let second = helper_worker(2);
-		assert(second == 151);
+		assert(second == 270205);
 	}
 
 	fn worker_in_tests()
 	{
-		let a = alloc Task { n: 100 };
 		let numbers = [1, 2, 3];
-		let acc = add(a, 3) + keep(a, 4) + a.n;
-		acc += sum(numbers[0..3], 1) + count(numbers[0..3]);
-		delete(a);
-		assert(acc == 117);
+		let parts = thread.parallel(numbers[0..3], 3, sum);
+		let acc = parts[0] + thread.start(add, (100, 3)).join();
+		free(parts.ptr);
+		assert(acc == 109);
 	}
 
 	fn atomic_places_in_a_helper()
@@ -104,11 +92,11 @@ tests
 	{
 		let k = 3;
 		let acc = 0;
-		let counter = Counter { };
-		counter.hits.store(k * 2);
-		acc += counter.hits.swap(1);
-		if counter.hits.compare_swap(1, 3) {
-			acc += counter.hits.load();
+		let counter = thread.Atomic<int> { };
+		counter.store(k * 2);
+		acc += counter.swap(1);
+		if counter.compare_swap(1, 3) {
+			acc += counter.load();
 		}
 		assert(acc == 9);
 	}
@@ -116,21 +104,20 @@ tests
 	fn atomic_arithmetic_in_a_helper()
 	{
 		let first = helper_atomic_arithmetic(1);
-		assert(first == 27);
+		assert(first == 8);
 		let second = helper_atomic_arithmetic(2);
-		assert(second == 35);
+		assert(second == 11);
 	}
 
 	fn atomic_arithmetic_in_tests()
 	{
 		let k = 3;
 		let acc = 0;
-		let counter = Counter { hits: k };
-		acc += counter.hits.add(3);
-		acc += counter.hits.sub(1);
-		acc += counter.hits.or(8);
-		acc += counter.hits.and(12);
-		acc += counter.hits.load();
-		assert(acc == 39);
+		let counter = thread.Atomic<int> { };
+		counter.store(k);
+		acc += counter.add(3);
+		acc += counter.sub(1);
+		acc += counter.load();
+		assert(acc == 14);
 	}
 }

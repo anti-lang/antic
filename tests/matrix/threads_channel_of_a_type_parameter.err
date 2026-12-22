@@ -1,0 +1,1 @@
+threads_channel_of_a_type_parameter.anti:6:29: error: `[]int` cannot be sent to a worker, so `Channel` does not take it

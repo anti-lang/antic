@@ -21,14 +21,14 @@ fn stop() -> never
 	lang.Error.new(1, "the pointer is none").fatal();
 }
 
+let live: int = 0;
+
 /// An element that owns memory, with `==` and `hash` over its number. Its copy
 /// makes a block of its own, and every block counts in `Item.live`.
 class Item
 {
 	pub number: int = 0,
 	pub n: ?*int = none,
-
-	pub static atomic live: int = 0;
 
 	pub fn of(n: int) -> Item
 	{
@@ -68,7 +68,7 @@ class Item
 		let p = self.n else {
 			return;
 		};
-		Item.live.add(-1);
+		live += -1;
 		free(p);
 	}
 }
@@ -78,7 +78,7 @@ fn block(n: int) -> *int
 {
 	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
-	Item.live.add(1);
+	live += 1;
 	return p;
 }
 
@@ -137,7 +137,7 @@ fn owners()
 		b.items.push(Item.of(7));
 		show(f"after push: {b.items.count}");
 	}
-	show(f"owners: {Item.live.load()} blocks alive");
+	show(f"owners: {live} blocks alive");
 }
 
 fn boxes()
@@ -156,7 +156,7 @@ fn boxes()
 		numbers.items.push(4);
 		show(f"box of int: {numbers.items.count}");
 	}
-	show(f"boxes: {Item.live.load()} blocks alive");
+	show(f"boxes: {live} blocks alive");
 }
 
 fn holders()
@@ -168,7 +168,7 @@ fn holders()
 		b.items.push(Item.of(1));
 		show(f"holder: {a.items[0] == b.items[0]}");
 	}
-	show(f"holders: {Item.live.load()} blocks alive");
+	show(f"holders: {live} blocks alive");
 }
 
 fn main() -> int

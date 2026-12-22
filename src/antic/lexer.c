@@ -24,10 +24,10 @@ struct kind_info {
     enum category category;
 };
 
-/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and seven words
+/* DESIGN: the words are the 41 of L-10 of docs/v2-spec.md and five words
    of v1 that a later step of sprint 2 of v2 removes with their forms: `is`
-   in B7, `dup` and `destroy` in D12b, `free` in D13, `static` and `atomic`
-   in L6 and `here` with the errors of E-9. Each is a name from its step on.
+   in B7, `dup` and `destroy` in D12b, `free` in D13 and `here` with the
+   errors of E-9. Each is a name from its step on.
    The contextual words of L-11 are identifiers here, and the parser reads
    each in its one place. */
 static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
@@ -64,7 +64,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     [TOKEN_DUP] = {"dup", CAT_KEYWORD},
     [TOKEN_DELETE] = {"delete", CAT_KEYWORD},
     [TOKEN_DESTROY] = {"destroy", CAT_KEYWORD},
-    [TOKEN_STATIC] = {"static", CAT_KEYWORD},
     [TOKEN_ASSERT] = {"assert", CAT_KEYWORD},
     [TOKEN_SWITCH] = {"switch", CAT_KEYWORD},
     [TOKEN_FOR] = {"for", CAT_KEYWORD},
@@ -113,7 +112,6 @@ static const struct kind_info kinds[TOKEN_KIND_COUNT] = {
     /* `p ?? q` on a `?*T`. The longest match reads the pair as one token,
        so `??` never stands for two `?`. */
     [TOKEN_QUESTION_QUESTION] = {"??", CAT_SYMBOL},
-    [TOKEN_ATOMIC] = {"atomic", CAT_KEYWORD},
     [TOKEN_SHL] = {"<<", CAT_SYMBOL},
     [TOKEN_SHR] = {">>", CAT_SYMBOL},
     [TOKEN_AND_AND] = {"&&", CAT_SYMBOL},

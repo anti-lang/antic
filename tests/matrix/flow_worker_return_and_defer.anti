@@ -2,26 +2,22 @@
 //! worker runs.
 
 import anti.c;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Task
+worker fn run(out: *thread.Atomic<int>) -> int
 {
-	pub n: int = 0,
-	pub out: int = 0,
-}
-
-worker fn run(t: *Task) -> int
-{
-	defer t.out = t.n + 100;
-	return t.out + t.n;
+	defer out.store(101);
+	return out.load() + 1;
 }
 
 fn main() -> int
 {
-	let t = alloc Task { n: 1, out: 5 };
-	let got = run(t);
-	printf("%d %d\n".ptr, got as c.int, t.out as c.int);
+	let t = alloc thread.Atomic<int> { };
+	t.store(5);
+	let got = thread.start(run, t).join();
+	printf("%d %d\n".ptr, got as c.int, t.load() as c.int);
 	delete(t);
 	return 0;
 }

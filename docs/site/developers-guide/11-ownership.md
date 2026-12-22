@@ -40,6 +40,8 @@ A pointer parameter or a slice parameter without `own` borrows what the caller p
 import anti.io;
 import anti.text;
 
+pub let live: int = 0;
+
 class Texture
 {
 	pub id: int = 0,
@@ -51,11 +53,10 @@ class Sprite
 	pub own shadow: ?*Sprite = none,
 	pub atlas: *Texture,
 	pub name: str = "",
-	pub static atomic live: int = 0;
 
 	fn destruct(self)
 	{
-		Sprite.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -65,7 +66,7 @@ fn sprite(atlas: *Texture, n: int) -> *Sprite
 	for i in 0..n {
 		raw[i] = 0;
 	}
-	Sprite.live.add(1);
+	live += 1;
 	return alloc Sprite { pixels: []byte { ptr: raw, len: n }, atlas: atlas };
 }
 
@@ -107,14 +108,14 @@ fn main() -> int
 	brighten(s, 3);
 	each(s, fn(p) { brighten(p, 1); });
 	let shadow = s.shadow else { return 1; };
-	let line = f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {Sprite.live.load()}";
+	let line = f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {live}";
 	io.println(line);
 	free(line.ptr);
 	line = f"sizes: Sprite {size_of(Sprite)}, *Sprite {size_of(*Sprite)}, []byte {size_of([]byte)}";
 	io.println(line);
 	free(line.ptr);
 	drop(s);
-	line = f"live {Sprite.live.load()}, atlas {atlas.id}";
+	line = f"live {live}, atlas {atlas.id}";
 	io.println(line);
 	free(line.ptr);
 	return 0;
@@ -240,7 +241,9 @@ define hidden void @owners.drop(ptr noundef nonnull dereferenceable(56) %p0) #0 
 ```llvm excerpt=owners target=linux-x86_64 mode=release
 define internal void @owners.Sprite.destroy(ptr nofree noundef captures(none) %p0, ptr noundef %p1) #2 {
 b0:
-  %v1.i = atomicrmw sub ptr @owners.Sprite.live, i64 1 seq_cst, align 8
+  %v1.i = load i64, ptr @owners.live.0, align 8
+  %v3.i = add i64 %v1.i, -1
+  store i64 %v3.i, ptr @owners.live.0, align 8
   %v2 = getelementptr i8, ptr %p0, i64 24
   %v4 = load ptr, ptr %v2, align 8
   tail call void @anti_rt_delete_from(ptr %v4, ptr nonnull @"owners.Sprite.descriptor$3awritten", ptr %p1)
@@ -254,7 +257,7 @@ b0:
 ```
 
 - `%p0` is the object. `%p1` is the allocator that the memory goes back to, and null stands for the C library.
-- The `atomicrmw sub` is the body of `destruct`, which the release build inlined. The `destruct` of every class of the chain runs before any field goes, so a body still reads what the object owns.
+- The first three lines are the body of `destruct`, which the release build inlined. The `destruct` of every class of the chain runs before any field goes, so a body still reads what the object owns.
 - The fields go last to first. `shadow` stands at offset 24. `anti_rt_delete_from` tears down the object behind it through that object's own table and frees it. A pointer that holds `none` does nothing there.
 - `pixels` stands at offset 8, and the load reads the address of its buffer. `anti_rt_give` frees the buffer: with a null allocator it calls `free`.
 - Each `own` field holds `none` after its teardown, so a second teardown of the same object frees nothing.
@@ -1484,7 +1487,7 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 **`escaping-local`** refuses a reference that outlives its local. The address of a local or of a parameter is a reference to it. So are the address of a part of one and a slice of a local array. So is every value made from one by a field access, an index, a slice or a view with `as`. A reference may stand in the locals of the block of its local and of the blocks inside it. It may stand in a part of such a local as well. A call it is passed to gets it lent. The check refuses a reference in each of these places.
 
 - Returned, or yielded out of a handler that declares its local.
-- Stored into a local of an outer block or a part of one, or into a static field.
+- Stored into a local of an outer block or a part of one, or into a module variable.
 - Stored into a place that a parameter reaches, `self` among them, unless the parameter is `own`.
 - Passed to a function of a collection that takes the argument as `own`, such as `push`. The collection belongs to an outer block or to a parameter.
 

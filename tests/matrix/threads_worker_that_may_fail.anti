@@ -1,0 +1,14 @@
+//! [K-2]. A worker cannot fail.
+
+import anti.lang;
+
+worker fn half(n: int) -> int may fail
+{
+	if n % 2 == 1 { fail "odd"; }
+	return n / 2;
+}
+
+fn main() -> int
+{
+	return 0;
+}

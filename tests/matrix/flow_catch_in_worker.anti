@@ -3,6 +3,7 @@
 
 import anti.c;
 import anti.lang;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -21,18 +22,13 @@ fn step(n: int) may fail
 	}
 }
 
-class Task
+worker fn run(n: int) -> int
 {
-	pub n: int = 0,
-}
-
-worker fn run(t: *Task) -> int
-{
-	let acc = risky(t.n) catch {
+	let acc = risky(n) catch {
 		yield -1;
 	};
 	let gain = 100;
-	step(t.n) catch {
+	step(n) catch {
 		gain = 1000;
 	};
 	return acc + gain;
@@ -40,11 +36,8 @@ worker fn run(t: *Task) -> int
 
 fn main() -> int
 {
-	let t = alloc Task { };
 	for n in 1..5 {
-		t.n = n;
-		printf("%d\n".ptr, run(t) as c.int);
+		printf("%d\n".ptr, thread.start(run, n).join() as c.int);
 	}
-	delete(t);
 	return 0;
 }

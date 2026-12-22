@@ -107,9 +107,8 @@ fn in_closure_shift(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_shift(t: *Task) -> int
+worker fn in_worker_shift(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let neg = 0 - 256;
 	acc += (n << 3) + (256 >> n) + (neg >> n);
@@ -213,9 +212,8 @@ fn in_closure_bitwise(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_bitwise(t: *Task) -> int
+worker fn in_worker_bitwise(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	acc += (n & 6) + (n | 8) + (n ^ 5) + (~n & 0xf);
 	return acc;
@@ -500,9 +498,8 @@ fn in_closure_compound_wrapping(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_compound_wrapping(t: *Task) -> int
+worker fn in_worker_compound_wrapping(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let w: u8 = 250;
 	w +%= n as u8 * 3;
@@ -592,13 +589,13 @@ fn main() -> int
 		printf("shift closure %d\n".ptr, in_closure_shift(3) as c.int);
 		printf("shift closure %d\n".ptr, in_closure_shift(4) as c.int);
 		task.n = 1;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task.n) as c.int);
 		task.n = 2;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task.n) as c.int);
 		task.n = 3;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task.n) as c.int);
 		task.n = 4;
-		printf("shift worker %d\n".ptr, in_worker_shift(task) as c.int);
+		printf("shift worker %d\n".ptr, in_worker_shift(task.n) as c.int);
 		let outer = Outer_shift { };
 		printf("shift nested %d\n".ptr, outer.go(1) as c.int);
 		printf("shift nested %d\n".ptr, outer.go(2) as c.int);
@@ -635,13 +632,13 @@ fn main() -> int
 		printf("bitwise closure %d\n".ptr, in_closure_bitwise(3) as c.int);
 		printf("bitwise closure %d\n".ptr, in_closure_bitwise(4) as c.int);
 		task.n = 1;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task.n) as c.int);
 		task.n = 2;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task.n) as c.int);
 		task.n = 3;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task.n) as c.int);
 		task.n = 4;
-		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task) as c.int);
+		printf("bitwise worker %d\n".ptr, in_worker_bitwise(task.n) as c.int);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(1) as c.int,
 			in_generic_bitwise<str>(1) as c.int);
 		printf("bitwise generic %d %d\n".ptr, in_generic_bitwise<int>(2) as c.int,
@@ -735,13 +732,13 @@ fn main() -> int
 		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(3) as c.int);
 		printf("compound_wrapping closure %d\n".ptr, in_closure_compound_wrapping(4) as c.int);
 		task.n = 1;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task.n) as c.int);
 		task.n = 2;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task.n) as c.int);
 		task.n = 3;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task.n) as c.int);
 		task.n = 4;
-		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task) as c.int);
+		printf("compound_wrapping worker %d\n".ptr, in_worker_compound_wrapping(task.n) as c.int);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(1) as c.int,
 			in_generic_compound_wrapping<str>(1) as c.int);
 		printf("compound_wrapping generic %d %d\n".ptr, in_generic_compound_wrapping<int>(2) as c.int,

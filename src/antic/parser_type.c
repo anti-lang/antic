@@ -149,6 +149,10 @@ static bool scan_type_level(const struct parser *p, struct angle_scan *s)
         s->at++;
         return scan_type(p, s);
     case TOKEN_IDENT:
+        if (parser_is_worker_fn(p, s->at)) {
+            s->at++;
+            return scan_type(p, s);
+        }
         s->at++;
         if (parser_peek_at(p, s->at)->kind == TOKEN_DOT &&
             parser_peek_at(p, s->at + 1)->kind == TOKEN_IDENT) {
@@ -279,7 +283,9 @@ static struct type_expr *type_level(struct parser *p)
     /* `?T` is a T or `none`, for any type. `?*T` is one token, and `?fn`
        stays the function type that may hold `none`, which the branches
        below read. `??T` is `?` twice. */
-    if ((t->kind == TOKEN_QUESTION && parser_peek_at(p, 1)->kind != TOKEN_FN) ||
+    if ((t->kind == TOKEN_QUESTION &&
+         parser_peek_at(p, 1)->kind != TOKEN_FN &&
+         !parser_is_worker_fn(p, 1)) ||
         t->kind == TOKEN_QUESTION_QUESTION) {
         parser_next(p);
         ty->kind = TYPEX_OPTIONAL;
@@ -307,7 +313,7 @@ static struct type_expr *type_level(struct parser *p)
         }
         ty->kind = TYPEX_BUILTIN;
         ty->builtin = name;
-    } else if (t->kind == TOKEN_IDENT) {
+    } else if (t->kind == TOKEN_IDENT && !parser_is_worker_fn(p, 0)) {
         ty->kind = TYPEX_NAMED;
         parser_expect_name(p, &ty->name);
         if (parser_accept(p, TOKEN_DOT)) {
@@ -384,14 +390,19 @@ static struct type_expr *type_level(struct parser *p)
         if (!parser_expect(p, TOKEN_RPAREN)) {
             return NULL;
         }
-    } else if (parser_check(p, TOKEN_FN) ||
+    } else if (parser_check(p, TOKEN_FN) || parser_is_worker_fn(p, 0) ||
                (parser_check(p, TOKEN_QUESTION) &&
-                parser_peek_at(p, 1)->kind == TOKEN_FN)) {
+                (parser_peek_at(p, 1)->kind == TOKEN_FN ||
+                 parser_is_worker_fn(p, 1)))) {
         struct list params = {NULL, 0, 0, sizeof(struct type_expr *)};
 
         /* A function value follows the pointer rule, so `?fn(...)` may
            hold `none` and `fn(...)` may not. */
         ty->nullable = parser_accept(p, TOKEN_QUESTION);
+        if (parser_is_worker_fn(p, 0)) {
+            parser_next(p);
+            ty->worker = true;
+        }
         parser_next(p);
         ty->kind = TYPEX_FN;
         if (!parser_expect(p, TOKEN_LPAREN)) {
@@ -444,6 +455,10 @@ static struct type_expr *type_level(struct parser *p)
            words twice. */
         if (parser_is_word(p, parser_peek(p), "may") &&
             parser_peek_at(p, 1)->kind == TOKEN_FAIL) {
+            if (ty->worker) {
+                parser_error_here(p, "a worker cannot fail");
+                return NULL;
+            }
             parser_next(p);
             parser_next(p);
             ty->may_fail = true;

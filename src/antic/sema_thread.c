@@ -1,211 +1,245 @@
-/* The checks of the calls that threads share data through, the atomic
-   operations. */
+/* The checks of what one thread gives another: the types a worker takes and
+   gives back, and the arguments of `anti.thread`. */
+
+#include <string.h>
 
 #include "sema_checker.h"
 
-/* DESIGN: an atomic field is read and written by calls alone, so that
-   every access is one sequentially consistent operation. The checker
-   rewrites `p.add(1)` on an atomic place into one node, which lowering
-   turns into a call of the runtime. */
-static const struct {
-    const char *name;
-    enum atomic_op op;
-    size_t args;
-    bool gives_value;
-    bool gives_bool;
-} atomic_ops[] = {
-    {"load", ATOMIC_LOAD, 0, true, false},
-    {"store", ATOMIC_STORE, 1, false, false},
-    {"swap", ATOMIC_SWAP, 1, true, false},
-    {"add", ATOMIC_ADD, 1, true, false},
-    {"sub", ATOMIC_SUB, 1, true, false},
-    {"and", ATOMIC_AND, 1, true, false},
-    {"or", ATOMIC_OR, 1, true, false},
-    {"compare_swap", ATOMIC_CAS, 2, false, true}
-};
-
-/* The type of the atomic field that e denotes, or NULL. */
-static struct type *atomic_place(const struct expr *e)
+/* Whether t is a copy of the type name of the module, or the generic
+   itself. */
+static bool is_copy_of(const struct type *t, const char *module,
+                       const char *name)
 {
-    const struct struct_field *f;
-    struct type *s;
-
-    /* A static field of a class of another module, `m.C.f`, is a name
-       once the checker rewrote the path. */
-    if (e->kind == EXPR_NAME) {
-        return e->symbol != NULL && e->symbol->item != NULL &&
-                       e->symbol->item->is_static && e->symbol->item->atomic
-                   ? e->symbol->type
-                   : NULL;
-    }
-    if (e->kind != EXPR_FIELD) {
-        return NULL;
-    }
-    if (e->symbol != NULL && e->symbol->item != NULL &&
-        e->symbol->item->is_static && e->symbol->item->atomic) {
-        return e->type;
-    }
-    s = e->as.field.base->type != NULL ? sema_struct_of(e->as.field.base->type)
-                                       : NULL;
-    if (s == NULL) {
-        return NULL;
-    }
-    f = types_find_field(s, &e->as.field.name);
-    return f != NULL && f->atomic ? f->type : NULL;
+    return (t->kind == TYPE_CLASS || t->kind == TYPE_STRUCT) &&
+           sema_name_is(&t->module, module) &&
+           sema_name_is(t->generic != NULL ? &t->generic->name : &t->name,
+                        name);
 }
 
-/* DESIGN: an atomic field holds what one operation of the runtime moves:
-   an integer, a `bool`, a `char` or a pointer. A function pointer is a
-   pointer: a plain field of function type holds one C function pointer,
-   as `hook` of `Fatal` in anti.lang does.
-   "Static fields and singletons" in docs/anti-object-model.md gives the
-   list, and decision 27 of "Decisions of 2026-10-11" refuses a
-   `static atomic` of `f64`. A field of a type parameter is checked in
-   each copy, where its argument stands. */
-void sema_refuse_atomic_field(struct checker *c, struct pos pos,
-                              const struct type *t)
-{
-    if (sema_is_error(t) || t->kind == TYPE_PARAM || types_is_integer(t) ||
-        t->kind == TYPE_BOOL || t->kind == TYPE_CHAR ||
-        t->kind == TYPE_POINTER ||
-        t->kind == TYPE_FN) {
-        return;
-    }
-    sema_error_at(c, pos, "an atomic field holds an integer, a `bool`, a "
-                  "`char` or a pointer, found `%s`", sema_tn(t));
-}
+static bool sendable(const struct type *t, struct ptr_set *answered);
 
-/* Refuse `compare_swap` on a plain field, and give whether e was one. A
-   field of a class that declares its own `compare_swap`, or of a pointer
-   to one, keeps the call of that function. */
-static bool plain_swap(struct checker *c, const struct expr *e)
+/* Whether every type argument of the copy t is sendable. The generic
+   itself, inside its own body, names its parameters, which each copy
+   settles. */
+static bool sendable_args(const struct type *t, struct ptr_set *answered)
 {
-    const struct expr *callee = e->as.call.callee;
-    const struct expr *place = callee->as.field.base;
-    const struct type *s;
-    const struct struct_field *f = NULL;
+    size_t i;
 
-    if (place->kind != EXPR_FIELD || place->type == NULL) {
-        return false;
-    }
-    s = sema_struct_of(place->type);
-    if (s != NULL && sema_method_symbol(c, s, &callee->as.field.name) != NULL) {
-        return false;
-    }
-    s = sema_struct_of(place->as.field.base->type);
-    for (; s != NULL && f == NULL; s = s->kind == TYPE_CLASS ? s->base : NULL) {
-        f = types_find_field(s, &place->as.field.name);
-    }
-    if (f == NULL || f->form != FIELD_PLAIN) {
-        return false;
-    }
-    if (f->owned) {
-        sema_error_at(c, callee->pos, "`compare_swap` takes an atomic field, "
-                      "and `%.*s` is an `own` field", (int)f->name.length,
-                      f->name.text);
-    } else {
-        sema_error_at(c, callee->pos, "`compare_swap` takes an atomic field, "
-                      "and `%.*s` is a plain one: mark it `atomic`",
-                      (int)f->name.length, f->name.text);
+    for (i = 0; t->generic != NULL && i < t->generic->type_param_count; i++) {
+        if (t->args[i] != NULL && !sendable(t->args[i], answered)) {
+            return false;
+        }
     }
     return true;
 }
 
-/* Rewrite a call on an atomic place. Returns false when the callee is no
-   such call, and reports nothing then. */
-bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out)
+/* Whether a pointer to t is sendable: to an `Atomic`, a `Channel` or a
+   `Locked` of `anti.thread`. A `Locked` may hold a collection of sendable
+   elements. */
+static bool sendable_pointer(const struct type *t, struct ptr_set *answered)
 {
-    struct expr *callee = e->as.call.callee;
-    struct expr *place;
-    struct type *t;
-    struct context quiet;
+    static const char *const collections[] = {
+        COLLECTION_LIST, COLLECTION_MAP, COLLECTION_SET};
     size_t i;
 
-    bool was;
+    if (is_copy_of(t, THREAD_MODULE, THREAD_ATOMIC)) {
+        return true;
+    }
+    if (is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) && t->generic != NULL &&
+        t->args[0] != NULL) {
+        for (i = 0; i < sizeof collections / sizeof *collections; i++) {
+            if (is_copy_of(t->args[0], COLLECTION_MODULE, collections[i])) {
+                return sendable_args(t->args[0], answered);
+            }
+        }
+    }
+    return (is_copy_of(t, THREAD_MODULE, THREAD_LOCKED) ||
+            is_copy_of(t, THREAD_MODULE, THREAD_CHANNEL)) &&
+           sendable_args(t, answered);
+}
 
-    if (callee->kind != EXPR_FIELD) {
-        return false;
-    }
-    place = callee->as.field.base;
-    if (place->kind != EXPR_FIELD) {
-        return false;
-    }
-    /* DESIGN: the base is checked quietly, because this is a probe. A
-       call on anything else reaches the branches below, which report
-       what is wrong with it. A probe inside another keeps its flag. */
-    was = c->atomic_place;
-    c->atomic_place = true;
-    sema_enter_quiet(c, &quiet);
-    t = sema_check_expr(c, place, NULL);
-    sema_leave(c, &quiet);
-    c->atomic_place = was;
-    if (t == NULL || sema_is_error(t)) {
-        return false;
-    }
-    t = atomic_place(place);
-    if (t == NULL) {
-        if (!sema_name_is(&callee->as.field.name, "compare_swap") ||
-            !plain_swap(c, e)) {
+/* DESIGN: `K-1` of docs/v2-spec.md lists what is sendable, and every other
+   type is not. A type parameter passes here, and each copy is checked with
+   its argument. answered holds the aggregates met so far, all of which
+   were sendable, since the walk ends at the first that is not. */
+static bool sendable(const struct type *t, struct ptr_set *answered)
+{
+    size_t i;
+
+    switch (t->kind) {
+    case TYPE_BOOL: case TYPE_CHAR:
+    case TYPE_I8: case TYPE_I16: case TYPE_I32: case TYPE_I64:
+    case TYPE_U8: case TYPE_U16: case TYPE_U32: case TYPE_U64:
+    case TYPE_CLONG: case TYPE_CULONG: case TYPE_CWCHAR:
+    case TYPE_F32: case TYPE_F64:
+    case TYPE_ENUM: case TYPE_PARAM: case TYPE_ERROR:
+        return true;
+    case TYPE_ARRAY:
+    case TYPE_OPTIONAL:
+        return sendable(t->element, answered);
+    case TYPE_TUPLE:
+        for (i = 0; i < t->param_count; i++) {
+            if (!sendable(t->params[i], answered)) {
+                return false;
+            }
+        }
+        return true;
+    case TYPE_STRUCT:
+        if (t->is_union || is_copy_of(t, LANG_MODULE, LANG_HANDLE)) {
             return false;
         }
-        *out = sema_builtin(c, TYPE_ERROR);
+        if (!ptr_set_add(answered, t)) {
+            return true;
+        }
+        for (i = 0; i < t->field_count; i++) {
+            if (t->fields[i].type != NULL &&
+                !sendable(t->fields[i].type, answered)) {
+                return false;
+            }
+        }
         return true;
+    case TYPE_POINTER:
+        return sendable_pointer(t->element, answered);
+    default:
+        return false;
     }
-    for (i = 0; i < sizeof atomic_ops / sizeof atomic_ops[0]; i++) {
-        if (!sema_name_is(&callee->as.field.name, atomic_ops[i].name)) {
+}
+
+static bool can_be_sent(const struct type *t)
+{
+    struct ptr_set answered;
+    bool sent;
+
+    memset(&answered, 0, sizeof answered);
+    sent = sendable(t, &answered);
+    ptr_set_free(&answered);
+    return sent;
+}
+
+/* DESIGN: a slice is no sendable type, and a worker takes one all the
+   same: the chunk of `thread.parallel`, which waits for every chunk. The
+   declaration cannot tell which call the worker is for, so a worker of one
+   slice alone passes here, and sema_thread_start refuses the slice that
+   `thread.start` would hand it. */
+void sema_check_worker(struct checker *c, const struct item *it)
+{
+    const struct type *fn = it->symbol != NULL ? it->symbol->type : NULL;
+    size_t i;
+
+    if (it->type_param_count > 0) {
+        sema_error_at(c, it->type_params[0].pos, "a worker takes no type "
+                      "parameters");
+        return;
+    }
+    if (it->may_fail) {
+        sema_error_at(c, it->may_fail_pos, "a worker cannot fail, since "
+                      "`join` has no handler to give the error to");
+        return;
+    }
+    if (fn == NULL || fn->kind != TYPE_FN) {
+        return;
+    }
+    for (i = 0; i < it->param_count && i < fn->param_count; i++) {
+        const struct type *t = fn->params[i];
+        if (can_be_sent(t->kind == TYPE_SLICE && it->param_count == 1
+                            ? t->element : t)) {
             continue;
         }
-        if (e->as.call.arg_count != atomic_ops[i].args) {
-            sema_error_at(c, e->pos, "`%s` takes %zu argument%s",
-                          atomic_ops[i].name,
-                          atomic_ops[i].args,
-                          atomic_ops[i].args == 1 ? "" : "s");
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-        /* DESIGN: `add` and `sub` are arithmetic, and `and` and `or`
-           too on a pointer. A `bool` has no arithmetic and takes `and`
-           and `or`, which keep it 0 or 1. A pointer has neither, so it
-           never holds an address the program did not take, nor `none`
-           where `*T` holds none. */
-        if (((atomic_ops[i].op == ATOMIC_ADD ||
-              atomic_ops[i].op == ATOMIC_SUB) && t->kind == TYPE_BOOL) ||
-            ((atomic_ops[i].op == ATOMIC_ADD ||
-              atomic_ops[i].op == ATOMIC_SUB ||
-              atomic_ops[i].op == ATOMIC_AND ||
-              atomic_ops[i].op == ATOMIC_OR) && t->kind == TYPE_POINTER)) {
-            struct name held = sema_place_name(place);
-            sema_error_at(c, e->pos, "`%s` takes an atomic integer, and "
-                          "`%.*s` holds `%s`", atomic_ops[i].name,
-                          (int)held.length, held.text, sema_tn(t));
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-        e->as.atomic.a = atomic_ops[i].args > 0 ? e->as.call.args[0] : NULL;
-        e->as.atomic.b = atomic_ops[i].args > 1 ? e->as.call.args[1] : NULL;
-        e->as.atomic.op = atomic_ops[i].op;
-        e->as.atomic.place = place;
-        e->kind = EXPR_ATOMIC;
-        if (e->as.atomic.a != NULL &&
-            !sema_require(c, e->as.atomic.a,
-                          sema_check_expr(c, e->as.atomic.a, t), t)) {
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-        if (e->as.atomic.b != NULL &&
-            !sema_require(c, e->as.atomic.b,
-                          sema_check_expr(c, e->as.atomic.b, t), t)) {
-            *out = sema_builtin(c, TYPE_ERROR);
-            return true;
-        }
-        *out = atomic_ops[i].gives_bool  ? sema_builtin(c, TYPE_BOOL)
-               : atomic_ops[i].gives_value ? t
-                                           : sema_builtin(c, TYPE_VOID);
+        sema_error_at(c, it->params[i].pos, "`%.*s: %s` cannot be sent to a "
+                      "worker", (int)it->params[i].name.length,
+                      it->params[i].name.text, sema_tn(t));
+    }
+    if (it->result != NULL && !can_be_sent(fn->result)) {
+        sema_error_at(c, it->result->pos, "the result `%s` cannot be sent "
+                      "back from a worker", sema_tn(fn->result));
+    }
+}
+
+/* Whether sym is the function name of `anti.thread`, named by another
+   module. */
+static bool is_thread_fn(const struct symbol *sym, const char *name)
+{
+    return sym != NULL && sym->kind == SYMBOL_FN && sym->home != NULL &&
+           strcmp(sym->home->module, THREAD_MODULE) == 0 &&
+           sema_name_is(&sym->name, name);
+}
+
+bool sema_thread_start(struct checker *c, const struct symbol *sym,
+                       struct type *const *args, struct pos pos)
+{
+    if (!is_thread_fn(sym, THREAD_START) || args == NULL ||
+        args[0] == NULL || can_be_sent(args[0])) {
         return true;
     }
-    sema_error_at(c, callee->pos, "an atomic field has no `%.*s`",
-                  (int)callee->as.field.name.length,
-                  callee->as.field.name.text);
-    *out = sema_builtin(c, TYPE_ERROR);
+    sema_error_at(c, pos, "`%s` cannot be sent to a worker",
+                  sema_tn(args[0]));
+    return false;
+}
+
+bool sema_thread_call(struct checker *c, struct expr *e,
+                      const struct symbol *sym)
+{
+    struct const_value size;
+    struct context quiet;
+    bool constant;
+
+    if (e->as.call.arg_count == 2 &&
+        !sema_thread_start(c, sym, e->as.call.copy_args,
+                           e->as.call.args[1]->pos)) {
+        return false;
+    }
+    if (is_thread_fn(sym, THREAD_LOCKED_WITH)) {
+        e->as.call.thread = THREAD_CALL_WITH;
+    }
+    if (!is_thread_fn(sym, THREAD_PARALLEL) || e->as.call.arg_count != 3) {
+        return true;
+    }
+    e->as.call.thread = THREAD_CALL_PARALLEL;
+    sema_enter_quiet(c, &quiet);
+    constant = sema_eval_const(c, e->as.call.args[1], &size);
+    sema_leave(c, &quiet);
+    if (constant && size.kind == CONST_INT && (int64_t)size.as.integer < 1) {
+        sema_error_at(c, e->as.call.args[1]->pos, "a chunk of `parallel` "
+                      "holds 1 element or more, found %lld",
+                      (long long)(int64_t)size.as.integer);
+        return false;
+    }
+    return true;
+}
+
+bool sema_thread_takes(const struct type *generic, const struct type *t)
+{
+    if (is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
+        return t->kind == TYPE_PARAM || types_is_integer(t);
+    }
+    return !is_copy_of(generic, THREAD_MODULE, THREAD_CHANNEL) ||
+           can_be_sent(t);
+}
+
+void sema_refuse_thread_argument(struct checker *c, struct pos pos,
+                                 const struct type *generic,
+                                 const struct type *t)
+{
+    if (is_copy_of(generic, THREAD_MODULE, THREAD_ATOMIC)) {
+        sema_error_at(c, pos, "`%s` is no integer type, which `%s` holds",
+                      sema_tn(t), THREAD_ATOMIC);
+    } else {
+        sema_error_at(c, pos, "`%s` cannot be sent to a worker, so `%s` does "
+                      "not take it", sema_tn(t), THREAD_CHANNEL);
+    }
+}
+
+bool sema_refuse_thread_copy(struct checker *c, struct pos pos,
+                             const struct type *t)
+{
+    while (t != NULL && (t->kind == TYPE_POINTER || t->kind == TYPE_SLICE ||
+                         t->kind == TYPE_ARRAY || t->kind == TYPE_OPTIONAL)) {
+        t = t->element;
+    }
+    if (t == NULL || t->kind != TYPE_CLASS || t->generic == NULL ||
+        t->args[0] == NULL || sema_thread_takes(t->generic, t->args[0])) {
+        return false;
+    }
+    sema_refuse_thread_argument(c, pos, t->generic, t->args[0]);
     return true;
 }

@@ -6,20 +6,20 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let live: int = 0;
+
 class Box
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn construct(self)
 	{
-		Box.live.add(1);
+		live += 1;
 	}
 
 	fn destruct(self)
 	{
-		Box.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -31,7 +31,7 @@ fn slots(own b: Box, into: []int) -> []int
 
 fn alive() -> c.int
 {
-	return Box.live.load() as c.int;
+	return live as c.int;
 }
 
 fn assigned() -> c.int

@@ -3,6 +3,6 @@
 /// Hold a count.
 pub class Counted
 {
-	/// A count that more than one thread adds to.
-	pub atomic count: int = 0,
+	/// A count.
+	pub count: int = 0,
 }

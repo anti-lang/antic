@@ -497,11 +497,10 @@ struct ir_operand lower_address(struct lowerer *l,
         }
         return lower_const_address(l, sym->value, e->type);
     }
-    /* A static field is a global, and its name is its whole address. */
+    /* The name of a module variable is its whole address. */
     if (sym != NULL && sym->kind == SYMBOL_GLOBAL) {
         return lower_temp(l, ir_addr(l->f, l->b,
-                                     ir_global_op(lower_static_global(l,
-                                                                      sym))));
+                                     ir_global_op(lower_variable(l, sym))));
     }
     /* `as` to the type an aggregate has already is the aggregate, by
        R059 of "Rules of 2026-10-13". */
@@ -1060,34 +1059,6 @@ static struct ir_operand checked_cast(struct lowerer *l, struct ir_operand p,
     return lower_temp(l, result);
 }
 
-/* The value of e as an i64, which every atomic operation of the runtime
-   takes. A narrower value extends, and a pointer is copied. */
-static struct ir_operand widen_to_i64(struct lowerer *l, const struct expr *e)
-{
-    struct ir_operand v = lower_expr(l, e);
-    enum ir_type from = lower_ir_type_of(e->type);
-
-    if (from == IR_I64 || from == IR_PTR) {
-        return v;
-    }
-    return lower_temp(l, ir_unary(l->f, l->b,
-                                  types_is_signed(e->type) ? IR_SEXT : IR_ZEXT,
-                                  IR_I64, v));
-}
-
-/* The i64 a runtime operation gave back, as a value of type t. */
-static struct ir_operand narrow_from_i64(struct lowerer *l,
-                                         struct ir_operand v,
-                                         const struct type *t)
-{
-    enum ir_type to = lower_ir_type_of(t);
-
-    if (to == IR_I64 || to == IR_PTR) {
-        return v;
-    }
-    return lower_temp(l, ir_unary(l->f, l->b, IR_TRUNC, to, v));
-}
-
 /* The integer type that t converts as. An enum converts as its base
    type, and char as the unsigned 32-bit value it already is. */
 const struct type *lower_integer_form(const struct type *t)
@@ -1481,6 +1452,11 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     if (to.context.kind != IR_NONE) {
         args[given++] = to.context;
     }
+    if (e->as.call.thread == THREAD_CALL_PARALLEL) {
+        lower_chunk_check(l, e, values[1]);
+    } else if (e->as.call.thread == THREAD_CALL_WITH && l->dev) {
+        lower_lock_place(l, e);
+    }
     slot = table_target(l, e, sym, n, args[0], &to);
     /* A call whose error a handler takes gives the error pointer here.
        The value of the expression is what the out parameter received, so
@@ -1748,46 +1724,6 @@ static struct ir_operand lower_expr_value(struct lowerer *l,
                 ir_func_op(lower_c_function(l, "free", IR_VOID, IR_PTR)), &v,
                 1);
         return lower_none();
-    /* DESIGN: an atomic operation is a call of the runtime in the IR,
-       which keeps the IR and the library file free of a form of their
-       own, and atomic_call of llvm_emit_call.c writes it as the LLVM
-       atomic instruction of its width. The runtime holds one body per
-       operation for C callers, which compiles to the same instructions:
-       `lock xadd` and `lock cmpxchg` on x86_64, `ldaddal` and `casal` on
-       an ARM64 with LSE, and a load-store-exclusive loop on one without
-       it. */
-    case EXPR_ATOMIC: {
-        static const enum rt_function functions[] = {
-            RT_FN_ATOMIC_LOAD, RT_FN_ATOMIC_STORE, RT_FN_ATOMIC_SWAP,
-            RT_FN_ATOMIC_ADD, RT_FN_ATOMIC_SUB, RT_FN_ATOMIC_AND,
-            RT_FN_ATOMIC_OR, RT_FN_ATOMIC_COMPARE_SWAP
-        };
-        const struct type *of = e->as.atomic.place->type;
-        /* The runtime gives an i64 back. A field of pointer width is
-           the same bits, so the call takes that type and no conversion
-           stands between them. The declaration keeps the i64 of the
-           runtime. */
-        enum ir_type result = e->type->kind == TYPE_VOID ? IR_VOID
-                              : e->as.atomic.op == ATOMIC_CAS ? IR_I8
-                              : lower_ir_type_of(e->type) == IR_PTR ? IR_PTR
-                                                              : IR_I64;
-        struct ir_operand args[4];
-        struct ir_operand given;
-        size_t n = 2;
-        args[0] = lower_address(l, e->as.atomic.place);
-        args[1] = lower_size_operand(l, of);
-        if (e->as.atomic.a != NULL) {
-            args[n++] = widen_to_i64(l, e->as.atomic.a);
-        }
-        if (e->as.atomic.b != NULL) {
-            args[n++] = widen_to_i64(l, e->as.atomic.b);
-        }
-        given = lower_rt_call_as(l, functions[e->as.atomic.op], result, args);
-        if (result == IR_VOID || result == IR_I8 || result == IR_PTR) {
-            return given;
-        }
-        return narrow_from_i64(l, given, e->type);
-    }
     /* `delete` and `destroy` of a class read the table of the object, so
        the runtime does the walk. The compiler passes the pointer and the
        class it has. */

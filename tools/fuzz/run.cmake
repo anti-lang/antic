@@ -41,7 +41,8 @@ function(fuzz_run_one seed)
     fuzz_generate(program ${seed} ${SIZE})
     set(source "${dir}/${FUZZ_PROGRAM_NAME}")
     file(WRITE "${source}" "${program}")
-    fuzz_check(kind detail "${source}" "${dir}" LANG_OBJECT "${LANG_OBJECT}")
+    string(REPLACE "," ";" STD_OBJECTS "${STD_OBJECTS}")
+    fuzz_check(kind detail "${source}" "${dir}" STD_OBJECTS ${STD_OBJECTS})
     file(WRITE "${dir}/${FUZZ_KIND_NAME}" "${kind}")
     if(kind STREQUAL "")
         if(NOT KEEP)
@@ -78,7 +79,8 @@ if(NOT JOBS)
     set(JOBS 8)
 endif()
 file(MAKE_DIRECTORY "${WORK}")
-fuzz_lang_object(LANG_OBJECT "${WORK}")
+fuzz_std_objects(STD_OBJECTS "${WORK}")
+list(JOIN STD_OBJECTS "," std_objects)
 
 # DESIGN: execute_process runs its commands at the same time, joined by
 # pipes, so one call runs a batch of children. A child writes nothing to
@@ -103,7 +105,7 @@ while(seeds)
         list(APPEND commands COMMAND "${CMAKE_COMMAND}" "-DONE=${seed}"
              "-DSIZE=${SIZE}" "-DWORK=${WORK}" "-DFINDS=${FINDS}"
              "-DKEEP=${KEEP}" "-DANTIC=${ANTIC}" "-DRUNTIME=${RUNTIME}"
-             "-DLANG_OBJECT=${LANG_OBJECT}" -P "${CMAKE_CURRENT_LIST_FILE}")
+             "-DSTD_OBJECTS=${std_objects}" -P "${CMAKE_CURRENT_LIST_FILE}")
     endforeach()
     execute_process(${commands} OUTPUT_QUIET ERROR_VARIABLE errors
                     RESULTS_VARIABLE statuses)

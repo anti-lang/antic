@@ -2155,7 +2155,6 @@ static bool opens_member(const struct emitter *e, const struct piece_list *l,
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
     case TOKEN_CONST:
-    case TOKEN_STATIC:
         return true;
     default: {
         const struct piece *next = token_ahead(l, index, at + 1);

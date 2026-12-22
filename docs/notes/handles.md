@@ -1,10 +1,9 @@
 # Handles
 
 The table of `src/rt/handle.c` and `Handle` and `HandleKind` of `anti.lang`, by
-the rules LIB-2 and LIB-3 of `docs/v2-spec.md`. `anti.fs`, `anti.thread`,
-`anti.graphics` and `anti.audio` stand on them from the steps L3, L6, L8 and L9.
-Until then `tests/matrix/types_handles_lib.anti` is the one module that does, and
-it shows the whole form.
+the rules LIB-2 and LIB-3 of `docs/v2-spec.md`. `Job` of `anti.thread` stands on
+them, and `anti.fs`, `anti.graphics` and `anti.audio` do from the steps L3, L8 and
+L9. `tests/matrix/types_handles_lib.anti` shows the whole form.
 
 ## A type on handles
 
@@ -29,13 +28,14 @@ it shows the whole form.
   a handle while another one uses its object is a race of the program.
 - Every copy of a generic struct shares the variable of its module. The fields of
   a struct are visible, so a program can write the handle of a `Job<int>` into a
-  `Job<str>`. A generic type keeps in its object what tells the copies apart, such
-  as the size of the result, and compares it after `get` or `take`.
+  `Job<str>`. A generic type keeps in its object what tells the copies apart, and
+  checks it after `get` or `take`. A job is a `JobResult<R>`, a class whose table
+  tells its `R`.
 - A stale handle aborts, so no other handle closes then.
 - Once the exit closes the handles, a stale handle on any other thread makes that
   thread wait for the process to end. The function that `open` takes must
-  therefore not wait for another thread, which may never come back. This
-  holds for the job of L6 and its worker as well.
+  therefore not wait for another thread, which may never come back. `close_job`
+  of `anti.thread` leaves the state of a job that runs.
 - That function takes no lock that another thread may hold while it calls `get`
   or `take`, such as the one of a `thread.Locked`. The other thread would wait
   with the lock and the exit would never end.

@@ -346,6 +346,7 @@ reads as well says so in its row.
 | `src/rt/threads.c` | The worker pool of the runtime, for `thread.parallel` and `thread.start`. |
 | `src/rt/threads.h` | The functions of the pool. |
 | `src/rt/trace.c` | The module and the build id of a frame, the text of a trace and the choice of a symbol reader. |
+| `src/rt/trap.c` | The trap of a check that the runtime makes itself, with its frames in a dev build. |
 | `src/rt/trace.h` | The layouts and the calls behind `anti.lang.StackTrace`. |
 | `src/rt/utf.c` | UTF-8 and UTF-16 conversion and the split of a Windows command line. |
 | `src/rt/utf.h` | The calls of `utf.c`. |
@@ -373,6 +374,7 @@ The modules of the standard library, in Anti. The header of a module is its
 | `src/std/anti/random.anti` | The generator `Random`. |
 | `src/std/anti/regex.anti` | The run-time half of patterns: the errors, `compile`, the iterators, every function the pattern methods call, and `patch`. |
 | `src/std/anti/text.anti` | Functions on `str`, and `Builder`, which collects bytes and formats values. |
+| `src/std/anti/thread.anti` | `parallel`, `start` and `Job`, and `Atomic`, `Locked` and `Channel`. |
 | `src/std/anti/time.anti` | `Duration` and the two clocks. |
 
 ## The recipes of the native libraries, `src/native/`
@@ -805,6 +807,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_test_areas.cmake` | Refuses a test without an area, a source file without a line in `tests/test-areas.txt`, a rule that matches no test and a wrong line |
 | `tests/runners/run_test_areas_self.cmake` | Tests `run_test_areas.cmake` on made-up lists of tests and maps. |
 | `tests/runners/run_test_areas_selection.cmake` | Tests `tests/test_areas.cmake` run as a script: the words of a path, the tests of changed lines and the tests of the areas, on made-up maps and lists. |
+| `tests/runners/run_thread_checks.cmake` | Runs the cases of `tests/traps/thread.anti`: what `anti.thread` refuses, reports and gives back at run time. |
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
 | `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode, and of the copy of a holder in `trap_table_copy`. |

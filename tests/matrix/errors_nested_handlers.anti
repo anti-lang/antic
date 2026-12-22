@@ -7,23 +7,23 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let live: int = 0;
+
 class Counted inherits lang.Error
 {
-	pub static atomic live: int = 0;
-
 	/// An error that counts itself alive until it is deleted.
 	pub fn make(code: int) -> *Counted
 	{
 		let e = alloc Counted { };
 		e.code = code;
 		e.message = "counted";
-		Counted.live.add(1);
+		live += 1;
 		return e;
 	}
 
 	concrete fn destruct(self)
 	{
-		Counted.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -77,7 +77,7 @@ fn inner_handler_fails_the_outer(a: int, b: int) -> int may fail
 
 fn alive() -> int
 {
-	return Counted.live.load();
+	return live;
 }
 
 fn main() -> int

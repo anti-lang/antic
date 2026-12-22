@@ -1,0 +1,38 @@
+//! The library module of `threads_across_a_library.anti`: a worker, a type that
+//! may be sent, and functions, plain and generic, over `anti.thread`.
+
+import anti.thread;
+
+/// What the workers of the library share.
+pub struct Shared
+{
+	hits: *thread.Atomic<int>,
+	total: *thread.Locked<int>,
+}
+
+/// Count and add `n` numbers.
+pub worker fn work(at: (Shared, int)) -> int
+{
+	for i in 0..at.1 {
+		at.0.hits.add(1);
+		at.0.total.with(fn(t) { *t += i; });
+	}
+	return at.1;
+}
+
+/// The results of `work` on each element of `items`, one chunk each.
+pub fn each<T, R>(items: []T, work: worker fn([]T) -> R) -> []R
+{
+	return thread.parallel(items, 1, work);
+}
+
+/// The first value that `make` sends into a channel of `room` values.
+pub fn first<T>(make: worker fn(*thread.Channel<T>) -> int, room: int) -> ?T
+{
+	let c = alloc thread.Channel<T>(room);
+	let job = thread.start(make, c);
+	let got = c.recv();
+	job.join();
+	delete(c);
+	return got;
+}

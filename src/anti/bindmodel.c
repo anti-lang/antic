@@ -80,8 +80,8 @@ bool bind_named(const struct bind_module *b, const char *kind,
 bool bind_is_anti_word(const char *name)
 {
     /* An identifier of C is free when the lexer reads it as one
-       identifier. The rest are the keywords, the reserved words, `true`,
-       `false` and `none`, by S333. */
+       identifier. The rest are the keywords, `true`, `false` and
+       `none`, by S333. */
     return is_c_identifier(name) && !antic_is_identifier(name);
 }
 

@@ -1,7 +1,8 @@
-//! An object with an atomic field that an anonymous function captures. A
-//! closure changes the field of the local itself.
+//! An atomic that an anonymous function captures. A closure changes the local
+//! itself.
 
 import anti.c;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -10,19 +11,15 @@ fn run(f: fn() -> int) -> int
 	return f();
 }
 
-class Cell
-{
-	pub atomic hits: int,
-}
-
 fn main() -> int
 {
-	let cell = Cell { hits: 3 };
+	let hits = thread.Atomic<int> { };
+	hits.store(3);
 	let bump = fn() -> int {
-		return cell.hits.add(1);
+		return hits.add(1);
 	};
 	let first = run(bump);
 	let second = run(bump);
-	printf("closure: %d %d, field %d\n".ptr, first as c.int, second as c.int, cell.hits.load() as c.int);
+	printf("closure: %d %d, atomic %d\n".ptr, first as c.int, second as c.int, hits.load() as c.int);
 	return 0;
 }

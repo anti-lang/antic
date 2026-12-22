@@ -27,13 +27,10 @@ struct Env
 	task: *Task,
 }
 
-class Tally
-{
-	pub static atomic parts_made: int = 0;
-	pub static atomic parts_gone: int = 0;
-	pub static atomic wholes_made: int = 0;
-	pub static atomic wholes_gone: int = 0;
-}
+let parts_made: int = 0;
+let parts_gone: int = 0;
+let wholes_made: int = 0;
+let wholes_gone: int = 0;
 
 class Part
 {
@@ -41,12 +38,12 @@ class Part
 
 	fn construct(self)
 	{
-		Tally.parts_made.add(1);
+		parts_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.parts_gone.add(1);
+		parts_gone += 1;
 	}
 }
 
@@ -60,12 +57,12 @@ class Whole inherits Part
 			fail "below zero";
 		}
 		self.m = m;
-		Tally.wholes_made.add(1);
+		wholes_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.wholes_gone.add(1);
+		wholes_gone += 1;
 	}
 }
 
@@ -255,12 +252,8 @@ fn in_closure(e: *Env, start: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(k: int) -> int
 {
-	let e = t.env else {
-		return -9;
-	};
-	let k = t.n;
 	let acc = 0;
 	let part = Part { n: k };
 	let local = Whole(k + 3) catch fatal;
@@ -275,7 +268,7 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let got = in_worker(e.task);
+	let got = in_worker(e.task.n);
 
 	return got;
 }
@@ -332,7 +325,6 @@ class Outer
 
 fn main() -> int
 {
-
 	let task = alloc Task { };
 	let e = alloc Env { task: task };
 	task.env = e;
@@ -353,8 +345,8 @@ fn main() -> int
 		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
-	printf("parts %d %d\n".ptr, Tally.parts_made.load() as c.int, Tally.parts_gone.load() as c.int);
-	printf("wholes %d %d\n".ptr, Tally.wholes_made.load() as c.int, Tally.wholes_gone.load() as c.int);
+	printf("parts %d %d\n".ptr, parts_made as c.int, parts_gone as c.int);
+	printf("wholes %d %d\n".ptr, wholes_made as c.int, wholes_gone as c.int);
 	free(e);
 	delete(task);
 	return 0;

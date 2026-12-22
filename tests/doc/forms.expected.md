@@ -175,14 +175,6 @@ Holds a number.
 - `pub fn get(self) -> int`
   The number.
 
-## Counted
-
-```anti
-pub class Counted
-```
-
-A class of atomic fields.
-
 ## printf
 
 ```anti

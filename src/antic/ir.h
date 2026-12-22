@@ -59,7 +59,6 @@ struct ir_field {
     struct ir_vtype type;
     uint8_t bits;                   /* 0 for a field that is not a bitfield */
     enum ir_ext ext;
-    bool atomic;                    /* `atomic`: read and written by calls */
 };
 
 /* The form of the type an aggregate stands for, which a message names. */
@@ -442,7 +441,7 @@ struct ir_global {
     size_t reloc_count;
     size_t reloc_capacity;
     struct ir_const *value;
-    bool mutable;                   /* a static field, which the program
+    bool mutable;                   /* a module variable, which the program
                                        writes. */
     bool exported;                  /* a C symbol the runtime reads or defines */
     /* DESIGN: a global the runtime defines, which every module refers to

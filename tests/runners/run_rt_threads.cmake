@@ -4,8 +4,7 @@
 # nothing when it ends well. The case ends_with_a_job leaves a job running,
 # which the end of the program does not wait for. A case with a fault runs
 # on four threads with the variable ANTI_FAULT of src/rt/fault.h, which
-# refuses the memory of the results, of a thread or of a job, or the start
-# of a thread. Run with cmake -P and these values:
+# refuses the memory of a thread or of a job, or the start of a thread. Run with cmake -P and these values:
 #   PROGRAM  rt_threads_tests, built from tests/unit/test_threads.c
 #   WORK     a directory this run writes into
 #
@@ -40,20 +39,18 @@ function(runs case)
 endfunction()
 
 runs(chunks 1 2 4 machine)
-runs(chunks_of_the_option 3)
-runs(chunks_of_the_machine machine)
 runs(chunks_in_a_chunk 1 2 4)
 runs(chunks_at_once 2 4)
 runs(jobs 1 2 4 machine)
 runs(job_of_nothing 1 4)
+runs(job_before_its_join 1 2)
 runs(jobs_in_a_job 1 2 4)
 runs(jobs_at_once 4)
 runs(jobs_of_chunks 1 2 4)
 runs(joiner_beside_a_caller 6)
 runs(several_callers 1 2 4)
 runs(ends_with_a_job 2)
-program_expect("rt_threads_too_large" COMMAND "${PROGRAM}" too_large ${ends}
-    ERR "anti: the results of 4 chunks of 2305843009213693951 bytes each do not fit in memory\n")
+runs(drops 1 2)
 
 # The case on a pool of four threads without what fault names. It aborts with
 # the line after `anti: `, or ends well without a line. The program takes the
@@ -71,11 +68,9 @@ function(refused case fault)
     unset(ENV{ANTI_FAULT})
 endfunction()
 
-refused(chunks alloc:2:ENOMEM "out of memory for the results of 4 chunks")
-refused(chunks alloc:3:ENOMEM "out of memory for the start of a thread")
+refused(chunks alloc:2:ENOMEM "out of memory for the start of a thread")
 refused(chunks thread:1:EAGAIN)
 refused(chunks thread:2:EAGAIN)
 refused(jobs alloc:2:ENOMEM "out of memory for a job")
-refused(jobs alloc:3:ENOMEM "out of memory for the arguments of a job")
-refused(jobs alloc:4:ENOMEM "out of memory for the result of a job")
+refused(jobs alloc:3:ENOMEM "out of memory for the start of a thread")
 refused(jobs thread:1:EAGAIN)

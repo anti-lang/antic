@@ -1,0 +1,20 @@
+//! [K-2] and [K-5]. `start` and `parallel` take a `worker fn` alone: no other
+//! function, no function written in place and no closure.
+
+import anti.thread;
+
+fn twice(n: int) -> int { return n * 2; }
+
+worker fn pair(a: int, b: int) -> int { return a + b; }
+
+fn main() -> int
+{
+	let data = [1, 2, 3];
+	let base = 3;
+	let a = thread.start(twice, 1).join();
+	let b = thread.start(fn(n: int) -> int { return n; }, 1).join();
+	let c = thread.start(fn(n: int) -> int { return n + base; }, 1).join();
+	let d = thread.start(pair, 1).join();
+	let e = thread.parallel(data[0..3], 1, twice);
+	return a + b + c + d;
+}

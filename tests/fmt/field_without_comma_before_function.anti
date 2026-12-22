@@ -47,7 +47,7 @@ class Marks
 	pub a: int
 	const LIMIT: int = 3;
 	pub b: int
-	pub static atomic seen: int = 0;
+	pub const OTHER: int = 0;
 	pub c: int
 	pub fn first(self) -> int
 	{

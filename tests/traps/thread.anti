@@ -1,0 +1,104 @@
+//! What `anti.thread` checks while a program runs. The argument names the case,
+//! and `tests/runners/run_thread_checks.cmake` holds what each build writes, by
+//! K-4, K-5, K-7, K-8, K-10 and K-11.
+
+import anti.io;
+import anti.text;
+import anti.thread;
+
+struct Pair
+{
+	queue: *thread.Locked<int>,
+	stats: *thread.Locked<int>,
+}
+
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+worker fn length(chunk: []int) -> int
+{
+	return chunk.len;
+}
+
+worker fn queue_first(at: Pair) -> int
+{
+	at.queue.with(fn(q) {
+		at.stats.with(fn(s) { *s += *q; });
+	});
+	return 1;
+}
+
+worker fn number(n: int) -> int
+{
+	return n;
+}
+
+/// Tells `at` that it runs, and waits for a value that nobody sends.
+worker fn wait_for_good(at: (*thread.Channel<int>, *thread.Channel<int>)) -> int
+{
+	at.0.send(1);
+	return at.1.recv() ?? 0;
+}
+
+/// Run `parallel` with a size of `size`, which only the program knows.
+fn chunks(size: int)
+{
+	let data = [1, 2, 3];
+	let parts = thread.parallel(data[0..3], size, length);
+	say(f"{parts.len} {parts[0]}");
+	free(parts.ptr);
+}
+
+fn main(args: []str) -> int
+{
+	let what = args[1];
+	io.println(what);
+	let queue = alloc thread.Locked<int> { };
+	let stats = alloc thread.Locked<int> { };
+	let numbers = alloc thread.Channel<int>(2);
+	let started = alloc thread.Channel<int>(2);
+	if what == "size" {
+		chunks(args.len - 2);
+	} else if what == "held" {
+		queue.with(fn(q) {
+			queue.with(fn(again) { *again += 1; });
+		});
+	} else if what == "orders" {
+		let pair = Pair { queue: queue, stats: stats };
+		thread.start(queue_first, pair).join();
+		for i in 0..2 {
+			stats.with(fn(s) {
+				queue.with(fn(q) { *q += 1; });
+			});
+		}
+		thread.start(queue_first, pair).join();
+	} else if what == "closed" {
+		numbers.close();
+		numbers.send(1);
+	} else if what == "joined_twice" {
+		let job = thread.start(number, 3);
+		say(f"{job.join()}");
+		job.join();
+	} else if what == "other_result" {
+		let job = thread.start(number, 3);
+		let wrong = thread.Job<f64> { handle: job.handle };
+		wrong.join();
+	} else if what == "empty" {
+		thread.Job<int> { }.join();
+	} else if what == "never_joined" {
+		thread.start(wait_for_good, (started, numbers));
+		started.recv();
+		delete(queue);
+		delete(stats);
+		return 3;
+	}
+	delete(queue);
+	delete(stats);
+	delete(numbers);
+	delete(started);
+	io.println("end");
+	return 3;
+}

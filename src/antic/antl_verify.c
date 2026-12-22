@@ -63,11 +63,10 @@ enum { MARK_NEW, MARK_BUSY, MARK_DONE };
    its symbol, but for three places. The callee of a call may lack a
    type where callee_read says lowering reads it without one. The
    target `c[i]` of an assignment on a value of a type parameter has
-   none, since the copy pass builds the call of `set_index` anew. The base of a field that is
-   a value of an enum, a function, a static atomic field or a constant
-   names a type, a name or a field of a module, and needs neither, since
-   lowering reads the number or the symbol of the field and never the
-   base. */
+   none, since the copy pass builds the call of `set_index` anew. The base
+   of a field that is a value of an enum, a function or a constant names a
+   type, a name or a field of a module, and needs neither, since lowering
+   reads the number or the symbol of the field and never the base. */
 enum role { AS_VALUE, AS_CALLEE, AS_TARGET, AS_TYPE };
 
 /* Whether e, at role, has the type and the symbol that lowering reads. */
@@ -228,14 +227,14 @@ static size_t copy_params(const struct expr *callee)
            (it->owner != NULL ? it->owner->type_param_count : 0);
 }
 
-/* Whether sym names a function, whose address lowering takes, a static
-   atomic field, whose global it reads, or a constant, whose value it
-   reads. The base of a field that names one names a class or a module. */
+/* Whether sym names a function, whose address lowering takes, or a
+   constant, whose value it reads. The base of a field that names one
+   names a class or a module. */
 static bool names_symbol(const struct symbol *sym)
 {
     return sym != NULL &&
            (sym->kind == SYMBOL_FN || sym->kind == SYMBOL_EXTERN_FN ||
-            sym->kind == SYMBOL_GLOBAL || sym->kind == SYMBOL_CONST);
+            sym->kind == SYMBOL_CONST);
 }
 
 static bool all_set(struct expr *const *list, size_t count)
@@ -275,10 +274,10 @@ static bool names_field(const struct type *t, const struct name *name)
 }
 
 /* Whether the field e reads is one lowering finds. A field that names an
-   enum value, a function, a static field or a constant, and a field of a
-   value without fields, the `len` of a slice among them, are read by
-   their symbol or their name alone. So is the callee of a hook the
-   compiler writes, `hash` of a tuple among them, which has no type. */
+   enum value, a function or a constant, and a field of a value without
+   fields, the `len` of a slice among them, are read by their symbol or
+   their name alone. So is the callee of a hook the compiler writes,
+   `hash` of a tuple among them, which has no type. */
 static bool field_found(const struct expr *e)
 {
     const struct type *t = e->as.field.base->type;
@@ -441,9 +440,6 @@ static void check_expr(struct verify *v, const struct expr *e)
                     (e->as.object.from == NULL ||
                      ast_object_takes_from(e->as.object.op)) &&
                     object_operand_found(e));
-        break;
-    case EXPR_ATOMIC:
-        need(v, e->as.atomic.place != NULL);
         break;
     case EXPR_SIZE_OF:
         need(v, e->as.size_of != NULL);
@@ -766,11 +762,6 @@ static struct seen walk_at(struct verify *v, const struct expr *e,
         join(&s, walk_expr(v, e->as.object.operand, d));
         join(&s, walk_expr(v, e->as.object.from, d));
         break;
-    case EXPR_ATOMIC:
-        join(&s, walk_expr(v, e->as.atomic.place, d));
-        join(&s, walk_expr(v, e->as.atomic.a, d));
-        join(&s, walk_expr(v, e->as.atomic.b, d));
-        break;
     case EXPR_SIZE_OF:
         join(&s, walk_typex(v, e->as.size_of, d));
         break;
@@ -1007,9 +998,7 @@ bool antl_verify_extern(const struct symbol *sym)
         /* Lowering reads the value of a constant where it is named. */
         return sym->value != NULL;
     case SYMBOL_GLOBAL:
-        /* A module variable has a type of `P-5`, and so has a static
-           atomic field, whose type is an integer, a `bool`, a `char`, a
-           pointer that may be `none` or a function. */
+        /* A module variable has a type of `P-5`. */
         return antl_verify_variable_type(sym->type);
     default:
         return true;

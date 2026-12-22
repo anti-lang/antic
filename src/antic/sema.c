@@ -137,12 +137,11 @@ const struct item *sema_within(const struct item *it)
     return it != NULL && it->owner != NULL ? it->owner : it;
 }
 
-/* DESIGN: Q20 of "Answers of 2026-10-24". The bare name of a `const`
-   of a class body reaches it inside that class: in its fields, their
-   defaults and its functions. A derived class names a constant of its
-   base as `Shape.MAX`, and a static field keeps `Name.field`. The constant
-   stands at the level of its class, so a local or a parameter of the
-   same name wins and an item of the module of the same name is hidden. */
+/* DESIGN: Q20 of "Answers of 2026-10-24". The bare name of a `const` of a
+   class body reaches it inside that class: in its fields, their defaults and
+   its functions. A derived class names a constant of its base as `Shape.MAX`.
+   The constant stands at the level of its class, so a local or a parameter of
+   the same name wins and an item of the module of the same name is hidden. */
 static struct symbol *body_constant(const struct item *it,
                                     const struct name *name)
 {
@@ -150,7 +149,7 @@ static struct symbol *body_constant(const struct item *it,
 
     for (i = 0; i < it->member_count; i++) {
         const struct item *m = it->members[i];
-        if (m->kind == ITEM_CONST && !m->is_static && m->symbol != NULL &&
+        if (m->kind == ITEM_CONST && m->symbol != NULL &&
             types_same_name(&m->name, name)) {
             return m->symbol;
         }
@@ -283,8 +282,7 @@ struct symbol *sema_declare(struct checker *c, enum symbol_kind kind,
 
 bool sema_is_module_variable(const struct symbol *sym)
 {
-    return sym != NULL && sym->kind == SYMBOL_GLOBAL &&
-           (sym->item == NULL || !sym->item->is_static);
+    return sym != NULL && sym->kind == SYMBOL_GLOBAL;
 }
 
 /* Whether sym is an item of a library that a direct import put into the
@@ -640,6 +638,9 @@ static struct type *resolve_fn_type(struct checker *c, struct type_expr *t)
     if (t->never) {
         fn = types_fn_never(c->types, fn);
     }
+    if (t->worker) {
+        fn = types_fn_worker(c->types, fn, true);
+    }
     return t->nullable ? types_with_none(c->types, fn) : fn;
 }
 
@@ -939,6 +940,17 @@ bool sema_check_object_from(struct checker *c, struct expr *e,
    struct body that takes self has a first parameter of type *T. */
 static struct type *function_type_of(struct checker *c, struct item *it);
 
+/* The type of it, which a `worker fn` marks as one, by `F-5`. A worker
+   that may fail keeps the plain form and is refused by
+   sema_check_worker. */
+static struct type *marked_type_of(struct checker *c, struct item *it)
+{
+    struct type *t = function_type_of(c, it);
+
+    return it->worker && !it->may_fail ? types_fn_worker(c->types, t, true)
+                                       : t;
+}
+
 /* DESIGN: the types of a signature name the type parameters of the
    function, so the function is the signature being resolved while its
    types are. */
@@ -950,7 +962,7 @@ struct type *sema_function_type(struct checker *c, struct item *it)
 
     next.signature = it;
     sema_enter(c, &next, &saved);
-    t = function_type_of(c, it);
+    t = marked_type_of(c, it);
     sema_leave(c, &saved);
     sema_refuse_deep(c, it->name_pos, NULL);
     return t;
@@ -1122,10 +1134,6 @@ static bool filled_or_copied(const struct checker *c, const struct type *t)
     return false;
 }
 
-/* DESIGN: the pass that only reports runs last, over every function a
-   worker can reach and over the abstract classes of the program. It
-   changes nothing, so a build that skips it still compiles the same
-   program. */
 /* Whether a class of the module names the class it as its base, and
    that base was refused. The refusal is the one message of the mistake,
    by T096 of docs/audit/tests-findings.md, and the class it meant to
@@ -1147,18 +1155,14 @@ static bool named_by_refused_base(const struct module *module,
     return false;
 }
 
+/* DESIGN: the pass that only reports runs last, over the abstract classes
+   of the program. It changes nothing, so a build that skips it still
+   compiles the same program. */
 static void report_program(struct checker *c)
 {
     const struct module *module = c->module;
     size_t i;
 
-    for (i = 0; i < module->item_count; i++) {
-        struct item *it = module->items[i];
-        if (it->kind != ITEM_FN || !it->worker || it->body == NULL) {
-            continue;
-        }
-        sema_walk_worker(c, it);
-    }
     /* An abstract class that no class of the program fills has no value
        and no use. A build that writes a program sees every class, so it
        can say so. A library build sees no program, and a module of the

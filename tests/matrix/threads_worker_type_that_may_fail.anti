@@ -1,0 +1,13 @@
+//! [K-2]. The type of a worker cannot fail either.
+
+import anti.lang;
+
+struct Task
+{
+	run: worker fn(int) -> int may fail,
+}
+
+fn main() -> int
+{
+	return 0;
+}

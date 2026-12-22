@@ -21,6 +21,9 @@ import anti.lang;
 
 extern fn anti_rt_mem_alloc(size: int, align: int) -> ?*byte;
 extern fn anti_rt_mem_free(p: ?*byte);
+extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
+extern fn anti_rt_atomic_compare_swap(address: ?*byte, width: int,
+	expected: int, desired: int) -> bool;
 extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// The largest `int`, which the bytes of a block never pass.
@@ -51,6 +54,13 @@ pub abstract class Allocator
 	pub abstract fn free(self, p: ?*byte);
 }
 
+/// The allocator of `LibcAllocator.shared`, once a call made it.
+///
+/// DESIGN: every thread that grows a list reaches it, so `shared` reads and
+/// writes it through the atomic operations of the runtime. `thread.Atomic`
+/// holds integers alone, by K-6.
+let libc_allocator: ?*LibcAllocator = none;
+
 /// The allocator over the C library.
 ///
 /// Its memory goes back through its own `free` and never through the
@@ -58,24 +68,22 @@ pub abstract class Allocator
 /// own. `shared` gives the one a program uses.
 pub class LibcAllocator inherits Allocator
 {
-	static atomic one: ?*LibcAllocator = none;
-
 	/// The allocator of the program, made at the first call and kept until the
 	/// end of the program.
 	pub fn shared() -> *LibcAllocator
 	{
-		let kept = LibcAllocator.one.load();
-		if kept != none {
-			return kept;
+		let place = &libc_allocator as *byte;
+		let width = size_of(*LibcAllocator);
+		if anti_rt_atomic_load(place, width) == 0 {
+			let made = alloc LibcAllocator { };
+			let raw = 0;
+			*(&raw as *?*LibcAllocator) = made;
+			// Another thread may store its own first, which then stays.
+			if !anti_rt_atomic_compare_swap(place, width, 0, raw) {
+				delete(made);
+			}
 		}
-		let made = alloc LibcAllocator { };
-		if LibcAllocator.one.compare_swap(none, made) {
-			return made;
-		}
-		// Another thread stored its own between the load and the swap, so
-		// the next call reads that one.
-		delete(made);
-		return LibcAllocator.shared();
+		return libc_allocator ?? LibcAllocator.shared();
 	}
 
 	concrete fn alloc(self, size: int, align: int) -> ?*byte

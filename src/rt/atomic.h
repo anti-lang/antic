@@ -27,14 +27,6 @@ int64_t anti_rt_atomic_add(void *address, int64_t width, int64_t value);
    gives the value before the subtraction. */
 int64_t anti_rt_atomic_sub(void *address, int64_t width, int64_t value);
 
-/* The bitwise and of value into the value at address. Gives the value
-   before it. */
-int64_t anti_rt_atomic_and(void *address, int64_t width, int64_t value);
-
-/* The bitwise or of value into the value at address. Gives the value
-   before it. */
-int64_t anti_rt_atomic_or(void *address, int64_t width, int64_t value);
-
 /* True when the value at address was expected and is now desired. */
 int8_t anti_rt_atomic_compare_swap(void *address, int64_t width,
                                    int64_t expected, int64_t desired);

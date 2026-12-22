@@ -340,12 +340,8 @@ fn in_closure(e: *Env, start: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(k: int) -> int
 {
-	let e = t.env else {
-		return -9;
-	};
-	let k = t.n;
 	let acc = 0;
 	let big = larger<int>(k, 3);
 	let numbers = [k, 2, 3];
@@ -370,7 +366,7 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let got = in_worker(e.task);
+	let got = in_worker(e.task.n);
 
 	return got;
 }

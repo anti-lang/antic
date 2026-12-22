@@ -12,38 +12,38 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let node_live: int = 0;
+
 class Node
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn construct(self)
 	{
-		Node.live.add(1);
+		node_live += 1;
 	}
 
 	fn destruct(self)
 	{
-		Node.live.sub(1);
+		node_live -= 1;
 	}
 }
+
+let live: int = 0;
 
 class Built
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn construct(self, n: int)
 	{
 		self.n = n * 2;
-		Built.live.add(1);
+		live += 1;
 	}
 
 	fn destruct(self)
 	{
-		Built.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -110,7 +110,7 @@ class Inner
 		free(q);
 		m.freed = 1;
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 		delete(p);
 	}
 }
@@ -135,7 +135,7 @@ class Places
 		free(q);
 		m.freed = 1;
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 		delete(p);
 	}
 
@@ -163,7 +163,7 @@ fn in_loop(k: int, m: *Marks)
 		free(q);
 		m.freed += 1;
 		delete(b);
-		m.deleted += 10 + Built.live.load();
+		m.deleted += 10 + live;
 		delete(p);
 	}
 }
@@ -204,7 +204,7 @@ fn in_switch(k: int, m: *Marks)
 					return;
 				};
 				delete(made);
-				m.deleted = 10 + Built.live.load();
+				m.deleted = 10 + live;
 			},
 			else => {
 				let node = p else {
@@ -232,13 +232,13 @@ fn in_if_let(k: int, m: *Marks)
 			m.many = -1;
 		}
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 		delete(p);
 	} else {
 		let p = alloc Node { n: -1 };
 		m.literal = p.n;
 		delete(p);
-		m.deleted = 10 + Node.live.load();
+		m.deleted = 10 + node_live;
 	}
 }
 
@@ -254,7 +254,7 @@ fn in_defer(k: int, m: *Marks)
 	}
 	defer {
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 	}
 	defer {
 		free(q);
@@ -291,7 +291,7 @@ fn in_catch(k: int, m: *Marks)
 		free(q);
 		m.freed = 1;
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 		delete(p);
 		yield 0;
 	};
@@ -317,7 +317,7 @@ fn in_closure(k: int, m: *Marks)
 		free(q);
 		m.freed = 1;
 		delete(b);
-		m.deleted = 10 + Built.live.load();
+		m.deleted = 10 + live;
 		delete(p);
 	}, k);
 }
@@ -359,7 +359,7 @@ fn in_worker(k: int, m: *Marks)
 	m.built = (*room)[2..4].len;
 	free(room);
 	m.freed = 1;
-	m.deleted = 10 + Built.live.load();
+	m.deleted = 10 + live;
 }
 
 class Slot<T>
@@ -380,7 +380,7 @@ fn in_generic<T>(own x: T, own y: T, k: int, m: *Marks) -> ?*T
 	let b = alloc Built(k);
 	m.built = b.n;
 	delete(b);
-	m.deleted = 10 + Built.live.load();
+	m.deleted = 10 + live;
 	delete(p);
 	m.freed = 1;
 	return q;
@@ -435,6 +435,6 @@ fn main() -> int
 	show("generic body", &m);
 	places.in_class(15, &m);
 	show("a class at module level", &m);
-	printf("alive: %d %d\n".ptr, Node.live.load() as c.int, Built.live.load() as c.int);
+	printf("alive: %d %d\n".ptr, node_live as c.int, live as c.int);
 	return 0;
 }

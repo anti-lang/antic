@@ -37,12 +37,11 @@ seed.
 
 ## What a program holds
 
-A program imports `anti.lang` alone and declares the same frame each time:
-a class `Sink` with a static atomic total, one to three structs of scalar
+A program imports `anti.lang` and `anti.thread` and declares the same frame each time:
+a module variable `sink_total`, one to three structs of scalar
 fields and an array, the generic `Cell<T>`, an abstract
 class `Shape` with a chain of classes below it, the interface
-`Scaled`, resources whose `destruct` adds to the sink, a class `Tally` with an
-atomic field and the workers. Then come the functions `f0` to `fN`, and `main`
+`Scaled`, resources whose `destruct` adds to the sink, and the workers. Then come the functions `f0` to `fN`, and `main`
 calls each with literal arguments and prints a checksum after each call and the
 total of the sink last.
 
@@ -70,8 +69,8 @@ A function body draws its statements from the constructs of
   its block
 - closures that read and change the locals they capture
 - `defer` at the end of a block
-- workers over a slice and over an object, and an atomic field that two calls
-  of one add to
+- `thread.parallel` over a slice, `thread.start` over a tuple, and an
+  `Atomic<int>` that two jobs add to at once
 
 ## The rules that keep a program defined
 
@@ -115,9 +114,9 @@ and with `--memory-checks`, runs each and gives one kind:
 | `differs` | two modes printed other bytes or ended with other statuses |
 | `status` | the three modes agree and end with a status other than 0 |
 
-The dev build links the dev object of `anti.lang`, which
-`fuzz_lang_object` writes once into the work directory. The file
-`anti_lang_dev.key` beside it holds the SHA-256 of antic and of
+The dev build links the dev objects of `anti.lang` and `anti.thread`, which
+`fuzz_std_object` writes once into the work directory. The file
+`anti_lang_dev.key` beside the first holds the SHA-256 of antic and of
 `lang.antl`, and an object without that key, or with another one, is
 written again. Before T214 the object stayed whatever antic ran, so a
 change of the symbols of a class failed every dev build of `fuzz_smoke`.

@@ -1,0 +1,2 @@
+threads_atomic_of_no_integer.anti:7:10: error: `bool` is no integer type, which `Atomic` holds
+threads_atomic_of_no_integer.anti:12:29: error: `f64` is no integer type, which `Atomic` holds

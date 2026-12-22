@@ -152,7 +152,34 @@ static struct type *ty(struct clone *cl, struct type *t, struct pos pos)
     if (sema_has_params(r)) {
         copy_failed(cl, pos, NULL, "which names a type its arguments do not settle");
     }
+    /* The body checked with its parameters takes any type argument of
+       `anti.thread`, so each copy is held to the rule here. */
+    if (r != t && !cl->k->failed &&
+        sema_refuse_thread_copy(cl->k->c, cl->foreign ? cl->k->asked : pos,
+                                r)) {
+        cl->k->failed = true;
+    }
     return r;
+}
+
+/* Refuse the literal e of a class whose copy t has a field without a
+   default that e leaves out. */
+static void refuse_missing(struct clone *cl, const struct expr *e,
+                           const struct type *t)
+{
+    const struct struct_field *f =
+        cl->fresh && !cl->k->failed
+            ? sema_missing_field(t, e->as.struct_lit.fields,
+                                 e->as.struct_lit.field_count)
+            : NULL;
+
+    if (f == NULL) {
+        return;
+    }
+    cl->k->failed = true;
+    sema_error_at(cl->k->c, cl->foreign ? cl->k->asked : e->pos,
+                  "the literal of `%s` misses the field `%.*s`", sema_tn(t),
+                  (int)f->name.length, f->name.text);
 }
 
 /* Add p, a parameter the checker made for the value a hook gives, with
@@ -409,11 +436,9 @@ static struct item *member_copy(struct copies *k, struct item *owner,
     return n;
 }
 
-/* DESIGN: a constant and a static field of a generic class belong to
-   the copy, as its functions do, by T072 of
-   docs/audit/tests-findings.md. The copy of `Box<u8>` computes
-   `size_of(T)` with `u8`, and the static `made` of `Box<int>` is the
-   global `Box<int>.made`, apart from that of `Box<u8>`. */
+/* DESIGN: a constant of a generic class belongs to the copy, as its functions
+   do, by T072 of docs/audit/tests-findings.md. The copy of `Box<u8>` computes
+   `size_of(T)` with `u8`. */
 static struct item *member_const_copy(struct copies *k, struct item *owner,
                                       struct type *copy, struct item *member)
 {
@@ -671,6 +696,11 @@ static struct symbol *callee_copy(struct clone *cl, const struct expr *e,
             return NULL;
         }
     }
+    if (!sema_thread_start(k->c, sym, args,
+                           cl->foreign ? k->asked : e->pos)) {
+        k->failed = true;
+        return NULL;
+    }
     if (owner != NULL && owner->type_param_count > 0) {
         struct type *g = owner->symbol->type;
         struct type *copy = sema_copy_named(k->c, g, args);
@@ -710,11 +740,10 @@ static bool names_generic(const struct symbol *sym)
             (it->owner != NULL && it->owner->type_param_count > 0));
 }
 
-/* The member of the copy that e names, where sym is that member of a
-   generic class: a constant, a static field, or a function named
-   through `T.f` or a value, called or not. type is the class e reaches
-   it through, or NULL for a name in the body of the class. sym itself
-   where the class is still generic. */
+/* The member of the copy that e names, where sym is that member of a generic
+   class: a constant, or a function named through `T.f` or a value, called or
+   not. type is the class e reaches it through, or NULL for a name in the body
+   of the class. sym itself where the class is still generic. */
 static struct symbol *member_of_copy(struct clone *cl, struct symbol *sym,
                                      struct type *type, struct pos pos)
 {
@@ -1141,6 +1170,7 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_STRUCT_LIT:
         n->as.struct_lit.fields = xinits(cl, e->as.struct_lit.fields,
                                          e->as.struct_lit.field_count);
+        refuse_missing(cl, e, ty(cl, e->type, e->pos));
         break;
     case EXPR_TUPLE:
         n->as.tuple.elements =
@@ -1170,11 +1200,6 @@ static struct expr *xe(struct clone *cl, struct expr *e)
     case EXPR_OBJECT:
         n->as.object.operand = xe(cl, e->as.object.operand);
         n->as.object.from = xe(cl, e->as.object.from);
-        break;
-    case EXPR_ATOMIC:
-        n->as.atomic.place = xe(cl, e->as.atomic.place);
-        n->as.atomic.a = xe(cl, e->as.atomic.a);
-        n->as.atomic.b = xe(cl, e->as.atomic.b);
         break;
     case EXPR_SIZE_OF:
         n->as.size_of = xt(cl, e->as.size_of);

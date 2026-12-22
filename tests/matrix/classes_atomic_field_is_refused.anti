@@ -1,0 +1,7 @@
+//! `atomic` marks no field, and is a name as any other. An `Atomic` of
+//! `anti.thread` holds what threads share.
+
+class Counter
+{
+	atomic total: int = 0,
+}

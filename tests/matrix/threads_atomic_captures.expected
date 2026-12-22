@@ -1,2 +1,2 @@
 exit 0
-closure: 3 4, field 5
+closure: 3 4, atomic 5

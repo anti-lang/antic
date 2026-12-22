@@ -1,8 +1,8 @@
 //! `try` on a call in each of these places: switch arm, if let, catch handler,
-//! closure, worker, a class at module level. Each place is a function of its
-//! own that forwards the error of `risky`, and the program prints one line per
-//! place and input. `try` stands after a `let`, after `return`, as a statement
-//! and inside an expression.
+//! closure, a class at module level. Each place is a function of its own that
+//! forwards the error of `risky`, and the program prints one line per place and
+//! input. `try` stands after a `let`, after `return`, as a statement and inside
+//! an expression.
 
 // [E-4]
 
@@ -10,11 +10,6 @@ import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-
-class Task
-{
-	pub n: int = 0,
-}
 
 fn failed(place: str, e: *lang.Error) -> int
 {
@@ -93,12 +88,6 @@ fn in_closure(n: int) -> int may fail
 	});
 }
 
-worker fn in_worker(t: *Task) -> int may fail
-{
-	try step(t.n);
-	return 1 + try risky(t.n);
-}
-
 class Inner
 {
 	pub base: int = 0,
@@ -121,7 +110,6 @@ class Outer
 
 fn main() -> int
 {
-	let task = alloc Task { };
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n) catch e {
@@ -140,16 +128,10 @@ fn main() -> int
 			yield failed("closure", e);
 		};
 		printf("closure %d\n".ptr, k as c.int);
-		task.n = n;
-		let w = in_worker(task) catch e {
-			yield failed("worker", e);
-		};
-		printf("worker %d\n".ptr, w as c.int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
 		printf("nested %d\n".ptr, o as c.int);
 	}
-	delete(task);
 	return 0;
 }

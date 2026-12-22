@@ -1,24 +1,14 @@
-//! `catch fatal` on another thread ends the whole program where it stands, and
-//! no `defer` runs: not the one of the worker and not the one of `main`. The
-//! first thread returns, so its `defer` runs once.
+//! `catch fatal` in a worker ends the whole program where it stands, and no
+//! `defer` runs: not the one of the worker and not the one of `main`. The first
+//! worker returns, so its `defer` runs once.
 
 import anti.c;
 import anti.lang;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 extern fn fflush(stream: ?*byte) -> c.int;
-
-extern fn usleep(us: c.uint) -> c.int;
-
-extern fn anti_rt_thread_start(body: fn()) -> c.int;
-
-class Task
-{
-	pub static atomic n: int = 2;
-	pub static atomic got: int = 0;
-	pub static atomic ended: int = 0;
-}
 
 fn risky(n: int) -> int may fail
 {
@@ -34,36 +24,19 @@ fn say(n: int)
 	fflush(none);
 }
 
-worker fn run()
+worker fn run(n: int) -> int
 {
-	defer Task.ended.add(1);
-	defer say(Task.n.load());
-	let v = risky(Task.n.load()) catch fatal;
-	Task.got.store(v);
-}
-
-/// Run one thread and wait for its end, ten seconds at the most.
-fn run_and_wait(threads: int)
-{
-	if anti_rt_thread_start(run) != 0 {
-		return;
-	}
-	for 0..10000 {
-		if Task.ended.load() == threads {
-			return;
-		}
-		usleep(1000);
-	}
+	defer say(n);
+	return risky(n) catch fatal;
 }
 
 fn main() -> int
 {
 	defer say(0);
-	run_and_wait(1);
-	printf("the first gave %d\n".ptr, Task.got.load() as c.int);
+	let first = thread.start(run, 2).join();
+	printf("the first gave %d\n".ptr, first as c.int);
 	fflush(none);
-	Task.n.store(5);
-	run_and_wait(2);
-	printf("after fatal %d\n".ptr, Task.got.load() as c.int);
+	let second = thread.start(run, 5).join();
+	printf("after fatal %d\n".ptr, second as c.int);
 	return 0;
 }

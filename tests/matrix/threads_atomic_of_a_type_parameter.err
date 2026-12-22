@@ -1,0 +1,1 @@
+threads_atomic_of_a_type_parameter.anti:6:20: error: `char` is no integer type, which `Atomic` holds

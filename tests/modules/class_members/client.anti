@@ -1,5 +1,5 @@
-//! Reaches a public static field and a public constant of a class of the
-//! library `com.example.counter` under the name of the class.
+//! Reaches a public variable of the library module `com.example.counter` and a
+//! public constant of a class of it, under the name of the class.
 
 import anti.c;
 import com.example.counter;
@@ -8,7 +8,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 fn main() -> int
 {
-	counter.Counter.total.add(counter.Counter.STEP);
-	printf("%d %d\n".ptr, counter.Counter.total.load() as c.int, counter.Counter.STEP as c.int);
+	counter.total += counter.Counter.STEP;
+	printf("%d %d\n".ptr, counter.total as c.int, counter.Counter.STEP as c.int);
 	return 0;
 }

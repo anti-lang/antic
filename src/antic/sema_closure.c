@@ -86,20 +86,6 @@ void sema_capture(struct checker *c, struct symbol *sym)
     }
 }
 
-/* DESIGN: a worker may take a function value as a parameter, and no
-   closure, since a closure shares its variables with the thread that made
-   it. The parameter therefore takes a function that captures nothing. */
-void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
-                                const struct type *param)
-{
-    if (param->kind == TYPE_FN && param->context &&
-        arg->type != NULL && arg->type->kind == TYPE_FN &&
-        arg->type->context) {
-        sema_error_at(c, arg->pos, "a worker takes a function that captures "
-                      "nothing");
-    }
-}
-
 /* The deeper of two captured variables, either of which may be NULL. */
 static const struct symbol *deeper_of(const struct symbol *a,
                                       const struct symbol *b)

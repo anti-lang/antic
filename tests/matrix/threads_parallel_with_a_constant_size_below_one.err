@@ -1,0 +1,2 @@
+threads_parallel_with_a_constant_size_below_one.anti:12:38: error: a chunk of `parallel` holds 1 element or more, found 0
+threads_parallel_with_a_constant_size_below_one.anti:13:38: error: a chunk of `parallel` holds 1 element or more, found -3

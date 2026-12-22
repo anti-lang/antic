@@ -114,8 +114,6 @@ fn main() -> int
 	let named = kinds.pass_interface(&mine.named);
 	let name = named.name();
 	printf("interface %.*s\n".ptr, name.len as c.int, name.ptr);
-	let tally = kinds.Tally { };
-	printf("class with an atomic field %lld\n".ptr, kinds.pass_atomic(&tally, 6).add(1));
 	let owned = kinds.make_owned(12);
 	printf("owning value %lld\n".ptr, kinds.pass_own(owned));
 	printf("lent value %lld\n".ptr, kinds.pass_lent(&counter, fn(c) { c.n += 30; }));

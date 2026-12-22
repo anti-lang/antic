@@ -33,11 +33,6 @@ enum Level
 	High,
 }
 
-class Gauge
-{
-	pub atomic n: int = 0,
-}
-
 abstract class Named
 {
 	pub abstract fn id(self) -> int;
@@ -993,39 +988,6 @@ fn seen_class(k: int, a: Plain, b: Plain)
 		second as c.int);
 }
 
-fn opt_atomic(k: int, v: *Gauge) -> ?*Gauge may fail
-{
-	if k == 0 {
-		fail "no class with an atomic field";
-	}
-	if k == 1 {
-		return none;
-	}
-	return v;
-}
-
-fn seen_atomic(k: int, a: *Gauge, b: *Gauge)
-{
-	let o = opt_atomic(k, a) catch {
-		yield b;
-	};
-	let first = -99;
-	if let v = o {
-		first = (v.n.load() as c.int) as int;
-	}
-	let second = -99;
-	let p = opt_atomic(k, a) catch {
-		yield none;
-	};
-	let w = p else {
-		printf("class with an atomic field %d: %d none\n".ptr, k as c.int, first as c.int);
-		return;
-	};
-	second = (w.n.load() as c.int) as int;
-	printf("class with an atomic field %d: %d %d\n".ptr, k as c.int, first as c.int,
-		second as c.int);
-}
-
 fn opt_interface(k: int, v: *Named) -> ?*Named may fail
 {
 	if k == 0 {
@@ -1064,10 +1026,6 @@ fn main() -> int
 	let one = 1;
 	let two = 2;
 	let numbers = [1, 2, 3, 4];
-	let gauge_a = alloc Gauge { };
-	let gauge_b = alloc Gauge { };
-	gauge_a.n.store(5);
-	gauge_b.n.store(6);
 	let tag_a = alloc Tag { n: 7 };
 	let tag_b = alloc Tag { n: 8 };
 	seen_i8(0, -3, 5);
@@ -1151,15 +1109,10 @@ fn main() -> int
 	seen_class(0, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(1, Plain { n: 11 }, Plain { n: 12 });
 	seen_class(2, Plain { n: 11 }, Plain { n: 12 });
-	seen_atomic(0, gauge_a, gauge_b);
-	seen_atomic(1, gauge_a, gauge_b);
-	seen_atomic(2, gauge_a, gauge_b);
 	seen_interface(0, tag_a, tag_b);
 	seen_interface(1, tag_a, tag_b);
 	seen_interface(2, tag_a, tag_b);
 	delete(tag_b);
 	delete(tag_a);
-	delete(gauge_b);
-	delete(gauge_a);
 	return 0;
 }

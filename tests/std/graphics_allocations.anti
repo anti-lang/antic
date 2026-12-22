@@ -27,14 +27,11 @@ fn put(b: *text.Builder, s: str)
 extern fn __sanitizer_install_malloc_and_free_hooks(on_alloc: ?fn(?*byte, c.size_t),
 	on_free: ?fn(?*byte)) -> c.int;
 
-class Count
-{
-	pub static atomic allocations: int = 0;
-}
+let count_allocations: int = 0;
 
 fn counted(p: ?*byte, size: c.size_t)
 {
-	Count.allocations.add(1);
+	count_allocations += 1;
 }
 
 fn freed(p: ?*byte)
@@ -107,7 +104,7 @@ fn main() -> int
 		score += 7;
 		calls += r.len();
 	}
-	let allocations = Count.allocations.load();
+	let allocations = count_allocations;
 	line(f"hooks installed: {installed != 0}");
 	line(f"{r.drawn} frames, {calls} calls, {allocations} allocations");
 	return 0;

@@ -923,7 +923,6 @@ static void resolve_fields(struct checker *c, struct item *it,
         fields[j].form = it->params[j].form;
         fields[j].vis = it->params[j].vis;
         fields[j].owned = it->params[j].owned;
-        fields[j].atomic = it->params[j].atomic;
 
         if (it->kind == ITEM_CLASS && sema_name_is(&fields[j].name, "super")) {
             sema_error_at(c, fields[j].name_pos, "`super` is the base of the "
@@ -990,11 +989,6 @@ static void declare_fields(struct checker *c, struct item *it)
     resolve_fields(c, it, fields);
     for (j = 0; j < it->param_count; j++) {
         check_own_field(c, &fields[j]);
-    }
-    for (j = 0; j < it->param_count; j++) {
-        if (fields[j].atomic) {
-            sema_refuse_atomic_field(c, fields[j].name_pos, fields[j].type);
-        }
     }
     types_set_fields(c->types, it->symbol->type, fields - base_fields,
                      it->param_count + base_fields);
@@ -1266,8 +1260,7 @@ static void declare_members(struct checker *c, struct item *it)
         if (m->contract == FN_ABSTRACT) {
             it->symbol->type->has_abstract = true;
         }
-        /* A static field is a global, which lowering writes, and a
-           constant of a body is folded where it is named. */
+        /* A constant of a body is folded where it is named. */
         /* DESIGN: every public function of an exported struct or enum has
            the C symbol `Type_fn`, because the generated header declares
            a prototype for each one. A hook has none, since C has no
@@ -1276,7 +1269,6 @@ static void declare_members(struct checker *c, struct item *it)
             m->exported = true;
         }
         sym->kind = m->kind != ITEM_CONST  ? SYMBOL_FN
-                    : m->is_static         ? SYMBOL_GLOBAL
                                            : SYMBOL_CONST;
         sym->name = text;
         sym->pos = m->name_pos;
@@ -1312,7 +1304,7 @@ void sema_declare_body_constants(struct checker *c)
         for (j = 0; j < it->member_count; j++) {
             struct item *m = it->members[j];
             struct symbol *sym;
-            if (m->kind != ITEM_CONST || m->is_static) {
+            if (m->kind != ITEM_CONST) {
                 continue;
             }
             sym = arena_alloc(c->arena, sizeof *sym);
@@ -1369,14 +1361,14 @@ void sema_declare_all_members(struct checker *c)
             sema_leave(c, &outer);
         }
     }
-    /* DESIGN: a static field and a constant of a body hold values of
-       the program text, as a constant of the module does. They are
-       checked whether or not code reads them, by T057 of
-       docs/audit/tests-findings.md, so a default that is no constant
-       expression is refused in a field that nothing reads. A body of a
-       generic type folds them with its type parameters open, as its
+    /* DESIGN: a constant of a body holds a value of the program
+       text, as a constant of the module does. It is checked whether or
+       not code reads it, by T057 of
+       docs/audit/tests-findings.md, so a value that is no constant
+       expression is refused in a constant that nothing reads. A body of a
+       generic type folds it with its type parameters open, as its
        first copy did, and each copy puts its arguments into the value.
-       A library file then carries them, by T202 of
+       A library file then carries it, by T202 of
        docs/audit/tests-findings.md. */
     for (i = 0; i < module->item_count; i++) {
         struct item *it = module->items[i];
@@ -1407,6 +1399,9 @@ void sema_check_signatures(struct checker *c)
         if (it->kind == ITEM_FN || it->kind == ITEM_EXTERN_FN) {
             check_defaults(c, it);
             check_owned(c, it);
+        }
+        if (it->kind == ITEM_FN && it->worker) {
+            sema_check_worker(c, it);
         }
         sema_enter_within(c, it, &outer);
         for (j = 0; it->symbol != NULL && j < it->member_count; j++) {

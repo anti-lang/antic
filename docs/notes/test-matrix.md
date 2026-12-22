@@ -136,11 +136,11 @@ The members of a class body, from `parser_item.c` and `parser_decl.c`:
 |---|---|
 | field `x: T = e`, with `pub` or private | `FIELD_PLAIN` |
 | field with `implements` | `FIELD_IMPL` |
-| field marks `atomic`, `own`, `static atomic` | marks of a field |
+| field mark `own` | a mark of a field |
 | bitfield `x: u8 : 3` | a field with bits |
 | `fn f(self, a: A)`, a static `fn f(a: A)` | `ITEM_FN`, `FN_PLAIN` |
 | `abstract fn`, `concrete fn`, `concrete fn Base::f` | `FN_ABSTRACT`, `FN_CONCRETE` |
-| `static fn`, `operator fn` | `ITEM_FN` with a mark |
+| `operator fn` | `ITEM_FN` with a mark |
 | `const N: T = e;` | `ITEM_CONST` |
 
 The body of a struct, from `struct_item` of `parser_item.c` and
@@ -232,7 +232,6 @@ builds. `src/antic/ast.h` and `src/antic/ast_dump.c` name them:
 
 | Form | Node kind |
 |---|---|
-| `a.load()`, `store`, `swap`, `add`, `sub`, `and`, `or`, `compare_swap` of an atomic | `EXPR_ATOMIC` |
 | `it.to_slice()` of an iterator | `EXPR_COLLECT` |
 
 ### Operators
@@ -317,8 +316,8 @@ result of an exported function and of a callback.
 | `(A, B)` | `TYPEX_TUPLE` |
 | `?T` | `TYPEX_OPTIONAL` |, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms` | none |
 
-The mark `own` stands before a type, `lent` before the result of `operator
-fn value` and a part of its tuple, and `atomic` before the name of a field.
+The mark `own` stands before a type, and `lent` before the result of `operator
+fn value` and a part of its tuple.
 
 ### Clauses
 
@@ -379,7 +378,6 @@ apart, and marks of `struct type` and of a symbol split them further:
 | lent value | `lent`, `types_is_lent`, `types_holds_lent` |
 | may-fail result | `may_fail` and `has_out` of a function type |
 | a function that never returns | `never` of a function type |
-| atomic | `atomic` of a field, `sema_thread.c` |
 | struct | `TYPE_STRUCT` |
 | packed struct | `packed` of a struct |
 | union | `is_union`, `types_holds_union` |
@@ -405,8 +403,6 @@ A checked tree does not tell the others apart, so each is a row of the
 matrix instead of a kind:
 
 - An owning value is the row "`own` field or parameter".
-- An atomic is the rows "`atomic` field" and "atomic `load`" to
-  "atomic `compare_swap`".
 - A closure is the row "anonymous function" and the context "closure".
 - A C type prints as the integer of its width, so `c.int` counts as `i32`.
 
@@ -435,15 +431,15 @@ column means that no source holds the row at all.
 | Construct | Held, with the first source that holds it | Open |
 |---|---|---|
 | `if` | function `programs/alias_access`, method `programs/construct_args`, loop body `programs/args`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `if let` `matrix/flow_if`, `defer` `matrix/flow_if`, catch handler `programs/catch_exits`, closure `programs/closures`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `programs/caller_params`, library module `modules/chain/com/example/animal` | none |
-| `else` of an `if` | function `programs/argument_order`, method `programs/lock_free_queue`, loop body `programs/lock_free_queue`, switch arm `matrix/flow_else`, `if let` `matrix/flow_else`, `defer` `matrix/flow_else`, catch handler `matrix/flow_else`, closure `matrix/flow_else`, worker `matrix/flow_else`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_else`, library module `modules/flow/com/example/flow` | none |
+| `else` of an `if` | function `programs/argument_order`, method `matrix/flow_else`, loop body `matrix/flow_else`, switch arm `matrix/flow_else`, `if let` `matrix/flow_else`, `defer` `matrix/flow_else`, catch handler `matrix/flow_else`, closure `matrix/flow_else`, worker `matrix/flow_else`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_else`, library module `modules/flow/com/example/flow` | none |
 | `while` | function `programs/alloc_owning`, method `matrix/flow_while`, loop body `programs/handler_exit_temps`, switch arm `matrix/flow_while`, `if let` `matrix/flow_while`, `defer` `matrix/flow_while`, catch handler `matrix/flow_while`, closure `matrix/flow_while`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/defaults/com/example/greeter` | none |
 | `for i in lo..hi` | function `programs/arith_facts`, method `programs/generic_copies`, loop body `matrix/flow_nested_arrays_with_break_and_continue`, switch arm `matrix/flow_for_range`, `if let` `matrix/flow_for_range`, `defer` `matrix/flow_for_range`, catch handler `matrix/flow_for_range`, closure `matrix/flow_for_range`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `matrix/classes_generics`, library module `modules/closures/com/example/walk` | none |
 | `for x in e` | function `matrix/threads_statements_of_a_worker`, method `matrix/flow_for_each`, loop body `programs/iteration`, switch arm `matrix/flow_for_each`, `if let` `matrix/flow_for_each`, `defer` `matrix/flow_for_each`, catch handler `matrix/flow_for_each`, closure `matrix/classes_operators`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `programs/for_patterns`, library module `modules/closures/com/example/walk` | none |
 | `for x in &e` | function `programs/for_loop`, method `matrix/flow_for_lent`, loop body `matrix/flow_for_lent`, switch arm `matrix/flow_for_lent`, `if let` `matrix/flow_for_lent`, `defer` `matrix/flow_for_lent`, catch handler `matrix/flow_for_lent`, closure `matrix/flow_for_lent`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `programs/walk_generic`, library module `modules/generics/com/example/gen` | none |
 | `for i, x in e` | function `programs/for_patterns`, method `matrix/flow_for_index`, loop body `matrix/flow_for_index`, switch arm `matrix/flow_for_index`, `if let` `matrix/flow_for_index`, `defer` `matrix/flow_for_index`, catch handler `matrix/flow_for_index`, closure `matrix/flow_for_index`, worker `matrix/flow_for_index`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_for_index`, library module `modules/flow/com/example/flow` | none |
-| `break` | function `programs/by_ends`, method `programs/lock_free_queue`, loop body `programs/by_ends`, switch arm `matrix/flow_break`, `if let` `matrix/flow_break`, `defer` `matrix/flow_break`, catch handler `programs/catch_exits`, closure `matrix/flow_break`, worker `matrix/flow_break`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_break`, library module `modules/flow/com/example/flow` | none |
+| `break` | function `programs/by_ends`, method `matrix/flow_break`, loop body `programs/by_ends`, switch arm `matrix/flow_break`, `if let` `matrix/flow_break`, `defer` `matrix/flow_break`, catch handler `programs/catch_exits`, closure `matrix/flow_break`, worker `matrix/flow_break`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_break`, library module `modules/flow/com/example/flow` | none |
 | `continue` | function `programs/arith_facts`, method `matrix/flow_continue`, loop body `programs/arith_facts`, switch arm `matrix/flow_continue`, `if let` `matrix/flow_continue`, `defer` `matrix/flow_continue`, catch handler `programs/catch_exits`, closure `matrix/flow_continue`, worker `matrix/flow_continue`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_continue`, library module `modules/flow/com/example/flow` | none |
-| `return` of a value | function `programs/alias_access`, method `programs/atomics`, loop body `programs/args`, switch arm `programs/switch_stmt`, `if let` `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `defer` `matrix/flow_return_value_in_defer` T001 T001, catch handler `programs/catch_exits`, closure `programs/closures`, worker `matrix/threads_statements_of_a_worker`, generic body `programs/caller_params`, library module `modules/access/com/example/ledger`, `tests` block `anti-test/com/example/flow` | none |
+| `return` of a value | function `programs/alias_access`, method `matrix/classes_statics`, loop body `programs/args`, switch arm `programs/switch_stmt`, `if let` `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, `defer` `matrix/flow_return_value_in_defer` T001 T001, catch handler `programs/catch_exits`, closure `programs/closures`, worker `matrix/threads_statements_of_a_worker`, generic body `programs/caller_params`, library module `modules/access/com/example/ledger`, `tests` block `anti-test/com/example/flow` | none |
 | `return` alone | function `programs/handler_yields_none`, method `std/builder_take_in`, loop body `std/builder_take_in`, switch arm `matrix/flow_return_plain_in_arm`, `if let` `matrix/flow_return_plain_in_if_let`, `defer` `matrix/flow_return_plain_in_defer` T001 T001, catch handler `programs/pattern_walk`, closure `matrix/flow_return_plain_in_closure`, worker `matrix/flow_return_plain_in_worker`, `tests` block `anti-test/com/example/flow`, generic body `std/collection_parts`, library module `modules/flow/com/example/flow` | none |
 | `switch` | function `programs/alias_unions`, method `matrix/flow_switch`, loop body `matrix/threads_statements_of_a_worker`, switch arm `matrix/flow_switch`, `if let` `matrix/flow_switch`, `defer` `matrix/flow_switch`, catch handler `matrix/flow_switch`, closure `matrix/flow_switch`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, library module `modules/flow/com/example/flow` | none |
 | `else` of a `switch` | function `programs/nested_locals`, method `matrix/classes_construct_sets_through_statements`, loop body `matrix/threads_statements_of_a_worker`, switch arm `matrix/flow_switch_else`, `if let` `matrix/flow_switch_else`, `defer` `matrix/flow_switch_else`, catch handler `matrix/flow_switch_else`, closure `matrix/flow_switch_else`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/flow`, generic body `matrix/flow_switch_else`, library module `modules/flow/com/example/flow` | none |
@@ -591,7 +587,7 @@ not change what it does. The second table holds each operator by itself.
 | wrapping operator, `+% -% *%` | module level `programs/wrapping`, function `programs/arith_facts`, method `bench/objects`, loop body `programs/arith_facts`, switch arm `matrix/values_arithmetic`, `if let` `matrix/values_arithmetic`, `defer` `matrix/values_arithmetic`, catch handler `matrix/values_arithmetic`, closure `matrix/values_arithmetic`, worker `matrix/values_arithmetic`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_arithmetic`, library module `modules/values/com/example/values` | none |
 | shift, `<< >>` | module level `matrix/values_types_and_constants`, function `programs/narrow_ops`, loop body `programs/llvm_division`, generic body `dump/generics_syntax`, method `matrix/values_bits_and_assignments`, switch arm `matrix/values_bits_and_assignments`, `if let` `matrix/values_bits_and_assignments`, `defer` `matrix/values_bits_and_assignments`, catch handler `matrix/values_bits_and_assignments`, closure `matrix/values_bits_and_assignments`, worker `matrix/values_bits_and_assignments`, `tests` block `anti-test/com/example/values`, library module `modules/values/com/example/values` | none |
 | bitwise operator, `& \| ^ ~` | function `programs/compare_bits`, method `programs/union_name`, loop body `programs/scalar_ops`, module level `matrix/values_at_module_level`, switch arm `matrix/values_bits_and_assignments`, `if let` `matrix/values_bits_and_assignments`, `defer` `matrix/values_bits_and_assignments`, catch handler `matrix/values_bits_and_assignments`, closure `matrix/values_bits_and_assignments`, worker `matrix/values_bits_and_assignments`, `tests` block `anti-test/com/example/values`, generic body `matrix/values_bits_and_assignments`, library module `modules/values/com/example/values` | none |
-| comparison, `== != < <= > >=` | module level `programs/const_text_compare`, function `programs/alias_access`, method `programs/caller_params`, loop body `programs/alloc_owning`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, catch handler `programs/catch_exits`, closure `programs/closures`, worker `programs/lock_free_queue`, `tests` block `programs/test_blocks`, generic body `programs/caller_params`, library module `modules/access/com/example/ledger`, `if let` `matrix/values_bits_and_assignments`, `defer` `matrix/values_bits_and_assignments` | none |
+| comparison, `== != < <= > >=` | module level `programs/const_text_compare`, function `programs/alias_access`, method `programs/caller_params`, loop body `programs/alloc_owning`, switch arm `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, catch handler `programs/catch_exits`, closure `programs/closures`, worker `matrix/threads_statements_of_a_worker`, `tests` block `programs/test_blocks`, generic body `programs/caller_params`, library module `modules/access/com/example/ledger`, `if let` `matrix/values_bits_and_assignments`, `defer` `matrix/values_bits_and_assignments` | none |
 | unary `-` and `!` | module level `programs/class_bitfields`, function `programs/alias_bytes`, method `programs/eq_default`, loop body `programs/arith_facts`, catch handler `programs/closures`, closure `programs/generic_fn_args`, worker `matrix/values_arithmetic`, `tests` block `anti-test/com/example/greeting`, generic body `programs/generic_hooks`, library module `modules/generic_hooks/com/example/row`, switch arm `matrix/values_arithmetic`, `if let` `matrix/values_arithmetic`, `defer` `matrix/values_arithmetic` | none |
 | `as` | module level `programs/eq_hash_agree`, function `programs/alias_access`, method `programs/array_local`, loop body `programs/arith_facts`, switch arm `programs/generic_copies`, `if let` `matrix/flow_and_values_in_an_arm_an_if_let_and_a_generic`, catch handler `programs/catch_exits`, closure `programs/effects_edges`, worker `matrix/values_arithmetic`, generic body `programs/generic_copies`, library module `modules/chain/com/example/animal`, `defer` `matrix/values_arithmetic`, `tests` block `anti-test/com/example/values` | none |
 | index `e[i]` | function `programs/alias_arrays`, method `programs/for_patterns`, loop body `programs/alloc_owning`, closure `matrix/classes_generics`, worker `matrix/checks_unused_result_passes_in_contexts`, generic body `matrix/classes_generics`, library module `modules/generic_hooks/com/example/row`, module level `matrix/values_at_module_level`, switch arm `matrix/values_aggregates_records_and_reads`, `if let` `matrix/values_aggregates_records_and_reads`, `defer` `matrix/values_aggregates_records_and_reads`, catch handler `matrix/values_aggregates_records_and_reads`, `tests` block `anti-test/com/example/values` | none |
@@ -750,7 +746,7 @@ of lowering meet:
 | `values_text_kinds` | the literals of text and bytes, and `f"..."` on each kind it writes | |
 | `values_other_operators` | the comparisons on the kinds that are no numbers, with `>`, `<=` and `>=` from an `operator fn lt` | |
 | `values_kind_pairs` | a value of a type parameter in the constructs that take one, the operators on a proved optional, and two failing calls as the operands of one operator | |
-| `values_optional_unchecked`, `values_repeat_owning`, `values_compound_of_an_atomic_field` | an operator on an optional no test has proved, an array repeat of a value that owns something, `+=` on an atomic | |
+| `values_optional_unchecked`, `values_repeat_owning` | an operator on an optional no test has proved, an array repeat of a value that owns something | |
 | `values_literal_above_<type>`, `values_literal_below_<type>` | an integer literal past a limit of its type | |
 | `values_const_divides_by_zero` and the other `values_const_<error>` refusals | the errors of a constant expression, with the operation and the values in the message | |
 
@@ -819,7 +815,6 @@ has no test here.
 | bitfield `x: u8 : 3` | `programs/bitfields` | none |
 | default of a field | `programs/alias_class_pointers` | none |
 | default of a parameter | `programs/class_literal_defaults` | none |
-| `static atomic` field | `programs/alloc_owning` | none |
 
 The step `types` filled the table above and wrote the tests of the types
 themselves. `tests/matrix/` holds its sources under the names `types_*`.
@@ -862,7 +857,6 @@ Where two rules meet, and where three do:
   field at offset 1, in `types_packed_and_aligned`.
 - A packed struct, a lent element and a compound assignment: the line
   `lent elements` of `types_packed_and_aligned`.
-- A packed class and an atomic field: `types_atomic_in_packed_class`, T022.
 - A bitfield and a failing call, a closure, a lent element,
   `==` and the hash: the part `other_rules` of
   `types_bitfields_and_unions`.
@@ -909,13 +903,13 @@ in a field, in an inner array and in a write.
 
 | Construct | Held, with the first source that holds it | Open |
 |---|---|---|
-| `alloc` of a literal | function `programs/alias_access`, method `programs/catch_exits`, loop body `matrix/threads_statements_of_a_worker`, catch handler `errors/worker_walk`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/chain/com/example/dog`, module level `matrix/ownership_alloc_of_a_literal_at_module_level`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts` | none |
+| `alloc` of a literal | function `programs/alias_access`, method `programs/catch_exits`, loop body `matrix/threads_statements_of_a_worker`, catch handler `matrix/ownership_alloc_in_contexts`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/chain/com/example/dog`, module level `matrix/ownership_alloc_of_a_literal_at_module_level`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts` | none |
 | `alloc(T, n)` | function `programs/alias_integers`, method `programs/generic_copies`, generic body `programs/generic_copies`, library module `modules/generics/com/example/gen`, module level `matrix/ownership_alloc_of_many_at_module_level`, loop body `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, worker `matrix/ownership_alloc_in_contexts`, `tests` block `anti-test/com/example/ownership` | none |
 | `alloc` of a class with arguments | function `programs/construct_args`, module level `matrix/ownership_alloc_with_arguments_at_module_level`, method `matrix/ownership_alloc_in_contexts`, loop body `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, worker `matrix/ownership_alloc_in_contexts`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/ownership_alloc_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
 | `free` | function `programs/alias_integers`, method `matrix/ownership_alloc_in_contexts`, loop body `matrix/ownership_alloc_in_contexts`, worker `matrix/threads_statements_of_a_worker`, `tests` block `traps/memory_checks_tests`, generic body `programs/generic_copies`, library module `modules/closures/com/example/walk`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, `defer` `matrix/ownership_alloc_in_contexts`, catch handler `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts` | none |
-| `delete` | function `programs/alias_class_pointers`, loop body `std/collection`, `defer` `programs/may_fail_table`, catch handler `programs/catch_moves`, worker `errors/worker_walk`, `tests` block `anti-test/com/example/ownership`, method `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, generic body `matrix/ownership_alloc_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
+| `delete` | function `programs/alias_class_pointers`, loop body `std/collection`, `defer` `programs/may_fail_table`, catch handler `programs/catch_moves`, worker `matrix/threads_statements_of_a_worker`, `tests` block `anti-test/com/example/ownership`, method `matrix/ownership_alloc_in_contexts`, switch arm `matrix/ownership_alloc_in_contexts`, `if let` `matrix/ownership_alloc_in_contexts`, closure `matrix/ownership_alloc_in_contexts`, generic body `matrix/ownership_alloc_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
 | `destroy(p)` of a pointer to a type parameter | generic body `programs/owning_values`, library module `modules/ownership/com/example/ownership`, method `matrix/ownership_dup_and_destroy_in_contexts`, loop body `matrix/ownership_dup_and_destroy_in_contexts`, switch arm `matrix/ownership_dup_and_destroy_in_contexts`, `if let` `matrix/ownership_dup_and_destroy_in_contexts`, `defer` `matrix/ownership_dup_and_destroy_in_contexts`, catch handler `matrix/ownership_dup_and_destroy_in_contexts`, closure `matrix/ownership_dup_and_destroy_in_contexts` | function, worker, `tests` block: a function without type parameters holds no pointer to a value of one, a `worker fn` takes none by `G-11`, and a function of a `tests` block takes no type parameters |
-| `dup(x)` of a value of a type parameter | generic body `programs/caller_params`, method `matrix/classes_generics`, library module `modules/direct/com/example/frame`, loop body `matrix/ownership_dup_and_destroy_in_contexts`, switch arm `matrix/ownership_dup_and_destroy_in_contexts`, `if let` `matrix/ownership_dup_and_destroy_in_contexts`, `defer` `matrix/ownership_dup_and_destroy_in_contexts`, catch handler `matrix/ownership_dup_and_destroy_in_contexts`, closure `matrix/ownership_dup_and_destroy_in_contexts` | function, worker, module level, `tests` block: a function without type parameters, a worker and a constant hold no value of one, and a function of a `tests` block takes no type parameters |
+| `dup(x)` of a value of a type parameter | generic body `programs/caller_params`, method `matrix/classes_generics`, library module `modules/direct/com/example/frame`, loop body `matrix/ownership_dup_and_destroy_in_contexts`, switch arm `matrix/ownership_dup_and_destroy_in_contexts`, `if let` `matrix/ownership_dup_and_destroy_in_contexts`, `defer` `matrix/ownership_dup_and_destroy_in_contexts`, catch handler `matrix/ownership_dup_and_destroy_in_contexts`, closure `matrix/ownership_dup_and_destroy_in_contexts` | worker, function, worker, module level, `tests` block: a function without type parameters, a worker and a constant hold no value of one, and a function of a `tests` block takes no type parameters |
 | address `&x` | function `programs/alias_access`, method `programs/caller_params`, loop body `programs/arith_facts`, switch arm `programs/nested_locals`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `programs/nested_locals`, catch handler `programs/catch_moves`, closure `matrix/classes_generics`, worker `matrix/checks_escaping_local_passes_in_contexts`, generic body `matrix/checks_escaping_local_passes_in_contexts`, library module `modules/defaults/com/example/greeter`, module level `matrix/ownership_address_at_module_level`, `tests` block `anti-test/com/example/ownership` | none |
 | read through `*p` | function `programs/alias_access`, method `programs/table_rewrite`, loop body `matrix/threads_statements_of_a_worker`, closure `matrix/ownership_pointers_in_contexts`, worker `matrix/threads_statements_of_a_worker`, generic body `matrix/ownership_pointers_in_contexts`, library module `modules/generics/com/example/gen`, switch arm `matrix/ownership_pointers_in_contexts`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | module level: a constant holds no pointer but `none`, since `&` of a constant and `alloc` are no constant expressions, so `*p` has nothing to read there |
 | `none` | module level `programs/alloc_owning`, function `programs/alias_access`, method `matrix/ownership_pointers_in_contexts`, loop body `matrix/ownership_pointers_in_contexts`, switch arm `matrix/ownership_pointers_in_contexts`, catch handler `programs/handler_yields_none`, worker `matrix/ownership_pointers_in_contexts`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/generics/com/example/gen`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | none |
@@ -997,10 +991,6 @@ places a value goes. `tests/matrix/` holds its sources under the names
 
 Where two rules meet, and where three do:
 
-- A worker, an `own` parameter and a local that owns memory:
-  `matrix/ownership_own_parameter_of_a_worker`.
-- A worker, a parameter that is not `own` and a fresh owning value:
-  `matrix/ownership_fresh_value_at_a_worker`.
 - A `catch` handler, `yield` and an existing owning value: the seven
   refusals `matrix/ownership_yield_copies_*`, T038.
 - A temporary, an owning value and a read by a test for `none` or by an
@@ -1014,7 +1004,7 @@ Where two rules meet, and where three do:
   `matrix/ownership_generic_values`.
 - A `defer` and an owning local on the fail path:
   `matrix/ownership_teardown_at_every_exit`.
-- A generic of a library module and a `static atomic` field: the test
+- A generic of a library module and an `Atomic`: the test
   `modules_generic_atomic`, T029.
 - `if let`, `let ... else` and the result of `as?`:
   `matrix/ownership_downcast_in_an_if_let` and `_in_a_let_else`, T036.
@@ -1143,31 +1133,10 @@ Where two rules meet, and where three do:
 
 | Construct | Held, with the first source that holds it | Open |
 |---|---|---|
-| `worker fn` | module level `matrix/threads_statements_of_a_worker`, library module `modules/closures/com/example/walk` | generic: a `worker fn` takes no type parameters, by `G-11` |
-| atomic `load` | function `programs/alloc_owning`, method `matrix/threads_atomic_places`, loop body `matrix/threads_statements_of_a_worker`, worker `matrix/threads_statements_of_a_worker`, generic body `matrix/threads_atomic_places`, module level the refusal `matrix/threads_atomic_load_at_module_level`, switch arm `matrix/threads_atomic_places`, `if let` `matrix/threads_atomic_places`, `defer` `matrix/threads_atomic_places`, catch handler `matrix/threads_atomic_places`, closure `matrix/threads_atomic_places`, `tests` block `anti-test/com/example/threads`, library module `modules/threads/com/example/threads` | none |
-| atomic `store` | function `programs/atomic_widths`, loop body `matrix/threads_statements_of_a_worker`, worker `matrix/threads_statements_of_a_worker`, method `matrix/threads_atomic_places`, switch arm `matrix/threads_atomic_places`, `if let` `matrix/threads_atomic_places`, `defer` `matrix/threads_atomic_places`, catch handler `matrix/threads_atomic_places`, closure `matrix/threads_atomic_places`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_places`, library module `modules/threads/com/example/threads` | module level: the call gives no value, and a constant or a default takes one |
-| atomic `swap` | function `programs/atomic_widths`, module level the refusal `matrix/threads_atomic_swap_at_module_level`, method `matrix/threads_atomic_places`, loop body `matrix/threads_atomic_places`, switch arm `matrix/threads_atomic_places`, `if let` `matrix/threads_atomic_places`, `defer` `matrix/threads_atomic_places`, catch handler `matrix/threads_atomic_places`, closure `matrix/threads_atomic_places`, worker `matrix/threads_atomic_places`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_places`, library module `modules/threads/com/example/threads` | none |
-| atomic `add` | function `programs/alloc_owning`, method `programs/atomics`, loop body `matrix/threads_atomic_arithmetic`, switch arm `matrix/threads_atomic_arithmetic`, `if let` `matrix/threads_atomic_arithmetic`, closure `matrix/threads_atomic_arithmetic`, worker `matrix/threads_statements_of_a_worker`, generic body `matrix/threads_atomic_arithmetic`, library module `modules/sync/com/example/queue`, module level the refusal `matrix/threads_atomic_add_at_module_level`, `defer` `matrix/threads_atomic_arithmetic`, catch handler `matrix/threads_atomic_arithmetic`, `tests` block `anti-test/com/example/threads` | none |
-| atomic `sub` | function `programs/atomic_widths`, method `programs/alloc_owning`, module level the refusal `matrix/threads_atomic_sub_at_module_level`, loop body `matrix/threads_atomic_arithmetic`, switch arm `matrix/threads_atomic_arithmetic`, `if let` `matrix/threads_atomic_arithmetic`, `defer` `matrix/threads_atomic_arithmetic`, catch handler `matrix/threads_atomic_arithmetic`, closure `matrix/threads_atomic_arithmetic`, worker `matrix/threads_atomic_arithmetic`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_arithmetic`, library module `modules/threads/com/example/threads` | none |
-| atomic `and` | function `programs/atomic_widths`, module level the refusal `matrix/threads_atomic_and_at_module_level`, method `matrix/threads_atomic_arithmetic`, loop body `matrix/threads_atomic_arithmetic`, switch arm `matrix/threads_atomic_arithmetic`, `if let` `matrix/threads_atomic_arithmetic`, `defer` `matrix/threads_atomic_arithmetic`, catch handler `matrix/threads_atomic_arithmetic`, closure `matrix/threads_atomic_arithmetic`, worker `matrix/threads_atomic_arithmetic`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_arithmetic`, library module `modules/threads/com/example/threads` | none |
-| atomic `or` | function `programs/atomic_widths`, module level the refusal `matrix/threads_atomic_or_at_module_level`, method `matrix/threads_atomic_arithmetic`, loop body `matrix/threads_atomic_arithmetic`, switch arm `matrix/threads_atomic_arithmetic`, `if let` `matrix/threads_atomic_arithmetic`, `defer` `matrix/threads_atomic_arithmetic`, catch handler `matrix/threads_atomic_arithmetic`, closure `matrix/threads_atomic_arithmetic`, worker `matrix/threads_atomic_arithmetic`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_arithmetic`, library module `modules/threads/com/example/threads` | none |
-| atomic `compare_swap` | function `programs/atomic_widths`, method `programs/lock_free_queue`, loop body `programs/lock_free_queue`, module level the refusal `matrix/threads_atomic_compare_swap_at_module_level`, switch arm `matrix/threads_atomic_places`, `if let` `matrix/threads_atomic_places`, `defer` `matrix/threads_atomic_places`, catch handler `matrix/threads_atomic_places`, closure `matrix/threads_atomic_places`, worker `matrix/threads_atomic_places`, `tests` block `anti-test/com/example/threads`, generic body `matrix/threads_atomic_places`, library module `modules/threads/com/example/threads` | none |
-| `atomic` field | `programs/atomics` | none |
+| `worker fn` | module level `matrix/threads_statements_of_a_worker`, library module `modules/threads/com/example/threads` | generic: a `worker fn` takes no type parameters, by `G-11` |
+| `Atomic<T>` as a field | `matrix/threads_atomic_places` | none |
 
-The kinds of threads:
-
-| Construct | Kinds held | Kinds open |
-|---|---|---|
-| atomic `load` | i8 `programs/atomic_widths`, i16 `programs/atomic_widths`, i32 `programs/atomic_widths`, int `programs/alloc_owning`, byte `programs/atomic_widths`, bool `programs/atomic_widths`, nullable pointer `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, pointer `matrix/threads_atomic_kinds`, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `store` | i8 `programs/atomic_widths`, i16 `programs/atomic_widths`, i32 `programs/atomic_widths`, int `programs/atomic_widths`, byte `programs/atomic_widths`, bool `programs/atomic_widths`, pointer `programs/atomic_widths`, nullable pointer `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `swap` | i8 `programs/atomic_widths`, i16 `programs/atomic_widths`, i32 `asm/atomics`, int `programs/atomic_widths`, bool `programs/atomic_widths`, pointer `programs/atomic_widths`, nullable pointer `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, byte `matrix/threads_atomic_kinds`, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `add` | i8 `programs/atomic_widths`, i16 `programs/atomic_widths`, i32 `programs/atomic_widths`, int `programs/alloc_owning`, byte `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, bool the refusal `matrix/threads_atomic_add_on_a_bool` T060, pointer the refusal `matrix/threads_atomic_add_on_a_pointer` T060, nullable pointer the refusal `matrix/threads_atomic_add_on_a_nullable_pointer` T060, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `sub` | i8 `programs/atomic_widths`, i16 `asm/atomics`, i32 `programs/atomic_widths`, int `programs/alloc_owning`, byte `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, bool the refusal `matrix/threads_atomic_sub_on_a_bool` T060, pointer the refusal `matrix/threads_atomic_sub_on_a_pointer` T060, nullable pointer the refusal `matrix/threads_atomic_sub_on_a_nullable_pointer` T060, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `and` | i8 `programs/atomic_widths`, i16 `asm/atomics`, i32 `asm/atomics`, int `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, byte `matrix/threads_atomic_kinds`, bool `matrix/threads_atomic_kinds`, pointer the refusal `matrix/threads_atomic_and_on_a_pointer` T060, nullable pointer the refusal `matrix/threads_atomic_and_on_a_nullable_pointer` T060, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `or` | i8 `programs/atomic_widths`, i16 `asm/atomics`, i32 `asm/atomics`, int `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, byte `matrix/threads_atomic_kinds`, bool `matrix/threads_atomic_kinds`, pointer the refusal `matrix/threads_atomic_or_on_a_pointer` T060, nullable pointer the refusal `matrix/threads_atomic_or_on_a_nullable_pointer` T060, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-| atomic `compare_swap` | i8 `asm/atomics`, i16 `programs/atomic_widths`, i32 `programs/atomic_widths`, int `programs/atomic_widths`, bool `programs/atomic_widths`, pointer `programs/atomic_widths`, nullable pointer `programs/atomic_widths`, i64 `matrix/threads_atomic_kinds`, u8 `matrix/threads_atomic_kinds`, u16 `matrix/threads_atomic_kinds`, u32 `matrix/threads_atomic_kinds`, u64 `matrix/threads_atomic_kinds`, uint `matrix/threads_atomic_kinds`, byte `matrix/threads_atomic_kinds`, enum the refusal `matrix/threads_atomic_field_of_an_enum` T059 | none |
-
-The step `threads` filled the two tables above on 2026-10-12.
+The step `threads` filled the table above on 2026-10-12.
 `tests/matrix/` holds its sources under the names `threads_*`.
 
 - `matrix/threads_atomic_places` and `matrix/threads_atomic_arithmetic` hold
@@ -1181,23 +1150,19 @@ The step `threads` filled the two tables above on 2026-10-12.
   generic one. The client calls four workers of the library. A direct import
   brings two of the names, and `threads.keep` and `threads.count` name the
   module.
-- A construct that gives a value is refused in a constant, by the refusals
-  `matrix/threads_*_at_module_level`. `store` gives no value, so that cell
-  cannot exist.
-- `matrix/threads_atomic_kinds` runs the operations on each kind an atomic
-  field holds. `matrix/threads_worker_kinds` passes each kind through a
-  worker, which has no row in the kinds table.
-- An atomic holds no enum, which `matrix/threads_atomic_field_of_an_enum`
-  refuses.
+- `matrix/threads_atomic_kinds` runs the operations on each integer an
+  `Atomic` holds, and `matrix/threads_atomic_of_no_integer` refuses the
+  others. `matrix/threads_worker_kinds` sends each kind that may be sent
+  through `thread.start` and `thread.parallel`.
 
 The constructs of the area that have no row of their own:
 
-- A worker as a value and a worker that may fail:
-  `matrix/threads_worker_as_a_value`.
+- A worker as a value: `matrix/threads_worker_as_a_value`.
 - More than one thread: `matrix/threads_compare_swap_loop_keeps_the_largest_value`,
-  `matrix/threads_static_atomic_counter_of_a_class_bumped_by_threads`,
-  `programs/lock_free_queue` and `programs/workers_share_an_atomic`. Each starts its threads with
-  `anti_rt_thread_start` of the runtime.
+  `matrix/threads_pool` and `matrix/threads_shared`. Each starts its workers through
+  `anti.thread`.
+- The checks of `anti.thread` in a dev build and in a release build, a stale
+  `Job` among them: the cases of `tests/runners/run_thread_checks.cmake`.
 - The pool, the channels and the lock orders of the runtime: the cases of
   `tests/unit/test_threads.c`, `tests/unit/test_channels.c` and
   `tests/unit/test_lock.c`, which `unit_threads`, `unit_channels` and
@@ -1210,31 +1175,20 @@ The constructs of the area that have no row of their own:
   `matrix/threads_words_of_the_old_locks_are_names` and
   `matrix/threads_words_of_the_old_constructs_are_names`. The refusals
   `matrix/threads_*_is_refused` hold the forms that are gone, one each.
-- The refusals of the area that no other line names hold the atomic operations
-  that do not exist and the forms of `static` and of `worker`.
+- The refusals of the area that no other line names hold the forms of `worker`
+  and what `Atomic`, `Locked` and `Channel` do not take.
 
 Where two rules meet, and where three do:
 
-- A generic class, an atomic field and its type argument:
-  `matrix/threads_atomic_field_of_a_type_parameter_that_is_f64`, T059.
-- An atomic field of a captured local and a closure:
+- A generic class, an `Atomic` and its type argument:
+  `matrix/threads_atomic_of_a_type_parameter`, T059.
+- An `Atomic` of a captured local and a closure:
   `matrix/threads_atomic_captures`.
-- An atomic, an arithmetic operation and a `bool` or a pointer: ten
-  refusals `matrix/threads_atomic_*_on_a_*`, T060.
-- A static field, its default and a call:
-  `matrix/threads_static_default_is_a_call` and
-  `matrix/threads_static_default_is_a_load`, T057.
 
 The rules of threads of "Rules of 2026-10-13":
 
 - R086, a worker named `m.f`: the client of `modules_threads`.
-- R089, an atomic `add` that wraps:
-  `matrix/threads_atomic_add_past_the_highest_value`.
-- R091, an atomic `char` and `and` and `or` of an atomic `bool`:
-  `matrix/threads_atomic_kinds`.
-- A function at a parameter of a worker, which captures nothing: the
-  refusals `matrix/threads_closure_at_a_worker` and
-  `matrix/threads_function_parameter_at_a_worker`.
+- R089, an atomic `add` that wraps: `programs/atomic_widths`.
 
 ### Classes
 
@@ -1256,7 +1210,6 @@ The rules of threads of "Rules of 2026-10-13":
 | `pub` member | `programs/alias_class_pointers` | none |
 | private member | `programs/private_calls` | none |
 | `self.super.f()` | `programs/construct_base` | none |
-| `static` member | `matrix/classes_statics` | none |
 
 The step `classes` filled the table above on 2026-10-12. `tests/matrix/`
 holds its sources under the names `classes_*`. The rows of the table are
@@ -1270,7 +1223,7 @@ The programs below hold them in the places of "The contexts".
   `matrix/flow_<construct>` does. The first three hold the calls through
   the tables with `self.super.f()` and a second call, the ways an
   object is made and torn down, and `is`, `as`, `as?` and `==` on pointers
-  of a chain. The other four hold the static members and two module
+  of a chain. The other four hold the static functions and two module
   variables, the
   operators with the default `==` and the hash, the generics, and the
   functions of the root.
@@ -1283,7 +1236,7 @@ The programs below hold them in the places of "The contexts".
 - `modules/classes/com/example/classes` is the library of the test
   `modules_classes`. It holds each construct in a plain function and in a
   generic one. The client inherits a class of it and implements an
-  interface of it. A static field or a constant of a class in a generic
+  interface of it. A constant of a class in a generic
   function of a library stands in `modules_generic_atomic` and
   `modules_generic_class_constant`, T029.
 - A construct that gives a value is refused in a constant: five refusals
@@ -1322,9 +1275,8 @@ The rules of the area, each in a program of its own:
 
 Where two rules meet, and where three do:
 
-- A generic class, a constant or a static field and the type argument:
-  `matrix/classes_constant_of_a_generic_class` and
-  `matrix/classes_static_of_a_generic_class`, T072.
+- A generic class, a constant and the type argument:
+  `matrix/classes_constant_of_a_generic_class`, T072.
 - A pointer to an interface, a pointer to the object or to its base and
   `==`: `matrix/classes_identity_of_an_interface_pointer`, T083.
 - A pointer to an interface, the abstract base of the object and `as`:
@@ -1435,15 +1387,15 @@ Across a library file, each as `<name>_modules_release` and `_dev`:
   functions are a function value, a closure, and a result and a function
   value that may fail. The types are a struct, a packed struct, a
   union, an enum and an interface. The classes are a
-  class by pointer and by value, and one with an atomic field. The
+  class by pointer and by value, and one that holds an `Atomic`. The
   rest is an owning value, a pointer lent to a function, a type
   parameter, an error and `never`.
 - `modules_field_defaults`: the default of a field of a class of a
   library, one field per kind of value a default takes.
   `modules_optional_default` holds the optional value, T085.
 - `modules_diamond`: two libraries import a third and the program imports
-  the two. It holds one descriptor per class, one static field, one
-  module variable and one copy of a generic per type argument. Three modules
+  the two. It holds one descriptor per class, two
+  module variables and one copy of a generic per type argument. Three modules
   declare a struct and a class of one name.
 - `modules_generic_private`: generics of a library whose bodies reach
   the private items of their module, in copies the client compiles. The
@@ -1532,7 +1484,7 @@ a check names apart from these.
 
 | Check | Held, with the source that holds its refusal | Open |
 |---|---|---|
-| E1, `escaping-local` | loop body `matrix/checks_escaping_local_in_a_loop_body`, switch arm `matrix/checks_escaping_local_in_a_switch_arm`, `defer` `matrix/checks_escaping_local_in_a_defer`, catch handler `matrix/checks_escaping_local_in_a_catch_handler`, closure `matrix/checks_escaping_local_in_a_closure`, worker `matrix/checks_escaping_local_in_a_worker`, generic body `matrix/checks_escaping_local_in_a_generic_body`, method `matrix/checks_escaping_local_in_a_method`, `tests` block `errors/checks_escaping_local_in_a_tests_block` | none |
+| E1, `escaping-local` | loop body `matrix/checks_escaping_local_in_a_loop_body`, switch arm `matrix/checks_escaping_local_in_a_switch_arm`, `defer` `matrix/checks_escaping_local_in_a_defer`, catch handler `matrix/checks_escaping_local_in_a_catch_handler`, closure `matrix/checks_escaping_local_in_a_closure`, generic body `matrix/checks_escaping_local_in_a_generic_body`, method `matrix/checks_escaping_local_in_a_method`, `tests` block `errors/checks_escaping_local_in_a_tests_block` | worker: `K-3` refuses the module variable the form stores into |
 | C3, the paths: the `else` of a `let` | loop body `matrix/checks_paths_let_else_in_a_loop_body`, switch arm `matrix/checks_paths_let_else_in_a_switch_arm`, `defer` `matrix/checks_paths_let_else_in_a_defer`, catch handler `matrix/checks_paths_let_else_in_a_catch_handler`, closure `matrix/checks_paths_let_else_in_a_closure`, worker `matrix/checks_paths_let_else_in_a_worker`, generic body `matrix/checks_paths_let_else_in_a_generic_body`, method `matrix/checks_paths_let_else_in_a_method`, `tests` block `errors/checks_paths_let_else_in_a_tests_block` | none |
 | C6, `unused-result` | loop body `matrix/values_unused_result_in_a_loop`, switch arm `matrix/checks_unused_result_in_a_switch_arm`, `defer` `matrix/values_unused_result_in_a_defer`, catch handler `matrix/values_unused_result_in_a_handler`, closure `matrix/values_unused_result_in_an_anonymous_function`, worker `matrix/checks_unused_result_in_a_worker`, generic body `matrix/values_unused_result_in_a_generic_function`, method `matrix/values_unused_result_in_a_function_of_a_class`, `tests` block `errors/checks_unused_result_in_a_tests_block` | none |
 
@@ -1544,7 +1496,7 @@ which `anti_test_checks` runs.
 
 | Check | Held, with the program that holds what it lets through | Open |
 |---|---|---|
-| E1, `escaping-local` | `matrix/checks_escaping_local_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | none |
+| E1, `escaping-local` | `matrix/checks_escaping_local_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | worker: `K-3` refuses the module variable the form stores into |
 | C3, the paths: the `else` of a `let` | `matrix/checks_paths_let_else_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | none |
 | C6, `unused-result` | `matrix/checks_unused_result_passes_in_contexts` in the eight contexts, `tests` block `anti-test/com/example/checks` | none |
 
@@ -1569,7 +1521,7 @@ antic 0.2.0 does otherwise, the test becomes an expected failure by decision
 | 27 | classes | a class with an `abstract fn` that is not `abstract` | T064, the refusal `matrix/classes_open_functions_without_abstract` |
 | 27 | classes | a direct call of `destruct` | the refusal `matrix/ownership_destruct_called_directly`, and T068, the refusal `matrix/classes_super_destruct_called_directly` for `self.super.destruct()` |
 | 27 | classes | `mutable` on a field of a plain class | T065. v2 drops `mutable` with the singletons, and `matrix/classes_mutable_field_is_refused` holds its refusal |
-| 27 | classes | `static atomic` on an `f64` | T059, the refusal `matrix/threads_static_atomic_of_f64`, which the step `threads` wrote with the atomic fields |
+| 27 | classes | an atomic `f64` | T059. v2 holds an atomic in `thread.Atomic`, and `matrix/threads_atomic_of_no_integer` refuses an `f64` there |
 | 27 | classes | `==` on pointers of two unrelated classes | T066, the refusals `matrix/classes_equal_pointers_of_unrelated_classes` and `matrix/classes_unequal_pointers_of_unrelated_classes` |
 | 27 | values | `<` on an enum, which stays refused | the refusal `matrix/values_less_on_enum` |
 | 27 | values | `+=` on a type with `operator fn add`, which is not derived | the refusals `matrix/values_compound_on_operator_add` and `matrix/values_compound_on_generic` |

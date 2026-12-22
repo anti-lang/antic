@@ -1,0 +1,191 @@
+//! [K-4], [K-5] and [K-10]. `parallel` and `start` of `anti.thread`, one
+//! function and one line of output for each case.
+//!
+// done: K-1 dev_release
+
+import anti.io;
+import anti.text;
+import anti.thread;
+
+/// Write the text `s`, and give its memory back.
+fn put(s: str)
+{
+	io.print(s);
+	free(s.ptr);
+}
+
+/// The same with the end of the line.
+fn say(s: str)
+{
+	put(s);
+	io.println("");
+}
+
+worker fn sum(chunk: []int) -> int
+{
+	let total = 0;
+	for x in chunk { total += x; }
+	return total;
+}
+
+worker fn length(chunk: []int) -> int
+{
+	return chunk.len;
+}
+
+worker fn count(hits: *thread.Atomic<int>) -> int
+{
+	for i in 0..500 { hits.add(1); }
+	return 500;
+}
+
+/// The program of the section "Concurrency" of docs/v2-spec.md, whose slice
+/// stands in the frame.
+fn example()
+{
+	let data = [1; 1000];
+	let parts = thread.parallel(data[0..data.len], 250, sum);
+	defer free(parts.ptr);
+	let hits = alloc thread.Atomic<int> { };
+	defer delete(hits);
+	let job = thread.start(count, hits);
+	let done = job.join();
+	let total = 0;
+	for n in parts { total += n; }
+	say(f"{total} {hits.load()} {done}");
+}
+
+/// The lengths of the chunks: a last one that is shorter, one chunk for all,
+/// one element each, and none for an empty slice.
+fn chunks()
+{
+	let data = [1, 2, 3, 4, 5, 6, 7];
+	for size in [3, 7, 100, 1] {
+		let parts = thread.parallel(data[0..data.len], size, length);
+		defer free(parts.ptr);
+		put(f"{size}:");
+		for n in parts { put(f" {n}"); }
+		io.println("");
+	}
+	let none_at_all = thread.parallel(data[0..0], 2, length);
+	defer free(none_at_all.ptr);
+	say(f"empty: {none_at_all.len}");
+}
+
+struct Span
+{
+	low: f64,
+	high: f64,
+	seen: ?u8,
+}
+
+enum Side { left, right }
+
+worker fn span(chunk: []f64) -> Span
+{
+	let found = Span { low: chunk[0], high: chunk[0], seen: 7 };
+	for x in chunk {
+		if x < found.low { found.low = x; }
+		if x > found.high { found.high = x; }
+	}
+	return found;
+}
+
+/// A chunk of numbers whose result is a struct.
+fn structs()
+{
+	let data = [2.5, -1.0, 8.0, 0.5, 3.0];
+	let parts = thread.parallel(data[0..data.len], 2, span);
+	defer free(parts.ptr);
+	for p in parts { say(f"{p.low} {p.high} {p.seen ?? 0}"); }
+}
+
+worker fn turn(at: (int, Side)) -> (Side, bool)
+{
+	return (Side.right, at.1 == Side.left);
+}
+
+worker fn half(n: int) -> ?int
+{
+	if n % 2 == 1 { return none; }
+	return n / 2;
+}
+
+worker fn corners(at: [3]char) -> [2]char
+{
+	return [at[0], at[2]];
+}
+
+/// Jobs of a tuple, an optional and an array.
+fn results()
+{
+	let turned = thread.start(turn, (3, Side.left)).join();
+	say(f"{turned.0 == Side.right} {turned.1}");
+	let even = thread.start(half, 8);
+	let odd = thread.start(half, 9);
+	say(f"{even.join() ?? -1} {odd.join() ?? -1}");
+	let ends = thread.start(corners, ['a', 'b', 'c']).join();
+	say(f"{ends[0]}{ends[1]}");
+}
+
+worker fn deeper(depth: int) -> int
+{
+	if depth == 0 { return 0; }
+	return thread.start(deeper, depth - 1).join() + depth;
+}
+
+worker fn nested(chunk: []int) -> int
+{
+	let parts = thread.parallel(chunk, 1, sum);
+	defer free(parts.ptr);
+	let total = 0;
+	for n in parts { total += n; }
+	return total;
+}
+
+/// A job that starts a job, down to the last, and a chunk that splits itself.
+fn workers_of_workers()
+{
+	say(f"{thread.start(deeper, 20).join()}");
+	let data = [1, 2, 3, 4, 5, 6];
+	let parts = thread.parallel(data[0..data.len], 4, nested);
+	defer free(parts.ptr);
+	for n in parts { say(f"{n}"); }
+}
+
+/// The worker as a value, which a plain call runs on the thread of the caller.
+struct Task
+{
+	work: worker fn(int) -> int,
+}
+
+fn values()
+{
+	let task = Task { work: deeper };
+	let plain: fn(int) -> int = deeper;
+	say(f"{thread.start(task.work, 3).join()} {plain(4)} {deeper(5)}");
+}
+
+/// Many jobs at once, joined in the order opposite to their start.
+fn many()
+{
+	let hits = alloc thread.Atomic<int> { };
+	defer delete(hits);
+	let jobs: [32]thread.Job<int> = [thread.Job<int> { }; 32];
+	for i in 0..32 { jobs[i] = thread.start(count, hits); }
+	let total = 0;
+	for i in 0..32 { total += jobs[31 - i].join(); }
+	say(f"{total} {hits.load()}");
+}
+
+fn main() -> int
+{
+	example();
+	chunks();
+	structs();
+	results();
+	workers_of_workers();
+	values();
+	many();
+	return 0;
+}

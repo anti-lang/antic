@@ -26,9 +26,6 @@ C-21.1
 # A default on a struct field, `size: int = 0`.
 E-12.1
 
-# `import anti.thread;`, whose name the parser does not take.
-G-7.1
-
 # A generic parameter of type `T` read without `own`, which antic takes
 # for a move.
 G-12.1
@@ -36,7 +33,7 @@ G-12.1
 # `f"..."` as an argument without `import anti.text;`.
 P-5.1
 
-# `import anti.thread;`, `thread.Atomic<int>` and `alloc [1000]int`.
+# `alloc [1000]int`.
 K-11.1
 
 # `find`, `find_all` and `split` as functions of a pattern literal, and

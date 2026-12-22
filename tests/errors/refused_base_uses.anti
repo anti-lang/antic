@@ -24,7 +24,7 @@ class Holder
 	mark: Mark = Mark { y: 2 },
 }
 
-worker fn count(chunk: []Spot) -> int
+fn count(chunk: []Spot) -> int
 {
 	return chunk.len;
 }

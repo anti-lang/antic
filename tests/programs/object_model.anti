@@ -26,6 +26,8 @@ abstract class Serializable
 	abstract fn serialize(self, out: *text.Builder);
 }
 
+let count: int = 0;
+
 abstract class Shape inherits Drawable
 {
 	pub kind: Kind,
@@ -33,13 +35,12 @@ abstract class Shape inherits Drawable
 	pub y: f32 = 0.0,
 
 	pub const MAX_SIDE: f32 = 1000.0;
-	static atomic count: int = 0;
 
 	abstract fn area(self) -> f32;
 
 	fn construct(self)
 	{
-		Shape.count.add(1);
+		count += 1;
 	}
 
 	pub fn move(self, dx: f32, dy: f32)

@@ -599,7 +599,7 @@ struct anchor {
 
 /* DESIGN: a place outlives every local of the function when a parameter
    that is not `own` reaches it, since the caller holds that memory before
-   the call and after it, and when it is a static field, a global. A
+   the call and after it, and when it is a module variable. A
    local that holds a copy of such a parameter reaches the same memory. A place
    in a local, or reached through a reference to one, lives as long as
    that local. Memory the function allocated, or reached through a pointer
@@ -737,7 +737,7 @@ static void store_into_part(struct escape_walk *w, struct escape_local *held,
     set_part(held, &key, index_of(w, exact ? root : deeper(was, root)));
 }
 
-/* A `=` of value to target, or an atomic store of value into it. */
+/* A `=` of value to target. */
 static void check_store(struct escape_walk *w, const struct expr *target,
                         const struct expr *value)
 {
@@ -914,14 +914,6 @@ static bool visit_expr(void *data, const struct expr *e)
     case EXPR_FN:
         walk_function(w, e->as.fn);
         return false;
-    case EXPR_ATOMIC:
-        if (e->as.atomic.op == ATOMIC_STORE ||
-            e->as.atomic.op == ATOMIC_SWAP) {
-            check_store(w, e->as.atomic.place, e->as.atomic.a);
-        } else if (e->as.atomic.b != NULL) {
-            check_store(w, e->as.atomic.place, e->as.atomic.b);
-        }
-        return true;
     default:
         return true;
     }

@@ -5,16 +5,31 @@
    lock.c builds with calloc named after the stand-in below, which refuses
    on request. */
 
+#include <stdarg.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "../binary_stdio.h"
 #include "check.h"
+#include "fail.h"
 #include "lock.h"
 #include "platform.h"
 
 int check_failures;
+
+/* The trap of src/rt/trap.c, without its frames. */
+void anti_rt_trap(const char *format, ...)
+{
+    va_list rest;
+
+    va_start(rest, format);
+    fputs("trap: ", stderr);
+    vfprintf(stderr, format, rest);
+    fputc('\n', stderr);
+    va_end(rest);
+    abort();
+}
 
 void *refused_calloc(size_t count, size_t size);
 
@@ -33,12 +48,22 @@ enum { LOCKS = 4, DEEP = 40, MANY = 12, ROUNDS = 20000 };
 static struct anti_rt_word lock[LOCKS];
 static struct anti_rt_word many[DEEP];
 
-static void take(int which, const char *site)
+/* The names of the four locks. */
+static const char *const names[LOCKS] = {"red", "blue", "green", "white"};
+
+static void lock_at(struct anti_rt_word *word, const char *name,
+                    const char *site)
 {
-    anti_rt_mutex_lock_at(&lock[which], site);
+    anti_rt_lock_place(name, site, 7);
+    anti_rt_mutex_lock(word);
 }
 
-static void give(int which) { anti_rt_mutex_unlock_at(&lock[which]); }
+static void take(int which, const char *site)
+{
+    lock_at(&lock[which], names[which], site);
+}
+
+static void give(int which) { anti_rt_mutex_unlock(&lock[which]); }
 
 /* Take first and then second while it is held, and give both back. */
 static void nest(int first, const char *at_first, int second,
@@ -167,7 +192,20 @@ static void same_twice(void)
     take(1, "twice:3");
 }
 
-/* The locks past the 32nd are counted and given back without a record. */
+/* [K-11]. A lock without a place, as a release module takes it, leaves no
+   record. */
+static void without_a_place(void)
+{
+    anti_rt_mutex_lock(&lock[0]);
+    take(1, "without:1");
+    give(1);
+    anti_rt_mutex_unlock(&lock[0]);
+    nest(1, "without:2", 0, "without:3");
+    anti_rt_mutex_lock(&lock[0]);
+    anti_rt_mutex_unlock(&lock[0]);
+}
+
+/* The locks past the 32nd are given back without a record. */
 static void deep(void)
 {
     int round;
@@ -175,16 +213,16 @@ static void deep(void)
 
     for (round = 0; round < 2; round++) {
         for (i = 0; i < DEEP; i++) {
-            anti_rt_mutex_lock_at(&many[i], "deep");
+            lock_at(&many[i], "many", "deep");
         }
         for (i = DEEP - 1; i >= 0; i--) {
-            anti_rt_mutex_unlock_at(&many[i]);
+            anti_rt_mutex_unlock(&many[i]);
         }
     }
-    anti_rt_mutex_lock_at(&many[DEEP - 1], "deep:last");
-    anti_rt_mutex_lock_at(&many[DEEP - 2], "deep:before");
-    anti_rt_mutex_unlock_at(&many[DEEP - 2]);
-    anti_rt_mutex_unlock_at(&many[DEEP - 1]);
+    lock_at(&many[DEEP - 1], "many", "deep:last");
+    lock_at(&many[DEEP - 2], "many", "deep:before");
+    anti_rt_mutex_unlock(&many[DEEP - 2]);
+    anti_rt_mutex_unlock(&many[DEEP - 1]);
 }
 
 /* The table grows past its first 64 records and keeps the ones it held. */
@@ -195,15 +233,15 @@ static void grows(void)
 
     for (i = 0; i < MANY; i++) {
         snprintf(sites[i], sizeof sites[i], "grow:%d", i);
-        anti_rt_mutex_lock_at(&many[i], sites[i]);
+        lock_at(&many[i], "many", sites[i]);
     }
     for (i = MANY - 1; i >= 0; i--) {
-        anti_rt_mutex_unlock_at(&many[i]);
+        anti_rt_mutex_unlock(&many[i]);
     }
-    anti_rt_mutex_lock_at(&many[1], "back:1");
-    anti_rt_mutex_lock_at(&many[0], "back:0");
-    anti_rt_mutex_unlock_at(&many[0]);
-    anti_rt_mutex_unlock_at(&many[1]);
+    lock_at(&many[1], "many", "back:1");
+    lock_at(&many[0], "many", "back:0");
+    anti_rt_mutex_unlock(&many[0]);
+    anti_rt_mutex_unlock(&many[1]);
 }
 
 /* A table without memory ends the program before the thread waits. */
@@ -221,7 +259,8 @@ static const struct {
     {"ring", ring},               {"once", once},
     {"destroyed", destroyed},     {"given_out_of_order", given_out_of_order},
     {"same_twice", same_twice},   {"deep", deep},
-    {"grows", grows},             {"no_memory", no_memory}
+    {"grows", grows},             {"no_memory", no_memory},
+    {"without_a_place", without_a_place}
 };
 
 int main(int argc, char **argv)

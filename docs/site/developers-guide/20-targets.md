@@ -45,37 +45,35 @@ The program of this chapter has one function per difference between the levels.
 //! name: levels
 import anti.io;
 import anti.text;
-
-pub class Meter
-{
-	pub atomic ticks: int = 0,
-}
+import anti.thread;
 
 export fn blend(a: f64, b: f64, t: f64) -> f64
 {
 	return a + (b - a) * t;
 }
 
-pub fn tick(m: *Meter) -> int
+worker fn tick(ticks: *thread.Atomic<int>) -> int
 {
-	return m.ticks.add(1);
+	return ticks.add(1);
 }
 
 fn main() -> int
 {
-	let m = Meter { ticks: 0 };
-	tick(&m);
-	tick(&m);
+	let ticks = alloc thread.Atomic<int> { };
+	let one = thread.start(tick, ticks);
+	let two = thread.start(tick, ticks);
+	let before = one.join() + two.join();
 	let mid = blend(2.0, 4.0, 0.5);
-	let line = f"ticks {m.ticks.load()}, mid {mid}";
+	let line = f"ticks {ticks.load()} after {before}, mid {mid}";
 	io.println(line);
 	free(line.ptr);
+	delete(ticks);
 	return 0;
 }
 ```
 
 ```text output
-ticks 2, mid 3
+ticks 2 after 1, mid 3
 ```
 
 Where it lives: the table of the targets is `infos` of `src/antic/target.c`, and the triples and data layouts of the LLVM text are in `src/antic/llvm_target.c`. `link_command` of `src/antic/linker.c` writes the link of each target.
@@ -200,7 +198,7 @@ retq
 
 linux-arm64 defaults to `armv8.0`, where an atomic add is a loop.
 
-```asm excerpt=levels target=linux-arm64 mode=release keep=functions
+```asm excerpt=levels target=linux-arm64 mode=release
 <levels.tick>:
 add x8, x0, #0x8
 ldaxr x0, [x8]
@@ -216,7 +214,7 @@ ret
 
 At `armv8.2` the loop is one instruction.
 
-```asm excerpt=levels target=linux-arm64 mode=release keep=functions option=cpu-armv8.2
+```asm excerpt=levels target=linux-arm64 mode=release option=cpu-armv8.2
 <levels.tick>:
 mov w8, #0x1
 add x9, x0, #0x8
@@ -320,21 +318,24 @@ The debug information holds lines and function names. It holds no variable, no p
 lldb stops at a file and a line of a release build with `-g` and prints the frames by their Anti names. The session below sets a breakpoint on the `return` of `tick`.
 
 ```text
-(lldb) breakpoint set -f levels.anti -l 16
-Breakpoint 1: 2 locations.
+(lldb) breakpoint set -f levels.anti -l 12
+Breakpoint 1: where = levels`levels.tick + 12 at levels.anti:12
 (lldb) run
 * thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
-    frame #0: 0x0000000100000720 levels`levels.tick at levels.anti:16 [opt] [inlined]
+    frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
 (lldb) bt
-  * frame #0: 0x0000000100000720 levels`levels.tick at levels.anti:16 [opt] [inlined]
-    frame #1: 0x0000000100000720 levels`levels.main at levels.anti:22 [opt]
-    frame #2: 0x00000001000043b0 levels`main + 504
-    frame #3: 0x00000001864c54e4 dyld`start + 6992
+  * frame #0: 0x0000000100000980 levels`levels.tick at levels.anti:12 [opt]
+    frame #1: 0x000000010000099c levels`anti.thread.JobCall<*anti.thread.Atomic<int>, int>.run at thread.anti:133 [opt]
+    frame #2: 0x0000000100009690 levels`anti_rt_job_wait + 124
+    frame #3: 0x0000000100000a40 levels`anti.thread.Job<int>.join at thread.anti:171 [opt]
+    frame #4: 0x00000001000007c8 levels`levels.main at levels.anti:20 [opt]
+    frame #5: 0x0000000100006130 levels`main + 504
+    frame #6: 0x00000001864c54e4 dyld`start + 6992
 (lldb) frame variable
 error: no variable information is available in debug info for this compile unit
 ```
 
-The file of the session is the block above without its first line, so `tick` returns at line 16. The breakpoint has two locations because `tick` stands in the program once as a function and once inlined into `main`. Frame 0 is the inlined copy, and frame 2 is `main` of the runtime, which has no line. `frame variable` has nothing to print.
+The file of the session is the block above without its first line, so `tick` returns at line 12. The main thread ran the job itself, since its `join` came before a thread of the pool took it. Frame 5 is `main` of the runtime, which has no line. `frame variable` has nothing to print.
 
 `StackTrace.symbolize()` of [chapter 6]({{% relref "06-errors#error-origins-and-stack-traces" %}}) reads the same lines. In a build with `-g` it names the file and the line of each frame, and without it the function alone.
 
@@ -346,7 +347,7 @@ Lowering stamps each instruction it writes with the line of its statement, and t
 define hidden noundef i64 @levels.tick(ptr noundef nonnull dereferenceable(16) %p0) #0 !dbg
 b0:
 ...
-  %v3 = atomicrmw add ptr %v2, i64 1 seq_cst, align 8, !dbg
+  ret i64 %v15, !dbg
 ...
 !llvm.dbg.cu =
 ...
@@ -368,12 +369,12 @@ Where it lives: `src/antic/llvm_debug.c` writes the nodes, and `link_command` of
 
 ### What it costs
 
-`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 10,530 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 112,496 bytes against 108,144. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 112,528 bytes.
+`-g` changes no instruction of the program. `llvm-objdump -d` of the pinned tools prints the same 11,426 lines for the program of the session and for the build without the option, addresses included. The debug sections make the Mach-O file 116,064 bytes against 110,896. The debug map of a Mach-O program names each object by its absolute path, so the size with `-g` grows with the directory of the build. The same build in a directory whose name is 32 characters longer is 112,528 bytes.
 
 | Cost | Without `-g` | With `-g` |
 |---|---|---|
-| Instructions of the program | the plain build | the same, 10,530 lines of `llvm-objdump -d` in both |
-| Bytes of the Mach-O program of the session | 108,144 | 112,496, and more for a build directory of a longer name |
+| Instructions of the program | the plain build | the same, 11,426 lines of `llvm-objdump -d` in both |
+| Bytes of the Mach-O program of the session | 110,896 | 116,064, and more for a build directory of a longer name |
 | The build id | the id of the program | the same id, since the digest leaves the debug information out |
 | Calls into the runtime, heap allocations, locks, checks | none added | none added |
 | A dev object of `anti build` | always built with `-g` | the same |
@@ -415,11 +416,11 @@ The id stands in the notice of the program, as the line `build <id>` after the b
 
 | Link | Build id |
 |---|---|
-| `antic -o levels levels.anti` | `d4279a7738f11b6c669a738a2d49b8da844f01d12e5ffbf36c82ed3daffff993` |
+| `antic -o levels levels.anti` | `@@ID1` |
 | the same command in another directory | the same |
 | with `-g` | the same |
 | with `--lto none` | the same |
-| with `--target linux-x86_64` | `54f6f5506e744f22fd05d62eedd69148f8f045424541e1e715646cf96c802f33` |
+| with `--target linux-x86_64` | `@@ID2` |
 
 A change of the source or of the runtime library gives another id, and so does a compiler that writes another LLVM text. The test `program_build_id` of the suite links one program twice, with `-g` and without it, and compares the ids.
 

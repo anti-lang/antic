@@ -548,25 +548,30 @@ pub abstract class Display
 	pub abstract fn screen_height(self) -> int;
 }
 
-/// The display that `set_display` named, for the program.
-class Shown
-{
-	/// The display that `set_display` named, or `none`.
-	pub static atomic display: ?*Display = none;
-}
+// DESIGN: `open` refuses every thread but the main one, so that thread alone
+// draws, and the three variables below need no lock.
+
+/// The display that `set_display` named, or `none`.
+let named: ?*Display = none;
+
+/// The display of `RaylibDisplay.shared`, once a call made it.
+let raylib_display: ?*RaylibDisplay = none;
+
+/// The recorder of `Recorder.shared`, once a call made it.
+let recorder: ?*Recorder = none;
 
 /// Make `display` the one that every window, texture and font made from here on
 /// draws on. A test names a `Recorder`, and `display` outlives what draws on
 /// it.
 pub fn set_display(display: *Display)
 {
-	Shown.display.store(display);
+	named = display;
 }
 
 /// The display that a window, a texture or a font made now draws on.
 fn shown() -> *Display
 {
-	return Shown.display.load() ?? RaylibDisplay.shared();
+	return named ?? RaylibDisplay.shared();
 }
 
 /// What a frame draws on: the unit square of the frame, or one moved, turned or
@@ -1276,24 +1281,17 @@ pub class RaylibDisplay inherits Display
 		rotation: 0.0,
 		zoom: 1.0,
 	},
-	static atomic one: ?*RaylibDisplay = none;
 
 	/// The display of the program, made at the first call and kept until the
 	/// end of the program.
 	pub fn shared() -> *RaylibDisplay
 	{
-		let kept = RaylibDisplay.one.load();
-		if kept != none {
+		if let kept = raylib_display {
 			return kept;
 		}
 		let made = alloc RaylibDisplay { };
-		if RaylibDisplay.one.compare_swap(none, made) {
-			return made;
-		}
-		// Another thread stored its own between the load and the swap, so
-		// the next call reads that one.
-		delete(made);
-		return RaylibDisplay.shared();
+		raylib_display = made;
+		return made;
 	}
 
 	concrete fn prepare(self, flags: u32) -> bool
@@ -1784,7 +1782,6 @@ pub class Recorder inherits Display
 	capacity: int = 0,
 	used: int = 0,
 	counts: [SHAPES]int = [0; SHAPES],
-	static atomic one: ?*Recorder = none;
 
 	/// A recorder of a window `aspect` times as wide as it is high, with room
 	/// for `capacity` calls.
@@ -1799,20 +1796,13 @@ pub class Recorder inherits Display
 	/// and kept until the end of the program.
 	pub fn shared() -> *Recorder
 	{
-		let kept = Recorder.one.load();
-		if kept != none {
+		if let kept = recorder {
 			return kept;
 		}
 		let made = alloc Recorder { };
 		made.reserve(65536);
-		if Recorder.one.compare_swap(none, made) {
-			return made;
-		}
-		delete(made);
-		let other = Recorder.one.load() else {
-			anti_rt_out_of_memory(0);
-		};
-		return other;
+		recorder = made;
+		return made;
 	}
 
 	fn reserve(self, capacity: int)

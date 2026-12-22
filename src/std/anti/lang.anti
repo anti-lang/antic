@@ -388,7 +388,7 @@ pub class Error
 		   it and `e.fatal()` runs the replacement. That body is `-> never`
 		   by C-7, so the caller never sees it return. `catch fatal` calls
 		   this body and no replacement. */
-		let last = Fatal.hook.load();
+		let last = fatal_hook;
 		if last != none {
 			last();
 		}
@@ -568,15 +568,10 @@ pub struct HandleKind
 	}
 }
 
-/// The one function that runs before `fatal` ends the program.
+/// The function that runs before `fatal` ends the program, or `none`.
 ///
-/// `error.on_fatal` stores it. The hook is an atomic field, so a program
-/// replaces it without a data race.
-pub class Fatal
-{
-	/// The function that runs before `fatal` ends the program, or `none`.
-	pub static atomic hook: ?fn() = none;
-}
+/// `error.on_fatal` stores it.
+pub let fatal_hook: ?fn() = none;
 
 /// The bytes of a text of `length` bytes and the NUL after it. The largest
 /// `int` has no room for the NUL and stays as it is, since no `alloc` gives as

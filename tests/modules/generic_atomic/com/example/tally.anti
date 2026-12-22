@@ -1,29 +1,29 @@
 //! A generic function and a generic class of a library module that read and
-//! change a `static atomic` field. The library file carries the checked tree of
-//! each, and the client compiles its copies from it.
+//! change a private module variable. The library file carries the checked tree
+//! of each, and the client compiles its copies from it.
+
+let seen: int = 0;
 
 pub class Tally
 {
-	pub static atomic seen: int = 0;
-
 	/// The number of calls of `note` and of `Slot.put` so far.
 	pub fn count() -> int
 	{
-		return Tally.seen.load();
+		return seen;
 	}
 }
 
 /// Count one call and give `x` back.
 pub fn note<T>(own x: T) -> T
 {
-	Tally.seen.add(1);
+	seen += 1;
 	return x;
 }
 
 /// The count as `note` of any `T` reads it.
 pub fn read<T>(p: *T) -> int
 {
-	return Tally.seen.load();
+	return seen;
 }
 
 /// A place for one value, which counts each `put`.
@@ -33,7 +33,7 @@ pub class Slot<T>
 
 	pub fn put(self, own x: T)
 	{
-		Tally.seen.add(1);
+		seen += 1;
 		self.held = x;
 	}
 }

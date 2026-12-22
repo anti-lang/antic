@@ -47,9 +47,8 @@ fn in_defer_literal_float(n: int, out: *int)
 	acc = 5;
 }
 
-worker fn in_worker_literal_float(t: *Task) -> int
+worker fn in_worker_literal_float(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let x = 2.5;
 	let y = 1.0e2;
@@ -191,9 +190,8 @@ fn in_closure_literal_char(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_literal_char(t: *Task) -> int
+worker fn in_worker_literal_char(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let c = 'a';
 	let tab = '\t';
@@ -236,9 +234,8 @@ class Outer_literal_char
 	}
 }
 
-worker fn in_worker_literal_str(t: *Task) -> int
+worker fn in_worker_literal_str(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let s = "four\n";
 	acc += s.len * n + (s[4] as int);
@@ -434,9 +431,8 @@ fn in_closure_here(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_here(t: *Task) -> int
+worker fn in_worker_here(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let at = here;
 	if at.line > 0 && at.file.len > 0 {
@@ -490,13 +486,13 @@ fn main() -> int
 		in_defer_literal_float(4, &deferred);
 		printf("literal_float defer %d\n".ptr, deferred as c.int);
 		task.n = 1;
-		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c.int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task.n) as c.int);
 		task.n = 2;
-		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c.int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task.n) as c.int);
 		task.n = 3;
-		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c.int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task.n) as c.int);
 		task.n = 4;
-		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task) as c.int);
+		printf("literal_float worker %d\n".ptr, in_worker_literal_float(task.n) as c.int);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(1) as c.int,
 			in_generic_literal_float<str>(1) as c.int);
 		printf("literal_float generic %d %d\n".ptr, in_generic_literal_float<int>(2) as c.int,
@@ -546,13 +542,13 @@ fn main() -> int
 		printf("literal_char closure %d\n".ptr, in_closure_literal_char(3) as c.int);
 		printf("literal_char closure %d\n".ptr, in_closure_literal_char(4) as c.int);
 		task.n = 1;
-		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c.int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task.n) as c.int);
 		task.n = 2;
-		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c.int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task.n) as c.int);
 		task.n = 3;
-		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c.int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task.n) as c.int);
 		task.n = 4;
-		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task) as c.int);
+		printf("literal_char worker %d\n".ptr, in_worker_literal_char(task.n) as c.int);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(1) as c.int,
 			in_generic_literal_char<str>(1) as c.int);
 		printf("literal_char generic %d %d\n".ptr, in_generic_literal_char<int>(2) as c.int,
@@ -569,13 +565,13 @@ fn main() -> int
 	}
 	{
 		task.n = 1;
-		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c.int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task.n) as c.int);
 		task.n = 2;
-		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c.int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task.n) as c.int);
 		task.n = 3;
-		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c.int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task.n) as c.int);
 		task.n = 4;
-		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task) as c.int);
+		printf("literal_str worker %d\n".ptr, in_worker_literal_str(task.n) as c.int);
 		let outer = Outer_literal_str { };
 		printf("literal_str nested %d\n".ptr, outer.go(1) as c.int);
 		printf("literal_str nested %d\n".ptr, outer.go(2) as c.int);
@@ -637,13 +633,13 @@ fn main() -> int
 		printf("here closure %d\n".ptr, in_closure_here(3) as c.int);
 		printf("here closure %d\n".ptr, in_closure_here(4) as c.int);
 		task.n = 1;
-		printf("here worker %d\n".ptr, in_worker_here(task) as c.int);
+		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
 		task.n = 2;
-		printf("here worker %d\n".ptr, in_worker_here(task) as c.int);
+		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
 		task.n = 3;
-		printf("here worker %d\n".ptr, in_worker_here(task) as c.int);
+		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
 		task.n = 4;
-		printf("here worker %d\n".ptr, in_worker_here(task) as c.int);
+		printf("here worker %d\n".ptr, in_worker_here(task.n) as c.int);
 		let outer = Outer_here { };
 		printf("here nested %d\n".ptr, outer.go(1) as c.int);
 		printf("here nested %d\n".ptr, outer.go(2) as c.int);

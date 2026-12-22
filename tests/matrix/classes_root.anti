@@ -23,21 +23,22 @@ struct Env
 	task: *Task,
 }
 
+let made: int = 0;
+let gone: int = 0;
+
 class Watched
 {
 	pub n: int = 0,
 	pub tag: str = "w",
-	pub static atomic made: int = 0;
-	pub static atomic gone: int = 0;
 
 	fn construct(self)
 	{
-		Watched.made.add(1);
+		made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Watched.gone.add(1);
+		gone += 1;
 		self.n = 0;
 	}
 }
@@ -271,12 +272,8 @@ fn in_closure(e: *Env, start: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(k: int) -> int
 {
-	let e = t.env else {
-		return -9;
-	};
-	let k = t.n;
 	let acc = 0;
 	let first = Watched { n: k };
 	let second = Watched { n: k };
@@ -300,7 +297,7 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let got = in_worker(e.task);
+	let got = in_worker(e.task.n);
 
 	return got;
 }
@@ -365,7 +362,6 @@ class Outer
 
 fn main() -> int
 {
-
 	let task = alloc Task { };
 	let e = alloc Env { task: task };
 	task.env = e;
@@ -386,7 +382,7 @@ fn main() -> int
 		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
-	printf("objects %d %d\n".ptr, Watched.made.load() as c.int, Watched.gone.load() as c.int);
+	printf("objects %d %d\n".ptr, made as c.int, gone as c.int);
 	free(e);
 	delete(task);
 	return 0;

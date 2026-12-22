@@ -66,22 +66,6 @@ int64_t anti_rt_atomic_sub(void *address, int64_t width, int64_t value)
 #undef SUB
 }
 
-int64_t anti_rt_atomic_and(void *address, int64_t width, int64_t value)
-{
-#define AND(T)                                                                \
-    return __atomic_fetch_and((T *)address, (T)value, __ATOMIC_SEQ_CST)
-    WIDTHS(AND);
-#undef AND
-}
-
-int64_t anti_rt_atomic_or(void *address, int64_t width, int64_t value)
-{
-#define OR(T)                                                                 \
-    return __atomic_fetch_or((T *)address, (T)value, __ATOMIC_SEQ_CST)
-    WIDTHS(OR);
-#undef OR
-}
-
 int8_t anti_rt_atomic_compare_swap(void *address, int64_t width,
                                    int64_t expected, int64_t desired)
 {

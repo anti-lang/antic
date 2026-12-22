@@ -331,7 +331,7 @@ struct ir_operand lower_first_element(struct lowerer *l, const struct expr *e,
                                       struct ir_operand *length);
 struct ir_operand lower_element_address(struct lowerer *l,
                                         const struct expr *e);
-struct ir_global *lower_static_global(struct lowerer *l,
+struct ir_global *lower_variable(struct lowerer *l,
                                       const struct symbol *sym);
 bool lower_place(struct lowerer *l, const struct expr *e,
                  struct place *p);
@@ -373,6 +373,13 @@ void lower_check_table(struct lowerer *l, struct ir_operand table,
 void lower_narrow_check(struct lowerer *l, const struct expr *e,
                         const struct type *from, const struct type *to,
                         struct ir_operand v);
+/* The check of a dev build that v, the size of the chunks of the call e of
+   `thread.parallel`, is 1 or more. */
+void lower_chunk_check(struct lowerer *l, const struct expr *e,
+                       struct ir_operand v);
+/* Tell the runtime the name and the place of the lock that the call e of
+   `with` takes. */
+void lower_lock_place(struct lowerer *l, const struct expr *e);
 
 /* lower_function.c */
 

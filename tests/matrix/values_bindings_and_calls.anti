@@ -142,9 +142,8 @@ fn in_closure_let_typed(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_let_typed(t: *Task) -> int
+worker fn in_worker_let_typed(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let x: i32 = 5;
 	let y: u8 = 200;
@@ -423,9 +422,8 @@ fn in_closure_const(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_const(t: *Task) -> int
+worker fn in_worker_const(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	const STEP: int = 3;
 	const TWICE: int = STEP * 2;
@@ -574,9 +572,8 @@ fn in_closure_size_of(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_size_of(t: *Task) -> int
+worker fn in_worker_size_of(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	acc += size_of(i32) * n + size_of(Pt) + size_of([3]u16);
 	return acc;
@@ -705,13 +702,13 @@ fn main() -> int
 		printf("let_typed closure %d\n".ptr, in_closure_let_typed(3) as c.int);
 		printf("let_typed closure %d\n".ptr, in_closure_let_typed(4) as c.int);
 		task.n = 1;
-		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c.int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task.n) as c.int);
 		task.n = 2;
-		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c.int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task.n) as c.int);
 		task.n = 3;
-		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c.int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task.n) as c.int);
 		task.n = 4;
-		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task) as c.int);
+		printf("let_typed worker %d\n".ptr, in_worker_let_typed(task.n) as c.int);
 		let outer = Outer_let_typed { };
 		printf("let_typed nested %d\n".ptr, outer.go(1) as c.int);
 		printf("let_typed nested %d\n".ptr, outer.go(2) as c.int);
@@ -809,13 +806,13 @@ fn main() -> int
 		printf("const closure %d\n".ptr, in_closure_const(3) as c.int);
 		printf("const closure %d\n".ptr, in_closure_const(4) as c.int);
 		task.n = 1;
-		printf("const worker %d\n".ptr, in_worker_const(task) as c.int);
+		printf("const worker %d\n".ptr, in_worker_const(task.n) as c.int);
 		task.n = 2;
-		printf("const worker %d\n".ptr, in_worker_const(task) as c.int);
+		printf("const worker %d\n".ptr, in_worker_const(task.n) as c.int);
 		task.n = 3;
-		printf("const worker %d\n".ptr, in_worker_const(task) as c.int);
+		printf("const worker %d\n".ptr, in_worker_const(task.n) as c.int);
 		task.n = 4;
-		printf("const worker %d\n".ptr, in_worker_const(task) as c.int);
+		printf("const worker %d\n".ptr, in_worker_const(task.n) as c.int);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(1) as c.int,
 			in_generic_const<str>(1) as c.int);
 		printf("const generic %d %d\n".ptr, in_generic_const<int>(2) as c.int,
@@ -871,13 +868,13 @@ fn main() -> int
 		printf("size_of closure %d\n".ptr, in_closure_size_of(3) as c.int);
 		printf("size_of closure %d\n".ptr, in_closure_size_of(4) as c.int);
 		task.n = 1;
-		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c.int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task.n) as c.int);
 		task.n = 2;
-		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c.int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task.n) as c.int);
 		task.n = 3;
-		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c.int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task.n) as c.int);
 		task.n = 4;
-		printf("size_of worker %d\n".ptr, in_worker_size_of(task) as c.int);
+		printf("size_of worker %d\n".ptr, in_worker_size_of(task.n) as c.int);
 	}
 	{
 		printf("fn arm %d\n".ptr, in_arm_fn(0) as c.int);

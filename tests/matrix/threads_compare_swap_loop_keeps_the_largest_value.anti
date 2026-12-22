@@ -1,65 +1,49 @@
-//! The lock-free maximum: each of six threads reads a static atomic field and
-//! retries `compare_swap` until its value stands or a larger one does.
+//! The maximum without a lock: each of six chunks reads an atomic and retries
+//! `compare_swap` until its value stands or a larger one does.
 
-import anti.c;
 import anti.io;
 import anti.text;
+import anti.thread;
 
-extern fn usleep(us: c.uint) -> c.int;
-
-extern fn anti_rt_thread_start(body: fn()) -> c.int;
-
-class Best
+struct Scan
 {
-	static atomic value: int = -1;
-	pub static atomic started: int = 0;
-	pub static atomic ended: int = 0;
+	best: *thread.Atomic<int>,
+	first: int,
+}
 
-	pub fn offer(v: int)
-	{
-		while true do {
-			let cur = Best.value.load();
-			if v <= cur {
-				return;
-			}
-			if Best.value.compare_swap(cur, v) {
-				return;
-			}
+fn offer(best: *thread.Atomic<int>, v: int)
+{
+	while true do {
+		let cur = best.load();
+		if v <= cur || best.compare_swap(cur, v) {
+			return;
 		}
 	}
-
-	pub fn get() -> int
-	{
-		return Best.value.load();
-	}
 }
 
-fn say(s: str)
+/// Offers every sixth of 200 values, from the first of the chunk on.
+worker fn scan(chunk: []Scan) -> int
 {
-	io.println(s);
-	free(s.ptr);
-}
-
-/// Offers every sixth of 200 values, from the number of the thread on.
-worker fn scan()
-{
-	let first = Best.started.add(1);
-	for i in first..200 by 6 {
-		Best.offer((i * 37) % 199);
+	for s in chunk {
+		for i in s.first..200 by 6 {
+			offer(s.best, (i * 37) % 199);
+		}
 	}
-	Best.ended.add(1);
+	return chunk.len;
 }
 
 fn main() -> int
 {
-	for 0..6 {
-		if anti_rt_thread_start(scan) != 0 {
-			return 1;
-		}
+	let best = alloc thread.Atomic<int> { };
+	let scans = [Scan { best: best, first: 0 }; 6];
+	for i in 0..6 {
+		scans[i].first = i;
 	}
-	while Best.ended.load() < 6 do {
-		usleep(1000);
-	}
-	say(f"{Best.get()}");
+	let parts = thread.parallel(scans[0..6], 1, scan);
+	let s = f"{parts.len} {best.load()}";
+	io.println(s);
+	free(s.ptr);
+	free(parts.ptr);
+	delete(best);
 	return 0;
 }

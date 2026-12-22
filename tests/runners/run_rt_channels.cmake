@@ -33,22 +33,22 @@ foreach(case order copies full empty close_keeps_the_values
                    TIMEOUT ${limit})
 endforeach()
 
-# A case that aborts with the line after `anti: `.
+# A case that aborts with the line.
 function(stops case line)
     program_expect("rt_channels_${case}" COMMAND "${PROGRAM}" ${case} ${ends}
-                   ERR "anti: ${line}\n" TIMEOUT ${limit})
+                   ERR "${line}\n" TIMEOUT ${limit})
 endfunction()
 
-stops(close_ends_a_waiting_sender "`send` on a closed channel")
-stops(send_after_close "`send` on a closed channel")
-stops(no_room "a channel holds one value or more, and this one was made for 0")
+stops(close_ends_a_waiting_sender "trap: `send` on a closed channel")
+stops(send_after_close "trap: `send` on a closed channel")
+stops(no_room "anti: a channel holds one value or more, and this one was made for 0")
 stops(room_below_zero
-      "a channel holds one value or more, and this one was made for -3")
+      "anti: a channel holds one value or more, and this one was made for -3")
 stops(too_large
-      "out of memory for a channel of 1152921504606846975 values")
-stops(send_without_a_queue "`send` on a channel that holds no queue")
-stops(recv_without_a_queue "`recv` on a channel that holds no queue")
-stops(close_without_a_queue "`close` on a channel that holds no queue")
+      "anti: out of memory for a channel of 1152921504606846975 values")
+stops(send_without_a_queue "anti: `send` on a channel that holds no queue")
+stops(recv_without_a_queue "anti: `recv` on a channel that holds no queue")
+stops(close_without_a_queue "anti: `close` on a channel that holds no queue")
 
 # The case order without the memory or the lock that fault names. The
 # program takes the first monitor for itself.

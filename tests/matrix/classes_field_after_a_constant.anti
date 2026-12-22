@@ -1,5 +1,5 @@
-//! The members of a class body stand in any order: a field follows a constant,
-//! a static field and a function.
+//! The members of a class body stand in any order: a field follows a constant
+//! and a function.
 
 import anti.c;
 
@@ -9,7 +9,6 @@ class Mixed
 {
 	pub const STEP: int = 3;
 	pub first: int = 1,
-	pub static atomic made: int = 0;
 	pub second: int = 2,
 
 	pub fn sum(self) -> int

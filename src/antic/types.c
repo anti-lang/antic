@@ -87,6 +87,7 @@ static struct type *find_or_add_params(struct types *types,
             t->nullable != key->nullable || t->lent != key->lent ||
             t->may_fail != key->may_fail || t->never != key->never ||
             t->has_out != key->has_out || t->context != key->context ||
+            t->worker != key->worker ||
             t->param_count != key->param_count) {
             continue;
         }
@@ -498,8 +499,29 @@ struct type *types_fn_form(struct types *types, struct type *fn, bool context)
     if (fn == NULL || fn->kind != TYPE_FN) {
         return fn;
     }
+    /* A `worker fn` has the form of one word alone. */
+    if (fn->worker) {
+        return fn;
+    }
     key = *fn;
     key.context = context;
+    key.next = NULL;
+    return find_or_add(types, &key);
+}
+
+struct type *types_fn_worker(struct types *types, struct type *fn,
+                             bool worker)
+{
+    struct type key;
+
+    if (fn == NULL || fn->kind != TYPE_FN || fn->worker == worker) {
+        return fn;
+    }
+    key = *fn;
+    key.worker = worker;
+    if (worker) {
+        key.context = false;
+    }
     key.next = NULL;
     return find_or_add(types, &key);
 }
@@ -1643,7 +1665,7 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
     if (t->nullable) {
         text_append(out, "?");
     }
-    text_append(out, "fn(");
+    text_append(out, t->worker ? "worker fn(" : "fn(");
     /* A parameter of function type keeps its argument only when it says
        so. A list therefore marks the plain form. */
     for (i = first; i < shown; i++) {
@@ -1652,7 +1674,7 @@ static void print_fn(struct text *out, const struct type *t, bool qualified,
             text_append(out, ", ");
         }
         if (p->kind == TYPE_FN) {
-            text_append(out, !p->context ? "keep " : "");
+            text_append(out, !p->context && !p->worker ? "keep " : "");
         }
         print_type(out, p, qualified);
     }

@@ -6,21 +6,21 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let live: int = 0;
+
 class Counted
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	pub fn make(n: int) -> Counted
 	{
-		Counted.live.add(1);
+		live += 1;
 		return Counted { n: n };
 	}
 
 	fn destruct(self)
 	{
-		Counted.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -42,12 +42,12 @@ fn main() -> int
 {
 	{
 		let a = Counted.make(1);
-		printf("made: %d, %d alive\n".ptr, a.n as c.int, Counted.live.load() as c.int);
+		printf("made: %d, %d alive\n".ptr, a.n as c.int, live as c.int);
 		let b = Counted.make(3);
 		printf("moved: %d\n".ptr, keep(b) as c.int);
 		let o: ?Counted = Counted.make(4);
 		printf("bound: %d\n".ptr, first(o) as c.int);
 	}
-	printf("%d alive\n".ptr, Counted.live.load() as c.int);
+	printf("%d alive\n".ptr, live as c.int);
 	return 0;
 }

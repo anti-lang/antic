@@ -1,0 +1,64 @@
+//! [K-1] and [K-2]. A worker takes no value that another thread could reach at
+//! the same time: a `str`, a slice beside another parameter, a pointer, a
+//! function, a union, a class value, a handle, and what holds one of these.
+
+import anti.collection.{List};
+import anti.lang;
+import anti.thread;
+
+class Cell
+{
+	pub n: int = 0,
+}
+
+struct Named
+{
+	n: int,
+	name: str,
+}
+
+struct Open
+{
+	inner: (int, ?lang.Handle),
+}
+
+union Word
+{
+	n: int,
+	f: f64,
+}
+
+worker fn text(names: str) -> int { return 0; }
+
+worker fn slice(names: []str) -> int { return 0; }
+
+worker fn beside(chunk: []int, k: int) -> int { return k; }
+
+worker fn raw(p: *int) -> int { return 0; }
+
+worker fn object(c: *Cell) -> int { return 0; }
+
+worker fn value(c: Cell) -> int { return 0; }
+
+worker fn function(f: fn(int) -> int) -> int { return 0; }
+
+worker fn named(n: Named) -> int { return 0; }
+
+worker fn array(a: [2]Named) -> int { return 0; }
+
+worker fn held(o: Open) -> int { return 0; }
+
+worker fn job(j: thread.Job<int>) -> int { return 0; }
+
+worker fn word(w: Word) -> int { return 0; }
+
+worker fn cells(q: *thread.Locked<List<*Cell>>) -> int { return 0; }
+
+worker fn objects(q: *thread.Locked<Cell>) -> int { return 0; }
+
+worker fn second(n: int, name: str) -> int { return 0; }
+
+fn main() -> int
+{
+	return 0;
+}

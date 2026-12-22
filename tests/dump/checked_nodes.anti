@@ -1,6 +1,5 @@
 //! The nodes the checker writes into the tree, which the dump of the parsed
-//! tree cannot hold: the read and the write of an atomic field and `to_slice`
-//! of an iterator.
+//! tree cannot hold: `to_slice` of an iterator.
 
 import anti.lang;
 
@@ -27,27 +26,12 @@ class CountIter
 	}
 }
 
-class Hits
-{
-	pub atomic count: int = 0,
-}
-
 fn risky(v: int) -> int may fail
 {
 	if v < 0 {
 		fail "negative";
 	}
 	return v;
-}
-
-fn atomics(h: *Hits) -> int
-{
-	h.count.store(1);
-	h.count.add(2);
-	if h.count.compare_swap(3, 4) {
-		return h.count.load();
-	}
-	return 0;
 }
 
 fn collected(it: *CountIter) -> int

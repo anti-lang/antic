@@ -298,3 +298,40 @@ each, until Eddie reviews them.
   takes no `export`, since no class is exported". `lang.Error` crosses to
   C behind a pointer alone. Reason: the rule gives one text for every form, and
   `lang.Error` was the one class with a C layout.
+- `[provisional]` `K-2`: the mark of a worker is part of a function type. `worker fn(A) -> R`
+  stands where a type stands, a worker converts to `fn(A) -> R`, and a plain
+  function does not convert to the type of a worker. Such a type with `may fail`
+  is refused with "a worker cannot fail". Reason: `thread.start` and
+  `thread.parallel` take a function value, and the check of the declaration
+  holds for the value through its type alone.
+- `[provisional]` `K-2`, `K-6`, `K-8`: a result that may not be sent gives "the result
+  `X` cannot be sent back from a worker". A type argument of `Atomic` or
+  `Channel` that the rules refuse is refused where the type is written, as in
+  "`f64` is no integer type, which `Atomic` holds" and "`str` cannot be sent to
+  a worker, so `Channel` does not take it". Reason: the rules quote the message
+  of a parameter alone, and the copy of a generic would name a place inside the
+  library.
+- `[provisional]` `K-4`, `K-5`: `thread.start` and `thread.parallel` take a worker with
+  a result alone. A worker without one is called directly. Reason: both give the
+  results of type `R`, and `void` is no type argument.
+- `[provisional]` `K-4`: a constant `size` below 1 is refused with "a chunk of
+  `parallel` holds 1 element or more, found 0". A release build takes any other
+  size below 1 as 1. Reason: the rule names the trap of a dev build alone, and a
+  release build must neither divide by zero nor give fewer results than chunks.
+- `[provisional]` `K-7`, `K-11`: a dev build stops a `with` on a lock its thread holds with
+  "the lock is held by this thread at <file>:<line>:<col>", the place of the
+  first `with`, and names each lock of a report by the place of its `with`.
+  Reason: the rule asks for both places, and a value has no name at run time.
+- `[provisional]` `K-5`, `K-10`: a job that still runs when `main` returns is
+  left running, and the exit never waits for it. The close of a `Job` frees what
+  a finished job holds and leaves the rest to the thread. The pool keeps one
+  thread for jobs under `--anti.threads=1`. Reason: the program ends when `main`
+  does. The program may also send a job what it waits for before it joins it.
+- `[provisional]` `C-3`: a field of a type parameter of a generic class that has no
+  default of its own starts at the default of the type argument, so
+  `thread.Locked<int> { }` starts at 0. A type argument without a default is
+  refused where the literal stands. Reason: `Locked<T>` starts at the default of
+  `T`, and no expression of the language names it.
+- `[provisional]` `LIB-5`: `fatal_hook` of `anti.lang` is a module variable that
+  `on_fatal` of `anti.error` sets. Reason: v2 has no static field, and it takes
+  the place of `Fatal.hook`.

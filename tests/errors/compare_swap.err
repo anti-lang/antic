@@ -1,2 +1,0 @@
-compare_swap.anti:22:2: error: `compare_swap` takes an atomic field, and `x` is a plain one: mark it `atomic`
-compare_swap.anti:15:3: error: `compare_swap` takes an atomic field, and `plain` is a plain one: mark it `atomic`

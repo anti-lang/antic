@@ -1,0 +1,16 @@
+//! [K-6]. A copy of a generic function that makes an `Atomic` of a type which
+//! is no integer is refused, as the literal itself would be.
+
+import anti.thread;
+
+fn counter<T>() -> *thread.Atomic<T>
+{
+	return alloc thread.Atomic<T> { };
+}
+
+fn main() -> int
+{
+	let a = counter<char>();
+	delete(a);
+	return 0;
+}

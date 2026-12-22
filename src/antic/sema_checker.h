@@ -11,13 +11,12 @@
    sema_const.c evaluates constants. sema_expr.c checks expressions, and
    sema_call.c calls and members. sema_operator.c checks the binary
    operators and finds the `operator fn` functions of a type, and
-   sema_thread.c the atomics. sema_stmt.c
-   checks statements and function bodies, and walks what a worker
-   reaches. sema_closure.c checks the anonymous functions and what they
-   capture. sema_value.c holds the value rules: what a value owns, and
-   when it moves, when it is copied and when a copy is refused.
-   sema_escape.c refuses a reference to a local that would outlive the
-   local.
+   sema_thread.c what one thread gives another. sema_stmt.c checks
+   statements and function bodies. sema_closure.c checks the anonymous
+   functions and what they capture. sema_value.c holds the value rules:
+   what a value owns, and when it moves, when it is copied and when a copy
+   is refused. sema_escape.c refuses a reference to a local that would
+   outlive the local.
    sema_generic.c checks generics, and sema_copies.c compiles their
    copies. sema_hash.c checks hashing and the default `==`, and
    sema_pattern.c the pattern literals and their calls. sema_export.c
@@ -132,7 +131,6 @@ struct checker {
        inference checked already, or NULL. sema_check_field_inits takes
        it and clears it. */
     struct type **field_given;
-    bool atomic_place;          /* the place of an atomic operation */
     /* The operand of `delete`, whose address the check of a write of
        `count` passes over there. R083 of "Answers of
        2026-10-18" then gives the operand a message of its own. */
@@ -205,6 +203,7 @@ struct generic_map {
 struct pending_check {
     struct type *type;
     const struct type *param;
+    const struct type *of;          /* the generic type, NULL for a function */
     struct name generic;
     struct pos pos;
     struct generic_map map;         /* the arguments of the use */
@@ -483,13 +482,41 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
                             size_t field_count, const char *literal_name,
                             bool skip_missing);
 
-/* sema_thread.c */
+bool sema_field_is_open(const struct struct_field *f);
+/* The first field of the class t that the count inits of a literal leave
+   out and that has no default, or NULL. A copy checks the literals of its
+   generic with it, since the generic left the fields of a type parameter
+   open. */
+const struct struct_field *sema_missing_field(const struct type *t,
+                                              const struct field_init *inits,
+                                              size_t count);
 
-bool sema_atomic_call(struct checker *c, struct expr *e, struct type **out);
-/* Refuse an atomic field at pos whose type t no atomic operation
-   moves. */
-void sema_refuse_atomic_field(struct checker *c, struct pos pos,
-                              const struct type *t);
+/* sema_thread.c */
+/* Check the declaration of the `worker fn` it against `K-2`: no type
+   parameter, no `may fail`, and sendable parameters and result. */
+void sema_check_worker(struct checker *c, const struct item *it);
+/* Check the call e of the function sym of `anti.thread`, whose arguments
+   have their types and whose copy is known. It refuses an argument of
+   `start` that is not sendable and a constant size of `parallel` below 1.
+   Any other call passes. It marks a call of `parallel` and of `with` of a
+   lock, which a dev build checks as it calls them. */
+bool sema_thread_call(struct checker *c, struct expr *e,
+                      const struct symbol *sym);
+/* The same for the argument of `start` alone, whose type args begins
+   with. A copy of a generic function checks its calls with it. */
+bool sema_thread_start(struct checker *c, const struct symbol *sym,
+                       struct type *const *args, struct pos pos);
+/* Whether generic takes the type argument t as far as `anti.thread` says:
+   `Atomic` an integer type and `Channel` a sendable one. Every other
+   generic takes any. */
+bool sema_thread_takes(const struct type *generic, const struct type *t);
+void sema_refuse_thread_argument(struct checker *c, struct pos pos,
+                                 const struct type *generic,
+                                 const struct type *t);
+/* Refuse the copy that t is, points at or holds as its element, when
+   `anti.thread` does not take its argument, and give whether it did. */
+bool sema_refuse_thread_copy(struct checker *c, struct pos pos,
+                             const struct type *t);
 
 /* sema_class.c */
 /* The level of the member m. A `concrete fn` takes that of the function
@@ -581,7 +608,6 @@ bool sema_refuse_in_deferred(struct checker *c, struct pos pos,
 bool sema_refuse_count_write(struct checker *c, const struct expr *target,
                              struct pos pos);
 
-void sema_walk_worker(struct checker *c, const struct item *worker);
 bool sema_filled_somewhere(const struct checker *c, const struct type *t);
 void sema_proved_names(const struct expr *cond, bool want_true,
                        struct proved *out);
@@ -612,8 +638,6 @@ const struct item *sema_named_function(const struct checker *c);
 bool sema_checks_as_part_of(const struct checker *c, const char *text,
                             size_t length);
 void sema_capture(struct checker *c, struct symbol *sym);
-void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
-                                const struct type *param);
 const struct symbol *sema_held_deepest(const struct expr *e);
 void sema_check_closure_lifetime(struct checker *c,
                                  const struct expr *target,
@@ -624,10 +648,6 @@ struct type *sema_check_anonymous(struct checker *c, struct expr *e,
 /* sema_value.c */
 
 bool sema_type_owns(const struct type *t);
-/* How a message names what an owning type owns: its `own` fields for a
-   class, its parts for a struct or a tuple. */
-const char *sema_owns_phrase(const struct type *t);
-struct name sema_place_name(const struct expr *e);
 /* The move of the local or the parameter that e names, into the place or
    the function that into names. Returns false after an error. */
 bool sema_move_local(struct checker *c, struct expr *e,

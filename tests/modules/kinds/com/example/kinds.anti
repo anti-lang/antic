@@ -44,17 +44,6 @@ pub class Counter
 	}
 }
 
-pub class Tally
-{
-	atomic n: int = 0,
-
-	pub fn add(self, k: int) -> int
-	{
-		self.n.add(k);
-		return self.n.load();
-	}
-}
-
 pub abstract class Named
 {
 	pub abstract fn name(self) -> str;
@@ -324,12 +313,6 @@ pub fn pass_class_value(c: Counter) -> Counter
 pub fn pass_interface(n: *Named) -> *Named
 {
 	return n;
-}
-
-pub fn pass_atomic(t: *Tally, k: int) -> *Tally
-{
-	t.add(k);
-	return t;
 }
 
 pub fn make_owned(n: int) -> *Counter

@@ -1,0 +1,7 @@
+//! A class has no static field, and `static` is a name as any other. A module
+//! variable holds what a module shares.
+
+class Counter
+{
+	static total: int = 0,
+}

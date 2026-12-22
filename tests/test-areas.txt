@@ -230,6 +230,7 @@ src/rt/sync.* programs threads
 src/rt/text.c programs std-text text
 src/rt/threads.* programs threads
 src/rt/trace.* programs rt-trace
+src/rt/trap.c programs rt-handle threads
 src/rt/utf.* programs std-text text
 
 # The standard library, src/std/.
@@ -249,6 +250,7 @@ src/std/anti/os.anti std-os output
 src/std/anti/random.anti std-random output
 src/std/anti/regex.anti std-regex patterns output
 src/std/anti/text.anti std-text text output
+src/std/anti/thread.anti threads rt-handle output
 src/std/anti/time.anti std-time output
 
 # The build, the pins and the native libraries.
@@ -449,6 +451,7 @@ test std_args std-args
 test std_(faults_start|runtime_edges|signals) rt-start std-os
 test std_(collection|set|map|copies_no_room|faults_collect) std-collection
 test handles_ rt-handle
+test thread_ threads rt-handle
 test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
 test std_(regex|faults_regex) std-regex patterns
 test std_(text|builder|float|format|faults_text) std-text text
@@ -498,7 +501,6 @@ test error_(foreign|link|missing_(library|runtime)|no_main|raylib|library|duplic
 test error_(fail|fn_may|never|errors) errors
 test error_if flow parse
 test error_(for|loop|loops|switch|tail|iter|walk) flow
-test error_(worker) threads
 test error_(lexical|missing_semicolon|modifiers|syntax) parse
 test error_inline ir
 also error_.*syntax parse

@@ -148,9 +148,6 @@ P-8 dev_release
 P-8 header
 
 # worker, sendable, anti.thread
-K-1 libfile
-K-1 generic
-K-1 dev_release
 K-1 json
 
 # Pattern literals

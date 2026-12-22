@@ -1,0 +1,1 @@
+threads_start_of_a_chunk.anti:11:27: error: `[]int` cannot be sent to a worker

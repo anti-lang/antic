@@ -33,8 +33,6 @@ functions and closures" in `docs/decisions.md`.
   local, and the depth of its block. Naming a local of another frame calls
   `sema_capture`. It adds the variable to every anonymous function between
   the one that names it and its frame, and marks it address-taken.
-- `sema_refuse_worker_closure` refuses a value of the form of two words as an
-  argument of a worker, since it may be a closure.
 - `require_fn_form` in `sema_require` converts between the forms and gives the
   messages of `keep`. A plain function where the two words are expected marks
   the expression `to_context`.

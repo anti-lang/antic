@@ -24,7 +24,7 @@ abstract class Named
 class Tagged
 {
 	implements nm: Named,
-	atomic hits: int = 0,
+	hits: int = 0,
 
 	pub fn shown(self) -> int
 	{
@@ -74,10 +74,7 @@ fn handlers(v: int) -> int may fail
 
 fn threads(t: *Tagged, xs: []int) -> int
 {
-	t.hits.store(1);
-	let seen = t.hits.load();
-	let swapped = t.hits.compare_exchange(1, 2);
-	t.hits.add(1);
+	let seen = t.hits;
 	for x in &xs {
 		*x += 1;
 	}

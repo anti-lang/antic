@@ -1,26 +1,27 @@
-//! A class of a library with an atomic field, which a worker of the program
-//! adds to.
+//! A class of a library with an atomic in a field, to which a worker of the
+//! program adds through the pointer of the atomic.
 
 import anti.c;
+import anti.thread;
 import com.example.queue;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-worker fn post(ledger: *queue.Ledger, times: int) -> int
+worker fn post(at: (*thread.Atomic<int>, int)) -> int
 {
-	for 0..times {
-		ledger.add(1);
+	for 0..at.1 {
+		at.0.add(1);
 	}
-	return ledger.posts;
+	return at.1;
 }
 
 fn main() -> int
 {
 	let ledger = alloc queue.Ledger { };
-	let posts = post(ledger, 8);
+	let posts = thread.start(post, (&ledger.sum, 8)).join();
 	ledger.add(2);
 	printf("%d %d %d\n".ptr, ledger.total() as c.int, posts as c.int,
 		ledger.posts as c.int);
-	free(ledger);
+	delete(ledger);
 	return 0;
 }

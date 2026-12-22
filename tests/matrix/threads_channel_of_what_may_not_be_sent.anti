@@ -1,0 +1,15 @@
+//! [K-8]. A `Channel` carries values that may be sent.
+
+import anti.thread;
+
+struct Line
+{
+	text: str,
+}
+
+fn main() -> int
+{
+	let a = alloc thread.Channel<str>(1);
+	let b = alloc thread.Channel<Line>(1);
+	return 0;
+}

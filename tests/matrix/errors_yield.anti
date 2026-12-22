@@ -216,9 +216,8 @@ fn in_closure(k: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let got = risky(n) catch e {
 		if e.code > 3 {
@@ -302,7 +301,7 @@ fn main() -> int
 		printf("catch %d %d\n".ptr, n as c.int, in_catch(n) as c.int);
 		printf("closure %d %d\n".ptr, n as c.int, in_closure(n) as c.int);
 		task.n = n;
-		printf("worker %d %d\n".ptr, n as c.int, in_worker(task) as c.int);
+		printf("worker %d %d\n".ptr, n as c.int, in_worker(task.n) as c.int);
 		printf("generic %d %d %d\n".ptr, n as c.int, in_generic<int>(n) as c.int,
 			in_generic<bool>(n) as c.int);
 		printf("nested %d %d\n".ptr, n as c.int, outer.go(n) as c.int);

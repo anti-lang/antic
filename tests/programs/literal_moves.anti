@@ -8,24 +8,24 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let live: int = 0;
+
 class Leaf
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn destruct(self)
 	{
-		Leaf.live.sub(1);
+		live -= 1;
 	}
 }
+
+let torn: int = 0;
 
 /// A key that owns a leaf and counts its teardowns.
 class Key
 {
 	pub own leaf: ?*Leaf = none,
-
-	pub static atomic torn: int = 0;
 
 	pub fn number(self) -> int
 	{
@@ -37,7 +37,7 @@ class Key
 
 	fn destruct(self)
 	{
-		Key.torn.add(1);
+		torn += 1;
 	}
 }
 
@@ -54,7 +54,7 @@ class Holder
 
 fn key(n: int) -> Key
 {
-	Leaf.live.add(1);
+	live += 1;
 	return Key { leaf: alloc Leaf { n: n } };
 }
 
@@ -89,7 +89,7 @@ fn tuple_generic<T>(own x: T, n: int) -> (T, int)
 fn check(name: str)
 {
 	printf("%.*s: torn %d, leaves %d\n".ptr, name.len as c.int, name.ptr,
-		Key.torn.load() as c.int, Leaf.live.load() as c.int);
+		torn as c.int, live as c.int);
 }
 
 fn main() -> int

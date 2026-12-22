@@ -117,16 +117,14 @@ static const struct symbol *default_fn(const struct struct_field *f)
     return v->symbol;
 }
 
-/* DESIGN: a class carries every constant and every static field of its
-   body that another module may name, the `pub` ones, by T076,
-   with its type and its value. The global of a static field is data of
-   the module of the class, and the checker reads the value of each
-   member it names. A generic carries them too, with the type
-   parameters open in the type and the value, so a copy made in another
-   module names one as `lib.Gen<u8>.SIZE` and computes `size_of(T)` with
-   its argument, as a copy of its own module does, by T202 of
-   docs/audit/tests-findings.md. A copy carries none: it has those of
-   its generic. */
+/* DESIGN: a class carries every constant of its body that another module may
+   name, the `pub` ones, by T076, with its type and its value. The checker
+   reads the value of each member it names. A generic carries them too, with
+   the type parameters open in the type and the value, so a copy made in
+   another module names one as `lib.Gen<u8>.SIZE` and computes `size_of(T)`
+   with its argument, as a copy of its own module does, by T202 of
+   docs/audit/tests-findings.md. A copy carries none: it has those of its
+   generic. */
 static bool carried_value(const struct type *t, const struct item *m)
 {
     return m->kind == ITEM_CONST && m->vis != VIS_PRIVATE &&
@@ -525,7 +523,6 @@ static void put_body(struct writer *w, const struct type *t)
         const struct item *m = t->members[i];
         if (carried_value(t, m)) {
             antl_put_bytes(w, m->name.text, m->name.length);
-            antl_put_u8(w, m->is_static);
             antl_put_u8(w, (uint8_t)m->vis);
             antl_put_type_ref(w, m->symbol->type);
             put_doc(w, m->doc.text,
@@ -596,8 +593,8 @@ static void put_type(struct writer *w, const struct type *t)
        `?`, bit 2 `may fail` and bit 3 the out pointer of that form. Bit
        1 marked a bound function, which `F-12` drops, and stays clear.
        Bit 4 is the form of two words of a parameter that does not keep
-       its argument. Bit 5 is `-> never`. Each makes another
-       type, and a module that imports this one reads the type the
+       its argument. Bit 5 is `-> never` and bit 6 `worker fn`. Each
+       makes another type, and a module that imports this one reads the type the
        signature names. */
     case TYPE_FN:
         antl_put_count(w, t->param_count);
@@ -609,7 +606,8 @@ static void put_type(struct writer *w, const struct type *t)
                                  (unsigned)t->may_fail << 2 |
                                  (unsigned)t->has_out << 3 |
                                  (unsigned)t->context << 4 |
-                                 (unsigned)t->never << 5));
+                                 (unsigned)t->never << 5 |
+                                 (unsigned)t->worker << 6));
         break;
     case TYPE_TUPLE:
         antl_put_count(w, t->param_count);
@@ -649,8 +647,7 @@ static void put_type(struct writer *w, const struct type *t)
                 antl_put_type_ref(w, f->type);
                 antl_put_u8(w, f->bits);
                 antl_put_u8(w, (uint8_t)((unsigned)f->form |
-                                         (unsigned)f->owned << 4 |
-                                         (unsigned)f->atomic << 5));
+                                         (unsigned)f->owned << 4));
                 antl_put_u8(w, (uint8_t)f->vis);
                 /* DESIGN: /// on a private item is never stored, and
                    the fields of a private struct are private items. */
@@ -947,7 +944,6 @@ static void put_ir(struct writer *w, const struct ir_module *ir)
             put_vtype(w, t->fields[j].type);
             antl_put_u8(w, t->fields[j].bits);
             antl_put_u8(w, (uint8_t)t->fields[j].ext);
-            antl_put_u8(w, (uint8_t)t->fields[j].atomic);
         }
     }
     antl_put_count(w, ir->global_count);

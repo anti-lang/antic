@@ -1,6 +1,6 @@
 //! A member without `pub` is private to its module, which reaches it from
 //! everywhere: `main` calls a private function and a private static function,
-//! reads a private constant and a private static field and names a private
+//! reads a private constant and a private module variable and names a private
 //! field in a literal, and a class below reaches the private field and function
 //! of its base.
 
@@ -8,13 +8,13 @@ import anti.c;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let made: int = 2;
+
 class Counter
 {
 	n: int = 0,
 
 	const STEP: int = 3;
-
-	static atomic made: int = 2;
 
 	fn bump(self) -> int
 	{
@@ -52,7 +52,7 @@ fn main() -> int
 	printf("private function: %d\n".ptr, c.bump() as c.int);
 	printf("private static function: %d\n".ptr, Counter.helper() as c.int);
 	printf("private constant: %d\n".ptr, Counter.STEP as c.int);
-	printf("private static field: %d\n".ptr, Counter.made.load() as c.int);
+	printf("private module variable: %d\n".ptr, made as c.int);
 	printf("private field in a literal: %d\n".ptr, c.n as c.int);
 	let circle = Circle { };
 	printf("from a class below: %d\n".ptr, circle.both() as c.int);

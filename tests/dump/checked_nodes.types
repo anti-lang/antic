@@ -1,4 +1,4 @@
-module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: the read and the write of an atomic field and `to_slice`\nof an iterator."
+module_doc "The nodes the checker writes into the tree, which the dump of the parsed\ntree cannot hold: `to_slice` of an iterator."
 import anti.lang
 struct_decl Node
   field n                  int
@@ -38,12 +38,6 @@ class_decl CountIter       CountIter
       return_stmt
         field at           int
           ident self       *CountIter
-class_decl Hits            Hits
-  field count
-    type int
-    pub
-    default
-      int_lit 0            int
 function risky             fn(int) -> int may fail
   param v                  int
     type int
@@ -61,37 +55,6 @@ function risky             fn(int) -> int may fail
             string_lit "negative" str
     return_stmt
       ident v              int
-function atomics           fn(*Hits) -> int
-  param h                  *Hits
-    type *
-      type Hits
-  result
-    type int
-  block
-    simple_stmt
-      atomic store         void
-        field count        int
-          ident h          *Hits
-        int_lit 1          int
-    simple_stmt
-      atomic add           int
-        field count        int
-          ident h          *Hits
-        int_lit 2          int
-    if_stmt
-      branch
-        atomic compare_swap bool
-          field count      int
-            ident h        *Hits
-          int_lit 3        int
-          int_lit 4        int
-        block
-          return_stmt
-            atomic load    int
-              field count  int
-                ident h    *Hits
-    return_stmt
-      int_lit 0            int
 function collected         fn(*CountIter) -> int
   param it                 *CountIter
     type *

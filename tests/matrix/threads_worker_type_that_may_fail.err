@@ -1,0 +1,1 @@
+threads_worker_type_that_may_fail.anti:7:29: error: a worker cannot fail

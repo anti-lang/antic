@@ -444,34 +444,6 @@ sizes: Loose 24, Tight 14, Cell 64, Frame 8, Pair 28
 
 `&t.total` is a `*u64` to byte 6 of the struct, an address that is no multiple of 8. The write through it works on all six targets, whose processors read and write an integer at any address.
 
-`packed` keeps the padding before one kind of field, an `atomic` field of a class. The field keeps the alignment of its type, and the packed class takes the largest such alignment as its own. An atomic instruction on arm64 refuses an address that crosses a multiple of 16 bytes, so the field stays where an atomic access reaches it.
-
-```anti
-//! name: shared
-import anti.io;
-import anti.text;
-
-packed class Stats { pub tag: u8 = 0, pub atomic hits: u64 = 0, pub last: u8 = 0, }
-
-packed class Plain { pub tag: u8 = 0, pub hits: u64 = 0, pub last: u8 = 0, }
-
-fn main() -> int
-{
-	let s = Stats { };
-	s.hits.add(5);
-	let line = f"hits {s.hits.load()}, sizes: Stats {size_of(Stats)}, Plain {size_of(Plain)}";
-	io.println(line);
-	free(line.ptr);
-	return 0;
-}
-```
-
-```text output
-hits 5, sizes: Stats 32, Plain 18
-```
-
-`Plain` is its table pointer and 10 bytes of fields without a gap, 18 bytes. In `Stats` the atomic `hits` keeps its alignment of 8 and stands at offset 16, and the class rounds its 25 bytes up to 32.
-
 The checker refuses each of the following.
 
 ```anti refused
@@ -556,7 +528,6 @@ Where it lives: `item_level`, `struct_item` and `class_item` of `src/antic/parse
 | A read of a packed field | one load, the same count as an aligned one | one instruction on x86-64 and arm64 |
 | A frame that holds an `align(64)` local | realigned on entry, `andq $-0x40, %rsp` | the same while the local stays in memory |
 | Heap allocations, calls into the runtime | 0 | 0 |
-| An atomic field in a packed class | the padding before it, as without `packed` | the same |
 | Checks inserted | none | none |
 
 `packed` saves 10 of 24 bytes here and costs no instruction. A read that crosses a cache line or a page is slower on the processor, which no count of instructions shows. `align(64)` gives a value a cache line of its own and costs 56 bytes per value.

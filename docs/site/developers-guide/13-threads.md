@@ -1,16 +1,16 @@
 ---
 title: "Threads"
-description: "Workers, atomics, and what the checker refuses."
-summary: "`worker fn`, atomics, and what the checker refuses of each, with how antic builds it and what it costs."
+description: "Workers, jobs, atomics, locks, channels, and what the checker refuses."
+summary: "`worker fn`, `anti.thread` and what the checker refuses of each, with how antic builds it and what it costs."
 date: 2026-10-11T08:10:24+02:00
-lastmod: 2026-10-26T12:00:00+01:00
+lastmod: 2026-12-22T12:00:00+01:00
 draft: true
 weight: 130
 tags: [compilers, programming-languages]
-keywords: [threads, workers, atomics]
+keywords: [threads, workers, atomics, locks, channels]
 ---
 
-A function marked `worker fn` may run on another thread, and the checker holds it to rules of its own. The module `anti.thread` is to start the threads, and this version of antic has none yet. An atomic operation is one instruction of the processor.
+A function marked `worker fn` runs on another thread, and the checker refuses every parameter that two threads could change at once. The module `anti.thread` starts workers and holds what they share. No statement of the language belongs to threads.
 
 ## Workers
 
@@ -20,70 +20,84 @@ Java starts a `Thread` with any `Runnable`, and C++ and C start one with any fun
 
 ### The feature
 
-`worker` stands directly before `fn`, after `pub` or `export`. A worker is an ordinary function as well, and a call runs it on the calling thread. It may take any parameter a function takes, may fail, and may be a function value.
+`worker` stands directly before `fn` at module level, after `pub` or `export`. A worker takes no type parameters and cannot fail. The body of a worker names no module variable. A function that the worker calls may, and the checker makes no claim about that race, by `K-9`.
 
-The checker walks every function of the module that a worker reaches by name.
+Each parameter and the result are of a type that may be sent:
 
-- The checker refuses a `delete` of an object, since another worker may hold it. It does not enter a function that the worker receives, so such a function may `delete`.
-- The body of a worker, and a function literal inside it, names no module variable. A function that the worker calls may.
+- a number, a `bool`, a `char` or an enum
+- a struct, a tuple, an array or a `?T` of such types
+- `*thread.Atomic<T>`, and `*thread.Locked<T>` and `*thread.Channel<T>` of a `T` that may be sent
+- `*thread.Locked<T>` where `T` is a `List`, a `Map` or a `Set` of such elements
 
-A worker takes a function that captures nothing. A closure shares its variables with the thread that made it, so the call refuses one.
+A slice, a `str`, a pointer to anything else, a class, a function and a handle may not. The one exception is the chunk of `thread.parallel`, a worker with one parameter `[]T`.
+
+`thread.parallel(items, size, work)` cuts a slice into chunks of `size` elements and runs the worker over each. It returns when every chunk is done, with the results in the order of the chunks. `thread.start(work, arg)` runs a worker of one parameter as a job and gives a `Job<R>`, whose `join()` waits and gives the result.
 
 ```anti
 //! name: workers
 import anti.io;
 import anti.text;
+import anti.thread;
 
-class Image
+worker fn sum(chunk: []int) -> int
 {
-	pub rows: int = 0,
-	pub atomic done: int = 0,
+	let total = 0;
+	for x in chunk {
+		total += x;
+	}
+	return total;
 }
 
-worker fn scale(image: *Image, by: int, f: fn(int) -> int) -> int
+worker fn power(given: (int, int)) -> int
 {
-	let sum = 0;
-	for row in 0..image.rows {
-		sum += f(row) * by;
-		image.done.add(1);
+	let (base, exponent) = given;
+	let got = 1;
+	for 0..exponent {
+		got *= base;
 	}
-	return sum;
+	return got;
 }
 
 fn main() -> int
 {
-	let image = alloc Image { rows: 4 };
-	let sum = scale(image, 2, fn(row) { return row + 1; });
-	let line = f"sum {sum}, rows {image.done.load()}";
+	let numbers = [1, 2, 3, 4, 5, 6, 7];
+	let parts = thread.parallel(numbers[0..7], 3, sum);
+	let job = thread.start(power, (3, 4));
+	let line = f"{parts.len} chunks: {parts[0]} {parts[1]} {parts[2]}, a job: {job.join()}";
 	io.println(line);
 	free(line.ptr);
-	delete(image);
+	free(parts.ptr);
 	return 0;
 }
 ```
 
 ```text output
-sum 20, rows 4
+3 chunks: 6 15 7, a job: 81
 ```
 
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a worker takes a function that captures nothing
-worker fn scale(n: int, f: fn(int) -> int) -> int { return f(n); }
-
-fn run() -> int
-{
-	let base = 2;
-	return scale(1, fn(x) { return x + base; });
-}
+//! error: `names: []str` cannot be sent to a worker
+worker fn longest(names: []str) -> int { return names.len; }
 ```
 
 ```anti refused
-//! error: `finish` is a `worker fn` and cannot `delete` an object another one may hold
-class Cell { pub n: int = 0, }
+//! error: a worker takes no type parameters
+worker fn first<T>(chunk: []T) -> int { return chunk.len; }
+```
 
-worker fn finish(own c: *Cell) { delete(c); }
+```anti refused
+//! error: a worker cannot fail
+import anti.lang;
+
+worker fn half(n: int) -> int may fail
+{
+	if n % 2 != 0 {
+		fail "odd";
+	}
+	return n / 2;
+}
 ```
 
 ```anti refused
@@ -95,38 +109,35 @@ worker fn count() { hits += 1; }
 
 ### How antic builds it
 
-The code of a worker is that of any other function. The library file carries the mark, which `anti doc` prints.
+The code of a worker is that of any other function, and a program may call it directly. Its type is `worker fn(A) -> R`, which `start` and `parallel` take. A worker converts to the plain function type, and a plain function does not convert to the type of a worker. The library file carries the mark, which `anti doc` prints.
 
-Where it lives: `sema_walk_worker` of `src/antic/sema_stmt.c`, `sema_refuse_worker_closure` of `src/antic/sema_closure.c` and `sema_refuse_worker_variable` of `src/antic/sema_expr.c`.
+The runtime keeps one pool of threads, which the first call starts. It holds the count of the option `--anti.threads`, or one thread for each processor. The thread that calls `parallel` runs chunks as well.
+
+Where it lives: `sema_check_worker` of `src/antic/sema_thread.c`, `sema_refuse_worker_variable` of `src/antic/sema_expr.c`, `src/std/anti/thread.anti` and `src/rt/threads.c`.
 
 ### What it costs
 
-Nothing at run time. A call of a worker costs what the call of a function costs.
+| Cost | Count |
+|---|---|
+| A direct call of a worker | the call of a function |
+| `parallel` | one allocation for the results, and a lock taken twice per chunk |
+| `start` with `join` | two allocations and a lock and an entry in the table of handles |
 
 ### Pitfalls
 
-- The rules of a worker say nothing about a field that is no atomic. Two threads that change one lose changes.
+- The chunks of `parallel` follow `size` alone and never the number of threads, so the results are the same on every machine. A small `size` spends its time in the pool.
+- A second `join` ends the program with "stale handle in `Job.join`".
+- The program ends when `main` does, also while a job runs. A dev build reports a job that nothing joined.
 
 ## Atomics
 
 ### What you know
 
-Java has `AtomicInteger` and `AtomicReference` as objects with methods. C++ has `std::atomic<T>` with a memory order per operation, and C11 has `_Atomic` with the functions of `stdatomic.h`. In C and C++ the operators `++` and `=` work on an atomic and are sequentially consistent.
+Java has `AtomicInteger` as an object with methods. C++ has `std::atomic<T>` with a memory order per operation, and C11 has `_Atomic`. In C and C++ the operators `++` and `=` work on an atomic.
 
 ### The feature
 
-`atomic` marks a field of a class that is read and written by atomic operations alone.
-
-| Place | Written |
-|---|---|
-| A field of a class | `pub atomic hits: int = 0,` |
-| A static field of a class | `static atomic total: int = 0;` |
-
-An atomic field holds an integer of 8, 16, 32 or 64 bits, a `bool`, a `char`, a pointer or a plain function value, which is one C function pointer. A struct takes no atomic field, and no local, parameter or result is atomic.
-
-Every static field is atomic. The parser refuses one without the word, since a static field is a global that every thread reaches. [Chapter 9]({{% relref "09-classes" %}}) describes static fields.
-
-Eight operations exist, written as calls on the field.
+`thread.Atomic<T>` is a class that holds one integer and starts at 0. It stands in place as a field of a class, or on the heap where more than one thread reaches it.
 
 | Operation | Gives | Does |
 |---|---|---|
@@ -135,255 +146,97 @@ Eight operations exist, written as calls on the field.
 | `x.swap(v)` | the value before | writes `v` |
 | `x.add(v)` | the value before | adds |
 | `x.sub(v)` | the value before | subtracts |
-| `x.and(v)` | the value before | bitwise and |
-| `x.or(v)` | the value before | bitwise or |
 | `x.compare_swap(old, new)` | a `bool` | writes `new` when the value is `old`, and says whether it did |
 
-Every operation is sequentially consistent. No form names a weaker order.
-
-Not every type takes all eight.
-
-| Type | Operations |
-|---|---|
-| An integer, a `char` | all eight |
-| `bool` | `load`, `store`, `swap`, `and`, `or` and `compare_swap` |
-| A pointer, a nullable pointer, a function value | `load`, `store`, `swap` and `compare_swap` |
-
-A `bool` has no arithmetic, so `and` and `or` keep it 0 or 1. A pointer has none either, so it never holds an address the program did not take, nor `none` where its type holds none.
-
-A plain read, an assignment and `&x` of an atomic are refused. `add` and `sub` wrap in both modes and have no overflow check.
+Every operation is sequentially consistent, and no form names a weaker order. `add` and `sub` wrap in both modes and have no overflow check.
 
 ```anti
 //! name: counters
 import anti.io;
 import anti.text;
+import anti.thread;
 
-pub class Stats
+worker fn bump(hits: *thread.Atomic<int>) -> int
 {
-	pub atomic hits: int = 0,
-	pub atomic busy: bool = false,
-	pub atomic small: i8 = 0,
-	pub plain: int = 0,
-
-	pub static atomic total: int = 0;
+	return hits.add(1);
 }
 
-worker fn tally(chunk: []int) -> int
+worker fn read(hits: *thread.Atomic<int>) -> int
 {
-	for x in chunk {
-		Stats.total.add(x);
+	return hits.load();
+}
+
+worker fn claim(hits: *thread.Atomic<int>) -> bool
+{
+	return hits.compare_swap(0, 1);
+}
+
+worker fn tally(total: *thread.Atomic<int>) -> int
+{
+	for 0..500 {
+		total.add(1);
 	}
-	return chunk.len;
-}
-
-pub fn bump(s: *Stats) -> int
-{
-	return s.hits.add(1);
-}
-
-pub fn read(s: *Stats) -> int
-{
-	return s.hits.load();
-}
-
-pub fn write(s: *Stats, v: int)
-{
-	s.hits.store(v);
-}
-
-pub fn claim(s: *Stats) -> bool
-{
-	return s.busy.compare_swap(false, true);
-}
-
-pub fn mask(s: *Stats, m: int) -> int
-{
-	return s.hits.and(m);
+	return 500;
 }
 
 fn main() -> int
 {
-	let s = alloc Stats { };
-	let after = bump(s);
-	let before_swap = s.hits.swap(41);
-	write(s, 40);
-	let sub = s.hits.sub(8);
-	let and = mask(s, 48);
-	let or = s.hits.or(3);
-	let line = f"add {after}, swap {before_swap}, sub {sub}, and {and}, or {or}, load {read(s)}";
+	let hits = alloc thread.Atomic<int> { };
+	let first = thread.start(claim, hits).join();
+	let second = thread.start(claim, hits).join();
+	let before = thread.start(bump, hits).join();
+	let after = thread.start(read, hits).join();
+	let line = f"claims {first} {second}, add gives {before} and leaves {after}";
 	io.println(line);
 	free(line.ptr);
+	delete(hits);
 
-	let first = claim(s);
-	let second = claim(s);
-	let moved = s.hits.compare_swap(35, 100);
-	let stale = s.hits.compare_swap(35, 200);
-	line = f"claims {first} {second}, compare_swap {moved} {stale}, hits {s.hits.load()}";
+	let total = alloc thread.Atomic<int> { };
+	let one = thread.start(tally, total);
+	let two = thread.start(tally, total);
+	let done = one.join() + two.join();
+	line = f"{total.load()} of {done}";
 	io.println(line);
 	free(line.ptr);
-
-	s.small.store(127);
-	let old = s.small.add(1);
-	line = f"an i8 at 127: add gives {old} and leaves {s.small.load()}";
-	io.println(line);
-	free(line.ptr);
-
-	let numbers: [8]int = [1, 2, 3, 4, 5, 6, 7, 8];
-	let seen = tally(numbers[0..4]) + tally(numbers[4..8]);
-	line = f"total {Stats.total.load()} of {seen}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Stats {size_of(Stats)}";
-	io.println(line);
-	free(line.ptr);
-	free(s);
+	delete(total);
 	return 0;
 }
 ```
 
 ```text output
-add 0, swap 1, sub 40, and 32, or 32, load 35
-claims true false, compare_swap true false, hits 100
-an i8 at 127: add gives 127 and leaves -128
-total 36 of 8
-sizes: Stats 32
+claims true false, add gives 1 and leaves 2
+1000 of 1000
 ```
 
-Each of `add`, `swap`, `sub`, `and` and `or` gives the value before it. Both calls of `tally` add to one static field, which every thread reaches.
-
-The checker refuses each of the following.
-
 ```anti refused
-//! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-class Cell { pub atomic n: int = 0, }
+//! error: `f64` is no integer type, which `Atomic` holds
+import anti.thread;
 
-fn run(c: *Cell) -> int
+fn run()
 {
-	return c.n;
-}
-```
-
-```anti refused
-//! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-class Cell { pub atomic n: int = 0, }
-
-fn run(c: *Cell)
-{
-	c.n += 1;
-}
-```
-
-```anti refused
-//! error: `n` is atomic, so it is read with `load()` and written with `store(v)`
-class Cell { pub atomic n: int = 0, }
-
-fn run(c: *Cell) -> *int
-{
-	return &c.n;
-}
-```
-
-```anti refused
-//! error: `hits` is atomic, so it is read with `load()` and written with `store(v)`
-class Stats { pub atomic hits: int = 0, }
-
-fn next(s: *Stats) -> int
-{
-	return s.hits + 1;
-}
-```
-
-```anti refused
-//! error: an atomic field holds an integer, a `bool`, a `char` or a pointer, found `f64`
-class Gauge { pub atomic level: f64 = 0.0, }
-```
-
-```anti refused
-//! error: `add` takes an atomic integer, and `on` holds `bool`
-class Flags { pub atomic on: bool = false, }
-
-fn flip(f: *Flags) -> bool
-{
-	return f.on.add(true);
-}
-```
-
-```anti refused
-//! error: `add` takes an atomic integer, and `last` holds `?*int`
-class Slot { pub atomic last: ?*int = none, }
-
-fn bump(s: *Slot, p: *int)
-{
-	s.last.add(p);
-}
-```
-
-```anti refused
-//! error: an atomic field has no `fetch`
-class Cell { pub atomic n: int = 0, }
-
-fn run(c: *Cell) -> int
-{
-	return c.n.fetch();
-}
-```
-
-```anti refused
-//! error: `add` takes 1 argument
-class Cell { pub atomic n: int = 0, }
-
-fn run(c: *Cell) -> int
-{
-	return c.n.add();
-}
-```
-
-```anti refused
-//! error: `compare_swap` takes an atomic field, and `n` is a plain one
-class Cell { pub n: int = 0, }
-
-fn take(c: *Cell) -> bool
-{
-	return c.n.compare_swap(0, 1);
-}
-```
-
-```anti refused
-//! error: `total` is `static` and must be `atomic`
-class Stats
-{
-	static total: int = 0;
+	let level = thread.Atomic<f64> { };
 }
 ```
 
 ### How antic builds it
 
-An atomic operation is a call of the runtime in antic's own IR, `anti_rt_atomic_add` and its seven siblings, with the address, the width and the value. The emitter writes each as the atomic instruction of LLVM. The module below holds four functions of the example after opt.
+The operations of `Atomic<T>` name functions of `src/rt/atomic.c`, with the address, the width and the value. The emitter writes a call of one as the atomic instruction of LLVM, so a release build holds no call.
 
-```llvm excerpt=counters target=linux-x86_64 mode=release keep=functions
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v3 = atomicrmw add ptr %v1, i64 1 seq_cst, align 8
-  ret i64 %v3
+```llvm excerpt=counters target=linux-x86_64 mode=release
+  %v8.i = getelementptr inbounds nuw i8, ptr %p0, i64 8
+  %v13.i = atomicrmw add ptr %v8.i, i64 1 seq_cst, align 8
+  ret i64 %v13.i
 ...
-  %v3 = load atomic i64, ptr %v1 seq_cst, align 8
-...
-  store atomic i64 %p1, ptr %v1 seq_cst, align 8
-...
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 16
-  %v5 = cmpxchg ptr %v1, i8 0, i8 1 seq_cst seq_cst, align 1
-  %v6 = extractvalue { i8, i1 } %v5, 1
-  %v7 = zext i1 %v6 to i8
-  ret i8 %v7
+  %v23.i = cmpxchg ptr %v15.i, i64 0, i64 1 seq_cst seq_cst, align 8
+  %v24.i = extractvalue { i64, i1 } %v23.i, 1
 ```
 
-- `hits` is at offset 8 of a `Stats`, after the table pointer. `atomicrmw add` adds 1 and gives the value before, which `bump` returns.
-- `load atomic` and `store atomic` are `read` and `write`.
-- `busy` is one byte at offset 16. `cmpxchg` compares it with 0 and writes 1 on a match. It gives the value it found and a flag, and `claim` returns the flag as a byte.
-- `seq_cst` on every line is the sequentially consistent order.
+- The word stands at offset 8 of an `Atomic<int>`, after the table pointer. `atomicrmw add` adds 1 and gives the value before.
+- `cmpxchg` gives the value it found and a flag, which `claim` returns.
 
 x86-64 has one instruction for each.
 
-```asm excerpt=counters target=linux-x86_64 mode=release keep=functions
+```asm excerpt=counters target=linux-x86_64 mode=release
 <counters.bump>:
 movl $0x1, %eax
 lock
@@ -394,126 +247,135 @@ retq
 movq 0x8(%rdi), %rax
 retq
 ...
-<counters.write>:
-xchgq %rsi, 0x8(%rdi)
-retq
-...
 <counters.claim>:
-movb $0x1, %cl
+movl $0x1, %ecx
 xorl %eax, %eax
 lock
-cmpxchgb %cl, 0x10(%rdi)
+cmpxchgq %rcx, 0x8(%rdi)
 sete %al
+retq
 ```
 
 - `lock xaddq` adds and leaves the old value in `%rax`.
 - A load is a plain `movq`, which is sequentially consistent on x86-64.
-- A store is `xchgq`, which locks the bus without the prefix and is a full barrier.
-- `lock cmpxchgb` compares with `%al` and sets the zero flag, which `sete` copies.
+- `lock cmpxchgq` compares with `%rax` and sets the zero flag, which `sete` copies.
 
-x86-64 has no instruction that gives the value before an `and` or an `or`. `mask` returns it, so its `and` is a loop of `lock cmpxchgq`.
+macos-arm64 builds at the level `armv8.5`, which has the instructions of LSE.
 
-```asm excerpt=counters target=linux-x86_64 mode=release keep=functions
-<counters.mask>:
-movq 0x8(%rdi), %rax
-...
-movq %rax, %rcx
-andq %rsi, %rcx
-lock
-cmpxchgq %rcx, 0x8(%rdi)
-jne 0x10 <counters.mask+0x10>
-retq
-```
-
-- The `nopw` left out aligns the head of the loop. The loop computes the new value in `%rcx` from the value in `%rax` and stores it when the word still holds `%rax`.
-- A failed `cmpxchgq` loads what it found into `%rax`, and `jne` goes round again.
-- An `and` or an `or` whose value the program drops is one `lock andq` or `lock orq`, since it needs no value back.
-
-linux-arm64 builds at the level `armv8.0`, which has no atomic add in one instruction. Each operation that reads and writes is a loop there.
-
-```asm excerpt=counters target=linux-arm64 mode=release keep=functions
-<counters.bump>:
-add x8, x0, #0x8
-ldaxr x0, [x8]
-add x9, x0, #0x1
-stlxr w10, x9, [x8]
-cbnz w10, 0x4 <counters.bump+0x4>
-ret
-...
-<counters.read>:
-add x8, x0, #0x8
-ldar x0, [x8]
-ret
-...
-<counters.write>:
-add x8, x0, #0x8
-stlr x1, [x8]
-ret
-```
-
-- `ldaxr` loads the value and marks the address. `stlxr` stores the sum when no other thread wrote in between and sets `w10` to zero. `cbnz` tries again otherwise.
-- `ldar` and `stlr` are the load and the store with the barrier.
-
-macos-arm64 builds at `armv8.5` and windows-arm64 at `armv8.2`. Both levels have the instructions of LSE, so the loop is one instruction.
-
-```asm excerpt=counters target=macos-arm64 mode=release keep=functions
+```asm excerpt=counters target=macos-arm64 mode=release
 <_counters.bump>:
 add x8, x0, #0x8
 mov w9, #0x1
 ldaddal x9, x0, [x8]
 ret
-...
-<_counters.claim>:
-mov w8, #0x0
-add x9, x0, #0x10
-mov w10, #0x1
-casalb w8, w10, [x9]
-cmp w8, #0x0
-cset w0, eq
-ret
 ```
 
 - `ldaddal` adds `x9` to the value at `[x8]` and leaves the value before in `x0`.
-- `casalb` compares the byte with `w8` and writes `w10` on a match. `w8` then holds what it found, and `cmp` with `cset` makes the flag.
 
-[Chapter 20]({{% relref "20-targets" %}}) describes the levels and `--cpu`, which chooses one.
+A level without LSE writes a loop of a load, the operation, a store and a branch. [Chapter 20]({{% relref "20-targets" %}}) describes the levels and `--cpu`, which chooses one.
 
-The runtime keeps `anti_rt_atomic_load` and its siblings as C functions for its own code. No program calls them for an atomic of 1, 2, 4 or 8 bytes.
-
-Where it lives: `sema_atomic_call` of `src/antic/sema_thread.c`, the case `EXPR_ATOMIC` of `src/antic/lower_expr.c`, `atomic_call` of `src/antic/llvm_emit_call.c`, and `src/rt/atomic.c`.
+Where it lives: `atomic_call` of `src/antic/llvm_emit_call.c` and `src/rt/atomic.c`.
 
 ### What it costs
 
-The costs are the same in dev and in release.
-
 | Cost | Count |
 |---|---|
-| Bytes of an atomic | the bytes of its type. `Stats` is 32: the table pointer, `hits`, `busy` and `small` in one word, and `plain` |
-| An operation on x86-64 | one instruction, with the `lock` prefix where it reads and writes. `and` and `or` whose value the program uses: a loop of a load, the operation, a `lock cmpxchg` and a branch |
-| An operation on arm64 at `armv8.2` and above | one instruction, after a `neg` for `sub` and an `mvn` for `and` |
-| `add`, `sub`, `and`, `or`, `swap` and `compare_swap` on arm64 at `armv8.0` | a loop of a load, the operation, a store and a branch |
-| Calls of the runtime | 0 |
-| Allocations and locks | 0 |
-| Checks | 0, in both modes |
-
-A dev build adds its overflow check to a plain `+` and none to `add` of an atomic.
-
-An atomic is the cheapest shared state for one word that each operation changes alone. A counter, a flag and a pointer published once are such words. Two words that must change together belong to one thread. A run of `load` and `store` is two operations, and another thread may run between them. A `compare_swap` loop is the form for a change that reads the value first.
+| Bytes of an `Atomic<T>` | the table pointer and one word |
+| An operation at a level with atomic instructions | one instruction |
+| Calls, allocations and locks | 0 |
 
 ### Pitfalls
 
-For a Java programmer:
+- `add` gives the value before, as `getAndAdd` of Java does. No form gives the value after.
+- A `load` followed by a `store` is two operations, and another thread may run between them. A `compare_swap` loop is the form for a change that reads the value first.
+- A counter that would take `memory_order_relaxed` in C++ pays for a full barrier on every `add`.
 
-- `add` gives the value before, as `getAndAdd` does. No form gives the value after.
-- An atomic is a marked variable in place. It is no object, and `size_of` counts the bytes of its type alone.
+## Locks and channels
 
-For a C programmer:
+### The feature
 
-- `n++` and `n = 5` on an atomic are refused. Every access is written as a call.
-- A static field without `atomic` does not parse. A module variable is a plain global, which the body of a worker never names. A function that a worker calls may still name one, and the checker makes no claim about that race, by `K-9`.
+`thread.Locked<T>` holds a value behind a lock, and starts at the default of `T`. `with(f)` holds the lock while `f` runs on the value, and nothing else reaches it.
 
-For a C++ programmer:
+`thread.Channel<T>(capacity)` is a queue between threads. `send(v)` waits while the channel is full. `recv()` waits while it is empty, and gives `none` once the channel is closed and empty.
 
-- No operation takes a memory order. A counter that would take `memory_order_relaxed` pays for a full barrier on every `add`.
-- `compare_swap` gives a `bool` and does not hand back the value it found. A retry loop calls `load` again.
-- No atomic holds an `f64` or an `f32`. A float that threads share goes into an atomic integer as a scaled value.
+```anti
+//! name: queue
+import anti.collection.{List};
+import anti.io;
+import anti.text;
+import anti.thread;
+
+worker fn square(ends: (*thread.Channel<int>, *thread.Locked<List<int>>)) -> int
+{
+	let (work, done) = ends;
+	let count = 0;
+	while true do {
+		let n = work.recv() else {
+			break;
+		};
+		done.with(fn(l) { l.push(n * n); });
+		count += 1;
+	}
+	return count;
+}
+
+fn main() -> int
+{
+	let work = alloc thread.Channel<int>(2);
+	let done = alloc thread.Locked<List<int>> { };
+	let job = thread.start(square, (work, done));
+	for n in 1..5 {
+		work.send(n);
+	}
+	work.close();
+	let count = job.join();
+	let sum = 0;
+	done.with(fn(l) {
+		for n in l {
+			sum += n;
+		}
+	});
+	let line = f"{count} squares, sum {sum}";
+	io.println(line);
+	free(line.ptr);
+	delete(done);
+	delete(work);
+	return 0;
+}
+```
+
+```text output
+4 squares, sum 30
+```
+
+```anti refused
+//! error: `str` cannot be sent to a worker, so `Channel` does not take it
+import anti.thread;
+
+fn run()
+{
+	let names = alloc thread.Channel<str>(4);
+	delete(names);
+}
+```
+
+### How antic builds it
+
+A lock is one word of the operating system, held in the eight bytes before the value. A dev build passes each `with` the name of the lock and its place in the source. The runtime then keeps the order in which each thread takes its locks. It reports two locks taken in opposite orders once, with both places, and the program goes on. A release build has no record.
+
+A dev build stops a `with` on a lock that its thread holds already, with "the lock is held by this thread". It stops a `send` on a closed channel as well, and a release build ends the program there.
+
+Where it lives: `src/std/anti/thread.anti`, `src/rt/lock.c` and `src/rt/sync.c`.
+
+### What it costs
+
+| Cost | Count |
+|---|---|
+| A `Locked<T>` | the table pointer, one word and the value |
+| `with` that no other thread waits for | two atomic operations and two calls |
+| A `Channel<T>` | two allocations, and a lock per `send` and per `recv` |
+
+### Pitfalls
+
+- In a release build a `with` inside a `with` on the same lock waits for ever.
+- A `send` with nobody left to receive waits for ever once the channel is full.

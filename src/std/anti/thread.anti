@@ -1,0 +1,339 @@
+//! Work on more than one processor: `parallel` over the chunks of a slice,
+//! `start` for one job, and the three types that threads share.
+//!
+//! A function that runs on another thread is a `worker fn`. It takes and gives
+//! back values that may be sent: a number, a `bool`, a `char`, an enum, what is
+//! built of them, and a pointer to an `Atomic<T>`, a `Locked<T>` or a
+//! `Channel<T>`. The compiler checks each argument handed to a worker. It says
+//! nothing about what a function that a worker calls touches.
+//!
+//! ```anti
+//! import anti.io;
+//! import anti.thread;
+//!
+//! worker fn sum(chunk: []int) -> int
+//! {
+//! 	let total = 0;
+//! 	for x in chunk { total += x; }
+//! 	return total;
+//! }
+//!
+//! fn main() -> int
+//! {
+//! 	let data = [1, 2, 3, 4, 5];
+//! 	let parts = thread.parallel(data[..], 2, sum);
+//! 	defer delete(parts);
+//! 	for n in parts { io.println(f"{n}"); }
+//! 	return 0;
+//! }
+//! ```
+//!
+//! The pool starts at the first call and holds `--anti.threads` threads, or one
+//! for each processor. The program ends when `main` does, also while a job
+//! runs.
+
+import anti.lang;
+
+extern fn anti_rt_out_of_memory_for(count: int, size: int) -> never;
+extern fn anti_rt_parallel(base: ?*byte, count: int, element_size: int,
+	size: int, results: ?*byte, result_size: int,
+	run: fn(?*byte, ?*byte, int, ?*byte), context: ?*byte);
+extern fn anti_rt_job_start(run: fn(?*byte), context: ?*byte) -> ?*byte;
+extern fn anti_rt_job_wait(job: ?*byte);
+extern fn anti_rt_job_drop(job: ?*byte) -> bool;
+extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
+extern fn anti_rt_atomic_store(address: ?*byte, width: int, value: int);
+extern fn anti_rt_atomic_swap(address: ?*byte, width: int, value: int) -> int;
+extern fn anti_rt_atomic_add(address: ?*byte, width: int, value: int) -> int;
+extern fn anti_rt_atomic_sub(address: ?*byte, width: int, value: int) -> int;
+extern fn anti_rt_atomic_compare_swap(address: ?*byte, width: int,
+	expected: int, desired: int) -> bool;
+extern fn anti_rt_mutex_lock(word: ?*byte);
+extern fn anti_rt_mutex_unlock(word: ?*byte);
+extern fn anti_rt_mutex_destroy(word: ?*byte);
+extern fn anti_rt_chan_new(size: int, capacity: int) -> ?*byte;
+extern fn anti_rt_chan_room(queue: ?*byte, values: ?*byte);
+extern fn anti_rt_chan_send(queue: ?*byte, value: ?*byte);
+extern fn anti_rt_chan_recv_begin(queue: ?*byte) -> ?*byte;
+extern fn anti_rt_chan_recv_end(queue: ?*byte);
+extern fn anti_rt_chan_close(queue: ?*byte);
+extern fn anti_rt_chan_delete(queue: ?*byte);
+
+/// Run `work` over `items` on the threads of the pool, and give the results in
+/// the order of the chunks.
+///
+/// `items` is cut in order into chunks of `size` elements, the last one
+/// shorter. A `size` below 1 stops a dev build, and a release build takes it as 1.
+/// The chunks follow the arguments alone, so the result is the same on every
+/// machine. The call returns when every chunk is done. The results are memory
+/// of their own, which `delete` returns.
+pub fn parallel<T, R>(items: []T, size: int, work: worker fn([]T) -> R) -> []R
+{
+	let cut = size;
+	if cut < 1 {
+		cut = 1;
+	}
+	let chunks = items.len / cut;
+	if items.len % cut != 0 {
+		chunks += 1;
+	}
+	if chunks == 0 {
+		return []R { ptr: none, len: 0 };
+	}
+	let results = alloc(R, chunks) else {
+		anti_rt_out_of_memory_for(chunks, size_of(R));
+	};
+	let call = ChunkCall<T, R> { work: work };
+	let run: fn(?*byte, ?*byte, int, ?*byte) = ChunkCall<T, R>.run;
+	anti_rt_parallel(items.ptr as ?*byte, items.len, size_of(T), cut,
+		results as ?*byte, size_of(R), run, &call as *byte);
+	return []R { ptr: results, len: chunks };
+}
+
+/// The worker of one call of `parallel`, which the runtime runs through a
+/// function that knows the types.
+struct ChunkCall<T, R>
+{
+	work: worker fn([]T) -> R,
+
+	/// Run the worker of `context` over the `len` elements at `items`, and
+	/// write its result at `out`.
+	fn run(context: ?*byte, items: ?*byte, len: int, out: ?*byte)
+	{
+		let work = (context as *ChunkCall<T, R>).work;
+		*(out as *R) = work([]T { ptr: items as ?*T, len: len });
+	}
+}
+
+/// What every job holds: the entry of the pool that runs it.
+class JobState
+{
+	task: ?*byte = none,
+}
+
+/// DESIGN: every `Job<R>` stands on the one kind of handle below, so a program
+/// could write the handle of a `Job<int>` into a `Job<str>`. The state of a job
+/// is an object of this class, whose table tells its `R`, and `join` checks it.
+class JobResult<R> inherits JobState
+{
+	result: ?R = none,
+}
+
+/// A job as `start` makes it: its worker, the argument it keeps and the result.
+class JobCall<A, R> inherits JobResult<R>
+{
+	work: worker fn(A) -> R,
+	arg: A,
+
+	/// Run the job `state`, a `JobCall<A, R>`.
+	fn run(state: ?*byte)
+	{
+		let call = state as *JobCall<A, R>;
+		let work = call.work;
+		call.result = work(call.arg);
+	}
+}
+
+/// The jobs that nothing has joined yet.
+let jobs: lang.HandleKind = lang.HandleKind {
+	report: "a `Job` was never joined",
+};
+
+/// End a job that is open when the program ends. It waits for no worker, so the
+/// state of a job that runs stays as it is until the process ends.
+fn close_job(value: ?*byte)
+{
+	let state = value as *JobState;
+	if anti_rt_job_drop(state.task) {
+		delete(state);
+	}
+}
+
+/// A job of the pool, which gives a result of type `R`.
+///
+/// `join` ends it. A dev build reports a job that nothing joined when the
+/// program ends.
+pub struct Job<R>
+{
+	handle: lang.Handle = lang.Handle { },
+
+	/// Wait until the job is done, and give its result.
+	///
+	/// A second `join` of a job, and one of a `Job<R>` that `start` did not
+	/// give, ends the program with "stale handle in `Job.join`".
+	pub fn join(self) -> R
+	{
+		let state = jobs.take(self.handle, "Job.join") as *JobState;
+		let done = (state as *Object) as? *JobResult<R> else {
+			jobs.get(lang.Handle { }, "Job.join");
+			lang.missing();
+		};
+		anti_rt_job_wait(state.task);
+		let result = done.result else { lang.missing(); };
+		delete(state);
+		return result;
+	}
+}
+
+/// Give `work` to the pool as a job that runs on `arg`.
+///
+/// DESIGN: `arg` is read through its address. The signature takes a value that
+/// the caller keeps, and a copy of it would move a pointer to an object out of
+/// the caller, whose `delete` still ends the object. Nothing that may be sent
+/// owns anything, so the two copies are plain values. The operations of
+/// `Atomic` and the sends of `Channel` read theirs the same way.
+pub fn start<A, R>(work: worker fn(A) -> R, arg: A) -> Job<R>
+{
+	let call = alloc JobCall<A, R> { work: work, arg: *(&arg as *A) };
+	let run: fn(?*byte) = JobCall<A, R>.run;
+	call.task = anti_rt_job_start(run, call as *byte);
+	return Job<R> { handle: jobs.open(call as *byte, close_job) };
+}
+
+/// An integer that threads read and change without a lock. It starts at 0.
+///
+/// Every operation is sequentially consistent: all threads see the operations
+/// on all atomics in one order.
+///
+/// DESIGN: the operations name the functions of src/rt/atomic.c, whose calls
+/// antic emits as the atomic instructions of the target. They take the width
+/// and carry the value in an `int`, whose first bytes hold the `T`.
+pub class Atomic<T>
+{
+	value: T,
+
+	/// The value.
+	pub fn load(self) -> T
+	{
+		let got = anti_rt_atomic_load(&self.value as *byte, size_of(T));
+		return *(&got as *T);
+	}
+
+	/// Write `v`.
+	pub fn store(self, v: T)
+	{
+		let raw = 0;
+		*(&raw as *T) = *(&v as *T);
+		anti_rt_atomic_store(&self.value as *byte, size_of(T), raw);
+	}
+
+	/// Add `v`, and give the value before it. A sum that no `T` holds wraps.
+	pub fn add(self, v: T) -> T
+	{
+		let raw = 0;
+		*(&raw as *T) = *(&v as *T);
+		let old = anti_rt_atomic_add(&self.value as *byte, size_of(T), raw);
+		return *(&old as *T);
+	}
+
+	/// Subtract `v`, and give the value before it. A difference that no `T`
+	/// holds wraps.
+	pub fn sub(self, v: T) -> T
+	{
+		let raw = 0;
+		*(&raw as *T) = *(&v as *T);
+		let old = anti_rt_atomic_sub(&self.value as *byte, size_of(T), raw);
+		return *(&old as *T);
+	}
+
+	/// Write `v`, and give the value before it.
+	pub fn swap(self, v: T) -> T
+	{
+		let raw = 0;
+		*(&raw as *T) = *(&v as *T);
+		let old = anti_rt_atomic_swap(&self.value as *byte, size_of(T), raw);
+		return *(&old as *T);
+	}
+
+	/// Write `new` when the value is `expected`, and give whether it was.
+	pub fn compare_swap(self, expected: T, new: T) -> bool
+	{
+		let from = 0;
+		let to = 0;
+		*(&from as *T) = *(&expected as *T);
+		*(&to as *T) = *(&new as *T);
+		return anti_rt_atomic_compare_swap(&self.value as *byte, size_of(T),
+			from, to);
+	}
+}
+
+/// A value behind a lock, which one thread reaches at a time.
+///
+/// The value starts at the default of its type. A `T` that may be sent, and a
+/// `List`, a `Map` or a `Set` of such elements, makes the lock one that a
+/// worker takes.
+pub class Locked<T>
+{
+	/// The lock. Every system holds it in these eight bytes, and an unlocked
+	/// one is zero.
+	word: int = 0,
+	value: T,
+
+	/// Hold the lock while `f` runs on the value.
+	///
+	/// A thread that holds the lock already would wait for itself, which stops
+	/// a dev build. A dev build also reports two locks that threads take in
+	/// opposite orders.
+	pub fn with(self, f: fn(*T))
+	{
+		anti_rt_mutex_lock(&self.word as *byte);
+		f(&self.value);
+		anti_rt_mutex_unlock(&self.word as *byte);
+	}
+
+	fn destruct(self)
+	{
+		anti_rt_mutex_destroy(&self.word as *byte);
+	}
+}
+
+/// A queue of values that threads send and receive, the oldest first.
+pub class Channel<T>
+{
+	/// The queue of the runtime, whose values lie in `room`.
+	queue: ?*byte = none,
+	room: ?*T = none,
+
+	/// A channel that holds `capacity` values, 1 or more.
+	pub fn construct(self, capacity: int)
+	{
+		self.queue = anti_rt_chan_new(size_of(T), capacity);
+		let room = alloc(T, capacity) else {
+			anti_rt_out_of_memory_for(capacity, size_of(T));
+		};
+		self.room = room;
+		anti_rt_chan_room(self.queue, room as ?*byte);
+	}
+
+	/// Send `v`, and wait while the channel is full. A `send` on a closed
+	/// channel ends the program.
+	pub fn send(self, v: T)
+	{
+		anti_rt_chan_send(self.queue, &v as *byte);
+	}
+
+	/// Wait for a value and give it, or `none` once the channel is closed and
+	/// empty.
+	pub fn recv(self) -> ?T
+	{
+		let at = anti_rt_chan_recv_begin(self.queue) else {
+			return none;
+		};
+		let value = *(at as *T);
+		anti_rt_chan_recv_end(self.queue);
+		return value;
+	}
+
+	/// Close the channel. What it holds is still received. A second `close`
+	/// changes nothing.
+	pub fn close(self)
+	{
+		anti_rt_chan_close(self.queue);
+	}
+
+	fn destruct(self)
+	{
+		anti_rt_chan_delete(self.queue);
+		free(self.room);
+	}
+}

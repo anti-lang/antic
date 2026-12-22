@@ -1,0 +1,1 @@
+threads_worker_that_may_fail.anti:5:31: error: a worker cannot fail, since `join` has no handler to give the error to

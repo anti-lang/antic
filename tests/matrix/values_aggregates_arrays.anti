@@ -96,9 +96,8 @@ fn in_closure_array(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_array(t: *Task) -> int
+worker fn in_worker_array(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let xs = [n, 20, 300];
 	acc += xs[0] + xs[1] + xs[2] + xs.len;
@@ -218,9 +217,8 @@ fn in_closure_array_repeat(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_array_repeat(t: *Task) -> int
+worker fn in_worker_array_repeat(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let xs = [n * 2; 4];
 	acc += xs[0] + xs[3] + xs.len;
@@ -326,9 +324,8 @@ fn in_closure_slice_literal(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_slice_literal(t: *Task) -> int
+worker fn in_worker_slice_literal(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let xs = [n, 20, 300];
 	let s = []int { ptr: &xs[0], len: 2 };
@@ -392,13 +389,13 @@ fn main() -> int
 		printf("array closure %d\n".ptr, in_closure_array(3) as c.int);
 		printf("array closure %d\n".ptr, in_closure_array(4) as c.int);
 		task.n = 1;
-		printf("array worker %d\n".ptr, in_worker_array(task) as c.int);
+		printf("array worker %d\n".ptr, in_worker_array(task.n) as c.int);
 		task.n = 2;
-		printf("array worker %d\n".ptr, in_worker_array(task) as c.int);
+		printf("array worker %d\n".ptr, in_worker_array(task.n) as c.int);
 		task.n = 3;
-		printf("array worker %d\n".ptr, in_worker_array(task) as c.int);
+		printf("array worker %d\n".ptr, in_worker_array(task.n) as c.int);
 		task.n = 4;
-		printf("array worker %d\n".ptr, in_worker_array(task) as c.int);
+		printf("array worker %d\n".ptr, in_worker_array(task.n) as c.int);
 		let outer = Outer_array { };
 		printf("array nested %d\n".ptr, outer.go(1) as c.int);
 		printf("array nested %d\n".ptr, outer.go(2) as c.int);
@@ -439,13 +436,13 @@ fn main() -> int
 		printf("array_repeat closure %d\n".ptr, in_closure_array_repeat(3) as c.int);
 		printf("array_repeat closure %d\n".ptr, in_closure_array_repeat(4) as c.int);
 		task.n = 1;
-		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c.int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task.n) as c.int);
 		task.n = 2;
-		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c.int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task.n) as c.int);
 		task.n = 3;
-		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c.int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task.n) as c.int);
 		task.n = 4;
-		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task) as c.int);
+		printf("array_repeat worker %d\n".ptr, in_worker_array_repeat(task.n) as c.int);
 		let outer = Outer_array_repeat { };
 		printf("array_repeat nested %d\n".ptr, outer.go(1) as c.int);
 		printf("array_repeat nested %d\n".ptr, outer.go(2) as c.int);
@@ -481,13 +478,13 @@ fn main() -> int
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(3) as c.int);
 		printf("slice_literal closure %d\n".ptr, in_closure_slice_literal(4) as c.int);
 		task.n = 1;
-		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c.int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task.n) as c.int);
 		task.n = 2;
-		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c.int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task.n) as c.int);
 		task.n = 3;
-		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c.int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task.n) as c.int);
 		task.n = 4;
-		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task) as c.int);
+		printf("slice_literal worker %d\n".ptr, in_worker_slice_literal(task.n) as c.int);
 		let outer = Outer_slice_literal { };
 		printf("slice_literal nested %d\n".ptr, outer.go(1) as c.int);
 		printf("slice_literal nested %d\n".ptr, outer.go(2) as c.int);

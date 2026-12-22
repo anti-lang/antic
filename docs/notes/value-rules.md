@@ -63,8 +63,8 @@ should alter may move.
 
 ## Leak checks
 
-- A leak check counts the objects alive in a static atomic of a class:
-  `static atomic live: int = 0;` after the instance fields. The function that
+- A leak check counts the objects alive in a module variable,
+  `let live: int = 0;`. The function that
   makes one adds 1, its `destruct` subtracts 1, and the test prints the count
   after each case, which must read 0.
 - Count the teardowns of the value that could be torn down twice, beside the

@@ -7,16 +7,14 @@
 import anti.c;
 import anti.io;
 import anti.os;
+import anti.thread;
 import matrix.types_handles_lib;
 
 extern fn raise(sig: c.int) -> c.int;
 
 extern fn usleep(us: c.uint) -> c.int;
 
-class Handler
-{
-	pub static atomic opened: int = 0;
-}
+let opened: ?*thread.Channel<int> = none;
 
 /// Ends the program on the thread of the signals.
 fn exit_on_a_signal(sig: int)
@@ -28,7 +26,9 @@ fn exit_on_a_signal(sig: int)
 fn turn_on_a_signal(sig: int)
 {
 	let desk = types_handles_lib.lamp("desk");
-	Handler.opened.store(sig);
+	if let o = opened {
+		o.send(sig);
+	}
 	while true do {
 		desk.turn();
 	}
@@ -64,14 +64,20 @@ fn main(args: []str) -> int
 	} else if what == "exit_in_a_handler" || what == "used_in_a_handler" {
 		reel.close();
 		task.join();
+		let desks = alloc thread.Channel<int>(1);
+		opened = desks;
 		if what == "used_in_a_handler" {
 			os.on_signal(os.INTERRUPT, turn_on_a_signal);
 		} else {
 			os.on_signal(os.INTERRUPT, exit_on_a_signal);
 		}
 		raise(os.INTERRUPT as c.int);
-		while Handler.opened.load() == 0 do {
-			usleep(1000);
+		if what == "used_in_a_handler" {
+			desks.recv();
+		} else {
+			while true do {
+				usleep(1000);
+			}
 		}
 		return 3;
 	} else if what == "closed_all" {

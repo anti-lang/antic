@@ -42,13 +42,13 @@ class Counting inherits mem.Allocator
 	}
 }
 
+let live: int = 0;
+
 /// An element that owns memory, with `==` and `hash` over its number. Its copy
 /// makes a block of its own, and every block counts in `Item.live`.
 class Item
 {
 	pub n: ?*int = none,
-
-	pub static atomic live: int = 0;
 
 	pub fn of(n: int) -> Item
 	{
@@ -83,7 +83,7 @@ class Item
 		let p = self.n else {
 			return;
 		};
-		Item.live.add(-1);
+		live += -1;
 		free(p);
 	}
 }
@@ -93,7 +93,7 @@ fn block(n: int) -> *int
 {
 	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
-	Item.live.add(1);
+	live += 1;
 	return p;
 }
 
@@ -194,7 +194,7 @@ fn every()
 		}
 		show(f"after the copy: {e.counts()}");
 	}
-	show(f"every: {Item.live.load()} blocks alive, {counting.held} blocks of room held");
+	show(f"every: {live} blocks alive, {counting.held} blocks of room held");
 }
 
 fn boxes()
@@ -212,7 +212,7 @@ fn boxes()
 		b.set.clear();
 		show(f"box: {number(other.list.pop())} {other.set.count} {b.set.count}");
 	}
-	show(f"boxes: {Item.live.load()} blocks alive");
+	show(f"boxes: {live} blocks alive");
 }
 
 fn main() -> int

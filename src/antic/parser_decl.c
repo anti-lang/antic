@@ -316,7 +316,6 @@ bool parser_starts_member(const struct parser *p)
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
     case TOKEN_CONST:
-    case TOKEN_STATIC:
         return true;
     default:
         return parser_is_word(p, parser_peek_at(p, i), "operator") &&
@@ -462,38 +461,6 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     if (m->is_operator) {
         m->pub = true;
         m->vis = VIS_PUB;
-    }
-    /* DESIGN: `static atomic n: T = e;` declares a field of the class,
-       not of the object. It is a global with the class's symbol, and it
-       must be atomic, since every thread reaches it. */
-    /* DESIGN: answer 8 of the first set of 2026-12-02 in
-       docs/v2-decisions.md drops static fields. A module variable takes
-       the place of every other one, and holds no atomic type before
-       `thread.Atomic<T>` of `K-6`, which step L6 builds. `static atomic`
-       stays until then, with its eight operations, and goes in L6. */
-    if (m->contract == FN_PLAIN && parser_accept(p, TOKEN_STATIC)) {
-        bool atomic = parser_accept(p, TOKEN_ATOMIC);
-        m->kind = ITEM_CONST;
-        m->is_static = true;
-        m->name_pos = parser_pos_of(parser_peek(p));
-        if (!parser_expect_declared(p, &m->name)) {
-            return NULL;
-        }
-        if (!atomic) {
-            parser_error_here(p,
-                              "`%.*s` is `static` and must be `atomic`",
-                              (int)m->name.length, m->name.text);
-            return NULL;
-        }
-        m->atomic = true;
-        if (!parser_expect(p, TOKEN_COLON) ||
-            (m->type = parser_type(p)) == NULL ||
-            !parser_expect(p, TOKEN_ASSIGN) ||
-            (m->value = parser_expression(p)) == NULL ||
-            !parser_expect(p, TOKEN_SEMICOLON)) {
-            return NULL;
-        }
-        return m;
     }
     if (m->contract == FN_PLAIN && parser_accept(p, TOKEN_CONST)) {
         m->kind = ITEM_CONST;
@@ -753,7 +720,6 @@ static bool class_word(const struct parser *p, const struct item *it)
     switch (t->kind) {
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
-    case TOKEN_STATIC:
     case TOKEN_INHERITS:
     case TOKEN_IMPLEMENTS:
     case TOKEN_EXPORT:
@@ -779,7 +745,6 @@ static void skip_pub_of_class_word(struct parser *p)
     switch (after->kind) {
     case TOKEN_ABSTRACT:
     case TOKEN_CONCRETE:
-    case TOKEN_STATIC:
     case TOKEN_EXPORT:
         parser_next(p);
         return;
@@ -805,9 +770,6 @@ static void refuse_class_word(struct parser *p, const struct item *it)
         return;
     case TOKEN_CONCRETE:
         parser_error_here(p, "a `concrete fn` belongs to a class");
-        return;
-    case TOKEN_STATIC:
-        parser_error_here(p, "a static field belongs to a class");
         return;
     case TOKEN_INHERITS:
         parser_error_here(p, "a base belongs to a class");

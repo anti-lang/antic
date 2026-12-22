@@ -181,8 +181,8 @@ struct field_refs {
     uint32_t member_count;
     struct item **members;
     uint32_t *member_types;
-    /* The constants and the static fields of a body another module may
-       name, with the index of the type of each. */
+    /* The constants of a body another module may name, with the index of
+       the type of each. */
     uint32_t value_count;
     struct item **values;
     uint32_t *value_types;
@@ -531,9 +531,11 @@ static struct type *read_fn(struct reader *r, uint32_t at)
         return t;
     }
     /* The out pointer belongs to the `may fail` form alone, and it is
-       the last parameter. A function that returns `never` cannot fail.
+       the last parameter. A function that returns `never` cannot fail. A
+       `worker fn` cannot fail and has the form of one word.
        Bit 1 marked a bound function, which `F-12` drops. */
-    if (flags > 63 || (flags & 2) != 0 ||
+    if (flags > 127 || (flags & 2) != 0 ||
+        ((flags & 64) != 0 && (flags & (4 | 16)) != 0) ||
         ((flags & 32) != 0 && (flags & 4) != 0) ||
         ((flags & 8) != 0 &&
          ((flags & 4) == 0 || n == 0 ||
@@ -549,6 +551,9 @@ static struct type *read_fn(struct reader *r, uint32_t at)
     }
     if ((flags & 16) != 0) {
         t = types_fn_form(r->types, t, true);
+    }
+    if ((flags & 64) != 0) {
+        t = types_fn_worker(r->types, t, true);
     }
     if ((flags & 1) != 0) {
         t = types_with_none(r->types, t);
@@ -606,11 +611,11 @@ static void read_fields(struct reader *r, struct field_refs *s)
         form = antl_get_u8(r);
         s->fields[j].form = (enum field_form)(form & 15);
         s->fields[j].owned = (form >> 4 & 1) != 0;
-        s->fields[j].atomic = (form >> 5 & 1) != 0;
         s->fields[j].vis = (enum visibility)antl_get_u8(r);
-        /* Bit 6 marked a `mutable` field of a singleton and bit 7 a
-           `transient` field, which no file of this version writes. */
-        if ((form & 15) > FIELD_IMPL || (form >> 6) != 0 ||
+        /* Bit 5 marked an `atomic` field, bit 6 a `mutable` field of a
+           singleton and bit 7 a `transient` field, which no file of this
+           version writes. */
+        if ((form & 15) > FIELD_IMPL || (form >> 5) != 0 ||
             s->fields[j].vis > VIS_PUB) {
             antl_damaged(r);
         }
@@ -717,29 +722,22 @@ static void read_members(struct reader *r, struct field_refs *s)
     for (j = 0; j < s->value_count && !r->failed; j++) {
         struct item *m = arena_alloc(r->arena, sizeof *m);
         struct symbol *sym = arena_alloc(r->arena, sizeof *sym);
-        uint8_t is_static;
         struct name note;
         memset(m, 0, sizeof *m);
         memset(sym, 0, sizeof *sym);
         m->name = antl_get_name(r);
-        is_static = antl_get_u8(r);
         m->vis = (enum visibility)antl_get_u8(r);
         s->value_types[j] = antl_get_u32(r);
         note = antl_get_name(r);
-        /* A static field belongs to a class. */
-        if (is_static > 1 || m->vis > VIS_PUB || m->vis == VIS_PRIVATE ||
-            (is_static != 0 && s->s->kind != TYPE_CLASS)) {
+        if (m->vis > VIS_PUB || m->vis == VIS_PRIVATE) {
             antl_damaged(r);
         }
         m->doc.text = note.text;
         m->doc.length = note.length;
         m->kind = ITEM_CONST;
-        m->is_static = is_static != 0;
-        /* A static field is atomic, the one form a body declares. */
-        m->atomic = m->is_static;
         m->pub = m->vis == VIS_PUB;
         m->symbol = sym;
-        sym->kind = m->is_static ? SYMBOL_GLOBAL : SYMBOL_CONST;
+        sym->kind = SYMBOL_CONST;
         sym->item = m;
         sym->home = r->iface;
         sym->doc = m->doc;

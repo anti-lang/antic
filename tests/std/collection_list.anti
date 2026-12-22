@@ -40,12 +40,12 @@ class Counting inherits mem.Allocator
 	}
 }
 
+let torn: int = 0;
+
 /// A class that owns memory and counts its teardowns.
 class Tag
 {
 	pub own n: ?*int = none,
-
-	pub static atomic torn: int = 0;
 
 	pub fn of(n: int) -> Tag
 	{
@@ -71,26 +71,26 @@ class Tag
 
 	fn destruct(self)
 	{
-		Tag.torn.add(1);
+		torn += 1;
 	}
 }
+
+let live: int = 0;
 
 /// An object a list of pointers points at, which counts the ones alive.
 class Circle
 {
 	pub r: int = 0,
 
-	pub static atomic live: int = 0;
-
 	pub fn make(r: int) -> *Circle
 	{
-		Circle.live.add(1);
+		live += 1;
 		return alloc Circle { r: r };
 	}
 
 	fn destruct(self)
 	{
-		Circle.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -391,28 +391,28 @@ fn shared() may fail
 
 fn owned()
 {
-	let before = Tag.torn.load();
+	let before = torn;
 	{
 		let tags = List<Tag>.new();
 		tags.push(Tag.of(1));
 		tags.push(Tag.of(2));
 		tags.push(Tag.of(3));
 		tags.insert(1, Tag.of(4));
-		show(f"tags: {tags.to_text()} torn {Tag.torn.load() - before}");
+		show(f"tags: {tags.to_text()} torn {torn - before}");
 		tags[0] = Tag.of(5);
-		printf("replaced, torn %d\n".ptr, (Tag.torn.load() - before) as c.int);
+		printf("replaced, torn %d\n".ptr, (torn - before) as c.int);
 		{
 			let out = tags.remove_at(1);
 			let top = tags.pop();
 			printf("taken %d, torn %d\n".ptr, out.number() as c.int,
-				(Tag.torn.load() - before) as c.int);
+				(torn - before) as c.int);
 		}
 		printf("taken ones torn at their block, torn %d\n".ptr,
-			(Tag.torn.load() - before) as c.int);
+			(torn - before) as c.int);
 		let copy = tags[0];
 		let other = tags.get(1);
 		printf("copies %d, torn %d\n".ptr, copy.number() as c.int,
-			(Tag.torn.load() - before) as c.int);
+			(torn - before) as c.int);
 		let picked = tags.filter(fn(t) {
 			return t.number() > 1;
 		});
@@ -421,20 +421,20 @@ fn owned()
 		});
 		tags.reverse();
 		printf("sorted and reversed, torn %d, count %d\n".ptr,
-			(Tag.torn.load() - before) as c.int, tags.count as c.int);
+			(torn - before) as c.int, tags.count as c.int);
 	}
 	printf("after the block, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c.int);
-	before = Tag.torn.load();
+		(torn - before) as c.int);
+	before = torn;
 	{
 		let tags = List<Tag>.new();
 		tags.push(Tag.of(1));
 		tags.push(Tag.of(2));
 		tags.clear();
-		printf("clear, torn %d\n".ptr, (Tag.torn.load() - before) as c.int);
+		printf("clear, torn %d\n".ptr, (torn - before) as c.int);
 	}
 	printf("cleared list at its end, torn %d\n".ptr,
-		(Tag.torn.load() - before) as c.int);
+		(torn - before) as c.int);
 }
 
 fn pointers()
@@ -454,14 +454,14 @@ fn pointers()
 		circles[0] = made[2];
 		circles.clear();
 		printf("pointers: %d alive, top %d, filtered %d\n".ptr,
-			Circle.live.load() as c.int, top.r as c.int, big.count as c.int);
+			live as c.int, top.r as c.int, big.count as c.int);
 		circles.push(made[1]);
 	}
-	printf("after the list, %d alive\n".ptr, Circle.live.load() as c.int);
+	printf("after the list, %d alive\n".ptr, live as c.int);
 	for i in 0..3 {
 		delete(made[i]);
 	}
-	printf("after delete, %d alive\n".ptr, Circle.live.load() as c.int);
+	printf("after delete, %d alive\n".ptr, live as c.int);
 }
 
 fn total<C: collection.Iterable<int>>(c: *C) -> int

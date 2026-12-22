@@ -41,13 +41,13 @@ class Counting inherits mem.Allocator
 	}
 }
 
+let live: int = 0;
+
 /// A value that owns memory and counts the blocks alive. Its copy makes a block
 /// of its own, so a copy that the map makes counts as well.
 class Owned
 {
 	pub n: ?*int = none,
-
-	pub static atomic live: int = 0;
 
 	pub fn of(n: int) -> Owned
 	{
@@ -83,7 +83,7 @@ fn block(n: int) -> *int
 {
 	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
-	Owned.live.add(1);
+	live += 1;
 	return p;
 }
 
@@ -91,7 +91,7 @@ fn block(n: int) -> *int
 fn give_back(p: ?*int)
 {
 	if p != none {
-		Owned.live.add(-1);
+		live += -1;
 	}
 	free(p);
 }
@@ -127,7 +127,7 @@ fn lookups()
 		let added = m.add((5, 6), Owned.of(56));
 		let again = m.add((2, 1), Owned.of(-1));
 		entries_of("set:", &m);
-		show(f"add: {added} {again}, count {m.count}, {Owned.live.load()} blocks");
+		show(f"add: {added} {again}, count {m.count}, {live} blocks");
 		let a = m.get((2, 1)) ?? Owned.of(-1);
 		let b = m.get((4, 3)) ?? Owned.of(-1);
 		let has = m.contains((3, 4));
@@ -141,10 +141,10 @@ fn lookups()
 			n[0] = 340;
 		});
 		entries_of("update:", &m);
-		show(f"update {hit}: {Owned.live.load()} blocks");
+		show(f"update {hit}: {live} blocks");
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after lookups: {Owned.live.load()} blocks, {room} blocks of room");
+	show(f"after lookups: {live} blocks, {room} blocks of room");
 }
 
 /// A copy of a value of a type parameter: the `copy` of the map.
@@ -164,9 +164,9 @@ fn copies()
 		c.set((0, 1), Owned.of(2));
 		entries_of("original:", &m);
 		entries_of("copy:", &c);
-		show(f"copies: {Owned.live.load()} blocks");
+		show(f"copies: {live} blocks");
 	}
-	show(f"after copies: {Owned.live.load()} blocks");
+	show(f"after copies: {live} blocks");
 }
 
 /// Twenty thousand sets and removals over the 690 keys `(i % 30, i % 23)`, with
@@ -196,11 +196,11 @@ fn churn()
 				found += 1;
 			}
 		}
-		let beyond = Owned.live.load() - m.count;
+		let beyond = live - m.count;
 		show(f"churn: {m.count} entries, {total} walked, {found} found, {beyond} blocks beyond them");
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after churn: {Owned.live.load()} blocks, {room} blocks of room");
+	show(f"after churn: {live} blocks, {room} blocks of room");
 }
 
 fn main() -> int

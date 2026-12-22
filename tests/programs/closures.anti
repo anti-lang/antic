@@ -1,8 +1,7 @@
 //! Anonymous functions and closures. An anonymous function takes its types from
 //! the parameter it is passed to, one that captures nothing is an ordinary
 //! function value, a closure reads and changes the variables of its frame by
-//! reference, a `keep` parameter stores a named function, and a worker takes a
-//! function that captures nothing.
+//! reference, and a `keep` parameter stores a named function.
 
 import anti.c;
 import anti.lang;
@@ -133,7 +132,7 @@ fn with_point(p: Point, f: fn(Point) -> int) -> int
 	return f(p);
 }
 
-worker fn scaled(chunk: []int, f: fn(int) -> int) -> int
+fn scaled(chunk: []int, f: fn(int) -> int) -> int
 {
 	let sum = 0;
 	for x in chunk {
@@ -147,7 +146,7 @@ class Tally
 	pub n: int = 0,
 }
 
-worker fn weigh(t: *Tally, f: fn(int) -> int) -> int
+fn weigh(t: *Tally, f: fn(int) -> int) -> int
 {
 	return f(t.n);
 }
@@ -229,7 +228,7 @@ fn main() -> int
 	};
 	printf("%lld %lld %d\n".ptr, half, none_left, failed as c.int);
 
-	// A function that captures nothing reaches a worker.
+	// A `keep` parameter goes on to a function that does not keep it.
 	printf("%lld\n".ptr, map_sum(all, fn(n) { return n * 3; }));
 	let scale = fn(n: int) -> int { return n * 3 + 1; };
 	printf("%lld\n".ptr, map_sum(all, scale));

@@ -1,17 +1,12 @@
-//! `fail` in each of these places: switch arm, if let, worker, a class at
-//! module level. Each place is a function of its own that fails for some inputs
-//! and returns for the others, with an error in hand and with a text. The
-//! program prints one line per place and input.
+//! `fail` in each of these places: switch arm, if let, a class at module level.
+//! Each place is a function of its own that fails for some inputs and returns
+//! for the others, with an error in hand and with a text. The program prints
+//! one line per place and input.
 
 import anti.c;
 import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-
-class Task
-{
-	pub n: int = 0,
-}
 
 fn failed(place: str, e: *lang.Error) -> int
 {
@@ -56,17 +51,6 @@ fn in_if_let(n: int) -> int may fail
 	return got;
 }
 
-worker fn in_worker(t: *Task) -> int may fail
-{
-	if t.n > 2 {
-		fail lang.Error.new(t.n, "worker");
-	}
-	if t.n == 0 {
-		fail "worker without work";
-	}
-	return t.n * 10;
-}
-
 class Inner
 {
 	pub limit: int = 0,
@@ -94,7 +78,6 @@ class Outer
 
 fn main() -> int
 {
-	let task = alloc Task { };
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n) catch e {
@@ -105,16 +88,10 @@ fn main() -> int
 			yield failed("if_let", e);
 		};
 		printf("if_let %d\n".ptr, b as c.int);
-		task.n = n;
-		let w = in_worker(task) catch e {
-			yield failed("worker", e);
-		};
-		printf("worker %d\n".ptr, w as c.int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
 		printf("nested %d\n".ptr, o as c.int);
 	}
-	delete(task);
 	return 0;
 }

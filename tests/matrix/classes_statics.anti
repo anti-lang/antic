@@ -1,10 +1,10 @@
-//! A static atomic field, a constant of a class, a static function and two
-//! module variables, in each of these places: function, method, loop body,
-//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
-//! class at module level. Each place is a function of its own, and the program
-//! prints one line per place and input. The last line holds what the static
-//! field counted. A worker names no module variable, by `K-3`, so the place
-//! that is a worker reads the value of one that its caller hands it.
+//! A constant of a class, a function without `self` and three module variables,
+//! in each of these places: function, method, loop body, switch arm, if let,
+//! defer, catch handler, closure, worker, generic body, a class at module
+//! level. Each place is a function of its own, and the program prints one line
+//! per place and input. The last line holds what the first variable counted. A
+//! worker names no module variable, by `K-3`, so the place that is a worker
+//! reads the value of one that its caller hands it.
 
 import anti.c;
 import anti.lang;
@@ -23,9 +23,10 @@ struct Env
 	task: *Task,
 }
 
+let total: int = 0;
+
 class Counter
 {
-	pub static atomic total: int = 0;
 	pub const STEP: int = 3;
 
 	pub fn step(n: int) -> int
@@ -40,7 +41,7 @@ let last: int = 0;
 fn in_function(e: *Env, k: int) -> int
 {
 	let acc = 0;
-	Counter.total.add(k);
+	total += k;
 	last = k;
 	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
@@ -53,7 +54,7 @@ class Host
 	pub fn in_method(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		return acc;
@@ -65,7 +66,7 @@ fn in_loop(e: *Env, k: int) -> int
 	let acc = 0;
 	for turn in 0..2 {
 		acc += turn;
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	}
@@ -78,7 +79,7 @@ fn in_arm(e: *Env, k: int) -> int
 	switch k {
 		100 => acc = -5,
 		else => {
-			Counter.total.add(k);
+			total += k;
 			last = k;
 			acc += Counter.step(k) + Counter.STEP + base + last - k;
 		},
@@ -98,7 +99,7 @@ fn in_if_let(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	if let k = hold(start) {
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	} else {
@@ -112,7 +113,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 	let acc = 0;
 	defer *out = acc;
 	defer {
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	}
@@ -128,7 +129,7 @@ fn in_catch(e: *Env, k: int) -> int
 {
 	let acc = 0;
 	always() catch {
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	};
@@ -144,30 +145,25 @@ fn in_closure(e: *Env, start: int) -> int
 {
 	let acc = 0;
 	apply(start, fn(k) {
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 	});
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(job: (int, int)) -> int
 {
-	let e = t.env else {
-		return -9;
-	};
-	let k = t.n;
+	let (k, given) = job;
 	let acc = 0;
-	Counter.total.add(k);
-	acc += Counter.step(k) + Counter.STEP + t.base;
+	acc += Counter.step(k) + Counter.STEP + given;
 	return acc;
 }
 
 fn run_worker(e: *Env, k: int) -> int
 {
-	e.task.n = k;
-	e.task.base = base;
-	let got = in_worker(e.task);
+	total += k;
+	let got = in_worker((k, base));
 
 	return got;
 }
@@ -175,7 +171,7 @@ fn run_worker(e: *Env, k: int) -> int
 fn in_generic<T>(e: *Env, k: int) -> int
 {
 	let acc = size_of(T) as int * 10000;
-	Counter.total.add(k);
+	total += k;
 	last = k;
 	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;
@@ -188,7 +184,7 @@ class Inner
 	pub fn run(self, e: *Env, k: int) -> int
 	{
 		let acc = self.base;
-		Counter.total.add(k);
+		total += k;
 		last = k;
 		acc += Counter.step(k) + Counter.STEP + base + last - k;
 		return acc;
@@ -206,7 +202,6 @@ class Outer
 
 fn main() -> int
 {
-
 	let task = alloc Task { };
 	let e = alloc Env { task: task };
 	task.env = e;
@@ -227,7 +222,7 @@ fn main() -> int
 		printf("generic %d %d\n".ptr, k as c.int, in_generic<i32>(e, k) as c.int);
 		printf("nested %d %d\n".ptr, k as c.int, outer.go(e, k) as c.int);
 	}
-	printf("total %d\n".ptr, Counter.total.load() as c.int);
+	printf("total %d\n".ptr, total as c.int);
 	free(e);
 	delete(task);
 	return 0;

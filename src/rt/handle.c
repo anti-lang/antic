@@ -18,10 +18,6 @@
 /* The entries the first growth makes room for. */
 #define FIRST_ROOM 16
 
-/* The most frames that a stale handle writes, as anti.lang.StackTrace
-   keeps. */
-#define FRAMES 64
-
 /* DESIGN: a closed entry keeps its place and its generation grows by one,
    so a handle that named the entry before never matches again. The
    generation is of 64 bits and no program closes one entry often enough to
@@ -83,32 +79,13 @@ static bool dev_build(void)
 /* End the program for a handle that names no open entry of its kind. The
    caller holds no lock.
 
-   DESIGN: B-2 gives a trap the word `trap:`, its check and the frames,
-   and an abort. The runtime knows no position of the call, so the frames
-   stand for it. A release build writes the line of every failure of the
-   runtime and aborts too, as `send` on a closed channel does by K-8. The
-   handles still open are not closed, since no exit runs. */
+   DESIGN: the runtime knows no position of the call, so the frames of the
+   trap stand for it. The handles still open are not closed, since no exit
+   runs. */
 static _Noreturn void stale(const unsigned char *operation, int64_t length)
 {
-    uint64_t addresses[FRAMES];
-    struct anti_raw_frame frames[FRAMES];
-    unsigned char *text = NULL;
-    int width = anti_rt_print_width(length);
-    int64_t n;
-    int64_t i;
-
-    if (anti_rt_backtrace_on()) {
-        n = anti_rt_trace_walk(addresses, FRAMES, 0);
-        for (i = 0; i < n; i++) {
-            anti_rt_trace_frame(addresses[i], &frames[i]);
-        }
-        text = anti_rt_trace_text(frames, n);
-    }
-    anti_rt_fail_abort("%s: stale handle in `%.*s`%s%s",
-                       dev_build() ? "trap" : "anti", width,
-                       (const char *)operation,
-                       text != NULL && text[0] != 0 ? "\n" : "",
-                       text != NULL ? (const char *)text : "");
+    anti_rt_trap("stale handle in `%.*s`", anti_rt_print_width(length),
+                 (const char *)operation);
 }
 
 /* What a call does whose handle names no open entry of its kind. The

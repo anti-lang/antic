@@ -536,8 +536,8 @@ void test_sema(void)
     /* main */
     accepts("fn main(args: []str, env: []str) -> int { return args.len; }");
     /* A worker is an ordinary function at a call and as a value. */
-    accepts("worker fn sum(chunk: []int, k: int) -> int { return k; }\n"
-            "fn f(a: []int) -> int { let g = sum; return sum(a, 1) + g(a, 2); }");
+    accepts("worker fn sum(chunk: []int) -> int { return 1; }\n"
+            "fn f(a: []int) -> int { let g = sum; return sum(a) + g(a); }");
 
     rejects("fn main(n: int) -> int { return n; }", 1, 4,
             "`main` must be fn main() -> int, fn main(args: []str) -> int "
@@ -743,20 +743,6 @@ void test_sema_constants(void)
     rejects(text_cstr(&source), 62, 18,
             "`C62` needs a chain of more than 64 constants");
     text_free(&source);
-    /* A worker that starts a chain of 60000 calls, whose last function
-       deletes an object. */
-    text_append(&source, "class Cell { pub n: int = 0, }\n"
-                         "worker fn w(chunk: []int) -> int { g0(); "
-                         "return 0; }\n");
-    for (i = 0; i < 60000; i++) {
-        text_appendf(&source, "fn g%d() { g%d(); }\n", i, i + 1);
-    }
-    text_append(&source, "fn g60000() { let c = alloc Cell { n: 1 }; "
-                         "delete(c); }\n");
-    rejects(text_cstr(&source), 60003, 44,
-            "`w` is a `worker fn` and cannot `delete` an object another "
-            "one may hold");
-    text_free(&source);
 
     /* A class holds its table and its base, which no constant carries,
        and it read the defaults as 0. */
@@ -870,7 +856,7 @@ void test_sema_shared_parts(void)
     text_append(&source, "fn f() -> int { let c = C40 { }; let d = c; "
                          "return d.a.a.a.a.b.b.b.b.a.a.a.a.b.b.b.b.a.a.a.a"
                          ".b.b.b.b.a.a.a.a.b.b.b.b.a.a.a.a.b.b.b.b.x; }\n"
-                         "worker fn w(chunk: []C40) -> int { return 0; }\n");
+                         "fn w(chunk: []C40) -> int { return 0; }\n");
     accepts(text_cstr(&source));
     text_free(&source);
     /* A constant that holds no class, and the default `==`. */

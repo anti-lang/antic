@@ -9,12 +9,10 @@ closures.anti:63:13: error: a closure is never kept, and this one captures `base
 closures.anti:69:8: error: a closure is never kept, and this one captures `count`
 closures.anti:70:10: error: a closure is never kept, and this one captures `count`
 closures.anti:75:9: error: a closure is never kept, and this one captures `count`
-closures.anti:86:23: error: a worker takes a function that captures nothing
-closures.anti:87:23: error: a worker takes a function that captures nothing
-closures.anti:97:7: error: `g` outlives `inner`, which the closure captures
-closures.anti:104:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
-closures.anti:105:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
-closures.anti:106:16: error: the anonymous function can reach its end without `return`
-closures.anti:111:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
-closures.anti:119:4: error: `break` outside a loop
-closures.anti:127:23: error: `p` may be `none`, check it or use `?*T`
+closures.anti:84:7: error: `g` outlives `inner`, which the closure captures
+closures.anti:91:13: error: `x` needs a type, which an anonymous function takes from a parameter of function type
+closures.anti:92:14: error: the anonymous function takes 2 parameters, and `fn(int)` gives 1
+closures.anti:93:16: error: the anonymous function can reach its end without `return`
+closures.anti:98:16: error: expected `fn(int) -> int`, found `fn(int) -> int may fail`
+closures.anti:106:4: error: `break` outside a loop
+closures.anti:114:23: error: `p` may be `none`, check it or use `?*T`

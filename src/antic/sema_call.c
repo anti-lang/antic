@@ -428,15 +428,6 @@ void sema_refuse_hidden(struct checker *c, struct pos pos,
                   name->text, (int)owner->module.length, owner->module.text);
 }
 
-/* The refusal of the atomic field name where it is named outside its own
-   calls. */
-static void refuse_atomic(struct checker *c, struct pos pos,
-                          const struct name *name)
-{
-    sema_error_at(c, pos, "`%.*s` is atomic, so it is read with `load()` and "
-                  "written with `store(v)`", (int)name->length, name->text);
-}
-
 /* DESIGN: the class below calls a `construct` with arguments as
    `self.super.construct(x)`, whatever level it was declared at. The
    object model document declares `construct` without a level, which
@@ -549,6 +540,41 @@ static bool takes_literal(const struct struct_field *f,
            (f->home == NULL || f->home->kind == TYPE_CLASS) &&
            f->form == FIELD_PLAIN &&
            literal_complete(f->type, answered);
+}
+
+/* Whether f is the field of a type parameter in a class, whose default
+   each copy settles. */
+bool sema_field_is_open(const struct struct_field *f)
+{
+    return f->type != NULL && f->type->kind == TYPE_PARAM &&
+           f->form == FIELD_PLAIN && f->home != NULL &&
+           f->home->kind == TYPE_CLASS;
+}
+
+const struct struct_field *sema_missing_field(const struct type *t,
+                                              const struct field_init *inits,
+                                              size_t count)
+{
+    const struct struct_field *f;
+    size_t i;
+    size_t j;
+
+    for (; t != NULL && t->kind == TYPE_CLASS; t = t->base) {
+        for (i = 0; i < t->field_count; i++) {
+            f = &t->fields[i];
+            for (j = 0; j < count; j++) {
+                if (types_same_name(&f->name, &inits[j].name)) {
+                    break;
+                }
+            }
+            if (j == count && f->form == FIELD_PLAIN && f->value == NULL &&
+                f->constant == NULL && f->type != NULL &&
+                !sema_is_error(f->type) && !sema_field_takes_literal(f)) {
+                return f;
+            }
+        }
+    }
+    return NULL;
 }
 
 bool sema_field_takes_literal(const struct struct_field *f)
@@ -1631,17 +1657,13 @@ struct callee_form {
     struct type *result;        /* the type of a call that ends early */
 };
 
-/* The calls the compiler gives a meaning of its own before any lookup:
-   an operation on an atomic field and `Regex.compile`. */
+/* The call the compiler gives a meaning of its own before any lookup,
+   `Regex.compile`. */
 static bool builtin_call(struct checker *c, struct expr *e,
                          struct type *expected, struct callee_form *form)
 {
     struct expr *callee = form->callee;
 
-    /* An operation on an atomic field becomes one node of its own. */
-    if (sema_atomic_call(c, e, &form->result)) {
-        return true;
-    }
     if (callee->kind == EXPR_FIELD &&
         callee->as.field.base->kind == EXPR_NAME &&
         (sema_name_is(&callee->as.field.base->as.name, LANG_REGEX) ||
@@ -2024,9 +2046,6 @@ static struct type *check_call(struct checker *c, struct expr *e,
                                  ? g->prechecked[i]
                                  : sema_check_expr(c, arg, fn->params[i]);
             ok = sema_require(c, arg, t, fn->params[i]) && ok;
-            if (sym != NULL && sym->worker) {
-                sema_refuse_worker_closure(c, arg, fn->params[i]);
-            }
             sema_note_move(c, sym, i, arg);
         } else {
             struct type *t = sema_check_expr(c, arg, NULL);
@@ -2045,6 +2064,9 @@ static struct type *check_call(struct checker *c, struct expr *e,
         }
     }
     if (!ok) {
+        return sema_builtin(c, TYPE_ERROR);
+    }
+    if (!sema_thread_call(c, e, sym)) {
         return sema_builtin(c, TYPE_ERROR);
     }
     if (filled > 0) {
@@ -2115,7 +2137,7 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
     if (m->symbol == NULL) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* A static function, a static field and a constant keep the level of
+    /* A function without `self` and a constant keep the level of
        visibility they are declared with, as every member does, by T075
        of docs/audit/tests-findings.md. The body of the class reaches its
        own outside a function too: in the type and the value of a
@@ -2128,15 +2150,7 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
         sema_refuse_hidden(c, e->pos, name, owner != NULL ? owner : t);
         return sema_builtin(c, TYPE_ERROR);
     }
-    /* DESIGN: a static field is a global of the class and not a
-       constant. Its value is written into the data of the module and
-       never folded into a use. The value is still evaluated here,
-       because a global holds its bytes before the program runs. */
     if (m->kind == ITEM_CONST && !sema_const_symbol(c, m->symbol, e->pos)) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (m->is_static && m->atomic && !c->atomic_place) {
-        refuse_atomic(c, e->pos, name);
         return sema_builtin(c, TYPE_ERROR);
     }
     /* DESIGN: `T.f` names the body of T. A body qualified by an
@@ -2161,9 +2175,8 @@ static struct type *check_type_member(struct checker *c, struct expr *e,
         struct type *fn = sema_deserialize_type(c, e->pos, m->symbol->type);
         return fn != NULL ? fn : sema_builtin(c, TYPE_ERROR);
     }
-    /* A constant and a static field of a copy have the type of the
-       generic's with the arguments in place, `?*int` of `Box<int>` for
-       `?*T`. */
+    /* A constant of a copy has the type of the generic's with the arguments
+       in place, `?*int` of `Box<int>` for `?*T`. */
     if (m->kind == ITEM_CONST && m->symbol->type != NULL) {
         return sema_member_type_in(c, m->symbol->type, m->owner, t);
     }
@@ -2280,9 +2293,8 @@ static struct type *check_member_name(struct checker *c, struct expr *e,
        field. */
     if (m != NULL && m->kind == ITEM_CONST) {
         sema_error_at(c, e->pos,
-                      "`%.*s` is a %s of `%s`, reached as "
+                      "`%.*s` is a constant of `%s`, reached as "
                       "`%s.%.*s`", (int)name->length, name->text,
-                      m->is_static ? "static field" : "constant",
                       sema_tn(s),
                       sema_tn(s), (int)name->length, name->text);
         return sema_builtin(c, TYPE_ERROR);
@@ -2324,13 +2336,6 @@ static struct type *check_struct_field(struct checker *c, struct expr *e,
        carries no level of its own. */
     if (!e->as.field.promoted && !field_visible(c, s, f)) {
         sema_refuse_hidden(c, e->pos, name, s);
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    /* DESIGN: an atomic field is read and written by its own calls
-       alone, so that every access is one operation of the memory
-       model. A mention of it anywhere else is refused. */
-    if (f->atomic && !c->atomic_place) {
-        refuse_atomic(c, e->pos, name);
         return sema_builtin(c, TYPE_ERROR);
     }
     return f->type;
@@ -2523,7 +2528,8 @@ bool sema_check_field_inits(struct checker *c, struct expr *e,
            complete and the layout is unchanged. */
         if (i == count && fields[j].value == NULL &&
             fields[j].constant == NULL &&
-            !sema_field_takes_literal(&fields[j])) {
+            !sema_field_takes_literal(&fields[j]) &&
+            !sema_field_is_open(&fields[j])) {
             sema_error_at(c, e->pos,
                           "the literal of `%s` misses the field `%.*s`",
                           type_name, (int)fields[j].name.length,

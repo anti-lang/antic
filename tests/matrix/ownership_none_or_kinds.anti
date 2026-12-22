@@ -1,8 +1,7 @@
 //! `p ?? q` on a `?T` of each kind of value: the left side when it holds a
 //! value, and the right side when it is `none`. Each line prints both. The last
-//! lines hold `??` on a pointer to a class with an atomic field and to an
-//! interface and on a function type that may fail, and the right side that runs
-//! only when the left is `none`.
+//! lines hold `??` on a pointer to an interface and on a function type that may
+//! fail, and the right side that runs only when the left is `none`.
 
 import anti.c;
 import anti.lang;
@@ -31,11 +30,6 @@ enum Level
 {
 	Low,
 	High,
-}
-
-class Gauge
-{
-	pub atomic n: int = 0,
 }
 
 abstract class Named
@@ -219,14 +213,6 @@ fn kinds()
 
 fn handles()
 {
-	let g = Gauge { };
-	let h = Gauge { };
-	g.n.store(5);
-	h.n.store(6);
-	let full_g: ?*Gauge = &g;
-	let empty_g: ?*Gauge = none;
-	printf("class with an atomic field: %d %d\n".ptr, (full_g ?? &h).n.load() as c.int,
-		(empty_g ?? &h).n.load() as c.int);
 	let t = Tag { n: 7 };
 	let u = Tag { n: 8 };
 	let full_n: ?*Named = &t;

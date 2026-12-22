@@ -7,36 +7,35 @@
 import anti.c;
 import anti.io;
 import anti.os;
+import anti.thread;
 import anti.time;
 
 extern fn raise(sig: c.int) -> c.int;
 
-class Seen
-{
-	pub static atomic count: int = 0;
-}
+let seen: ?*thread.Channel<int> = none;
 
 fn caught(sig: int)
 {
-	Seen.count.add(sig);
+	if let s = seen {
+		s.send(sig);
+	}
 }
 
 fn main() -> int
 {
+	let signals = alloc thread.Channel<int>(1);
+	seen = signals;
 	time.sleep(time.milliseconds(1));
 	io.println("slept");
 	os.on_signal(os.INTERRUPT, caught);
 	os.on_signal(os.INTERRUPT, caught);
 	raise(os.INTERRUPT as c.int);
-	/* The runtime reads the pipe on a thread, so the program waits for
-	   the count to change. */
-	let spins = 0;
-	while Seen.count.load() == 0 && spins < 100000000 do {
-		spins += 1;
-	}
-	if Seen.count.load() != os.INTERRUPT {
+	// The runtime calls `caught` on a thread of its own, so the program waits
+	// for the signal it sends.
+	if (signals.recv() ?? 0) != os.INTERRUPT {
 		return 1;
 	}
 	io.println("caught");
+	delete(signals);
 	return 0;
 }

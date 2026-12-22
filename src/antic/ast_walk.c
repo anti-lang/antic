@@ -123,11 +123,6 @@ static void walk_children(const struct ast_visitor *v, const struct expr *e)
         ast_walk_expr(v, e->as.object.operand);
         ast_walk_expr(v, e->as.object.from);
         return;
-    case EXPR_ATOMIC:
-        ast_walk_expr(v, e->as.atomic.place);
-        ast_walk_expr(v, e->as.atomic.a);
-        ast_walk_expr(v, e->as.atomic.b);
-        return;
     case EXPR_FORMAT:
         ast_walk_expr(v, e->as.format.start);
         for (i = 0; i < e->as.format.count; i++) {

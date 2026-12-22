@@ -16,11 +16,12 @@ struct Point
 	y: int,
 }
 
+let made: int = 0;
+let gone: int = 0;
+
 class Tally
 {
 	pub n: int = 0,
-	pub static atomic made: int = 0;
-	pub static atomic gone: int = 0;
 }
 
 class Base<T>
@@ -87,12 +88,12 @@ class Counted<T>
 
 	fn construct(self)
 	{
-		Tally.made.add(1);
+		made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.gone.add(1);
+		gone += 1;
 	}
 }
 
@@ -144,6 +145,6 @@ fn main() -> int
 		let three = alloc Counted<str> { v: "x" };
 		delete(three);
 	}
-	printf("construct and destruct: %d %d\n".ptr, Tally.made.load() as c.int, Tally.gone.load() as c.int);
+	printf("construct and destruct: %d %d\n".ptr, made as c.int, gone as c.int);
 	return 0;
 }

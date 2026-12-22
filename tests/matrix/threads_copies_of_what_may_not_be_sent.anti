@@ -1,0 +1,17 @@
+//! [K-1]. A generic function passes a type parameter on to `thread.start`, and
+//! the copy that a call names is refused as the call itself would be.
+
+import anti.thread;
+
+worker fn sum(chunk: []int) -> int { return chunk.len; }
+
+fn begin<A>(work: worker fn(A) -> int, arg: A) -> int
+{
+	return thread.start(work, arg).join();
+}
+
+fn main() -> int
+{
+	let data = [1, 2, 3];
+	return begin(sum, data[0..3]);
+}

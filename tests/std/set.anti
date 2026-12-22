@@ -40,13 +40,13 @@ class Counting inherits mem.Allocator
 	}
 }
 
+let live: int = 0;
+
 /// A value that owns memory and counts the blocks alive. Its copy makes a block
 /// of its own, so a copy that the map makes counts as well.
 class Owned
 {
 	pub n: ?*int = none,
-
-	pub static atomic live: int = 0;
 
 	pub fn of(n: int) -> Owned
 	{
@@ -117,7 +117,7 @@ fn block(n: int) -> *int
 {
 	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
-	Owned.live.add(1);
+	live += 1;
 	return p;
 }
 
@@ -125,7 +125,7 @@ fn block(n: int) -> *int
 fn give_back(p: ?*int)
 {
 	if p != none {
-		Owned.live.add(-1);
+		live += -1;
 	}
 	free(p);
 }
@@ -299,21 +299,21 @@ fn owned()
 		s.add(Id.of(1));
 		s.add(Id.of(2));
 		let refused = s.add(Id.of(1));
-		show(f"refused add {refused}: {Owned.live.load()} blocks");
+		show(f"refused add {refused}: {live} blocks");
 		let two = Id.of(2);
 		let gone = s.remove(two);
-		show(f"removed {gone}: {Owned.live.load()} blocks");
+		show(f"removed {gone}: {live} blocks");
 		let other = Set<Id>.new();
 		other.add(Id.of(1));
 		other.add(Id.of(3));
 		let common = s.intersect(other);
 		let only = s.minus(other);
-		show(f"intersect {common.count}, minus {only.count}: {Owned.live.load()} blocks");
+		show(f"intersect {common.count}, minus {only.count}: {live} blocks");
 		for x in s {
 			show(f"walk {x.value()}");
 		}
 	}
-	show(f"after the block: {Owned.live.load()} blocks");
+	show(f"after the block: {live} blocks");
 }
 
 /// Twenty thousand additions and removals over 700 elements that own memory.
@@ -338,11 +338,11 @@ fn churn()
 		for x in s {
 			total += 1;
 		}
-		let beyond = Owned.live.load() - s.count;
+		let beyond = live - s.count;
 		show(f"churn: {s.count} elements, {total} walked, {beyond} blocks beyond them");
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after churn: {Owned.live.load()} blocks, {room} blocks of room");
+	show(f"after churn: {live} blocks, {room} blocks of room");
 }
 
 fn main() -> int

@@ -1,6 +1,6 @@
 atomic_places 5 2007
-atomic_arithmetic 27 2035
+atomic_arithmetic 8 2011
 worker 42
-slices 13 17
-qualified worker 0 3
+slices 3 7
+qualified worker 40 3
 qualified slice 4

@@ -7,11 +7,11 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Tally
 {
-	pub atomic hits: int = 0,
+	pub hits: int = 0,
 
 	operator fn eq(self, other: *Tally) -> bool
 	{
-		return self.hits.load() == other.hits.load();
+		return self.hits == other.hits;
 	}
 }
 
@@ -25,7 +25,7 @@ fn main() -> int
 {
 	let a = Board { };
 	let b = Board { };
-	b.left.hits.store(2);
+	b.left.hits = 2;
 	printf("%d %d\n".ptr, (a == b) as c.int, (a == a) as c.int);
 	return 0;
 }

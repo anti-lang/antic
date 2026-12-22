@@ -1,1 +1,0 @@
-threads_compare_swap_with_a_text_for_the_new_value.anti:11:28: error: expected `int`, found `str`

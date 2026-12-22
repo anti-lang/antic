@@ -1,15 +1,15 @@
 //! A `worker fn` is a function value: in a local, in a field, as an argument of
-//! an ordinary function and as an argument of a worker. A `worker fn` that may
-//! fail is called with a handler.
+//! an ordinary function and as a plain `fn`, which it converts to.
 
 import anti.c;
-import anti.lang;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
 struct Step
 {
-	run: fn(int) -> int,
+	run: worker fn(int) -> int,
+	next: ?worker fn(int) -> int = none,
 }
 
 worker fn twice(n: int) -> int
@@ -17,34 +17,32 @@ worker fn twice(n: int) -> int
 	return n * 2;
 }
 
-worker fn apply(n: int, f: fn(int) -> int) -> int
-{
-	return f(n) + 1;
-}
-
-worker fn checked(n: int) -> int may fail
-{
-	if n > 10 {
-		fail "too large";
-	}
-	return n;
-}
-
 fn call(f: fn(int) -> int, n: int) -> int
 {
 	return f(n);
 }
 
+fn begin(f: worker fn(int) -> int, n: int) -> int
+{
+	return thread.start(f, n).join();
+}
+
+fn begin_any<A, R>(f: worker fn(A) -> R, n: A) -> R
+{
+	return thread.start(f, n).join();
+}
+
 fn main() -> int
 {
 	let f = twice;
-	let step = Step { run: twice };
+	let step = Step { run: twice, next: twice };
+	let plain: fn(int) -> int = twice;
+	let last = 0;
+	if let g = step.next { last = begin(g, 7); }
 	printf("%d %d %d %d\n".ptr, f(1) as c.int, step.run(2) as c.int,
-		call(twice, 3) as c.int, apply(4, twice) as c.int);
-	let small = checked(5) catch fatal;
-	let large = checked(11) catch e {
-		yield -1;
-	};
-	printf("%d %d\n".ptr, small as c.int, large as c.int);
+		call(twice, 3) as c.int, plain(4) as c.int);
+	printf("%d %d %d %d\n".ptr, begin(f, 5) as c.int,
+		begin(step.run, 6) as c.int, last as c.int,
+		begin_any(twice, 8) as c.int);
 	return 0;
 }

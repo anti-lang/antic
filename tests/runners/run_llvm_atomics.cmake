@@ -18,11 +18,7 @@ set(wanted
     "atomicrmw xchg ptr [^\n]*, i32 [^\n]* seq_cst, align 4"
     "atomicrmw add ptr [^\n]*, i64 [^\n]* seq_cst, align 8"
     "atomicrmw sub ptr [^\n]*, i8 "
-    "atomicrmw and ptr [^\n]*, i16 "
-    "atomicrmw or ptr [^\n]*, i32 "
-    "cmpxchg ptr [^\n]*, i64 [^\n]*, i64 [^\n]* seq_cst seq_cst, align 8"
-    "sext i8 [^\n]* to i64"
-    "inttoptr i64 ")
+    "cmpxchg ptr [^\n]*, i64 [^\n]*, i64 [^\n]* seq_cst seq_cst, align 8")
 include("${CMAKE_CURRENT_LIST_DIR}/../../tools/cpu-levels.cmake")
 antic_read_cpu_levels("${CMAKE_CURRENT_LIST_DIR}/../../tools/cpu-levels")
 foreach(target IN LISTS ANTIC_TARGETS)

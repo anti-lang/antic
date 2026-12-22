@@ -1,0 +1,219 @@
+//! [K-6], [K-7] and [K-8]. The three types that threads share.
+
+import anti.collection.{List, Map};
+import anti.io;
+import anti.text;
+import anti.thread;
+
+/// Write the text `s`, and give its memory back.
+fn put(s: str)
+{
+	io.print(s);
+	free(s.ptr);
+}
+
+/// The same with the end of the line.
+fn say(s: str)
+{
+	put(s);
+	io.println("");
+}
+
+/// Every operation of an atomic, on one thread.
+fn atomics()
+{
+	let a = alloc thread.Atomic<int> { };
+	defer delete(a);
+	a.store(5);
+	say(f"{a.add(3)} {a.sub(1)} {a.swap(40)} {a.load()}");
+	say(f"{a.compare_swap(7, 1)} {a.compare_swap(40, 2)} {a.load()}");
+}
+
+/// A sum past the range of the type wraps.
+fn widths()
+{
+	let a = alloc thread.Atomic<u8> { };
+	defer delete(a);
+	a.store(250);
+	put(f"{a.add(10)} {a.load()}");
+	let b = alloc thread.Atomic<i16> { };
+	defer delete(b);
+	b.store(-32768);
+	put(f" {b.sub(1)} {b.load()}");
+	let c = alloc thread.Atomic<u32> { };
+	defer delete(c);
+	put(f" {c.sub(1)} {c.load()} {c.compare_swap(4294967295, 9)}");
+	let d = alloc thread.Atomic<u64> { };
+	defer delete(d);
+	d.store(18446744073709551615);
+	say(f" {d.add(2)} {d.load()}");
+}
+
+worker fn bump(hits: *thread.Atomic<u16>) -> int
+{
+	for i in 0..1000 { hits.add(1); }
+	return 0;
+}
+
+worker fn highest(at: (*thread.Atomic<int>, int)) -> int
+{
+	let seen = at.0.load();
+	while seen < at.1 && !at.0.compare_swap(seen, at.1) do {
+		seen = at.0.load();
+	}
+	return seen;
+}
+
+/// Two threads that count, and jobs that keep the largest value.
+fn shared_atomics()
+{
+	let hits = alloc thread.Atomic<u16> { };
+	defer delete(hits);
+	let one = thread.start(bump, hits);
+	bump(hits);
+	one.join();
+	let top = alloc thread.Atomic<int> { };
+	defer delete(top);
+	let first = thread.start(highest, (top, 30));
+	let second = thread.start(highest, (top, 20));
+	first.join();
+	second.join();
+	say(f"{hits.load()} {top.load()}");
+}
+
+struct Totals
+{
+	count: int = 0,
+	sum: f64 = 0.0,
+}
+
+worker fn tally(at: *thread.Locked<Totals>) -> int
+{
+	for i in 0..1000 {
+		at.with(fn(t) {
+			t.count += 1;
+			t.sum += 0.5;
+		});
+	}
+	return 0;
+}
+
+worker fn fill(at: (*thread.Locked<List<int>>, int)) -> int
+{
+	for i in 0..100 {
+		at.0.with(fn(q) { q.push(at.1 + i); });
+	}
+	return 0;
+}
+
+worker fn name_them(at: *thread.Locked<Map<int, int>>) -> int
+{
+	at.with(fn(m) { m.set(1, 10); });
+	return 0;
+}
+
+/// A lock over a struct, over a list and over a map.
+fn locks()
+{
+	let totals = alloc thread.Locked<Totals> { };
+	defer delete(totals);
+	let other = thread.start(tally, totals);
+	tally(totals);
+	other.join();
+	totals.with(fn(t) { say(f"{t.count} {t.sum}"); });
+	let queue = alloc thread.Locked<List<int>> { };
+	defer delete(queue);
+	let low = thread.start(fill, (queue, 0));
+	let high = thread.start(fill, (queue, 100));
+	low.join();
+	high.join();
+	let sum = 0;
+	queue.with(fn(q) { for x in *q { sum += x; } });
+	let names = alloc thread.Locked<Map<int, int>> { };
+	defer delete(names);
+	thread.start(name_them, names).join();
+	names.with(fn(m) { say(f"{sum} {m.get(1) ?? 0}"); });
+}
+
+struct Reading
+{
+	sensor: int,
+	value: f64,
+}
+
+worker fn send_all(to: *thread.Channel<Reading>) -> int
+{
+	for i in 0..100 { to.send(Reading { sensor: i, value: i as f64 / 2.0 }); }
+	to.close();
+	return 100;
+}
+
+/// The values of a channel in their order, the ones left after `close`, and
+/// `none` at the end.
+fn channels()
+{
+	let c = alloc thread.Channel<int>(3);
+	defer delete(c);
+	c.send(1);
+	c.send(2);
+	put(f"{c.recv() ?? -1}");
+	c.send(3);
+	c.send(4);
+	c.close();
+	c.close();
+	for i in 0..3 {
+		if let v = c.recv() { put(f" {v}"); }
+	}
+	say(f" {c.recv() ?? -1}");
+	let readings = alloc thread.Channel<Reading>(4);
+	defer delete(readings);
+	let sender = thread.start(send_all, readings);
+	let next = 0;
+	let sum = 0.0;
+	while true do {
+		let r = readings.recv() else { break; };
+		if r.sensor == next { next += 1; }
+		sum += r.value;
+	}
+	say(f"{next} {sum} {sender.join()}");
+}
+
+/// Two workers that answer each other through two channels.
+worker fn echo(at: (*thread.Channel<int>, *thread.Channel<?int>)) -> int
+{
+	let count = 0;
+	while true do {
+		let v = at.0.recv() else { break; };
+		at.1.send(v * 2);
+		count += 1;
+	}
+	at.1.close();
+	return count;
+}
+
+fn answers()
+{
+	let ask = alloc thread.Channel<int>(1);
+	defer delete(ask);
+	let answer = alloc thread.Channel<?int>(1);
+	defer delete(answer);
+	let job = thread.start(echo, (ask, answer));
+	let sum = 0;
+	for i in 0..50 {
+		ask.send(i);
+		if let v = answer.recv() { sum += v ?? 0; }
+	}
+	ask.close();
+	say(f"{sum} {job.join()}");
+}
+
+fn main() -> int
+{
+	atomics();
+	widths();
+	shared_atomics();
+	locks();
+	channels();
+	answers();
+	return 0;
+}

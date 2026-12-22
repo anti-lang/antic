@@ -39,15 +39,15 @@ pub abstract class Greeter
 
 let console: ?*Console = none;
 
+/// How often the greeting was asked for.
+pub let console_asked: int = 0;
+
 /// The greeter of the library.
 pub class Console inherits Greeter
 {
-	/// How often the greeting was asked for.
-	pub static atomic asked: int = 0;
-
 	pub concrete fn greeting(self) -> int
 	{
-		Console.asked.add(1);
+		console_asked += 1;
 		return 7;
 	}
 }
@@ -76,7 +76,7 @@ pub class Keeper
 /// How often the greeter of the library was asked.
 pub fn asked() -> int
 {
-	return Console.asked.load();
+	return console_asked;
 }
 
 /// The nodes of a chain.

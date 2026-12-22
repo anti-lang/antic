@@ -208,11 +208,11 @@ fn in_closure(e: *Env, start: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(n: int) -> int
 {
 	let one = 1;
 	let pi: f32 = 3.14159265358979323846;
-	let acc = t.n;
+	let acc = n;
 	let c = graphics.fade(graphics.PINK, 0.5);
 	acc += c.a as int + graphics.PINK.r as int;
 	acc += graphics.lerp(graphics.PINK, graphics.LIME, 1.0).g as int;
@@ -228,7 +228,7 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let got = in_worker(e.task);
+	let got = in_worker(e.task.n);
 
 	return got;
 }

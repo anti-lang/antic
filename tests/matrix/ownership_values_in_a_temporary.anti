@@ -10,20 +10,20 @@ import anti.lang;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
+let counted_live: int = 0;
+
 class Counted
 {
 	pub n: int = 0,
 
-	pub static atomic live: int = 0;
-
 	fn construct(self)
 	{
-		Counted.live.add(1);
+		counted_live += 1;
 	}
 
 	fn destruct(self)
 	{
-		Counted.live.sub(1);
+		counted_live -= 1;
 	}
 }
 
@@ -32,21 +32,21 @@ class Leaf
 	pub n: int = 0,
 }
 
+let live: int = 0;
+
 class Key
 {
 	pub n: int = 0,
 	pub own leaf: ?*Leaf = none,
 
-	pub static atomic live: int = 0;
-
 	fn construct(self)
 	{
-		Key.live.add(1);
+		live += 1;
 	}
 
 	fn destruct(self)
 	{
-		Key.live.sub(1);
+		live -= 1;
 	}
 }
 
@@ -89,7 +89,7 @@ fn row(n: int) -> [2]Key
 /// The values alive now.
 fn alive() -> c.int
 {
-	return (Key.live.load() + Counted.live.load()) as c.int;
+	return (live + counted_live) as c.int;
 }
 
 fn peek_counted(x: Counted) -> int

@@ -1,0 +1,2 @@
+threads_channel_of_what_may_not_be_sent.anti:12:30: error: `str` cannot be sent to a worker, so `Channel` does not take it
+threads_channel_of_what_may_not_be_sent.anti:13:30: error: `Line` cannot be sent to a worker, so `Channel` does not take it

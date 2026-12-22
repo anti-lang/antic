@@ -113,6 +113,9 @@ void parser_sync_statement(struct parser *p, size_t from);
 void parser_skip_declaration(struct parser *p);
 bool parser_is_word(const struct parser *p, const struct token *t,
                     const char *word);
+/* Whether the token at places on is the word `worker` before `fn`, which
+   it is there alone, by `L-11` of docs/v2-spec.md. */
+bool parser_is_worker_fn(const struct parser *p, size_t at);
 
 /* parser_type.c */
 

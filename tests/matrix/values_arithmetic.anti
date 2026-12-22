@@ -108,9 +108,8 @@ fn in_closure_wrapping(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_wrapping(t: *Task) -> int
+worker fn in_worker_wrapping(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let big: int = 9223372036854775807;
 	let w = big +% n;
@@ -290,13 +289,13 @@ fn main() -> int
 		printf("wrapping closure %d\n".ptr, in_closure_wrapping(3) as c.int);
 		printf("wrapping closure %d\n".ptr, in_closure_wrapping(4) as c.int);
 		task.n = 1;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task.n) as c.int);
 		task.n = 2;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task.n) as c.int);
 		task.n = 3;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task.n) as c.int);
 		task.n = 4;
-		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task) as c.int);
+		printf("wrapping worker %d\n".ptr, in_worker_wrapping(task.n) as c.int);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(1) as c.int,
 			in_generic_wrapping<str>(1) as c.int);
 		printf("wrapping generic %d %d\n".ptr, in_generic_wrapping<int>(2) as c.int,

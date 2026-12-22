@@ -1,9 +1,11 @@
-//! A library of shared state: a class with an atomic field.
+//! A library of shared state: a class with an atomic in a field.
 
-/// A sum in an atomic field.
+import anti.thread;
+
+/// A sum in an atomic.
 pub class Ledger
 {
-	atomic sum: int = 0,
+	pub sum: thread.Atomic<int> = thread.Atomic<int> { },
 	pub posts: int = 0,
 
 	pub fn add(self, n: int)

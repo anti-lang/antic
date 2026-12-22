@@ -84,7 +84,7 @@ fn side() -> int { return 2; }
 //// An ordinary comment.
 ```
 
-The keywords are reserved everywhere: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. "Reserved words" of `docs/anti-syntax-overview.md` names seven more that stay reserved for now.
+The keywords are reserved everywhere: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. "Reserved words" of `docs/anti-syntax-overview.md` names five more that stay reserved for now.
 
 ```anti refused
 //! error: expected identifier

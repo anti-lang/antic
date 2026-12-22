@@ -31,11 +31,6 @@ enum Level
 	High,
 }
 
-class Gauge
-{
-	pub atomic n: int = 0,
-}
-
 abstract class Named
 {
 	pub abstract fn id(self) -> int;
@@ -532,22 +527,6 @@ fn kind_class(ok: bool, a: Plain, b: Plain) -> int
 	return (got.n as c.int) as int;
 }
 
-fn give_atomic(ok: bool, v: *Gauge) -> *Gauge may fail
-{
-	if !ok {
-		fail "no class with an atomic field";
-	}
-	return v;
-}
-
-fn kind_atomic(ok: bool, a: *Gauge, b: *Gauge) -> int
-{
-	let got = give_atomic(ok, a) catch {
-		yield b;
-	};
-	return (got.n.load() as c.int) as int;
-}
-
 fn give_interface(ok: bool, v: *Named) -> *Named may fail
 {
 	if !ok {
@@ -601,10 +580,6 @@ fn main() -> int
 	let one = 1;
 	let two = 2;
 	let numbers = [1, 2, 3, 4];
-	let gauge_a = alloc Gauge { };
-	let gauge_b = alloc Gauge { };
-	gauge_a.n.store(5);
-	gauge_b.n.store(6);
 	let tag_a = alloc Tag { n: 7 };
 	let tag_b = alloc Tag { n: 8 };
 	printf("i8: %d %d\n".ptr, kind_i8(true, -3, 5) as c.int,
@@ -661,8 +636,6 @@ fn main() -> int
 		kind_failing(false, failing, passing) as c.int);
 	printf("class: %d %d\n".ptr, kind_class(true, Plain { n: 11 }, Plain { n: 12 }) as c.int,
 		kind_class(false, Plain { n: 11 }, Plain { n: 12 }) as c.int);
-	printf("class with an atomic field: %d %d\n".ptr, kind_atomic(true, gauge_a, gauge_b) as c.int,
-		kind_atomic(false, gauge_a, gauge_b) as c.int);
 	printf("interface: %d %d\n".ptr, kind_interface(true, tag_a, tag_b) as c.int,
 		kind_interface(false, tag_a, tag_b) as c.int);
 	printf("nullable pointer: %d %d\n".ptr, kind_nullable(true, &one, none) as c.int,
@@ -671,7 +644,5 @@ fn main() -> int
 		kind_optional(false, 5, none) as c.int);
 	delete(tag_b);
 	delete(tag_a);
-	delete(gauge_b);
-	delete(gauge_a);
 	return 0;
 }

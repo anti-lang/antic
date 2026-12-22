@@ -666,8 +666,7 @@ add_test(NAME unit_lock
         "-DPROGRAM=$<TARGET_FILE:rt_lock_tests>"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-lock"
         -P "${ANTIC_RUNNERS}/run_rt_lock.cmake")
-# The channels of the runtime, which no program reaches before
-# `thread.Channel<T>`. The sources build with the seam of fault.h, which
+# The channels of the runtime, below `thread.Channel<T>`. The sources build with the seam of fault.h, which
 # refuses their memory and their locks on request.
 antic_rt_sources(channel_sources sync assert atomic utf platform_posix
     platform_windows)
@@ -684,7 +683,7 @@ add_test(NAME unit_channels
         -P "${ANTIC_RUNNERS}/run_rt_channels.cmake")
 # The table of the handles of LIB-2 and LIB-3, with the same seam. The test
 # stands in for backtrace.c and trace.c.
-antic_rt_sources(handle_sources handle assert atomic utf platform_posix
+antic_rt_sources(handle_sources handle trap assert atomic utf platform_posix
     platform_windows)
 add_executable(rt_handles_tests unit/test_handle.c ${handle_sources}
     "${PROJECT_SOURCE_DIR}/${ANTIC_FAULTS_SOURCE}")
@@ -697,8 +696,8 @@ add_test(NAME unit_handles
         "-DPROGRAM=$<TARGET_FILE:rt_handles_tests>"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/rt-handles"
         -P "${ANTIC_RUNNERS}/run_rt_handles.cmake")
-# The worker pool of the runtime, which no program reaches before
-# `thread.parallel` and `thread.start`, with the same seam. conf.c reads the
+# The worker pool of the runtime, below `thread.parallel` and
+# `thread.start`, with the same seam. conf.c reads the
 # option that sets its threads.
 antic_rt_sources(pool_sources threads conf init hash assert atomic utf
     platform_posix platform_windows)
@@ -861,15 +860,10 @@ foreach(name IN ITEMS generic_copies generic_hooks generic_may_fail
         DEV ${dev}
         WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 endforeach()
-# Workers that share atomic fields in dev mode.
-foreach(name IN ITEMS workers_share_an_atomic pointer_operators
-        lock_free_queue)
-    antic_program_test(program_${name}_dev
-        "${CMAKE_CURRENT_SOURCE_DIR}/programs/${name}.anti"
-        OPTIONS "--dev"
-        WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
-    set_tests_properties(program_${name}_dev PROPERTIES TIMEOUT 120)
-endforeach()
+antic_program_test(program_pointer_operators_dev
+    "${CMAKE_CURRENT_SOURCE_DIR}/programs/pointer_operators.anti"
+    OPTIONS "--dev"
+    WORK "${CMAKE_CURRENT_BINARY_DIR}/programs-dev")
 # The pattern literals in dev mode, where the object of each module runs
 # the constructor that compiles its own literals. The link names the
 # objects of anti.lang and anti.regex, whose classes the registry holds.
@@ -1051,10 +1045,6 @@ if(ANTIC_EMULATED_TARGET)
         ENVIRONMENT "ANTI_TEST_GREETING=héllo")
     set_tests_properties(program_nullable_${emulated} PROPERTIES
         ENVIRONMENT "ANTI_TEST_NULLABLE=set from C")
-    foreach(name IN ITEMS workers_share_an_atomic lock_free_queue)
-        set_tests_properties(program_${name}_${emulated} PROPERTIES
-            TIMEOUT 120)
-    endforeach()
     set_tests_properties(program_by_unsigned_${emulated} PROPERTIES
         TIMEOUT 60)
     # DESIGN: the runtime of AddressSanitizer for x86_64 runs under
@@ -1100,12 +1090,6 @@ if(ANTIC_EMULATED_TARGET)
     set_tests_properties(program_alloc_owning_${ANTIC_EMULATED_TARGET}
         PROPERTIES ENVIRONMENT "MallocScribble=1")
 endif()
-
-# A program whose threads do not end waits for good, and the timeout reports
-# it.
-foreach(name IN ITEMS workers_share_an_atomic lock_free_queue)
-    set_tests_properties(program_${name} PROPERTIES TIMEOUT 120)
-endforeach()
 
 # A step that reads as negative walks tests/programs/by_unsigned.anti in
 # a loop without end, and the timeout reports it.
@@ -2252,6 +2236,24 @@ add_test(NAME handles_stale
 set_tests_properties(handles_stale PROPERTIES
     FIXTURES_REQUIRED "${std_fixtures}")
 
+# What anti.thread checks while a program runs, in the same three builds.
+antic_dev_imports(thread_modules "${CMAKE_CURRENT_SOURCE_DIR}/traps/thread.anti")
+foreach(module IN LISTS thread_modules)
+    antic_dev_object(${module})
+endforeach()
+antic_dev_inputs(std_objects std_fixtures ${thread_modules})
+list(JOIN std_objects "," std_objects)
+add_test(NAME thread_checks
+    COMMAND "${CMAKE_COMMAND}"
+        ${ANTIC_AND_RUNTIME}
+        "-DROOT=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DSTD_OBJECTS=${std_objects}"
+        "-DMEMORY=${handles_memory}"
+        "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/thread-checks"
+        -P "${ANTIC_RUNNERS}/run_thread_checks.cmake")
+set_tests_properties(thread_checks PROPERTIES
+    FIXTURES_REQUIRED "${std_fixtures}")
+
 # Stack traces and the origin of an error. A trace holds addresses that
 # differ from run to run, so run_trace.cmake matches the output against
 # patterns. Each case is a name, the source in tests/trace, the options of
@@ -3229,14 +3231,14 @@ antic_modules_test(threads
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/threads"
     LIBRARIES threads
     PROGRAM client
-    STD lang
+    STD lang thread
     WORK "${CMAKE_CURRENT_BINARY_DIR}/threads-modules")
 
 # The constructs of the classes area in a library module: the classes with
 # their members, and each construct in a function, plain and generic, as
 # modules_flow holds those of the flow area. The client inherits a class
 # of the library and implements an interface of it, and reaches the
-# constants, the static fields, the operators and the generics from there.
+# constants, the operators and the generics from there.
 antic_modules_test(classes
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/classes"
     LIBRARIES classes
@@ -3244,8 +3246,8 @@ antic_modules_test(classes
     STD lang mem text
     WORK "${CMAKE_CURRENT_BINARY_DIR}/classes-modules")
 
-# A public static field and a public constant of a class of a library
-# module, reached from the client as `counter.Counter.total` and
+# A public module variable of a library module and a public constant of a
+# class of it, reached from the client as `counter.total` and
 # `counter.Counter.STEP`. T076 of docs/audit/tests-findings.md.
 antic_modules_test(class_members
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/class_members"
@@ -3255,7 +3257,7 @@ antic_modules_test(class_members
 
 # A constant of a class read in a generic function of a library module,
 # whose copy the client compiles. T029 of docs/audit/tests-findings.md,
-# which modules_generic_atomic shows for a static field.
+# which modules_generic_atomic shows for a field of `Atomic`.
 antic_modules_test(generic_class_constant
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/generic_class_constant"
     LIBRARIES limits
@@ -3301,8 +3303,8 @@ antic_modules_test(generic_origin
     STD lang
     WORK "${CMAKE_CURRENT_BINARY_DIR}/generic-origin")
 
-# A generic function and a generic class of a library module that change
-# a `static atomic` field. The client makes its copies from the library
+# A generic function and a generic class of a library module that add to
+# an `Atomic`. The client makes its copies from the library
 # file, and so does a second library, mid, whose library file then names
 # the field of the first. T029 of docs/audit/tests-findings.md.
 antic_modules_test(generic_atomic
@@ -3358,12 +3360,13 @@ antic_modules_test(qualified_arguments
     PROGRAM client
     WORK "${CMAKE_CURRENT_BINARY_DIR}/qualified_arguments")
 
-# A class of a library with an atomic field that a worker of the program
+# A class of a library that holds an `Atomic`, which a worker of the program
 # adds to.
 antic_modules_test(sync
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/sync"
     LIBRARIES queue
     PROGRAM client
+    STD lang thread
     TIMEOUT 120
     WORK "${CMAKE_CURRENT_BINARY_DIR}/sync")
 
@@ -4654,7 +4657,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "loops|-S,-o,${LISTINGS}/loops.s,loops.anti"
         "loop_name|-S,-o,${LISTINGS}/loop_name.s,loop_name.anti"
         "errors|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/errors.s,errors.anti"
-        "workers|-S,-o,${LISTINGS}/workers.s,workers.anti"
         "own_copy|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/own_copy.s,own_copy.anti"
         "inline_required|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/inline_required.s,inline_required.anti"
         "construct_sets|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/construct_sets.s,construct_sets.anti"
@@ -4678,7 +4680,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "fn_may_fail|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/fn_may_fail.s,fn_may_fail.anti"
         "concrete_signature|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/concrete_signature.s,concrete_signature.anti"
         "refused_base_uses|-S,-o,${LISTINGS}/refused_base_uses.s,refused_base_uses.anti"
-        "worker_walk|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/worker_walk.s,worker_walk.anti"
         "assert_call|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/assert_call.s,assert_call.anti"
         "qualified_bodies|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/qualified_bodies.s,qualified_bodies.anti"
         "qualified_calls|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/qualified_calls.s,qualified_calls.anti"
@@ -4717,7 +4718,6 @@ foreach(case "layout|-S,--target,linux-x86_64,-o,${LISTINGS}/layout.s,layout.ant
         "closures|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/closures.s,closures.anti"
         "literal_type_name|-S,-o,${LISTINGS}/literal_type_name.s,literal_type_name.anti"
         "optional_values|-S,-o,${LISTINGS}/optional_values.s,optional_values.anti"
-        "compare_swap|-S,-o,${LISTINGS}/compare_swap.s,compare_swap.anti"
         "pattern_malformed|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_malformed.s,pattern_malformed.anti"
         "pattern_import|-S,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_import.s,pattern_import.anti"
         "pattern_level|--target,linux-x86_64,--cpu,v1,--runtime,${ANTIC_RUNTIME_DIR},-o,${LISTINGS}/pattern_level,pattern_level.anti"
@@ -5390,8 +5390,8 @@ antic_dump_test(tokens docs
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/docs.tokens"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/docs.anti")
 
-# The groups of a float literal, a character literal, a pattern literal and
-# a reserved word.
+# The groups of a float literal, a character literal and a pattern
+# literal.
 antic_dump_test(tokens kinds
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/kinds.tokens"
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/kinds.anti")

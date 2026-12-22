@@ -346,32 +346,6 @@ let n = calls;
 pub let best: *int = none;
 ```
 
-A static field of a class must be `atomic`, so each read is a `load()` and each write a `store(v)` or an `add(n)`, and no two threads race on it. [Chapter 9]({{% relref "09-classes" %}}) covers static fields.
-
-```anti
-//! name: counter
-class Counter
-{
-	pub static atomic hits: int = 0;
-	const STEP: int = 2;
-
-	pub fn bump()
-	{
-		Counter.hits.add(STEP);
-	}
-}
-Counter.bump();
-let n = Counter.hits.load();
-```
-
-```anti refused
-//! error: `count` is `static` and must be `atomic`
-class Hits
-{
-	static count: int = 0;
-}
-```
-
 A name may be declared again in an inner block, with any type. The inner name hides the outer one until its block ends. A parameter may be hidden the same way in the body of its function.
 
 The program below uses a module constant, a block constant and a hidden name.
@@ -508,19 +482,15 @@ Where it lives: `sema_const.c` of `src/antic/` computes a constant expression, a
 
 Initialising every local costs one store in dev mode. In release mode `opt` removes a store that no read follows.
 
-A value known at compile time belongs in a `const`. It costs no slot, no store and no load in either mode, and a use folds into the instruction that reads it. A `let` of the same value is a slot and a store in dev mode, which a release build folds as well. A `const` of a class body and one of the module cost the same and differ in the name that reaches them. A static atomic field is a global of the executable, named `counter.Counter.hits` in the LLVM text of the block `counter` above. Each `add` is one `atomicrmw` instruction and each `load()` one atomic load, sequentially consistent, in both modes.
+A value known at compile time belongs in a `const`. It costs no slot, no store and no load in either mode, and a use folds into the instruction that reads it. A `let` of the same value is a slot and a store in dev mode, which a release build folds as well. A `const` of a class body and one of the module cost the same and differ in the name that reaches them. A module variable is a global of the executable, named `calls.calls` in the LLVM text of the block `calls` above. A use of one is a plain load or store in both modes.
 
-```llvm excerpt=counter target=linux-x86_64 mode=dev
-  store ptr @counter.Counter.hits, ptr %t0, align 8
+```llvm excerpt=calls target=linux-x86_64 mode=dev
+  store ptr @calls.calls, ptr %t0, align 8
   %v0 = load ptr, ptr %t0, align 8
-  %v1 = atomicrmw add ptr %v0, i64 2 seq_cst, align 8
-...
-  store ptr @counter.Counter.hits, ptr %t1, align 8
-  %v1 = load ptr, ptr %t1, align 8
-  %v2 = load atomic i64, ptr %v1 seq_cst, align 8
+  %v1 = load i64, ptr %v0, align 8
 ```
 
-The first three lines are `bump`: dev mode keeps the address of the global in a slot, loads it and adds the immediate 2, the value of `STEP`, with one `atomicrmw`. The last three are the `load()` of the block. A release build uses the address of the global directly in both instructions.
+The three lines read `calls` in `count`. Dev mode keeps the address of the global in a slot, and a release build uses it directly.
 
 ### Pitfalls
 

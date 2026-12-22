@@ -41,13 +41,13 @@ class Counting inherits mem.Allocator
 	}
 }
 
+let live: int = 0;
+
 /// A value that owns memory and counts the blocks alive. Its copy makes a block
 /// of its own, so a copy that the map makes counts as well.
 class Owned
 {
 	pub n: ?*int = none,
-
-	pub static atomic live: int = 0;
 
 	pub fn of(n: int) -> Owned
 	{
@@ -118,7 +118,7 @@ fn block(n: int) -> *int
 {
 	let p = alloc(int, 1) else { stop(); };
 	p[0] = n;
-	Owned.live.add(1);
+	live += 1;
 	return p;
 }
 
@@ -126,7 +126,7 @@ fn block(n: int) -> *int
 fn give_back(p: ?*int)
 {
 	if p != none {
-		Owned.live.add(-1);
+		live += -1;
 	}
 	free(p);
 }
@@ -376,9 +376,9 @@ fn copies()
 		c.set(one, Owned.of(11));
 		let x = m.get(one) ?? Owned.of(-1);
 		let y = c.get(one) ?? Owned.of(-1);
-		show(f"dup owned: {x.value()} {y.value()} {c.count}, {Owned.live.load()} blocks");
+		show(f"dup owned: {x.value()} {y.value()} {c.count}, {live} blocks");
 	}
-	show(f"after the block: {Owned.live.load()} blocks");
+	show(f"after the block: {live} blocks");
 }
 
 /// Keys and values that own memory: a replaced value, a removed entry, a
@@ -395,11 +395,11 @@ fn owned()
 		m.set(one, Owned.of(10));
 		m.set(two, Owned.of(20));
 		m.set(one, Owned.of(11));
-		show(f"replaced: {Owned.live.load()} blocks");
+		show(f"replaced: {live} blocks");
 		let t = m.remove(two) ?? Owned.of(-1);
-		show(f"removed {t.value()}: {Owned.live.load()} blocks");
+		show(f"removed {t.value()}: {live} blocks");
 		let added = m.add(one, Owned.of(12));
-		show(f"refused add {added}: {Owned.live.load()} blocks");
+		show(f"refused add {added}: {live} blocks");
 		for (k, v) in &m {
 			show(f"walk {k.value()} {v.value()}");
 		}
@@ -409,10 +409,10 @@ fn owned()
 			p.0 = Id.of(7);
 		});
 		for k in m.keys() {
-			show(f"key kept {k.value()}: {Owned.live.load()} blocks");
+			show(f"key kept {k.value()}: {live} blocks");
 		}
 	}
-	show(f"after the block: {Owned.live.load()} blocks");
+	show(f"after the block: {live} blocks");
 }
 
 /// Twenty thousand sets and removals over 700 keys, with a `remove_all` now and
@@ -439,11 +439,11 @@ fn churn()
 		for (k, v) in m {
 			total += 1;
 		}
-		let beyond = Owned.live.load() - 2 * m.count;
+		let beyond = live - 2 * m.count;
 		show(f"churn: {m.count} entries, {total} walked, {beyond} blocks beyond them");
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after churn: {Owned.live.load()} blocks, {room} blocks of room");
+	show(f"after churn: {live} blocks, {room} blocks of room");
 }
 
 fn main() -> int

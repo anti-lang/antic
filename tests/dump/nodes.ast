@@ -166,30 +166,9 @@ function threads
   result
     type int
   block
-    simple_stmt
-      call
-        field store
-          field hits
-            ident t
-        int_lit 1
     let_stmt seen
-      call
-        field load
-          field hits
-            ident t
-    let_stmt swapped
-      call
-        field compare_exchange
-          field hits
-            ident t
-        int_lit 1
-        int_lit 2
-    simple_stmt
-      call
-        field add
-          field hits
-            ident t
-        int_lit 1
+      field hits
+        ident t
     for_stmt x
       over_pointer
         ident xs

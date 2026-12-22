@@ -1,9 +1,9 @@
-//! Forms the parser reads in one place each: an `atomic` field of a pointer,
-//! the mark `keep` before a function type and before a `?fn` in a list of
-//! types, `else if let` after a plain `if`, a `<` before a parenthesis and
-//! before a bracket, a precision of two digits, a `let` with `else` declared as
-//! `*T` and as a function type, and `==` on two functions. The program prints
-//! one line per form.
+//! Forms the parser reads in one place each: a field of a nullable pointer, the
+//! mark `keep` before a function type and before a `?fn` in a list of types,
+//! `else if let` after a plain `if`, a `<` before a parenthesis and before a
+//! bracket, a precision of two digits, a `let` with `else` declared as `*T` and
+//! as a function type, and `==` on two functions. The program prints one line
+//! per form.
 
 import anti.c;
 import anti.lang;
@@ -14,7 +14,7 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 class Counter
 {
 	pub n: int = 0,
-	pub atomic link: ?*int = none,
+	pub link: ?*int = none,
 }
 
 abstract class Shape
@@ -115,7 +115,7 @@ fn main() -> int
 	let plain: ?fn(?fn(int) -> int) -> int = none;
 	let third = 1.0 / 3.0;
 	let digits = f"{third:.12}";
-	printf("fields %d %d\n".ptr, counter.n as c.int, (counter.link.load() == none) as c.int);
+	printf("fields %d %d\n".ptr, counter.n as c.int, (counter.link == none) as c.int);
 	printf("abstract %d\n".ptr, square.area() as c.int);
 	printf("marks %d %d %d\n".ptr, kept(twice) as c.int, (marked == none) as c.int, (plain == none) as c.int);
 	printf("else if let %d %d %d\n".ptr, chain(9) as c.int, chain(2) as c.int, chain(0) as c.int);

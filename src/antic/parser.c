@@ -626,6 +626,12 @@ bool parser_is_word(const struct parser *p, const struct token *t,
            memcmp(p->source + t->offset, word, t->length) == 0;
 }
 
+bool parser_is_worker_fn(const struct parser *p, size_t at)
+{
+    return parser_is_word(p, parser_peek_at(p, at), "worker") &&
+           parser_peek_at(p, at + 1)->kind == TOKEN_FN;
+}
+
 /* DESIGN: a clause of the whole file stands at the top of the module,
    among the imports and before the first item, and ends with `;`. It
    covers every line of the file. */

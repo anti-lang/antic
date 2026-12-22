@@ -22,6 +22,12 @@ ANTI_RT_PRINTF(2, 3) _Noreturn void anti_rt_fail_exit(int status,
 ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_fail_abort(const char *format,
                                                  ...);
 
+/* The failure of a check that the runtime makes itself, in src/rt/trap.c:
+   `trap: `, the text that format gives and the frames in a dev build, and
+   `anti: ` and the text in a release build, and an abort. The caller holds
+   no lock. */
+ANTI_RT_PRINTF(1, 2) _Noreturn void anti_rt_trap(const char *format, ...);
+
 /* The failure of memory the runtime asked for: `anti: out of memory `,
    then the text that format gives, as anti_rt_fail_abort writes it, and
    an abort. Every such failure of the runtime has this one form. */

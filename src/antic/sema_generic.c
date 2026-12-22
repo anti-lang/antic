@@ -465,6 +465,9 @@ static const struct name *generic_name(const struct type *g);
 /* The part of a constraint that `Float` is, for refused_before. */
 static const char float_part = 0;
 
+/* What `anti.thread` asks of the argument of its types, for the same. */
+static const char thread_part = 0;
+
 /* Whether the argument t of the generic named generic lacked part
    before and had its message there. */
 static bool refused_for(const struct checker *c, const struct type *t,
@@ -535,15 +538,23 @@ static bool refused_before(struct checker *c, const struct type *t,
 }
 
 /* Check the argument t of the parameter p of the generic named by
-   generic at pos, and report the first hook or interface it lacks. map
-   holds the arguments of the use, as constraint_iface reads it. */
+   generic at pos, and report the first hook or interface it lacks. of is
+   the generic when it is a type, and NULL for a function. map holds the
+   arguments of the use, as constraint_iface reads it. */
 static void check_meets(struct checker *c, struct type *t,
-                        const struct type *p, const struct name *generic,
+                        const struct type *p, const struct type *of,
+                        const struct name *generic,
                         struct pos pos, const struct generic_map *map)
 {
     size_t i;
 
     if (sema_is_error(t)) {
+        return;
+    }
+    if (of != NULL && !sema_thread_takes(of, t)) {
+        if (!refused_before(c, t, &thread_part, generic)) {
+            sema_refuse_thread_argument(c, pos, of, t);
+        }
         return;
     }
     if (!meets_float(t, p)) {
@@ -589,13 +600,13 @@ static void check_meets(struct checker *c, struct type *t,
    constraints once they do, since an `operator fn` gives a hook. Every
    check after that runs where the use stands. */
 static void meets(struct checker *c, struct type *t, const struct type *p,
-                  const struct name *generic, struct pos pos,
-                  const struct generic_map *map)
+                  const struct type *of, const struct name *generic,
+                  struct pos pos, const struct generic_map *map)
 {
     struct pending_check *pc;
 
     if (c->pending_done) {
-        check_meets(c, t, p, generic, pos, map);
+        check_meets(c, t, p, of, generic, pos, map);
         return;
     }
     c->pending = alloc_grow(c->pending, &c->pending_capacity,
@@ -603,6 +614,7 @@ static void meets(struct checker *c, struct type *t, const struct type *p,
     pc = &c->pending[c->pending_count++];
     pc->type = t;
     pc->param = p;
+    pc->of = of;
     pc->generic = *generic;
     pc->pos = pos;
     pc->map = *map;
@@ -636,7 +648,7 @@ void sema_run_pending(struct checker *c)
     c->pending_done = true;
     for (i = 0; i < c->pending_count; i++) {
         check_meets(c, c->pending[i].type, c->pending[i].param,
-                    &c->pending[i].generic, c->pending[i].pos,
+                    c->pending[i].of, &c->pending[i].generic, c->pending[i].pos,
                     &c->pending[i].map);
     }
     free(c->pending);
@@ -819,6 +831,9 @@ static struct type *subst(struct checker *c, struct type *t,
         if (t->never) {
             fn = types_fn_never(c->types, fn);
         }
+        if (t->worker) {
+            fn = types_fn_worker(c->types, fn, true);
+        }
         if (t->context) {
             fn = types_fn_form(c->types, fn, true);
         }
@@ -965,6 +980,82 @@ const struct const_value *sema_subst_const(struct checker *c,
     return out;
 }
 
+/* Write the default of `T-15` of docs/v2-spec.md for the type t into out,
+   and give whether t has one that is a constant whatever the rest of the
+   module declares: a number, a `bool`, a `char`, an enum, a `str`, `none`,
+   and a tuple of them. */
+static bool plain_default(struct checker *c, const struct type *t,
+                          struct const_value *out)
+{
+    size_t i;
+
+    memset(out, 0, sizeof *out);
+    out->type = (struct type *)t;
+    switch (t->kind) {
+    case TYPE_BOOL:
+        out->kind = CONST_BOOL;
+        return true;
+    case TYPE_CHAR:
+        out->kind = CONST_CHAR;
+        return true;
+    case TYPE_F32: case TYPE_F64:
+        out->kind = CONST_FLOAT;
+        return true;
+    case TYPE_ENUM:
+        out->kind = CONST_INT;
+        out->as.integer = t->field_count > 0 ? t->fields[0].number : 0;
+        return t->field_count > 0;
+    case TYPE_STR:
+        out->kind = CONST_TEXT;
+        out->as.text.bytes = "";
+        return true;
+    case TYPE_POINTER: case TYPE_FN:
+        out->kind = CONST_NULL;
+        return t->nullable;
+    case TYPE_OPTIONAL:
+        out->kind = CONST_NULL;
+        return true;
+    case TYPE_TUPLE:
+        out->kind = CONST_STRUCT;
+        out->as.aggregate.count = t->param_count;
+        out->as.aggregate.items = types_alloc_array(
+            c->arena, t->param_count + 1, sizeof *out->as.aggregate.items);
+        for (i = 0; i < t->param_count; i++) {
+            if (!plain_default(c, t->params[i],
+                               &out->as.aggregate.items[i])) {
+                return false;
+            }
+        }
+        return true;
+    default:
+        out->kind = CONST_INT;
+        return types_is_integer(t);
+    }
+}
+
+/* DESIGN: a class that holds a value of a type parameter in place names no
+   default for it, since the parameter has none. Each copy takes the
+   default of its argument, as an inline class field does by `C-3`, so
+   `Locked<int> { }` holds 0. A struct argument whose fields all have
+   defaults and a class argument are written as their literal, by
+   sema_field_takes_literal. A field of a type without a default stays
+   required. */
+static void give_default(struct checker *c, const struct type *g,
+                         const struct struct_field *of, struct struct_field *f)
+{
+    struct const_value *v;
+
+    if (g->kind != TYPE_CLASS || of->form != FIELD_PLAIN ||
+        of->type->kind != TYPE_PARAM || of->value != NULL ||
+        of->constant != NULL) {
+        return;
+    }
+    v = arena_alloc(c->arena, sizeof *v);
+    if (plain_default(c, f->type, v)) {
+        f->constant = v;
+    }
+}
+
 /* Give the copy the fields and the base of its generic with the
    arguments in place. */
 static void fill_copy(struct checker *c, struct type *copy)
@@ -988,6 +1079,9 @@ static void fill_copy(struct checker *c, struct type *copy)
                 fields[i].constant = v;
                 fields[i].value = NULL;
             }
+        }
+        if (fields[i].type != NULL) {
+            give_default(c, g, &g->fields[i], &fields[i]);
         }
     }
     types_set_fields(c->types, copy, fields, g->field_count);
@@ -1023,14 +1117,6 @@ static void check_copy(struct checker *c, struct type *copy)
     }
     if (!sema_has_params(copy) && types_has_fields(copy)) {
         sema_check_nesting(c, copy, pos);
-        for (i = 0; i < copy->field_count; i++) {
-            if (copy->fields[i].atomic) {
-                sema_refuse_atomic_field(c, copy->fields[i].name_pos.line != 0
-                                                ? copy->fields[i].name_pos
-                                                : copy->fields[i].pos,
-                                         copy->fields[i].type);
-            }
-        }
     }
 }
 
@@ -1246,8 +1332,8 @@ static struct type *make_copy(struct checker *c, struct type *generic,
     }
     for (i = 0; i < count; i++) {
         if (args[i] != NULL) {
-            meets(c, args[i], generic->type_params[i], generic_name(generic),
-                  pos, &map);
+            meets(c, args[i], generic->type_params[i], generic,
+                  generic_name(generic), pos, &map);
         }
     }
     return copy_named(c, generic, args);
@@ -1625,7 +1711,7 @@ static void meets_all(struct checker *c, const struct generic_map *map,
 
     for (i = 0; i < map->count; i++) {
         if (map->args[i] != NULL) {
-            check_meets(c, map->args[i], map->params[i], of, pos, map);
+            check_meets(c, map->args[i], map->params[i], NULL, of, pos, map);
         }
     }
 }

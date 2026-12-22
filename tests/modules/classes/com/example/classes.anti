@@ -45,13 +45,10 @@ pub class Cube inherits Square
 	}
 }
 
-pub class Tally
-{
-	pub static atomic parts_made: int = 0;
-	pub static atomic parts_gone: int = 0;
-	pub static atomic wholes_made: int = 0;
-	pub static atomic wholes_gone: int = 0;
-}
+pub let parts_made: int = 0;
+pub let parts_gone: int = 0;
+pub let wholes_made: int = 0;
+pub let wholes_gone: int = 0;
 
 pub class Part
 {
@@ -59,12 +56,12 @@ pub class Part
 
 	fn construct(self)
 	{
-		Tally.parts_made.add(1);
+		parts_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.parts_gone.add(1);
+		parts_gone += 1;
 	}
 }
 
@@ -78,12 +75,12 @@ pub class Whole inherits Part
 			fail "below zero";
 		}
 		self.m = m;
-		Tally.wholes_made.add(1);
+		wholes_made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Tally.wholes_gone.add(1);
+		wholes_gone += 1;
 	}
 }
 
@@ -95,9 +92,10 @@ pub class Circle inherits Shape
 	}
 }
 
+pub let counter_total: int = 0;
+
 pub class Counter
 {
-	pub static atomic total: int = 0;
 	pub const STEP: int = 3;
 
 	pub fn step(n: int) -> int
@@ -261,21 +259,22 @@ pub fn drain<T: add>(source: *Source<T>, turns: int, own start: T) -> T
 	return sum;
 }
 
+pub let made: int = 0;
+pub let gone: int = 0;
+
 pub class Watched
 {
 	pub n: int = 0,
 	pub tag: str = "w",
-	pub static atomic made: int = 0;
-	pub static atomic gone: int = 0;
 
 	fn construct(self)
 	{
-		Watched.made.add(1);
+		made += 1;
 	}
 
 	fn destruct(self)
 	{
-		Watched.gone.add(1);
+		gone += 1;
 		self.n = 0;
 	}
 }
@@ -485,12 +484,11 @@ pub fn generic_conversions<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds a static atomic field, a constant of a class, a static function and
-/// two module variables.
+/// Holds a constant of a class, a static function and two module variables.
 pub fn lib_statics(k: int) -> int
 {
 	let acc = 0;
-	Counter.total.add(k);
+	counter_total += k;
 	last = k;
 	acc += Counter.step(k) + Counter.STEP + base + last - k;
 	return acc;

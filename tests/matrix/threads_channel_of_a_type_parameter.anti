@@ -1,0 +1,16 @@
+//! [K-8]. A copy of a generic function that makes a `Channel` of a type which
+//! may not be sent is refused, as the call itself would be.
+
+import anti.thread;
+
+fn channel<T>(room: int) -> *thread.Channel<T>
+{
+	return alloc thread.Channel<T>(room);
+}
+
+fn main() -> int
+{
+	let c = channel<[]int>(1);
+	delete(c);
+	return 0;
+}

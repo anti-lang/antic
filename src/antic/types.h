@@ -79,7 +79,6 @@ struct struct_field {
     enum visibility vis;            /* the level the declaration gave it. */
     const struct type *home;        /* the struct or class that declares it */
     bool owned;                     /* `own`: the object frees the memory */
-    bool atomic;                    /* `atomic`: read and written by calls */
     const struct expr *value;       /* a field default or an enum value */
     /* DESIGN: the value of a field default, which the checker evaluates.
        A library file carries it, so a module that builds a class of
@@ -163,6 +162,12 @@ struct type {
        belongs to the key, so `fn(int) -> never` and `fn(int)` are two
        types. */
     bool never;                     /* TYPE_FN: written `-> never` */
+    /* DESIGN: `worker fn(A) -> R` is a type of its own, by `F-5` of
+       docs/v2-spec.md. A value of it is always a named worker, so it is
+       one word and never has the form of two. A value of the type
+       converts to `fn(A) -> R`, since a worker is an ordinary function
+       to its caller, and nothing converts the other way. */
+    bool worker;                    /* TYPE_FN: written `worker fn` */
     size_t param_count;
     struct type *result;            /* TYPE_FN, TYPE_VOID without a result */
     struct name module;             /* TYPE_STRUCT */
@@ -354,6 +359,10 @@ struct type *types_fn_flagged(struct types *types, struct type *const *params,
 struct type *types_fn_form(struct types *types, struct type *fn, bool context);
 /* The same function type with the result `never`. */
 struct type *types_fn_never(struct types *types, struct type *fn);
+/* The same function type as a `worker fn` in the form of one word, or as a
+   plain `fn` without worker. The `?` stays. Any other type is itself. */
+struct type *types_fn_worker(struct types *types, struct type *fn,
+                             bool worker);
 
 /* The root class `anti.lang.Object`, whose one field is the table
    pointer. The first call makes it, and every later call returns the
@@ -475,6 +484,24 @@ struct type *types_object(struct types *types);
 #define MATCH_OPTIONS "(options)"
 #define MATCH_GROUP "group"
 #define MATCH_TOOK_PART "took_part"
+
+/* DESIGN: `anti.thread` holds the types through which threads share data,
+   by the rules `K-1` to `K-11` of docs/v2-spec.md. The checker knows them
+   and the functions that hand an argument to a worker by the names here,
+   and lowering knows `Locked.with`, whose place a dev build records. */
+#define THREAD_MODULE "anti.thread"
+#define THREAD_ATOMIC "Atomic"
+#define THREAD_LOCKED "Locked"
+#define THREAD_LOCKED_WITH THREAD_LOCKED ".with"
+#define THREAD_CHANNEL "Channel"
+#define THREAD_PARALLEL "parallel"
+#define THREAD_START "start"
+#define COLLECTION_LIST "List"
+#define COLLECTION_MAP "Map"
+#define COLLECTION_SET "Set"
+/* `Handle` of `anti.lang`, a struct of two numbers that names an entry of
+   the table of the runtime. */
+#define LANG_HANDLE "Handle"
 
 /* DESIGN: an `f"..."` builds its text with `anti.text.Builder`, which
    the compiler knows by name, with the enum of its alignments and the

@@ -10,6 +10,6 @@ pub class Counted
 
 Hold a count.
 
-- `atomic count: int`
-  A count that more than one thread adds to.
+- `count: int`
+  A count.
 

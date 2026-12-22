@@ -1,6 +1,8 @@
 //! Every atomic operation at every width: a byte, a 16-bit, a 32-bit and a
-//! 64-bit integer, an unsigned byte, a `bool` and a pointer. A value below zero
-//! comes back with its sign, and an unsigned byte above 127 without one.
+//! 64-bit integer and an unsigned byte. A value below zero comes back with its
+//! sign, and an unsigned byte above 127 without one.
+
+import anti.thread;
 
 import anti.c;
 
@@ -8,13 +10,11 @@ extern fn printf(format: ?*byte, ...) -> c.int;
 
 class Cells
 {
-	pub atomic b: i8,
-	pub atomic h: i16,
-	pub atomic w: i32,
-	pub atomic d: int,
-	pub atomic u: u8,
-	pub atomic flag: bool,
-	pub atomic p: ?*int,
+	pub b: thread.Atomic<i8> = thread.Atomic<i8> { },
+	pub h: thread.Atomic<i16> = thread.Atomic<i16> { },
+	pub w: thread.Atomic<i32> = thread.Atomic<i32> { },
+	pub d: thread.Atomic<int> = thread.Atomic<int> { },
+	pub u: thread.Atomic<u8> = thread.Atomic<u8> { },
 }
 
 /// Prints the result of an operation and the value it left.
@@ -25,9 +25,7 @@ fn show(what: ?*byte, got: int, left: int)
 
 fn main() -> int
 {
-	let c = Cells { b: 0, h: 0, w: 0, d: 0, u: 0, flag: false, p: none };
-	let one = 1;
-	let two = 2;
+	let c = Cells { };
 
 	c.b.store(-5);
 	let got1 = c.b.add(3);
@@ -36,10 +34,6 @@ fn main() -> int
 	show("i8 sub".ptr, got2 as int, c.b.load() as int);
 	let got3 = c.b.swap(-128);
 	show("i8 swap".ptr, got3 as int, c.b.load() as int);
-	let got4 = c.b.or(1);
-	show("i8 or".ptr, got4 as int, c.b.load() as int);
-	let got5 = c.b.and(-2);
-	show("i8 and".ptr, got5 as int, c.b.load() as int);
 
 	c.h.store(-300);
 	let got6 = c.h.add(-32000);
@@ -60,10 +54,6 @@ fn main() -> int
 	show("i32 cas".ptr, ok12 as int, c.w.load() as int);
 
 	c.d.store(-1);
-	let got13 = c.d.and(255);
-	show("i64 and".ptr, got13, c.d.load());
-	let got14 = c.d.or(-4294967296);
-	show("i64 or".ptr, got14, c.d.load());
 	let got15 = c.d.swap(9007199254740993);
 	show("i64 swap".ptr, got15, c.d.load());
 	let ok16 = c.d.compare_swap(9007199254740993, -7);
@@ -74,20 +64,5 @@ fn main() -> int
 	show("u8 add".ptr, got17 as int, c.u.load() as int);
 	let got18 = c.u.sub(5);
 	show("u8 sub".ptr, got18 as int, c.u.load() as int);
-
-	c.flag.store(true);
-	let was19 = c.flag.swap(false);
-	show("bool swap".ptr, was19 as int, c.flag.load() as int);
-	let ok20 = c.flag.compare_swap(false, true);
-	show("bool cas".ptr, ok20 as int, c.flag.load() as int);
-
-	c.p.store(&one);
-	let old = c.p.swap(&two);
-	let now = c.p.load();
-	show("ptr swap".ptr, (old == &one) as int, (now == &two) as int);
-	let ok21 = c.p.compare_swap(&one, &one);
-	show("ptr cas".ptr, ok21 as int, (c.p.load() == &two) as int);
-	let ok22 = c.p.compare_swap(&two, none);
-	show("ptr cas".ptr, ok22 as int, (c.p.load() == none) as int);
 	return 0;
 }

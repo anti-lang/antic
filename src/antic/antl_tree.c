@@ -32,7 +32,7 @@
    writer puts, in the same order. */
 
 /* The file stores these enums as bytes. */
-_Static_assert(EXPR_PATTERN == 29, "raise ANTL_VERSION, then update this");
+_Static_assert(EXPR_PATTERN == 28, "raise ANTL_VERSION, then update this");
 _Static_assert(STMT_BLOCK == 15, "raise ANTL_VERSION, then update this");
 _Static_assert(ITEM_CLASS == 6, "raise ANTL_VERSION, then update this");
 /* A tree holds no module variable, which a copy names by its symbol, so
@@ -41,7 +41,6 @@ _Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPE_NAME_COUNT == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
-_Static_assert(ATOMIC_CAS == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 1, "raise ANTL_VERSION, then update this");
 _Static_assert(FN_CONCRETE == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(EVAL_DONE == 2, "raise ANTL_VERSION, then update this");
@@ -729,6 +728,7 @@ static void io_typex_body(struct io *io, struct type_expr *x)
     io_typex(io, &x->result);
     io_bool(io, &x->may_fail);
     io_bool(io, &x->never);
+    io_bool(io, &x->worker);
     io_bool(io, &x->keep);
     io_bool(io, &x->lent);
     io_type(io, &x->type);
@@ -995,12 +995,6 @@ static void io_expr_body(struct io *io, struct expr *e)
         io_token(io, &e->as.object.op);
         io_expr(io, &e->as.object.operand);
         io_expr(io, &e->as.object.from);
-        break;
-    case EXPR_ATOMIC:
-        IO_ENUM(io, e->as.atomic.op, ATOMIC_CAS);
-        io_expr(io, &e->as.atomic.place);
-        io_expr(io, &e->as.atomic.a);
-        io_expr(io, &e->as.atomic.b);
         break;
     case EXPR_SIZE_OF:
         io_typex(io, &e->as.size_of);
@@ -2046,8 +2040,7 @@ static void digest_type_entry(struct reader *r, const struct type *t)
         antl_digest_bytes(r, "", 1);
         antl_digest_type(r, f->type);
         antl_digest_u64(r, (uint64_t)f->bits | (uint64_t)f->form << 8 |
-                               (uint64_t)f->owned << 16 |
-                               (uint64_t)f->atomic << 17);
+                               (uint64_t)f->owned << 16);
     }
     antl_digest_u64(r, t->member_count);
     for (i = 0; i < t->member_count; i++) {

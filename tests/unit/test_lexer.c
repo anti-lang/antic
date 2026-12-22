@@ -452,10 +452,8 @@ void test_lexer(void)
     /* The words of v1 that a later step removes with their forms. */
     {
         static const enum token_kind k[] = {
-            TOKEN_ATOMIC, TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE,
-            TOKEN_HERE, TOKEN_IS, TOKEN_STATIC};
-        kinds("atomic destroy dup free here is static", k,
-              sizeof k / sizeof k[0]);
+            TOKEN_DESTROY, TOKEN_DUP, TOKEN_FREE, TOKEN_HERE, TOKEN_IS};
+        kinds("destroy dup free here is", k, sizeof k / sizeof k[0]);
     }
     /* Identifiers: the contextual words of L-11, the type names of L-12 and
        words that earlier versions reserved. */
@@ -467,6 +465,7 @@ void test_lexer(void)
     names("thread float uint c_int use singleton internal protected r b br _ "
           "Fn c_",
           14);
+    names("static atomic", 2);
     {
         static const enum token_kind k[] = {TOKEN_IDENT, TOKEN_IDENT};
         kinds("a // comment\nb", k, 2);

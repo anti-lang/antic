@@ -1013,7 +1013,7 @@ Java and C++ allow a generic method inside a generic class. A C++ member templat
 The generic forms combine with the other features of the language.
 
 - A function of a generic class uses the parameters of the class, `pub fn top(self, fallback: T, f: fn(T) -> f64) -> f64`. It takes no type parameters of its own. A function of the module that takes the object first does, as `sort_by` of `anti.collection` shows.
-- A `worker fn` takes no type parameters.
+- A `worker fn` takes no type parameters, by [chapter 13]({{% relref "13-threads" %}}). A generic function takes a worker as an argument, as `thread.parallel` does.
 - A generic function may be `may fail`.
 - A generic type declares operators and language hooks, so `for x in list` works for every copy of a list with `operator fn iter`.
 - A function type is a type argument, as in `List<fn(int) -> int>`.

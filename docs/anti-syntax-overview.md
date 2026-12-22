@@ -29,7 +29,6 @@ Contents:
 - [Descriptors and JSON](#descriptors-and-json)
 - [Operator hooks](#operator-hooks)
 - [Default equality and hash](#default-equality-and-hash)
-- [Static fields](#static-fields)
 - [Threads](#threads)
 - [Shared state](#shared-state)
 - [Runtime options](#runtime-options)
@@ -724,9 +723,9 @@ struct Point { x: int = 0, y: int }
 let p = Point { x: 1 };
 ```
 
-`r.f()` on a struct with a field `f` of function type calls the field. A field and a function of one name are refused. A union holds fields alone, its fields take no default, and its functions are free functions called as `f(&u)`. A struct body takes no `construct`, `destruct`, `abstract`, `concrete` or `static`, which belong to a class.
+`r.f()` on a struct with a field `f` of function type calls the field. A field and a function of one name are refused. A union holds fields alone, its fields take no default, and its functions are free functions called as `f(&u)`. A struct body takes no `construct`, `destruct`, `abstract` or `concrete`, which belong to a class.
 
-`packed` before `struct`, `union` or `class` removes padding, apart from the padding before an atomic field, and `align(N)` after the name of any of the three raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
+`packed` before `struct`, `union` or `class` removes padding, and `align(N)` after the name of any of the three raises its alignment. N is a constant power of two up to 4096, and a larger N is refused. `union` has C layout, and a literal of one names exactly one field. Bitfields `flags: u32 : 4`. A constant written to a bitfield fits its width, `+%=` wraps at that width, and a dev build stops any other value that does not fit. `_: T : 0` is a zero-width bitfield, a unit break as in C, and a union holds none. A trailing comma is allowed in every comma-separated list. `size_of(T)` is the size on the target.
 
 ## Enums
 
@@ -1214,45 +1213,14 @@ let same = n == m && n.hash() == m.hash();
 let other = &n == &m;
 ```
 
-## Static fields
-
-A static field belongs to the class and must be atomic. There are no singleton classes, and a module variable holds what a module shares, see [Variables and constants](#variables-and-constants).
-
-```anti
-class Circle
-{
-	r: f32 = 1.0,
-	pub static atomic count: int = 0;
-
-	fn construct(self) { Circle.count.add(1); }
-}
-
-let n = Circle.count.load();
-```
-
-Atomic operations: `load store add sub and or swap compare_swap`, sequentially consistent. `add`, `sub`, `and`, `or` and `swap` give the value the field held before. `add` and `sub` take an integer, and `and` and `or` an integer or a `bool`.
-
-An atomic field is read with `load()` and written with `store(v)`, and `=` and `+=` on one are refused. It holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
-
-```anti refused
-//! error: `count` is atomic, so it is read with `load()` and written with `store(v)`
-class Circle
-{
-	pub static atomic count: int = 0;
-}
-
-Circle.count += 1;
-```
-
 ## Threads
 
-`worker fn` marks a function that may run on another thread. It is an ordinary function as well, and a call runs it on the calling thread.
+`worker fn` at module level marks a function that runs on another thread. Its parameters and its result are of types that may be sent: a number, a `bool`, a `char`, an enum, a struct, tuple, array or `?T` of such types, and a pointer to an `Atomic`, a `Locked` or a `Channel` of `anti.thread`. A `Locked` may hold a `List`, a `Map` or a `Set` as well. It takes no type parameters, cannot fail and names no module variable.
+
+`thread.parallel` cuts a slice into chunks of a size and runs a worker over each. Its worker takes one chunk, the one slice a worker takes. `thread.start` runs a worker as a job, whose `join` gives the result.
 
 ```anti
-class Sprite
-{
-	pub x: int = 0,
-}
+import anti.thread;
 
 worker fn sum(chunk: []int) -> int
 {
@@ -1261,25 +1229,46 @@ worker fn sum(chunk: []int) -> int
 	return total;
 }
 
-worker fn move(s: *Sprite, by: int, f: fn(int) -> int) { s.x = f(s.x) + by; }
-```
-
-A worker cannot `delete` an object, which another worker may hold, and its body names no module variable. It takes a function that captures nothing. The module `anti.thread` is to start the threads and is not built yet.
-
-## Shared state
-
-Any value may be read from more than one thread at once. Changing one from more than one thread needs an atomic.
-
-```anti
-class Counter
+worker fn count(hits: *thread.Atomic<int>) -> int
 {
-	atomic count: int = 0,
+	for 0..500 { hits.add(1); }
+	return 500;
+}
 
-	pub fn add(self, n: int) { self.count.add(n); }
+fn run(data: []int)
+{
+	let parts = thread.parallel(data, 250, sum);
+	let hits = alloc thread.Atomic<int> { };
+	let job = thread.start(count, hits);
+	let done = job.join();
+	delete(hits);
+	free(parts.ptr);
 }
 ```
 
-`atomic` marks a field of a class, which holds an integer, a `bool`, a `char`, a pointer or a plain function pointer.
+```anti refused
+//! error: `names: []str` cannot be sent to a worker
+worker fn longest(names: []str) -> int { return names.len; }
+```
+
+## Shared state
+
+Threads share the three types of `anti.thread`. `Atomic<T>` holds an integer that starts at 0, with `load store add sub swap compare_swap`, each sequentially consistent. `add`, `sub` and `swap` give the value before. `Locked<T>` holds a value behind a lock, which `with` holds for one call. `Channel<T>` is a queue, whose `send` waits while it is full and whose `recv` gives `none` once it is closed and empty.
+
+```anti
+import anti.collection.{List};
+import anti.thread;
+
+worker fn fill(ends: (*thread.Channel<int>, *thread.Locked<List<int>>)) -> int
+{
+	let (work, done) = ends;
+	while true do {
+		let n = work.recv() else { break; };
+		done.with(fn(l) { l.push(n); });
+	}
+	return 0;
+}
+```
 
 ## Runtime options
 
@@ -1757,7 +1746,7 @@ The options of `antic` that this page names, and the ones that decide how a prog
 
 ## Reserved words
 
-Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Seven more words stay reserved until the forms that take them leave the language: `atomic destroy dup free here is static`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
+Keywords, 41 words: `abstract alloc as assert break catch class concrete const continue defer delete do else enum export extern fail false fn for if implements import in inherits interface let none pub return self size_of struct switch tests true try union while yield`. Five more words stay reserved until the forms that take them leave the language: `destroy dup free here is`. `null` is refused with a message that names `none`, and `++`, `--` and `?:` with the form to write.
 
 Contextual words, each a word only where it stands: `align` after a struct or union name, `allow` before a statement or item, `by` in a `for` range, `fatal` after `catch`, `framework` after `link`, `keep` before a parameter, `link` at module level, `may` before `fail` after a signature, `never` after `->`, `operator` before `fn` in a body, `own` before a field, `packed` before `struct` or `union`, `super` after `self.`, and `worker` before `fn`. Elsewhere each is an identifier. A class holds its base as `super`, so no member of a class takes that name. `alloc`, `free` and `union` name a function of a class after `fn` and a member after `.`.
 

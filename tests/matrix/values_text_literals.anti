@@ -109,9 +109,8 @@ fn in_closure_literal_raw(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_literal_raw(t: *Task) -> int
+worker fn in_worker_literal_raw(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let s = r"a\nb";
 	acc += s.len * n + (s[1] as int);
@@ -250,9 +249,8 @@ fn in_closure_literal_bytes(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_literal_bytes(t: *Task) -> int
+worker fn in_worker_literal_bytes(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let b = b"\x00\xff";
 	let raw = br"\x00";
@@ -399,9 +397,8 @@ fn in_closure_literal_hex(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_literal_hex(t: *Task) -> int
+worker fn in_worker_literal_hex(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let h = x"00 AB CC";
 	acc += h.len * n + (h[1] as int);
@@ -514,9 +511,8 @@ fn in_closure_format(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_format(t: *Task) -> int
+worker fn in_worker_format(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	let s = f"n={n:>4}";
 	let raw = rf"\d{n}";
@@ -668,9 +664,8 @@ fn in_closure_pattern(start: int) -> int
 	return got + acc;
 }
 
-worker fn in_worker_pattern(t: *Task) -> int
+worker fn in_worker_pattern(n: int) -> int
 {
-	let n = t.n;
 	let acc = 0;
 	if "a12".matches(re"[0-9]+") {
 		acc += n;
@@ -760,13 +755,13 @@ fn main() -> int
 		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(3) as c.int);
 		printf("literal_raw closure %d\n".ptr, in_closure_literal_raw(4) as c.int);
 		task.n = 1;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task.n) as c.int);
 		task.n = 2;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task.n) as c.int);
 		task.n = 3;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task.n) as c.int);
 		task.n = 4;
-		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task) as c.int);
+		printf("literal_raw worker %d\n".ptr, in_worker_literal_raw(task.n) as c.int);
 		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(1) as c.int,
 			in_generic_literal_raw<str>(1) as c.int);
 		printf("literal_raw generic %d %d\n".ptr, in_generic_literal_raw<int>(2) as c.int,
@@ -816,13 +811,13 @@ fn main() -> int
 		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(3) as c.int);
 		printf("literal_bytes closure %d\n".ptr, in_closure_literal_bytes(4) as c.int);
 		task.n = 1;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task.n) as c.int);
 		task.n = 2;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task.n) as c.int);
 		task.n = 3;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task.n) as c.int);
 		task.n = 4;
-		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task) as c.int);
+		printf("literal_bytes worker %d\n".ptr, in_worker_literal_bytes(task.n) as c.int);
 		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(1) as c.int,
 			in_generic_literal_bytes<str>(1) as c.int);
 		printf("literal_bytes generic %d %d\n".ptr, in_generic_literal_bytes<int>(2) as c.int,
@@ -876,13 +871,13 @@ fn main() -> int
 		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(3) as c.int);
 		printf("literal_hex closure %d\n".ptr, in_closure_literal_hex(4) as c.int);
 		task.n = 1;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task.n) as c.int);
 		task.n = 2;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task.n) as c.int);
 		task.n = 3;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task.n) as c.int);
 		task.n = 4;
-		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task) as c.int);
+		printf("literal_hex worker %d\n".ptr, in_worker_literal_hex(task.n) as c.int);
 		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(1) as c.int,
 			in_generic_literal_hex<str>(1) as c.int);
 		printf("literal_hex generic %d %d\n".ptr, in_generic_literal_hex<int>(2) as c.int,
@@ -922,13 +917,13 @@ fn main() -> int
 		printf("format closure %d\n".ptr, in_closure_format(3) as c.int);
 		printf("format closure %d\n".ptr, in_closure_format(4) as c.int);
 		task.n = 1;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
+		printf("format worker %d\n".ptr, in_worker_format(task.n) as c.int);
 		task.n = 2;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
+		printf("format worker %d\n".ptr, in_worker_format(task.n) as c.int);
 		task.n = 3;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
+		printf("format worker %d\n".ptr, in_worker_format(task.n) as c.int);
 		task.n = 4;
-		printf("format worker %d\n".ptr, in_worker_format(task) as c.int);
+		printf("format worker %d\n".ptr, in_worker_format(task.n) as c.int);
 		let outer = Outer_format { };
 		printf("format nested %d\n".ptr, outer.go(1) as c.int);
 		printf("format nested %d\n".ptr, outer.go(2) as c.int);
@@ -970,13 +965,13 @@ fn main() -> int
 		printf("pattern closure %d\n".ptr, in_closure_pattern(3) as c.int);
 		printf("pattern closure %d\n".ptr, in_closure_pattern(4) as c.int);
 		task.n = 1;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task.n) as c.int);
 		task.n = 2;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task.n) as c.int);
 		task.n = 3;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task.n) as c.int);
 		task.n = 4;
-		printf("pattern worker %d\n".ptr, in_worker_pattern(task) as c.int);
+		printf("pattern worker %d\n".ptr, in_worker_pattern(task.n) as c.int);
 		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(1) as c.int,
 			in_generic_pattern<str>(1) as c.int);
 		printf("pattern generic %d %d\n".ptr, in_generic_pattern<int>(2) as c.int,

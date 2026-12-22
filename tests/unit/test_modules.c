@@ -321,7 +321,7 @@ static const char scale_source[] = "pub const SCALE: u64 = 6;\n"
 
 /* The library file of scale_source, byte by byte. */
 static const uint8_t scale_antl[] = {
-    'A', 'N', 'T', 'L', 144, 0, 0, 0,               /* magic, version */
+    'A', 'N', 'T', 'L', 145, 0, 0, 0,               /* magic, version */
     5, 0, 0, 0, 's', 'c', 'a', 'l', 'e',            /* package name */
     5, 0, 0, 0, '0', '.', '0', '.', '0',            /* package version */
     0, 0, 0, 0,                                     /* dependencies */
@@ -1634,9 +1634,9 @@ static void damaged_files(void)
     size_t n;
 
     memcpy(copy, scale_antl, sizeof copy);
-    copy[4] = 145;
+    copy[4] = 146;
     refuses_file(copy, sizeof copy,
-                 "has format version 145, and antic reads version 144");
+                 "has format version 146, and antic reads version 145");
     memcpy(copy, scale_antl, sizeof copy);
     copy[3] = 'X';
     refuses_file(copy, sizeof copy, "is not a library file");
@@ -1703,8 +1703,14 @@ static void damaged_files(void)
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 18;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    /* Bit 6 marks a `worker fn`, which cannot fail and has the form of one
+       word. */
+    copy[FN_FLAGS] = 64 | 4;
+    refuses_file(copy, sizeof copy, "is damaged at byte 86");
+    copy[FN_FLAGS] = 64 | 16;
+    refuses_file(copy, sizeof copy, "is damaged at byte 86");
     /* A bit past the last flag. */
-    copy[FN_FLAGS] = 64;
+    copy[FN_FLAGS] = 128;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
     copy[FN_FLAGS] = 8;
     refuses_file(copy, sizeof copy, "is damaged at byte 86");
@@ -2005,12 +2011,9 @@ static void damaged_records(void)
     refuses_poke(&bytes, name_end(&bytes, "zw", true) + 5, value, 1);
 
     /* The field of the aggregate of the IR with an extension past the
-       zero extension, and with an atomic mark that is neither 0 nor 1.
-       Both follow the width of its bitfield. */
+       zero extension, which follows the width of its bitfield. */
     value[0] = 3;
     refuses_poke(&bytes, name_end(&bytes, "zw", true) + 6, value, 1);
-    value[0] = 2;
-    refuses_poke(&bytes, name_end(&bytes, "zw", true) + 7, value, 1);
 
     /* M4 of the first audit: an aggregate of the IR aligned to 3. Before its
        first field stand the count, the empty length text, the length and the
@@ -2759,7 +2762,7 @@ static void keeps_classes(void)
         "}\n"
         "pub class Board\n"
         "{\n"
-        "    atomic hits: int = 0,\n"
+        "    hits: int = 0,\n"
         "    score: int = 0,\n"
         "}\n"
         "pub worker fn tally(part: []int) -> int\n"
@@ -3016,7 +3019,6 @@ static void agg_chain(struct text *b, uint32_t n, bool forward)
         put_u32(b, next);
         put_u8(b, 0);                   /* no bitfield */
         put_u8(b, 0);                   /* no extension */
-        put_u8(b, 0);                   /* not atomic */
     }
     text_append_bytes(b, scale_antl + SCALE_AGGS + 4,
                       sizeof scale_antl - SCALE_AGGS - 4);
@@ -3051,7 +3053,7 @@ static void struct_chain(struct text *b, uint32_t n, bool forward)
         put_str(b, "");
         put_u32(b, 0);                  /* no functions */
         put_u32(b, 0);                  /* no private functions */
-        put_u32(b, 0);                  /* no constants or static fields */
+        put_u32(b, 0);                  /* no constants */
     }
     /* No field has a default value. */
     for (k = 0; k < n; k++) {
@@ -3288,7 +3290,7 @@ static void field_of_kind(struct text *b, uint8_t kind, uint8_t holder,
     put_str(b, "");
     put_u32(b, 0);                      /* no functions */
     put_u32(b, 0);                      /* no private functions */
-    put_u32(b, 0);                      /* no constants or static fields */
+    put_u32(b, 0);                      /* no constants */
     put_u8(b, 0);                       /* no default */
     text_append_bytes(b, scale_antl + SCALE_ITEMS,
                       sizeof scale_antl - SCALE_ITEMS);
@@ -4130,9 +4132,8 @@ static void damaged_field_forms(void)
         form = (uint8_t)((((const uint8_t *)bytes.data)[at] & ~15) |
                          FIELD_BASE);
         refuses_poke(&bytes, at, &form, 1);
-        /* Bit 7 follows the marks `own`, `atomic` and `mutable`, and no
-           mark sets it. */
-        form = (uint8_t)(((const uint8_t *)bytes.data)[at] | 128);
+        /* Bit 5 follows the mark `own`, and no mark sets it. */
+        form = (uint8_t)(((const uint8_t *)bytes.data)[at] | 32);
         refuses_poke(&bytes, at, &form, 1);
     }
     text_free(&bytes);
@@ -5021,7 +5022,6 @@ struct scale_struct {
     uint8_t flags;
     bool value;                         /* a constant `K` of its body */
     uint32_t value_type;
-    uint8_t value_static;               /* 1 for a static field */
     uint8_t value_vis;                  /* its visibility */
 };
 
@@ -5046,7 +5046,6 @@ static void struct_entry(struct text *e, const struct scale_struct *s)
     put_u32(e, s->value ? 1 : 0);
     if (s->value) {
         put_str(e, "K");
-        put_u8(e, s->value_static);
         put_u8(e, s->value_vis);
         put_u32(e, s->value_type);
         put_str(e, "");
@@ -5073,7 +5072,7 @@ static bool struct_reads(const struct scale_struct *s,
    that takes a function by default names one. */
 static void damaged_struct_entries(void)
 {
-    struct scale_struct plain = {0, 0, false, 0, 0, VIS_PUB};
+    struct scale_struct plain = {0, 0, false, 0, VIS_PUB};
     struct scale_struct s = plain;
     struct text d = {0};
 
@@ -5090,16 +5089,11 @@ static void damaged_struct_entries(void)
     put_u8(&d, CONST_INT);
     put_u64(&d, 7);
     CHECK(struct_reads(&s, &d));
-    /* A static field of a class reads, and one of a struct, a mark of
-       two, a visibility past `pub` and a private constant do not. */
-    s.value_static = 1;
-    CHECK(!struct_reads(&s, &d));
+    /* A constant of a class reads, and one of a visibility past `pub` and
+       a private one do not. */
     s.kind = TYPE_CLASS;
     CHECK(struct_reads(&s, &d));
     s.kind = 0;
-    s.value_static = 2;
-    CHECK(!struct_reads(&s, &d));
-    s.value_static = 0;
     s.value_vis = VIS_PUB + 1;
     CHECK(!struct_reads(&s, &d));
     s.value_vis = VIS_PRIVATE;
@@ -5226,11 +5220,10 @@ static void damaged_struct_functions(void)
 }
 
 /* The entries of an enum `e0` over `uint` of the value `A` whose body holds
-   the function `g(self)` with the marks marks, and the constant `K` with the
-   static mark is_static: the type at index 2, a pointer to it, `void` and the
-   type of `g`. Whether scale_antl with them reads. */
-static bool enum_body_reads(uint8_t marks, uint8_t is_static,
-                            uint32_t fn_type, uint8_t vis)
+   the function `g(self)` with the marks marks, and the constant `K`: the
+   type at index 2, a pointer to it, `void` and the type of `g`. Whether
+   scale_antl with them reads. */
+static bool enum_body_reads(uint8_t marks, uint32_t fn_type, uint8_t vis)
 {
     struct text e = {0};
     struct text d = {0};
@@ -5256,7 +5249,6 @@ static bool enum_body_reads(uint8_t marks, uint8_t is_static,
     put_str(&e, "h");
     put_u32(&e, 1);                     /* the constant `K` */
     put_str(&e, "K");
-    put_u8(&e, is_static);
     put_u8(&e, VIS_PUB);
     put_u32(&e, 0);
     put_str(&e, "");
@@ -5281,19 +5273,18 @@ static bool enum_body_reads(uint8_t marks, uint8_t is_static,
 
 /* The body of an enum carries its functions, the names of its private
    ones and its constants, as a struct does. A function is plain and `pub`
-   or private, a constant is no static field, and the type of a function
-   stands in the table and is a function type. */
+   or private, and the type of a function stands in the table and is a
+   function type. */
 static void damaged_enum_bodies(void)
 {
-    CHECK(enum_body_reads(0, 0, 5, VIS_PUB));
-    CHECK(!enum_body_reads(FN_ABSTRACT, 0, 5, VIS_PUB));
-    CHECK(!enum_body_reads(16, 0, 5, VIS_PUB));
-    CHECK(!enum_body_reads(64, 0, 5, VIS_PUB));
-    CHECK(!enum_body_reads(0, 1, 5, VIS_PUB));
-    CHECK(!enum_body_reads(0, 0, 6, VIS_PUB));
-    CHECK(!enum_body_reads(0, 0, 3, VIS_PUB));
-    CHECK(!enum_body_reads(0, 0, 5, VIS_PUB + 1));
-    CHECK(!enum_body_reads(0, 0, 5, VIS_PUB + 2));
+    CHECK(enum_body_reads(0, 5, VIS_PUB));
+    CHECK(!enum_body_reads(FN_ABSTRACT, 5, VIS_PUB));
+    CHECK(!enum_body_reads(16, 5, VIS_PUB));
+    CHECK(!enum_body_reads(64, 5, VIS_PUB));
+    CHECK(!enum_body_reads(0, 6, VIS_PUB));
+    CHECK(!enum_body_reads(0, 3, VIS_PUB));
+    CHECK(!enum_body_reads(0, 5, VIS_PUB + 1));
+    CHECK(!enum_body_reads(0, 5, VIS_PUB + 2));
 }
 
 /* A pointer whose marks take two bits, a `?T` of a pointer that may be
@@ -5931,18 +5922,16 @@ static const char text_stub[] =
    gives. */
 static struct text lang_text;
 
-/* A generic `tree` whose body holds the records tree_source lacks: an
-   atomic operation, the handler of a call that can fail and an
+/* A generic `tree` whose body holds the records tree_source lacks: the
+   handler of a call that can fail and an
    interpolation with an alignment and a kind. */
 static const char ops_source[] =
     "import anti.text;\n"
     "fn tfail(k: int) -> int may fail {\n"
     "    return k;\n"
     "}\n"
-    "pub class TCounter { pub atomic hits: int = 0, }\n"
     "pub fn tree<T>(own x: T, n: int) -> int {\n"
-    "    let counter = TCounter { };\n"
-    "    let added = counter.hits.add(1);\n"
+    "    let added = n + 1;\n"
     "    let caught = tfail(n) catch {\n"
     "        return 0;\n"
     "    };\n"
@@ -6040,11 +6029,6 @@ static void expr_past_kinds(struct damaged *s)
 static void stmt_past_kinds(struct damaged *s)
 {
     tree_stmt(s, STMT_EXPR, 0)->kind = STMT_BLOCK + 1;
-}
-
-static void atomic_past_ops(struct damaged *s)
-{
-    tree_let(s, "added")->as.atomic.op = ATOMIC_CAS + 1;
 }
 
 static void handler_past_kinds(struct damaged *s)
@@ -6147,7 +6131,7 @@ static void damaged_ops_bytes(void)
 static void damaged_enums(void)
 {
     void (*const damages[])(struct damaged *) = {
-        expr_past_kinds, stmt_past_kinds, atomic_past_ops,
+        expr_past_kinds, stmt_past_kinds, 
         handler_past_kinds};
     size_t i;
 

@@ -1,0 +1,45 @@
+//! [K-1], [K-4] to [K-8]. `anti.thread` across a library file: the worker, the
+//! shared type and the generic functions of a library module.
+// done: K-1 libfile generic
+
+import anti.io;
+import anti.text;
+import anti.thread;
+import matrix.threads_across_a_library_lib.{Shared, each, first, work};
+
+fn say(s: str)
+{
+	io.println(s);
+	free(s.ptr);
+}
+
+worker fn square(chunk: []i32) -> f64
+{
+	return chunk[0] as f64 * chunk[0] as f64;
+}
+
+worker fn two(to: *thread.Channel<(int, char)>) -> int
+{
+	to.send((4, 'x'));
+	to.send((5, 'y'));
+	return 2;
+}
+
+fn main() -> int
+{
+	let hits = alloc thread.Atomic<int> { };
+	let total = alloc thread.Locked<int> { };
+	let shared = Shared { hits: hits, total: total };
+	let a = thread.start(work, (shared, 100));
+	let b = thread.start(work, (shared, 50));
+	let count = a.join() + b.join();
+	total.with(fn(t) { say(f"{count} {hits.load()} {*t}"); });
+	delete(hits);
+	delete(total);
+	let items: [3]i32 = [2, 3, 4];
+	let squares = each(items[0..3], square);
+	say(f"{squares[0]} {squares[1]} {squares[2]}");
+	free(squares.ptr);
+	if let p = first(two, 2) { say(f"{p.0} {p.1}"); }
+	return 0;
+}

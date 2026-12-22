@@ -365,10 +365,7 @@ static void type_signature(struct text *out, const struct name *name,
 
 /* The declaration of a field, with the word of its form and its marks.
    The base of a class and its table pointer are no fields a program
-   wrote. DESIGN: by 2 of "Answers of 2026-11-23" in docs/decisions.md a
-   page writes the mark `atomic` after `own`. The answer named `mutable` as
-   well, which left with the singletons in step B2 of v2. The library file
-   carries the marks. */
+   wrote. */
 static bool field_signature(struct text *out, const struct struct_field *f)
 {
     if (f->form == FIELD_BASE || f->form == FIELD_TABLE) {
@@ -379,9 +376,6 @@ static bool field_signature(struct text *out, const struct struct_field *f)
     }
     if (f->owned) {
         text_append(out, "own ");
-    }
-    if (f->atomic) {
-        text_append(out, "atomic ");
     }
     text_appendf(out, "%.*s: ", (int)f->name.length, f->name.text);
     types_name_doc(out, f->type, spelled_now, quals_now, qual_count_now);
@@ -418,14 +412,13 @@ static void enum_values(struct doc_entry *item, const struct type *t)
     }
 }
 
-/* DESIGN: the constants and the static fields of a body stand first
-   among its members, in the order of the body, and its functions follow
-   them, by "Answers of 2026-11-17" in docs/decisions.md. Each stands as
-   its declaration writes it, and a constant with its value as a constant
-   of a module shows it. A library file carries those another module may
-   name with their doc text, in the order of the body, and the page takes
-   each group from the members apart. They were left out, by T264 of
-   docs/audit/tests-findings.md. */
+/* DESIGN: the constants of a body stand first among its members, in the order
+   of the body, and its functions follow them, by "Answers of 2026-11-17" in
+   docs/decisions.md. Each stands as its declaration writes it, and a constant
+   with its value as a constant of a module shows it. A library file carries
+   those another module may name with their doc text, in the order of the
+   body, and the page takes each group from the members apart. They were left
+   out, by T264 of docs/audit/tests-findings.md. */
 static void body_values(struct doc_entry *item, const struct type *t)
 {
     size_t i;
@@ -440,20 +433,16 @@ static void body_values(struct doc_entry *item, const struct type *t)
         one = entry_add(&item->members, &item->member_count,
                         &item->member_capacity);
         text_append_bytes(&one->name, m->name.text, m->name.length);
-        text_appendf(&one->signature, "pub %s %.*s: ",
-                     m->is_static ? "static atomic" : "const",
+        text_appendf(&one->signature, "pub const %.*s: ",
                      (int)m->name.length, m->name.text);
         types_name_doc(&one->signature, m->symbol->type, spelled_now,
                        quals_now, qual_count_now);
-        if (!m->is_static) {
-            const_value(&one->signature, m->symbol->value);
-        }
+        const_value(&one->signature, m->symbol->value);
         doc_copy(&one->doc, &m->doc);
     }
 }
 
-/* The fields, the constants, the static fields and the functions of a
-   body that are `pub`. */
+/* The fields, the constants and the functions of a body that are `pub`. */
 static void body_entries(struct doc_entry *item, const struct type *t)
 {
     size_t i;

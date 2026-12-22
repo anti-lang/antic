@@ -1031,7 +1031,7 @@ A closure never outlives what it captures, and the checker enforces that through
 
 The receiver of a function parameter without `keep` may call it and may pass it on to another such parameter. It cannot store it.
 
-A `worker fn` takes no closure. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
+A `worker fn` takes no function. [Chapter 13]({{% relref "13-threads" %}}) describes that rule.
 
 An anonymous function that captures nothing is an ordinary function. It may go wherever a named function goes.
 
@@ -1384,7 +1384,7 @@ The form of a function value depends on where it stands.
 
 | Place | Holds | Words |
 |---|---|---|
-| A field, a static field, a result, a `keep` parameter | the address of a function | 1 |
+| A field, a module variable, a result, a `keep` parameter | the address of a function | 1 |
 | A parameter without `keep`, a local | the code and a context | 2 |
 | A parameter of an `extern fn` | a C function pointer | 1 |
 

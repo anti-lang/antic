@@ -138,8 +138,14 @@ pub abstract class Collection<T>
 {
 	/// The number of elements.
 	pub count: int = 0,
-	/// The allocator of every block the collection holds.
-	from: *mem.Allocator,
+	/// The allocator of every block the collection holds, or `none` for the C
+	/// library.
+	///
+	/// DESIGN: a collection has the default of `T-15` of docs/v2-spec.md, so
+	/// `List<int>` stands as an inline field and as the value of a
+	/// `thread.Locked<List<int>>`. An allocator of the caller has no default,
+	/// so the field holds none for the shared one.
+	from: ?*mem.Allocator = none,
 	/// The changes of the size, which an iterator of the collection watches.
 	changes: lang.Changes = lang.Changes {
 		count: 0,
@@ -391,13 +397,13 @@ pub abstract class Collection<T>
 		if n <= 0 {
 			return none;
 		}
-		return room_from<T>(self.from, n);
+		return room_from<T>(allocator(self.from), n);
 	}
 
 	/// Give back room that `room` gave.
 	fn give_back(self, p: ?*T)
 	{
-		self.from.free(p as ?*byte);
+		allocator(self.from).free(p as ?*byte);
 	}
 
 	/// Move the first `used` elements at `p` into new room for `n` and give
@@ -824,7 +830,7 @@ pub class Copies<T> inherits Indexed<T>
 	/// the program stops when the allocator has run out.
 	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Copies<T>
 	{
-		let made = Copies<T> { from: allocator(from) };
+		let made = Copies<T> { from: from };
 		if capacity > 0 {
 			made.resize(capacity);
 		}
@@ -1031,7 +1037,7 @@ pub class List<T> inherits Indexed<T>
 	/// C library when it is `none`. The room comes in one allocation.
 	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> List<T>
 	{
-		let made = List<T> { from: allocator(from) };
+		let made = List<T> { from: from };
 		if capacity > 0 {
 			made.resize(capacity);
 		}
@@ -1166,7 +1172,7 @@ pub class List<T> inherits Indexed<T>
 	pub fn filter(self, test: fn(T) -> bool, from: ?*mem.Allocator = none)
 		-> List<T>
 	{
-		let out = List<T> { from: allocator(from) };
+		let out = List<T> { from: from };
 		let i = 0;
 		while i < self.count do {
 			let items = self.items else { lang.missing(); };
@@ -1507,7 +1513,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 			}
 			i -= 1;
 		}
-		self.from.free(self.block);
+		allocator(self.from).free(self.block);
 	}
 
 	/// Write the position `at` of the marked hash `h` into its bucket.
@@ -1576,7 +1582,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 				room_times(n, 8));
 			let total = room_plus(at_buckets,
 				room_times(buckets, 16));
-			let made = self.from.alloc(total, block_align<E>()) else { lang.missing(); };
+			let made = allocator(self.from).alloc(total, block_align<E>()) else { lang.missing(); };
 			memset(made, 0, total as c.size_t);
 			self.entries = made as ?*E;
 			self.hashes = &made[at_hashes] as ?*u64;
@@ -1596,7 +1602,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 		};
 		let from_entries = old_entries else { lang.missing(); };
 		let entries = self.entries else {
-			self.from.free(old);
+			allocator(self.from).free(old);
 			return;
 		};
 		let hashes = self.hashes else { lang.missing(); };
@@ -1612,7 +1618,7 @@ pub abstract class EntryTable<E> inherits Collection<E>
 			}
 			i += 1;
 		}
-		self.from.free(old);
+		allocator(self.from).free(old);
 	}
 }
 
@@ -1629,14 +1635,20 @@ pub abstract class EntryTable<E> inherits Collection<E>
 /// the change replaced.
 pub class Map<K: eq + hash, V> inherits EntryTable<(K, V)>
 {
+	/// Take the seed of the program, unless the literal gave the seed of
+	/// another collection, whose hashes stay as they are.
+	fn construct(self)
+	{
+		if self.seed == 0 {
+			self.seed = lang.hash_seed();
+		}
+	}
+
 	/// An empty map with room for `capacity` entries from `from`, or from the C
 	/// library when it is `none`.
 	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Map<K, V>
 	{
-		let made = Map<K, V> {
-			from: allocator(from),
-			seed: lang.hash_seed(),
-		};
+		let made = Map<K, V> { from: from };
 		made.reserve(capacity);
 		return made;
 	}
@@ -1955,14 +1967,20 @@ fn aligned(n: int) -> int
 /// and every machine. The element type needs `==` and `hash`.
 pub class Set<T: eq + hash> inherits EntryTable<T>
 {
+	/// Take the seed of the program, unless the literal gave the seed of
+	/// another collection, whose hashes stay as they are.
+	fn construct(self)
+	{
+		if self.seed == 0 {
+			self.seed = lang.hash_seed();
+		}
+	}
+
 	/// An empty set with room for `capacity` elements from `from`, or from the
 	/// C library when it is `none`.
 	pub fn new(capacity: int = 0, from: ?*mem.Allocator = none) -> Set<T>
 	{
-		let made = Set<T> {
-			from: allocator(from),
-			seed: lang.hash_seed(),
-		};
+		let made = Set<T> { from: from };
 		made.reserve(capacity);
 		return made;
 	}

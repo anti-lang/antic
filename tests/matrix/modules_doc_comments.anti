@@ -75,9 +75,6 @@ class Counter
 	/// A constant of a class.
 	pub const STEP: int = 2;
 
-	/// A static field of a class.
-	pub static atomic made: int = 0;
-
 	/// A function that builds the object.
 	fn construct(self)
 	{

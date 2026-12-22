@@ -394,7 +394,7 @@ b0:
   %v7 = load i64, ptr %v5, align 8
   %v10 = icmp eq i64 %v3, %v7
 ...
-  tail call fastcc void @"anti.collection.Indexed$3cint$3e.grow"(
+  %v2.i.i.i = tail call fastcc ptr @"anti.collection.Collection$3cint$3e.room"(
 ...
   store i64 %p1, ptr %v33, align 8
 ...
@@ -405,7 +405,7 @@ b0:
 
 - The symbol is the copy of the class for `int`. `$3c` and `$3e` are the escaped brackets, as [chapter 10]({{% relref "10-generics" %}}) describes.
 - The two loads read `count` at offset 8 and `capacity` at offset 104, and the compare decides whether the block grows.
-- The call of `grow` is the growth. It stands behind the compare, so a `push` with room makes no call for it.
+- The call of `room` takes the new block of the growth. It stands behind the compare, so a `push` with room makes no call for it.
 - The `store` writes the element into its slot.
 - The address at offset 24 is the count of `changes`, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
 - The `memcpy` of 64 bytes writes the place of the call into `changes`. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.

@@ -1,6 +1,6 @@
 /* The worker pool of the runtime. anti_rt_parallel runs a function over
    the chunks of a slice, and anti_rt_job_start one function that
-   anti_rt_job_join waits for. The pool is built at the first call and
+   anti_rt_job_wait waits for. The pool is built at the first call and
    lives for the program.
 
    DESIGN: the caller of anti_rt_parallel blocks until every chunk is
@@ -17,11 +17,10 @@
 #include "platform.h"
 #include "threads.h"
 
-/* One job. The pool runs it and anti_rt_job_join waits for it. */
+/* One job. The pool runs it and anti_rt_job_wait waits for it. */
 struct job {
     anti_rt_job_body *run;
     void *context;
-    unsigned char *result;
     struct job *next;           /* the queue of jobs not yet taken */
     int done;
 };
@@ -34,12 +33,13 @@ struct chunks {
     int64_t element_size;
     int64_t result_size;
     int64_t count;
+    int64_t size;
     int64_t chunks;
     unsigned char *results;
 };
 
 /* The pool stands on the monitor ANTI_RT_LOCK_POOL. The workers wait on
-   WORK_READY, and the callers of anti_rt_parallel and anti_rt_job_join on
+   WORK_READY, and the callers of anti_rt_parallel and anti_rt_job_wait on
    WORK_DONE. */
 enum { WORK_READY, WORK_DONE };
 
@@ -65,7 +65,7 @@ static void wake_caller(void)
 }
 
 /* DESIGN: two kinds of thread wait on WORK_DONE, the caller of
-   anti_rt_parallel and each caller of anti_rt_job_join. The end of a chunk
+   anti_rt_parallel and each caller of anti_rt_job_wait. The end of a chunk
    or of a job wakes all of them, and each checks its own condition. One
    wake-up could go to a waiter whose work is not done, and the other would
    sleep for good. */
@@ -86,17 +86,13 @@ static int64_t worker_count(void)
     return n > 0 ? n : anti_rt_processors();
 }
 
-/* The first element and the length of chunk index. The first
-   count % chunks chunks hold one element more than the others, so every
-   element belongs to exactly one chunk. */
+/* The first element and the length of chunk index. Every chunk holds size
+   elements and the last one what is left. */
 static void slice_of(const struct chunks *j, int64_t index, int64_t *first,
                      int64_t *length)
 {
-    int64_t base = j->count / j->chunks;
-    int64_t extra = j->count % j->chunks;
-
-    *length = base + (index < extra ? 1 : 0);
-    *first = index * base + (index < extra ? index : extra);
+    *first = index * j->size;
+    *length = j->count - *first < j->size ? j->count - *first : j->size;
 }
 
 static void run_chunk(const struct chunks *j, int64_t index)
@@ -144,7 +140,7 @@ static void worker_main(void)
                 queued_last = NULL;
             }
             release();
-            single->run(single->context, single->result);
+            single->run(single->context);
             hold();
             single->done = 1;
             wake_caller();
@@ -165,7 +161,12 @@ static void worker_main(void)
 }
 
 /* Start the workers on the first call. The caller holds the lock, so a
-   worker waits for it before it looks for work. */
+   worker waits for it before it looks for work.
+
+   DESIGN: the thread that waits takes chunks as well, so the pool starts one
+   thread less than its count. A job has a thread of its own even in a pool
+   of one, since the program may send it what it waits for before it joins
+   the job. anti_rt_parallel runs the chunks of a pool of one itself. */
 static void start_locked(void)
 {
     int64_t n;
@@ -176,71 +177,44 @@ static void start_locked(void)
     }
     started = 1;
     n = worker_count() - 1;
-    for (i = 0; i < n; i++) {
+    for (i = 0; i < n || i == 0; i++) {
         if (anti_rt_thread_start(worker_main) != 0) {
             break;
         }
     }
 }
 
-/* Split base into chunks, run one worker over each through the pool, and
-   write the pointer and the count of the results. Blocks until every
-   chunk is done. The results are malloc memory, which the caller frees. */
 void anti_rt_parallel(const void *base, int64_t count, int64_t element_size,
-                      int64_t chunks, int64_t result_size,
-                      anti_rt_chunk_body *run, void *context,
-                      void **results_out, int64_t *chunks_out)
+                      int64_t size, void *results, int64_t result_size,
+                      anti_rt_chunk_body *run, void *context)
 {
     struct chunks j;
     int64_t index;
 
-    if (chunks <= 0) {
-        chunks = worker_count();
-    }
-    if (chunks > count) {
-        chunks = count;
-    }
     j.run = run;
     j.context = context;
     j.base = (const unsigned char *)base;
     j.element_size = element_size;
     j.result_size = result_size;
     j.count = count;
-    j.chunks = chunks;
-    j.results = NULL;
-    if (chunks > 0) {
-        /* The bound is the one of anti_rt_chan_new. A product past it
-           would wrap, and the workers would write past the block. */
-        if (result_size < 0 ||
-            (result_size > 0 && chunks > (INT64_MAX / 2) / result_size)) {
-            anti_rt_fail_abort("anti: the results of %lld chunks of %lld "
-                               "bytes each do not fit in memory",
-                               (long long)chunks, (long long)result_size);
-        }
-        j.results =
-            ANTI_FAULT(ALLOC, NULL, malloc((size_t)(chunks * result_size)));
-        if (j.results == NULL) {
-            /* DESIGN: the language has no way to report this, and a
-               program that cannot hold its results cannot go on. */
-            anti_rt_fail_memory("for the results of %lld chunks",
-                                (long long)chunks);
-        }
-    }
-    *results_out = j.results;
-    *chunks_out = chunks;
-    if (chunks == 0) {
+    j.size = size;
+    j.chunks = count / size + (count % size != 0 ? 1 : 0);
+    j.results = results;
+    if (j.chunks == 0) {
         return;
     }
 
     hold();
-    start_locked();
+    if (worker_count() > 1) {
+        start_locked();
+    }
     /* DESIGN: one call splits its slice over the pool at a time. A second
        one comes from a worker or from another thread. It runs its chunks
        in the thread that asked for them, rather than waiting for a pool
        that is already busy. */
-    if (active != NULL) {
+    if (active != NULL || worker_count() == 1) {
         release();
-        for (index = 0; index < chunks; index++) {
+        for (index = 0; index < j.chunks; index++) {
             run_chunk(&j, index);
         }
         return;
@@ -249,29 +223,23 @@ void anti_rt_parallel(const void *base, int64_t count, int64_t element_size,
     taken = 0;
     finished = 0;
     wake_all();
-    /* The caller takes chunks as well, so a pool of one thread still
-       runs every chunk. */
-    while (taken < chunks) {
+    /* The caller takes chunks as well, so a pool whose threads did not
+       start still runs every chunk. */
+    while (taken < j.chunks) {
         index = taken++;
         release();
         run_chunk(&j, index);
         hold();
         finished++;
     }
-    while (finished < chunks) {
+    while (finished < j.chunks) {
         wait_done();
     }
     active = NULL;
     release();
 }
 
-/* DESIGN: the job holds a copy of the context_size bytes at context, the
-   arguments of the function. The caller writes them into its frame, which
-   may end before the job starts. The copy is malloc memory, so a context
-   needs no alignment above 16. The result waits in the job until
-   anti_rt_job_join takes it, which frees the job. */
-void *anti_rt_job_start(anti_rt_job_body *run, const void *context,
-                        int64_t context_size, int64_t result_size)
+void *anti_rt_job_start(anti_rt_job_body *run, void *context)
 {
     struct job *job = ANTI_FAULT(ALLOC, NULL, calloc(1, sizeof *job));
 
@@ -279,19 +247,7 @@ void *anti_rt_job_start(anti_rt_job_body *run, const void *context,
         anti_rt_fail_memory("for a job");
     }
     job->run = run;
-    if (context_size > 0) {
-        job->context = ANTI_FAULT(ALLOC, NULL, malloc((size_t)context_size));
-        if (job->context == NULL) {
-            anti_rt_fail_memory("for the arguments of a job");
-        }
-        memcpy(job->context, context, (size_t)context_size);
-    }
-    if (result_size > 0) {
-        job->result = ANTI_FAULT(ALLOC, NULL, malloc((size_t)result_size));
-        if (job->result == NULL) {
-            anti_rt_fail_memory("for the result of a job");
-        }
-    }
+    job->context = context;
     hold();
     start_locked();
     if (queued_last == NULL) {
@@ -330,27 +286,43 @@ static int unqueue(struct job *job)
     return 1;
 }
 
-/* Wait for the job, write its result into out and end the job. */
-void anti_rt_job_join(void *handle, int64_t result_size, void *out)
+void anti_rt_job_wait(void *handle)
 {
     struct job *job = handle;
 
     hold();
     /* DESIGN: the caller runs the job itself when no thread has taken it,
-       so a pool of one thread still finishes it. */
+       so a pool whose threads did not start still finishes it. */
     if (unqueue(job)) {
         release();
-        job->run(job->context, job->result);
+        job->run(job->context);
     } else {
         while (!job->done) {
             wait_done();
         }
         release();
     }
-    if (result_size > 0) {
-        memcpy(out, job->result, (size_t)result_size);
-    }
-    free(job->context);
-    free(job->result);
     free(job);
+}
+
+/* DESIGN: the program ends with `main`, also while a job runs, by K-10 of
+   docs/v2-spec.md. The exit therefore waits for no job: its worker may wait
+   for a value or a lock that nobody gives it any more. The blocks of a job
+   that runs stay, since its worker still writes them, and the leak check of
+   --memory-checks passes over them. */
+int8_t anti_rt_job_drop(void *handle)
+{
+    struct job *job = handle;
+    int ended;
+
+    hold();
+    ended = unqueue(job) || job->done;
+    release();
+    if (!ended) {
+        anti_rt_memory_kept(job);
+        anti_rt_memory_kept(job->context);
+        return 0;
+    }
+    free(job);
+    return 1;
 }

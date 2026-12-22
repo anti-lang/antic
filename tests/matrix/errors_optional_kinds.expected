@@ -80,9 +80,6 @@ may-fail function value 2: 100 100
 class 0: 12 none
 class 1: -99 none
 class 2: 11 11
-class with an atomic field 0: 6 none
-class with an atomic field 1: -99 none
-class with an atomic field 2: 5 5
 interface 0: 8 none
 interface 1: -99 none
 interface 2: 7 7

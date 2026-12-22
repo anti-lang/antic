@@ -69,9 +69,8 @@ by the records as well. The format version was 100 then. The base after
 `random.Random`, `m.Allocator` or `SystemError` as the header writes it, and
 a base of the module bare.
 
-A field stands with its marks, by 2 of "Answers of 2026-11-23": `own` and
-`atomic`, in the order the parser reads them. The library file
-carries each of them in the marks of the field.
+A field stands with its mark `own`, by 2 of "Answers of 2026-11-23". The library
+file carries it in the marks of the field.
 
 A backtick name such as `forms.Level` links to the item of the page. The last
 segment of the documented module stands there as the last segment of an import

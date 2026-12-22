@@ -1,0 +1,15 @@
+//! [K-2]. The result of a worker is sent back, so it is of a type that may be
+//! sent.
+
+import anti.thread;
+
+worker fn text(n: int) -> str { return "a"; }
+
+worker fn job(n: int) -> thread.Job<int> { return thread.Job<int> { }; }
+
+worker fn slice(chunk: []int) -> []int { return chunk; }
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,21 +1,16 @@
 //! `fail` with a `str` that is no literal, by R017 of "Answers of 2026-10-18",
-//! in each of these places: switch arm, if let, worker, a class at module
-//! level, generic function, catch handler. The text is a parameter, an
-//! `f"..."`, a local whose bytes are freed before the error is read, a field
-//! and the result of a call. The error owns a copy of the text. Each place is a
-//! function of its own that fails for some inputs and returns for the others.
-//! The program prints one line per place and input.
+//! in each of these places: switch arm, if let, a class at module level,
+//! generic function, catch handler. The text is a parameter, an `f"..."`, a
+//! local whose bytes are freed before the error is read, a field and the result
+//! of a call. The error owns a copy of the text. Each place is a function of
+//! its own that fails for some inputs and returns for the others. The program
+//! prints one line per place and input.
 
 import anti.c;
 import anti.lang;
 import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
-
-class Task
-{
-	pub n: int = 0,
-}
 
 fn failed(place: str, e: *lang.Error) -> int
 {
@@ -70,17 +65,6 @@ fn in_if_let(n: int) -> int may fail
 	return got;
 }
 
-worker fn in_worker(t: *Task) -> int may fail
-{
-	if t.n > 2 {
-		fail f"worker {t.n}";
-	}
-	if t.n == 0 {
-		fail reason(t.n);
-	}
-	return t.n * 10;
-}
-
 class Inner
 {
 	pub limit: int = 0,
@@ -133,7 +117,6 @@ fn in_handler(n: int) -> int may fail
 
 fn main() -> int
 {
-	let task = alloc Task { };
 	let outer = Outer { };
 	for n in 0..4 {
 		let a = in_arm(n, "arm by a parameter") catch e {
@@ -144,11 +127,6 @@ fn main() -> int
 			yield failed("if_let", e);
 		};
 		printf("if_let %d\n".ptr, b as c.int);
-		task.n = n;
-		let w = in_worker(task) catch e {
-			yield failed("worker", e);
-		};
-		printf("worker %d\n".ptr, w as c.int);
 		let o = outer.go(n) catch e {
 			yield failed("nested", e);
 		};
@@ -162,6 +140,5 @@ fn main() -> int
 		};
 		printf("handler %d\n".ptr, h as c.int);
 	}
-	delete(task);
 	return 0;
 }

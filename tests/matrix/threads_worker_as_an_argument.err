@@ -1,0 +1,5 @@
+threads_worker_as_an_argument.anti:14:23: error: expected `worker fn(int) -> int`, found `fn(int) -> int`
+threads_worker_as_an_argument.anti:15:23: error: expected `worker fn(int) -> int`, found `fn(int) -> int`
+threads_worker_as_an_argument.anti:16:23: error: expected `worker fn(int) -> int`, found `fn(int) -> int`
+threads_worker_as_an_argument.anti:17:23: error: `work` of `start` takes `worker fn(A) -> R`, found `worker fn(int, int) -> int`
+threads_worker_as_an_argument.anti:18:41: error: expected `worker fn([]int) -> int`, found `fn(int) -> int`

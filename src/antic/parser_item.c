@@ -76,11 +76,6 @@ static void field_marks(struct parser *p, struct param *field)
         parser_next(p);
         field->owned = true;
     }
-    if (parser_check(p, TOKEN_ATOMIC) &&
-        parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
-        parser_next(p);
-        field->atomic = true;
-    }
 }
 
 /* The name, the type and the width of a field of a struct, a union or a
@@ -100,13 +95,12 @@ static bool field_declaration(struct parser *p, struct param *field)
 static bool class_body(struct parser *p, struct item *it, struct list *fields,
                        struct list *members)
 {
-    /* DESIGN: the lines of a class body stand in any order by grammar,
-       by "Class declaration" in docs/anti-object-model.md: a field ends
-       with `,`, a constant or a static field with `;` and a function with
-       its block. The convention puts the fields first. T069 of
-       docs/audit/tests-findings.md: a field after a member was read as a
-       member. A field without its `,` ends a run of fields, and a member
-       or the end of the body follows it. */
+    /* DESIGN: the lines of a class body stand in any order by grammar, by
+       "Class declaration" in docs/anti-object-model.md: a field ends with
+       `,`, a constant with `;` and a function with its block. The convention
+       puts the fields first. T069 of docs/audit/tests-findings.md: a field
+       after a member was read as a member. A field without its `,` ends a run
+       of fields, and a member or the end of the body follows it. */
     while (!parser_check(p, TOKEN_RBRACE) && !parser_check(p, TOKEN_EOF)) {
         struct param field;
         if (parser_starts_type(p)) {
@@ -396,11 +390,11 @@ static struct item *item_level(struct parser *p)
        meet. */
     if (parser_is_word(p, parser_peek(p), "worker")) {
         parser_next(p);
+        if (parser_peek(p)->kind != TOKEN_FN) {
+            parser_error_here(p, "`worker` stands before `fn`");
+            return NULL;
+        }
         it->worker = true;
-    }
-    if (it->worker && parser_peek(p)->kind != TOKEN_FN) {
-        parser_error_here(p, "`worker` stands before `fn`");
-        return NULL;
     }
     /* DESIGN: packed and align are contextual words. packed is one only
        directly before struct, union or class, and align only

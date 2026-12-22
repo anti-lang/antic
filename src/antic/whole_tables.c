@@ -144,12 +144,21 @@ void whole_write_registry(struct ir_module *m, bool full)
 }
 
 /* Whether name is the runtime function that every `fail` asks whether
-   backtraces are on, or one of the functions of a handle, which read
-   whether the build is a dev build from the same default. */
+   backtraces are on, or one of the functions that may end in
+   anti_rt_trap, which read whether the build is a dev build from the same
+   default. */
 static bool reads_default(const char *name)
 {
-    return strcmp(name, rt_name(RT_FN_BACKTRACE_ON)) == 0 ||
-           strncmp(name, RT_HANDLE_PREFIX, strlen(RT_HANDLE_PREFIX)) == 0;
+    static const char *const trapping[] = {RT_HANDLE_PREFIX, RT_MUTEX_PREFIX,
+                                           RT_CHANNEL_PREFIX};
+    size_t i;
+
+    for (i = 0; i < sizeof trapping / sizeof trapping[0]; i++) {
+        if (strncmp(name, trapping[i], strlen(trapping[i])) == 0) {
+            return true;
+        }
+    }
+    return strcmp(name, rt_name(RT_FN_BACKTRACE_ON)) == 0;
 }
 
 bool whole_asks_backtrace(const struct ir_module *m, const struct ir_reach *r)

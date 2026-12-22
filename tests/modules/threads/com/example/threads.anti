@@ -2,31 +2,27 @@
 //! and generic. The client calls each function and prints what it computed.
 
 import anti.lang;
+import anti.thread;
 
-pub class Task
-{
-	pub n: int = 0,
-}
-
+/// A class with an atomic in a field.
 pub class Counter
 {
-	pub atomic hits: int = 0,
+	pub hits: thread.Atomic<int> = thread.Atomic<int> { },
 }
 
-pub worker fn add(t: *Task, k: int) -> int
+pub worker fn add(at: (int, int)) -> int
 {
-	return t.n + k;
+	return at.0 + at.1;
 }
 
-pub worker fn keep(t: *Task, k: int) -> int
+pub worker fn keep(at: (*thread.Atomic<int>, int)) -> int
 {
-	t.n = k;
-	return 0;
+	return at.0.swap(at.1);
 }
 
-pub worker fn sum(chunk: []int, plus: int) -> int
+pub worker fn sum(chunk: []int) -> int
 {
-	let total = plus;
+	let total = 0;
 	for v in chunk {
 		total += v;
 	}
@@ -38,7 +34,7 @@ pub worker fn count(chunk: []int) -> int
 	return chunk.len;
 }
 
-/// Holds the atomic `load`, `store`, `swap` and `compare_swap`.
+/// Holds `load`, `store`, `swap` and `compare_swap` of an atomic.
 pub fn lib_atomic_places(k: int) -> int
 {
 	let acc = 0;
@@ -51,8 +47,7 @@ pub fn lib_atomic_places(k: int) -> int
 	return acc;
 }
 
-/// Holds the atomic `load`, `store`, `swap` and `compare_swap` in a generic
-/// function.
+/// Holds the same calls in a generic function.
 pub fn generic_atomic_places<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 1000;
@@ -65,28 +60,26 @@ pub fn generic_atomic_places<T>(k: int, extra: T) -> int
 	return acc;
 }
 
-/// Holds the atomic `add`, `sub`, `and` and `or`.
+/// Holds `add` and `sub` of an atomic.
 pub fn lib_atomic_arithmetic(k: int) -> int
 {
 	let acc = 0;
-	let counter = Counter { hits: k };
+	let counter = Counter { };
+	counter.hits.store(k);
 	acc += counter.hits.add(3);
 	acc += counter.hits.sub(1);
-	acc += counter.hits.or(8);
-	acc += counter.hits.and(12);
 	acc += counter.hits.load();
 	return acc;
 }
 
-/// Holds the atomic `add`, `sub`, `and` and `or` in a generic function.
+/// Holds the same calls in a generic function.
 pub fn generic_atomic_arithmetic<T>(k: int, extra: T) -> int
 {
 	let acc = size_of(T) as int * 1000;
-	let counter = Counter { hits: k };
+	let counter = Counter { };
+	counter.hits.store(k);
 	acc += counter.hits.add(3);
 	acc += counter.hits.sub(1);
-	acc += counter.hits.or(8);
-	acc += counter.hits.and(12);
 	acc += counter.hits.load();
 	return acc;
 }

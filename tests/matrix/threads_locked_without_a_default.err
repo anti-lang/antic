@@ -1,0 +1,2 @@
+threads_locked_without_a_default.anti:14:16: error: the literal of `Locked<Pair>` misses the field `value`
+threads_locked_without_a_default.anti:16:9: error: `value` is private to `anti.thread`

@@ -1,10 +1,11 @@
-//! Atomics beside failing calls: a `try` as the operand of an atomic `add`, a
-//! `defer` and a handler that change an atomic, and a `yield` of an atomic
-//! `load`. `seen` adds what `risky` gave, `bad` counts the calls that failed
-//! and `last` holds the last value or the sum of the codes.
+//! Atomics beside failing calls: a `try` as the operand of `+=` on a module
+//! variable, a `defer` that changes one, a handler that changes an atomic and a
+//! `yield` of its `load`. `seen` adds what `risky` gave, `bad` counts the calls
+//! that failed and `last` holds the last value or the sum of the codes.
 
 import anti.c;
 import anti.lang;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
@@ -16,42 +17,34 @@ fn risky(n: int) -> int may fail
 	return n * 10;
 }
 
-class Tally
-{
-	pub static atomic seen: int = 0;
-	pub static atomic bad: int = 0;
-}
+let seen: int = 0;
+let bad: int = 0;
 
 fn add(n: int) may fail
 {
 	let failed = true;
 	defer {
 		if failed {
-			Tally.bad.add(1);
+			bad += 1;
 		}
 	}
-	Tally.seen.add(try risky(n));
+	seen += try risky(n);
 	failed = false;
-}
-
-class Cell
-{
-	pub atomic last: int,
 }
 
 fn main() -> int
 {
-	let cell = Cell { last: 0 };
+	let last = thread.Atomic<int> { };
 	for n in 0..5 {
 		add(n) catch e {
-			cell.last.add(e.code);
+			last.add(e.code);
 		};
 		let v = risky(n) catch {
-			yield cell.last.load();
+			yield last.load();
 		};
-		cell.last.store(v);
+		last.store(v);
 	}
-	printf("%d %d %d\n".ptr, Tally.seen.load() as c.int,
-		Tally.bad.load() as c.int, cell.last.load() as c.int);
+	printf("%d %d %d\n".ptr, seen as c.int,
+		bad as c.int, last.load() as c.int);
 	return 0;
 }

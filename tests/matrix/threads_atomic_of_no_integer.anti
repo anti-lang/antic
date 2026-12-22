@@ -1,0 +1,14 @@
+//! [K-6]. An `Atomic` holds an integer type alone.
+
+import anti.thread;
+
+struct Flags
+{
+	ready: *thread.Atomic<bool>,
+}
+
+fn main() -> int
+{
+	let a = alloc thread.Atomic<f64> { };
+	return 0;
+}

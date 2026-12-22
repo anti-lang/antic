@@ -1,7 +1,7 @@
 //! The module at the top of a diamond: two libraries import it, and a program
-//! imports those two. It holds a class, a module variable, a static field, a
-//! struct, a generic struct, a generic function and a constant, each of which
-//! the whole program must hold once.
+//! imports those two. It holds a class, two module variables, a struct, a
+//! generic struct, a generic function and a constant, each of which the whole
+//! program must hold once.
 
 import anti.lang;
 
@@ -34,10 +34,7 @@ pub class Thing
 	}
 }
 
-pub class Registry
-{
-	pub static atomic made: int = 0;
-}
+pub let made: int = 0;
 
 /// The last value a side wrote.
 pub let last: int = 0;
@@ -49,6 +46,6 @@ pub fn is_thing(o: *Object) -> bool
 
 pub fn count() -> int
 {
-	Registry.made.add(1);
-	return Registry.made.load();
+	made += 1;
+	return made;
 }

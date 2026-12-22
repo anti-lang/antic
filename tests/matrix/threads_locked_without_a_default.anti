@@ -1,0 +1,17 @@
+//! [K-7]. The value of a `Locked` starts at the default of its type, so a type
+//! without one has no lock. The value has no name outside the module.
+
+import anti.thread;
+
+struct Pair
+{
+	a: int,
+	b: int = 0,
+}
+
+fn main() -> int
+{
+	let a = alloc thread.Locked<Pair> { };
+	let c = alloc thread.Locked<int> { };
+	return c.value;
+}

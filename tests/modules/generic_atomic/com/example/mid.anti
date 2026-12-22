@@ -1,5 +1,5 @@
 //! A library that compiles a copy of a generic function of the tally library,
-//! which changes the `static atomic` field of a class of that library.
+//! which changes the module variable of that library.
 
 import com.example.tally;
 

@@ -1,0 +1,12 @@
+//! [K-1] and [K-5]. The chunk of `parallel` is the one slice a worker takes, so
+//! `start` hands a worker none.
+
+import anti.thread;
+
+worker fn sum(chunk: []int) -> int { return chunk.len; }
+
+fn main() -> int
+{
+	let data = [1, 2, 3];
+	return thread.start(sum, data[0..3]).join();
+}

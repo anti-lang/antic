@@ -1,0 +1,15 @@
+//! [K-7]. A program that reaches the runtime through a `Locked` alone, with no
+//! call that may fail and no handle, builds and runs in every mode.
+
+import anti.thread;
+
+fn main() -> int
+{
+	let count = thread.Locked<int> { };
+	let got = 0;
+	for 0..3 {
+		count.with(fn(n) { *n += 1; });
+	}
+	count.with(fn(n) { got = *n; });
+	return got - 3;
+}

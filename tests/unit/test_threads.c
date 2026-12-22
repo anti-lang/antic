@@ -1,6 +1,5 @@
 /* The worker pool of src/rt/threads.c, which `thread.parallel` and
-   `thread.start` of the rules K-4 and K-5 stand on and no Anti program
-   reaches yet. The program runs the case its first argument names, with
+   `thread.start` of the rules K-4 and K-5 stand on. The program runs the case its first argument names, with
    the options of the runtime after it, and
    tests/runners/run_rt_threads.cmake compares what each case reports. The
    runtime builds with the seam of src/rt/fault.h, so a case refuses its
@@ -67,28 +66,37 @@ static void sum_chunk(void *context, const void *ptr, int64_t len, void *out)
     }
 }
 
-/* Split the first count items into chunks of sum_chunk, and check the
-   count of the chunks, their lengths and what they saw, in order. */
-static void split(int64_t count, int64_t chunks, int64_t want)
+/* Run the function over the count items in chunks of size, and give the
+   results, which the caller frees, and their count. */
+static void *run_chunks(int64_t count, int64_t size, int64_t result_size,
+                        anti_rt_chunk_body *run, void *context, int64_t *got)
+{
+    void *results;
+
+    *got = (count + size - 1) / size;
+    results = calloc((size_t)(*got + 1), (size_t)result_size);
+    CHECK(results != NULL);
+    anti_rt_parallel(items, count, sizeof items[0], size, results,
+                     result_size, run, context);
+    return results;
+}
+
+/* Split the first count items into chunks of size through sum_chunk, and
+   check the count of the chunks, their lengths and what they saw, in
+   order. */
+static void split(int64_t count, int64_t size, int64_t want)
 {
     int64_t plus = 100;
-    void *results = &plus;
-    struct part *parts;
-    int64_t got = -1;
+    int64_t got;
+    struct part *parts = run_chunks(count, size, sizeof(struct part),
+                                    sum_chunk, &plus, &got);
     int64_t at = 0;
     int64_t i;
     int64_t k;
 
-    anti_rt_parallel(items, count, sizeof items[0], chunks,
-                     sizeof(struct part), sum_chunk, &plus, &results, &got);
     CHECK(got == want);
-    if (want == 0) {
-        CHECK(results == NULL);
-        return;
-    }
-    parts = results;
     for (i = 0; i < got; i++) {
-        int64_t length = count / want + (i < count % want ? 1 : 0);
+        int64_t length = count - at < size ? count - at : size;
         int64_t sum = plus;
         for (k = 0; k < length; k++) {
             sum += items[at + k];
@@ -99,36 +107,19 @@ static void split(int64_t count, int64_t chunks, int64_t want)
         at += length;
     }
     CHECK(at == count);
-    free(results);
+    free(parts);
 }
 
-/* The results stand in the order of the chunks. The first chunks hold one
-   element more where the count does not divide, and no chunk is empty. */
+/* [K-4]. The results stand in the order of the chunks, and the last chunk
+   is the shorter one. */
 static void chunks(void)
 {
-    split(ITEMS, 4, 4);
-    split(ITEMS, 1, 1);
-    split(ITEMS, ITEMS, ITEMS);
-    split(ITEMS, ITEMS + 5, ITEMS);
+    split(ITEMS, 4, 3);
+    split(ITEMS, 5, 2);
+    split(ITEMS, 1, ITEMS);
+    split(ITEMS, ITEMS, 1);
+    split(ITEMS, ITEMS + 5, 1);
     split(0, 4, 0);
-}
-
-/* [K-10]. Without a count of its own a call takes the threads of the pool,
-   which the runner sets to three. */
-static void chunks_of_the_option(void)
-{
-    split(ITEMS, 0, 3);
-    split(ITEMS, -1, 3);
-    split(2, 0, 2);
-}
-
-/* [K-10]. Without the option the pool takes the processors. */
-static void chunks_of_the_machine(void)
-{
-    int64_t n = anti_rt_processors();
-
-    CHECK(anti_rt_conf_threads() == 0);
-    split(ITEMS, 0, n < ITEMS ? n : ITEMS);
 }
 
 static void nested_chunk(void *context, const void *ptr, int64_t len,
@@ -137,22 +128,21 @@ static void nested_chunk(void *context, const void *ptr, int64_t len,
     (void)context;
     (void)ptr;
     (void)len;
-    split(ITEMS, 4, 4);
+    split(ITEMS, 4, 3);
     *(int64_t *)out = 1;
 }
 
 /* A chunk that splits a slice itself runs its chunks on its own thread. */
 static void chunks_in_a_chunk(void)
 {
-    void *results = NULL;
-    int64_t got = 0;
+    int64_t got;
+    int64_t *results = run_chunks(ITEMS, 2, sizeof(int64_t), nested_chunk,
+                                  NULL, &got);
     int64_t i;
 
-    anti_rt_parallel(items, ITEMS, sizeof items[0], 5, sizeof(int64_t),
-                     nested_chunk, NULL, &results, &got);
     CHECK(got == 5);
     for (i = 0; i < got; i++) {
-        CHECK(((int64_t *)results)[i] == 1);
+        CHECK(results[i] == 1);
     }
     free(results);
 }
@@ -170,13 +160,53 @@ static void meeting_chunk(void *context, const void *ptr, int64_t len,
 
 static void chunks_at_once(void)
 {
-    void *results = NULL;
-    int64_t got = 0;
+    int64_t got;
+    int64_t *results = run_chunks(2, 1, sizeof(int64_t), meeting_chunk,
+                                  NULL, &got);
 
-    anti_rt_parallel(items, 2, sizeof items[0], 2, sizeof(int64_t),
-                     meeting_chunk, NULL, &results, &got);
     CHECK(got == 2);
     free(results);
+}
+
+/* A job of the test with the arguments and the result that a `JobCall` of
+   anti.thread keeps. */
+typedef void test_body(void *context, void *out);
+
+struct test_job {
+    void *task;
+    test_body *body;
+    int64_t in[2];
+    int64_t out[2];
+};
+
+static void run_job(void *context)
+{
+    struct test_job *job = context;
+
+    job->body(job->in, job->out);
+}
+
+static struct test_job *start_job(test_body *body, int64_t a, int64_t b)
+{
+    struct test_job *job = calloc(1, sizeof *job);
+
+    CHECK(job != NULL);
+    job->body = body;
+    job->in[0] = a;
+    job->in[1] = b;
+    job->task = anti_rt_job_start(run_job, job);
+    return job;
+}
+
+/* Wait for the job, give the first word of its result and free it. */
+static int64_t join_job(struct test_job *job)
+{
+    int64_t result;
+
+    anti_rt_job_wait(job->task);
+    result = job->out[0];
+    free(job);
+    return result;
 }
 
 /* The arguments and the result of a job. */
@@ -194,31 +224,23 @@ static void swap_pair(void *context, void *out)
     result->b = in->a;
 }
 
-static void *start_pair(int64_t a, int64_t b)
+static struct test_job *start_pair(int64_t a, int64_t b)
 {
-    struct pair in = {a, b};
-    void *job = anti_rt_job_start(swap_pair, &in, sizeof in, sizeof in);
-
-    /* The job holds its own copy of the arguments. */
-    in.a = -1;
-    in.b = -1;
-    CHECK(in.a == in.b);
-    return job;
+    return start_job(swap_pair, a, b);
 }
 
-static void join_pair(void *job, int64_t a, int64_t b)
+static void join_pair(struct test_job *job, int64_t a, int64_t b)
 {
-    struct pair out = {0, 0};
-
-    anti_rt_job_join(job, sizeof out, &out);
-    CHECK(out.a == b && out.b == a);
+    anti_rt_job_wait(job->task);
+    CHECK(job->out[0] == b && job->out[1] == a);
+    free(job);
 }
 
 /* More jobs than the pool has threads, joined in the order they started
    and in the reverse of it. */
 static void jobs(void)
 {
-    void *started[JOBS];
+    struct test_job *started[JOBS];
     int i;
 
     for (i = 0; i < JOBS; i++) {
@@ -245,10 +267,18 @@ static void count_up(void *context, void *out)
 /* A job without arguments and without a result. */
 static void job_of_nothing(void)
 {
-    void *job = anti_rt_job_start(count_up, NULL, 0, 0);
-
-    anti_rt_job_join(job, 0, NULL);
+    join_job(start_job(count_up, 0, 0));
     CHECK(reached == 1);
+}
+
+/* [K-10]. A job runs before the program joins it, also in a pool of one
+   thread. */
+static void job_before_its_join(void)
+{
+    struct test_job *job = start_job(count_up, 0, 0);
+
+    await(1);
+    join_job(job);
 }
 
 /* A job that starts a job and waits for it, down to depth 0. */
@@ -258,23 +288,14 @@ static void nested_job(void *context, void *out)
     int64_t below = 0;
 
     if (depth > 0) {
-        int64_t next = depth - 1;
-        void *job =
-            anti_rt_job_start(nested_job, &next, sizeof next, sizeof below);
-        anti_rt_job_join(job, sizeof below, &below);
+        below = join_job(start_job(nested_job, depth - 1, 0));
     }
     *(int64_t *)out = below + depth;
 }
 
 static void jobs_in_a_job(void)
 {
-    int64_t depth = 20;
-    int64_t sum = 0;
-    void *job =
-        anti_rt_job_start(nested_job, &depth, sizeof depth, sizeof sum);
-
-    anti_rt_job_join(job, sizeof sum, &sum);
-    CHECK(sum == 210);
+    CHECK(join_job(start_job(nested_job, 20, 0)) == 210);
 }
 
 static void meeting_job(void *context, void *out)
@@ -288,15 +309,15 @@ static void meeting_job(void *context, void *out)
 /* Three jobs that wait for each other need three threads of the pool. */
 static void jobs_at_once(void)
 {
-    void *started[3];
+    struct test_job *started[3];
     int i;
 
     for (i = 0; i < 3; i++) {
-        started[i] = anti_rt_job_start(meeting_job, NULL, 0, 0);
+        started[i] = start_job(meeting_job, 0, 0);
     }
     await(3);
     for (i = 0; i < 3; i++) {
-        anti_rt_job_join(started[i], 0, NULL);
+        join_job(started[i]);
     }
 }
 
@@ -312,15 +333,14 @@ static void job_chunk(void *context, const void *ptr, int64_t len, void *out)
 /* Jobs that the chunks of a slice start and join. */
 static void jobs_of_chunks(void)
 {
-    void *results = NULL;
-    int64_t got = 0;
+    int64_t got;
+    int64_t *results = run_chunks(ITEMS, 1, sizeof(int64_t), job_chunk, NULL,
+                                  &got);
     int64_t i;
 
-    anti_rt_parallel(items, ITEMS, sizeof items[0], ITEMS, sizeof(int64_t),
-                     job_chunk, NULL, &results, &got);
     CHECK(got == ITEMS);
     for (i = 0; i < got; i++) {
-        CHECK(((int64_t *)results)[i] == items[i]);
+        CHECK(results[i] == items[i]);
     }
     free(results);
 }
@@ -330,8 +350,8 @@ static void call_pool(void)
     int i;
 
     for (i = 0; i < JOBS; i++) {
-        void *job = start_pair(i, 3);
-        split(ITEMS, 3, 3);
+        struct test_job *job = start_pair(i, 3);
+        split(ITEMS, 3, 4);
         join_pair(job, i, 3);
     }
     raise_count();
@@ -378,17 +398,17 @@ static void spin(void *context, void *out)
    itself. */
 static void join_spinner(void *context, void *out)
 {
-    void *job;
+    struct test_job *job;
 
     (void)context;
     if (anti_rt_atomic_load(&joiner_first, 8) == 0) {
         pause_until(&slow_runs);
         anti_rt_sleep(20000000);
     }
-    job = anti_rt_job_start(spin, NULL, 0, sizeof(int64_t));
+    job = start_job(spin, 0, 0);
     pause_until(&spin_runs);
     anti_rt_atomic_store(&joiner_waits, 8, 1);
-    anti_rt_job_join(job, sizeof(int64_t), out);
+    *(int64_t *)out = join_job(job);
 }
 
 /* The second chunk is slow and ends once the joiner waits. The first one
@@ -414,24 +434,22 @@ static void joiner_beside_a_caller(void)
     int round;
 
     for (round = 0; round < 6; round++) {
-        int64_t answer = 0;
-        void *results = NULL;
-        int64_t got = 0;
-        void *job;
+        int64_t *results;
+        int64_t got;
+        struct test_job *job;
 
         anti_rt_atomic_store(&joiner_first, 8, round % 2);
         anti_rt_atomic_store(&slow_runs, 8, 0);
         anti_rt_atomic_store(&spin_runs, 8, 0);
         anti_rt_atomic_store(&joiner_waits, 8, 0);
         anti_rt_atomic_store(&stop_spinning, 8, 0);
-        job = anti_rt_job_start(join_spinner, NULL, 0, sizeof answer);
-        anti_rt_parallel(items, ITEMS, sizeof items[0], 2, sizeof(int64_t),
-                         slow_chunk, NULL, &results, &got);
+        job = start_job(join_spinner, 0, 0);
+        results = run_chunks(ITEMS, 5, sizeof(int64_t), slow_chunk, NULL,
+                             &got);
         CHECK(got == 2);
         free(results);
         anti_rt_atomic_store(&stop_spinning, 8, 1);
-        anti_rt_job_join(job, sizeof answer, &answer);
-        CHECK(answer == 1);
+        CHECK(join_job(job) == 1);
     }
 }
 
@@ -446,18 +464,26 @@ static void wait_for_good(void *context, void *out)
 /* The program ends while a job runs, and waits for no job. */
 static void ends_with_a_job(void)
 {
-    anti_rt_job_start(wait_for_good, NULL, 0, 0);
+    start_job(wait_for_good, 0, 0);
     await(1);
 }
 
-/* Results whose product of count and size would wrap. */
-static void too_large(void)
+/* The exit drops a job that is done and one that nobody took, whose blocks
+   the caller frees, and leaves the blocks of a job that runs. One thread of
+   the pool takes the jobs in their order, so the first is done when the
+   second runs. */
+static void drops(void)
 {
-    void *results = NULL;
-    int64_t got = 0;
+    struct test_job *done = start_job(count_up, 0, 0);
+    struct test_job *runs = start_job(wait_for_good, 0, 0);
+    struct test_job *waits = start_job(count_up, 0, 0);
 
-    anti_rt_parallel(items, ITEMS, sizeof items[0], 4, INT64_MAX / 4,
-                     sum_chunk, NULL, &results, &got);
+    await(2);
+    CHECK(anti_rt_job_drop(waits->task) == 1);
+    CHECK(anti_rt_job_drop(done->task) == 1);
+    CHECK(anti_rt_job_drop(runs->task) == 0);
+    free(waits);
+    free(done);
 }
 
 static const struct {
@@ -465,19 +491,18 @@ static const struct {
     void (*run)(void);
 } cases[] = {
     {"chunks", chunks},
-    {"chunks_of_the_option", chunks_of_the_option},
-    {"chunks_of_the_machine", chunks_of_the_machine},
     {"chunks_in_a_chunk", chunks_in_a_chunk},
     {"chunks_at_once", chunks_at_once},
     {"jobs", jobs},
     {"job_of_nothing", job_of_nothing},
+    {"job_before_its_join", job_before_its_join},
     {"jobs_in_a_job", jobs_in_a_job},
     {"jobs_at_once", jobs_at_once},
     {"jobs_of_chunks", jobs_of_chunks},
     {"joiner_beside_a_caller", joiner_beside_a_caller},
     {"several_callers", several_callers},
     {"ends_with_a_job", ends_with_a_job},
-    {"too_large", too_large}
+    {"drops", drops}
 };
 
 int main(int argc, char **argv)

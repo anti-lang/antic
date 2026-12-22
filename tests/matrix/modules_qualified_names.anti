@@ -193,9 +193,8 @@ fn in_closure(e: *Env, start: int) -> int
 	return acc;
 }
 
-worker fn in_worker(t: *Task) -> int
+worker fn in_worker(k: int) -> int
 {
-	let k = t.n;
 	let acc = 0;
 	if text.equal("ab", "ab") {
 		acc += k;
@@ -208,7 +207,7 @@ worker fn in_worker(t: *Task) -> int
 fn run_worker(e: *Env, k: int) -> int
 {
 	e.task.n = k;
-	let got = in_worker(e.task);
+	let got = in_worker(e.task.n);
 
 	return got;
 }

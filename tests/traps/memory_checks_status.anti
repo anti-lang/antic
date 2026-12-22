@@ -25,10 +25,7 @@ struct Cell
 	n: int,
 }
 
-class Hidden
-{
-	pub static atomic turned: i64 = 0;
-}
+let turned: i64 = 0;
 
 union Address
 {
@@ -72,14 +69,14 @@ fn lose_after_lines()
 
 fn free_hidden()
 {
-	let a = Address { bits: Hidden.turned.load() ^ -1 };
+	let a = Address { bits: turned ^ -1 };
 	free(a.cell);
 }
 
 fn hide()
 {
 	let a = Address { cell: made() };
-	Hidden.turned.store(a.bits ^ -1);
+	turned = a.bits ^ -1;
 	atexit(free_hidden);
 }
 

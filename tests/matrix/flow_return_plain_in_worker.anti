@@ -1,31 +1,26 @@
 //! A `return` without a value in a `worker fn` ends the worker.
 
 import anti.c;
+import anti.thread;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 
-class Task
+worker fn run(out: *thread.Atomic<int>)
 {
-	pub n: int = 0,
-	pub out: int = 0,
-}
-
-worker fn run(t: *Task)
-{
-	t.out = 1;
-	if t.n == 2 {
+	let n = out.swap(1);
+	if n == 2 {
 		return;
 	}
-	t.out = t.n * 10;
+	out.store(n * 10);
 }
 
 fn main() -> int
 {
-	let t = alloc Task { };
+	let t = alloc thread.Atomic<int> { };
 	for n in 1..4 {
-		t.n = n;
+		t.store(n);
 		run(t);
-		printf("%d\n".ptr, t.out as c.int);
+		printf("%d\n".ptr, t.load() as c.int);
 	}
 	delete(t);
 	return 0;

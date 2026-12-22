@@ -24,8 +24,7 @@ static _Noreturn void fatal(const char *message)
 /* DESIGN: a channel is a ring of capacity values of size bytes each,
    behind the lock of its monitor. A receiver waits on NOT_EMPTY and a
    sender on NOT_FULL. A close wakes both, so a receiver takes what is
-   left and then gets NULL. The values follow the struct in the same
-   block. */
+   left and then gets NULL. */
 enum { NOT_EMPTY, NOT_FULL };
 
 struct channel {
@@ -57,9 +56,9 @@ void *anti_rt_chan_new(int64_t size, int64_t capacity)
                            "this one was made for %lld",
                            (long long)capacity);
     }
-    if (size >= 0 && (size == 0 || capacity <= (INT64_MAX / 2) / size)) {
-        ch = ANTI_FAULT(ALLOC, NULL,
-                        malloc(sizeof *ch + (size_t)(size * capacity)));
+    /* The bound keeps the offset of every value inside an int64_t. */
+    if (size == 0 || capacity <= (INT64_MAX / 2) / size) {
+        ch = ANTI_FAULT(ALLOC, NULL, malloc(sizeof *ch));
     }
     if (ch == NULL) {
         anti_rt_fail_memory("for a channel of %lld values",
@@ -74,18 +73,13 @@ void *anti_rt_chan_new(int64_t size, int64_t capacity)
     ch->head = 0;
     ch->count = 0;
     ch->closed = 0;
-    ch->values = (unsigned char *)(ch + 1);
+    ch->values = NULL;
     return ch;
 }
 
-/* Take the oldest value into out. The caller holds the lock and has
-   seen a value. */
-static void take(struct channel *ch, void *out)
+void anti_rt_chan_room(void *handle, void *values)
 {
-    memcpy(out, ch->values + ch->head * ch->size, (size_t)ch->size);
-    ch->head = (ch->head + 1) % ch->capacity;
-    ch->count--;
-    anti_rt_monitor_wake_one(ch->monitor, NOT_FULL);
+    ((struct channel *)handle)->values = values;
 }
 
 /* DESIGN: a value sent after a close would never be received. The send
@@ -103,7 +97,7 @@ void anti_rt_chan_send(void *handle, const void *value)
     }
     if (ch->closed) {
         anti_rt_monitor_release(ch->monitor);
-        fatal("`send` on a closed channel");
+        anti_rt_trap("`send` on a closed channel");
     }
     at = (ch->head + ch->count) % ch->capacity;
     memcpy(ch->values + at * ch->size, value, (size_t)ch->size);
@@ -112,24 +106,33 @@ void anti_rt_chan_send(void *handle, const void *value)
     anti_rt_monitor_release(ch->monitor);
 }
 
-/* Wait for a value and write it to out, which the result then names.
-   The result is NULL once the channel is closed and empty. */
-void *anti_rt_chan_recv(void *handle, void *out)
+/* DESIGN: the library copies the value itself, since only it knows the type
+   and the runtime has no place of that type to write to. The lock stays held
+   for that copy alone. */
+void *anti_rt_chan_recv_begin(void *handle)
 {
     struct channel *ch = channel_of(handle, "`recv` on a channel that "
                                             "holds no queue");
-    void *got = NULL;
 
     anti_rt_monitor_hold(ch->monitor);
     while (ch->count == 0 && !ch->closed) {
         anti_rt_monitor_wait(ch->monitor, NOT_EMPTY);
     }
     if (ch->count > 0) {
-        take(ch, out);
-        got = out;
+        return ch->values + ch->head * ch->size;
     }
     anti_rt_monitor_release(ch->monitor);
-    return got;
+    return NULL;
+}
+
+void anti_rt_chan_recv_end(void *handle)
+{
+    struct channel *ch = handle;
+
+    ch->head = (ch->head + 1) % ch->capacity;
+    ch->count--;
+    anti_rt_monitor_wake_one(ch->monitor, NOT_FULL);
+    anti_rt_monitor_release(ch->monitor);
 }
 
 /* A second close changes nothing. */

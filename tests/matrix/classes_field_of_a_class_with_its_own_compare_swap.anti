@@ -1,6 +1,6 @@
 //! `compare_swap` called on a field whose class declares a function of that
 //! name, as a value field and through a pointer field. The call is the function
-//! of the class and no atomic operation.
+//! of the class.
 
 import anti.c;
 

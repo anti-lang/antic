@@ -414,6 +414,16 @@ static void refuse_unkept_parts(struct checker *c, const struct expr *e)
 static int require_fn_form(struct checker *c, struct expr *e,
                            struct type *got, struct type *expected)
 {
+    /* A worker is an ordinary function to a caller on its own thread, so
+       its value takes the type without the mark. */
+    if (got->kind == TYPE_FN && expected->kind == TYPE_FN && got->worker &&
+        !expected->worker) {
+        got = types_fn_worker(c->types, got, false);
+        if (got == expected ||
+            got == types_without_none(c->types, expected)) {
+            return 1;
+        }
+    }
     if (got->kind != TYPE_FN || expected->kind != TYPE_FN ||
         (!got->context && !expected->context) ||
         types_fn_form(c->types, types_without_none(c->types, got), false) !=
@@ -2167,9 +2177,6 @@ static struct type *check_expr_inner(struct checker *c, struct expr *e,
             return sema_builtin(c, TYPE_ERROR);
         }
         return sema_is_error(t) ? t : sema_builtin(c, TYPE_VOID);
-    /* A node the checker makes, already typed. */
-    case EXPR_ATOMIC:
-        return e->type;
     case EXPR_OBJECT:
         return check_object(c, e);
     case EXPR_SIZE_OF:

@@ -228,7 +228,7 @@ set(ANTIC_RUNTIME_SOURCES assert atomic backtrace cast check conf cpu
     errno fs handle hash init io json leaks libm license lock mem object
     platform_entry platform_posix platform_stdio platform_windows
     registry signal start
-    symbols sync text threads trace utf)
+    symbols sync text threads trace trap utf)
 set(ANTIC_RUNTIME_WINDOWS_OBJECTS platform_entry platform_stdio)
 # DESIGN: the runtime library of every target comes from the cross build
 # below, on every host and for the host's own target as well. Eddie
@@ -748,7 +748,7 @@ add_custom_target(llvm_tools ALL
 
 # The standard library in src/std/, written as library files into std/ of the
 # runtime archive, where antic finds the modules under anti. without -I.
-set(ANTIC_STD_MODULES lang mem io text license error regex time os fs random collection args json math)
+set(ANTIC_STD_MODULES lang mem io text license error regex time os fs random collection args json math thread)
 set(ANTIC_STD_SOURCE_DIR "${PROJECT_SOURCE_DIR}/src/std/anti")
 include(tools/std-modules.cmake)
 set(std_files "")
