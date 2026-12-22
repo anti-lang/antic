@@ -63,6 +63,11 @@ pub fn mapped<T>(m: *Mapper<T>, x: T) -> T
 	return m.map(x);
 }
 
+pub fn drawn_by<T: Drawable>(x: T) -> int
+{
+	return x.draw();
+}
+
 pub fn as_drawable(s: *Shape) -> *Drawable
 {
 	return s;

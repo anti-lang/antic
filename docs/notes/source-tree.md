@@ -107,7 +107,7 @@ and the pass over the whole program.
 | `src/antic/lower.c` | The helpers every file of lowering uses, the declarations of C and runtime functions, and `lower_module`. |
 | `src/antic/lower.h` | The entry of lowering, a checked module into a module of the IR, and its options. |
 | `src/antic/lower_check.c` | The text of a failed check, the checks of the integer operators and the check of an index against its length. |
-| `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C, the thunks and the tables of a new object. |
+| `src/antic/lower_class.c` | The functions written for a class: its init, the `construct` for C and the tables of a new object. |
 | `src/antic/lower_desc.c` | The descriptors, field and function records, tables and class records of classes, structs, tuples, arrays and `?T`. |
 | `src/antic/lower_eq.c` | The default `==` of a value. |
 | `src/antic/lower_error.c` | The error channel: a handled call, its handler and `fail`. |

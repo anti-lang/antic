@@ -421,6 +421,25 @@ static void records_check_kinds(void)
                    ANTI_CHECK_SHIFT);
 }
 
+/* The entries of the table that Square has for Named: its teardown, its
+   type id and the function of the interface, by `C-15` of
+   docs/v2-spec.md. */
+static void check_interface_entries(const struct ir_module *m,
+                                    const struct ir_const *table)
+{
+    CHECK(table != NULL && table->item_count == 3);
+    if (table == NULL || table->item_count != 3) {
+        return;
+    }
+    CHECK(table->items[0].kind == IR_CONST_FUNC);
+    CHECK_STR(m->functions[table->items[0].global]->name, "Square.destroy");
+    CHECK(table->items[1].kind == IR_CONST_ADDR);
+    CHECK_STR(global_name(m, table->items[1].global),
+              "Square.descriptor:written");
+    CHECK(table->items[2].kind == IR_CONST_FUNC);
+    CHECK_STR(m->functions[table->items[2].global]->name, "Square.label");
+}
+
 static void records_classes(void)
 {
     struct lowered l;
@@ -490,6 +509,8 @@ static void records_classes(void)
                       "Named.interface:written");
             CHECK_STR(global_name(&l.ir, l.ir.interface_tables[0].table),
                       "Square.main.Named.table:written");
+            check_interface_entries(
+                &l.ir, l.ir.globals[l.ir.interface_tables[0].table]->value);
         }
     }
     if (board != NULL) {

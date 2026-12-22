@@ -4,6 +4,8 @@ a class below it 80
 through its base 80
 a struct of the library 1007
 a struct of this module 508
+a constraint and a struct 508
+a constraint and a base 80
 a copy of the library 8
 a copy of this module 42
 a struct with a copy 24

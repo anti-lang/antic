@@ -1429,7 +1429,8 @@ static bool has_table(const struct type *t)
     return t != NULL && (t->kind == TYPE_CLASS || t->kind == TYPE_INTERFACE);
 }
 
-/* The class or the interface class_name of lib, or NULL. A record of a copy of a generic
+/* The class or the interface class_name of lib, or NULL. A record of a
+   copy of a generic
    class names the generic, which the section of the generics of lib
    declares when it is private, as foreign_struct of antl_read.c finds
    it. */

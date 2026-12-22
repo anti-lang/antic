@@ -650,7 +650,7 @@ third phase.
 
 ## `src/antic/lower_class.c`
 
-The thunks and `T(args)`, sorted by batch 3l of the third phase.
+The members of a class and `T(args)`, sorted by batch 3l of the third phase.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
@@ -740,13 +740,6 @@ The JSON scanner of the runtime, sorted by batch 3m of the third phase.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `anti_rt_json_member` | An object whose `{`, key, `:` or value fails on the second walk. | The first walk reads the whole input as one JSON object and refuses any other, so the second walk meets what the first read. |
-
-## `src/antic/sema_class.c`
-
-The rules of classes, sorted by batch 3m of the third phase.
-
-| Function | What it guards against | Why no input reaches it |
-|---|---|---|
 
 ## `src/antic/sema_export.c`
 
@@ -1025,7 +1018,7 @@ the sections of `lower_stmt.c` and `antl_read_ir.c` above keep theirs.
 | `lower_stmt_kind` of `lower_stmt.c` | A block that the value of a `yield` or a call with a handler ended, and a `may fail` function with a result that returns no value. | The value runs before any exit, and the call that did not fail reaches the join after its handler. A `return` without a value in a function with a result is refused. |
 | `lower_let_value` and `lower_assign` of `lower_stmt.c` | A call with a handler that writes no result, in a `let` or an `=`, and `alloc` of a call that builds no class. | antic refuses the first with `` `quiet` returns no value `` and the second with `` `alloc` of one object takes a literal or a class with arguments ``. |
 | `drop_result` of `lower_stmt.c` | A call of `hash` whose result the statement drops. | antic refuses it as `unused-result`. |
-| `read_classes` of `antl_read_ir.c` | A file that ends inside the sub-object of a class record. | The count of each list stands before it, and `antl_get_count` refuses a count whose records the rest of the file cannot hold. Each record is of a fixed size. |
+| `read_classes` and `read_interface_tables` of `antl_read_ir.c` | A file that ends inside a class record or a record of an interface table. | The count of each list stands before it, and `antl_get_count` refuses a count whose records the rest of the file cannot hold. Each record is of a fixed size. |
 
 ## The sides of batch 3y
 
@@ -2083,10 +2076,8 @@ neither file. Each file misses two sides, and each side is a guard.
   `antl_read.c` that batch 3x did not sort. In `lower_stmt.c` most take a
   symbol, a callee or a type that the checker always sets, and the call
   of a `never` function as a statement whose block ended reaches one
-  side that no probe of batch 3x isolated. In `antl_read_ir.c` an index
-  of an aggregate past the table in the sub-object of a class record
-  reaches the failure of `read_classes`, which no case of `unit_modules`
-  writes, and most of the others are the checks of a later file above.
+  side that no probe of batch 3x isolated. In `antl_read_ir.c`
+  most are the checks of a later file above.
 - The sides of a condition in `header.c`, `licensing.c` and `toml.c`
   that batch 3y did not sort. In `header.c` most take a symbol, a type or
   a name that the checker always sets, a chain of bases that ends in no

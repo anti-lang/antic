@@ -701,8 +701,6 @@ static void check_one_construct(struct checker *c, const struct item *it)
     }
 }
 
-/* The checks of every type with fields: its interfaces, its abstract
-   fields, then its contracts and the functions of its body. */
 /* DESIGN: an abstract class has no complete value. It stands as a base
    and behind a pointer, and no value of it is held in
    place: a parameter, a result, the element of a slice, an array or a

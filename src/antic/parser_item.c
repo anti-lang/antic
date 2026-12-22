@@ -187,13 +187,13 @@ static bool class_body(struct parser *p, struct item *it, struct list *fields,
     return parser_expect(p, TOKEN_RBRACE);
 }
 
-/* `class Circle inherits Shape { implements ser: Serializable, ... }`.
+/* `class Circle inherits Shape implements Drawable, Named { ... }`.
    DESIGN: the base is no member. It sits at offset 0, has no name of its
    own, is reached as `self.super`, and a class has at most one, so the
-   header names it. `implements` opens the body, because it names a
-   sub-object with a place in the layout. By convention the
-   fields come next, then the constants and the functions, and
-   class_body takes them in any order. */
+   header names it. The header names the interfaces as well, since they
+   have no place in the layout, by `C-14` of docs/v2-spec.md. By
+   convention the fields open the body, then the constants and the
+   functions, and class_body takes them in any order. */
 static struct item *class_item(struct parser *p, struct item *it)
 {
     struct list fields = {NULL, 0, 0, sizeof(struct param)};
@@ -233,7 +233,8 @@ static struct item *class_item(struct parser *p, struct item *it)
             return NULL;
         }
     }
-    if (!implements_clause(p, it) || !parser_header_clauses(p) || !parser_expect(p, TOKEN_LBRACE)) {
+    if (!implements_clause(p, it) || !parser_header_clauses(p) ||
+        !parser_expect(p, TOKEN_LBRACE)) {
         return NULL;
     }
     close = closing_brace(p);

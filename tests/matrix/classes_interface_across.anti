@@ -1,5 +1,7 @@
 //! Interfaces of a library file: its types and those of this module behind its
-//! pointers, and the copies of a generic interface. [C-13] [C-15] [C-16]
+//! pointers, the copies of a generic interface, and an interface as the
+//! constraint of a generic of the library, which a struct and a pointer to a
+//! base take. [C-13] [C-15] [C-16] [G-5]
 
 // done: C-13 libfile generic dev_release
 
@@ -63,6 +65,10 @@ fn main() -> int
 	line("through its base", shapes.as_drawable(&circle).draw());
 	line("a struct of the library", shapes.drawn(&label));
 	line("a struct of this module", shapes.drawn(&dot));
+
+	let base: *shapes.Shape = &circle;
+	line("a constraint and a struct", shapes.drawn_by(dot));
+	line("a constraint and a base", shapes.drawn_by(base));
 
 	let add = shapes.Adder<int> { by: 7 };
 	let small = shapes.Adder<u8> { by: 1 };

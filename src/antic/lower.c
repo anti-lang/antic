@@ -80,8 +80,8 @@ bool lower_is_context(const struct type *t)
 }
 
 /* DESIGN: a function with its context has its code first, which is zero
-   for `none`, and a pointer to an interface its object. A test of it reads that word as the test of a pointer reads
-   the pointer. */
+   for `none`, and a pointer to an interface its object. A test of it
+   reads that word as the test of a pointer reads the pointer. */
 bool lower_none_in_first_word(const struct type *t)
 {
     return lower_is_context(t) || types_is_interface_pointer(t);
