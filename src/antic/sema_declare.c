@@ -513,16 +513,6 @@ void sema_check_link_names(struct checker *c, const struct link_name *names,
     }
 }
 
-/* DESIGN: `export` before an `operator fn` is refused, by R129 of "Rules of 2026-10-13". C calls no
-   operator, and the header writes none. A public function of an export
-   class still has its C symbol. */
-static void refuse_exported_operator(struct checker *c, const struct item *it)
-{
-    sema_error_at(c, it->name_pos, "`operator fn %.*s` is not exported, "
-                  "since C has no operators", (int)it->name.length,
-                  it->name.text);
-}
-
 /* Declare every item first, so each can be used before its
    declaration. */
 void sema_declare_items(struct checker *c)
@@ -1278,14 +1268,11 @@ static void declare_members(struct checker *c, struct item *it)
         }
         /* A static field is a global, which lowering writes, and a
            constant of a body is folded where it is named. */
-        /* DESIGN: every public function of an export class has the
-           C symbol `Class_fn`, because the generated header declares
+        /* DESIGN: every public function of an exported struct or enum has
+           the C symbol `Type_fn`, because the generated header declares
            a prototype for each one. A hook has none, since C has no
            operators, by `P-10` of docs/v2-spec.md. */
-        if (m->is_operator && m->exported) {
-            refuse_exported_operator(c, m);
-        } else if (it->exported && m->kind == ITEM_FN && m->pub &&
-                   !m->is_operator) {
+        if (it->exported && m->kind == ITEM_FN && m->pub && !m->is_operator) {
             m->exported = true;
         }
         sym->kind = m->kind != ITEM_CONST  ? SYMBOL_FN

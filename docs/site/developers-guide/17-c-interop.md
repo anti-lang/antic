@@ -355,7 +355,7 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 
 ### The feature
 
-`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum`, `class` and `const`, and it implies `pub`.
+`export` gives an item of a module its place in C. It stands before `fn`, `struct`, `union`, `enum` and `const`, and it implies `pub`. A class, an interface, a generic and an `operator fn` take no `export`.
 
 | Item | What C sees |
 |---|---|
@@ -363,7 +363,6 @@ A C compiler passes the first arguments in registers and the rest on the stack, 
 | `export struct Vec2 { x: c.int, y: c.int }` | a `typedef struct Vec2` with the same fields |
 | `export union Bits { whole: u32, parts: [4]u8 }` | a `typedef union Bits` |
 | `export enum Color { Red, Green }` | an `enum Color` with the values `Color_Red` and `Color_Green` |
-| `export class Counter { ... }` | a `struct Counter` behind its table pointer, the struct of its table, its descriptor and the helpers `anti_Counter_init`, `anti_Counter_delete` and the others of [chapter 9]({{% relref "09-classes" %}}) |
 | `export const LIMIT: c.int = 8;` | a `#define`, or a `static const` for a `str` |
 
 A function without `export` has the symbol `module.name`, with the dot, which no C program can write. Two modules of one program may not export the same name, and an exported name is none that `<stdbool.h>`, `<stddef.h>` or `<stdint.h>` defines, as `SIZE_MAX`, since the header includes the three.
@@ -1012,7 +1011,7 @@ A C program calls an exported function without a call that starts anything. A st
 
 Memory crosses as between two C libraries. A library takes its memory from the `malloc` of the process it runs in: `libgeometry.so` imports `malloc` and `free` as open names. C may therefore `free` what an exported function returned. The comment of each function says who frees what.
 
-An exported class crosses with its layout, its tables and the helpers `anti_<Class>_init` and `anti_<Class>_construct`, which [chapter 9]({{% relref "09-classes" %}}) describes.
+No class crosses. A library shows C its data as exported structs, whose public functions the header declares as `<Struct>_<fn>`.
 
 The session below builds the module `geometry` of "The ABI of a call" in the three forms for linux-x86_64.
 
@@ -1112,7 +1111,7 @@ The header writes a C type for each Anti type.
 | `*T` | `T * /* non-null */` |
 | a `packed` struct | `#pragma pack(push, 1)` and `#pragma pack(pop)` around it |
 | `align(N)` of a struct or a union that is not packed | `ANTI_ALIGNAS(N)` on its first field, `_Alignas` in C and `alignas` in C++ |
-| `align(N)` of a packed type and of a class | `ANTI_ALIGNED(N)` on the type, `__attribute__((aligned(n)))` or `__declspec(align(n))` of MSVC, which no `#pragma pack` caps |
+| `align(N)` of a packed type | `ANTI_ALIGNED(N)` on the type, `__attribute__((aligned(n)))` or `__declspec(align(n))` of MSVC, which no `#pragma pack` caps |
 
 Where it lives: `src/antic/header.c` writes the header, `src/antic/driver_library.c` the archive and its bundle, and `src/antic/linker.c` the link of a shared library. `src/antic/llvm_emit.c` writes the constructor of a library, and `anti_rt_init` of `src/rt/init.c` is the start it runs.
 
@@ -1151,6 +1150,6 @@ For a C programmer:
 
 For a C++ programmer:
 
-- The header is C. A class of Anti is a struct with a table pointer and free functions, and no C++ class.
+- The header is C. It declares no class of Anti.
 - Two shared libraries of Anti in one process hold two runtimes, two pools of threads and two hash seeds.
 - A static library carries every symbol of its objects. The names of functions that are not exported hold a dot and cannot collide with C names.

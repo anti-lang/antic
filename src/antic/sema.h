@@ -256,9 +256,8 @@ uint64_t sema_declared_align(const struct type *t);
 /* DESIGN: an entry is keyed by its name and its parameter count. Anti
    has no overloading, so two functions of one name in a chain have one
    signature everywhere but the statics. Two statics of one name and of
-   different parameters take two entries. Lowering and the C header both
-   read the table through sema_table_of, so a C program reads the slots
-   antic writes. */
+   different parameters take two entries. Lowering and
+   the reader of a library file both take the table from sema_table_of. */
 struct table_entry {
     struct name name;
     size_t params;

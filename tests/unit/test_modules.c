@@ -1975,6 +1975,19 @@ static void damaged_records(void)
     poke_u32(value, fn_type);
     refuses_poke(&bytes, at, value, 4);
 
+    /* The class with the mark of an exported item. The items start at `ZZK`,
+       and the marks follow the name and the type. */
+    at = name_end(&bytes, "ZZK", false);
+    if (at != SIZE_MAX) {
+        struct text items = {bytes.data + at, bytes.length - at,
+                             bytes.length - at};
+        at += name_end(&items, "ZC", false) + 4;
+        value[0] = 1;
+        refuses_poke(&bytes, at, value, 1);
+        value[0] = 0;
+        CHECK(reads_poked(&bytes, at, value, 1));
+    }
+
     /* S15 of the first audit: a jump and a branch whose target is the integer
        65536. */
     memset(value, 0, sizeof value);

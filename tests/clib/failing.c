@@ -1,5 +1,5 @@
 /* A C program that calls the functions of the library failing that may
-   fail and the `construct` of its class. One of them takes a C function
+   fail and the one of its struct. One of them takes a C function
    in the ABI form, and one that never fails takes such a function as
    well. It takes the path that succeeds and the path that reports an
    error. The error is a pointer C passes on and never reads. */
@@ -26,7 +26,7 @@ static struct anti_Error *halve_in(int32_t n, int32_t *out, void *context)
 int main(void)
 {
     Counter c = {1};
-    Gauge g;
+    Gauge g = {1};
     int32_t half = 0;
     int32_t two = 2;
     int32_t one = 1;
@@ -50,11 +50,10 @@ int main(void)
     printf("%d\n", e == NULL);
     printf("%d\n", failing_twice(21));
     printf("%d %d\n", failing_or(halve, 12, -1), failing_or(halve, 5, -1));
-    /* The helper writes the tables and the defaults, then runs
-       `construct` with the arguments. */
-    e = anti_Gauge_construct(&g, 5);
-    printf("%d %d %d\n", e == NULL, g.limit, g.level);
-    e = anti_Gauge_construct(&g, 0);
-    printf("%d\n", e == NULL);
+    /* A function of a struct takes the struct first. */
+    e = Gauge_set(&g, 5);
+    printf("%d %d\n", e == NULL, g.limit);
+    e = Gauge_set(&g, 0);
+    printf("%d %d\n", e == NULL, g.limit);
     return 0;
 }

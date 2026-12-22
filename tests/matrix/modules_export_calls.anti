@@ -1,9 +1,9 @@
 //! The exported items of a module, used by the module itself: an `export fn`,
 //! an `export struct`, an `export union`, an `export const` and the function of
-//! an `export class`, in each of these places: function, method, loop body,
-//! switch arm, if let, defer, catch handler, closure, worker, generic body, a
-//! class at module level. Each place is a function of its own, and the program
-//! prints one line per place and input.
+//! the struct, in each of these places: function, method, loop body, switch
+//! arm, if let, defer, catch handler, closure, worker, generic body, a class at
+//! module level. Each place is a function of its own, and the program prints
+//! one line per place and input.
 
 import anti.c;
 import anti.lang;
@@ -40,9 +40,9 @@ export fn matrix_sum(p: MatrixPair) -> c.int
 	return p.a + p.b;
 }
 
-export class MatrixMeter
+export struct MatrixMeter
 {
-	pub total: c.int = 0,
+	total: c.int,
 
 	pub fn add(self, n: c.int) -> c.int
 	{
@@ -69,7 +69,7 @@ fn in_function(e: *Env, k: int) -> int
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
-	let meter = MatrixMeter { };
+	let meter = MatrixMeter { total: 0 };
 	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -87,7 +87,7 @@ class Host
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -104,7 +104,7 @@ fn in_loop(e: *Env, k: int) -> int
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -122,7 +122,7 @@ fn in_arm(e: *Env, k: int) -> int
 			acc += matrix_sum(p) as int;
 			let w = MatrixWord { whole: 0x0100 + k as u32 };
 			acc += w.low as int * 10;
-			let meter = MatrixMeter { };
+			let meter = MatrixMeter { total: 0 };
 			meter.add(k as c.int);
 			acc += meter.add(MATRIX_STEP) as int * 100;
 			acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -147,7 +147,7 @@ fn in_if_let(e: *Env, start: int) -> int
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -166,7 +166,7 @@ fn in_defer(e: *Env, k: int, out: *int)
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -187,7 +187,7 @@ fn in_catch(e: *Env, k: int) -> int
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -208,7 +208,7 @@ fn in_closure(e: *Env, start: int) -> int
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -224,7 +224,7 @@ worker fn in_worker(t: *Task) -> int
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
-	let meter = MatrixMeter { };
+	let meter = MatrixMeter { total: 0 };
 	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -246,7 +246,7 @@ fn in_generic<T>(e: *Env, k: int) -> int
 	acc += matrix_sum(p) as int;
 	let w = MatrixWord { whole: 0x0100 + k as u32 };
 	acc += w.low as int * 10;
-	let meter = MatrixMeter { };
+	let meter = MatrixMeter { total: 0 };
 	meter.add(k as c.int);
 	acc += meter.add(MATRIX_STEP) as int * 100;
 	acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;
@@ -264,7 +264,7 @@ class Inner
 		acc += matrix_sum(p) as int;
 		let w = MatrixWord { whole: 0x0100 + k as u32 };
 		acc += w.low as int * 10;
-		let meter = MatrixMeter { };
+		let meter = MatrixMeter { total: 0 };
 		meter.add(k as c.int);
 		acc += meter.add(MATRIX_STEP) as int * 100;
 		acc += matrix_width(MatrixSpan { low: 1, high: 5 }) as int * 1000;

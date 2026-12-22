@@ -47,7 +47,7 @@ A pointer to a class says what the object is at run time.
 import anti.io;
 import anti.text;
 
-export abstract class Shape
+pub abstract class Shape
 {
 	pub x: f32 = 0.0,
 	pub y: f32 = 0.0,
@@ -62,7 +62,7 @@ export abstract class Shape
 	}
 }
 
-export class Circle inherits Shape
+pub class Circle inherits Shape
 {
 	pub r: f32 = 1.0,
 	hits: int = 0,
@@ -74,7 +74,7 @@ export class Circle inherits Shape
 	}
 }
 
-export class Box inherits Shape
+pub class Box inherits Shape
 {
 	pub w: f32 = 1.0,
 	pub h: f32 = 1.0,
@@ -87,22 +87,22 @@ export class Box inherits Shape
 
 class Dot { }
 
-export fn fresh(r: f32) -> *Circle
+pub fn fresh(r: f32) -> *Circle
 {
 	return alloc Circle { r: r };
 }
 
-export fn radius(c: *Circle) -> f32
+pub fn radius(c: *Circle) -> f32
 {
 	return c.r;
 }
 
-export fn drop(own c: *Circle)
+pub fn drop(own c: *Circle)
 {
 	delete(c);
 }
 
-export fn is_box(s: *Shape) -> bool
+pub fn is_box(s: *Shape) -> bool
 {
 	return s is *Box;
 }
@@ -230,7 +230,7 @@ type anti.lang.Object = struct { table: ptr }
 type objects.Shape = struct { super: anti.lang.Object, x: f32, y: f32, sides: i8 }
 type objects.Circle = struct { super: objects.Shape, r: f32, hits: i64 }
 ...
-export fn objects.fresh(%0: f32) -> ptr {
+fn objects.fresh(%0: f32) -> ptr {
 b0:
     %1 = call ptr @malloc(size_of objects.Circle)
     %2 = eq i8 %1, 0
@@ -239,7 +239,7 @@ b1:
     call void @anti_rt_out_of_memory(size_of objects.Circle)
     unreachable
 b2:
-    %3 = addr @objects.anti_Circle_vtable
+    %3 = addr @objects.Circle.table:written
     store ptr %3, %1 !table
     %4 = ptradd %1, offset_of objects.Circle.r
     store f32 %0, %4
@@ -257,26 +257,26 @@ define hidden noundef i64 @objects.main() noinline #0 {
 ...
   %s0 = alloca [40 x i8], align 8
 ...
-  store ptr @anti_Circle_vtable, ptr
+  store ptr @objects.Circle.table$3awritten, ptr
 ...
-<{ ptr @anti_Circle_descriptor, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
+<{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
 ```
 
-The last line is cut from the global `@anti_Circle_vtable`, which holds 8 pointers.
+The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 8 pointers.
 
 - Entry 0 points at the descriptor of the class, which the section on descriptors describes.
 - Entries 1 to 5 are the five functions of `Object`. `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
-- Entries 6 and 7, at the end of the line, are `Circle_area` and `Shape_move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 6 and 7, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
 
-`%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it. A class that is not exported names its table `objects.Dot.table:written`. An exported one has the name its C header declares.
+`%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it.
 
-```asm excerpt=objects target=linux-x86_64 mode=release
-<fresh>:
+```asm excerpt=objects target=linux-x86_64 mode=release keep=functions
+<objects.fresh>:
 ...
 movl $0x28, %edi
-callq 0x17 <fresh+0x17>
+callq 0x17 <objects.fresh+0x17>
 testq %rax, %rax
-je 0x5e <fresh+0x5e>
+je 0x5e <objects.fresh+0x5e>
 leaq (%rip), %rcx
 movq %rcx, (%rax)
 vmovaps -0x10(%rbp), %xmm2
@@ -285,11 +285,11 @@ vbroadcastss (%rip), %xmm1
 vblendvps %xmm0, %xmm1, %xmm2, %xmm0
 vmovss %xmm0, 0x18(%rax)
 ...
-<is_box>:
+<objects.is_box>:
 movq (%rdi), %rax
 movq (%rax), %rax
 cmpq $0x2, 0x20(%rax)
-jl 0x20 <is_box+0x20>
+jl 0x20 <objects.is_box+0x20>
 movq 0x28(%rax), %rax
 ```
 
@@ -458,7 +458,7 @@ class Named inherits Base
 	}
 }
 
-export class Meter
+pub class Meter
 {
 	pub total: int = 0,
 
@@ -473,12 +473,12 @@ export class Meter
 	}
 }
 
-export fn meter(start: int) -> *Meter
+pub fn meter(start: int) -> *Meter
 {
 	return alloc Meter(start);
 }
 
-export fn end(own m: *Meter)
+pub fn end(own m: *Meter)
 {
 	delete(m);
 }
@@ -643,20 +643,20 @@ class Size
 `alloc Meter(start)` is the allocation and the stores of the last section, with a direct call of `construct` at the end.
 
 ```ir excerpt=build target=linux-x86_64 mode=release
-export fn build.meter(%0: i64) -> ptr {
+fn build.meter(%0: i64) -> ptr {
 b0:
     %1 = call ptr @malloc(size_of build.Meter)
 ...
-    %3 = addr @build.anti_Meter_vtable
+    %3 = addr @build.Meter.table:written
     store ptr %3, %1 !table
     %4 = ptradd %1, offset_of build.Meter.total
     store i64 0, %4
     call void @build.Meter.construct(%1, %0)
     ret ptr %1
 }
-export fn build.end(%0: ptr nonnull deref(size_of build.Meter) own) {
+fn build.end(%0: ptr nonnull deref(size_of build.Meter) own) {
 b0:
-    %1 = addr @build.anti_Meter_descriptor
+    %1 = addr @build.Meter.descriptor:written
     call void @anti_rt_delete(%0, %1)
 ```
 
@@ -794,7 +794,7 @@ fn drive(c: *Car) -> int
 import anti.io;
 import anti.text;
 
-export abstract class Shape
+pub abstract class Shape
 {
 	pub scale: f32 = 1.0,
 	const UNIT: f32 = 1.0;
@@ -812,7 +812,7 @@ export abstract class Shape
 	}
 }
 
-export class Circle inherits Shape
+pub class Circle inherits Shape
 {
 	pub r: f32 = 1.0,
 
@@ -832,7 +832,7 @@ export class Circle inherits Shape
 	}
 }
 
-export class Box inherits Shape
+pub class Box inherits Shape
 {
 	pub w: f32 = 1.0,
 	pub h: f32 = 1.0,
@@ -843,14 +843,14 @@ export class Box inherits Shape
 	}
 }
 
-export abstract class Counter
+pub abstract class Counter
 {
 	pub count: int = 0,
 
 	abstract fn step(self) -> int;
 }
 
-export class Up inherits Counter
+pub class Up inherits Counter
 {
 	concrete fn step(self) -> int
 	{
@@ -859,22 +859,22 @@ export class Up inherits Counter
 	}
 }
 
-export fn any_area(s: *Shape) -> f32
+pub fn any_area(s: *Shape) -> f32
 {
 	return s.area();
 }
 
-export fn twice(s: *Shape) -> f32
+pub fn twice(s: *Shape) -> f32
 {
 	return s.doubled();
 }
 
-export fn circle_area(c: *Circle) -> f32
+pub fn circle_area(c: *Circle) -> f32
 {
 	return c.area();
 }
 
-export fn advance(c: *Counter) -> int
+pub fn advance(c: *Counter) -> int
 {
 	return c.step();
 }
@@ -1006,7 +1006,7 @@ fn engine_of(c: *Car) -> *Engine
 A field is an offset in the struct of the class, read as a struct field is. A call takes one of two forms.
 
 ```ir excerpt=calls target=linux-x86_64 mode=dev
-export fn calls.any_area(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
+fn calls.any_area(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
 b0:
     %1 = load ptr %0 !table
     %2 = eq i8 %1, 0
@@ -1019,10 +1019,10 @@ b2:
     %4 = mul i64 6, size_of ptr
     %5 = ptradd %1, %4
     %6 = load ptr %5 !entry
-    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.anti_Shape_descriptor 6
+    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.Shape.descriptor:written 6
     ret f32 %7
 }
-export fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
+fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
 b0:
     %1 = call f32 @calls.Shape.doubled(%0)
 ```
@@ -1038,32 +1038,32 @@ b0:
 
 A release build runs the whole-program pass over the IR of every module. A call through a table becomes direct when every table that can stand behind the static class holds one function at that slot.
 
-```asm excerpt=calls target=linux-x86_64 mode=release
-<any_area>:
+```asm excerpt=calls target=linux-x86_64 mode=release keep=functions
+<calls.any_area>:
 ...
 movq (%rdi), %rax
-callq *0x30(%rax)
+jmpq *0x30(%rax)
 ...
-<twice>:
+<calls.twice>:
 vmovss 0x8(%rdi), %xmm0
 vaddss %xmm0, %xmm0, %xmm0
 ...
-<circle_area>:
+<calls.circle_area>:
 vmovss 0x10(%rdi), %xmm0
 vmulss %xmm0, %xmm0, %xmm0
 vmulss (%rip), %xmm0, %xmm0
-vcmpunordss %xmm0, %xmm0, %xmm1
+retq
 ...
-<advance>:
+<calls.advance>:
 movq 0x8(%rdi), %rax
 incq %rax
 movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x30`, which is 6 times 8. The function is exported, so its float result takes the canonical NaN after the call, `vcmpunordss` and `vblendvps`, and the call is no jump.
+- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x30`, which is 6 times 8. The call is the last thing the function does, so it is a jump.
 - `twice` has the body of `doubled` in place.
-- `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions before the select of the canonical NaN.
+- `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
 
 This step of the pass runs in release mode alone, by `whole_program` of `src/antic/whole.c`. A dev build compiles one module at a time and keeps every call through a table.
@@ -1131,7 +1131,7 @@ An interface is an abstract class. It may hold fields, constants and functions w
 import anti.io;
 import anti.text;
 
-export abstract class Drawable
+pub abstract class Drawable
 {
 	pub layer: int = 0,
 
@@ -1143,12 +1143,12 @@ export abstract class Drawable
 	}
 }
 
-export abstract class Named
+pub abstract class Named
 {
 	abstract fn rank(self) -> int;
 }
 
-export class Circle
+pub class Circle
 {
 	implements dr: Drawable,
 	implements nm: Named,
@@ -1166,7 +1166,7 @@ export class Circle
 	}
 }
 
-export class Square
+pub class Square
 {
 	implements dr: Drawable,
 
@@ -1178,17 +1178,17 @@ export class Square
 	}
 }
 
-export fn render(d: *Drawable) -> int
+pub fn render(d: *Drawable) -> int
 {
 	return d.draw();
 }
 
-export fn rank_of(n: *Named) -> int
+pub fn rank_of(n: *Named) -> int
 {
 	return n.rank();
 }
 
-export fn as_named(c: *Circle) -> *Named
+pub fn as_named(c: *Circle) -> *Named
 {
 	return c;
 }
@@ -1313,15 +1313,15 @@ The sub-object of an interface is a field of the class struct, with the layout o
 ```ir excerpt=faces target=linux-x86_64 mode=release
 type faces.Circle = struct { super: anti.lang.Object, dr: faces.Drawable, nm: faces.Named, r: i64 }
 ...
-export fn faces.render(%0: ptr nonnull deref(size_of faces.Drawable)) -> i64 {
+fn faces.render(%0: ptr nonnull deref(size_of faces.Drawable)) -> i64 {
 b0:
     %1 = load ptr %0 !table
     %2 = mul i64 6, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.anti_Drawable_descriptor 6
+    %5 = call i64 %4 via @faces.fn.0(%0) table @faces.Drawable.descriptor:written 6
 ...
-export fn faces.as_named(%0: ptr nonnull deref(size_of faces.Circle)) -> ptr {
+fn faces.as_named(%0: ptr nonnull deref(size_of faces.Circle)) -> ptr {
 b0:
     %1 = ptradd %0, offset_of faces.Circle.nm
     ret ptr %1
@@ -1345,26 +1345,26 @@ define hidden noundef i64 @faces.Circle.dr$3adraw.thunk(ptr noundef nonnull %p0)
 ...
   %v1 = getelementptr i8, ptr %v0, i64 -8
 ...
-  %v3 = call i64 (ptr) @Circle_draw(ptr %v2)
+  %v3 = call i64 (ptr) @faces.Circle.draw(ptr %v2)
 ...
-@Circle_dr_table = dso_local constant
+@faces.Circle.dr$3atable$3awritten = hidden constant
 ...
-@Circle_nm_table = dso_local constant
+@faces.Circle.nm$3atable$3awritten = hidden constant
 ```
 
-`Circle_dr_table` has the 6 entries every table starts with and the two `pub` functions of `Drawable`. Its first 5 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable_above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
+The first of the two has the 6 entries every table starts with and the two `pub` functions of `Drawable`. Its first 5 function entries point at thunks as well, so that `d.type_name()` or the teardown of an object through a `*Drawable` reaches the whole `Circle`. Its last entry is `Drawable.above`, the body the interface itself supplies, which takes the sub-object and needs no thunk. Entry 0 points at a descriptor of the sub-object that records the offset 8, which `is`, `as` and `==` use to find the enclosing object.
 
-```asm excerpt=faces target=linux-x86_64 mode=release
-<render>:
+```asm excerpt=faces target=linux-x86_64 mode=release keep=functions
+<faces.render>:
 movq (%rdi), %rax
 jmpq *0x30(%rax)
 ...
-<rank_of>:
+<faces.rank_of>:
 movq 0x8(%rdi), %rax
 addq $0x64, %rax
 retq
 ...
-<as_named>:
+<faces.as_named>:
 leaq 0x18(%rdi), %rax
 retq
 ...
@@ -1402,12 +1402,12 @@ Three routes to one function show where the dispatch stays. `Square` and `Disc` 
 
 ```anti
 //! name: routes
-export abstract class Shape
+pub abstract class Shape
 {
 	abstract fn area(self) -> int;
 }
 
-export class Square
+pub class Square
 {
 	implements shape: Shape,
 
@@ -1419,7 +1419,7 @@ export class Square
 	}
 }
 
-export class Disc
+pub class Disc
 {
 	implements shape: Shape,
 
@@ -1436,33 +1436,33 @@ fn area_of<S: Shape>(s: *S) -> int
 	return s.area();
 }
 
-export fn by_copy(q: *Square) -> int
+pub fn by_copy(q: *Square) -> int
 {
 	return area_of(q);
 }
 
-export fn by_face(s: *Shape) -> int
+pub fn by_face(s: *Shape) -> int
 {
 	return s.area();
 }
 
-export fn by_class(q: *Square) -> int
+pub fn by_class(q: *Square) -> int
 {
 	return q.area();
 }
 ```
 
-```asm excerpt=routes target=linux-x86_64 mode=release
-<by_copy>:
+```asm excerpt=routes target=linux-x86_64 mode=release keep=functions
+<routes.by_copy>:
 movq 0x8(%rdi), %rax
 addq $0x8, %rdi
 jmpq *0x30(%rax)
 ...
-<by_face>:
+<routes.by_face>:
 movq (%rdi), %rax
 jmpq *0x30(%rax)
 ...
-<by_class>:
+<routes.by_class>:
 movq 0x10(%rdi), %rax
 imulq %rax, %rax
 retq
@@ -1565,7 +1565,7 @@ A module variable, `let title: str = "untitled";` at module level, of [chapter 3
 import anti.io;
 import anti.text;
 
-export class Ticket
+pub class Ticket
 {
 	pub number: int = 0,
 	pub static atomic issued: int = 0;
@@ -1946,7 +1946,7 @@ operator fn eq(a: Money, b: Money) -> bool { return a.cents == b.cents; }
 import anti.io;
 import anti.text;
 
-export class Board
+pub class Board
 {
 	cells: [9]int = [0; 9],
 
@@ -1975,12 +1975,12 @@ struct Pair
 	}
 }
 
-export fn corner(b: *Board) -> int
+pub fn corner(b: *Board) -> int
 {
 	return b[(2, 2)];
 }
 
-export fn put(b: *Board, v: int)
+pub fn put(b: *Board, v: int)
 {
 	b[(0, 2)] = v;
 }
@@ -2110,7 +2110,7 @@ retq
 The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class, entry 6, the first `pub` function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
-export fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
+fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
 b0:
     %1 = slot (int, int)
     store i64 2, %1
@@ -2120,19 +2120,19 @@ b0:
     %4 = mul i64 6, size_of ptr
     %5 = ptradd %3, %4
     %6 = load ptr %5 !entry
-    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.anti_Board_descriptor 6
+    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 6
 ```
 
 The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 7, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
 
-```llvm excerpt=cells target=linux-x86_64 mode=release
-define internal noundef i64 @corner(
+```llvm excerpt=cells target=linux-x86_64 mode=release keep=functions
+define hidden noundef i64 @cells.corner(
 b0:
   %v19.i = getelementptr inbounds nuw i8, ptr %p0, i64 72
   %v21.i = load i64, ptr %v19.i, align 8
   ret i64 %v21.i
 ...
-define internal void @put(
+define hidden void @cells.put(
 b0:
   %v19.i = getelementptr inbounds nuw i8, ptr %p0, i64 56
   store i64 %p1, ptr %v19.i, align 8

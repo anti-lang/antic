@@ -1323,6 +1323,11 @@ void antl_read_items(struct reader *r)
             sym->doc.text = doc.text;
             sym->doc.length = doc.length;
         }
+        /* No class is exported, so a file that says so is damaged. */
+        if (sym->exported && sym->type != NULL &&
+            sym->type->kind == TYPE_CLASS) {
+            antl_damaged(r);
+        }
         if (sym->exported && kind == SYMBOL_STRUCT && sym->type != NULL) {
             sym->type->item_exported = true;
         }

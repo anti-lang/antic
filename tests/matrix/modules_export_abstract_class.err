@@ -1,0 +1,1 @@
+modules_export_abstract_class.anti:6:23: error: `export` takes a function, a struct, a union, an enum or a constant, and `Shape` is a class

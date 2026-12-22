@@ -444,7 +444,7 @@ struct ir_global {
     struct ir_const *value;
     bool mutable;                   /* a static field, which the program
                                        writes. */
-    bool exported;                  /* a C symbol that C code reads */
+    bool exported;                  /* a C symbol the runtime reads or defines */
     /* DESIGN: a global the runtime defines, which every module refers to
        and none writes out. The root's descriptor is the one of them, so
        that two modules of one program share it. */

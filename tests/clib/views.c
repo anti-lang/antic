@@ -2,9 +2,8 @@
    another program of this directory holds: an enum as a parameter and a
    result, an optional result, a struct and a union that name their own
    type, a field whose name is a macro of <stdint.h>, a pointer parameter, a
-   function that may fail as a parameter, an interface reached through the
-   base of a class, a private field, a packed type of a class and a class
-   under its lock. */
+   function that may fail as a parameter and a packed struct inside
+   another. */
 #include "../binary_stdio.h"
 #include <stdio.h>
 #include <string.h>
@@ -30,9 +29,7 @@ int main(void)
     Limits limits;
     Link link;
     Either either;
-    Box box;
-    LongTag tag;
-    Tally tally;
+    Box box = {{1, 2}, 5};
     struct anti_opt_i32 even = half(10);
     struct anti_opt_i32 odd = half(7);
 
@@ -49,15 +46,7 @@ int main(void)
     either.whole = 11;
     printf("%d\n", (int)whole_of(either));
     printf("%d\n", (int)attempt(twice, NULL, 21));
-    anti_Box_init(&box);
-    printf("%d %d %d %d\n", (int)sizeof(Header), (int)Box_size(&box),
-           (int)box.depth, (int)box.width);
-    anti_LongTag_init(&tag);
-    printf("%d %d %d\n", (int)anti_Named_length(anti_LongTag_as_Named(&tag)),
-           (int)tag.extra, (int)LongTag_code_of(&tag, NULL));
-    anti_Tally_init(&tally);
-    Tally_add(&tally, 4);
-    Tally_add(&tally, 5);
-    printf("%d\n", (int)Tally_sum(&tally));
+    printf("%d %d %d\n", (int)sizeof(Header), (int)Box_size(&box),
+           (int)box.depth);
     return 0;
 }

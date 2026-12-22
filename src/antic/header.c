@@ -152,8 +152,7 @@ static void macro_name(struct text *out, const struct name *name)
    constant and a type. A name that C or C++ reserves gets a trailing _, as
    default_, by "The C view" of docs/anti-object-model.md and item 6 of
    "Answers of 2026-11-19" in docs/decisions.md, and so does the name of a
-   macro of the header. A class keeps its name, since its helpers and its
-   descriptor are symbols that the name spells. */
+   macro of the header. */
 static void c_name(struct text *out, const struct name *name)
 {
     text_appendf(out, "%.*s%s", (int)name->length, name->text,
@@ -163,29 +162,33 @@ static void c_name(struct text *out, const struct name *name)
 /* DESIGN: `anti.lang.Error` crosses to C as `struct anti_Error *`, the
    type the object model gives the generated helpers. C never reads the
    layout, so the header declares the tag and nothing else. */
-static const struct item *construct_with_arguments(const struct type *t);
+
+/* Whether m is a function of the body of an exported type that the header
+   declares. */
+static bool exported_function(const struct item *m)
+{
+    return m->kind == ITEM_FN && m->exported && m->symbol != NULL &&
+           m->symbol->type != NULL && m->symbol->type->kind == TYPE_FN;
+}
 
 /* Whether a signature names the error class, which the header then
-   declares once. A class is asked about the functions of its body, and
-   about a `construct` with arguments, which C calls through a helper. */
+   declares once. A struct and an enum are asked about the functions of
+   their bodies, which the header declares. */
 static bool type_names_error(const struct type *t)
 {
-    const struct item *made;
     size_t i;
 
     if (t == NULL) {
         return false;
     }
-    if (t->kind == TYPE_CLASS) {
+    if (t->kind == TYPE_STRUCT || t->kind == TYPE_ENUM) {
         for (i = 0; i < t->member_count; i++) {
             const struct item *m = t->members[i];
-            if (m->kind == ITEM_FN && m->pub && !m->is_operator &&
-                m->symbol != NULL && type_names_error(m->symbol->type)) {
+            if (exported_function(m) && type_names_error(m->symbol->type)) {
                 return true;
             }
         }
-        made = t->has_abstract ? NULL : construct_with_arguments(t);
-        return made != NULL && type_names_error(made->symbol->type);
+        return false;
     }
     if (t->kind != TYPE_FN) {
         return false;
@@ -324,13 +327,7 @@ static const char *owned_note(const struct symbol *sym, size_t i)
 /* The C name of a type is its name. */
 static void c_type_name(struct text *out, const struct type *t)
 {
-    struct name name = t->name;
-
-    if (t->kind != TYPE_CLASS) {
-        c_name(out, &name);
-        return;
-    }
-    text_appendf(out, "%.*s", (int)name.length, name.text);
+    c_name(out, &t->name);
 }
 
 static void declaration(struct text *out, const struct type *t,
@@ -396,11 +393,13 @@ static void declaration(struct text *out, const struct type *t,
                                                                     : "");
         }
         break;
-    case TYPE_STRUCT:
+    /* The one class C names is the error class, behind a pointer. */
     case TYPE_CLASS:
-        if (types_is_lang_error(t)) {
-            text_append(out, "struct anti_Error");
-        } else if (t == owner) {
+        text_appendf(out, "struct anti_Error%s%s",
+                     name[0] != '\0' ? " " : "", name);
+        break;
+    case TYPE_STRUCT:
+        if (t == owner) {
             text_appendf(out, "%s ", t->is_union ? "union" : "struct");
             c_type_name(out, t);
         } else {
@@ -504,9 +503,6 @@ static void mark_emitted(struct emitted *e, const struct type *t)
 static void aggregate(struct text *out, const struct symbol *sym,
                       const struct interface *const *ifaces, size_t count,
                       struct emitted *done);
-static void class_view(struct text *out, const struct symbol *sym,
-                       const struct interface *const *ifaces,
-                       size_t iface_count, struct emitted *done);
 static void emit_tuples(struct text *out, const struct type *t,
                         const struct interface *const *ifaces, size_t count,
                         struct emitted *done);
@@ -524,8 +520,7 @@ static void emit_uses(struct text *out, const struct type *t,
     while (t->kind == TYPE_ARRAY) {
         t = t->element;
     }
-    if ((t->kind != TYPE_STRUCT && t->kind != TYPE_CLASS) ||
-        was_emitted(done, t)) {
+    if (t->kind != TYPE_STRUCT || was_emitted(done, t)) {
         return;
     }
     for (i = 0; i < count; i++) {
@@ -542,19 +537,6 @@ static void emit_uses(struct text *out, const struct type *t,
    translation units agree on. A `?T` of a value is the struct of the
    value and a `bool`, `value` and `has`, one per T. What an element holds
    by value is written before it, so the definition stands complete. */
-/* DESIGN: an owning struct or tuple keeps its layout in the
-   header, and a comment says it owns what its parts own. Anti tears it
-   down once and moves it, so C code that copies it by value and keeps
-   both copies frees what they own twice. */
-static void owning_note(struct text *out, const struct type *t)
-{
-    if ((t->kind == TYPE_STRUCT || t->kind == TYPE_TUPLE) &&
-        sema_needs_teardown(t)) {
-        text_append(out, "/* owning: it owns what its parts own. Copy it "
-                         "by value only to move it. */\n");
-    }
-}
-
 static void tuple_view(struct text *out, const struct type *t,
                        const struct interface *const *ifaces, size_t count,
                        struct emitted *done)
@@ -572,7 +554,6 @@ static void tuple_view(struct text *out, const struct type *t,
     }
     tuple_c_name(&tag, t);
     types_name(&written, t);
-    owning_note(out, t);
     text_appendf(out, "/* The %s %s. */\nstruct %s {\n",
                  t->kind == TYPE_OPTIONAL ? "optional value" : "tuple",
                  text_cstr(&written), text_cstr(&tag));
@@ -630,15 +611,14 @@ static void emit_tuples(struct text *out, const struct type *t,
 
 /* DESIGN: `#pragma pack` caps the alignment of every member, an
    `_Alignas` on one among them, so the align(N) of a packed type stands
-   on the type, as ANTI_ALIGNED, which no pack caps. A class takes it
-   there as well, packed or not, since its first member is a table
-   pointer or a base. Any other struct keeps the `_Alignas` of its first
-   field. Writes the keyword, the attribute and a space. */
+   on the type, as ANTI_ALIGNED, which no pack caps. Any other struct
+   keeps the `_Alignas` of its first field. */
 static bool aligned_on_type(const struct type *t)
 {
-    return t->align != 0 && (t->packed || t->kind == TYPE_CLASS);
+    return t->align != 0 && t->packed;
 }
 
+/* Write the keyword of t, its attribute and a space. */
 static void open_aggregate(struct text *out, const char *keyword,
                            const struct type *t)
 {
@@ -724,41 +704,6 @@ static void struct_fields(struct text *out, const struct type *t)
     }
 }
 
-/* The fields of a class t between its braces: the table pointer of the
-   root, the base, then its own fields with their level. */
-static void class_fields(struct text *out, const struct type *t)
-{
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        struct text field = {0};
-        struct text buffer = {0};
-        const struct struct_field *f = &t->fields[i];
-        if (f->form == FIELD_TABLE) {
-            text_append(out, "    const ");
-            c_type_name(out, t);
-            text_append(out, "_vtable *vtable;\n");
-            continue;
-        }
-        if (f->form == FIELD_BASE) {
-            text_appendf(out, "    %s", f->type->base == NULL ? "anti_" : "");
-            c_type_name(out, f->type);
-            text_append(out, " base;\n");
-            continue;
-        }
-        c_name(&buffer, &f->name);
-        doc_comment(out, &f->doc, "    ");
-        text_append(out, "    ");
-        declaration(&field, f->type, text_cstr(&buffer), t);
-        text_free(&buffer);
-        text_append(out, text_cstr(&field));
-        text_appendf(out, ";%s%s\n",
-                     f->owned ? "   /* own */" : "",
-                     f->vis == VIS_PUB ? "" : "   /* private */");
-        text_free(&field);
-    }
-}
-
 /* DESIGN: an export struct or union becomes a typedef of the same name.
    packed becomes #pragma pack and align(N) an _Alignas on the first
    field, which C++ spells alignas. */
@@ -774,10 +719,6 @@ static void aggregate(struct text *out, const struct symbol *sym,
         return;
     }
     mark_emitted(done, t);
-    if (t->kind == TYPE_CLASS) {
-        class_view(out, sym, ifaces, count, done);
-        return;
-    }
     if (t->kind == TYPE_ENUM) {
         enum_view(out, t, &sym->doc);
         return;
@@ -786,7 +727,6 @@ static void aggregate(struct text *out, const struct symbol *sym,
         emit_uses(out, t->fields[i].type, ifaces, count, done);
     }
     doc_comment(out, &sym->doc, "");
-    owning_note(out, t);
     if (t->packed) {
         text_append(out, "#pragma pack(push, 1)\n");
     }
@@ -815,11 +755,10 @@ static void may_fail_note(struct text *out, const struct symbol *sym,
     }
 }
 
-/* One prototype of a table entry or of a function of a class, with self
-   written out as the first parameter. callee is what stands before the
-   parameters: the name of a function, or `(*slot)` in a table type. */
-static void member_signature(struct text *out, const struct type *owner,
-                             const struct item *m, const char *callee)
+/* The prototype of a function of the body of an exported type, with self
+   written out as the first parameter. callee is its C name. */
+static void member_signature(struct text *out, const struct item *m,
+                             const char *callee)
 {
     const struct type *t = m->symbol->type;
     struct text inner = {0};
@@ -835,15 +774,10 @@ static void member_signature(struct text *out, const struct type *owner,
            enum in every signature, `self` included. The `self` of a struct
            or an enum is a `*T`, which the declaration marks non-null as it
            marks every other `*T`. */
-        if (i == 0 && m->has_self && owner->kind != TYPE_CLASS) {
+        if (i == 0 && m->has_self) {
             declaration(&param, t->params[0], "self", NULL);
             text_append(&inner, text_cstr(&param));
             text_free(&param);
-            continue;
-        }
-        if (i == 0 && m->has_self) {
-            c_type_name(&inner, owner);
-            text_append(&inner, " *self");
             continue;
         }
         if (m->symbol->params != NULL && k < m->param_count) {
@@ -866,416 +800,13 @@ static void member_signature(struct text *out, const struct type *owner,
     text_free(&decl);
 }
 
-/* The symbol of the function m of the class owner, which the library
-   holds: `T_f`, and `T_Q_f` for a body qualified by a base, so that a
-   plain body of its name keeps `T_f`. */
+/* The symbol of the function m of the exported type owner, which the
+   library holds, `T_f`. */
 static void direct_name(struct text *out, const struct type *owner,
                         const struct item *m)
 {
     c_type_name(out, owner);
-    if (m->qualifier.length > 0 && types_body_table(owner, m) == BODY_BASE) {
-        text_appendf(out, "_%.*s", (int)m->qualifier.length,
-                     m->qualifier.text);
-    }
     text_appendf(out, "_%.*s", (int)m->name.length, m->name.text);
-}
-
-/* Whether the entry e is one of the root's, whose function the runtime
-   holds. Its slot is a `void *`, and it has no wrapper. */
-static bool root_entry(const struct table_entry *e)
-{
-    return e->fn == NULL || e->fn->runtime != NULL;
-}
-
-/* DESIGN: a slot of the table type takes the name of its function. Two
-   statics of one name are two entries of one name, and a struct of C
-   holds one member per name. A slot whose name an earlier slot has
-   therefore takes `_` until its name is its own, so `make` and `make_`.
-   names holds one text per entry, which the caller frees. */
-static void slot_names(const struct table_entry *entries, size_t count,
-                       struct text *names)
-{
-    size_t i;
-    size_t j;
-    bool taken;
-
-    for (i = 0; i < count; i++) {
-        text_appendf(&names[i], "%.*s", (int)entries[i].name.length,
-                     entries[i].name.text);
-        do {
-            taken = false;
-            for (j = 0; j < i && !taken; j++) {
-                taken = strcmp(text_cstr(&names[i]), text_cstr(&names[j])) == 0;
-            }
-            if (taken) {
-                text_append(&names[i], "_");
-            }
-        } while (taken);
-    }
-}
-
-/* Whether name, of length characters, is one of the helpers the header
-   writes for the class t as `anti_<t>_<name>`: `init`, `construct`,
-   `delete`, `descriptor` and `vtable`, and `as_<I>` and
-   `<I>_vtable` for each interface the chain implements. */
-static bool is_helper(const struct type *t, const char *name, size_t length)
-{
-    static const char *const helpers[] = {"init", "construct", "delete",
-                                          "descriptor", "vtable"};
-    const struct type *up;
-    size_t i;
-    bool found = false;
-
-    for (i = 0; i < sizeof helpers / sizeof helpers[0]; i++) {
-        if (strlen(helpers[i]) == length &&
-            memcmp(helpers[i], name, length) == 0) {
-            return true;
-        }
-    }
-    for (up = t; up != NULL && !found;
-         up = up->kind == TYPE_CLASS ? up->base : NULL) {
-        for (i = 0; i < up->field_count && !found; i++) {
-            struct text as = {0};
-            struct text table = {0};
-            if (up->fields[i].form != FIELD_IMPL) {
-                continue;
-            }
-            text_append(&as, "as_");
-            c_type_name(&as, up->fields[i].type);
-            c_type_name(&table, up->fields[i].type);
-            text_append(&table, "_vtable");
-            found = (as.length == length &&
-                     memcmp(text_cstr(&as), name, length) == 0) ||
-                    (table.length == length &&
-                     memcmp(text_cstr(&table), name, length) == 0);
-            text_free(&as);
-            text_free(&table);
-        }
-    }
-    return found;
-}
-
-/* DESIGN: the wrapper of a slot is `anti_<C>_<slot>`, beside the helpers
-   of the same prefix. A slot whose name without its trailing `_` is the
-   name of a helper takes one `_` more, so `pub fn init(self)` has the
-   wrapper `anti_C_init_` and `init_` has `anti_C_init__`. No wrapper then
-   takes the name of a helper or of another wrapper. */
-static void wrapper_name(struct text *out, const struct type *t,
-                         const char *slot)
-{
-    size_t length = strlen(slot);
-
-    while (length > 0 && slot[length - 1] == '_') {
-        length--;
-    }
-    text_append(out, "anti_");
-    c_type_name(out, t);
-    text_appendf(out, "_%s%s", slot, is_helper(t, slot, length) ? "_" : "");
-}
-
-/* The `construct` of t that takes arguments, or NULL. */
-static const struct item *construct_with_arguments(const struct type *t)
-{
-    size_t i;
-
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *m = t->members[i];
-        if (m->kind == ITEM_FN && m->has_self && m->symbol != NULL &&
-            m->name.length == 9 && memcmp(m->name.text, "construct", 9) == 0 &&
-            m->symbol->type->param_count > 1) {
-            return m;
-        }
-    }
-    return NULL;
-}
-
-/* What the parameters and the result of the function type t hold by
-   value. */
-static void signature_uses(struct text *out, const struct type *t,
-                           const struct interface *const *ifaces,
-                           size_t iface_count, struct emitted *done)
-{
-    size_t i;
-
-    for (i = 0; i < t->param_count; i++) {
-        emit_uses(out, t->params[i], ifaces, iface_count, done);
-    }
-    emit_uses(out, t->result, ifaces, iface_count, done);
-}
-
-/* What the class t names before its own definition: the types its fields
-   hold, and what the signatures of its table and its `construct` hold by
-   value. */
-static void class_uses(struct text *out, const struct type *t,
-                       const struct table_entry *entries, size_t count,
-                       const struct interface *const *ifaces,
-                       size_t iface_count, struct emitted *done)
-{
-    const struct item *made = construct_with_arguments(t);
-    size_t i;
-
-    for (i = 0; i < t->field_count; i++) {
-        if (t->fields[i].form != FIELD_TABLE) {
-            emit_uses(out, t->fields[i].type, ifaces, iface_count, done);
-        }
-    }
-    for (i = 0; i < count; i++) {
-        if (!root_entry(&entries[i]) && entries[i].fn->symbol != NULL) {
-            signature_uses(out, entries[i].fn->symbol->type, ifaces,
-                           iface_count, done);
-        }
-    }
-    if (made != NULL && !t->has_abstract) {
-        signature_uses(out, made->symbol->type, ifaces, iface_count, done);
-    }
-}
-
-/* What the parts of the C view of one class share. */
-struct class_parts {
-    const struct type *t;
-    struct table_entry *entries;    /* the entries of its table */
-    size_t count;
-    struct text *slots;             /* the name of the slot of each entry */
-    struct text name;               /* the C name of the class */
-    struct text to_root;            /* `base.` once per level to the root */
-};
-
-/* The type of the table of the class: a slot per entry. */
-static void class_table(struct text *out, const struct class_parts *p)
-{
-    size_t i;
-
-    text_appendf(out, "typedef struct %s_vtable {\n"
-                      "    const void *descriptor;\n"
-                      "    /* The five functions of anti.lang.Object. "
-                      "They take and give Anti\n       values, so C reads "
-                      "their slots and does not call them. */\n",
-                 text_cstr(&p->name));
-    for (i = 0; i < p->count; i++) {
-        struct text callee = {0};
-        if (root_entry(&p->entries[i])) {
-            text_appendf(out, "    void *%s;\n", text_cstr(&p->slots[i]));
-            continue;
-        }
-        text_appendf(&callee, "(*%s)", text_cstr(&p->slots[i]));
-        text_append(out, "    ");
-        member_signature(out, p->t, p->entries[i].fn, text_cstr(&callee));
-        text_append(out, ";\n");
-        text_free(&callee);
-    }
-    text_appendf(out, "} %s_vtable;\n\n", text_cstr(&p->name));
-}
-
-/* The struct of the class sym, its descriptor, its table and init, the
-   counterpart of `Class(args)`, and delete. */
-static void class_struct(struct text *out, const struct symbol *sym,
-                         const struct class_parts *p)
-{
-    const struct type *t = p->t;
-    const char *name = text_cstr(&p->name);
-    const struct item *made;
-
-    doc_comment(out, &sym->doc, "");
-    if (t->packed) {
-        text_append(out, "#pragma pack(push, 1)\n");
-    }
-    open_aggregate(out, "struct", t);
-    text_appendf(out, "%s {\n", name);
-    class_fields(out, t);
-    text_append(out, "};\n");
-    if (t->packed) {
-        text_append(out, "#pragma pack(pop)\n");
-    }
-    text_append(out, "\n");
-
-    text_appendf(out, "extern const anti_descriptor anti_%s_descriptor;\n",
-                 name);
-    if (t->has_abstract) {
-        text_appendf(out, "/* %s is abstract: no table and no init, "
-                          "because it has no complete value. */\n",
-                     name);
-    } else {
-        text_appendf(out, "extern const %s_vtable anti_%s_vtable;\n"
-                          "void anti_%s_init(%s *self);\n",
-                     name, name, name, name);
-        /* The counterpart of `Class(args)`, which prepares self as the
-           init does and then runs `construct` with the arguments. */
-        made = construct_with_arguments(t);
-        if (made != NULL) {
-            struct text callee = {0};
-            text_appendf(&callee, "anti_%s_construct", name);
-            doc_comment(out, &made->doc, "");
-            text_appendf(out, "/* Prepares self as anti_%s_init does, then "
-                              "runs construct. */\n",
-                         name);
-            may_fail_note(out, made->symbol, "");
-            member_signature(out, t, made, text_cstr(&callee));
-            text_append(out, ";\n");
-            text_free(&callee);
-        }
-    }
-    text_appendf(out,
-                 "static inline void anti_%s_delete(%s *self)\n"
-                 "{\n    anti_rt_delete(self, &anti_%s_descriptor);\n}\n\n",
-                 name, name, name);
-}
-
-/* DESIGN: an interface sub-object is a field of the object, so C
-   reaches the interface by taking its address. The table of that
-   sub-object belongs to the class t and holds thunks. */
-static void interface_views(struct text *out, const struct class_parts *p)
-{
-    const struct type *t = p->t;
-    const struct type *up;
-    size_t i;
-
-    for (up = t; up != NULL; up = up->kind == TYPE_CLASS ? up->base : NULL) {
-        for (i = 0; i < up->field_count; i++) {
-            const struct struct_field *f = &up->fields[i];
-            struct text buffer = {0};
-            struct text iface = {0};
-            if (f->form != FIELD_IMPL) {
-                continue;
-            }
-            c_name(&buffer, &f->name);
-            c_type_name(&iface, f->type);
-            text_appendf(out,
-                         "extern const %s_vtable anti_%s_%s_vtable;\n"
-                         "static inline %s *anti_%s_as_%s(%s *self)\n"
-                         "{\n    return &self->%s%s;\n}\n",
-                         text_cstr(&iface), text_cstr(&p->name),
-                         text_cstr(&iface), text_cstr(&iface),
-                         text_cstr(&p->name), text_cstr(&iface),
-                         text_cstr(&p->name), up == t ? "" : "base.",
-                         text_cstr(&buffer));
-            text_free(&iface);
-            text_free(&buffer);
-        }
-    }
-}
-
-/* DESIGN: each prototype names a symbol the library holds, so a C
-   call to it links. The section of the class that declares a function
-   declares it once, and a class below does not repeat it. An abstract
-   entry has no body and no prototype, and its wrapper carries its
-   comment. */
-static void class_prototypes(struct text *out, const struct class_parts *p)
-{
-    const struct type *t = p->t;
-    size_t i;
-
-    for (i = 0; i < p->count; i++) {
-        const struct item *fn = p->entries[i].fn;
-        struct text callee = {0};
-        if (root_entry(&p->entries[i]) || fn->contract == FN_ABSTRACT ||
-            types_member_level(t, fn) != t) {
-            continue;
-        }
-        direct_name(&callee, t, fn);
-        doc_comment(out, &fn->doc, "");
-        /* DESIGN: the symbol of a function named `vtable` is the name of
-           the table type, which C cannot declare twice. C calls it
-           through its wrapper alone. */
-        if (strcmp(text_cstr(&callee) + p->name.length, "_vtable") == 0) {
-            text_appendf(out, "/* %s is the table type, so C calls this "
-                              "function through its wrapper. */\n",
-                         text_cstr(&callee));
-            text_free(&callee);
-            continue;
-        }
-        may_fail_note(out, fn->symbol, "");
-        member_signature(out, t, fn, text_cstr(&callee));
-        text_append(out, ";\n");
-        text_free(&callee);
-    }
-    text_append(out, "\n");
-}
-
-/* The wrapper of entry i, which reads the table of the object. */
-static void class_wrapper(struct text *out, const struct class_parts *p,
-                          size_t i)
-{
-    const struct item *fn = p->entries[i].fn;
-    struct text callee = {0};
-    size_t j;
-
-    if (fn->contract == FN_ABSTRACT) {
-        doc_comment(out, &fn->doc, "");
-    }
-    wrapper_name(&callee, p->t, text_cstr(&p->slots[i]));
-    text_append(out, "static inline ");
-    member_signature(out, p->t, fn, text_cstr(&callee));
-    text_appendf(out,
-                 "\n{\n    %s ((const %s_vtable *)self->%svtable)"
-                 "->%s(self",
-                 fn->symbol->type->result->kind == TYPE_VOID ? ""
-                                                             : "return",
-                 text_cstr(&p->name), text_cstr(&p->to_root),
-                 text_cstr(&p->slots[i]));
-    for (j = 1; j < fn->symbol->type->param_count; j++) {
-        struct text buffer = {0};
-        size_t k = j - 1;
-        if (fn->symbol->params != NULL && k < fn->param_count) {
-            c_name(&buffer, &fn->symbol->params[k]);
-        } else if (fn->params != NULL && k < fn->param_count) {
-            c_name(&buffer, &fn->params[k].name);
-        } else {
-            text_appendf(&buffer, "a%zu", k);
-        }
-        text_appendf(out, ", %s", text_cstr(&buffer));
-        text_free(&buffer);
-    }
-    text_append(out, ");\n}\n");
-    text_free(&callee);
-}
-
-/* DESIGN: an export class becomes the nested layout and a table type. It
-   also becomes an extern table and descriptor, one prototype per public
-   function, and the helpers under the `anti_` prefix. An abstract class
-   has no complete value, so it gets no table symbol and no `init`. */
-static void class_view(struct text *out, const struct symbol *sym,
-                       const struct interface *const *ifaces,
-                       size_t iface_count, struct emitted *done)
-{
-    struct class_parts p = {0};
-    const struct type *up;
-    size_t i;
-
-    p.t = sym->type;
-    p.entries = alloc_zeroed(sema_table_bound(p.t), sizeof *p.entries);
-    p.count = sema_table_of(p.t, p.entries);
-    p.slots = alloc_zeroed(p.count + 1, sizeof *p.slots);
-    class_uses(out, p.t, p.entries, p.count, ifaces, iface_count, done);
-    slot_names(p.entries, p.count, p.slots);
-    c_type_name(&p.name, p.t);
-    /* The table pointer sits in the root, so a wrapper reaches it
-       through one `base` per level of the chain. */
-    for (up = p.t; up != NULL && up->base != NULL; up = up->base) {
-        text_append(&p.to_root, "base.");
-    }
-
-    text_appendf(out, "typedef struct %s %s;\n", text_cstr(&p.name),
-                 text_cstr(&p.name));
-    class_table(out, &p);
-    class_struct(out, sym, &p);
-    interface_views(out, &p);
-    class_prototypes(out, &p);
-    /* A wrapper per entry with `self`, which reads the table of the
-       object. A static has no object and no wrapper, and C calls it by
-       its prototype. */
-    for (i = 0; i < p.count; i++) {
-        if (!root_entry(&p.entries[i]) && p.entries[i].fn->has_self) {
-            class_wrapper(out, &p, i);
-        }
-    }
-    text_append(out, "\n");
-    for (i = 0; i < p.count; i++) {
-        text_free(&p.slots[i]);
-    }
-    text_free(&p.to_root);
-    text_free(&p.name);
-    free(p.slots);
-    free(p.entries);
 }
 
 static void constant(struct text *out, const struct symbol *sym)
@@ -1464,40 +995,22 @@ static void write_error_class(struct text *out,
     }
 }
 
-/* The root of every class chain, which the base of a class nests,
-   written once when an exported class needs it. */
-static void write_root(struct text *out,
-                       const struct interface *const *ifaces, size_t count)
+/* Every tuple that the signature of the function type t names. */
+static void signature_tuples(struct text *out, const struct type *t,
+                             const struct interface *const *ifaces,
+                             size_t count, struct emitted *done)
 {
     size_t i;
-    size_t j;
 
-    for (i = 0; i < count; i++) {
-        for (j = 0; j < ifaces[i]->item_count; j++) {
-            const struct symbol *sym = ifaces[i]->items[j];
-            if (!sym->exported || sym->kind != SYMBOL_STRUCT ||
-                sym->type->kind != TYPE_CLASS) {
-                continue;
-            }
-            text_append(out,
-                "/* The root of every class chain, and the record at "
-                "entry 0 of\n   every table. A C program reads the "
-                "layout and never builds one. */\n"
-                "typedef struct anti_descriptor anti_descriptor;\n"
-                "typedef struct anti_Object {\n"
-                "    const void *vtable;\n"
-                "} anti_Object;\n\n"
-                "/* Run the destruct chain of the object, free what it owns "
-                "and free it. */\n"
-                "void anti_rt_delete(void *object, "
-                "const anti_descriptor *type);\n\n");
-            return;
-        }
+    for (i = 0; i < t->param_count; i++) {
+        emit_tuples(out, t->params[i], ifaces, count, done);
     }
+    emit_tuples(out, t->result, ifaces, count, done);
 }
 
-/* One struct per distinct tuple of an exported signature, after the
-   aggregates an element may hold by value. */
+/* One struct per distinct tuple of an exported signature, a function of
+   the body of an exported type among them, after the aggregates an
+   element may hold by value. */
 static void write_tuples(struct text *out,
                          const struct interface *const *ifaces, size_t count,
                          struct emitted *done)
@@ -1509,13 +1022,22 @@ static void write_tuples(struct text *out,
     for (i = 0; i < count; i++) {
         for (j = 0; j < ifaces[i]->item_count; j++) {
             const struct symbol *sym = ifaces[i]->items[j];
-            if (!sym->exported || sym->kind != SYMBOL_FN) {
+            const struct type *t = sym->type;
+            if (!sym->exported) {
                 continue;
             }
-            for (k = 0; k < sym->type->param_count; k++) {
-                emit_tuples(out, sym->type->params[k], ifaces, count, done);
+            if (sym->kind == SYMBOL_FN) {
+                signature_tuples(out, t, ifaces, count, done);
+                continue;
             }
-            emit_tuples(out, sym->type->result, ifaces, count, done);
+            for (k = 0; sym->kind == SYMBOL_STRUCT && t != NULL &&
+                        k < t->member_count;
+                 k++) {
+                if (exported_function(t->members[k])) {
+                    signature_tuples(out, t->members[k]->symbol->type, ifaces,
+                                     count, done);
+                }
+            }
         }
     }
 }
@@ -1550,7 +1072,7 @@ static void write_symbols(struct text *out,
    function of its body after the functions of the module. Its symbol is
    `<Type>_<fn>`, and a function with `self` takes a pointer to the type
    first, as C passes it. A function of a union is refused before the
-   header, and a class writes its own. */
+   header, and so is an exported class. */
 static void write_body_functions(struct text *out,
                                  const struct interface *const *ifaces,
                                  size_t count)
@@ -1571,15 +1093,13 @@ static void write_body_functions(struct text *out,
             for (k = 0; k < t->member_count; k++) {
                 const struct item *m = t->members[k];
                 struct text callee = {0};
-                if (m->kind != ITEM_FN || !m->exported || m->symbol == NULL ||
-                    m->symbol->type == NULL ||
-                    m->symbol->type->kind != TYPE_FN) {
+                if (!exported_function(m)) {
                     continue;
                 }
                 direct_name(&callee, t, m);
                 doc_comment(out, &m->doc, "");
                 may_fail_note(out, m->symbol, "");
-                member_signature(out, t, m, text_cstr(&callee));
+                member_signature(out, m, text_cstr(&callee));
                 text_append(out, ";\n");
                 text_free(&callee);
                 any = true;
@@ -1602,7 +1122,6 @@ void header_write(struct text *out, const char *name,
     macro_iface_count = count;
     write_preamble(out, name, ifaces, count, bundled);
     write_error_class(&body, ifaces, count);
-    write_root(&body, ifaces, count);
     for (i = 0; i < count; i++) {
         for (j = 0; j < ifaces[i]->item_count; j++) {
             const struct symbol *sym = ifaces[i]->items[j];

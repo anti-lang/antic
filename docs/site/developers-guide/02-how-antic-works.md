@@ -688,6 +688,8 @@ llvm-objdump -d walk.o
 
 The first command writes the dev module as `walk.s.ll`. The second writes the release module as bitcode, which `opt -S` prints as text without running a pass. The third leaves the object `walk.o` beside the executable, and `llvm-objdump -d` disassembles it.
 
+A release build inlines a small function into its callers and drops it. An excerpt of a function that takes a class shows its code all the same. For it the test makes the functions of the block hidden symbols in the LLVM text before `opt` runs, and changes nothing else.
+
 The test removes the `//!` lines of a block and writes `import anti.lang;` in front of a block that does not import it. The import changes nothing in what the block means. The imports of a block move to the front. A line number inside an excerpt counts the lines of that module.
 
 Where it lives: `compile`, `back_end`, `llvm_back_end` and `driver_run` of `src/antic/driver.c` hold the order of the steps. `src/antic/ir_print.c` writes the IR dumps and `src/antic/llvm_emit.c` with the three files `llvm_emit_*.c` the LLVM text. `src/antic/llvm_run.c` runs the tools, and `src/rt/start.c` starts a program.

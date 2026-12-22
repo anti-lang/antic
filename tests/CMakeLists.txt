@@ -2501,17 +2501,13 @@ add_test(NAME float_digits
         "-DLLVM_AR=${ANTIC_LLVM_AR}"
         "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/float_digits"
         -P "${ANTIC_RUNNERS}/run_float_digits.cmake")
-foreach(case static shared exports two loader header bundle classes
-        failing tuples names ledger
+foreach(case static shared exports two loader header bundle
+        failing tuples names
         optional forms views never never_cpp ctypes
         ctypes_shared ctypes_bundle tight tight_aligned wide callbacks
         forged_notice doc_close constant_names tuple_names keyword_names
         levels notice_static
         options_static)
-    # The C program of ledger starts its threads with pthreads.
-    if(case STREQUAL "ledger" AND ANTIC_HOST_OS STREQUAL "windows")
-        continue()
-    endif()
     # A trace on Windows reads the notice of a module that exports it, and
     # the program of forged_notice exports none.
     if(case STREQUAL "forged_notice" AND ANTIC_HOST_OS STREQUAL "windows")
@@ -3618,7 +3614,6 @@ foreach(case
         "modules_constant_assigned|items"
         "modules_constraint_with_an_interface_not_met|items"
         "modules_direct_import_clash|diamond"
-        "modules_export_class_under_a_class|exports"
         "modules_export_constant_twice|exports"
         "modules_export_enum_under_a_struct|exports"
         "modules_export_struct_twice|exports"
@@ -3626,7 +3621,6 @@ foreach(case
         "modules_body_function_named_as_an_export|exports"
         "modules_body_function_named_as_an_export_function|exports"
         "modules_enum_value_named_as_an_export_function|exports"
-        "modules_export_struct_under_a_class|exports"
         "modules_export_struct_under_a_constant|exports"
         "modules_export_symbol_twice|exports"
         "modules_export_union_twice|exports"
@@ -3968,17 +3962,6 @@ add_expect_test(error_modules_library_exports_nothing STATUS 1
             --runtime "${ANTIC_RUNTIME_DIR}"
             -o "${CMAKE_CURRENT_BINARY_DIR}/modules_library_exports_nothing.a"
             modules_library_exports_nothing.anti)
-# A function of a class that the module exports is enough, and the
-# library builds without the warning: antic prints the line of the link
-# alone.
-add_expect_test(modules_library_exports_a_member STATUS 0
-    DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
-    PATTERN "^(cc main\\.c )?[^ ]*modules_library_exports_a_member\\.a [^ ]*anti_rt_license_stub\\.(o|obj) [^ ]*anti_rt\\.(a|lib)[^a-z]*$"
-    COMMAND "$<TARGET_FILE:antic>" --lib static
-            --runtime "${ANTIC_RUNTIME_DIR}"
-            -o "${CMAKE_CURRENT_BINARY_DIR}/modules_library_exports_a_member.a"
-            modules_library_exports_a_member.anti)
-
 add_expect_test(error_modules_library_kind STATUS 2
     DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/errors"
     PATTERN "--lib takes static or shared[^a-z]+not bundled"

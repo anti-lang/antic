@@ -158,7 +158,7 @@ A plain read, an assignment and `&x` of an atomic are refused. `add` and `sub` w
 import anti.io;
 import anti.text;
 
-export class Stats
+pub class Stats
 {
 	pub atomic hits: int = 0,
 	pub atomic busy: bool = false,
@@ -176,27 +176,27 @@ worker fn tally(chunk: []int) -> int
 	return chunk.len;
 }
 
-export fn bump(s: *Stats) -> int
+pub fn bump(s: *Stats) -> int
 {
 	return s.hits.add(1);
 }
 
-export fn read(s: *Stats) -> int
+pub fn read(s: *Stats) -> int
 {
 	return s.hits.load();
 }
 
-export fn write(s: *Stats, v: int)
+pub fn write(s: *Stats, v: int)
 {
 	s.hits.store(v);
 }
 
-export fn claim(s: *Stats) -> bool
+pub fn claim(s: *Stats) -> bool
 {
 	return s.busy.compare_swap(false, true);
 }
 
-export fn mask(s: *Stats, m: int) -> int
+pub fn mask(s: *Stats, m: int) -> int
 {
 	return s.hits.and(m);
 }
@@ -205,9 +205,10 @@ fn main() -> int
 {
 	let s = alloc Stats { };
 	let after = bump(s);
-	let before_swap = s.hits.swap(40);
+	let before_swap = s.hits.swap(41);
+	write(s, 40);
 	let sub = s.hits.sub(8);
-	let and = s.hits.and(48);
+	let and = mask(s, 48);
 	let or = s.hits.or(3);
 	let line = f"add {after}, swap {before_swap}, sub {sub}, and {and}, or {or}, load {read(s)}";
 	io.println(line);
@@ -359,7 +360,7 @@ class Stats
 
 An atomic operation is a call of the runtime in antic's own IR, `anti_rt_atomic_add` and its seven siblings, with the address, the width and the value. The emitter writes each as the atomic instruction of LLVM. The module below holds four functions of the example after opt.
 
-```llvm excerpt=counters target=linux-x86_64 mode=release
+```llvm excerpt=counters target=linux-x86_64 mode=release keep=functions
   %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
   %v3 = atomicrmw add ptr %v1, i64 1 seq_cst, align 8
   ret i64 %v3
@@ -382,22 +383,22 @@ An atomic operation is a call of the runtime in antic's own IR, `anti_rt_atomic_
 
 x86-64 has one instruction for each.
 
-```asm excerpt=counters target=linux-x86_64 mode=release
-<bump>:
+```asm excerpt=counters target=linux-x86_64 mode=release keep=functions
+<counters.bump>:
 movl $0x1, %eax
 lock
 xaddq %rax, 0x8(%rdi)
 retq
 ...
-<read>:
+<counters.read>:
 movq 0x8(%rdi), %rax
 retq
 ...
-<write>:
+<counters.write>:
 xchgq %rsi, 0x8(%rdi)
 retq
 ...
-<claim>:
+<counters.claim>:
 movb $0x1, %cl
 xorl %eax, %eax
 lock
@@ -412,15 +413,15 @@ sete %al
 
 x86-64 has no instruction that gives the value before an `and` or an `or`. `mask` returns it, so its `and` is a loop of `lock cmpxchgq`.
 
-```asm excerpt=counters target=linux-x86_64 mode=release
-<mask>:
+```asm excerpt=counters target=linux-x86_64 mode=release keep=functions
+<counters.mask>:
 movq 0x8(%rdi), %rax
 ...
 movq %rax, %rcx
 andq %rsi, %rcx
 lock
 cmpxchgq %rcx, 0x8(%rdi)
-jne 0x10 <mask+0x10>
+jne 0x10 <counters.mask+0x10>
 retq
 ```
 
@@ -430,21 +431,21 @@ retq
 
 linux-arm64 builds at the level `armv8.0`, which has no atomic add in one instruction. Each operation that reads and writes is a loop there.
 
-```asm excerpt=counters target=linux-arm64 mode=release
-<bump>:
+```asm excerpt=counters target=linux-arm64 mode=release keep=functions
+<counters.bump>:
 add x8, x0, #0x8
 ldaxr x0, [x8]
 add x9, x0, #0x1
 stlxr w10, x9, [x8]
-cbnz w10, 0x4 <bump+0x4>
+cbnz w10, 0x4 <counters.bump+0x4>
 ret
 ...
-<read>:
+<counters.read>:
 add x8, x0, #0x8
 ldar x0, [x8]
 ret
 ...
-<write>:
+<counters.write>:
 add x8, x0, #0x8
 stlr x1, [x8]
 ret
@@ -455,14 +456,14 @@ ret
 
 macos-arm64 builds at `armv8.5` and windows-arm64 at `armv8.2`. Both levels have the instructions of LSE, so the loop is one instruction.
 
-```asm excerpt=counters target=macos-arm64 mode=release
-<_bump>:
+```asm excerpt=counters target=macos-arm64 mode=release keep=functions
+<_counters.bump>:
 add x8, x0, #0x8
 mov w9, #0x1
 ldaddal x9, x0, [x8]
 ret
 ...
-<_claim>:
+<_counters.claim>:
 mov w8, #0x0
 add x9, x0, #0x10
 mov w10, #0x1

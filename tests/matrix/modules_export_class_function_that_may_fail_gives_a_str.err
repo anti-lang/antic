@@ -1,1 +1,0 @@
-modules_export_class_function_that_may_fail_gives_a_str.anti:12:9: error: the result of `Named.name` has type `str`, which C cannot represent

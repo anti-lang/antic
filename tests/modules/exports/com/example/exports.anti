@@ -1,5 +1,5 @@
 //! Every kind of item that `export` marks: a function, a function that may
-//! fail, a struct, a union, constants, and a class with a function. `export`
+//! fail, a struct, a union, constants, and a struct with functions. `export`
 //! implies `pub`, so another module of Anti reaches each one as it reaches a
 //! public item.
 
@@ -54,9 +54,9 @@ export fn export_fill(out: *Vec2, n: c.int)
 	out.y = n + 1;
 }
 
-export class Meter
+export struct Meter
 {
-	pub total: c.int = 0,
+	total: c.int,
 
 	pub fn add(self, n: c.int) -> c.int
 	{
@@ -64,7 +64,7 @@ export class Meter
 		return self.total;
 	}
 
-	export fn export_meter_reset(self)
+	pub fn reset(self)
 	{
 		self.total = 0;
 	}

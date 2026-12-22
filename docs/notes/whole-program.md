@@ -51,8 +51,7 @@ tools can observe.
 
 - Lowering gives every complete class an init function,
   `<Class>.init:written`, so a function of the class named `init` keeps its own name, by
-  `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. An export class keeps its C name
-  `anti_<Class>_init`. The class record names it.
+  `LOWER_WRITTEN` of `src/antic/lower_lowerer.h`. The class record names it.
 - The pass asks what the entries of the program reach, the way the optimizer's removal of
   unused functions marks them. When `anti_lang_Object_deserialize` is among them,
   `whole_reads_registry` says so and the pass writes `anti_rt_registry`. A dev build writes the registry

@@ -22,9 +22,7 @@ struct ir_reach {
    The entry is main of the unit entry, or every function of that unit
    when it has no main or when all is set, and every export fn and export
    global. A copy of a generic belongs to the unit that made it. A NULL
-   entry makes every function an entry. The table and the descriptor of
-   an export class are entries of their own, because C code reads them
-   and no Anti code has to. With all set, for the object of one module,
+   entry makes every function an entry. With all set, for the object of one module,
    every datum of the unit is an entry as well, because another module
    may name a descriptor that no function here does. A live declaration
    of a datum reaches the definition of the same module and name, which

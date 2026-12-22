@@ -3,8 +3,8 @@
    operators and its `construct` with the fields it sets. sema_declare.c
    declares the classes, their fields and their members first, and
    sema_check_classes checks each class once the whole module is
-   declared. sema_table_of gives lowering and the C header the primary
-   table of a class. */
+   declared. sema_table_of gives lowering the primary table of a
+   class. */
 
 #include <stdlib.h>
 #include <string.h>

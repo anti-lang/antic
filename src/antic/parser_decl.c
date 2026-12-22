@@ -419,8 +419,15 @@ static struct item *member_level(struct parser *p, const struct item *owner)
     m->pos = parser_pos_of(parser_peek(p));
     m->doc = parser_doc_before(p, TOKEN_DOC);
     m->owner = owner;
-    m->exported = parser_accept(p, TOKEN_EXPORT);
-    m->pub = m->exported || parser_accept(p, TOKEN_PUB);
+    /* DESIGN: no class crosses to C, so nothing of its body does. The
+       body of a struct and of an enum refuse the word in
+       refuse_class_word. */
+    if (parser_check(p, TOKEN_EXPORT)) {
+        parser_error_here(p, "a function of a class takes no `export`, since "
+                             "no class is exported");
+        return NULL;
+    }
+    m->pub = parser_accept(p, TOKEN_PUB);
     m->vis = m->pub ? VIS_PUB : VIS_PRIVATE;
     parser_refuse_word(p);
     /* `operator` before `fn` marks a function an operator calls. It is a

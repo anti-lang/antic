@@ -26,7 +26,7 @@ class Tagged
 	implements nm: Named,
 	atomic hits: int = 0,
 
-	export fn shown(self) -> int
+	pub fn shown(self) -> int
 	{
 		return 1;
 	}

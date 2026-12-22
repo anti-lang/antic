@@ -55,7 +55,7 @@ class_decl Tagged
     type int
     default
       int_lit 0
-  export function shown
+  pub function shown
     self
     result
       type int

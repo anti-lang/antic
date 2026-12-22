@@ -477,8 +477,7 @@ The C header, sorted by batch 3h of the third phase.
 | `scalar_name` | A type with no scalar name of C. | Every caller passes a scalar. |
 | `type_names_error` and `emit_tuples` | A type that is NULL. | Every caller passes the type of a field, a parameter or a result. |
 | `element_c_name` | A slice in the name of a tuple or a `?T`. | An exported signature that holds one is refused, since C cannot represent it. |
-| `class_fields` | The table pointer among the own fields of a class. | The root holds it, and the header writes the root as `anti_Object`. |
-| `member_signature` and `class_wrapper` | A parameter without a name. | The declaration and the library file both carry the name of every parameter. |
+| `member_signature` | A parameter without a name. | The declaration and the library file both carry the name of every parameter. |
 
 ## `src/antic/parser_decl.c`
 
@@ -1477,10 +1476,8 @@ they were. The line numbers are those of the coverage run of
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `c_representable` of `src/antic/sema_export.c`, line 57 | A field, a parameter or a result of the type of `none`. | `none` names no type, so only the literal has that type, and no declaration writes it. |
-| `sema_check_export` of `src/antic/sema_export.c` | The table pointer among the fields of an export class. | `anti.lang.Object` alone holds the table pointer, and every other class reaches it through its base. No class of a program is `Object`. |
 | `c_name_kind` of `src/antic/sema_export.c`, line 432 | A struct symbol without its type. | The checker declares every struct, class and enum with its type, and a library file carries the type of each. |
 | `sema_check_export` of `src/antic/sema_export.c`, line 625 | An export struct or union with `align(N)` and no field. | The parser refuses the empty body with `expected identifier`. |
-| `sema_check_export` of `src/antic/sema_export.c`, lines 581 and 584 | A function of an export class without its symbol or its type. | `declare_members` of `src/antic/sema_declare.c` gives every member of a class its symbol and every function its type, the error type among them. |
 | `sema_check_extern_fn` and `check_c_nullable` of `src/antic/sema_export.c`, lines 174, 248, 251 and 272 | An `extern fn` without its type, a type with fewer parameters than the declaration, a written result of type `void`, and a part of the error type. | The checker gives every `extern fn` its type, with one parameter per parameter of the declaration, since an `extern fn` takes no `self` and `may fail` is refused there. `void` names no type, so antic says `` unknown type `void` ``. A parameter or a result of the error type makes the whole function the error type, and the check returns at line 248 for it. |
 | `before` of `src/antic/sema_export.c`, line 676 | Two items that start on one line, a generic and a kept item. | Every source of a test stands in the canonical form, which `fmt_canonical` checks, and that form starts each item on a line of its own. A source in another form reaches the side. |
 | `sema_interface` of `src/antic/sema_export.c`, lines 724, 726, 741, 742, 748, 760, 761 and 768 | An item without its symbol or of the error type, a generic other than a function, a struct and a class, and a function without its function type or whose type has fewer parameters than its declaration. | The driver writes an interface after a check without an error, where every item has its symbol and its type. The parser takes type parameters on those three kinds of item alone, and the type of a function holds every parameter of its declaration, with the out pointer after them. |
@@ -1514,7 +1511,6 @@ the batch, at `0ff649a3`.
 | `lower_note_table_read` of `src/antic/lower_desc.c`, line 80 | A slot outside the table. | Every caller passes the slot that `lower_table_index` found. |
 | `foreign_class`, `note_table_write`, `lower_class_depth` and `lower_declared_copy` of `src/antic/lower_desc.c`, lines 100, 134, 236 and 1849 | No type, and a type that is no class. | Each walks the chain of a class up to the root, whose base ends it. |
 | `note_table_write` of `src/antic/lower_desc.c`, line 147 | A copy whose table holds more entries than the table of its generic. | A copy takes the functions of its generic, and no others. |
-| `lower_class_global` of `src/antic/lower_desc.c`, lines 286 and 291 | An export item that is no class. | Every caller passes a class. |
 | `type_id_of` of `src/antic/lower_desc.c`, line 449 | A kind past the table of the built-in types. | Every kind that the switch above it leaves to the table is a built-in scalar of it. |
 | `lower_class_table` of `src/antic/lower_desc.c`, lines 1887 and 1902 | An entry of a table without its item, its symbol or its function type. | `table_of` gives every entry the item of its function, the root's among them, and the checker gives each its symbol and its type. |
 | `lower_class_descriptor` of `src/antic/lower_desc.c`, lines 1645 and 1646 | A copy of a generic without its arguments or its parameters. | The checker makes a copy from one argument per parameter of a generic. |
@@ -1679,7 +1675,6 @@ line numbers are those of the sources after the batch.
 
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
-| `lower_class_construct` of `src/antic/lower_class.c`, line 304 | A `construct` without a symbol or without a body. | The function runs for the export classes of the module, whose functions the checker gave symbols, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |
 | `lower_find_member_fn` of `src/antic/lower_class.c`, line 386 | A name that no public function of the chain declares, and a chain that holds no class. | `call_fatal` asks for `fatal` of `anti.lang.Error`, and the table of an interface asks for an entry, which a public function of the interface or of a class above it declares. The base of a class is a class. |
 | `lower_interface_thunk` of `src/antic/lower_class.c`, line 425 | A thunk of one class, sub-object and function asked for twice. | Its one caller writes the table of a class and a sub-object once, and returns the table it wrote before. |
 | `lower_run_construct` of `src/antic/lower_class.c`, line 565 | A `construct` of the chain without a symbol or without a body. | The checker gives every function of a class body a symbol, a library file carries the body of a `construct` its class needs, and item 3 of "Answers of 2026-11-24" refuses `abstract fn construct`. |

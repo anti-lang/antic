@@ -69,7 +69,7 @@ class Marks
 		return self.c;
 	}
 	pub g: int
-	export fn fourth(self) -> int
+	pub fn fourth(self) -> int
 	{
 		return self.d;
 	}

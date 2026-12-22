@@ -752,9 +752,7 @@ static void dump_members(struct dumper *d, const struct item *it)
         const struct item *m = it->members[i];
         size_t start = begin(d, 1);
 
-        if (m->exported) {
-            text_append(d->out, "export ");
-        } else if (m->pub) {
+        if (m->pub) {
             text_append(d->out, "pub ");
         }
         label_name(d, m->kind == ITEM_CONST ? "const_decl" : "function", NULL,

@@ -289,3 +289,10 @@ each, until Eddie reviews them.
   with "a `worker fn` takes no type parameters". An integer literal as a type
   argument gets "expected a type". Reason: the rules refuse the forms and give no
   message.
+- `[provisional]` `P-10`: a refused `export` names what it stands before after
+  the text of the rule, ", and `Counter` is a class". `export` before an
+  `operator fn` gets the message of its body, since a hook stands in no other
+  place. `export` before a function of a class body gets "a function of a
+  class takes no `export`, since no class is exported". `lang.Error` crosses to
+  C behind a pointer alone. Reason: the rule gives one text for every form, and
+  `lang.Error` was the one class with a C layout.

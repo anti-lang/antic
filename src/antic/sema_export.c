@@ -22,8 +22,8 @@ static const char *keep_name(struct arena *arena, const char *text,
 /* DESIGN: `anti.lang.Error` crosses to C as `struct anti_Error *`, the
    type the object model gives the generated helpers. The header declares
    the tag itself and C never reads the layout, so an export signature
-   names the class without it being an `export class`. A class below it
-   has no C name and stays out. */
+   names the class behind a pointer although no class crosses to C. A
+   class below it has no C name and stays out. */
 /* Whether a value of type t has a C representation. That is a scalar
    other than char, a pointer to such a type, an exported struct or union,
    or a function pointer of such types. A struct field may also be a
@@ -44,7 +44,8 @@ static bool c_representable(const struct type *t, bool field,
         return field && t->length_of == NULL &&
                c_representable(t->element, true, hidden);
     case TYPE_POINTER:
-        return c_representable(t->element, false, hidden);
+        return types_is_lang_error(t->element) ||
+               c_representable(t->element, false, hidden);
     case TYPE_FN:
         for (i = 0; i < t->param_count; i++) {
             if (!c_representable(t->params[i], false, hidden)) {
@@ -55,7 +56,7 @@ static bool c_representable(const struct type *t, bool field,
                c_representable(t->result, false, hidden);
     case TYPE_STRUCT:
     case TYPE_CLASS:
-        if (t->item_exported || types_is_lang_error(t)) {
+        if (t->item_exported) {
             return true;
         }
         if (types_is_regex(t) || types_is_match(t)) {
@@ -346,9 +347,9 @@ static const char *c_library_header(const struct name *name)
     return stdint_defines(name) ? "<stdint.h>" : NULL;
 }
 
-/* What an export item whose C name is a tag, a macro or the prefix of
-   helpers is called in a message, as `struct`, `union`, `class`, `enum`
-   or `const`, or NULL for any other export symbol. */
+/* What an export item whose C name is a tag or a macro is called in a
+   message, as `struct`, `union`, `enum` or `const`, or NULL for any other
+   export symbol. */
 static const char *c_name_kind(const struct symbol *sym)
 {
     if (sym->kind == SYMBOL_CONST) {
@@ -360,8 +361,6 @@ static const char *c_name_kind(const struct symbol *sym)
     switch (sym->type->kind) {
     case TYPE_STRUCT:
         return sym->type->is_union ? "union" : "struct";
-    case TYPE_CLASS:
-        return "class";
     case TYPE_ENUM:
         return "enum";
     default:
@@ -369,12 +368,11 @@ static const char *c_name_kind(const struct symbol *sym)
     }
 }
 
-/* DESIGN: an export struct, union, class, enum or
-   constant is a name of the C header: a tag, the prefix of the helpers
-   of a class, or a macro. One header holds the interfaces
-   of every library a module imports. Another module that exports any of
-   these kinds under the same name gives the header two definitions of a
-   tag or of a helper, or a macro that replaces the tag. The item is
+/* DESIGN: an export struct, union, enum or constant is a name of the C
+   header: a tag or a macro. One header holds the interfaces of every
+   library a module imports. Another module that exports any of these
+   kinds under the same name gives the header two definitions of a tag, or
+   a macro that replaces the tag. The item is
    refused, as an `export fn` that has the symbol of another is, by item 5
    of "Answers of 2026-11-19" and 10 of "Answers of 2026-11-23" in
    docs/decisions.md. */
@@ -417,10 +415,8 @@ static const struct type *written_result(const struct type *t)
 
 /* DESIGN: an exported type writes the prototype of each public
    function of its body into the C header, so every such signature
-   follows the export rule. A `construct` with arguments of an export
-   class crosses as `anti_<Class>_construct` whatever its level, so its
-   parameters follow the rule as well. A function of an exported struct
-   or enum crosses as `<Type>_<fn>`. */
+   follows the export rule. A function of an exported struct or enum
+   crosses as `<Type>_<fn>`. */
 static void check_member_signatures(struct checker *c, const struct item *it)
 {
     char what[160];
@@ -431,10 +427,8 @@ static void check_member_signatures(struct checker *c, const struct item *it)
     for (i = 0; i < it->member_count; i++) {
         const struct item *m = it->members[i];
         const struct type *ft = m->symbol != NULL ? m->symbol->type : NULL;
-        bool made = it->kind == ITEM_CLASS && m->has_self &&
-                    m->param_count > 0 && sema_name_is(&m->name, "construct");
-        if (m->kind != ITEM_FN || m->is_operator || (!m->pub && !made) ||
-            ft == NULL || ft->kind != TYPE_FN) {
+        if (m->kind != ITEM_FN || m->is_operator || !m->pub || ft == NULL ||
+            ft->kind != TYPE_FN) {
             continue;
         }
         /* The out pointer of the `may fail` form carries the result,
@@ -718,28 +712,6 @@ void sema_check_export(struct checker *c, struct item *it)
             }
         }
         check_c_name_of_bodies(c, it, "fn");
-        return;
-    /* DESIGN: an export class crosses as its layout, its table type and
-       one prototype per public function. Every field and every public
-       signature therefore follows the export rule, and the base and the
-       table pointer are the compiler's own and always cross. A
-       `construct` with arguments crosses as `anti_<Class>_construct`
-       whatever its level, so its parameters follow the rule as well. */
-    case ITEM_CLASS:
-        check_c_name_once(c, it, "class");
-        for (i = 0; i < t->field_count; i++) {
-            if (t->fields[i].form == FIELD_BASE ||
-                t->fields[i].form == FIELD_TABLE) {
-                continue;
-            }
-            text_format(what, sizeof what,
-                        "the field `%.*s` of export class `%.*s`",
-                        (int)t->fields[i].name.length,
-                        t->fields[i].name.text,
-                        (int)it->name.length, it->name.text);
-            check_c_type(c, t->fields[i].pos, what, t->fields[i].type, true);
-        }
-        check_member_signatures(c, it);
         return;
     case ITEM_STRUCT:
     case ITEM_UNION:

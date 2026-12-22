@@ -87,6 +87,11 @@
 #       --memory-checks. `tests` is --tests, which keeps the `tests` block,
 #       `debug` is -g, and `cpu-<level>` is --cpu <level>, as in `cpu-v1`. A
 #       dump takes no option.
+#   ```llvm excerpt=<id> target=<target> mode=release keep=functions
+#   ```asm excerpt=<id> target=<target> mode=release keep=functions
+#       shows the functions of the module level of the block, which opt
+#       otherwise inlines into `main` and drops. `option=<option>` may
+#       follow.
 #   ```tokens excerpt=<id> target=<target> mode=<dev|release>
 #   ```ast excerpt=<id> target=<target> mode=<dev|release>
 #   ```types excerpt=<id> target=<target> mode=<dev|release>
@@ -156,6 +161,14 @@
 # caller is gone from it, and so is one that nothing reaches, since a
 # whole program keeps every function internal. The LTO link of a release
 # program may inline the runtime into what the excerpt shows as a call.
+#
+# DESIGN: `keep=functions` shows the code of a function that takes a
+# class. C sees no class, so no `export` keeps such a function, and a
+# release build holds its own functions internal. The run then gives antic
+# an opt that is a script. It writes `hidden` in place of `internal` on each
+# function `<id>.<name>` of the LLVM text and starts the pinned opt with the
+# arguments antic gave. Nothing else of the build changes. The script needs
+# a shell, and a host without one skips the excerpt.
 #
 # DESIGN: an `asm` excerpt reads llvm-objdump -d of an object that
 # llvm-mc assembles from the text llc wrote under -S, with the triple of
@@ -396,8 +409,9 @@ set(dump_kinds "tokens|ast|types|ir|opt")
 # for asm and what antic prints for a dump. `option` is "" or the name of
 # the one option of antic the build takes on top. The files stand in `dir`
 # as <id>.<mode>.<target>.s and beside it, with the option after the
-# target where there is one.
-function(excerpt_output out kind id module target mode option dir)
+# target where there is one. With `keep` set, the functions of the block
+# keep their code.
+function(excerpt_output out kind id module target mode keep option dir)
     set(base "${dir}/${id}.${mode}.${target}")
     set(extra "")
     if(option STREQUAL "debug")
@@ -413,6 +427,17 @@ function(excerpt_output out kind id module target mode option dir)
     set(dev "")
     if(mode STREQUAL "dev")
         set(dev --dev)
+    endif()
+    if(keep)
+        set(base "${base}.keep")
+        list(APPEND extra --opt "${base}.sh")
+        file(WRITE "${base}.sh" "#!/bin/sh
+for text; do :; done
+sed 's/^define internal \\(.*@${id}\\.[A-Za-z0-9_]*(\\)/define hidden \\1/' \"$text\" > \"$text.kept\"
+mv \"$text.kept\" \"$text\"
+exec \"${LLVM_OPT}\" \"$@\"
+")
+        file(CHMOD "${base}.sh" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE)
     endif()
     if(kind MATCHES "^(${dump_kinds})$")
         if(NOT EXISTS "${base}.${kind}")
@@ -621,6 +646,7 @@ foreach(document IN LISTS documents)
     set(excerpt_id "")
     set(excerpt_target "")
     set(excerpt_mode "")
+    set(excerpt_keep "")
     set(excerpt_option "")
     # With SPECIFICATION: the rule the blocks stand under, the number of
     # its blocks so far, whether a fence of another kind is open, and the
@@ -670,9 +696,15 @@ foreach(document IN LISTS documents)
                 message(FATAL_ERROR
                     "the excerpt at line ${block_line} of ${document} names the block `${excerpt_id}`, and no `anti` block before it carries that name")
             endif()
+            if(NOT excerpt_keep STREQUAL "" AND CMAKE_HOST_WIN32)
+                math(EXPR skipped "${skipped} + 1")
+                set(block "")
+                continue()
+            endif()
             excerpt_output(path "${excerpt_kind}" "${excerpt_id}"
                            "${module_${document_index}_${excerpt_id}}"
                            "${excerpt_target}" "${excerpt_mode}"
+                           "${excerpt_keep}"
                            "${excerpt_option}" "${dir}")
             excerpt_missing(missing "${block}" "${path}")
             if(NOT missing STREQUAL "")
@@ -894,23 +926,30 @@ foreach(document IN LISTS documents)
             endif()
             set(state block)
             math(EXPR block_line "${number} + 1")
-        elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) excerpt=([a-z][a-z0-9_]*) target=([a-z0-9_-]+) mode=(dev|release)( option=(checks|no-checks|memory-checks|tests|debug|cpu-[a-z0-9.]+))?$")
+        elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) excerpt=([a-z][a-z0-9_]*) target=([a-z0-9_-]+) mode=(dev|release)( keep=functions)?( option=(checks|no-checks|memory-checks|tests|debug|cpu-[a-z0-9.]+))?$")
             set(excerpt_kind "${CMAKE_MATCH_1}")
             set(excerpt_id "${CMAKE_MATCH_2}")
             set(excerpt_target "${CMAKE_MATCH_3}")
             set(excerpt_mode "${CMAKE_MATCH_4}")
-            set(excerpt_option "${CMAKE_MATCH_6}")
+            set(excerpt_keep "${CMAKE_MATCH_5}")
+            set(excerpt_option "${CMAKE_MATCH_7}")
             if(NOT excerpt_option STREQUAL "" AND
                excerpt_kind MATCHES "^(${dump_kinds})$")
                 message(FATAL_ERROR
                     "the ${excerpt_kind} excerpt at line ${number} of ${document} names an option, and a dump takes none")
+            endif()
+            if(NOT excerpt_keep STREQUAL "" AND
+               (excerpt_mode STREQUAL "dev" OR
+                excerpt_kind MATCHES "^(${dump_kinds})$"))
+                message(FATAL_ERROR
+                    "the ${excerpt_kind} excerpt at line ${number} of ${document} keeps functions, which an llvm or asm excerpt of a release build does alone")
             endif()
             set(state excerpt)
             set(block "")
             math(EXPR block_line "${number} + 1")
         elseif(line MATCHES "^```(llvm|asm|${dump_kinds}) ")
             message(FATAL_ERROR
-                "the excerpt at line ${number} of ${document} is not written as `${CMAKE_MATCH_1} excerpt=<id> target=<target> mode=<dev|release>`, with `option=<checks|no-checks|memory-checks|tests|debug|cpu-<level>>` after it for llvm and asm alone")
+                "the excerpt at line ${number} of ${document} is not written as `${CMAKE_MATCH_1} excerpt=<id> target=<target> mode=<dev|release>`, with `keep=functions` after a release mode and `option=<checks|no-checks|memory-checks|tests|debug|cpu-<level>>` after it for llvm and asm alone")
         elseif(line MATCHES "^```" AND NOT context_line EQUAL 0)
             message(FATAL_ERROR
                 "the context at line ${context_line} of ${document} stands before a block that is not `anti`")

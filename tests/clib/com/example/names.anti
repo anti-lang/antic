@@ -1,8 +1,8 @@
 //! What the header of a library writes for C: two field names that share their
-//! first 136 bytes, a float constant with a whole value, and a class whose
-//! table holds more than 64 public functions. Every C name stands for one type
-//! or function, the table of a class has the slots of antic's table, a class
-//! field has its type declared first, and every constant is a C literal.
+//! first 136 bytes, float constants, tuples of tuples and of functions, and a
+//! struct that holds a type declared later. Every C name stands for one type or
+//! function, a field has its type declared first, and every constant is a C
+//! literal.
 
 import anti.c;
 import anti.lang;
@@ -20,477 +20,44 @@ export const TWO_F32: f32 = 2.0;
 /// A whole f64, which C reads as a double.
 export const TWO_F64: f64 = 2.0;
 
-/// A class with 70 functions of its own.
-export class Many
+/// A struct whose fields hold a tuple, a `?T` and a struct declared later, and
+/// whose functions take a tuple and a struct declared later.
+export struct Holder
 {
-	n: c.int = 0,
+	pair: (c.int, c.int),
+	maybe: ?c.int,
+	later: Later,
 
-	export fn step0(self) -> c.int
+	/// The sum of a tuple that no function outside a body names.
+	pub fn sum(self, t: (c.int, c.int, c.int, c.int)) -> c.int
 	{
+		return t.0 + t.1 + t.2 + t.3;
+	}
+
+	/// The value of a struct declared after this one.
+	pub fn after(self, a: After) -> c.int
+	{
+		return a.w;
+	}
+
+	/// The code of an error, or zero for none. No other signature of the module
+	/// names the error class.
+	pub fn code_of(self, e: ?*lang.Error) -> c.int
+	{
+		if let found = e {
+			return found.code as c.int;
+		}
 		return 0;
 	}
-
-	export fn step1(self) -> c.int
-	{
-		return 1;
-	}
-
-	export fn step2(self) -> c.int
-	{
-		return 2;
-	}
-
-	export fn step3(self) -> c.int
-	{
-		return 3;
-	}
-
-	export fn step4(self) -> c.int
-	{
-		return 4;
-	}
-
-	export fn step5(self) -> c.int
-	{
-		return 5;
-	}
-
-	export fn step6(self) -> c.int
-	{
-		return 6;
-	}
-
-	export fn step7(self) -> c.int
-	{
-		return 7;
-	}
-
-	export fn step8(self) -> c.int
-	{
-		return 8;
-	}
-
-	export fn step9(self) -> c.int
-	{
-		return 9;
-	}
-
-	export fn step10(self) -> c.int
-	{
-		return 10;
-	}
-
-	export fn step11(self) -> c.int
-	{
-		return 11;
-	}
-
-	export fn step12(self) -> c.int
-	{
-		return 12;
-	}
-
-	export fn step13(self) -> c.int
-	{
-		return 13;
-	}
-
-	export fn step14(self) -> c.int
-	{
-		return 14;
-	}
-
-	export fn step15(self) -> c.int
-	{
-		return 15;
-	}
-
-	export fn step16(self) -> c.int
-	{
-		return 16;
-	}
-
-	export fn step17(self) -> c.int
-	{
-		return 17;
-	}
-
-	export fn step18(self) -> c.int
-	{
-		return 18;
-	}
-
-	export fn step19(self) -> c.int
-	{
-		return 19;
-	}
-
-	export fn step20(self) -> c.int
-	{
-		return 20;
-	}
-
-	export fn step21(self) -> c.int
-	{
-		return 21;
-	}
-
-	export fn step22(self) -> c.int
-	{
-		return 22;
-	}
-
-	export fn step23(self) -> c.int
-	{
-		return 23;
-	}
-
-	export fn step24(self) -> c.int
-	{
-		return 24;
-	}
-
-	export fn step25(self) -> c.int
-	{
-		return 25;
-	}
-
-	export fn step26(self) -> c.int
-	{
-		return 26;
-	}
-
-	export fn step27(self) -> c.int
-	{
-		return 27;
-	}
-
-	export fn step28(self) -> c.int
-	{
-		return 28;
-	}
-
-	export fn step29(self) -> c.int
-	{
-		return 29;
-	}
-
-	export fn step30(self) -> c.int
-	{
-		return 30;
-	}
-
-	export fn step31(self) -> c.int
-	{
-		return 31;
-	}
-
-	export fn step32(self) -> c.int
-	{
-		return 32;
-	}
-
-	export fn step33(self) -> c.int
-	{
-		return 33;
-	}
-
-	export fn step34(self) -> c.int
-	{
-		return 34;
-	}
-
-	export fn step35(self) -> c.int
-	{
-		return 35;
-	}
-
-	export fn step36(self) -> c.int
-	{
-		return 36;
-	}
-
-	export fn step37(self) -> c.int
-	{
-		return 37;
-	}
-
-	export fn step38(self) -> c.int
-	{
-		return 38;
-	}
-
-	export fn step39(self) -> c.int
-	{
-		return 39;
-	}
-
-	export fn step40(self) -> c.int
-	{
-		return 40;
-	}
-
-	export fn step41(self) -> c.int
-	{
-		return 41;
-	}
-
-	export fn step42(self) -> c.int
-	{
-		return 42;
-	}
-
-	export fn step43(self) -> c.int
-	{
-		return 43;
-	}
-
-	export fn step44(self) -> c.int
-	{
-		return 44;
-	}
-
-	export fn step45(self) -> c.int
-	{
-		return 45;
-	}
-
-	export fn step46(self) -> c.int
-	{
-		return 46;
-	}
-
-	export fn step47(self) -> c.int
-	{
-		return 47;
-	}
-
-	export fn step48(self) -> c.int
-	{
-		return 48;
-	}
-
-	export fn step49(self) -> c.int
-	{
-		return 49;
-	}
-
-	export fn step50(self) -> c.int
-	{
-		return 50;
-	}
-
-	export fn step51(self) -> c.int
-	{
-		return 51;
-	}
-
-	export fn step52(self) -> c.int
-	{
-		return 52;
-	}
-
-	export fn step53(self) -> c.int
-	{
-		return 53;
-	}
-
-	export fn step54(self) -> c.int
-	{
-		return 54;
-	}
-
-	export fn step55(self) -> c.int
-	{
-		return 55;
-	}
-
-	export fn step56(self) -> c.int
-	{
-		return 56;
-	}
-
-	export fn step57(self) -> c.int
-	{
-		return 57;
-	}
-
-	export fn step58(self) -> c.int
-	{
-		return 58;
-	}
-
-	export fn step59(self) -> c.int
-	{
-		return 59;
-	}
-
-	export fn step60(self) -> c.int
-	{
-		return 60;
-	}
-
-	export fn step61(self) -> c.int
-	{
-		return 61;
-	}
-
-	export fn step62(self) -> c.int
-	{
-		return 62;
-	}
-
-	export fn step63(self) -> c.int
-	{
-		return 63;
-	}
-
-	export fn step64(self) -> c.int
-	{
-		return 64;
-	}
-
-	export fn step65(self) -> c.int
-	{
-		return 65;
-	}
-
-	export fn step66(self) -> c.int
-	{
-		return 66;
-	}
-
-	export fn step67(self) -> c.int
-	{
-		return 67;
-	}
-
-	export fn step68(self) -> c.int
-	{
-		return 68;
-	}
-
-	export fn step69(self) -> c.int
-	{
-		return 69;
-	}
 }
 
-/// Two statics of one name in a chain take two slots of the table.
-export class Maker
-{
-	/// The static of the base, without `self`.
-	export fn make() -> c.int
-	{
-		return 1;
-	}
-
-	/// A function after the static.
-	export fn first(self) -> c.int
-	{
-		return 10;
-	}
-}
-
-/// The class below Maker, with a static of the same name.
-export class SubMaker inherits Maker
-{
-	/// The static of this level, with one parameter.
-	export fn make(x: c.int) -> c.int
-	{
-		return x;
-	}
-
-	/// A function after both statics.
-	export fn second(self) -> c.int
-	{
-		return 20;
-	}
-}
-
-/// What a Named can be asked.
-export abstract class Asked
-{
-	/// The answer.
-	pub abstract fn answer(self) -> c.int;
-}
-
-/// A class whose functions take the names of the helpers of the header.
-export class Named
-{
-	implements asked: Asked,
-	n: c.int = 0,
-
-	/// A construct that C reaches through the table as well.
-	export fn construct(self, n: c.int)
-	{
-		self.n = n;
-	}
-
-	/// The name of the helper that prepares an object.
-	export fn init(self) -> c.int
-	{
-		return self.n + 1;
-	}
-
-	/// The name of the helper of the table.
-	export fn vtable(self) -> c.int
-	{
-		return self.n + 2;
-	}
-
-	/// The name of the helper of the interface.
-	export fn as_Asked(self) -> c.int
-	{
-		return self.n + 3;
-	}
-
-	/// The name of the table of the interface.
-	export fn Asked_vtable(self) -> c.int
-	{
-		return self.n + 4;
-	}
-
-	/// A name that ends as an escaped one does.
-	export fn init_(self) -> c.int
-	{
-		return self.n + 5;
-	}
-
-	concrete fn answer(self) -> c.int
-	{
-		return self.n + 6;
-	}
-}
-
-/// A struct declared after the class that holds it.
+/// A struct declared after the struct that holds it.
 export struct Later
 {
 	v: c.int,
 }
 
-/// A class whose fields hold a tuple, a `?T` and a struct declared later, and
-/// whose functions take a tuple and a struct declared later.
-export class Holder
-{
-	pub pair: (c.int, c.int),
-	pub maybe: ?c.int,
-	pub later: Later,
-
-	/// The sum of a tuple that no function outside a class names.
-	export fn sum(self, t: (c.int, c.int, c.int, c.int)) -> c.int
-	{
-		return t.0 + t.1 + t.2 + t.3;
-	}
-
-	/// The value of a struct declared after the class.
-	export fn after(self, a: After) -> c.int
-	{
-		return a.w;
-	}
-}
-
-/// A struct declared after the class whose function takes it.
+/// A struct declared after the struct whose function takes it.
 export struct After
 {
 	w: c.int,

@@ -645,7 +645,7 @@ The kinds of values:
 | `==` | i32 `programs/twice`, int `programs/arith_facts`, u32 `programs/eq_hash_agree`, u64 `programs/effects_edges`, byte `programs/strings`, f32 `dump/constraints`, bool `programs/alias_pointers`, char `programs/hash_generic`, str `programs/const_text_compare`, pointer `programs/alias_pointers`, nullable pointer `programs/alias_pointers`, optional value `programs/alloc_owning`, tuple `programs/eq_hash_agree`, struct `modules/hashing/com/example/keys`, enum `matrix/modules_doc_comments`, class `matrix/classes_identity`, fixed array `programs/eq_arrays`, function value `programs/callbacks`, generic parameter `programs/eq_arrays`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, slice `matrix/values_equal_on_slice` | none |
 | `!=` | i8 `programs/llvm_division`, i16 `programs/scalar_ops`, i32 `programs/compare_bits`, int `programs/closures`, u16 `programs/scalar_ops`, u32 `programs/scalar_ops`, u64 `programs/llvm_division`, byte `programs/args`, f32 `programs/construct_args`, bool `programs/alias_access`, char `matrix/values_other_operators`, str `programs/const_text_compare`, pointer `matrix/classes_conversions`, nullable pointer `programs/alias_access`, optional value `programs/argument_order`, tuple `programs/eq_parts`, enum `matrix/values_other_operators`, class `std/collection_fields`, fixed array `programs/eq_arrays`, generic parameter `modules/generic_hooks/com/example/row`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, struct `matrix/values_other_operators`, slice `matrix/values_not_equal_on_slice`, function value `matrix/values_other_operators` | none |
 | `<` | i16 `programs/narrow_ops`, i32 `programs/alias_c_functions`, int `programs/alloc_owning`, u32 `programs/utf8`, u64 `programs/scalar_ops`, byte `programs/narrow_ops`, f32 `programs/construct_args`, str `programs/const_text_compare`, generic parameter `programs/caller_params`, i8 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_less_on_pointer`, struct `matrix/values_less_on_struct`, class `matrix/values_less_on_class` | none |
-| `<=` | i32 `clib/com/example/canvas`, int `programs/effects_edges`, u64 `programs/scalar_ops`, f32 `programs/construct_args`, str `programs/str_hooks`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u32 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, byte `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_less_equal_on_pointer`, struct `matrix/values_less_equal_on_struct`, class `matrix/values_less_equal_on_class` | none |
+| `<=` | i32 `matrix/values_bits_kinds`, int `programs/effects_edges`, u64 `programs/scalar_ops`, f32 `programs/construct_args`, str `programs/str_hooks`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u32 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, byte `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_less_equal_on_pointer`, struct `matrix/values_less_equal_on_struct`, class `matrix/values_less_equal_on_class` | none |
 | `>` | i32 `programs/alias_c_functions`, int `programs/arith_facts`, u32 `programs/out_place_forms`, u64 `programs/scalar_ops`, byte `programs/scalar_ops`, f32 `programs/object_model`, str `programs/const_text_compare`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i16 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_greater_on_pointer`, struct `matrix/values_greater_on_struct`, class `matrix/values_greater_on_class` | none |
 | `>=` | i16 `programs/narrow_ops`, i32 `clib/com/example/failing`, int `programs/fn_may_fail`, byte `programs/pattern_bytes`, str `programs/str_hooks`, generic parameter `dump/constraints`, i8 `matrix/values_bits_kinds`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_bits_kinds`, u16 `matrix/values_bits_kinds`, u32 `matrix/values_bits_kinds`, u64 `matrix/values_bits_kinds`, uint `matrix/values_bits_kinds`, f32 `matrix/values_float_kinds`, f64 `matrix/values_float_kinds`, char `matrix/values_other_operators`, pointer `matrix/values_greater_equal_on_pointer`, struct `matrix/values_greater_equal_on_struct`, class `matrix/values_greater_equal_on_class` | none |
 | unary `-` | i8 `programs/alias_bytes`, i16 `programs/alias_integers`, i32 `programs/alias_c_functions`, int `programs/alias_integers`, f32 `programs/construct_args`, i64 `matrix/values_bits_kinds`, u8 `matrix/values_negate_u8`, u16 `matrix/values_negate_u16`, u32 `matrix/values_negate_u32`, u64 `matrix/values_negate_u64`, byte `matrix/values_negate_byte`, f64 `matrix/values_float_kinds` | none |
@@ -1353,7 +1353,7 @@ Where two rules meet, and where three do:
 | `const` at module level | module level `programs/checker_context`, library module `modules/com/example/scale` | none |
 | `let` at module level, a module variable | module level `matrix/modules_variable_in_contexts`, generic `matrix/modules_variable_in_contexts`, library module `modules/generic_variable/com/example/tally` | none |
 | `pub` item | module level `programs/inherits_header`, generic `modules/access/com/example/ledger`, library module `modules/access/com/example/ledger` | none |
-| `export` item | module level `abi/abi_structs`, class body `clib/com/example/canvas`, library module `clib/com/example/geo`, generic `errors/generics` | none |
+| `export` item | module level `abi/abi_structs`, struct body `clib/com/example/names`, library module `clib/com/example/geo`, generic `errors/generics` | none |
 | `extern fn` | module level `programs/alias_access`, library module `modules/chain/com/example/animal` | none |
 | variadic `extern fn` | `programs/alias_access` | none |
 | module doc comment `//!` | `programs/alias_access` | none |
@@ -1480,12 +1480,12 @@ In one file, the refusals of `tests/matrix/`:
   `modules_direct_import_*`.
 - The visibility words: `matrix/modules_pub_*`, the refused levels
   `protected` and `internal` in `classes_protected_on_a_module_item`,
-  `modules_internal_field` and four more, and eight `modules_export_*` for
+  `modules_internal_field` and four more, and ten `modules_export_*` for
   what `export` does not mark.
 - An exported signature per kind of value C cannot hold: fifteen
-  `matrix/modules_export_function_takes_*` and two `_gives_*`. Fourteen
-  more hold a field of an exported struct, union and class, a
-  function of an exported class and an exported constant.
+  `matrix/modules_export_function_takes_*` and two `_gives_*`. Fifteen
+  more hold a field of an exported struct and union, a function of an
+  exported struct and an exported constant.
 - An `extern fn`: its forms, its pointers and its function pointers in
   eighteen `matrix/modules_extern_function_*`, four of them T089. Six
   `matrix/modules_variadic_argument_*` hold the types of a variadic
@@ -1514,8 +1514,8 @@ Where two rules meet, and where three do:
   `modules_diamond`.
 - An `extern fn`, a function pointer and a closure:
   `matrix/modules_extern_function_takes_a_closure`.
-- An exported class, a `construct` with arguments and a type C cannot
-  hold: `matrix/modules_export_class_construct_takes_a_str`.
+- An exported struct, a function of its body and a type C cannot hold:
+  `matrix/modules_export_struct_function_takes_a_str`.
 
 ### Checks
 

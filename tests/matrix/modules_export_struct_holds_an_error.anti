@@ -1,0 +1,16 @@
+//! C knows the error class behind a pointer alone, so an `export struct` holds
+//! none by value.
+
+import anti.c;
+import anti.lang;
+
+export struct Report
+{
+	n: c.int,
+	e: lang.Error,
+}
+
+fn main() -> int
+{
+	return 0;
+}

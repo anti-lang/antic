@@ -1,7 +1,7 @@
 /* The C header antic writes for a library: the structs, unions,
    constants and functions it exports, the tuples of an exported
-   signature, a bundled archive, owning structs, the functions of a class
-   and the include guard. */
+   signature, a bundled archive, the functions of a struct and the include
+   guard. */
 
 #include "../binary_stdio.h"
 #include "check.h"
@@ -54,39 +54,8 @@ static void header_of(const char *path, const char *source, bool bundled,
     text_free(&out);
 }
 
-/* An owning struct keeps its layout, and a comment before it says that
-   it owns what its parts own. A struct that owns nothing has none. */
-static void owning_structs(void)
-{
-    static const char note[] = "/* owning: it owns what its parts own. Copy "
-                               "it by value only to move it. */\n";
-    struct text out = {0};
-    const char *owner;
-    const char *plain;
-
-    if (header_text("com.example.geo",
-                    "import anti.c;\n"
-                    "export class Leaf { pub n: c.int = 0,"
-                    " fn destruct(self) { } }\n"
-                    "export struct Owner { leaf: Leaf, n: c.int }\n"
-                    "export struct Plain { n: c.int }\n",
-                    false, &out)) {
-        owner = strstr(text_cstr(&out), "typedef struct Owner {");
-        plain = strstr(text_cstr(&out), "typedef struct Plain {");
-        CHECK(owner != NULL && plain != NULL);
-        if (owner != NULL && plain != NULL) {
-            CHECK(owner - text_cstr(&out) >= (ptrdiff_t)strlen(note) &&
-                  strncmp(owner - strlen(note), note, strlen(note)) == 0);
-            CHECK(!(plain - text_cstr(&out) >= (ptrdiff_t)strlen(note) &&
-                    strncmp(plain - strlen(note), note, strlen(note)) == 0));
-        }
-    }
-    text_free(&out);
-}
-
 /* A tuple and a `?T` of an exported signature are named by their
-   elements, and an enum, a struct and a class among them by their C
-   names. */
+   elements, and an enum and a struct among them by their C names. */
 static void element_names(void)
 {
     struct text out = {0};
@@ -94,14 +63,13 @@ static void element_names(void)
     if (header_text("com.example.geo",
                     "export enum Color { Red, Blue }\n"
                     "export struct Shape { side: i32 }\n"
-                    "export class Box { pub n: i64 }\n"
                     "export fn pair(c: (Color, i64), s: ?Shape,"
-                    " b: (*Box, i64)) -> i64 { return c.1 + b.1; }\n",
+                    " b: (*Shape, i64)) -> i64 { return c.1 + b.1; }\n",
                     false, &out)) {
         CHECK(strstr(text_cstr(&out),
                      "int64_t pair(struct anti_tuple_5Color_int c, "
                      "struct anti_opt_5Shape s, "
-                     "struct anti_tuple_ptr_3Box_int b);\n") != NULL);
+                     "struct anti_tuple_ptr_5Shape_int b);\n") != NULL);
     }
     text_free(&out);
 }
@@ -127,33 +95,35 @@ static void optional_lengths(void)
     text_free(&out);
 }
 
-/* Every public function of a class has its prototype. An abstract class
-   has no complete value, so its construct with arguments gets no
-   function of C, which a class that is not abstract gets. */
-static void class_functions(void)
+/* Every public function of a struct has its prototype, and a private one
+   has none. A tuple that a function of a body alone names is declared
+   before it, and no class declares anything. */
+static void body_functions(void)
 {
+    static const char tuple[] = "struct anti_tuple_int_int {\n";
     struct text out = {0};
+    const char *declared;
+    const char *used;
 
     if (header_text("com.example.geo",
-                    "export class Account { pub total: i64,"
+                    "export struct Account { total: i64,"
                     " pub fn deposits(self, n: i64) { self.total += n; }"
-                    " pub fn withdraws(self, n: i64) { self.total -= n; } }\n"
-                    "export abstract class Base { pub n: i64,"
-                    " fn construct(self, n: i64) { self.n = n; }"
-                    " pub abstract fn area(self) -> i64; }\n"
-                    "export class Box { pub n: i64,"
-                    " fn construct(self, n: i64) { self.n = n; } }\n",
+                    " pub fn split(self, p: (int, int)) -> int {"
+                    " return p.0; }"
+                    " fn hidden(self) { } }\n"
+                    "pub class Box { pub n: i64,"
+                    " pub fn shown(self) -> i64 { return self.n; } }\n",
                     false, &out)) {
         CHECK(strstr(text_cstr(&out),
-                     "void Account_deposits(Account *self, int64_t n);\n") !=
-              NULL);
-        CHECK(strstr(text_cstr(&out),
-                     "void Account_withdraws(Account *self, int64_t n);\n") !=
-              NULL);
-        CHECK(strstr(text_cstr(&out), "anti_Base_construct") == NULL);
-        CHECK(strstr(text_cstr(&out),
-                     "void anti_Box_construct(Box *self, int64_t n);\n") !=
-              NULL);
+                     "void Account_deposits(Account * /* non-null */ self, "
+                     "int64_t n);\n") != NULL);
+        declared = strstr(text_cstr(&out), tuple);
+        used = strstr(text_cstr(&out),
+                      "int64_t Account_split(Account * /* non-null */ self, "
+                      "struct anti_tuple_int_int p);\n");
+        CHECK(declared != NULL && used != NULL && declared < used);
+        CHECK(strstr(text_cstr(&out), "hidden") == NULL);
+        CHECK(strstr(text_cstr(&out), "Box") == NULL);
     }
     text_free(&out);
 }
@@ -375,9 +345,8 @@ void test_header(void)
               "#endif\n"
               "\n"
               "#endif\n");
-    owning_structs();
     element_names();
     optional_lengths();
-    class_functions();
+    body_functions();
     guard_names();
 }

@@ -1,0 +1,19 @@
+//! No class crosses to C, and no function of one does, so a function of a class
+//! takes no `export`.
+
+import anti.c;
+
+class Counter
+{
+	pub n: c.int = 0,
+
+	export fn read(self) -> c.int
+	{
+		return self.n;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

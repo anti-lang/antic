@@ -488,21 +488,14 @@ static void report_diagnostics(const struct options *o,
     }
 }
 
-/* Whether the module exports an item, or a function of a class body. */
+/* Whether the module exports an item. */
 static bool exports_something(const struct module *tree)
 {
     size_t i;
-    size_t j;
 
     for (i = 0; i < tree->item_count; i++) {
-        const struct item *it = tree->items[i];
-        if (it->exported) {
+        if (tree->items[i]->exported) {
             return true;
-        }
-        for (j = 0; j < it->member_count; j++) {
-            if (it->members[j]->exported) {
-                return true;
-            }
         }
     }
     return false;

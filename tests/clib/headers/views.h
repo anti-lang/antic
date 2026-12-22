@@ -18,16 +18,6 @@ extern "C" {
    or NULL on success. C passes it on and never reads its layout. */
 struct anti_Error;
 
-/* The root of every class chain, and the record at entry 0 of
-   every table. A C program reads the layout and never builds one. */
-typedef struct anti_descriptor anti_descriptor;
-typedef struct anti_Object {
-    const void *vtable;
-} anti_Object;
-
-/* Run the destruct chain of the object, free what it owns and free it. */
-void anti_rt_delete(void *object, const anti_descriptor *type);
-
 /**
  * The levels of a log.
  *
@@ -65,214 +55,11 @@ typedef struct Header {
 } Header;
 #pragma pack(pop)
 
-typedef struct Box Box;
-typedef struct Box_vtable {
-    const void *descriptor;
-    /* The five functions of anti.lang.Object. They take and give Anti
-       values, so C reads their slots and does not call them. */
-    void *type_name;
-    void *to_text;
-    void *serialize;
-    void *destruct;
-    void *copy;
-    uint32_t (*size)(Box *self);
-} Box_vtable;
-
-/** A class with a private field and a packed field. */
-struct Box {
-    anti_Object base;
-    Header head;   /* private */
-    int32_t depth;   /* private */
-    int32_t width;
-};
-
-extern const anti_descriptor anti_Box_descriptor;
-extern const Box_vtable anti_Box_vtable;
-void anti_Box_init(Box *self);
-static inline void anti_Box_delete(Box *self)
-{
-    anti_rt_delete(self, &anti_Box_descriptor);
-}
-
-/** The size the header names. */
-uint32_t Box_size(Box *self);
-
-static inline uint32_t anti_Box_size(Box *self)
-{
-    return ((const Box_vtable *)self->base.vtable)->size(self);
-}
-
-typedef struct Named Named;
-typedef struct Named_vtable {
-    const void *descriptor;
-    /* The five functions of anti.lang.Object. They take and give Anti
-       values, so C reads their slots and does not call them. */
-    void *type_name;
-    void *to_text;
-    void *serialize;
-    void *destruct;
-    void *copy;
-    int32_t (*length)(Named *self);
-} Named_vtable;
-
-/** What has a name. */
-struct Named {
-    anti_Object base;
-};
-
-extern const anti_descriptor anti_Named_descriptor;
-/* Named is abstract: no table and no init, because it has no complete value. */
-static inline void anti_Named_delete(Named *self)
-{
-    anti_rt_delete(self, &anti_Named_descriptor);
-}
-
-
-/** The length of the name. */
-static inline int32_t anti_Named_length(Named *self)
-{
-    return ((const Named_vtable *)self->base.vtable)->length(self);
-}
-
-typedef struct Tag Tag;
-typedef struct Tag_vtable {
-    const void *descriptor;
-    /* The five functions of anti.lang.Object. They take and give Anti
-       values, so C reads their slots and does not call them. */
-    void *type_name;
-    void *to_text;
-    void *serialize;
-    void *destruct;
-    void *copy;
-    int32_t (*length)(Tag *self);
-} Tag_vtable;
-
-/** A class that has a name. */
-struct Tag {
-    anti_Object base;
-    Named named;   /* private */
-    int32_t id;
-};
-
-extern const anti_descriptor anti_Tag_descriptor;
-extern const Tag_vtable anti_Tag_vtable;
-void anti_Tag_init(Tag *self);
-static inline void anti_Tag_delete(Tag *self)
-{
-    anti_rt_delete(self, &anti_Tag_descriptor);
-}
-
-extern const Named_vtable anti_Tag_Named_vtable;
-static inline Named *anti_Tag_as_Named(Tag *self)
-{
-    return &self->named;
-}
-int32_t Tag_length(Tag *self);
-
-static inline int32_t anti_Tag_length(Tag *self)
-{
-    return ((const Tag_vtable *)self->base.vtable)->length(self);
-}
-
-typedef struct LongTag LongTag;
-typedef struct LongTag_vtable {
-    const void *descriptor;
-    /* The five functions of anti.lang.Object. They take and give Anti
-       values, so C reads their slots and does not call them. */
-    void *type_name;
-    void *to_text;
-    void *serialize;
-    void *destruct;
-    void *copy;
-    int32_t (*length)(LongTag *self);
-    int32_t (*code_of)(LongTag *self, struct anti_Error *e);
-} LongTag_vtable;
-
-/** A class that takes its name from its base. */
-struct LongTag {
-    Tag base;
-    int32_t extra;
-};
-
-extern const anti_descriptor anti_LongTag_descriptor;
-extern const LongTag_vtable anti_LongTag_vtable;
-void anti_LongTag_init(LongTag *self);
-static inline void anti_LongTag_delete(LongTag *self)
-{
-    anti_rt_delete(self, &anti_LongTag_descriptor);
-}
-
-extern const Named_vtable anti_LongTag_Named_vtable;
-static inline Named *anti_LongTag_as_Named(LongTag *self)
-{
-    return &self->base.named;
-}
-/** The code of an error, or zero for none. */
-int32_t LongTag_code_of(LongTag *self, struct anti_Error *e);
-
-static inline int32_t anti_LongTag_length(LongTag *self)
-{
-    return ((const LongTag_vtable *)self->base.base.vtable)->length(self);
-}
-static inline int32_t anti_LongTag_code_of(LongTag *self, struct anti_Error *e)
-{
-    return ((const LongTag_vtable *)self->base.base.vtable)->code_of(self, e);
-}
-
-typedef struct Tally Tally;
-typedef struct Tally_vtable {
-    const void *descriptor;
-    /* The five functions of anti.lang.Object. They take and give Anti
-       values, so C reads their slots and does not call them. */
-    void *type_name;
-    void *to_text;
-    void *serialize;
-    void (*destruct)(Tally *self);
-    void *copy;
-    void (*construct)(Tally *self);
-    void (*add)(Tally *self, int32_t n);
-    int32_t (*sum)(Tally *self);
-} Tally_vtable;
-
-/** A class with a construct and a destruct. */
-struct Tally {
-    anti_Object base;
-    int32_t total;   /* private */
-};
-
-extern const anti_descriptor anti_Tally_descriptor;
-extern const Tally_vtable anti_Tally_vtable;
-void anti_Tally_init(Tally *self);
-static inline void anti_Tally_delete(Tally *self)
-{
-    anti_rt_delete(self, &anti_Tally_descriptor);
-}
-
-/** Nothing to release. */
-void Tally_destruct(Tally *self);
-/** Start at zero. */
-void Tally_construct(Tally *self);
-/** Add to the total. */
-void Tally_add(Tally *self, int32_t n);
-/** The total. */
-int32_t Tally_sum(Tally *self);
-
-static inline void anti_Tally_destruct(Tally *self)
-{
-     ((const Tally_vtable *)self->base.vtable)->destruct(self);
-}
-static inline void anti_Tally_construct_(Tally *self)
-{
-     ((const Tally_vtable *)self->base.vtable)->construct(self);
-}
-static inline void anti_Tally_add(Tally *self, int32_t n)
-{
-     ((const Tally_vtable *)self->base.vtable)->add(self, n);
-}
-static inline int32_t anti_Tally_sum(Tally *self)
-{
-    return ((const Tally_vtable *)self->base.vtable)->sum(self);
-}
+/** A struct with a packed field. */
+typedef struct Box {
+    Header head;
+    int32_t depth;
+} Box;
 
 /* The optional value ?i32. */
 struct anti_opt_i32 {
@@ -292,6 +79,9 @@ int32_t limit_of(Limits l);
 int32_t attempt(struct anti_Error *(*f)(int32_t, int32_t * /* non-null */, void *), void *f_context, int32_t n);
 /** The whole of a union. */
 uint64_t whole_of(Either e);
+
+/** The size the header names. */
+uint32_t Box_size(Box * /* non-null */ self);
 
 #ifdef __cplusplus
 }

@@ -260,26 +260,7 @@ struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
     struct text name = {0};
     struct ir_global *g;
 
-    /* DESIGN: an export class gives its table and its descriptor the C
-       names the generated header declares, so C code reads them. It
-       exports the table and the descriptor of each sub-object of an
-       interface as well, and their symbols are C names, `Circle_dr_table`,
-       which a `:` would make no C identifier. They keep `Class.part`. Every
-       other part keeps the name `Class.part:written` of its module, by
-       LOWER_WRITTEN. */
-    if (t->item_exported && t->kind == TYPE_CLASS &&
-        (strcmp(suffix, "table") == 0 || strcmp(suffix, "descriptor") == 0)) {
-        text_appendf(&name, "anti_%.*s_%s", (int)t->name.length, t->name.text,
-                     strcmp(suffix, "table") == 0 ? "vtable" : "descriptor");
-    } else if (t->item_exported && t->kind == TYPE_CLASS &&
-               strstr(suffix, LOWER_SUB_PART) != NULL) {
-        size_t at = strcspn(suffix, LOWER_SUB_PART);
-        types_symbol_name(&name, t);
-        text_appendf(&name, ".%.*s.%s", (int)at, suffix,
-                     suffix + at + strlen(LOWER_SUB_PART));
-    } else {
-        lower_class_part(&name, t, suffix);
-    }
+    lower_class_part(&name, t, suffix);
     g = lower_find_global(m, module, text_cstr(&name));
     /* DESIGN: a class's table and descriptor belong to the module that
        declares it, which writes them whether it builds one or not. A
@@ -292,7 +273,6 @@ struct ir_global *lower_class_global(struct lowerer *l, const struct type *t,
     if (g == NULL && !lower_defines(l, t, module)) {
         g = ir_global_add(m, module, text_cstr(&name), NULL, 0, 1);
         g->is_extern = true;
-        g->exported = t->item_exported;
     }
     if (g == NULL) {
         *module_out = module;
@@ -1041,7 +1021,6 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
     value = ir_const_agg(l->m, ir_aggregate(lower_descriptor_agg(l)),
                          RT_DESCRIPTOR_ITEM_COUNT);
     g = ir_global_add_value(l->m, module, name, value);
-    g->exported = t->item_exported;
     free(module);
     free(name);
     text.bytes = t->name.text;
@@ -1188,7 +1167,6 @@ static struct ir_global *interface_descriptor(struct lowerer *l,
         ir_sym_offset_of(l->m, lower_agg_of(l, sub->home),
                          (uint32_t)(sub - sub->home->fields));
     g = ir_global_add_value(l->m, module, name, value);
-    g->exported = t->item_exported;
     free(module);
     free(name);
     return g;
@@ -1299,7 +1277,6 @@ struct ir_global *lower_class_table(struct lowerer *l, const struct type *t)
     value = ir_const_agg(m, ir_aggregate(lower_table_agg(l, table.count + 1)),
                          table.count + 1);
     g = ir_global_add_value(m, module, name, value);
-    g->exported = t->item_exported;
     value->items[0].kind = IR_CONST_ADDR;
     value->items[0].scalar = IR_PTR;
     value->items[0].global = lower_class_descriptor(l, t)->index;
@@ -1358,7 +1335,6 @@ struct ir_global *lower_interface_table(struct lowerer *l,
     value = ir_const_agg(m, ir_aggregate(lower_table_agg(l, table.count + 1)),
                          table.count + 1);
     g = ir_global_add_value(m, module, name, value);
-    g->exported = t->item_exported;
     value->items[0].kind = IR_CONST_ADDR;
     value->items[0].scalar = IR_PTR;
     value->items[0].global = interface_descriptor(l, t, sub)->index;
@@ -1434,7 +1410,7 @@ void lower_class_record(struct lowerer *l, const struct item *it)
     if (!it->is_abstract) {
         struct text init = {0};
         const struct ir_function *f;
-        lower_init_name(t, it->exported, &init);
+        lower_class_part(&init, t, "init");
         f = lower_find_function(l->m, module_path, text_cstr(&init));
         text_free(&init);
         c->init = f != NULL ? f->index : IR_NO_INDEX;

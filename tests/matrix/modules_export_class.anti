@@ -1,0 +1,19 @@
+//! No class crosses to C, so `export` before one is refused.
+
+import anti.c;
+
+export class Counter
+{
+	pub n: c.int = 0,
+
+	/// The count.
+	pub fn read(self) -> c.int
+	{
+		return self.n;
+	}
+}
+
+fn main() -> int
+{
+	return 0;
+}

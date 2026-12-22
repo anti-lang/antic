@@ -22,21 +22,10 @@ bool lower_has_default(const struct struct_field *field)
 /* DESIGN: every complete class has a function that prepares an object
    allocated elsewhere. It stores the table pointers and writes the
    default of every field of the chain, as a literal of the class does.
-   Then it runs construct when that takes no arguments. An export
-   class gives it to C as `anti_<Class>_init`. The registry that
-   `Object.deserialize` reads names it for the others as
-   `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
+   Then it runs construct when that takes no arguments. The registry that
+   `Object.deserialize` reads names it as `<Class>.init:written`, by LOWER_WRITTEN, so a function of the class
    named `init` keeps its own name. An abstract class has no complete
    value and therefore none. */
-void lower_init_name(const struct type *t, bool exported, struct text *out)
-{
-    if (exported) {
-        text_appendf(out, "anti_%.*s_init",
-                     (int)t->name.length, t->name.text);
-        return;
-    }
-    lower_class_part(out, t, "init");
-}
 
 /* The init function of class t, declared in the module that declares t
    and referred to from any other. */
@@ -47,7 +36,7 @@ static struct ir_function *lower_init_function(struct lowerer *l,
     struct ir_function *f;
     struct text name = {0};
 
-    lower_init_name(t, t->item_exported, &name);
+    lower_class_part(&name, t, "init");
     f = lower_find_function(l->m, module, text_cstr(&name));
     if (f == NULL) {
         f = lower_defines(l, t, module)
@@ -55,7 +44,6 @@ static struct ir_function *lower_init_function(struct lowerer *l,
                                   IR_NO_AGG)
                 : ir_declare_add(l->m, module, text_cstr(&name), IR_VOID,
                                  IR_NO_AGG);
-        f->exported = t->item_exported;
         ir_param_add(f, IR_PTR, IR_NO_AGG);
     }
     text_free(&name);
@@ -135,65 +123,6 @@ void lower_class_init(struct lowerer *l, const struct item *it)
     lower_prepare_object(l, t, NULL, self);
     lower_run_construct(l, t, self);
     ir_ret(l->f, l->b, IR_VOID, lower_none());
-}
-
-/* DESIGN: an export class whose `construct` takes arguments gives C
-   `anti_<Class>_construct(self, args...)`, the counterpart of
-   `Class(args)`. It prepares self as the init of the class does, then
-   runs `construct` with the arguments and returns what that returns: the
-   error of one that may fail, and nothing otherwise. C then needs no
-   call of the init first, and cannot forget one. */
-void lower_class_construct(struct lowerer *l, const struct item *it)
-{
-    static const struct name construct_name = {"construct", 9};
-    const struct type *t = it->symbol->type;
-    const struct item *m = NULL;
-    const struct type *sig;
-    struct ir_function *target;
-    struct ir_function *f;
-    struct ir_operand *args;
-    struct ir_operand self;
-    uint32_t value;
-    struct text name = {0};
-    size_t i;
-
-    for (i = 0; i < t->member_count; i++) {
-        const struct item *c = t->members[i];
-        if (c->kind == ITEM_FN && lower_same_name(&c->name, &construct_name) &&
-            c->symbol != NULL && lower_has_body(c) && c->param_count > 0) {
-            m = c;
-        }
-    }
-    if (m == NULL) {
-        return;
-    }
-    sig = m->symbol->type;
-    target = lower_callee_function(l, m->symbol);
-    text_appendf(&name, "anti_%.*s_construct",
-                 (int)t->name.length, t->name.text);
-    f = ir_function_add(l->m, l->module_name, text_cstr(&name),
-                        lower_ir_type_of(sig->result), IR_NO_AGG);
-    text_free(&name);
-    f->exported = true;
-    lower_add_params(l, f, sig, m->symbol);
-    l->f = f;
-    l->b = ir_block_add(f);
-    self = lower_temp(l, f->params[0].temp);
-    lower_prepare_object(l, t, NULL, self);
-    lower_run_construct(l, t, self);
-    args = alloc_zeroed(f->param_count, sizeof *args);
-    for (i = 0; i < f->param_count; i++) {
-        args[i] = lower_temp(l, f->params[i].temp);
-    }
-    value = ir_call(l->f, l->b, lower_ir_type_of(sig->result),
-                    ir_func_op(target),
-                    args, f->param_count);
-    free(args);
-    if (sig->result->kind == TYPE_VOID) {
-        ir_ret(l->f, l->b, IR_VOID, lower_none());
-        return;
-    }
-    ir_ret(l->f, l->b, IR_PTR, lower_temp(l, value));
 }
 
 /* Branch to a new block when the class value at p has a table, and give

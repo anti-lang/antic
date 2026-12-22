@@ -3,5 +3,5 @@ export fn and export struct 11 25
 export union 1 4
 export fn that may fail 5 -1
 export fn with a pointer 6 7
-export class 11 0
+functions of an export struct 11 0
 exported struct as a parameter 7 7

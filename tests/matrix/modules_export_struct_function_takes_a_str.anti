@@ -1,11 +1,11 @@
-//! A public function of an `export class` crosses to C, so its parameters have
+//! A public function of an `export struct` crosses to C, so its parameters have
 //! types that C can hold, and a `str` is none.
 
 import anti.c;
 
-export class Named
+export struct Named
 {
-	pub n: c.int = 0,
+	n: c.int,
 
 	pub fn rename(self, name: str)
 	{

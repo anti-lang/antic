@@ -1,13 +1,13 @@
-//! The result of a public function of an `export class` that may fail has a
+//! The result of a public function of an `export struct` that may fail has a
 //! type that C can hold, and the refusal names the result that the function
 //! declares and no parameter.
 
 import anti.c;
 import anti.lang;
 
-export class Named
+export struct Named
 {
-	pub n: c.int = 0,
+	n: c.int,
 
 	pub fn name(self) -> str may fail
 	{

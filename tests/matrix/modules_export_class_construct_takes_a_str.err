@@ -1,1 +1,0 @@
-modules_export_class_construct_takes_a_str.anti:11:5: error: the parameter 1 of `Named.construct` has type `str`, which C cannot represent

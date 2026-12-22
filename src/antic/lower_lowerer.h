@@ -210,7 +210,7 @@ enum check_kind {
    `abstract fn` leaves its entry zero until a class fills it. */
 
 /* The entries of the primary table of a class, struct table_entry of
-   sema.h, which sema_table_of orders for lowering and the C header. */
+   sema.h, which sema_table_of orders. */
 struct table {
     struct table_entry *entries;
     size_t count;
@@ -400,14 +400,12 @@ void lower_run_construct(struct lowerer *l, const struct type *t,
 void lower_store_interface_tables(struct lowerer *l, const struct type *t,
                                   struct ir_operand dest);
 bool lower_has_default(const struct struct_field *field);
-void lower_init_name(const struct type *t, bool exported, struct text *out);
 void lower_store_field_default(struct lowerer *l, const struct type *owner,
                                size_t i, struct ir_operand object);
 struct ir_operand lower_construct(struct lowerer *l,
                                   const struct expr *e,
                                   struct ir_operand dest);
 void lower_class_init(struct lowerer *l, const struct item *it);
-void lower_class_construct(struct lowerer *l, const struct item *it);
 const struct item *lower_find_member_fn(const struct type *t,
                                         const struct name *name);
 struct ir_function *lower_interface_thunk(struct lowerer *l,
@@ -435,8 +433,7 @@ struct ir_global *lower_module_descriptor(struct lowerer *l,
 uint32_t lower_class_depth(const struct type *t);
 /* DESIGN: the end of the name of a part the compiler writes for a class,
    `<Class>.<part>:written`. The init of the class, its table, its
-   descriptor and the rest of its data carry it, apart from the data an
-   export class exports under a C name. A function and a static
+   descriptor and the rest of its data carry it. A function and a static
    of the class are `<Class>.<name>`, and a name a program writes holds a
    `:` nowhere. No member of a class then takes the name of a part, as
    `pub fn init(self)` took that of the init before (T209). The teardown
@@ -453,8 +450,7 @@ void lower_class_part(struct text *out, const struct type *t,
    kept them apart from the parts of a type that v1 nested in the class
    under the name of the field (T216). v2 nests no type, and no other name
    takes that place. The `:` stays until Eddie decides, since a change
-   moves the symbol of every such part. An export class keeps the C name
-   `Circle_dr_table` of the table and the descriptor it exports. */
+   moves the symbol of every such part. */
 #define LOWER_SUB_PART ":"
 /* Append to out `<field>:`, which every part of the sub-object of the
    field sub starts with. */

@@ -1,0 +1,14 @@
+//! No class crosses to C, one that others implement among them, so `export`
+//! before an `abstract class` is refused.
+
+import anti.c;
+
+export abstract class Shape
+{
+	pub abstract fn area(self) -> c.int;
+}
+
+fn main() -> int
+{
+	return 0;
+}

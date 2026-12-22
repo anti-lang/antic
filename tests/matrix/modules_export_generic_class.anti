@@ -1,4 +1,4 @@
-//! An `export class` has one layout for C and cannot be generic.
+//! A generic class gets the one message that `export` takes no class.
 
 export class Box<T>
 {

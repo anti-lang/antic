@@ -8,7 +8,7 @@
 #   HEADERS   tests/clib/headers, with the headers antic must write
 #   WORK      a directory for the output
 #   CASE      static, shared, exports, two, loader, header, bundle, twice,
-#             classes, failing, tuples, ledger, names, generics,
+#             failing, tuples, names, generics,
 #             optional, forms, views,
 #             never, never_cpp, ctypes, ctypes_shared, ctypes_bundle,
 #             tight, tight_aligned, wide, callbacks, forged_notice,
@@ -238,27 +238,6 @@ if(CASE STREQUAL "static")
     program("${dir}/roundtrip${EXE}" OPTIONS -I "${dir}"
             SOURCES "${SOURCES}/roundtrip.c" INPUTS ${inputs})
     expect_output("${dir}/roundtrip${EXE}" "${SOURCES}/roundtrip.expected")
-elseif(CASE STREQUAL "classes")
-    # A C program builds an Anti class, calls through its table and ends
-    # it. The header compiles as C11 and as C++17.
-    library(canvas static "${dir}")
-    expect_header("${dir}/canvas.h" canvas.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/canvas${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/canvas.c"
-            INPUTS "${library_file}" "${runtime_library}")
-    expect_output("${dir}/canvas${EXE}" "${SOURCES}/canvas.expected")
-    # The copy finds ../binary_stdio.h through the directory of canvas.c.
-    configure_file("${SOURCES}/canvas.c" "${dir}/canvas.cpp" COPYONLY)
-    if(CMAKE_HOST_WIN32)
-        tool_run("" ${CXX} -std=c++17 -fsyntax-only -I "${dir}" -I "${SOURCES}"
-                    "${dir}/canvas.cpp")
-    else()
-        tool_run("" ${CXX} -std=c++17 -I "${dir}" -I "${SOURCES}" "${dir}/canvas.cpp"
-                    "${library_file}" "${runtime_library}" ${LINK} -o "${dir}/canvaspp")
-        expect_output("${dir}/canvaspp" "${SOURCES}/canvas.expected")
-    endif()
 elseif(CASE STREQUAL "failing")
     # Two `may fail` functions cross to C as `?*Error f(args, R *out)`, and
     # the header says in a comment that each may fail.
@@ -310,10 +289,8 @@ elseif(CASE STREQUAL "forms")
 elseif(CASE STREQUAL "views")
     # More forms of a header that no other library holds: an enum, an
     # optional result, types that name themselves, a field named as a
-    # macro of <stdint.h>, a pointer parameter, the error in a signature, an
-    # interface of a base class, a protected field, a packed type of a
-    # class and a class with a construct and a destruct. The header compiles
-    # as C++17 as well.
+    # macro of <stdint.h>, a pointer parameter, the error in a signature and
+    # a packed struct inside another. The header compiles as C++17 as well.
     library(views static "${dir}")
     expect_header("${dir}/views.h" views.h)
     string(STRIP "${tool_stdout}" line)
@@ -342,8 +319,8 @@ elseif(CASE STREQUAL "never" OR CASE STREQUAL "never_cpp")
                     "${SOURCES}/never.cpp")
     endif()
 elseif(CASE STREQUAL "tight")
-    # The struct the header writes for a packed class has the size Anti
-    # gives the class.
+    # The struct the header writes for a packed struct has the size Anti
+    # gives it.
     library(tight static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
@@ -363,8 +340,8 @@ elseif(CASE STREQUAL "tight_aligned")
     expect_output("${dir}/tight_aligned${EXE}"
                   "${SOURCES}/tight_aligned.expected")
 elseif(CASE STREQUAL "wide")
-    # The struct the header writes for a class with align(32) that is not
-    # packed has the size and the alignment Anti gives the class, and a
+    # The struct the header writes for a struct with align(32) that is not
+    # packed has the size and the alignment Anti gives the struct, and a
     # field of a function crosses as one C function pointer.
     library(wide static "${dir}")
     string(STRIP "${tool_stdout}" line)
@@ -384,17 +361,6 @@ elseif(CASE STREQUAL "levels")
             SOURCES "${SOURCES}/levels.c"
             INPUTS "${library_file}" "${runtime_library}")
     expect_output("${dir}/levels${EXE}" "${SOURCES}/levels.expected")
-elseif(CASE STREQUAL "ledger")
-    # A class with an atomic field, which two threads of C add to without
-    # losing an addition.
-    library(ledger static "${dir}")
-    expect_header("${dir}/ledger.h" ledger.h)
-    string(STRIP "${tool_stdout}" line)
-    string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")
-    program("${dir}/ledger${EXE}" OPTIONS -std=c11 -I "${dir}"
-            SOURCES "${SOURCES}/ledger.c"
-            INPUTS "${library_file}" "${runtime_library}" -lpthread)
-    expect_output("${dir}/ledger${EXE}" "${SOURCES}/ledger.expected")
 elseif(CASE STREQUAL "callbacks")
     # A callback whose parameters are a struct, a tuple, an enum and a
     # function with its context, each written without a name.
@@ -441,7 +407,7 @@ elseif(CASE STREQUAL "forged_notice")
 elseif(CASE STREQUAL "names")
     # The header gives two fields whose names share a long prefix one C
     # name each, writes a whole float constant as a float of its type, and
-    # declares every entry of a table of more than 64 public functions.
+    # declares what a struct holds and what its functions name.
     library(names static "${dir}")
     string(STRIP "${tool_stdout}" line)
     string(REGEX MATCH "[^ ]*${RUNTIME_LIBRARY}" runtime_library "${line}")

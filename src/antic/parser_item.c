@@ -488,6 +488,17 @@ static struct item *item_level(struct parser *p)
     case TOKEN_UNION:
         return struct_item(p, it);
     case TOKEN_CLASS:
+        /* DESIGN: no class crosses to C, by `P-10` of docs/v2-spec.md. The
+           class gets one message at its name and parses as a `pub` one. */
+        if (it->exported && parser_peek_at(p, 1)->kind == TOKEN_IDENT) {
+            const struct token *name = parser_peek_at(p, 1);
+            diagnostics_add(p->diags, name->line, name->column,
+                            "`export` takes a function, a struct, a union, "
+                            "an enum or a constant, and `%.*s` is a class",
+                            (int)name->length, p->source + name->offset);
+            p->ok = false;
+            it->exported = false;
+        }
         return class_item(p, it);
     case TOKEN_ENUM:
         return enum_item(p, it);

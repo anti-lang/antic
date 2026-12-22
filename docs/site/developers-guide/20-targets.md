@@ -46,7 +46,7 @@ The program of this chapter has one function per difference between the levels.
 import anti.io;
 import anti.text;
 
-export class Meter
+pub class Meter
 {
 	pub atomic ticks: int = 0,
 }
@@ -56,7 +56,7 @@ export fn blend(a: f64, b: f64, t: f64) -> f64
 	return a + (b - a) * t;
 }
 
-export fn tick(m: *Meter) -> int
+pub fn tick(m: *Meter) -> int
 {
 	return m.ticks.add(1);
 }
@@ -200,8 +200,8 @@ retq
 
 linux-arm64 defaults to `armv8.0`, where an atomic add is a loop.
 
-```asm excerpt=levels target=linux-arm64 mode=release
-<tick>:
+```asm excerpt=levels target=linux-arm64 mode=release keep=functions
+<levels.tick>:
 add x8, x0, #0x8
 ldaxr x0, [x8]
 add x9, x0, #0x1
@@ -216,8 +216,8 @@ ret
 
 At `armv8.2` the loop is one instruction.
 
-```asm excerpt=levels target=linux-arm64 mode=release option=cpu-armv8.2
-<tick>:
+```asm excerpt=levels target=linux-arm64 mode=release keep=functions option=cpu-armv8.2
+<levels.tick>:
 mov w8, #0x1
 add x9, x0, #0x8
 ldaddal x8, x0, [x9]
@@ -324,12 +324,12 @@ lldb stops at a file and a line of a release build with `-g` and prints the fram
 Breakpoint 1: 2 locations.
 (lldb) run
 * thread #1, queue = 'com.apple.main-thread', stop reason = breakpoint 1.1
-    frame #0: 0x0000000100000730 levels`tick at levels.anti:16 [opt] [inlined]
+    frame #0: 0x0000000100000720 levels`levels.tick at levels.anti:16 [opt] [inlined]
 (lldb) bt
-  * frame #0: 0x0000000100000730 levels`tick at levels.anti:16 [opt] [inlined]
-    frame #1: 0x0000000100000730 levels`levels.main at levels.anti:27 [opt]
-    frame #2: 0x0000000100006754 levels`main + 712
-    frame #3: 0x000000018a9f84e4 dyld`start + 6992
+  * frame #0: 0x0000000100000720 levels`levels.tick at levels.anti:16 [opt] [inlined]
+    frame #1: 0x0000000100000720 levels`levels.main at levels.anti:22 [opt]
+    frame #2: 0x00000001000043b0 levels`main + 504
+    frame #3: 0x00000001864c54e4 dyld`start + 6992
 (lldb) frame variable
 error: no variable information is available in debug info for this compile unit
 ```
@@ -343,7 +343,7 @@ The file of the session is the block above without its first line, so `tick` ret
 Lowering stamps each instruction it writes with the line of its statement, and the LLVM text carries the record as debug metadata beside the code. llc writes that metadata as the line table of the object, and the link keeps the sections that hold it. The instructions themselves are the same with and without the option.
 
 ```llvm excerpt=levels target=linux-x86_64 mode=dev option=debug
-define internal noundef i64 @tick(ptr noundef nonnull dereferenceable(16) %p0) #0 !dbg
+define hidden noundef i64 @levels.tick(ptr noundef nonnull dereferenceable(16) %p0) #0 !dbg
 b0:
 ...
   %v3 = atomicrmw add ptr %v2, i64 1 seq_cst, align 8, !dbg
@@ -354,13 +354,13 @@ distinct !DICompileUnit(language: DW_LANG_C11,
 ...
 !DIFile(filename: "levels.anti", directory: "")
 ...
-distinct !DISubprogram(name: "tick",
+distinct !DISubprogram(name: "levels.tick",
 ```
 
 - `!dbg` on the `define` line names the `DISubprogram` of the function, and `!dbg` on an instruction names a `DILocation` with its line.
 - The compile unit names the language as C11, since DWARF has no code for Anti. A debugger then reads the unit with its C rules.
 - A `DIFile` holds the path of a source under its search root and an empty directory. No path of the machine that compiled reaches the program.
-- The `DISubprogram` holds the name as the source writes it. A copy of a generic is `app.List<int>.push` there, although its symbol escapes the brackets.
+- The `DISubprogram` holds the name of the function with its module, and that of an exported function without it. A copy of a generic is `app.List<int>.push` there, although its symbol escapes the brackets.
 
 llc turns these nodes into a DWARF line table on ELF and Mach-O and into CodeView on COFF. On Mach-O the debug information stays in the objects beside the program: `levels.o`, and under LTO `levels.lto/0.arm64.lto.o`. ELF holds it in the program. A Windows link writes a PDB in every build, with `-g` and without it.
 
