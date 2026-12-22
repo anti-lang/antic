@@ -1,4 +1,4 @@
-//! M-13, [M-14]: the parameter of `to_text` carries no `keep`, so a class
+//! [M-13] [M-14] The parameter of `to_text` carries no `keep`, so a class
 //! stores no sink that it writes to.
 
 import anti.lang;

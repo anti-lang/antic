@@ -5607,11 +5607,10 @@ antic_dump_test(llvm closure_floats
     TARGET macos-arm64
     ARGS "${CMAKE_CURRENT_SOURCE_DIR}/dump/closure_floats.anti")
 
-# The LLVM text of an exported function with a parameter of two words, by
-# Q3 of "Answers of 2026-11-07, third set": C's callback and context in a
-# slot of the frame, and the thunk that takes the canonical NaN of each
-# float it passes on. By Q2 of "Answers of 2026-11-07, fourth set" the
-# thunk returns the callback's result without a select.
+# The LLVM text of an exported function with a callback of C, one pointer by
+# `F-11` of docs/v2-spec.md. The call takes the canonical NaN of each float
+# it passes on, and by Q2 of "Answers of 2026-11-07, fourth set" it takes the
+# result without a select.
 antic_dump_test(llvm c_callback
     "${CMAKE_CURRENT_SOURCE_DIR}/dump/c_callback.macos-arm64.ll"
     TARGET macos-arm64

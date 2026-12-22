@@ -409,10 +409,23 @@ each, until Eddie reviews them.
 - `[provisional]` `C-20`: a plain function named `hash` of a body is reached
   by the call `x.hash()` before the default hash, T741. Reason: a call by name
   takes the member the program wrote.
-- `[provisional]` `M-13`: `keep` before a parameter of function type stays
-  the mark of v1, one word in place of two, and stands in a function type. No
-  step of the plan builds `F-7` and `F-11`, which end that form. Reason: the
-  exported callback with a context rests on it.
+- `[provisional]` `F-7`: a function that stores a function takes a pointer to a
+  variable that holds it, `f: *fn()`, and copies it out. `error.on_fatal`,
+  `os.on_signal` and `lang.HandleKind.open` do. Reason: a parameter of
+  function type is never stored, and `F-8` lets a variable hold a named
+  function alone.
+- `[provisional]` `F-7`: a comparison of the parameter, with `none` or with
+  another function, passes. Reason: it reads the value and hands it to nobody.
+- `[provisional]` `F-11`: a function value read from a field, a local or a
+  pointer passes at a C function pointer as a named function does. Reason: by
+  `F-8` it holds one, and only a local that a literal gave its value may hold
+  a closure, which is refused.
+- `[provisional]` `F-11`: an exported function whose callback needs state takes
+  it as a parameter of its own, as `context: ?*byte`. Reason: the header writes
+  one C function pointer, without the `void *` of v1.
+- `[provisional]` `F-11`: a message and the library file write `extern fn(A)`
+  for a C function pointer inside a function type. Reason: the two words of a
+  parameter and the pointer of C have one spelling in a program.
 - `[provisional]` `M-13`: an anonymous function takes no `keep` on a parameter
   that is no function: "an anonymous function keeps no parameter, and only a
   named one takes `keep`". Reason: it is a function value alone, and `M-15`

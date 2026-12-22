@@ -1,0 +1,1 @@
+closures_address_of_a_local_that_holds_a_closure.anti:13:6: error: a `*fn()` points at a named function, and this variable may hold a closure

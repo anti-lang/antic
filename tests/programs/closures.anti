@@ -2,7 +2,7 @@
 //! the parameter it is passed to, one that captures nothing is an ordinary
 //! function value, a closure reads and changes the variables of its frame by
 //! reference, and a field takes a function through a pointer to the variable
-//! that holds it, by [F-8].
+//! that holds it, by F-8.
 
 import anti.c;
 import anti.lang;

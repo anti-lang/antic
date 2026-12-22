@@ -149,7 +149,8 @@ bool sema_refuse_c_function(struct checker *c, const struct symbol *callee,
                             const struct type *param)
 {
     if ((callee != NULL && callee->kind == SYMBOL_FN && !callee->exported) ||
-        param->context || param->worker || param->kind != TYPE_FN || got->kind != TYPE_FN ||
+        param->context || param->worker || param->kind != TYPE_FN ||
+        got->kind != TYPE_FN ||
         (!got->context && arg->kind != EXPR_FN)) {
         return false;
     }

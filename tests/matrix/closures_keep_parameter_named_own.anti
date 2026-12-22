@@ -12,10 +12,11 @@ fn apply(keep own: *fn(int) -> int) -> int
 	return (*own)(4);
 }
 
+let held: fn(int) -> int = twice;
+
 fn main() -> int
 {
-	let f: fn(int) -> int = twice;
-	if apply(&f) == 8 {
+	if apply(&held) == 8 {
 		io.println("kept 8");
 	}
 	return 0;

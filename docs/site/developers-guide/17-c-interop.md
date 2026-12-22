@@ -50,10 +50,10 @@ The rules of a declaration and of a call:
 - A call converts nothing. An `int` does not pass where a `c.int` stands, and `n as c.int` is the conversion.
 - A variadic argument has type `i32`, `u32`, `int`, `u64`, `c.long`, `c.ulong`, `f64` or a pointer. An `f32` is refused, since C promotes it to `f64`.
 - A struct passes by value as the C struct of the same layout, which [chapter 8]({{% relref "08-structs-enums" %}}) describes.
-- A parameter of function type takes a named function. A closure that captures a variable is refused, since C receives one pointer and no context.
+- A parameter of function type is a C function pointer and takes a named function alone. An anonymous function is refused, and so is a parameter that holds a function, since C receives one pointer and no context.
 - A text literal ends in a zero byte, so `"hello".ptr` is a C string. `text.from_c(p)` of `anti.text` gives the `str` of a C string.
 - `may fail` and `export` are refused on an `extern fn`.
-- A parameter of an `extern fn` takes no default value, and no `own`. C tears nothing down and receives one function pointer. `keep` before a function parameter is accepted and changes nothing, since every function pointer of C is one word.
+- A parameter of an `extern fn` takes no default value, and no `own`. C tears nothing down and receives one function pointer. `keep` before a function parameter is refused, as everywhere, and so is a function type that may fail.
 - A pointer parameter without `keep` says that C reads the memory during the call alone. `keep` says that C stores the pointer, and the address of a local is refused there.
 - One C function has one signature in a program. A second `extern fn` of the same name in the module is `` `abs` is already declared ``, and one with another signature in another module stops the build with `` antic: app.anti declares `extern fn abs` with another signature than a library of the program ``.
 
@@ -194,7 +194,7 @@ fn first() -> byte
 ```
 
 ```anti refused
-//! error: a closure is never kept, and this one captures `n`
+//! error: a C function pointer takes a named function alone
 import anti.c;
 
 extern fn qsort(base: ?*byte, count: c.size_t, size: c.size_t, order: fn(?*byte, ?*byte) -> c.int);

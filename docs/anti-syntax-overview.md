@@ -532,7 +532,6 @@ fn count_even(items: []int) -> int
 	return hits;
 }
 
-fn on_click(keep f: fn(int)) { }
 fn map_sum(items: []int, f: fn(int) -> int) -> int { return 0; }
 ```
 
@@ -550,7 +549,19 @@ if p != none {
 }
 ```
 
-A closure never outlives what it captures. It is passed to a parameter that does not keep it, or held in a local used the same way, and never stored in a field, a return value, a global or a `keep` parameter. Creating one allocates nothing. A `worker fn` takes no closure, only a function that captures nothing. A parameter that does not keep its argument is two words, the code and a context pointer, and a plain kept function value stays one C function pointer. `==` between a value of two words and a plain one of one signature compares the code. A field of function type is not `own`, since a function value owns nothing. The header writes the two words of a parameter as a callback and a `void *` context. An exported function calls a callback that C passes with its own context through a thunk in its frame, which gives each float argument the canonical NaN and returns the result as C gave it. An `extern fn` takes C function pointers alone.
+A closure never outlives what it captures. It is passed to a parameter of function type, or held in a local used the same way. It is never stored in a field, a return value or a global. Creating one allocates nothing. A `worker fn` takes no closure, only a function that captures nothing.
+
+A parameter of function type is called, passed on as an argument, or captured by a literal that is itself an argument. Storing, returning or binding it is refused, and so is `&` of it. A field, a module variable, a local and a result hold a named function, or `none` in a `?fn`. A function type takes no `keep` on a parameter, and `keep` before a parameter of function type is refused, since no function may store one.
+
+```anti refused
+//! error: the function parameter `f` is called or passed on
+class Button { pub on_click: ?fn(int) = none, }
+fn listen(b: *Button, f: fn(int)) { b.on_click = f; }
+```
+
+A parameter of function type is two words, the code and a context pointer, and a function value anywhere else is one word. `==` between a value of two words and a plain one of one signature compares the code. A field of function type is not `own`, since a function value owns nothing.
+
+In an `extern fn` and an `export fn` a function type is a C function pointer, and a named function alone passes there. One that may fail is refused. Where C needs state beside the function, the signature has a parameter for it, as `context: ?*byte`. A call of a callback of C gives each float argument the canonical NaN and takes the result as C gave it.
 
 ## Tuples
 

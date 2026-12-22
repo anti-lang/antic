@@ -520,6 +520,15 @@ bool sema_require(struct checker *c, struct expr *e, struct type *got,
     if ((form = require_fn_form(c, e, got, expected)) >= 0) {
         return form == 1;
     }
+    /* The names of the two pointer types are alike, so the message says what
+       differs. */
+    if (got->kind == TYPE_POINTER && expected->kind == TYPE_POINTER &&
+        got->element->kind == TYPE_FN && got->element->context &&
+        types_fn_form(c->types, got->element, false) == expected->element) {
+        sema_error_at(c, e->pos, "a `%s` points at a named function, and this "
+                      "variable may hold a closure", sema_tn(expected));
+        return false;
+    }
     if (got == expected) {
         return true;
     }

@@ -96,7 +96,7 @@ An error made by `Error.new` does not own its message. `message` is a `str` that
 - `os.SystemError` is the error of a call that the system refuses, a class that inherits `lang.Error`. Its `code` is the number of the system, and it owns its message.
 - `alloc os.SystemError(code, subject)` builds one. The message is the text of the system for the number, after `subject` and a colon unless `subject` is empty. `anti.fs` names the path there.
 - `os.SystemError.from_errno(subject)` builds one from `errno` right after a C call that set it. `subject` is empty when the call leaves it out.
-- `error.on_fatal(f)` registers the one function that `fatal` runs before it ends the program, and `error.check(e)` calls `fatal` on the result of a function written by hand as `-> ?*Error`, such as a binding of C, when it holds an error.
+- `error.on_fatal(&f)` registers the function that the variable `f` holds, as in `let f: fn() = last_words;`. `fatal` runs that one function before it ends the program. `error.check(e)` calls `fatal` on the result of a function written by hand as `-> ?*Error`, such as a binding of C, when it holds an error.
 
 ```anti
 //! name: syserr

@@ -7,26 +7,34 @@ functions and closures" in `docs/decisions.md`.
 ## Types
 
 - A function type carries one more flag. `context` marks the form of two
-  words, the code and a context, which a parameter that does not keep its
-  argument takes. `types_fn_form` gives the same signature in another form.
-- `types_name` writes `keep` before a plain parameter of a function type,
-  which is how a program writes the list. The top level writes no mark.
+  words, the code and a context, which a parameter takes. `types_fn_form`
+  gives the same signature in another form.
+- `types_name` writes `extern ` before a plain function type inside the
+  parameters of another, which is the C function pointer of an `extern fn`.
+  The top level writes no mark.
 
 ## Parser
 
 - `keep` is a contextual word before a parameter, in a parameter list and in
   the list of a function type. `parser_is_fn_mark` reads it before a name and
-  a colon, before `fn` or `?fn`, and before `self`. `keep` on a parameter that
-  is no function is a mark of the symbol and not of its type, and
-  `sema_escape.c` checks it.
+  a colon, before `fn` or `?fn`, and before `self`. It is a mark of the symbol
+  and not of its type, and `sema_escape.c` checks it. In the list of a
+  function type it is refused, by `M-15`, and on a parameter without a
+  pointer by `M-13`.
 - `fn` in the place of an expression is `EXPR_FN`, which holds an `ITEM_FN`
   of its own. A parameter may leave out its type.
 
 ## Checker
 
-- `sema_param_form` gives a parameter its form: two words without `keep`, one
-  C function pointer with it and in every `extern fn` signature. `plain_fns`
-  of the checker is above zero while an `extern fn` signature resolves.
+- `sema_param_form` gives a parameter its form: two words, or one C function
+  pointer in the signature of an `extern fn` and an `export fn`. `plain_fns`
+  of the checker is above zero while such a signature resolves.
+- `sema_refuse_fn_param` holds `F-7`. A name of such a parameter is refused
+  unless its parent marked the place with `sema_check_fn_place`, or it is
+  called. `is_argument` of the anonymous functions around it says that each
+  is itself an argument.
+- `sema_refuse_c_function` lets a named function alone pass at a C function
+  pointer, by `F-11`.
 - `sema_check_anonymous` builds the type from the written types and the
   target. It then checks the body as a function whose scope sits inside the
   scope where the expression stands. The checker's state of the body around
@@ -36,7 +44,7 @@ functions and closures" in `docs/decisions.md`.
   `sema_capture`. It adds the variable to every anonymous function between
   the one that names it and its frame, and marks it address-taken.
 - `require_fn_form` in `sema_require` converts between the forms and gives the
-  messages of `keep`. A plain function where the two words are expected marks
+  refusal of a closure. A plain function where the two words are expected marks
   the expression `to_context`.
 - `sema_check_closure_lifetime` of `sema_closure.c` refuses a closure held
   in a local of an outer block than a variable it captures. A local keeps
@@ -63,17 +71,12 @@ functions and closures" in `docs/decisions.md`.
 
 ## Header and tools
 
-- The header writes a parameter of two words as the callback with a `void *`
-  after its parameters and a `void *<name>_context` after it.
-- An exported function keeps both words in a slot of its frame, by Q3 of
-  "Answers of 2026-11-07, third set". It holds the thunk `callback.N` of its
-  module and the address of that slot instead. The function
-  `lower_c_callback` writes one thunk per signature. The thunk loads the
-  callback and its context from the slot. Its call of the callback is an
-  ordinary call through an address, which takes the canonical NaN of each
-  float. It returns the result as the callback gave it, by Q2 of "Answers
-  of 2026-11-07, fourth set", and `result_of_c` marks it in the IR.
+- The header writes a parameter of function type as the C function pointer it
+  is, by `F-11`. State goes through a parameter of its own.
+- The call of a callback of C is an ordinary call through an address, which
+  takes the canonical NaN of each float. It takes the result as the callback
+  gave it, by Q2 of "Answers of 2026-11-07, fourth set".
 - `anti fmt` keeps the brace of an anonymous function on the line of its
   signature. The frame of its body keeps the indent, the continuation and the
   open brackets of the line it interrupts.
-- `anti doc` writes the mark of a parameter from its type.
+- `anti doc` writes the `keep` of a parameter from the signature.

@@ -269,8 +269,10 @@ void test_nullable(void)
     body_rejects("    let b = true;\n    take(maybe() ?? &b);",
                  "expected `?*int`, found `*bool`");
     /* A function value follows the pointer rule. */
-    accepts("fn g(f: ?fn(int) -> int, h: fn(int) -> int) -> int {\n"
-            "    let k = f ?? h;\n"
+    accepts("fn twice(n: int) -> int { return 2 * n; }\n"
+            "let f: ?fn(int) -> int = none;\n"
+            "fn g() -> int {\n"
+            "    let k = f ?? twice;\n"
             "    return k(1);\n"
             "}\n");
 

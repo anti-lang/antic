@@ -1,4 +1,4 @@
-//! M-13: a class that marks the sink of its `to_text` keeps what the function
+//! [M-13] A class that marks the sink of its `to_text` keeps what the function
 //! it replaces does not.
 
 import anti.lang;

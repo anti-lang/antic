@@ -1,4 +1,4 @@
-//! M-13, [W-2]: a `Format` lives for one call, so no parameter of the type
+//! [M-13] [W-2] A `Format` lives for one call, so no parameter of the type
 //! takes the mark `keep`.
 
 import anti.lang;

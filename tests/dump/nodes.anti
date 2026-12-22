@@ -1,10 +1,10 @@
 //! The nodes of the parsed tree that no other dump of it holds: the marks of a
-//! parameter, function types in a function type, the handlers of a failing call, `yield`,
-//! `try`, `assert`, `defer`, `fail`, a walk by pointer, `here`, an anonymous
-//! function with a result, a pattern and `delete`. Then the marks the parser
-//! reads that a later stage decides on: `?` before a part of a type, `?fn`,
-//! `may fail` of a function type, `as?` against `as` and the pattern
-//! of a `for`. The parser takes the file and the checker would refuse it, so
+//! parameter, function types in a function type, the handlers of a failing
+//! call, `yield`, `try`, `assert`, `defer`, `fail`, a walk by pointer, `here`,
+//! an anonymous function with a result, a pattern and `delete`. Then the marks
+//! the parser reads that a later stage decides on: `?` before a part of a type,
+//! `?fn`, `may fail` of a function type, `as?` against `as` and the pattern of
+//! a `for`. The parser takes the file and the checker would refuse it, so
 //! `--dump-ast` is its one use.
 
 import anti.lang;

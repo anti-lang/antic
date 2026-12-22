@@ -156,7 +156,7 @@ The body of a struct, from `struct_item` of `parser_item.c` and
 The parts of a signature, from `parser_decl.c`:
 
 - A parameter `name: T`, with `self` first in a function of a class.
-- The mark `keep` on a parameter.
+- The mark `keep` on a parameter that holds a pointer.
 - A default value `name: T = e` and the variadic `...` of an `extern fn`.
 - The result `-> T` and `-> never`, and `may fail` after it.
 - The type parameters `<T>` and `<T: A + B>`.
@@ -303,7 +303,7 @@ result of an exported function and of a callback.
 | `*T`, `?*T` | `TYPEX_POINTER` |
 | `[N]T` | `TYPEX_ARRAY` |, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
 | `[]T` | `TYPEX_SLICE` |, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice` | none |
-| `fn(A) -> R`, `fn(A) -> R may fail`, `?fn(A)`, `keep fn` | `TYPEX_FN` |
+| `fn(A) -> R`, `fn(A) -> R may fail`, `?fn(A)` | `TYPEX_FN` |
 | `(A, B)` | `TYPEX_TUPLE` |
 | `?T` | `TYPEX_OPTIONAL` |, `as` `matrix/types_as_to_an_optional`, `const` `matrix/values_const_optional` T012, call `matrix/types_forms` | none |
 
@@ -376,7 +376,7 @@ apart, and marks of `struct type` and of a symbol split them further:
 | interface | `ITEM_INTERFACE`, `TYPE_INTERFACE` |
 | generic parameter | `TYPE_PARAM` |
 | function value | `TYPE_FN` |
-| closure | `context` of a function type, with `keep` |
+| closure | `context` of a function type |
 | `Regex`, `ByteRegex`, `Match` | `types_is_regex` and its neighbours |
 
 The kinds tables of the matrix use 33 of them, the ones a checked
@@ -788,7 +788,6 @@ has no test here.
 | `[]T` | `let` `programs/optional_values`, parameter `programs/alias_arrays`, result `programs/eq_kinds`, field `programs/alias_pointers`, `alloc` `std/serialize_null`, slice literal `matrix/types_forms`, call `errors/copies_many`, library module `modules/closures/com/example/walk`, `as` `matrix/types_as_to_a_slice`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_slice` | none |
 | `[N]T` | `let` `programs/alias_pointers`, parameter `programs/alias_arrays`, result `matrix/errors_yield_kinds`, field `programs/alias_arrays`, `as` `programs/alias_arrays`, `alloc` `programs/loops`, `size_of` `matrix/values_types_and_constants`, `const` `programs/const_data`, library module `modules/generic_hooks/com/example/row`, slice literal `matrix/types_forms`, call `matrix/types_forms` | none |
 | `fn(A) -> R` | `let` `programs/callbacks`, parameter `programs/alias_c_functions`, result `programs/closures`, field `programs/alias_pointers`, `as` `programs/alias_pointers`, call `programs/generic_fn_args`, library module `modules/closures/com/example/walk`, literal `programs/generic_fn_args`, `alloc` `matrix/types_forms`, `size_of` `matrix/types_forms`, `const` `matrix/values_const_fn` T014, slice literal `matrix/types_forms` | none |
-| `keep fn` | parameter `matrix/types_forms`, library module `modules/types/com/example/types`, `let` `matrix/types_keep_fn_in_a_let` | `keep` marks a parameter and a parameter of a function type, and the parser reads it in no other place: result, field, `as`, `alloc`, `size_of`, `const`, slice literal, call |
 | tuple type `(A, B)` | `let` `programs/for_patterns`, parameter `programs/for_patterns`, result `matrix/errors_failing_function_gives_a_tuple_taken_apart`, field `programs/for_patterns`, `alloc` `matrix/ownership_alloc_and_free_kinds`, `size_of` `matrix/values_types_and_constants`, call `matrix/classes_generic_kinds`, library module `modules/generics/com/example/gen`, `as` `matrix/types_as_to_a_tuple`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | type arguments `Name<A>` | `let` `matrix/types_forms`, parameter `matrix/classes_generic_function_given_its_own_class_in_its_body`, result `programs/generic_copies`, field `programs/generic_hooks`, `as` `modules/generics/client`, `size_of` `matrix/types_generic_ring_with_method_calls`, call `programs/generic_copies`, library module `modules/access/com/example/ledger`, literal `programs/eq_default`, `inherits` `programs/generic_copies`, constraint `std/collection_list`, `alloc` `matrix/types_forms`, `const` `matrix/types_forms`, slice literal `matrix/types_forms` | none |
 | `struct` | module level `programs/alias_access`, generic `programs/eq_default`, library module `modules/blocks/com/example/geo` | none |
@@ -902,7 +901,7 @@ in a field, in an inner array and in a write.
 | read through `*p` | function `programs/alias_access`, method `matrix/classes_identity`, loop body `matrix/threads_statements_of_a_worker`, closure `matrix/ownership_pointers_in_contexts`, worker `matrix/threads_statements_of_a_worker`, generic body `matrix/ownership_pointers_in_contexts`, library module `modules/generics/com/example/gen`, switch arm `matrix/ownership_pointers_in_contexts`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | module level: a constant holds no pointer but `none`, since `&` of a constant and `alloc` are no constant expressions, so `*p` has nothing to read there |
 | `none` | module level `matrix/modules_variable_in_contexts`, function `programs/alias_access`, method `matrix/ownership_pointers_in_contexts`, loop body `matrix/ownership_pointers_in_contexts`, switch arm `matrix/ownership_pointers_in_contexts`, catch handler `programs/handler_yields_none`, worker `matrix/ownership_pointers_in_contexts`, generic body `matrix/types_generic_stack_with_a_node_for_text_and_struct`, library module `modules/generics/com/example/gen`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership` | none |
 | `??` | function `programs/closures`, loop body `matrix/ownership_pointers_in_contexts`, worker `matrix/ownership_pointers_in_contexts`, module level `matrix/ownership_none_or_of_a_value_at_module_level` and `matrix/ownership_none_or_of_none_at_module_level` T028, method `matrix/ownership_pointers_in_contexts`, switch arm `matrix/ownership_pointers_in_contexts`, `if let` `matrix/ownership_pointers_in_contexts`, `defer` `matrix/ownership_pointers_in_contexts`, catch handler `matrix/ownership_pointers_in_contexts`, closure `matrix/ownership_pointers_in_contexts`, `tests` block `anti-test/com/example/ownership`, generic body `matrix/ownership_pointers_in_contexts`, library module `modules/ownership/com/example/ownership` | none |
-| `keep` parameter | pointer `matrix/ownership_keep_marks`, method, generic and interface of a library `matrix/ownership_keep_across_a_library_file`, function type `programs/closures` | none |
+| `keep` parameter | pointer `matrix/ownership_keep_marks`, method, generic and interface of a library `matrix/ownership_keep_across_a_library_file`, refused before a function `matrix/closures_keep_before_a_parameter_of_function_type` and in a function type `matrix/closures_keep_before_a_function_in_a_function_type` | none |
 | `own` field | `matrix/ownership_own_fields_and_parameters` | none |
 
 The kinds of ownership:
@@ -1416,7 +1415,8 @@ Where two rules meet, and where three do:
 - Two libraries, a generic of a third and one type argument:
   `modules_diamond`.
 - An `extern fn`, a function pointer and a closure:
-  `matrix/modules_extern_function_takes_a_closure`.
+  `matrix/modules_extern_function_takes_a_closure`, `_takes_a_literal` and
+  `_takes_a_parameter`.
 - An exported struct, a function of its body and a type C cannot hold:
   `matrix/modules_export_struct_function_takes_a_str`.
 

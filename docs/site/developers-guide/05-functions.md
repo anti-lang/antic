@@ -1001,13 +1001,15 @@ An anonymous function that names a local of the function around it is a closure.
 
 A closure never outlives what it captures, and the checker enforces that through where a closure may go.
 
-- It is passed to a parameter of function type that is not marked `keep`.
+- It is passed to a parameter of function type.
 - It is held in a local, which is then used in the same way. The local does not outlive a variable the closure captures.
-- It is never returned, never stored in a field and never passed to a `keep` parameter.
+- It is never returned and never stored in a field, an element or a module variable.
 
-The receiver of a function parameter without `keep` may call it and may pass it on to another such parameter. It cannot store it.
+A parameter of function type may hold a closure, so the same holds for it. The function calls it, passes it on as an argument, or names it in an anonymous function that is itself an argument. Storing it, returning it, binding it to a local and taking `&` of it are refused.
 
-A function type carries no `keep` on a parameter that is no function. A named function that keeps such a parameter is therefore no function value, and a call through a function value keeps nothing.
+To store a function, take a pointer to a variable that holds it, `f: *fn(int)` and copy the function out of it. The pointer never leads to a closure. `error.on_fatal` and `os.on_signal` have that form.
+
+`keep` before a parameter of function type is refused, and a function type carries no `keep` on a parameter. A named function that keeps such a parameter is therefore no function value, and a call through a function value keeps nothing.
 
 ```anti refused
 //! error: `add` keeps a parameter, so it is no function value
@@ -1094,7 +1096,7 @@ even 2, above 2, sum 20
 The checker refuses each of the following.
 
 ```anti refused
-//! error: a closure is never kept, and this one captures `k`
+//! error: a closure is never stored, and this one captures `k`
 fn scale_by() -> fn(int) -> int
 {
 	let k = 2;
@@ -1103,23 +1105,23 @@ fn scale_by() -> fn(int) -> int
 ```
 
 ```anti refused
-//! error: a closure is never kept, and this one captures `total`
-fn store(keep f: fn(int)) { }
+//! error: a closure is never stored, and this one captures `total`
+class Button { pub on_click: ?fn(int) = none, }
 
-fn caller()
+fn caller(b: *Button)
 {
 	let total = 0;
-	store(fn(n) { total += n; });
+	b.on_click = fn(n: int) { total += n; };
 }
 ```
 
 ```anti refused
-//! error: `f` is not marked `keep` and cannot be stored
-fn store(keep f: fn(int)) { }
+//! error: the function parameter `f` is called or passed on
+class Button { pub on_click: ?fn(int) = none, }
 
-fn pass_on(f: fn(int))
+fn listen(b: *Button, f: fn(int))
 {
-	store(f);
+	b.on_click = f;
 }
 ```
 
@@ -1217,7 +1219,7 @@ fn read() -> int
 
 An anonymous function becomes a function of the module, named after the function around it and a number: `clo.count_even.0`. A closure takes one more parameter, the last: a pointer to its context.
 
-The context is a record in the frame of the enclosing function with one pointer per captured variable. A function value at a parameter without `keep` is two words, the address of the code and the address of the context.
+The context is a record in the frame of the enclosing function with one pointer per captured variable. A function value at a parameter is two words, the address of the code and the address of the context.
 
 ```ir excerpt=clo target=linux-x86_64 mode=dev
 fn clo.count_even(%0: agg []int) -> i64 {
@@ -1318,8 +1320,8 @@ For a Java programmer:
 
 For a C programmer:
 
-- The `void *` beside a callback is built in: a function parameter is the code and the context together.
-- A function pointer for an `extern fn` is one C pointer. A closure cannot be passed there.
+- The `void *` beside a callback is built in between functions of Anti: a function parameter is the code and the context together.
+- A function type of an `extern fn` or an `export fn` is one C pointer. A named function alone passes there.
 
 For a C++ programmer:
 
@@ -1368,11 +1370,11 @@ The form of a function value depends on where it stands.
 
 | Place | Holds | Words |
 |---|---|---|
-| A field, a module variable, a result, a `keep` parameter | the address of a function | 1 |
-| A parameter without `keep`, a local | the code and a context | 2 |
-| A parameter of an `extern fn` | a C function pointer | 1 |
+| A field, a module variable, a result | the address of a function | 1 |
+| A parameter, a local | the code and a context | 2 |
+| A parameter of an `extern fn` or an `export fn` | a C function pointer | 1 |
 
-A named function and an anonymous function without captures fit every place. A closure fits the second row alone.
+A named function fits every place. An anonymous function without captures fits the first two rows, and a closure the second alone.
 
 ```anti
 //! name: fnval
@@ -1494,28 +1496,26 @@ A function value of one word is the address of the function, a `ptr` in the LLVM
 A call through a value of one word is an indirect call with the arguments of the signature. A call through a value of two words adds the context as the last argument.
 
 ```llvm excerpt=fnval target=linux-x86_64 mode=release
-define internal noundef i64 @call_it(ptr nofree noundef readonly captures(none) %p0, ptr noundef %p1, i64 noundef %p2, i64 noundef %p3) #0 {
+define internal noundef i64 @call_it(ptr nofree noundef readonly captures(none) %p0, i64 noundef %p1, i64 noundef %p2) #0 {
 b0:
-  %v10.i = tail call noundef i64 %p0(i64 %p2, i64 %p3, ptr %p1) #3, !inline_history !12
-  ret i64 %v10.i
+  %v3 = tail call i64 %p0(i64 %p1, i64 %p2) #3
+  ret i64 %v3
 }
 ```
 
-`call_it` receives the code as `%p0` and the context as `%p1`. The call goes through `%p0` and passes `a`, `b` and the context. It is a tail call, so the function builds no frame. `call_it` is exported, so C may pass a context of its own. Its entry keeps the two words in a slot of its frame and calls them through a thunk, which takes the canonical NaN of each float. `opt` inlines the thunk and the slot, and with no float to take, the call is the one above.
+`call_it` is exported, so `f` is a C function pointer and `%p0` is the whole of it. The call goes through `%p0` and passes `a` and `b`. It is a tail call, so the function builds no frame.
 
 ```asm excerpt=fnval target=linux-x86_64 mode=release
 <call_it>:
-movq %rdx, %rax
-movq %rsi, %rdx
-movq %rdi, %r8
-movq %rax, %rdi
-movq %rcx, %rsi
-jmpq *%r8
+movq %rdi, %rax
+movq %rsi, %rdi
+movq %rdx, %rsi
+jmpq *%rax
 ```
 
-The five moves put `a` and `b` into the first two argument registers and the context into the third. `jmpq *%r8` jumps to the code.
+The three moves put the address of the code aside and `a` and `b` into the first two argument registers. `jmpq *%rax` jumps to the code.
 
-The C header of `call_it` writes the pair as a callback and a `void *`. [Chapter 17]({{% relref "17-c-interop" %}}) shows the header.
+The C header of `call_it` writes `f` as a callback without a context. [Chapter 17]({{% relref "17-c-interop" %}}) shows the header.
 
 Where it lives: `types_fn_form` of `src/antic/types.c` holds the forms of a function type. `sema_param_form` of `src/antic/sema.c` chooses one and `require_fn_form` of `src/antic/sema_expr.c` converts between them. `lower_call` of `src/antic/lower_expr.c` writes the call, and `lower_push_argument` of `src/antic/lower.c` splits a pair.
 
@@ -1555,7 +1555,7 @@ For a Java programmer:
 For a C programmer:
 
 - A function value in a field is the C function pointer. Its struct has the C layout.
-- A function parameter is two words unless it is `keep`. The header shows both forms.
+- A function parameter is two words. In an `export fn` it is one C function pointer, as the header shows.
 - `fn` never holds null. `?fn` does, and a call needs the test first.
 
 For a C++ programmer:

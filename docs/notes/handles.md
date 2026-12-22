@@ -12,8 +12,9 @@ the step L9. `tests/matrix/types_handles_lib.anti` shows the whole form.
   the variable is never copied and never `pub`.
 - The struct holds `handle: lang.Handle = lang.Handle { }`, so its literal
   without fields is the empty handle.
-- `sounds.open(value as *byte, end_sound)` gives the handle of an object that the
-  module made. `end_sound` ends the object when it is still open at exit.
+- `sounds.open(value as *byte, &close)` gives the handle of an object that the
+  module made. `close` is a local of type `fn(?*byte)` that holds `end_sound`,
+  which ends the object when it is still open at exit.
 - `sounds.get(self.handle, "Sound.play")` gives the object, and ends the program
   when the handle is stale. The text names the function that the program called.
 - `sounds.take(self.handle, "Sound.unload")` gives the object and closes the

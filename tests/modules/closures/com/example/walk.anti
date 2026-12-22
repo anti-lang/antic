@@ -1,6 +1,6 @@
 //! A library whose functions take functions. A parameter of function type is
 //! called and passed on, by [F-7], and one that stores a function takes a
-//! pointer to the variable that holds it, by [F-8].
+//! pointer to the variable that holds it, by F-8.
 
 /// Call f on every element of items.
 pub fn each(items: []int, f: fn(int))

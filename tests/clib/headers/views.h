@@ -14,10 +14,6 @@ extern "C" {
 #define ANTI_ALIGNAS(n) _Alignas(n)
 #endif
 
-/* An Anti error. A function that may fail returns a pointer to one,
-   or NULL on success. C passes it on and never reads its layout. */
-struct anti_Error;
-
 /**
  * The levels of a log.
  *
