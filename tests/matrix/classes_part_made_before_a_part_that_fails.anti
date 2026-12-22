@@ -1,0 +1,55 @@
+//! By C-11 a part that was made is torn down when a later one fails. The parts
+//! are the elements of an array literal, the fields of a class literal in a
+//! `let` and those of one that `alloc` makes. The last part of each fails.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn construct(self, n: int) may fail
+	{
+		if n < 0 { fail "negative"; }
+		self.n = n;
+	}
+
+	fn destruct(self)
+	{
+		printf("  teardown of key %d\n".ptr, self.n as c.int);
+	}
+}
+
+class Pair
+{
+	pub a: Key,
+	pub b: Key,
+}
+
+fn elements() may fail
+{
+	let l = [try Key(1), try Key(-1)];
+	printf("made %d\n".ptr, l[0].n as c.int);
+}
+
+fn fields() may fail
+{
+	let p = Pair { a: try Key(2), b: try Key(-1) };
+	printf("made %d\n".ptr, p.a.n as c.int);
+}
+
+fn fields_on_the_heap() may fail
+{
+	let p = alloc Pair { a: try Key(3), b: try Key(-1) };
+	delete(p);
+}
+
+fn main() -> int
+{
+	elements() catch { printf("elements\n".ptr); };
+	fields() catch { printf("fields\n".ptr); };
+	fields_on_the_heap() catch { printf("fields on the heap\n".ptr); };
+	return 0;
+}
