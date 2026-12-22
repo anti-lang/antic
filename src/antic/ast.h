@@ -305,6 +305,9 @@ struct expr {
                for a direct call. */
             struct type *dispatch;
             struct name entry;
+            /* The last argument runs first, as the left operand of `a > b`
+               does, which is `b.lt(&a)`. */
+            bool reversed;
             /* DESIGN: a call that can fail carries its handler. The
                checker refuses one that has none, so no program drops an
                error by writing nothing. */

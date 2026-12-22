@@ -1,5 +1,5 @@
-//! [S-5] A compound assignment takes numbers alone, so `+=` is not derived from
-//! an `operator fn add`.
+//! [S-5] A compound assignment takes numbers alone. None of the ten calls a
+//! hook of a struct, and none takes a `str` or a `bool`.
 
 struct Money
 {
@@ -17,5 +17,18 @@ fn main() -> int
 	let more = Money { cents: 50 };
 	let sum = total + more;
 	total += more;
+	total -= more;
+	total *= more;
+	total /= more;
+	total %= more;
+	total &= more;
+	total |= more;
+	total ^= more;
+	total <<= more;
+	total >>= more;
+	let s = "a";
+	s += "b";
+	let b = true;
+	b += false;
 	return sum.cents + total.cents;
 }

@@ -1,4 +1,4 @@
-//! [C-20] [T-17] A program that uses the operator hooks of the generic classes
+//! C-20: [T-17] A program that uses the operator hooks of the generic classes
 //! and structs of another module through `==`, `<`, `+`, `-`, `[ ]` and `for`,
 //! the default `==` and `hash` of a generic struct and the identity of a
 //! generic class.
@@ -52,5 +52,12 @@ fn main() -> int
 	let y = row.Slot<int> { v: 1 };
 	let z = row.Slot<int> { v: 1 };
 	printf("identity %d %d\n".ptr, (y == y) as c.int, (y == z) as c.int);
+	let n1 = row.Noted { v: 1, note: 5 };
+	let n2 = row.Noted { v: 1, note: 6 };
+	let n3 = row.Noted { v: 1, note: 5 };
+	let p1: *row.Cell<int> = &n1;
+	let p2: *row.Cell<int> = &n2;
+	printf("replaced %d %d %d %d\n".ptr, (n1 == n2) as c.int, (n1 == n3) as c.int, (*p1 == *p2) as c.int,
+		((*p1).hash() == n3.hash()) as c.int);
 	return 0;
 }

@@ -1,0 +1,72 @@
+//! The operands of a comparison run from left to right, by S-2, whatever hook
+//! the operator calls: each of the six on a struct, on a class and in a generic
+//! function.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Mark
+{
+	n: int,
+
+	operator fn eq(self, o: Mark) -> bool
+	{
+		return self.n == o.n;
+	}
+
+	operator fn lt(self, o: Mark) -> bool
+	{
+		return self.n < o.n;
+	}
+}
+
+class Rank
+{
+	pub n: int = 0,
+
+	operator fn lt(self, o: *Rank) -> bool
+	{
+		return self.n < o.n;
+	}
+}
+
+fn mark(n: int) -> Mark
+{
+	printf(" %d".ptr, n as c.int);
+	return Mark { n: n };
+}
+
+fn pick(r: *Rank) -> *Rank
+{
+	printf(" %d".ptr, r.n as c.int);
+	return r;
+}
+
+fn made<T: lt>(make: fn(int) -> T, a: int, b: int) -> bool
+{
+	return make(a) > make(b);
+}
+
+fn end(answer: bool)
+{
+	printf(" -> %d\n".ptr, answer as c.int);
+}
+
+fn main() -> int
+{
+	end(mark(1) == mark(2));
+	end(mark(1) != mark(2));
+	end(mark(1) < mark(2));
+	end(mark(1) <= mark(2));
+	end(mark(1) > mark(2));
+	end(mark(1) >= mark(2));
+	let one = Rank { n: 1 };
+	let two = Rank { n: 2 };
+	end(*pick(&one) < *pick(&two));
+	end(*pick(&one) <= *pick(&two));
+	end(*pick(&one) > *pick(&two));
+	end(*pick(&one) >= *pick(&two));
+	end(made<Mark>(mark, 1, 2));
+	return 0;
+}

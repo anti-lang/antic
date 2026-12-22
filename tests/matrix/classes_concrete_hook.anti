@@ -1,0 +1,106 @@
+//! A class that replaces the hooks of its base with `concrete fn`: the
+//! operators on its values and on two objects reached through a pointer to the
+//! base, a hook called by name, the constraints `eq`, `lt` and `hash`, and a
+//! struct that holds a value of the base and one of the class.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Base
+{
+	pub v: int = 0,
+
+	operator fn eq(self, o: *Base) -> bool
+	{
+		return self.v == o.v;
+	}
+
+	operator fn lt(self, o: *Base) -> bool
+	{
+		return self.v < o.v;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return self.v as u64;
+	}
+}
+
+/// Its hooks read the last digit alone, and its order is the opposite one.
+class Digit inherits Base
+{
+	concrete fn eq(self, o: *Base) -> bool
+	{
+		return self.v % 10 == o.v % 10;
+	}
+
+	concrete fn lt(self, o: *Base) -> bool
+	{
+		return self.v % 10 > o.v % 10;
+	}
+
+	concrete fn hash(self) -> u64
+	{
+		return (self.v % 10) as u64;
+	}
+}
+
+/// It takes the hooks of the class above it.
+class Low inherits Digit
+{
+}
+
+struct Both
+{
+	base: Base,
+	digit: Digit,
+	low: Low,
+}
+
+fn show(label: str, a: bool, b: bool, c: bool, d: bool)
+{
+	printf("%.*s %d %d %d %d\n".ptr, label.len as c.int, label.ptr, a as c.int, b as c.int,
+		c as c.int, d as c.int);
+}
+
+fn same<T: eq>(a: *T, b: *T) -> bool
+{
+	return *a == *b;
+}
+
+fn less<T: lt>(a: *T, b: *T) -> bool
+{
+	return *a < *b;
+}
+
+fn hashed<T: hash>(a: *T) -> u64
+{
+	return (*a).hash();
+}
+
+fn main() -> int
+{
+	let a = Digit { v: 11 };
+	let b = Digit { v: 21 };
+	let c = Digit { v: 12 };
+	let plain = Base { v: 11 };
+	let low = Low { v: 31 };
+	show("values", a == b, a != b, a == c, low == a);
+	show("order", a < c, a > c, a <= c, a >= c);
+	let pa: *Base = &a;
+	let pb: *Base = &b;
+	let pc: *Base = &c;
+	show("through *Base", *pa == *pb, *pa != *pc, *pa<*pc, *pa> * pc);
+	show("by name", pa.eq(pb), a.eq(&b), pa.lt(pc), a.lt(&c));
+	show("mixed", a == plain, plain == b, plain < c, c > plain);
+	printf("hash %d %d %d %d\n".ptr, a.hash() as c.int, pa.hash() as c.int, (*pa).hash() as c.int,
+		low.hash() as c.int);
+	show("constraints", same(&a, &b), same(pa, pb), less(&a, &c), less(pa, pc));
+	printf("hashed %d %d\n".ptr, hashed(&a) as c.int, hashed(pa) as c.int);
+	let one = Both { base: Base { v: 5 }, digit: Digit { v: 11 }, low: Low { v: 7 } };
+	let two = Both { base: Base { v: 5 }, digit: Digit { v: 21 }, low: Low { v: 17 } };
+	let three = Both { base: Base { v: 15 }, digit: Digit { v: 21 }, low: Low { v: 17 } };
+	show("fields", one == two, one == three, one.hash() == two.hash(), one.hash() == three.hash());
+	return 0;
+}

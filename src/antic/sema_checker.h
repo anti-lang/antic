@@ -425,6 +425,12 @@ void sema_error_may_be_none(struct checker *c, const struct expr *e,
 /* sema_operator.c */
 
 const char *sema_op_text(enum token_kind op, char buffer[OP_TEXT]);
+/* Whether m, a member that sema_find_member finds on the type t, is an
+   `operator fn`, or a `concrete fn` that replaces one of a base. */
+bool sema_is_hook(const struct type *t, const struct item *m);
+/* Whether e is `*p`, an object that may be of a class below its static
+   type. */
+bool sema_reached_by_pointer(const struct expr *e);
 /* The hook `text` in the body of the type t or, for a class, of a base of
    it, or NULL. */
 const struct item *sema_operator_item(const struct type *t, const char *text);

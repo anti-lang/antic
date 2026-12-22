@@ -1,0 +1,1 @@
+classes_hook_that_may_fail_called_by_name.anti:8:14: error: `operator fn hash` is written `operator fn hash(self) -> u64`

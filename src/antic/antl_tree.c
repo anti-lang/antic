@@ -899,6 +899,7 @@ static void io_call(struct io *io, struct expr *e)
     io_exprs(io, &e->as.call.args, &e->as.call.arg_count);
     io_type(io, &e->as.call.dispatch);
     io_name(io, &e->as.call.entry);
+    io_bool(io, &e->as.call.reversed);
     io_handler(io, &e->as.call.handler);
     io_expr(io, &e->as.call.out);
     io_type(io, &e->as.call.builds);

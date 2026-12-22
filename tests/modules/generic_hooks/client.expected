@@ -11,3 +11,4 @@ sum hooks 1 1 0 1
 sum f64 1 0
 default 1 0 1
 identity 1 0
+replaced 0 1 0 1

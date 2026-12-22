@@ -1008,6 +1008,11 @@ static bool method_call(struct checker *c, struct expr *call)
         refuse_lifecycle_call(c, call, member)) {
         return false;
     }
+    /* The refusal of the signature is the one message, T434 of
+       docs/audit/tests-findings.md. */
+    if (sema_is_hook(s, member) && !sema_hook_well_formed(member)) {
+        return false;
+    }
     f = sema_method_symbol(c, s, &field->as.field.name);
     /* DESIGN: `v.f()` calls a function of the body of the type of v, by
        `T-7` and `F-12` of docs/v2-spec.md. A free function of the module
@@ -1043,14 +1048,17 @@ static bool method_call(struct checker *c, struct expr *call)
     /* DESIGN: a call on a class reached through a pointer goes through
        the table. The object may be of a class below the static type. A
        value has its concrete type, and a private function has no entry,
-       so both call directly.
+       so both call directly. A hook on `*p` goes through the table as `*p
+       == *q` does, so two equal objects hash alike.
 
        DESIGN: a call is never made direct because no class replaces the
        function. The checker reads one module, and a class of a module
        that imports this one replaces what this one cannot see. Such a
        direct call is a miscompile, so the whole-program pass alone makes
        one. */
-    if ((t->kind == TYPE_POINTER || names_sub_object(field->as.field.base)) &&
+    if ((t->kind == TYPE_POINTER || names_sub_object(field->as.field.base) ||
+         (sema_is_hook(s, member) &&
+          sema_reached_by_pointer(field->as.field.base))) &&
         s->kind == TYPE_CLASS && member != NULL && member->pub &&
         types_holds_entry(s, member)) {
         call->as.call.dispatch = s;

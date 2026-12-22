@@ -1,0 +1,10 @@
+exit 0
+values 1 0 0 1
+order 0 1 0 1
+through *Base 1 1 0 1
+by name 1 1 0 0
+mixed 1 0 1 1
+hash 1 1 1 1
+constraints 1 1 0 0
+hashed 1 1
+fields 1 0 1 0

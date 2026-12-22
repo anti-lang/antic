@@ -153,6 +153,37 @@ pub struct Pair<T>
 	second: str,
 }
 
+/// A generic class with the hooks `eq` and `hash`.
+pub class Cell<T: eq + hash>
+{
+	pub v: T,
+	pub note: int = 0,
+
+	operator fn eq(self, o: *Cell<T>) -> bool
+	{
+		return self.v == o.v;
+	}
+
+	operator fn hash(self) -> u64
+	{
+		return self.v.hash();
+	}
+}
+
+/// A cell of an `int` that replaces both hooks and reads the note as well.
+pub class Noted inherits Cell<int>
+{
+	concrete fn eq(self, o: *Cell<int>) -> bool
+	{
+		return self.v == o.v && self.note == o.note;
+	}
+
+	concrete fn hash(self) -> u64
+	{
+		return (self.v + self.note).hash();
+	}
+}
+
 /// A generic class without a hook, which compares by identity.
 pub class Slot<T>
 {

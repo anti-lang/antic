@@ -56,6 +56,22 @@ static void append(struct checker *c, struct expr ***calls, size_t *count,
     *calls = grown;
 }
 
+/* Whether calls holds the call of hook, the hook of type t. The one of a
+   base of t that hook replaces is another call. */
+static bool holds_call(struct checker *c, struct expr *const *calls,
+                       size_t count, struct type *t, const struct item *hook)
+{
+    const struct expr *call = types_hook_call(calls, count, t);
+    const struct type *sig;
+
+    if (call == NULL || hook->symbol == NULL ||
+        hook->symbol->type->kind != TYPE_FN) {
+        return call != NULL;
+    }
+    sig = sema_member_type_in(c, hook->symbol->type, hook->owner, t);
+    return call->as.call.callee->type->params[0] == sig->params[0];
+}
+
 /* Walk the value of type t that the default hash of the call e reaches.
    Give e the call of the `operator fn hash` of every type inside it, once
    per type. One of another signature has its message on the declaration,
@@ -72,8 +88,8 @@ static void walk(struct checker *c, struct expr *e, struct type *t,
 
     if (hook != NULL) {
         if (sema_hook_well_formed(hook) &&
-            types_hook_call(e->as.call.hash_calls, e->as.call.hash_count,
-                            t) == NULL &&
+            !holds_call(c, e->as.call.hash_calls, e->as.call.hash_count, t,
+                        hook) &&
             (call = nested_call(c, e->pos, t)) != NULL) {
             append(c, &e->as.call.hash_calls, &e->as.call.hash_count, call);
         }
@@ -243,12 +259,13 @@ static struct expr *nested_eq(struct checker *c, struct pos pos,
 static void walk_eq(struct checker *c, struct expr *e, struct type *t,
                     struct ptr_set *walked)
 {
+    const struct item *hook = sema_operator_item(t, LANG_HOOK_EQ);
     struct expr *call;
     size_t i;
 
-    if (sema_operator_item(t, LANG_HOOK_EQ) != NULL) {
-        if (types_hook_call(e->as.binary.eq_calls, e->as.binary.eq_count,
-                            t) == NULL &&
+    if (hook != NULL) {
+        if (!holds_call(c, e->as.binary.eq_calls, e->as.binary.eq_count, t,
+                        hook) &&
             (call = nested_eq(c, e->pos, t)) != NULL) {
             append(c, &e->as.binary.eq_calls, &e->as.binary.eq_count, call);
         }

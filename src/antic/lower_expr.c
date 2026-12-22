@@ -1463,10 +1463,19 @@ struct ir_operand lower_call(struct lowerer *l, const struct expr *e)
     /* An argument at a parameter that does not keep it passes as two
        words. */
     for (i = 0; i < n; i++) {
-        struct ir_operand value = lower_argument(l, e->as.call.args[i]);
-        values[i] = value;
-        keep_address_argument(l, fn, i, e->as.call.args[i], value);
-        lower_push_argument(l, args, &given, value,
+        size_t at = e->as.call.reversed ? n - 1 - i : i;
+        struct ir_operand value = lower_argument(l, e->as.call.args[at]);
+        values[at] = value;
+        keep_address_argument(l, fn, at, e->as.call.args[at], value);
+        if (!e->as.call.reversed) {
+            lower_push_argument(l, args, &given, value,
+                                fn != NULL && i < fn->param_count
+                                    ? fn->params[i]
+                                    : NULL);
+        }
+    }
+    for (i = 0; e->as.call.reversed && i < n; i++) {
+        lower_push_argument(l, args, &given, values[i],
                             fn != NULL && i < fn->param_count ? fn->params[i]
                                                               : NULL);
     }

@@ -1,0 +1,22 @@
+//! A hook takes no `may fail`. Its declaration has the message, and a call by
+//! name gets no second one.
+
+struct Key
+{
+	n: int,
+
+	operator fn hash(self) -> u64 may fail
+	{
+		if self.n < 0 {
+			fail "negative";
+		}
+		return 1;
+	}
+}
+
+fn main() -> int
+{
+	let k = Key { n: 1 };
+	let h = k.hash();
+	return 0;
+}

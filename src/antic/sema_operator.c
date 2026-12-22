@@ -138,11 +138,31 @@ static const char *operator_name(enum token_kind op)
     }
 }
 
+bool sema_is_hook(const struct type *t, const struct item *m)
+{
+    for (; m != NULL && m->kind == ITEM_FN; t = t->base) {
+        if (m->is_operator) {
+            return true;
+        }
+        if (m->contract != FN_CONCRETE || t == NULL ||
+            t->kind != TYPE_CLASS || t->base == NULL) {
+            return false;
+        }
+        m = sema_find_member(t->base, &m->name);
+    }
+    return false;
+}
+
 /* DESIGN: a hook stands in the body of its type, by `C-20` of
    docs/v2-spec.md, so the body of t and of the bases of a class is the one
    place that gives it. A plain function of the same name is no hook. A
    hook whose signature the checker refused is found as well. Its uses then
-   give no second message, T434 of docs/audit/tests-findings.md. */
+   give no second message, T434 of docs/audit/tests-findings.md.
+
+   DESIGN: a `concrete fn` that replaces an inherited hook, by `C-7`, is
+   the hook of its class, so `a == b` runs what `a.eq(&b)` runs. It keeps
+   the signature of the hook it replaces, whose `o` points to the class
+   that declares the hook. */
 const struct item *sema_operator_item(const struct type *t, const char *text)
 {
     struct name name;
@@ -154,7 +174,7 @@ const struct item *sema_operator_item(const struct type *t, const char *text)
     name.text = text;
     name.length = strlen(text);
     m = sema_find_member(t, &name);
-    return m != NULL && m->kind == ITEM_FN && m->is_operator ? m : NULL;
+    return sema_is_hook(t, m) ? m : NULL;
 }
 
 /* DESIGN: a language hook belongs to the type t, or to the type that a
@@ -203,13 +223,21 @@ static bool operand_signature(const struct item *hook, const struct type *sig,
 {
     const struct type *o;
 
-    if (sig->param_count != 2) {
+    /* An operator hands over an operand it keeps, so no hook takes one as
+       `own`. */
+    if (sig->param_count != 2 ||
+        (hook->symbol->owned != NULL && hook->symbol->owned_count > 1 &&
+         hook->symbol->owned[1])) {
         return false;
     }
     o = sig->params[1];
     if (self->kind == TYPE_CLASS) {
+        /* A replacement keeps the `o` of the base that declares the hook. */
         return o->kind == TYPE_POINTER && !o->nullable &&
-               is_self(o->element, self) && sig->result->kind == TYPE_BOOL;
+               (is_self(o->element, self) ||
+                (hook->contract == FN_CONCRETE &&
+                 sema_descends_from(self, o->element))) &&
+               sig->result->kind == TYPE_BOOL;
     }
     return is_self(o, self) && (compares(hook)
                                     ? sig->result->kind == TYPE_BOOL
@@ -290,9 +318,17 @@ static struct expr *operand_address(struct checker *c, struct expr *a,
 
 /* Rewrite `a op b` into the call the operator names. `!=`, `>`, `<=` and
    `>=` derive from `eq` and `lt`, so a type declares two functions and
-   gets six operators. hook stands in the body of the type of the left
-   operand, and both operands are values of that type, or for a class of
-   one below it, since the operator hands either one over as `self`. */
+   gets six operators. hook is the one of the type of the left operand. In
+   a struct both operands are values of that type. A class takes a right
+   operand of the class that `o` points to or of one below it. `a > b` runs
+   the hook of b, so b has one that takes a.
+
+   DESIGN: the operands run from left to right, by `S-2` of
+   docs/v2-spec.md. `a > b` and `a <= b` call `lt` with b as `self`, and
+   `reversed` makes lowering run the last argument first.
+
+   DESIGN: an object reached through a pointer may be of a class below the
+   static type, so the hook goes through the table, as `p.eq(&b)` does. */
 static struct type *check_operator(struct checker *c, struct expr *e,
                                    struct type *left, struct type *right,
                                    const struct item *hook)
@@ -302,8 +338,9 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     bool swap = op == TOKEN_GT || op == TOKEN_LE;
     struct expr *a = swap ? e->as.binary.right : e->as.binary.left;
     struct expr *b = swap ? e->as.binary.left : e->as.binary.right;
+    struct type *receiver = swap ? right : left;
+    struct type *other = swap ? left : right;
     struct type *sig;
-    struct type *self;
     struct expr *call;
     struct expr *callee;
     struct expr **args;
@@ -312,10 +349,19 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     if (!sema_hook_well_formed(hook)) {
         return sema_builtin(c, TYPE_ERROR);
     }
-    sig = sema_member_type_in(c, hook->symbol->type, hook->owner, left);
-    self = sig->params[0]->element;
-    if (right != left && (right->kind != TYPE_CLASS ||
-                          !sema_descends_from(right, self))) {
+    if (swap && right != left) {
+        hook = sema_operator_item(right, LANG_HOOK_LT);
+        if (hook != NULL && !sema_hook_well_formed(hook)) {
+            return sema_builtin(c, TYPE_ERROR);
+        }
+    }
+    sig = hook != NULL ? sema_member_type_in(c, hook->symbol->type,
+                                             hook->owner, receiver)
+                       : NULL;
+    if (right != left &&
+        (sig == NULL || other->kind != TYPE_CLASS ||
+         sig->params[1]->kind != TYPE_POINTER ||
+         !sema_descends_from(other, sig->params[1]->element))) {
         char spelling[OP_TEXT];
         refuse_operands(c, e, sema_op_text(op, spelling), left, right);
         return sema_builtin(c, TYPE_ERROR);
@@ -333,7 +379,13 @@ static struct type *check_operator(struct checker *c, struct expr *e,
     call->as.call.callee = callee;
     call->as.call.args = args;
     call->as.call.arg_count = 2;
+    call->as.call.reversed = swap;
     call->type = sig->result;
+    if (receiver->kind == TYPE_CLASS && sema_reached_by_pointer(a) &&
+        hook->pub && types_holds_entry(receiver, hook)) {
+        call->as.call.dispatch = receiver;
+        call->as.call.entry = hook->name;
+    }
     if (!negate) {
         *e = *call;
         return sig->result;
@@ -743,4 +795,12 @@ static struct type *check_coalesce(struct checker *c, struct expr *e,
         return sema_builtin(c, TYPE_ERROR);
     }
     return left;
+}
+
+bool sema_reached_by_pointer(const struct expr *e)
+{
+    /* A stand-in of sema_stand_in is a value inside another one, so it has
+       its static type. */
+    return e->kind == EXPR_UNARY && e->as.unary.op == TOKEN_STAR &&
+           e->as.unary.operand->kind != EXPR_NONE;
 }

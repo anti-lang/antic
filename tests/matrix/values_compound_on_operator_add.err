@@ -1,1 +1,12 @@
 values_compound_on_operator_add.anti:19:2: error: `+=` does not apply to `Money`
+values_compound_on_operator_add.anti:20:2: error: `-=` does not apply to `Money`
+values_compound_on_operator_add.anti:21:2: error: `*=` does not apply to `Money`
+values_compound_on_operator_add.anti:22:2: error: `/=` does not apply to `Money`
+values_compound_on_operator_add.anti:23:2: error: `%=` does not apply to `Money`
+values_compound_on_operator_add.anti:24:2: error: `&=` does not apply to `Money`
+values_compound_on_operator_add.anti:25:2: error: `|=` does not apply to `Money`
+values_compound_on_operator_add.anti:26:2: error: `^=` does not apply to `Money`
+values_compound_on_operator_add.anti:27:2: error: `<<=` does not apply to `Money`
+values_compound_on_operator_add.anti:28:2: error: `>>=` does not apply to `Money`
+values_compound_on_operator_add.anti:30:2: error: `+=` does not apply to `str`
+values_compound_on_operator_add.anti:32:2: error: `+=` does not apply to `bool`
