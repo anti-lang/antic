@@ -1,0 +1,13 @@
+//! The generic class of `classes_default_none_of_a_type_parameter` and a copy
+//! of it that this module makes.
+
+pub class Box<T>
+{
+	pub held: ?T = none,
+	pub n: int = 7,
+}
+
+pub fn made() -> *Box<int>
+{
+	return alloc Box<int> { };
+}

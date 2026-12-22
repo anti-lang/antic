@@ -111,6 +111,14 @@ static void store_default(struct lowerer *l, const struct struct_field *field,
         store_type_default(l, field->type, address);
         return;
     }
+    /* A copy of a generic shares the tree of a default with its generic,
+       whose `none` has the type `?T` of the parameter, so the flag goes by
+       the type of the field, T780 of docs/audit/tests-findings.md. */
+    if (field->value != NULL && field->value->kind == EXPR_NONE &&
+        field->type->kind == TYPE_OPTIONAL) {
+        lower_set_optional(l, field->type, NULL, address, 0);
+        return;
+    }
     if (field->value != NULL) {
         lower_store_value(l, field->type, field->value, address);
         return;

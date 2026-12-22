@@ -1,0 +1,26 @@
+//! A field `held: ?T = none` of a generic class, in a copy that a library file
+//! holds, in one this module makes, and in a struct. [T-12]
+
+import anti.c;
+import matrix.classes_default_none_of_a_type_parameter_lib as boxes;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Slot<T>
+{
+	n: int,
+	held: ?T = none,
+}
+
+fn main() -> int
+{
+	let there = boxes.made();
+	let mine = boxes.Box<str> { };
+	let slots = [Slot<int> { n: 1, held: 5 }, Slot<int> { n: 2, held: 6 }];
+	slots[1] = Slot<int> { n: 3 };
+	let second = slots[1].held ?? -1;
+	let word = mine.held ?? "none";
+	printf("%d %d %s %d\n".ptr, (there.held ?? -1) as c.int, there.n as c.int, word.ptr, second as c.int);
+	delete(there);
+	return 0;
+}
