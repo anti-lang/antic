@@ -170,7 +170,7 @@ A list of objects holds pointers, `List<*Key>`.
 
 An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
 
-A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. Its teardown frees its block and deletes no object.
+A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. Its teardown frees its block and deletes no object. A field `own all: List<*Key>` of a class owns them, and the teardown of the object then deletes each key, by [chapter 11]({{% relref "11-ownership" %}}).
 
 ```anti
 //! name: pointers

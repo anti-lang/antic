@@ -622,9 +622,19 @@ each, until Eddie reviews them.
   takes a pointer, a slice or a `str`, found `int`". Reason: the rule names
   the types and gives no message.
 - `[provisional]` `J-5`: `Object.deserialize(text)` reads on the heap of C
-  and takes no allocator. A `str` it reads into a field is heap text that the
-  program deletes, until step L7. Reason: the allocator argument is gone, and
-  a field of `str` carries no `own` yet.
+  and takes no allocator. A `str` it reads into a field without `own` is heap
+  text that the program deletes, until step L7. Reason: the allocator argument
+  is gone, and only an `own` field deletes its text.
+- `[provisional]` `M-8`: `""` of every module is one byte of the runtime, and
+  `delete` of a `str` frees nothing for it. Reason: by `T-15` it is the default
+  of a `str`, so an `own` field and the elements of `alloc [n]str` start with
+  it, and `M-10` would make their teardown a bad free.
+- `[provisional]` `M-8`: a class that inherits `List`, `Map` or `Set`, an
+  array of them and a `?str` take no `own`. Reason: the rule names the types,
+  and these are none of them.
+- `[provisional]` `M-8`: an `own` map deletes the value of an entry and then
+  its key, the last entry first. Reason: the rule gives no order, and a slice
+  goes last to first.
 - `[provisional]` `LIB-14`: `lang.room_for<T>(n)` gives the collections room
   for values that may have no default. It allocates as many `?T` as cover
   them. Reason: `alloc [n]T` asks for a default, and a list of `*Enemy`

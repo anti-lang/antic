@@ -1,7 +1,7 @@
 //! A text that fails late undoes what `Object.deserialize` built. The reader
 //! tears down every object it made, as `delete` does, so an object deletes what
 //! its `own` fields hold, and `destruct` reads them as the text set them. A
-//! `str` of the text is empty by then, and the reader frees its bytes. Four
+//! `str` without `own` is empty by then, and the reader frees its bytes. Four
 //! module variables count the memory and the resources each `construct` took
 //! and each `destruct` gave back, and the run under the memory checks finds a
 //! block that stays. The first text fails in the last member of the outer

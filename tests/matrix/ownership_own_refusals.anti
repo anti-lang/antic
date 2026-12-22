@@ -1,0 +1,32 @@
+//! `own` on a field of a class takes a pointer, a pointer to an interface, a
+//! slice, a `str`, a `List`, a `Map` and a `Set`. Every other type gets one
+//! message: a number, a class value, a class that inherits a list, an array of
+//! lists, a tuple, a `?str`, a function value and a type parameter. [M-8]
+
+import anti.collection.{List};
+
+class Part
+{
+	pub n: int = 0,
+}
+
+class Names inherits List<str>
+{
+}
+
+class Whole<T>
+{
+	own n: int = 0,
+	own part: Part = Part { },
+	own names: Names = Names { },
+	own lists: [2]List<str>,
+	own pair: (int, str) = (0, ""),
+	own maybe: ?str = none,
+	own call: ?fn(int) -> int = none,
+	own value: ?T = none,
+}
+
+fn main() -> int
+{
+	return 0;
+}

@@ -1,0 +1,42 @@
+//! The teardown of a class whose base stands in a library file deletes what the
+//! `own` fields of the base hold, a text, the elements of a list and the keys
+//! and values of a map, as that of the base alone does. [M-8]
+// done: M-8 libfile
+
+import anti.collection.{Set};
+import anti.io;
+import anti.text;
+import matrix.ownership_own_in_the_base_of_a_library_file_lib as lib;
+
+class Named inherits lib.Holder
+{
+	pub own extra: Set<str>,
+}
+
+/// A text of the heap that reads `letter` once.
+fn heap(letter: byte) -> str
+{
+	let bytes = alloc [2]byte;
+	bytes[0] = letter;
+	return text.from_bytes(bytes[0..1]);
+}
+
+fn fill(h: *lib.Holder)
+{
+	h.name = heap(0x61);
+	h.parts.push(alloc lib.Part { });
+	h.by_name.set(heap(0x62), alloc lib.Part { });
+	io.println(h.name);
+}
+
+fn main() -> int
+{
+	let base = alloc lib.Holder { };
+	fill(base);
+	delete(base);
+	io.println("base");
+	let n = Named { };
+	fill(&n);
+	n.extra.add(heap(0x63));
+	return 0;
+}

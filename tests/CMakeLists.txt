@@ -2111,6 +2111,17 @@ if(NOT ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     endforeach()
     set_tests_properties(std_os_memory_checks PROPERTIES ENVIRONMENT
         "${os_variables};XDG_CONFIG_HOME=/conf;XDG_DATA_HOME=/data;XDG_CACHE_HOME=/tmp/cache")
+    # The `own` texts of a read object go back with it, and with a refused one.
+    add_test(NAME std_deserialize_own_text_memory_checks
+        COMMAND "${CMAKE_COMMAND}"
+            ${ANTIC_AND_RUNTIME}
+            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/std/deserialize_own_text.anti"
+            "-DOPTIONS=--memory-checks"
+            "-DOBJECTS="
+            "-DWORK=${CMAKE_CURRENT_BINARY_DIR}/std-memory-checks"
+            -P "${ANTIC_RUNNERS}/run_program.cmake")
+    set_tests_properties(std_deserialize_own_text_memory_checks PROPERTIES
+        TIMEOUT 120)
     # A pattern of Regex.compile and of ByteRegex.compile stays until exit,
     # so a program that drops one gets no leak report.
     add_test(NAME std_regex_compiled_kept_memory_checks

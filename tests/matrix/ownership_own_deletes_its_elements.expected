@@ -1,0 +1,24 @@
+exit 0
+texts [] [aa] plain
+slices
+key 13
+key 12
+key 11
+lists
+key 23
+key 22
+key 21
+tables
+key 35
+key 36
+key 34
+key 33
+key 32
+key 31
+borrowed
+still 41
+key 41
+pool
+key 53
+key 52
+key 51

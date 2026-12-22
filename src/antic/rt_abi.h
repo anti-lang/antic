@@ -127,6 +127,8 @@
     X(RT_FN_FLOAT_CHECK_FAILED, anti_rt_float_check_failed, NEVER, RT_ANY, \
       (VOID, void), (PTR, const unsigned char *), (I64, int64_t),          \
       (F64, double))                                                       \
+    X(RT_FN_DELETE_TEXT, anti_rt_delete_text, RETURNS, RT_ANY,             \
+      (VOID, void), (PTR, void *))                                         \
     X(RT_FN_HASH_BYTES, anti_rt_hash_bytes, RETURNS, RT_READS,             \
       (I64, uint64_t), (PTR, const unsigned char *), (I64, int64_t))       \
     X(RT_FN_INIT, anti_rt_init, RETURNS, RT_ANY, (VOID, void))             \

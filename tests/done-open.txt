@@ -50,9 +50,6 @@ S-15 dev_release
 M-5 json
 
 # own
-M-8 libfile
-M-8 generic
-M-8 dev_release
 M-8 json
 
 # escaping-local and keep

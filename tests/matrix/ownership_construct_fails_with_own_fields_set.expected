@@ -1,0 +1,15 @@
+exit 0
+key 2
+key 5
+key 4
+key 3
+key 1
+failed
+open 2
+door a
+key 6
+key 2
+key 5
+key 4
+key 3
+key 1

@@ -1,0 +1,21 @@
+//! A class of a library whose fields own a text, a list and a map.
+
+import anti.collection.{List, Map};
+import anti.io;
+
+pub class Part
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		io.println("part");
+	}
+}
+
+pub class Holder
+{
+	pub own name: str = "",
+	pub own parts: List<*Part>,
+	pub own by_name: Map<str, *Part>,
+}

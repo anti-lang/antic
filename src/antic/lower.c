@@ -873,7 +873,11 @@ size_t lower_globals_of_module(struct lowerer *l)
 
 /* DESIGN: the bytes of a literal and a NUL go into a global of the module,
    named by its index there. No identifier starts with a digit, so no
-   function has that name. Literals with equal bytes share the global. */
+   function has that name. Literals with equal bytes share the global.
+
+   The empty text is one global of the runtime for every module. It is the
+   default of a `str`, which an `own` field and the elements of `alloc [n]str`
+   hold until the program sets them, and `delete` knows its address. */
 const struct ir_global *lower_literal_global(struct lowerer *l,
                                              const struct token_text *text)
 {
@@ -882,6 +886,9 @@ const struct ir_global *lower_literal_global(struct lowerer *l,
     char name[TEXT_NAME_SIZE];
     size_t i;
 
+    if (text->length == 0) {
+        return lower_runtime_global(l, "anti_rt_empty");
+    }
     for (i = 0; i < m->global_count; i++) {
         const struct ir_global *g = m->globals[i];
         if (g->module == NULL ||

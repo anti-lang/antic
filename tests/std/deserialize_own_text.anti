@@ -1,0 +1,47 @@
+//! `Object.deserialize` gives an `own` field the text it reads, and an `own`
+//! slice of texts each of its elements, so `delete` of the object frees them.
+//! A text it refuses frees them the same way, and `destruct` still reads the
+//! name. A list and a map keep what `construct` put in them. [M-8]
+import anti.collection.{List, Map};
+import anti.io;
+
+class Hero
+{
+	pub own name: str = "",
+	pub own tags: []str,
+	pub plain: str = "",
+	pub own scores: List<int>,
+	pub own friends: Map<str, *Hero>,
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		io.println(self.name);
+	}
+}
+
+fn main() -> int
+{
+	let read = Object.deserialize("{\"type\":\"Hero\",\"name\":\"ada\",\"tags\":[\"x\",\"yy\"],\"plain\":\"p\",\"n\":1}");
+	if read == none {
+		return 1;
+	}
+	let hero = read as *Hero;
+	io.println(hero.tags[1]);
+	delete(hero.plain);
+	delete(hero);
+
+	let refused = Object.deserialize("{\"type\":\"Hero\",\"name\":\"bob\",\"tags\":[\"x\",\"yy\"],\"plain\":\"p\",\"n\":true}");
+	if refused == none {
+		io.println("refused");
+	}
+	let half = Object.deserialize("{\"type\":\"Hero\",\"name\":\"cid\",\"tags\":[\"x\",\"yy\",3]}");
+	if half == none {
+		io.println("refused");
+	}
+	let bare = Object.deserialize("{\"type\":\"Hero\"}");
+	if bare != none {
+		delete(bare);
+	}
+	return 0;
+}

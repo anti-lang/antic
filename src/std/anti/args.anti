@@ -58,7 +58,8 @@ pub class Parser
 	about: str = "",
 	own options: []Option,
 	count: int = 0,
-	own rest: []str,
+	/// The texts of the command line, which belong to the runtime.
+	rest: []str,
 	rest_count: int = 0,
 	said: text.Builder = text.Builder { },
 
@@ -319,6 +320,11 @@ pub class Parser
 		self.rest = grown<str>(self.rest, self.rest_count, self.rest_count + 1);
 		self.rest[self.rest_count] = arg;
 		self.rest_count = self.rest_count + 1;
+	}
+
+	fn destruct(self)
+	{
+		delete(self.rest);
 	}
 
 	/// Make room for `wanted` options.

@@ -1,0 +1,183 @@
+//! `own` on a `str`, a slice, a `List`, a `Map` and a `Set` deletes what the
+//! field holds: each element that is a pointer, a pointer to an interface, a
+//! slice or a `str`, last to first, then the storage. Of a map it deletes the
+//! value and the key. A number stays a number. A field without `own` deletes no
+//! element, and the text that a `str` starts with takes no `delete`. [M-8]
+// done: M-8 dev_release
+// done: M-8 generic
+
+import anti.c;
+import anti.collection.{List, Map, Set};
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Named
+{
+	fn number(self) -> int;
+}
+
+class Key implements Named
+{
+	pub n: int = 0,
+
+	pub fn number(self) -> int
+	{
+		return self.n;
+	}
+
+	fn destruct(self)
+	{
+		printf("key %d\n".ptr, self.n as c.int);
+	}
+}
+
+fn key(n: int) -> *Key
+{
+	return alloc Key { n: n };
+}
+
+/// A text of the heap that reads `letter` twice.
+fn heap(letter: byte) -> str
+{
+	let bytes = alloc [3]byte;
+	bytes[0] = letter;
+	bytes[1] = letter;
+	return text.from_bytes(bytes[0..2]);
+}
+
+class Texts
+{
+	pub own empty: str = "",
+	pub own set: str = "",
+	pub plain: str = "plain",
+}
+
+class Slices
+{
+	pub own keys: []?*Key,
+	pub own named: []?*Named,
+	pub own texts: []str,
+	pub own rows: [][]int,
+	pub own numbers: []int,
+	pub own nothing: []?*Key,
+}
+
+class Lists
+{
+	pub own keys: List<*Key>,
+	pub own named: List<*Named>,
+	pub own texts: List<str>,
+	pub own rows: List<[]int>,
+	pub own numbers: List<int>,
+	pub own nothing: List<*Key>,
+}
+
+class Tables
+{
+	pub own by_name: Map<str, *Key>,
+	pub own by_number: Map<int, *Key>,
+	pub own names: Set<str>,
+	pub own numbers: Set<int>,
+	pub own nothing: Map<str, *Key>,
+}
+
+class Borrowed
+{
+	pub keys: List<*Key>,
+}
+
+class Pool<T>
+{
+	pub own all: List<T>,
+	pub own by_number: Map<int, T>,
+}
+
+fn texts()
+{
+	let t = Texts { };
+	t.set = heap(0x61);
+	printf("texts [%s] [%s] %s\n".ptr, t.empty.ptr, t.set.ptr, t.plain.ptr);
+}
+
+fn slices()
+{
+	let s = Slices {
+		keys: alloc [3]?*Key,
+		named: alloc [1]?*Named,
+		texts: alloc [2]str,
+		rows: alloc [2][]int,
+		numbers: alloc [2]int,
+		nothing: []?*Key { ptr: none, len: 0 },
+	};
+	s.keys[0] = key(11);
+	s.keys[2] = key(12);
+	s.named[0] = key(13);
+	s.texts[0] = heap(0x62);
+	s.rows[0] = alloc [3]int;
+}
+
+fn lists()
+{
+	let l = Lists { };
+	l.keys.push(key(21));
+	l.keys.push(key(22));
+	l.named.push(key(23));
+	l.texts.push(heap(0x63));
+	l.texts.push("");
+	l.rows.push(alloc [2]int);
+	l.numbers.push(4);
+}
+
+fn tables()
+{
+	let t = Tables { };
+	t.by_name.set(heap(0x64), key(31));
+	t.by_name.set(heap(0x65), key(32));
+	t.by_name.set(heap(0x66), key(33));
+	t.by_number.set(1, key(34));
+	t.by_number.set(2, key(35));
+	t.by_number.set(3, key(36));
+	if let gone = t.by_number.remove(2) {
+		delete(gone);
+	}
+	t.names.add(heap(0x67));
+	t.names.add(heap(0x68));
+	t.numbers.add(1);
+}
+
+fn borrowed()
+{
+	let one = key(41);
+	{
+		let b = Borrowed { };
+		b.keys.push(one);
+	}
+	printf("still %d\n".ptr, one.n as c.int);
+	delete(one);
+}
+
+fn pool()
+{
+	let p = alloc Pool<*Key> { };
+	p.all.push(key(51));
+	p.all.push(key(52));
+	p.by_number.set(1, key(53));
+	delete(p);
+}
+
+fn main() -> int
+{
+	texts();
+	printf("slices\n".ptr);
+	slices();
+	printf("lists\n".ptr);
+	lists();
+	printf("tables\n".ptr);
+	tables();
+	printf("borrowed\n".ptr);
+	borrowed();
+	printf("pool\n".ptr);
+	pool();
+	return 0;
+}

@@ -8,7 +8,9 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
 
 - `own` is a contextual word before the type of a field of a class [M-8]. The
   parser takes the word before a parameter, a local and a field of a struct as
-  well, and gives each the one refusal.
+  well, and gives each the one refusal. `check_own_field` gives the same text
+  for a field of any other type than a pointer, a slice, a `str` and the three
+  collections, which `sema_is_collection` names.
 - `sema_needs_teardown` of `sema_value.c` is true for a class value whose
   chain has a `destruct` or an `own` field. It is true for an array and an
   inline field that hold one, and for no other value.
@@ -25,6 +27,19 @@ and the word `lent` of v1 are gone, and git history holds how they worked.
 - `lower_class_teardown` of `lower_owning.c` writes the function that runs at
   `delete` and at the end of a block: `destruct`, then the fields last to
   first, then the part of the base.
+- An `own` slice deletes each element that `delete` takes, last to first, and
+  then its memory. The delete of an element is a plain one, so a slice of
+  slices of pointers leaves the innermost objects.
+- An `own` collection has the private function `delete_elements`, which the
+  teardown calls before the teardown of the collection itself. Its body calls
+  `delete` on a value of a type parameter. The checker takes that in
+  `anti.collection` alone, and lowering writes nothing for a type that `delete`
+  does not take.
+- `""` is the byte `anti_rt_empty` of the runtime in every module. `delete` of a
+  `str` goes through `anti_rt_delete_text`, which passes over that address, so
+  a field and an element of `alloc [n]str` may keep their default.
+- `Object.deserialize` gives an `own` `str` field its text and an `own` slice
+  each text in it. It reads no collection until step L7.
 - A teardown of an `own` field passes over `none`. A program takes an object
   out of a field this way: it reads the field into a local and stores
   `none`.

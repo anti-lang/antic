@@ -2005,6 +2005,13 @@ static struct type *check_delete(struct checker *c, struct expr *e)
                       (int)operand->as.name.length, operand->as.name.text);
         return sema_builtin(c, TYPE_ERROR);
     }
+    /* DESIGN: `anti.collection` deletes an element of any type T for an `own`
+       field. The generic is checked once, so lowering of each copy asks
+       whether `delete` takes the type and leaves the element otherwise. */
+    if (t->kind == TYPE_PARAM &&
+        sema_name_is(&c->module_name, COLLECTION_MODULE)) {
+        return sema_builtin(c, TYPE_VOID);
+    }
     if (t->kind != TYPE_POINTER && t->kind != TYPE_SLICE &&
         t->kind != TYPE_STR) {
         sema_error_at(c, operand->pos, "`delete` takes a pointer, a slice or "

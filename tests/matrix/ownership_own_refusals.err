@@ -1,0 +1,8 @@
+ownership_own_refusals.anti:19:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:20:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:21:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:22:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:23:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:24:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:25:2: error: `own` stands on a field of a class
+ownership_own_refusals.anti:26:2: error: `own` stands on a field of a class

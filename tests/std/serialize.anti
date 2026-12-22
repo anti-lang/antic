@@ -55,6 +55,12 @@ class Every
 	pub own sizes: []Size,
 }
 
+/// A copy of `s` on the heap, which an `own` slice deletes.
+fn copy(s: str) -> str
+{
+	return text.from_bytes(text.to_bytes(s));
+}
+
 fn write(o: *Object, b: *text.Builder) -> str
 {
 	b.clear();
@@ -74,8 +80,8 @@ fn main() -> int
 	made.counts[0] = 1;
 	made.counts[1] = -2;
 	made.counts[2] = 3;
-	made.words[0] = "one";
-	made.words[1] = "tw\"o";
+	made.words[0] = copy("one");
+	made.words[1] = copy("tw\"o");
 	made.sizes[0] = Size { w: 5, h: 0.5 };
 	let one = text.Builder { };
 	let two = text.Builder { };

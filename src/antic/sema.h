@@ -262,6 +262,9 @@ bool sema_has_body(const struct item *fn);
    `destruct` or owns memory, and an array of such values does. Lowering
    tears down what this names. */
 bool sema_needs_teardown(const struct type *t);
+/* Whether t is a copy of `List`, `Map` or `Set` of `anti.collection`, whose
+   elements an `own` field deletes. */
+bool sema_is_collection(const struct type *t);
 /* The class of a class value or of the elements of an array of them, or
    NULL for every other type. */
 const struct type *sema_class_of_value(const struct type *t);

@@ -1,0 +1,66 @@
+//! A `construct` that fails tears down every field it set, last to first: its
+//! `own` text, list and slice with their elements, and an inline class field.
+//! The fields it did not reach hold nothing. Its own `destruct` does not run.
+
+import anti.c;
+import anti.collection.{List};
+import anti.text;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+class Key
+{
+	pub n: int = 0,
+
+	fn destruct(self)
+	{
+		printf("key %d\n".ptr, self.n as c.int);
+	}
+}
+
+class Door
+{
+	pub own name: str = "",
+	pub first: Key = Key { n: 1 },
+	pub own keys: List<*Key>,
+	pub own row: []?*Key,
+	pub last: Key = Key { n: 2 },
+	pub own late: List<*Key>,
+
+	fn construct(self, fails: bool) may fail
+	{
+		let bytes = alloc [2]byte;
+		bytes[0] = 0x61;
+		self.name = text.from_bytes(bytes[0..1]);
+		self.keys.push(alloc Key { n: 3 });
+		self.keys.push(alloc Key { n: 4 });
+		self.row = alloc [2]?*Key;
+		self.row[1] = alloc Key { n: 5 };
+		if fails {
+			fail alloc Error { message: "stuck" };
+		}
+		self.late.push(alloc Key { n: 6 });
+	}
+
+	fn destruct(self)
+	{
+		printf("door %s\n".ptr, self.name.ptr);
+	}
+}
+
+fn open(fails: bool) may fail
+{
+	let d = try Door(fails);
+	printf("open %d\n".ptr, d.keys.len() as c.int);
+}
+
+fn main() -> int
+{
+	open(true) catch {
+		printf("failed\n".ptr);
+	};
+	open(false) catch {
+		printf("failed\n".ptr);
+	};
+	return 0;
+}

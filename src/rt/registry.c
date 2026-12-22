@@ -97,7 +97,7 @@ struct pointers {
 
 /* What one deserialize made and no `own` field holds yet: the blocks it took
    from the C library and the objects it prepared. An entry that a field took
-   over is NULL. texts holds each `str` the text set. One may stand at any
+   over is NULL. texts holds each `str` without `own` that the text set. One may stand at any
    offset, so it is written through memcpy. */
 struct made {
     struct pointers blocks;
@@ -156,7 +156,7 @@ static void *lend(struct reader *r, size_t size)
    keep what the text gave them, for `destruct` to read, and the teardown
    deletes them, by `M-7`. The other blocks are freed last.
 
-   A `str` is no field's to delete, and the runtime cannot see whether a
+   A `str` without `own` is no field's to delete, and the runtime cannot see whether a
    `destruct` deletes one. Each `str` that the text set is therefore empty
    while the teardowns run, with a pointer that `delete` passes over, and
    the reader frees its bytes. */
@@ -348,8 +348,9 @@ static bool read_integer(struct reader *r, void *bytes, int64_t type)
 }
 
 /* DESIGN: a str that deserialize reads gets bytes of its own on the heap,
-   with the NUL that every str has after them. No teardown frees the text
-   of a field without `own`, so the caller deletes it before the object.
+   with the NUL that every str has after them. An `own` field takes it over.
+   No teardown frees the text of a field without `own`, so the caller deletes
+   it before the object.
    Step L7 of sprint 2 of v2 puts such a text into a `mem.Arena`.
 
    A str holds valid UTF-8 and no NUL byte, as docs/decisions.md says.
@@ -404,6 +405,7 @@ static bool read_elements(struct reader *r, struct anti_text *out,
     struct reader scan;
     unsigned char *items = NULL;
     int64_t block = r->made->blocks.count;
+    int64_t text = r->made->texts.count;
     int64_t count = 0;
     int64_t i;
 
@@ -440,8 +442,14 @@ static bool read_elements(struct reader *r, struct anti_text *out,
     if (!take(r, ']')) {
         return false;
     }
+    /* The field takes the slice over, and with it each element that is a
+       `str`, by `M-8`. Those texts are all that the reader took since. */
     if (items != NULL) {
         r->made->blocks.items[block] = NULL;
+        if (anti_rt_pointee_type(type, d) == ANTI_TYPE_STR) {
+            r->made->blocks.count = block;
+            r->made->texts.count = text;
+        }
     }
     out->ptr = items;
     out->len = count;
@@ -599,10 +607,15 @@ static bool read_value(struct reader *r, void *bytes, int64_t type,
     }
     case ANTI_TYPE_STR: {
         struct anti_text text;
+        int64_t block = r->made->blocks.count;
         if (!read_text(r, &text)) {
             return false;
         }
-        add(&r->made->texts, bytes);
+        if (owned) {
+            r->made->blocks.items[block] = NULL;
+        } else {
+            add(&r->made->texts, bytes);
+        }
         memcpy(bytes, &text, sizeof text);
         return true;
     }

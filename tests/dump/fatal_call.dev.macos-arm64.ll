@@ -179,6 +179,7 @@ b2:
 
 @anti_lang_Object_descriptor = external global [0 x i8], align 1
 @anti_rt_lang_module = external global [0 x i8], align 1
+@anti_rt_empty = external global [0 x i8], align 1
 @fatal_call.0 = hidden constant <{ [5 x i8] }> <{ [5 x i8] c"none\00" }>, align 1
 @fatal_call.1 = hidden constant <{ [16 x i8] }> <{ [16 x i8] c"fatal_call.anti\00" }>, align 1
 @fatal_call.2 = hidden constant <{ [19 x i8] }> <{ [19 x i8] c"fatal_call.checked\00" }>, align 1

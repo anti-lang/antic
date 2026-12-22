@@ -123,15 +123,15 @@ live 0, atlas 7
 The checker refuses each of the following.
 
 ```anti refused
-//! error: `own` needs a pointer or a slice, and `text` has type `str`
+//! error: `own` stands on a field of a class
 class Label
 {
-	own text: str,
+	own size: int,
 }
 ```
 
 ```anti refused
-//! error: `own` needs a pointer or a slice, and `atlas` has type `Texture`
+//! error: `own` stands on a field of a class
 class Texture
 {
 	pub id: int = 0,
@@ -142,6 +142,51 @@ class Sprite
 	own atlas: Texture,
 }
 ```
+
+`own` stands on a pointer, a pointer to an interface, a slice, a `str`, and on a `List`, a `Map` and a `Set` of `anti.collection`. An `own` slice and an `own` collection delete each element that is a pointer, a slice or a `str`, last to first, and then the storage. Of a map the teardown deletes the value and the key of each entry. The same field without `own` leaves the elements alone, and a plain `delete` of a slice does too.
+
+```anti
+//! name: crew
+import anti.collection.{List};
+import anti.io;
+
+class Member
+{
+	pub id: int = 0,
+
+	fn destruct(self)
+	{
+		io.println("gone");
+	}
+}
+
+class Crew
+{
+	pub own title: str = "",
+	pub own members: List<*Member>,
+	pub names: List<str>,
+}
+
+fn main() -> int
+{
+	let crew = Crew { };
+	let n = 3;
+	crew.title = f"crew {n}";
+	crew.members.push(alloc Member { id: 1 });
+	crew.members.push(alloc Member { id: 2 });
+	crew.names.push("ada");
+	io.println(crew.title);
+	return 0;
+}
+```
+
+```text output
+crew 3
+gone
+gone
+```
+
+The end of `main` deletes both members and the text of `title`. `names` has no `own`, so its literal stays. An `own` text field and an `own` list of `str` hold text of the heap alone, as an f-string or a function of `anti.text` gives it. A literal in one is a bad `free`, which `--memory-checks` reports. `""` is the one text that takes no `free`, so a field may start with it.
 
 `=` from one `own` field into another gives the object two owners, and both teardowns delete it. A program moves the object out of an `own ?*T` field by reading the field into a local and writing `none` into the field, which frees nothing. A list whose nodes own their successor pushes and pops at its front so.
 

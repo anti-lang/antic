@@ -53,6 +53,19 @@ ANTI_RT_NOINLINE void *anti_rt_alloc_aligned(int64_t count, int64_t size,
     return p;
 }
 
+/* DESIGN: antic gives every empty text the address of this byte, since `""`
+   is the default of a `str` by `T-15` of docs/v2-spec.md and the default owns
+   no memory. `delete` of a field or an element that still holds it frees
+   nothing. A text of the heap frees by its address, the empty one as well. */
+const unsigned char anti_rt_empty[1] = {0};
+
+void anti_rt_delete_text(void *text)
+{
+    if (text != (const void *)anti_rt_empty) {
+        free(text);
+    }
+}
+
 /* DESIGN: `alloc T { }` and `alloc T(args)` give `*T`, and out of memory
    is fatal for them. The compiler calls malloc where the object is made
    and tests the result there, so a report of AddressSanitizer names the

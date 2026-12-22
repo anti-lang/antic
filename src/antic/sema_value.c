@@ -48,6 +48,24 @@ const struct type *sema_class_of_value(const struct type *t)
     return t != NULL && t->kind == TYPE_CLASS ? t : NULL;
 }
 
+bool sema_is_collection(const struct type *t)
+{
+    static const char *const names[] = {"List", "Map", "Set"};
+    const struct type *generic = t != NULL ? t->generic : NULL;
+    size_t i;
+
+    if (generic == NULL || t->kind != TYPE_CLASS ||
+        !sema_name_is(&generic->module, COLLECTION_MODULE)) {
+        return false;
+    }
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        if (sema_name_is(&generic->name, names[i])) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* DESIGN: values own nothing, by `M-1` of docs/v2-spec.md, so a teardown
    reaches a class value and an array of them alone. The class has one when
    its chain declares an `own` field, a `destruct` with a body or an inline

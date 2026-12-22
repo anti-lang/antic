@@ -8,7 +8,10 @@
 //! `lang.hash_seed()` gives.
 //!
 //! An element is a value that a collection copies as bytes, so a collection of
-//! pointers holds the addresses and never deletes what they point at.
+//! pointers holds the addresses and never deletes what they point at. An `own`
+//! field of a class is the one place that does: its teardown deletes each
+//! element that is a pointer, a slice or a `str`, last to first, and then frees
+//! the storage. Of a map it deletes each key and each value.
 //! `List<int> { }` makes an empty list. A collection is a class value, so it
 //! lives in a `let` or in a field and passes as `&l`. The end of its block
 //! frees its memory.
@@ -265,6 +268,18 @@ pub class List<T>
 		delete(self.data as ?*byte);
 		self.data = made;
 		self.room = room;
+	}
+
+	/// Delete each element that `delete` takes, last to first. The teardown of
+	/// an `own` field calls it before the `destruct`.
+	fn delete_elements(self)
+	{
+		let data = self.data else { return; };
+		let i = self.used;
+		while i > 0 do {
+			i -= 1;
+			delete(data[i]);
+		}
 	}
 
 	fn destruct(self)
@@ -600,6 +615,17 @@ struct Table<E>
 		};
 	}
 
+	/// The position of the last entry before `at`, or -1.
+	fn before(self, at: int) -> int
+	{
+		let hashes = self.hashes else { return -1; };
+		let i = at - 1;
+		while i >= 0 && hashes[i] == 0 do {
+			i -= 1;
+		}
+		return i;
+	}
+
 	/// Give back the memory of the table.
 	fn close(self)
 	{
@@ -870,6 +896,18 @@ pub class Map<K: eq + hash, V>
 		});
 	}
 
+	/// Delete each value and each key that `delete` takes, as `delete_elements` of a list.
+	fn delete_elements(self)
+	{
+		let i = self.entries.before(self.entries.used);
+		while i >= 0 do {
+			let e = self.entries.entry(i);
+			delete(e.1);
+			delete(e.0);
+			i = self.entries.before(i);
+		}
+	}
+
 	fn destruct(self)
 	{
 		self.entries.close();
@@ -1023,6 +1061,16 @@ pub class Set<T: eq + hash>
 		return self.entries.position(self.entries.marked(v.hash()), fn(e) {
 			return *e == v;
 		});
+	}
+
+	/// Delete each element that `delete` takes, as `delete_elements` of a list.
+	fn delete_elements(self)
+	{
+		let i = self.entries.before(self.entries.used);
+		while i >= 0 do {
+			delete(*self.entries.entry(i));
+			i = self.entries.before(i);
+		}
 	}
 
 	fn destruct(self)

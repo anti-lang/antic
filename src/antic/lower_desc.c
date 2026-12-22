@@ -929,7 +929,7 @@ static struct ir_global *class_type_args(struct lowerer *l,
 
 /* A global the runtime defines. Every module refers to it and none
    writes it out. */
-static struct ir_global *runtime_global(struct lowerer *l, const char *name)
+struct ir_global *lower_runtime_global(struct lowerer *l, const char *name)
 {
     struct ir_module *m = l->m;
     struct ir_global *g = lower_find_global(m, NULL, name);
@@ -958,7 +958,7 @@ static struct ir_global *class_ancestors(struct lowerer *l,
     uint32_t i;
 
     if (t->base == NULL) {
-        return runtime_global(l, RUNTIME_ROOT "ancestors");
+        return lower_runtime_global(l, RUNTIME_ROOT "ancestors");
     }
     g = lower_class_global(l, t, "ancestors", &module, &name);
     if (g != NULL) {
@@ -1002,7 +1002,7 @@ struct ir_global *lower_module_descriptor(struct lowerer *l,
     size_t length;
 
     if (strcmp(module, LANG_MODULE) == 0) {
-        return runtime_global(l, RUNTIME_LANG_MODULE);
+        return lower_runtime_global(l, RUNTIME_LANG_MODULE);
     }
     g = lower_find_global(l->m, module, name);
     if (g != NULL) {
@@ -1057,7 +1057,7 @@ struct ir_global *lower_class_descriptor(struct lowerer *l,
        modules of one program share one and a class compares the
        same address everywhere. */
     if (t->base == NULL) {
-        return runtime_global(l, RUNTIME_ROOT "descriptor");
+        return lower_runtime_global(l, RUNTIME_ROOT "descriptor");
     }
     g = lower_class_global(l, t, "descriptor", &module, &name);
     if (g != NULL) {

@@ -911,10 +911,10 @@ void sema_declare_enums(struct checker *c)
     c->enums_ready = true;
 }
 
-/* DESIGN: `own` says the object frees the memory behind the field, so
-   the field holds an address the object alone reaches. `str` is
-   immutable and shared, and a class or struct field is inline and owned
-   by the object already. */
+/* DESIGN: `own` says the object deletes what the field holds, by `M-8` of
+   docs/v2-spec.md, so the field has a type that `delete` takes. A `List`, a
+   `Map` and a `Set` stand inline, and `own` there covers their elements. Any
+   other class value is torn down with the object already. */
 static void check_own_field(struct checker *c, const struct struct_field *f)
 {
     const struct type *ft = f->type;
@@ -922,10 +922,9 @@ static void check_own_field(struct checker *c, const struct struct_field *f)
     if (!f->owned || sema_is_error(ft)) {
         return;
     }
-    if (ft->kind != TYPE_POINTER && ft->kind != TYPE_SLICE) {
-        sema_error_at(c, f->pos, "`own` needs a pointer or a "
-                      "slice, and `%.*s` has type `%s`",
-                      (int)f->name.length, f->name.text, sema_tn(ft));
+    if (ft->kind != TYPE_POINTER && ft->kind != TYPE_SLICE &&
+        ft->kind != TYPE_STR && !sema_is_collection(ft)) {
+        sema_error_at(c, f->pos, "`own` stands on a field of a class");
     }
 }
 

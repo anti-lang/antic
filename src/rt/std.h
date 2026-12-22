@@ -139,6 +139,10 @@ _Noreturn void anti_rt_out_of_memory(int64_t size);
    alignment that `align(N)` raises above it. In src/rt/mem.c. */
 void *anti_rt_alloc_aligned(int64_t count, int64_t size, int64_t align,
                             int64_t zeroed);
+/* The bytes of the empty text of every module. */
+extern const unsigned char anti_rt_empty[1];
+/* Free the text of a `str`. It frees nothing for anti_rt_empty and for NULL. */
+void anti_rt_delete_text(void *text);
 
 /* The C side of anti.fs, in src/rt/fs.c. A path is the bytes of a str and
    their count. Every function reports a failure through errno. */

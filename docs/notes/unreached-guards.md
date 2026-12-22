@@ -1787,7 +1787,7 @@ neither file. Each file misses two sides, and each side is a guard.
 | Function | What it guards against | Why no input reaches it |
 |---|---|---|
 | `ir_reach` of `src/antic/reach.c`, line 188 | Every datum of the unit as an entry with no unit named. | `optimize_module` of `src/antic/optimize.c` alone asks for `all`, with the module that `back_end` of `src/antic/driver.c` passes, the path of the source or the module of a library file. |
-| `ir_reach` of `src/antic/reach.c`, line 189 | A datum without a module, defined and kept, that is no export. | Each datum without a module is written by `runtime_global` of `src/antic/lower_desc.c` or by `src/antic/whole_tables.c`, and each is an export, which the line before takes. |
+| `ir_reach` of `src/antic/reach.c`, line 189 | A datum without a module, defined and kept, that is no export. | Each datum without a module is written by `lower_runtime_global` of `src/antic/lower_desc.c` or by `src/antic/whole_tables.c`, and each is an export, which the line before takes. |
 | `sema_chain_add` of `src/antic/sema_chain.c`, line 25 | No declaration. | `const_deps_add` of `src/antic/sema_const.c` passes a declaration it found alone. |
 | `sema_chain_prepare` of `src/antic/sema_chain.c`, line 82 | A declaration on the walk that is resolved or busy. | `sema_chain_add` adds a declaration that is neither. The walk resolves nothing, and each caller runs it with no declaration of its kind busy, at a depth of zero. |
 
