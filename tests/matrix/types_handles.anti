@@ -2,7 +2,7 @@
 //! variable. An entry that closed opens again under another handle, and the
 //! lamps that are open at exit close there, the newest first, before the memory
 //! checks look for leaks.
-// done: LIB-2 libfile generic dev_release
+// done: LIB-2 libfile generic
 
 import anti.io;
 import anti.lang;
