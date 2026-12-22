@@ -469,7 +469,9 @@ each, until Eddie reviews them.
 - `[provisional]` `M-12`: a pointer read from a local may lead outside every
   local where the program gives the address of that local or of a part of it:
   by `&`, a slice, the `self` of a call, the operand of a hook or `for x in
-  &e`. So may one read from an object whose `construct` runs. A store of a
+  &e`. The calls that no name in the source shows count as well: `to_text` of a
+  format value, and the hook of a part that the default `==` or `hash` calls.
+  So may one read from an object whose `construct` runs. A store of a
   local reference through that pointer is refused in the whole function.
   Reason: the function that has the address may put any pointer into the local,
   at the call or later, and its body is not read. One refusal is false: `for e

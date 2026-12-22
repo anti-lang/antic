@@ -573,6 +573,12 @@ static struct type *default_equality(struct checker *c, struct expr *e,
                                      struct type *left, const char *o)
 {
     if (sema_equals(c, e, left)) {
+        /* A part with a hook of its own passes by its address, on both
+           sides. */
+        if (e->as.binary.eq_count > 0) {
+            sema_mark_address_given(e->as.binary.left);
+            sema_mark_address_given(e->as.binary.right);
+        }
         return sema_builtin(c, TYPE_BOOL);
     }
     sema_refuse_default(c, e->pos, o, left, LANG_HOOK_EQ);

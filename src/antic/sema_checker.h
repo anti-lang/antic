@@ -419,8 +419,10 @@ bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
                                  const struct name *name);
 const struct struct_field *sema_bitfield_of(const struct expr *e);
 void sema_mark_address_taken(struct expr *e);
-/* The same for a walk by pointer over the array e, which needs no place of
-   its own for the lowering. */
+/* The same for an address that lowering takes without `&`: a walk by pointer
+   over the array e, an object that `to_text` writes, and the operand of a
+   default `==` or hash that calls the hook of a part. e needs no place of
+   its own for it. */
 void sema_mark_address_given(struct expr *e);
 bool sema_spell(struct text *out, const struct expr *e);
 struct type *sema_usable_pointer(struct checker *c, const struct expr *e,

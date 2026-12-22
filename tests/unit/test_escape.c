@@ -310,6 +310,31 @@ static void put_by_a_call(void)
     refuses(SHARED(SHARED_ITEMS,
                    "let t: [2]?*H = [none, none]; for e in &t { setp(e); }",
                    "t[0]"), 6, 27, X_ENDS("24"));
+    /* The hook of a part that the default `==` and `hash` call. A matrix
+       test holds `to_text` of a format value, which needs a library. */
+    refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
+                   "  operator fn eq(self, b: O) -> bool { self.h = gh;\n"
+                   "    return true; } }\nstruct W { o: O, n: int }",
+                   "let t = W { o: O { h: none }, n: 1 }; let u = t == t;",
+                   "t.o.h"), 9, 28, X_ENDS("27"));
+    refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
+                   "  operator fn eq(self, b: O) -> bool { return true; }\n"
+                   "  operator fn hash(self) -> u64 { self.h = gh;\n"
+                   "    return 1; } }\nstruct W { o: O, n: int }",
+                   "let t = W { o: O { h: none }, n: 1 }; let u = t.hash();",
+                   "t.o.h"), 10, 28, X_ENDS("28"));
+    passes("struct H { q: ?*int }\nstruct W { h: ?*H, n: int }\n"
+           "fn f(c: bool) { let x = 1; let a = H { q: none };\n"
+           "  let t = W { h: none, n: 1 }; let u = t == t; let k = t.hash();\n"
+           "  if c { t.h = &a; } if let p = t.h { p.q = &x; } }");
+    /* A walk by pointer over pointers to locals is refused as well, and
+       the walk by value passes. */
+    refuses("struct H { q: ?*int }\n"
+            "fn f() { let x = 1; let a = H { q: none }; let t = [&a, &a];\n"
+            "  for e in &t { (*e).q = &x; } }", 3, 26, X_ENDS("21"));
+    passes("struct H { q: ?*int }\n"
+           "fn f() { let x = 1; let a = H { q: none }; let t = [&a, &a];\n"
+           "  for e in t { e.q = &x; } }");
     refuses(SHARED_ITEMS "\nfn f(c: bool) { let x = 1; let a = H { q: none };\n"
             "  let t: (?*H, int) = (none, 1); setp(&t.0);\n"
             "  if c { t.0 = &a; } let (p, n) = t;\n"

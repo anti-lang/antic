@@ -164,6 +164,10 @@ bool sema_hash_call(struct checker *c, struct expr *e, struct type *t,
     memset(&walked, 0, sizeof walked);
     walk(c, e, t, &walked);
     ptr_set_free(&walked);
+    /* A part with a hook of its own passes by its address. */
+    if (e->as.call.hash_count > 0) {
+        sema_mark_address_given(e->as.call.callee->as.field.base);
+    }
     e->type = sema_builtin(c, TYPE_U64);
     *result = e->type;
     return true;

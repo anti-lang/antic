@@ -1445,6 +1445,11 @@ static bool check_format_value(struct checker *c, struct format_part *part)
                                part->value->pos,
                                "`%.*s` is already declared");
     part->bound->type = t;
+    /* `to_text` gets the address of the object itself, which the hidden
+       local stands for. */
+    if (t->kind == TYPE_CLASS) {
+        sema_mark_address_given(part->value);
+    }
     part->value_call = format_value_call(c, part, t);
     sema_leave_scope(c, &scope);
     return part->value_call != NULL;

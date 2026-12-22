@@ -1,0 +1,37 @@
+//! `to_text` gets the address of the object a format value names, so what the
+//! object holds may lead anywhere after it.
+
+import anti.io;
+
+struct H
+{
+	q: ?*int
+}
+
+let kept: ?*H = none;
+
+class Shown
+{
+	pub h: ?*H = none,
+
+	concrete fn to_text(self) -> str
+	{
+		self.h = kept;
+		return "";
+	}
+}
+
+fn main() -> int
+{
+	let x = 1;
+	let a = H { q: none };
+	let t = Shown { };
+	io.println(f"{t}");
+	if t.h == none {
+		t.h = &a;
+	}
+	if let p = t.h {
+		p.q = &x;
+	}
+	return 0;
+}
