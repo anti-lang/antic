@@ -10,7 +10,7 @@ class Point
 fn main() -> int
 {
 	let p = alloc Point { };
-	io.println(p.to_text());
+	io.println(f"{p}");
 	io.println(p.type_name());
 	delete(p);
 	return 0;

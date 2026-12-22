@@ -1,12 +1,13 @@
 //! A class replaces `to_text` of `Object` with a parameter more than it has.
 
+import anti.lang;
+
 class Cell
 {
 	pub n: int = 0,
 
-	concrete fn to_text(self, extra: int) -> str
+	concrete fn to_text(self, out: *lang.Sink, extra: int)
 	{
-		return "cell";
 	}
 }
 

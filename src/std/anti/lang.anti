@@ -4,8 +4,9 @@
 //! name them without an import cycle: `Error` with its text, `SourceLocation`,
 //! the trace of a stack in `StackTrace`, the walk guards `Changes` and `Watch`,
 //! the handles in `Handle` and `HandleKind`, the hash seed and `Sink` with the
-//! `Format` that an `f"..."` is. `Object`, `Regex`, `ByteRegex`, `Match` and
-//! `ByteMatch` belong to it as well, and the compiler declares them itself.
+//! `Format` that an `f"..."` is, and `Text`, which each value in it meets.
+//! `Object`, `Regex`, `ByteRegex`, `Match` and `ByteMatch` belong to it as
+//! well, and the compiler declares them itself.
 //!
 //! `Error` is the error convention of the language. A function that can fail is
 //! declared `-> R may fail`, or `may fail` when it has no result. It returns
@@ -514,6 +515,17 @@ pub interface Sink
 	/// It gives no failure. A sink that can fail records the first one and
 	/// reports it from a function of its own.
 	fn write(self, b: []byte);
+}
+
+/// A type that writes itself as text, which an `f"..."` asks of each value.
+///
+/// A struct implements it. The compiler writes the numbers, `bool`, `char`,
+/// `str` and the enums itself, and every class has the `to_text` of `Object`,
+/// which writes the name of the class.
+pub interface Text
+{
+	/// Write the value into `out`.
+	fn to_text(self, out: *Sink);
 }
 
 /// The side of its field a text stands on.

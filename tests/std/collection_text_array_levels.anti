@@ -9,6 +9,6 @@ fn main() -> int
 {
 	let grids = List<[2][2]int> { };
 	grids.push([[1, 2], [3, 4]]);
-	io.println(grids.to_text());
+	io.println(f"{grids}");
 	return 0;
 }

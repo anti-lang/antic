@@ -1193,13 +1193,22 @@ static struct expr *format_cast(struct checker *c, struct expr *value,
     return e;
 }
 
-/* Whether a value of type t is an object, which `to_text` writes. A
-   `?*T` is refused, since it may hold no object. */
-static bool format_object(const struct type *t)
+/* Whether a value of type t writes itself with its `to_text`, by W-5: a class
+   through `Object`, a struct that implements `Text`, and a pointer to either,
+   by G-4. A `?*T` is refused, since it may hold no object. */
+static bool format_object(struct checker *c, const struct type *t)
 {
-    return t->kind == TYPE_CLASS ||
-           (t->kind == TYPE_POINTER && !t->nullable &&
-            t->element->kind == TYPE_CLASS);
+    static const struct name text = {LANG_TEXT, sizeof LANG_TEXT - 1};
+    const struct symbol *sym;
+
+    if (t->kind == TYPE_POINTER && !t->nullable) {
+        t = t->element;
+    }
+    if (t->kind != TYPE_STRUCT) {
+        return t->kind == TYPE_CLASS;
+    }
+    sym = sema_std_item(c, &format_module, &text, true);
+    return sym != NULL && types_implements(t, sym->type) != NULL;
 }
 
 /* The function name of `anti.lang.Format` that takes count arguments, the
@@ -1393,12 +1402,11 @@ static struct expr *format_value_call(struct checker *c,
         args[1] = enum_names(c, pos, t);
         return format_put(c, pos, FORMAT_NAME, args, 2);
     }
-    /* DESIGN: an object gives its text as a `str` until step B11 gives
-       `Object.to_text` the sink of W-5. */
-    if (format_object(t)) {
-        args[0] = format_call(c, format_field(c, value, ROOT_TO_TEXT), NULL,
-                              0);
-        return format_put(c, pos, FORMAT_TEXT, args, 1);
+    if (format_object(c, t)) {
+        struct expr *call;
+        args[0] = format_word(c, pos, &hidden_out);
+        call = format_call(c, format_field(c, value, ROOT_TO_TEXT), args, 1);
+        return sema_is_error(sema_check_expr(c, call, NULL)) ? NULL : call;
     }
     sema_error_at(c, pos, "`%s` does not meet `" LANG_TEXT "`", sema_tn(t));
     return NULL;

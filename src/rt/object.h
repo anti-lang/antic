@@ -240,6 +240,20 @@ enum { ANTI_INTERFACE_TEARDOWN, ANTI_INTERFACE_TYPE };
    memory. A NULL object does nothing. */
 void anti_rt_delete_interface(void *object, const void *const *table);
 
+/* DESIGN: a `*anti.lang.Sink` as the runtime takes and calls it, in the
+   layout of every pointer to an interface: the object and the table of its
+   type, whose entry after the teardown and the type is `write`. */
+struct anti_sink_table {
+    const void *teardown;
+    const struct anti_descriptor *type;
+    void (*write)(void *self, struct anti_text bytes);
+};
+
+struct anti_sink {
+    void *object;
+    const struct anti_sink_table *table;
+};
+
 /* DESIGN: a generic collection reaches the type of its elements through
    the record of its type argument, which the descriptor of its copy
    holds. The functions below write one element
@@ -261,9 +275,10 @@ int anti_rt_arg_is_str(const struct anti_field *arg);
 void anti_rt_element_serialize(void *out, void *bytes,
                                const struct anti_field *arg);
 
-/* Append the element at bytes to out as `to_text` of a collection writes
-   it, a class through its own `to_text`. */
-void anti_rt_element_text(void *out, void *bytes, const struct anti_field *arg);
+/* Write the element at bytes into the sink at out as `to_text` of a
+   collection writes it, a class through its own `to_text`. */
+void anti_rt_element_text(const struct anti_sink *out, void *bytes,
+                          const struct anti_field *arg);
 
 /* The descriptor of the root and its one ancestor, which every module
    of a program shares. */
@@ -277,7 +292,7 @@ extern const struct anti_module anti_rt_lang_module;
 /* The four functions of anti.lang.Object. A class replaces any of them
    with a concrete function of the same name. */
 struct anti_text anti_lang_Object_type_name(struct anti_object *self);
-struct anti_text anti_lang_Object_to_text(struct anti_object *self);
+void anti_lang_Object_to_text(struct anti_object *self, struct anti_sink out);
 void anti_lang_Object_serialize(struct anti_object *self, void *out);
 void anti_lang_Object_destruct(struct anti_object *self);
 

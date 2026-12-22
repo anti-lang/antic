@@ -71,9 +71,9 @@ struct anti_text anti_lang_Object_type_name(struct anti_object *self)
     return text;
 }
 
-struct anti_text anti_lang_Object_to_text(struct anti_object *self)
+void anti_lang_Object_to_text(struct anti_object *self, struct anti_sink out)
 {
-    return anti_lang_Object_type_name(self);
+    out.table->write(out.object, anti_lang_Object_type_name(self));
 }
 
 int64_t anti_rt_type_scalar(int64_t type)
@@ -827,20 +827,31 @@ void anti_rt_element_serialize(void *out, void *bytes,
 static void show_value(struct anti_builder *b, void *bytes, int64_t type,
                        const struct anti_descriptor *d, int64_t size);
 
+static void builder_write(void *self, struct anti_text bytes)
+{
+    anti_rt_builder_append(self, bytes.ptr, bytes.len);
+}
+
+/* A builder of the runtime as a sink. No class of a program is its type. */
+static const struct anti_sink_table builder_sink = {
+    NULL, &anti_lang_Object_descriptor, builder_write
+};
+
 /* A class value in place, written by the `to_text` of its table. */
 static void show_object(struct anti_builder *b, void *object)
 {
-    struct anti_text (*text)(struct anti_object *) =
-        (struct anti_text(*)(struct anti_object *))anti_rt_entry_body(
+    void (*text)(struct anti_object *, struct anti_sink) =
+        (void (*)(struct anti_object *, struct anti_sink))anti_rt_entry_body(
             object, ANTI_ENTRY_TO_TEXT);
-    struct anti_text shown;
+    struct anti_sink out;
 
     if (text == NULL) {
         put(b, "none");
         return;
     }
-    shown = text(object);
-    anti_rt_builder_append(b, shown.ptr, shown.len);
+    out.object = b;
+    out.table = &builder_sink;
+    text(object, out);
 }
 
 /* count elements of the type id in a row, as `[a, b]`. */
@@ -983,19 +994,24 @@ static void show_value(struct anti_builder *b, void *bytes, int64_t type,
     }
 }
 
-void anti_rt_element_text(void *out, void *bytes, const struct anti_field *arg)
+void anti_rt_element_text(const struct anti_sink *out, void *bytes,
+                          const struct anti_field *arg)
 {
+    struct anti_builder b = {0};
+
     if (arg == NULL) {
-        put(out, "?");
-        return;
+        put(&b, "?");
+    } else {
+        /* An array of arrays stands as a field of its type does, through
+           the lengths of the levels its descriptor holds. */
+        show_value(&b, bytes, arg->type, arg->descriptor,
+                   anti_rt_type_scalar(arg->type) == ANTI_TYPE_ARRAY &&
+                           ANTI_TYPE_ELEMENT(arg->type) == ANTI_TYPE_ARRAY
+                       ? 0
+                       : arg->offset);
     }
-    /* An array of arrays stands as a field of its type does, through
-       the lengths of the levels its descriptor holds. */
-    show_value(out, bytes, arg->type, arg->descriptor,
-               anti_rt_type_scalar(arg->type) == ANTI_TYPE_ARRAY &&
-                       ANTI_TYPE_ELEMENT(arg->type) == ANTI_TYPE_ARRAY
-                   ? 0
-                   : arg->offset);
+    out->table->write(out->object, anti_rt_builder_text(&b));
+    free(b.room);
 }
 
 /* The root frees nothing. The teardown the compiler writes for a class

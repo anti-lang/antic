@@ -1,0 +1,101 @@
+//! `anti.lang.Text` in an `f"..."` [W-5]: the built-in types and an enum meet
+//! it, a struct implements it, and a class meets it through `Object`, whose
+//! `to_text` writes the name of the class. Each line names what it writes.
+
+import anti.io;
+import anti.lang;
+import anti.text;
+
+enum Suit { Hearts, Spades }
+
+struct Spot implements lang.Text
+{
+	x: int,
+	y: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"({self.x}, {self.y})");
+	}
+}
+
+struct Pair implements lang.Text
+{
+	first: Spot,
+	suit: Suit,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"{self.first} of {self.suit}");
+	}
+}
+
+class Plain
+{
+	pub n: int = 0,
+}
+
+class Shape implements lang.Text
+{
+	pub sides: int = 0,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"shape {self.sides}");
+	}
+}
+
+class Square inherits Shape
+{
+	pub at: Spot = Spot { x: 0, y: 0 },
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		Shape.to_text(self, out);
+		put(out, f" at {self.at}");
+	}
+}
+
+/// Write `f` into `out`, since a body holds no argument of type `Format`.
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+/// A new spot, made anew for each write.
+fn corner(x: int) -> Spot
+{
+	return Spot { x: x, y: -x };
+}
+
+/// Print `t` through the table of its type.
+fn show(name: str, t: *lang.Text)
+{
+	let b = text.Builder.new();
+	t.to_text(&b);
+	io.println(f"{name}: {b.text()}");
+}
+
+fn main() -> int
+{
+	let half: f32 = 0.5;
+	let small: u8 = 200;
+	let word = "str";
+	io.println(f"built in: {-7} {small} {half} {true} {'é'} {word}");
+	io.println(f"enum: {Suit.Spades}");
+
+	let s = Spot { x: 1, y: 2 };
+	let p = &s;
+	let pair = Pair { first: s, suit: Suit.Hearts };
+	io.println(f"struct: {s} {p} {pair} {pair.first} {corner(3)}");
+
+	let plain = Plain { n: 1 };
+	let shape = Shape { sides: 3 };
+	let square = Square { sides: 4, at: s };
+	let below: *Shape = &square;
+	io.println(f"class: {plain} {shape} {&shape} {square} {below}");
+
+	show("struct behind Text", &pair);
+	show("class behind Text", below);
+	return 0;
+}

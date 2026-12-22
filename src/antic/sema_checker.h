@@ -556,11 +556,13 @@ enum visibility sema_member_visibility(const struct item *m);
    pointer to b without a check. */
 bool sema_descends_from(const struct type *a, const struct type *b);
 /* One function of anti.lang.Object: its name, its parameters besides
-   `self` and its result. Every parameter is a `*Object`. */
+   `self` and its result. A parameter is a `*anti.lang.Sink` where
+   takes_sink is set, and a `*Object` otherwise. */
 struct root_fn {
     const char *name;
     size_t params;
     enum type_kind result;
+    bool takes_sink;
 };
 /* The four functions of anti.lang.Object in the order of every table.
    sema_declare_root of sema_declare.c builds their items from it, and the

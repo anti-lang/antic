@@ -125,7 +125,6 @@ R-7
 
 # Format values, Sink and Text
 W-4
-W-5
 
 # JSON save and load
 J-1

@@ -69,12 +69,12 @@ fn lookups()
 	let taken = m.remove("Ann") ?? -1;
 	let has = m.has("Ann");
 	show(text.format(f"empty: {m.len()} {none_yet} {has} {taken}"));
-	show(m.to_text());
+	show(text.format(f"{m}"));
 	m.set("Ann", 41);
 	m.set("Bob", 30);
 	m.set("Cy", 7);
 	m.set("Bob", 31);
-	show(m.to_text());
+	show(text.format(f"{m}"));
 	let cy = m.get("Cy") ?? -1;
 	let zed = m.get("Zed") ?? -1;
 	let has_ann = m.has("Ann");
@@ -116,7 +116,7 @@ fn insertion_order()
 		m.remove(i);
 	}
 	keys_of("after growth:", &m);
-	show(m.to_text());
+	show(text.format(f"{m}"));
 	m.remove(20);
 	m.remove(1);
 	m.set(21, 441);
@@ -135,7 +135,7 @@ fn texts()
 	let numbers = Map<int, str> { };
 	numbers.set(2, "two");
 	numbers.set(1, "one");
-	show(numbers.to_text());
+	show(text.format(f"{numbers}"));
 	let out = text.Builder { };
 	names.serialize(&out);
 	numbers.serialize(&out);

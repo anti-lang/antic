@@ -40,13 +40,18 @@ struct Odd
 	r: Regex,
 }
 
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
 class Shape
 {
 	pub side: int = 0,
 
-	concrete fn to_text(self) -> str
+	concrete fn to_text(self, out: *lang.Sink)
 	{
-		return "shape";
+		put(out, "shape");
 	}
 }
 
@@ -67,26 +72,26 @@ fn pointers()
 	let p = Point { x: 1, y: 2 };
 	let points = List<*Point> { };
 	points.push(&p);
-	show(points.to_text());
+	show(text.format(f"{points}"));
 	let maybe = List<?*Point> { };
 	maybe.push(&p);
 	maybe.push(none);
-	show(maybe.to_text());
+	show(text.format(f"{maybe}"));
 	let s = Shape { side: 3 };
 	let shapes = List<*Shape> { };
 	shapes.push(&s);
-	show(shapes.to_text());
+	show(text.format(f"{shapes}"));
 	let n = 7;
 	let ints = List<*int> { };
 	ints.push(&n);
-	show(ints.to_text());
+	show(text.format(f"{ints}"));
 }
 
 fn functions()
 {
 	let runs = List<fn(int) -> int> { };
 	runs.push(twice);
-	show(runs.to_text());
+	show(text.format(f"{runs}"));
 }
 
 fn slices()
@@ -95,11 +100,11 @@ fn slices()
 	let rows = List<[]int> { };
 	rows.push(a[0..3]);
 	rows.push(a[0..0]);
-	show(rows.to_text());
+	show(text.format(f"{rows}"));
 	let p = [Point { x: 1, y: 2 }, Point { x: 3, y: 4 }];
 	let points = List<[]Point> { };
 	points.push(p[0..2]);
-	show(points.to_text());
+	show(text.format(f"{points}"));
 	let out = text.Builder { };
 	rows.serialize(&out);
 	show(out.take());
@@ -110,7 +115,7 @@ fn arrays()
 	let rows = List<[3]int> { };
 	rows.push([1, 2, 3]);
 	rows.push([4, 5, 6]);
-	show(rows.to_text());
+	show(text.format(f"{rows}"));
 	let out = text.Builder { };
 	rows.serialize(&out);
 	show(out.take());
@@ -122,7 +127,7 @@ fn holders()
 	let a = [7, 8];
 	let holders = List<Holder> { };
 	holders.push(Holder { at: &p, none_at: none, run: twice, items: a[0..2] });
-	show(holders.to_text());
+	show(text.format(f"{holders}"));
 }
 
 fn odd_fields()
@@ -130,7 +135,7 @@ fn odd_fields()
 	let r = Regex.compile("a+") catch fatal;
 	let odd = List<Odd> { };
 	odd.push(Odd { u: Bits { i: 3 }, r: r });
-	show(odd.to_text());
+	show(text.format(f"{odd}"));
 }
 
 fn main() -> int

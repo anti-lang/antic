@@ -934,10 +934,10 @@ void sema_check_classes(struct checker *c)
    function of the same name. The order is `enum anti_entry` of
    src/rt/object.h. */
 const struct root_fn sema_root_fns[SEMA_ROOT_COUNT] = {
-    {ROOT_TYPE_NAME, 0, TYPE_STR},
-    {ROOT_TO_TEXT, 0, TYPE_STR},
-    {ROOT_SERIALIZE, 1, TYPE_VOID},
-    {ROOT_DESTRUCT, 0, TYPE_VOID}
+    {ROOT_TYPE_NAME, 0, TYPE_STR, false},
+    {ROOT_TO_TEXT, 1, TYPE_VOID, true},
+    {ROOT_SERIALIZE, 1, TYPE_VOID, false},
+    {ROOT_DESTRUCT, 0, TYPE_VOID, false}
 };
 
 /* The parameters of the member m, `self` among them. The out pointer of

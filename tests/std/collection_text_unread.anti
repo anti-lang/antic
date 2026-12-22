@@ -30,19 +30,19 @@ fn main() -> int
 	let b = Bits { i: 4 };
 	let pointers = List<?*Bits> { };
 	pointers.push(&b);
-	io.println(pointers.to_text());
+	io.println(f"{pointers}");
 	let row: [1]Bits = [Bits { i: 1 }];
 	let slices = List<[]Bits> { };
 	slices.push(row[0..1]);
-	io.println(slices.to_text());
+	io.println(f"{slices}");
 	let arrays = List<[2]Bits> { };
 	arrays.push([Bits { i: 1 }, Bits { i: 2 }]);
-	io.println(arrays.to_text());
+	io.println(f"{arrays}");
 	let flags = List<Flags> { };
 	flags.push(Flags { low: 1, high: 2 });
-	io.println(flags.to_text());
+	io.println(f"{flags}");
 	let parts = List<Unread> { };
 	parts.push(Unread { u: [Bits { i: 1 }, Bits { i: 2 }], c: re"a" });
-	io.println(parts.to_text());
+	io.println(f"{parts}");
 	return 0;
 }

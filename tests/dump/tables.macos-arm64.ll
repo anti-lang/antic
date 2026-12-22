@@ -136,7 +136,7 @@ b0:
 @llvm.compiler.used = appending global [1 x ptr] [ptr @tables.main], section "llvm.metadata"
 
 declare [2 x i64] @anti_lang_Object_type_name(ptr noundef nonnull dereferenceable(8)) #1
-declare [2 x i64] @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8)) #1
+declare void @anti_lang_Object_to_text(ptr noundef nonnull dereferenceable(8), [2 x i64]) #1
 declare void @anti_lang_Object_serialize(ptr noundef nonnull dereferenceable(8), ptr noundef nonnull dereferenceable(8)) #1
 declare noundef i64 @tables.fn.0(ptr noundef nonnull dereferenceable(16)) #1
 declare noundef ptr @malloc(i64 noundef) #1

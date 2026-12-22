@@ -5,6 +5,6 @@ concrete_signature.anti:52:28: error: `concrete fn size` returns `i32`, and `Sha
 concrete_signature.anti:57:14: error: `concrete fn grow` takes no parameter besides `self`, and `Shape.grow` takes 1
 concrete_signature.anti:66:9: error: `Square.label` has the signature `fn() -> i32`, and `Named` declares `fn() -> int`
 concrete_signature.anti:71:9: error: `Square.tag` has the signature `fn() -> int`, and `Named` declares `fn(int) -> int`
-concrete_signature.anti:84:31: error: `concrete fn to_text` returns `int`, and `Object.to_text` returns `str`
+concrete_signature.anti:84:48: error: `concrete fn to_text` returns `int`, and `Object.to_text` returns nothing
 concrete_signature.anti:92:35: error: `out` of `concrete fn serialize` has type `*Point`, and `Object.serialize` takes `*Builder`
 concrete_signature.anti:104:14: error: `concrete fn spin` does not take `self`, and `Round.spin` does

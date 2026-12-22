@@ -367,6 +367,7 @@ struct type *types_object(struct types *types);
 /* The interface a type meets to stand in an `f"..."`, and the value that
    an `f"..."` is. */
 #define LANG_TEXT "Text"
+#define LANG_SINK "Sink"
 #define LANG_FORMAT "Format"
 /* DESIGN: the private functions of `Format` that write the parts of an
    `f"..."`, defined here and nowhere else in antic. FORMAT_HELD is the code

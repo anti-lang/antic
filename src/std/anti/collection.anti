@@ -25,7 +25,7 @@ extern fn memset(to: ?*byte, value: c.int, count: c.size_t) -> ?*byte;
 extern fn anti_rt_type_arg(object: ?*byte, depth: int, index: int) -> ?*byte;
 extern fn anti_rt_element_serialize(out: ?*text.Builder, bytes: ?*byte,
 	arg: ?*byte);
-extern fn anti_rt_element_text(out: ?*text.Builder, bytes: ?*byte,
+extern fn anti_rt_element_text(out: ?*byte, bytes: ?*byte,
 	arg: ?*byte);
 extern fn anti_rt_arg_is_str(arg: ?*byte) -> c.int;
 
@@ -46,6 +46,20 @@ const UNCHANGED: lang.Changes = lang.Changes {
 		module: "",
 	},
 };
+
+/// Write `f` into `out`.
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+/// Write the element at `at` of the record `arg` as `to_text` of a collection
+/// writes it. The runtime reads the two words of `out` behind a pointer.
+fn write_element(out: *lang.Sink, at: ?*byte, arg: ?*byte)
+{
+	let words = out;
+	anti_rt_element_text(&words as ?*byte, at, arg);
+}
 
 /// Count a change made at `at` in `changes`, which a `for` over the collection
 /// sees.
@@ -201,32 +215,28 @@ pub class List<T>
 	/// The elements as text, `[1, 2, 3]`.
 	///
 	/// A number stands as it is, a `str` and a `char` as a quoted string, and a
-	/// class as its own `to_text`. The text is memory of its own from the C
-	/// library, which `delete(s)` returns.
-	concrete fn to_text(self) -> str
+	/// class as its own `to_text`.
+	concrete fn to_text(self, out: *lang.Sink)
 	{
-		/* DESIGN: `to_text` and `serialize` of the collections stay until
-		   the steps B11 and L7 of v2 build `Text` and `json.Custom`, which
-		   take their place. */
-		let out = text.Builder { };
 		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
 		let first = true;
-		out.append("[");
+		put(out, "[");
 		for p in &self.items() {
 			if !first {
-				out.append(", ");
+				put(out, ", ");
 			}
 			first = false;
-			anti_rt_element_text(&out, p as ?*byte, arg);
+			write_element(out, p as ?*byte, arg);
 		}
-		out.append("]");
-		return out.take();
+		put(out, "]");
 	}
 
 	/// Write the elements to `out` as a JSON array, each as `serialize` writes
 	/// a field of its type.
 	concrete fn serialize(self, out: *text.Builder)
 	{
+		/* DESIGN: `serialize` of the collections stays until the step L7 of
+		   v2 builds `json.Custom`, which takes its place. */
 		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
 		let first = true;
 		out.append("[");
@@ -795,26 +805,23 @@ pub class Map<K: eq + hash, V>
 	}
 
 	/// The entries as text, `{"Ann": 41, "Bob": 30}`, each key and value as
-	/// `to_text` of a list writes an element. The text is memory of its own
-	/// from the C library, which `delete(s)` returns.
-	concrete fn to_text(self) -> str
+	/// `to_text` of a list writes an element.
+	concrete fn to_text(self, out: *lang.Sink)
 	{
-		let out = text.Builder { };
 		let key = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
 		let value = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 1);
 		let first = true;
-		out.append("{");
+		put(out, "{");
 		for e in self.entries.walk() {
 			if !first {
-				out.append(", ");
+				put(out, ", ");
 			}
 			first = false;
-			anti_rt_element_text(&out, &e.0 as ?*byte, key);
-			out.append(": ");
-			anti_rt_element_text(&out, &e.1 as ?*byte, value);
+			write_element(out, &e.0 as ?*byte, key);
+			put(out, ": ");
+			write_element(out, &e.1 as ?*byte, value);
 		}
-		out.append("}");
-		return out.take();
+		put(out, "}");
 	}
 
 	/// Write the entries to `out` in the order of the map: a JSON object when
@@ -975,21 +982,19 @@ pub class Set<T: eq + hash>
 	}
 
 	/// The elements as text, `[1, 2, 3]`, as `to_text` of a list writes them.
-	concrete fn to_text(self) -> str
+	concrete fn to_text(self, out: *lang.Sink)
 	{
-		let out = text.Builder { };
 		let arg = anti_rt_type_arg(self as ?*byte, TYPE_DEPTH, 0);
 		let first = true;
-		out.append("[");
+		put(out, "[");
 		for e in self.entries.walk() {
 			if !first {
-				out.append(", ");
+				put(out, ", ");
 			}
 			first = false;
-			anti_rt_element_text(&out, e as ?*byte, arg);
+			write_element(out, e as ?*byte, arg);
 		}
-		out.append("]");
-		return out.take();
+		put(out, "]");
 	}
 
 	/// Write the elements to `out` as a JSON array, as `serialize` of a list

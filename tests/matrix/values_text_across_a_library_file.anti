@@ -1,0 +1,42 @@
+//! A struct and two classes of a library file that write themselves in an
+//! `f"..."`, and a struct of this module handed to the library as a `*Text`.
+//! [W-5]
+
+import anti.io;
+import anti.lang;
+import anti.text;
+import matrix.values_text_across_a_library_file_lib as far;
+
+class Square inherits far.Shape
+{
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		far.put(out, f"square {self.sides}");
+	}
+}
+
+struct Here implements lang.Text
+{
+	n: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		far.put(out, f"here {self.n}");
+	}
+}
+
+fn main() -> int
+{
+	let m = far.Money { cents: 1205 };
+	let shape = far.Shape { };
+	let square = Square { sides: 4 };
+	let up: *far.Shape = &square;
+	let box = far.Box<i16> { price: m };
+	io.println(f"{m} {shape} {square} {up} {box}");
+	let b = text.Builder.new();
+	let near = Here { n: 7 };
+	far.marked(&b, &near);
+	far.marked(&b, &m);
+	io.println(b.text());
+	return 0;
+}

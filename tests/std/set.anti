@@ -67,7 +67,7 @@ fn members()
 	}
 	items("after growth:", &s);
 	show(text.format(f"len {s.len()}"));
-	show(s.to_text());
+	show(text.format(f"{s}"));
 	s.clear();
 	show(text.format(f"clear: {s.len()} {s.has(3)}"));
 	s.add(7);
@@ -80,7 +80,7 @@ fn texts()
 	words.add("b");
 	words.add("a");
 	words.add("b");
-	show(words.to_text());
+	show(text.format(f"{words}"));
 	let numbers = Set<int> { };
 	let out = text.Builder { };
 	words.serialize(&out);

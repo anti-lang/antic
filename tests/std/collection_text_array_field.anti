@@ -1,10 +1,8 @@
 //! The text of a collection whose element is a struct with an array field. The
 //! array stands as `[1, 2]`, as an array element does.
 
-import anti.c;
 import anti.collection.{List};
-
-extern fn printf(format: ?*byte, ...) -> c.int;
+import anti.io;
 
 struct Row
 {
@@ -15,8 +13,6 @@ fn main() -> int
 {
 	let rows = List<Row> { };
 	rows.push(Row { cells: [9, 10] });
-	let s = rows.to_text();
-	printf("%.*s\n".ptr, s.len as c.int, s.ptr);
-	delete(s);
+	io.println(f"{rows}");
 	return 0;
 }

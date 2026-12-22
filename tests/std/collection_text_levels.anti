@@ -26,16 +26,16 @@ fn main() -> int
 	let singles: [2]f32 = [1.5, 2.5];
 	let a = List<[]f32> { };
 	a.push(singles[0..2]);
-	io.println(a.to_text());
+	io.println(f"{a}");
 	let doubles: [1]f64 = [3.5];
 	let b = List<[]f64> { };
 	b.push(doubles[0..1]);
-	io.println(b.to_text());
+	io.println(f"{b}");
 	let grids = List<Grid> { };
 	grids.push(Grid { cells: [[1, 2], [3, 4]] });
-	io.println(grids.to_text());
+	io.println(f"{grids}");
 	let tags = List<Tags> { };
 	tags.push(Tags { tags: [Tag { n: 3 }, Tag { n: 4 }] });
-	io.println(tags.to_text());
+	io.println(f"{tags}");
 	return 0;
 }

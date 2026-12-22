@@ -14,9 +14,9 @@ fn main() -> int
 {
 	let points = List<Point> { };
 	points.push(Point { x: 1, y: 2 });
-	io.println(points.to_text());
+	io.println(f"{points}");
 	let counts = List<?int> { };
 	counts.push(4);
-	io.println(counts.to_text());
+	io.println(f"{counts}");
 	return 0;
 }

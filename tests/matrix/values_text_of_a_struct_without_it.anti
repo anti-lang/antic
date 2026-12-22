@@ -1,0 +1,21 @@
+//! A struct with a `to_text` that does not implement `Text` stands in no `{}`
+//! [W-5].
+
+import anti.io;
+import anti.lang;
+
+struct Spot
+{
+	x: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+	}
+}
+
+fn main() -> int
+{
+	let s = Spot { x: 1 };
+	io.println(f"{s}");
+	return 0;
+}

@@ -81,7 +81,7 @@ class Page
 		out.append("page");
 	}
 
-	concrete fn to_text(self) -> int
+	concrete fn to_text(self, out: *lang.Sink) -> int
 	{
 		return 0;
 	}

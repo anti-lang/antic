@@ -1266,12 +1266,14 @@ bool sema_check(struct module *module, const struct sema_inputs *in,
     /* The reader of a library file refused the types of one it cannot
        hold. */
     c.types->deep = false;
-    sema_declare_root(&c);
     open_lang(&c);
     for (i = 0; i < module->import_count; i++) {
         sema_declare_import(&c, &module->imports[i]);
     }
     sema_declare_items(&c);
+    /* `Object.to_text` takes the interface `Sink`, which `anti.lang` declares
+       as an item of its own. */
+    sema_declare_root(&c);
     for (i = 0; i < module->import_count; i++) {
         sema_declare_direct_names(&c, &module->imports[i]);
     }

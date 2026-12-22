@@ -1,0 +1,51 @@
+//! The library of `values_text_across_a_library_file.anti`: a struct that
+//! implements `Text`, a class and a generic class that replace `to_text`, and a
+//! function that writes any `*Text`.
+
+import anti.lang;
+import anti.text;
+
+pub struct Money implements lang.Text
+{
+	cents: int,
+
+	pub fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"{self.cents / 100}.{self.cents % 100:02}");
+	}
+}
+
+pub class Shape
+{
+	pub sides: int = 3,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"shape {self.sides}");
+	}
+}
+
+pub class Box<T>
+{
+	pub price: Money,
+	pub size: int = 0,
+
+	concrete fn to_text(self, out: *lang.Sink)
+	{
+		put(out, f"box of {size_of(T)} at {self.price}");
+	}
+}
+
+/// Write `f` into `out`.
+pub fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
+/// Write `t` between marks.
+pub fn marked(b: *text.Builder, t: *lang.Text)
+{
+	b.add("<");
+	t.to_text(b);
+	b.add(">");
+}

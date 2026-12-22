@@ -56,7 +56,7 @@ fn show(s: str)
 /// Print `label` and the elements of `l`.
 fn row(label: str, l: *List<int>)
 {
-	let t = l.to_text();
+	let t = text.format(f"{l}");
 	printf("%.*s: %.*s\n".ptr, label.len as c.int, label.ptr, t.len as c.int, t.ptr);
 	delete(t);
 }
@@ -166,7 +166,7 @@ fn sorting()
 	words.push("apple");
 	words.push("fig");
 	sort(words.items());
-	show(words.to_text());
+	show(text.format(f"{words}"));
 	let ranked = [Ranked { n: 2, label: "b" }, Ranked { n: 1, label: "a" }, Ranked { n: 2, label: "c" }];
 	sort(ranked[0..3]);
 	printf("by the hook: %.*s%.*s%.*s\n".ptr, 1 as c.int, ranked[0].label.ptr, 1 as c.int,
@@ -205,10 +205,10 @@ fn texts()
 	let words = List<str> { };
 	words.push("Ann");
 	words.push("say \"hi\"");
-	show(words.to_text());
+	show(text.format(f"{words}"));
 	let people = List<Person> { };
 	people.push(Person { name: "Ann", age: 41 });
-	show(people.to_text());
+	show(text.format(f"{people}"));
 	let floats = List<f64> { };
 	floats.push(1.5);
 	let empty = List<int> { };

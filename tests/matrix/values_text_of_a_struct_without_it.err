@@ -1,0 +1,1 @@
+values_text_of_a_struct_without_it.anti:19:16: error: `Spot` does not meet `Text`

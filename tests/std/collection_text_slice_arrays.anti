@@ -15,9 +15,9 @@ fn main() -> int
 	let cells: [2][2]i32 = [[1, 2], [3, 4]];
 	let a = List<[][2]i32> { };
 	a.push(cells[0..2]);
-	io.println(a.to_text());
+	io.println(f"{a}");
 	let b = List<Rows> { };
 	b.push(Rows { rows: cells[0..2] });
-	io.println(b.to_text());
+	io.println(f"{b}");
 	return 0;
 }

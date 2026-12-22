@@ -1,0 +1,15 @@
+//! A pointer to the interface `Text` stands in no `{}`, since `Text` is met by
+//! a type and not by the pointer to it [W-5].
+
+import anti.io;
+import anti.lang;
+
+fn show(t: *lang.Text)
+{
+	io.println(f"{t}");
+}
+
+fn main() -> int
+{
+	return 0;
+}

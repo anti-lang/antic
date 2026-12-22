@@ -8,14 +8,20 @@ import anti.io;
 import anti.lang;
 import anti.text;
 
+/// Write `f` into `out`.
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
 class Point
 {
 	pub x: int,
 	pub y: int,
 
-	concrete fn to_text(self) -> str
+	concrete fn to_text(self, out: *lang.Sink)
 	{
-		return text.format(f"({self.x}, {self.y})");
+		put(out, f"({self.x}, {self.y})");
 	}
 }
 

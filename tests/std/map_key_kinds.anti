@@ -104,6 +104,6 @@ fn main() -> int
 	out.append("\n");
 	points.serialize(&out);
 	show(out.take());
-	show(points.to_text());
+	show(text.format(f"{points}"));
 	return 0;
 }

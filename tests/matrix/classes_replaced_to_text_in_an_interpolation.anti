@@ -9,16 +9,23 @@ fn say(s: lang.Format)
 	io.println(s);
 }
 
+/// Write `f` into `out`.
+fn put(out: *lang.Sink, f: lang.Format)
+{
+	f.write(out);
+}
+
 class Money
 {
 	pub cents: int = 0,
 
-	concrete fn to_text(self) -> str
+	concrete fn to_text(self, out: *lang.Sink)
 	{
 		if self.cents < 0 {
-			return "debt";
+			put(out, "debt");
+			return;
 		}
-		return "money";
+		put(out, "money");
 	}
 }
 

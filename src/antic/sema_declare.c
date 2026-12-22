@@ -171,6 +171,29 @@ static void declare_deserialize(struct checker *c, struct type *object)
     object->member_count++;
 }
 
+/* The type `*anti.lang.Sink`, or NULL where no library file and no module
+   checked now declares the interface. No name of a program reaches it here,
+   so the module does not use `anti.lang` for it. A module checked without
+   `anti.lang` has no sink to pass, so the table of its class is all that
+   reads the function. */
+static struct type *sink_pointer(struct checker *c)
+{
+    static const struct name module = {LANG_MODULE, sizeof LANG_MODULE - 1};
+    static const struct name name = {LANG_SINK, sizeof LANG_SINK - 1};
+    const struct interface *lib = sema_find_library(c, &module);
+    const struct symbol *sym = lib != NULL ? sema_library_item(lib, &name)
+                                           : NULL;
+
+    if (types_same_name(&c->module_name, &module)) {
+        sym = sema_lookup(c, &name);
+    }
+    if (sym == NULL || sym->kind != SYMBOL_STRUCT || sym->type == NULL ||
+        sym->type->kind != TYPE_INTERFACE) {
+        return NULL;
+    }
+    return types_pointer(c->types, sym->type);
+}
+
 /* DESIGN: anti.lang.Object declares four public functions whose bodies
    live in the runtime. The checker builds one item per function, so
    `v.type_name()` resolves like any inherited call and lowering finds the
@@ -180,6 +203,7 @@ void sema_declare_root(struct checker *c)
 {
     const struct root_fn *root = sema_root_fns;
     struct type *object = types_object(c->types);
+    struct type *sink = sink_pointer(c);
     struct item **members;
     size_t i;
 
@@ -192,7 +216,7 @@ void sema_declare_root(struct checker *c)
         struct symbol *sym = arena_alloc(c->arena, sizeof *sym);
         struct type **params = arena_alloc(c->arena, 2 * sizeof *params);
         params[0] = types_pointer(c->types, object);
-        params[1] = params[0];
+        params[1] = root[i].takes_sink && sink != NULL ? sink : params[0];
         it->kind = ITEM_FN;
         it->pub = true;
         it->vis = VIS_PUB;

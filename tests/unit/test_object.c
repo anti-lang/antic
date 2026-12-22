@@ -132,8 +132,16 @@ static void type_args(void)
 static struct anti_descriptor bare;
 static const struct anti_descriptor *bare_table[ANTI_ENTRY_COUNT] = {&bare};
 
+static void into_builder(void *self, struct anti_text bytes)
+{
+    anti_rt_builder_append(self, bytes.ptr, bytes.len);
+}
+
+static const struct anti_sink_table sink_table = {NULL, NULL, into_builder};
+
 static void elements(struct anti_builder *b)
 {
+    struct anti_sink out = {b, &sink_table};
     struct anti_object o = {bare_table};
     struct anti_field arg = {0};
     int64_t words[4] = {0};
@@ -141,15 +149,15 @@ static void elements(struct anti_builder *b)
     bare.name = name("Bare");
     bare.name_length = 4;
     bare.size = (int64_t)sizeof o;
-    anti_rt_element_text(b, words, NULL);
+    anti_rt_element_text(&out, words, NULL);
     CHECK_STR(taken(b), "?");
     anti_rt_element_serialize(b, words, NULL);
     CHECK_STR(taken(b), "null");
     arg.type = ANTI_TYPE_STRUCT;
-    anti_rt_element_text(b, words, &arg);
+    anti_rt_element_text(&out, words, &arg);
     CHECK_STR(taken(b), "?");
     arg.type = ANTI_TYPE_CLASS;
-    anti_rt_element_text(b, &o, &arg);
+    anti_rt_element_text(&out, &o, &arg);
     CHECK_STR(taken(b), "none");
     anti_rt_element_serialize(b, &o, &arg);
     CHECK_STR(taken(b), "null");
@@ -157,7 +165,7 @@ static void elements(struct anti_builder *b)
        so its element size is 0. */
     arg.type = type_id(ANTI_TYPE_ARRAY, ANTI_TYPE_ARRAY, ANTI_TYPE_I64, 2);
     arg.offset = 0;
-    anti_rt_element_text(b, words, &arg);
+    anti_rt_element_text(&out, words, &arg);
     CHECK_STR(taken(b), "?");
 }
 
