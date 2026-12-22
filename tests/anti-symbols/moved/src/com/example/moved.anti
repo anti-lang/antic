@@ -1,15 +1,16 @@
 //! A release program that prints the raw trace of a function the debug link
 //! lays out at another address. `stop` returns `never`, so it stands among the
 //! cold code after the runtime. `text.equal` stays out of line and has the body
-//! of a function of the runtime. The plain link and the `-g` link fold the two
-//! in another way, which moves the code after them.
+//! of the function of the runtime that `==` calls. The plain link and the `-g`
+//! link fold the two in another way, which moves the code after them.
 
 import anti.io;
 import anti.lang;
 import anti.text;
 
 /// Print the raw trace of the calls that lead here, and end the program. The
-/// three calls keep `text.equal` out of line.
+/// three calls keep `text.equal` out of line, and each `==` calls the function
+/// of the runtime.
 fn stop(args: []str) -> never
 {
 	let n = 0;
@@ -21,6 +22,15 @@ fn stop(args: []str) -> never
 	}
 	if text.equal("bb", args[args.len - 1]) {
 		n += 3;
+	}
+	if args[0] == "d" {
+		n += 4;
+	}
+	if args[args.len - 1] == "ee" {
+		n += 5;
+	}
+	if "ff" == args[args.len - 1] {
+		n += 6;
 	}
 	let t = lang.StackTrace.capture();
 	io.println(t.text());
