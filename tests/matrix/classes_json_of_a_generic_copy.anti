@@ -3,7 +3,6 @@
 //! so the dots inside the arguments name no other class.
 
 import anti.io;
-import anti.mem;
 import anti.text;
 
 import matrix.classes_json_of_a_generic_copy_lib as lib;
@@ -20,12 +19,12 @@ class Box<T>
 }
 
 /// Write `obj` as JSON, read it back and print both.
-fn round(obj: *Object, arena: *mem.ArenaAllocator)
+fn round(obj: *Object)
 {
 	let b = text.Builder { };
 	obj.serialize(&b);
 	io.println(b.text());
-	let read: ?*Object = Object.deserialize(b.text(), arena);
+	let read: ?*Object = Object.deserialize(b.text());
 	let back = read else {
 		io.println("not read");
 		return;
@@ -36,16 +35,14 @@ fn round(obj: *Object, arena: *mem.ArenaAllocator)
 	if let other = back as? *Box<lib.Spot> {
 		io.println(f"a Box<lib.Spot> with {other.item.y} and {other.count}");
 	}
-	delete(back, arena);
+	delete(back);
 }
 
 fn main() -> int
 {
-	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
 	let mine = Box<Spot> { item: Spot { x: 1 }, count: 2 };
 	let other = Box<lib.Spot> { item: lib.Spot { y: 3 }, count: 4 };
-	round(&mine, &arena);
-	round(&other, &arena);
-	arena.free_all();
+	round(&mine);
+	round(&other);
 	return 0;
 }
