@@ -6,9 +6,9 @@
 #include "sema_checker.h"
 
 /* DESIGN: one walk answers for every place that narrows a name or keeps a
-   narrowing: the whole function, a condition, a loop, the statements after
-   a `defer` and the block of an `if let`. It runs before the names it
-   passes have symbols, so it follows the scopes itself. A binding of the
+   narrowing: the whole function, a loop, the statements after a `defer` and
+   the block of an `if let`. It runs before the names it passes have
+   symbols, so it follows the scopes itself. A binding of the
    same name hides the symbol from there to the end of its block. A block
    inside an expression, the handler of a `catch`, belongs to the part that
    holds the expression. */
@@ -267,14 +267,12 @@ static void in_block(struct change_walk *w, const struct block *b)
 }
 
 void sema_name_changes(struct checker *c, const struct symbol *sym,
-                       const struct expr *e, const struct block *b,
-                       struct name_changes *found)
+                       const struct block *b, struct name_changes *found)
 {
     struct change_walk w = {sym, found, false, false, false};
 
-    /* An inner variable may hide sym where e and b begin. */
+    /* An inner variable may hide sym where b begins. */
     w.visible = sema_lookup(c, &sym->name) == sym;
-    in_expr(&w, e);
     in_block(&w, b);
 }
 

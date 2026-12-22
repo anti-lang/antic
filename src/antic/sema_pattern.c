@@ -900,7 +900,7 @@ void sema_if_let_none(struct checker *c, struct stmt *s, struct type *t)
         cond->symbol = sym;
         cond->type = t;
         test_of(c, cond, t);
-        sema_name_changes(c, sym, NULL, body, &changes);
+        sema_name_changes(c, sym, body, &changes);
         sym->steady = !changes.assigned && !changes.by_closure &&
                       !changes.address_taken;
         /* DESIGN: the block starts with m narrowed, so `&m` gives a

@@ -109,7 +109,11 @@ fn after_changed_arguments() -> int
 	let a = beside_text(s, value(1) catch { s = "bcd"; yield 1; });
 	let b = beside_optional(m, value(1) catch { m = none; yield 1; });
 	let c = beside_struct(p, value(1) catch { p.a = 5; yield 1; });
-	return a + b + c;
+	let d = twice(value(5) catch {
+		let k = value(7) catch { s = "e"; yield 4; };
+		yield k;
+	});
+	return a + b + c + d;
 }
 
 fn parts(n: int) may fail

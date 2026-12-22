@@ -451,10 +451,8 @@ void sema_end_narrowing(struct checker *c, const struct symbol *sym)
 /* DESIGN: the body of a loop runs again after an assignment that stands
    below a read of the name, so what a check before the loop proved holds
    for no name that the loop assigns. The condition of a `while` runs again
-   as well, and a handler in it may hold the assignment. What a `for` walks
-   is read once, so its loop is its body alone, and cond is NULL. */
-void sema_end_narrowing_in_loop(struct checker *c, const struct expr *cond,
-                                const struct block *body)
+   as well and holds no assignment, by E-3. */
+void sema_end_narrowing_in_loop(struct checker *c, const struct block *body)
 {
     const struct scope *s;
     size_t i;
@@ -464,7 +462,7 @@ void sema_end_narrowing_in_loop(struct checker *c, const struct expr *cond,
             struct symbol *sym = s->narrowed[i].symbol;
             struct name_changes found = {0};
             if (s->narrowed[i].type != sym->type) {
-                sema_name_changes(c, sym, cond, body, &found);
+                sema_name_changes(c, sym, body, &found);
             }
             if (found.assigned) {
                 sema_end_narrowing(c, sym);
@@ -486,7 +484,7 @@ void sema_widen_deferred(struct checker *c, const struct block *after)
         for (i = 0; i < s->narrowed_count; i++) {
             struct symbol *sym = s->narrowed[i].symbol;
             struct name_changes found = {0};
-            sema_name_changes(c, sym, NULL, after, &found);
+            sema_name_changes(c, sym, after, &found);
             if (found.assigned) {
                 sema_set_narrowed(c, sym, sym->type);
             }
