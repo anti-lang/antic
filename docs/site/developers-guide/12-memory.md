@@ -62,7 +62,7 @@ A pointer has no arithmetic. `p + 1` and `q - p` are refused, a pointer does not
 
 `free` takes memory that `alloc` gave. It runs no teardown. An object of a class that owns something ends with `delete(p)`, which [chapter 11]({{% relref "11-ownership" %}}) holds.
 
-The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free`, `delete` or `destroy` compiles and is an error of the program. `--memory-checks` reports it at run time.
+The safety check `escaping-local` of [References to locals and uses after the end]({{% relref "11-ownership#references-to-locals-and-uses-after-the-end" %}}) refuses a pointer to a local that is returned or stored where it outlives the local. A read through a pointer after `free` or `delete` compiles and is an error of the program. `--memory-checks` reports it at run time.
 
 ```anti refused
 //! error: a reference to `x` is returned, and `x` ends at line
@@ -261,7 +261,7 @@ b2:
 ```
 
 - `i64 8` is the size of an `int` and `i64 16` the alignment of `malloc`. A type that `align(N)` raises above 16 passes `N`, and the runtime then takes the memory of `posix_memalign` on macOS and Linux. Windows has no aligned memory that `free` gives back, so a Windows program gets the memory of `malloc` there, aligned to 16 alone.
-- The last argument asks for zeroed memory. A class takes it, and so does a type that `=` tears down, such as a struct that holds a class value or an `own` pointer. The runtime then calls `calloc`, or clears the aligned memory with `memset`.
+- The last argument asks for zeroed memory. A class takes it, so that an element not filled yet has a zero table. The runtime then calls `calloc`, or clears the aligned memory with `memset`.
 - The runtime multiplies, and a count below zero or a product past 64 bits gives `none` with no call of the allocator.
 - The call stays a call in a release build. A `malloc` in the program, whose memory goes to `free` alone, is one LLVM removes, and it takes the result as memory. The release build would then get memory where the dev build gets `none`.
 
@@ -918,11 +918,11 @@ C has one allocator, `malloc` and `free`, and a program that wants another passe
 `anti.mem` holds two allocators, and a program writes its own by inheriting `Allocator`.
 
 - `LibcAllocator` is the allocator over the C library. A program takes the one that `mem.LibcAllocator.shared()` gives.
-- `ArenaAllocator.new(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left.
+- `ArenaAllocator(from, block)` hands out memory from blocks that it takes from the allocator `from`. Each block holds `block` bytes, or one larger request alone. A request at an alignment above 16 takes a block of its own. `free` of one allocation gives nothing back. `free_all()` gives back every block at once, and `destruct` gives back what is left.
 
 Memory goes back to the allocator that gave it. Memory of `LibcAllocator` goes back through its `free` and never through `free` of the language. Windows gives aligned memory back with a function of its own.
 
-The memory an allocator gives is raw bytes, a `?*byte`. The program views it as the type it stores there, `raw as *Point`. The memory is not zeroed. An assignment of a class value into it reads the table of the value it replaces. Memory that will hold a class value is therefore zeroed first.
+The memory an allocator gives is raw bytes, a `?*byte`. The program views it as the type it stores there, `raw as *Point`. The memory is not zeroed. No class value is assigned into it, since a class value stays where it is made.
 
 The parts of the language and the library that allocate take an allocator in a form of their own.
 
@@ -931,18 +931,14 @@ The parts of the language and the library that allocate take an allocator in a f
 | `delete(p, from)` | runs the teardown of `p`, gives every `own` field back to `from`, and then the object |
 | `Object.deserialize(input, from)` | takes the object, its strings and the objects it owns from `from` |
 | `builder.take_in(from)` | gives the text of an `anti.text.Builder` in memory of `from` |
-| a collection, when it is made | takes an optional allocator, as [chapter 16]({{% relref "16-collections" %}}) gives |
 
 A module that writes `delete(p, from)` imports `anti.mem`.
 
 ```anti
 //! name: pools
-import anti.c;
 import anti.io;
 import anti.text;
 import anti.mem;
-
-extern fn memset(p: ?*byte, c: c.int, n: c.size_t) -> ?*byte;
 
 class Counting inherits mem.Allocator
 {
@@ -980,15 +976,6 @@ class Tag
 	}
 }
 
-fn tag(from: *mem.Allocator, id: int) -> *Tag
-{
-	let raw = from.alloc(size_of(Tag), 8) else { io.exit(1); };
-	memset(raw, 0, size_of(Tag) as c.size_t);
-	let made = raw as *Tag;
-	*made = Tag { id: id };
-	return made;
-}
-
 fn point(from: *mem.Allocator, x: int) -> *Point
 {
 	let raw = from.alloc(size_of(Point), 8) else { io.exit(1); };
@@ -1004,12 +991,16 @@ fn main() -> int
 	let one = point(&counting, 1);
 	io.println(f"one {one.x}, live {counting.live}");
 	counting.free(one as ?*byte);
-	let t = tag(&counting, 7);
-	io.println(f"tag {t.id}, live {counting.live}");
+	let tags = "{\"type\":\"pools.Tag\",\"id\":7}";
+	let t = Object.deserialize(tags, &counting);
+	if t == none {
+		return 1;
+	}
+	io.println(f"{t.type_name()}, live {counting.live}");
 	delete(t, &counting);
 	io.println(f"after delete: live {counting.live}");
 
-	let arena = mem.ArenaAllocator.new(&counting, 4096);
+	let arena = mem.ArenaAllocator(&counting, 4096);
 	let sum = 0;
 	for i in 0..100 {
 		let p = point(&arena, i);
@@ -1019,7 +1010,7 @@ fn main() -> int
 	let big = arena.alloc(8000, 8) else { return 1; };
 	let wide = arena.alloc(64, 64) else { return 1; };
 	io.println(f"after two more: live {counting.live}");
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	b.append("text in a block");
 	let s = b.take_in(&arena);
 	io.println(s);
@@ -1032,7 +1023,7 @@ fn main() -> int
 
 ```text output
 one 1, live 1
-tag 7, live 1
+Tag, live 1
   destruct tag
 after delete: live 0
 100 points: sum 4950, blocks taken 1, live 1
@@ -1043,7 +1034,7 @@ sizes: ArenaAllocator 56, *Allocator 8
 ```
 
 - `Counting` hands every request on to the C library and counts the blocks it lent.
-- `delete(t, &counting)` runs `destruct` of the `Tag` and gives its memory back to `counting`.
+- `Object.deserialize` makes the `Tag` in memory of `counting`. `delete(t, &counting)` runs its `destruct` and gives its memory back to `counting`.
 - The 100 points of 16 bytes come out of one block of 4096 bytes: `counting` saw one request.
 - The request for 8000 bytes is larger than a block, and the request at an alignment of 64 is above 16. Each takes a block of its own, so three blocks are live.
 - The text of the builder lands in a block, and `free_all()` gives all three back. No `free` is written for a point, for `big`, for `wide` or for the text.
@@ -1082,12 +1073,12 @@ fn back(from: *mem.Allocator, p: *int)
 ```
 
 ```anti refused
-//! error: `ArenaAllocator` has a `destruct`, and `=` does not copy it
+//! error: a class value cannot be copied, pass `&x`
 import anti.mem;
 
 fn two(from: *mem.Allocator) -> int
 {
-	let a = mem.ArenaAllocator.new(from, 4096);
+	let a = mem.ArenaAllocator(from, 4096);
 	let b = a;
 	return 0;
 }
@@ -1114,7 +1105,7 @@ fn main() -> int
 
 ### How antic builds it
 
-An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 6 and 7, after the descriptor and the five functions of the root.
+An allocator is an object, and `from.alloc(size, align)` is a dispatch through its table. The functions `alloc` and `free` are the first two of `Allocator`. They take the entries 5 and 6, after the descriptor and the four functions of the root.
 
 ```ir excerpt=pools target=linux-x86_64 mode=dev
     %3 = load ptr %0 !table
@@ -1125,27 +1116,27 @@ b1:
     call void @anti_rt_table_unset(%5, 9)
     unreachable
 b2:
-    %6 = mul i64 6, size_of ptr
+    %6 = mul i64 5, size_of ptr
     %7 = ptradd %3, %6
     %8 = load ptr %7 !entry
-    %9 = call ptr %8 via @pools.fn.1(%0, size_of pools.Point, 8) table @anti.mem.Allocator.descriptor:written 6
+    %9 = call ptr %8 via @pools.fn.1(%0, size_of pools.Point, 8) table @anti.mem.Allocator.descriptor:written 5
 ```
 
 - `%0` is the allocator, and `%3` its table pointer.
 - The test for a zero table is the check of a dispatch in dev mode, which [chapter 9]({{% relref "09-classes" %}}) holds. A release build drops it.
-- `6` times the size of a pointer is the offset of the entry, and `%8` is the function it holds.
+- `5` times the size of a pointer is the offset of the entry, and `%8` is the function it holds.
 - The call passes the allocator, the size of a `Point` as a symbol and the alignment 8.
 
 The release code of `ArenaAllocator.alloc` shows the same dispatch, where it asks `from` for a new block.
 
 ```llvm excerpt=pools target=linux-x86_64 mode=release
   %v40.i = load ptr, ptr %v38.i, align 8
-  %v42.i = getelementptr i8, ptr %v40.i, i64 48
+  %v42.i = getelementptr i8, ptr %v40.i, i64 40
   %v44.i = load ptr, ptr %v42.i, align 8
   %v49.i = tail call ptr %v44.i(ptr nonnull %v38.i, i64 %spec.select11.i, i64 %1)
 ```
 
-48 is 6 times 8. The call is indirect, since three classes of the program implement `Allocator`.
+40 is 5 times 8. The call is indirect, since three classes of the program implement `Allocator`.
 
 A request that fits the head block of an `ArenaAllocator` makes no call in a release build. `alloc` rounds the used count up to the alignment, compares with the limit, adds the size and returns the address. A request that does not fit takes a new head block from `from`. The room left in the old head block is not handed out again.
 
@@ -1185,7 +1176,7 @@ The path that fits therefore runs one remainder and eight compares. The function
     call void @anti_rt_delete_from(%29, %47, %0)
 ```
 
-The runtime runs the teardown of the object with `from` as its second argument. The teardown hands each `own` field to `anti_rt_give(from, p)`, as the excerpt of `Sprite.destroy` in [chapter 11]({{% relref "11-ownership" %}}) shows. `anti_rt_give` calls entry 7 of the table of `from`, its `free`. A null `from` stands for the C library and calls `free`.
+The runtime runs the teardown of the object with `from` as its second argument. The teardown hands each `own` field to `anti_rt_give(from, p)`, as the excerpt of `Sprite.destroy` in [chapter 11]({{% relref "11-ownership" %}}) shows. `anti_rt_give` calls entry 6 of the table of `from`, its `free`. A null `from` stands for the C library and calls `free`.
 
 Where it lives: `Allocator`, `LibcAllocator` and `ArenaAllocator` of `src/std/anti/mem.anti`. `anti_rt_mem_alloc` and `anti_rt_mem_free` of `src/rt/mem.c`. `anti_rt_give` and `anti_rt_delete_from` of `src/rt/object.c`, and `ANTI_ENTRY_ALLOC` and `ANTI_ENTRY_FREE` of `src/rt/object.h`.
 
@@ -1224,7 +1215,7 @@ For a Java programmer:
 For a C programmer:
 
 - `free(p)` of the language on memory of an `Allocator` is wrong. The memory goes back through `from.free(p)`.
-- The memory of `alloc(size, align)` is not zeroed. A class value assigned into it needs a `memset` first, since `=` tears down what the bytes seem to hold.
+- The memory of `alloc(size, align)` is not zeroed.
 - A request above the block size works. It takes a block of its own, as large as the request and the link, which becomes the head block. The room left in the block before it is not handed out again.
 
 For a C++ programmer:

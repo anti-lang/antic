@@ -36,7 +36,7 @@ The word before `fn` sets who may call it.
 | `pub` | every module |
 | `export` | every module, and C: the function stands in the header under its plain name |
 
-Two words mark a parameter. `own` takes the argument over, and the caller no longer has it. [Chapter 11]({{% relref "11-ownership" %}}) describes it. `keep` marks a parameter of function type that the function stores. A later section describes it.
+One word marks a parameter. `keep` marks a parameter of function type that the function stores. A later section describes it.
 
 `main` is `fn main() -> int`, `fn main(args: []str) -> int` or `fn main(args: []str, env: []str) -> int`. Its result is the exit status of the program.
 
@@ -85,7 +85,7 @@ fn first(items: []int) -> int
 	return items[0];
 }
 
-fn consume(own p: *Point) -> int
+fn consume(p: *Point) -> int
 {
 	let x = p.x;
 	free(p);
@@ -217,7 +217,7 @@ define hidden noundef i64 @decl.main() noinline #0 {
 - `widen` takes a pointer. A `*Box` is never `none` and points at 40 bytes, which `nonnull dereferenceable(40)` tells the optimizer.
 - `width` takes a `Box` by value. `byval([40 x i8])` is a copy of 40 bytes that the caller puts on the stack.
 - `first` takes its slice as two words, the pointer and the length.
-- `consume` takes an `own` pointer, which carries the same facts as a `*Box`. It is not `noalias`, since a plain pointer of the caller may reach the same object.
+- `consume` takes a pointer and frees it. The parameter carries the same facts as a `*Box`, since the type does not say who frees the object.
 - `twice` is the `export fn`, under its plain name. A program of Linux that links musl statically and no object of C makes the symbol `internal`, kept by `llvm.used`, so that it takes the place of no function of the C library.
 - `main` is `noinline`, so that the runtime finds it as a function.
 
@@ -262,7 +262,6 @@ How a parameter takes its argument decides the cost of a call:
 | `p: Point`, a value of up to 16 bytes | two registers, or a copy and a pointer on windows-x86_64 | keeps its value, unchanged |
 | `b: Box`, a value above 16 bytes | the whole value, 40 bytes for a `Box` | keeps its value, unchanged |
 | `b: *Box` | one pointer | sees every change of the callee |
-| `own p: *Point` | one pointer | no longer names the value |
 
 A small struct is cheapest by value, and the callee cannot change the caller's copy. A struct above 16 bytes that the callee only reads is cheaper behind a pointer, 8 bytes in place of its size.
 
@@ -270,7 +269,7 @@ A small struct is cheapest by value, and the callee cannot change the caller's c
 
 For a Java programmer:
 
-- A class value passed as a parameter is copied or moved, not shared. A method that changes its argument takes a pointer.
+- A struct passed as a parameter is copied, not shared, and a class value is refused there. A function that reads or changes an object takes a pointer.
 - Two functions cannot share a name. `add_int` and `add_float` are two names.
 - A missing `pub` makes a function private to its file, not to its package.
 
@@ -285,7 +284,7 @@ For a C++ programmer:
 
 - Anti has no reference parameters. `*T` is the form, and it cannot be `none`.
 - No overloading and no templates by overload. A generic function of [chapter 10]({{% relref "10-generics" %}}) takes the place of an overload set.
-- `own` on a parameter is a move without a word at the call. The compiler refuses no use of the argument after it, as C++ refuses none after `std::move`.
+- No parameter takes ownership in its type, as a `std::unique_ptr<T>` does. A function that frees what it receives says so in its text.
 
 ## Defaults and source locations
 

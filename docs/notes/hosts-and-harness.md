@@ -135,7 +135,7 @@ asked. The last run on real x86_64 hardware was the workflow run of 2026-10-08.
   that test alone once with `ctest --preset ubsan -R '^<test>$'`. It passes, and
   the next run of the suite starts it by its cost.
 - `MallocScribble=1` fills fresh memory of macOS `malloc` with `0xaa`. A test of memory
-  that must be zeroed sets it, as `program_alloc_owning` does.
+  that must be zeroed sets it, as `ownership_own_slice_of_class_values_filled_after_alloc` does.
 - ctest and `cmake -P` on the Mac raise the stack limit of every child to the hard
   limit, 64 MB, and on Linux a child keeps 8 MB. Under ASan and UBSan at `-O0`,
   `io_expr_body` of `antl_tree.c` and `walk_at` of `antl_verify.c` take about 8 KB of
@@ -389,9 +389,9 @@ Two tests hold the steps of v2 to `docs/v2-spec.md`, each with a list of what is
   Windows passed 388 of 388 and skipped `sysroot_digest`, which a Windows host always
   skips. `emit_identity` passed on both.
 - The segmentation fault of `d32dd31` is fixed. It was never the error path:
-  antic supplied the out pointer of a `catch` binding over stack storage it never zeroed,
-  and the `=` in the function that may fail tore down whatever the frame held. `docs/decisions.md`
-  holds it under "Object model", and `program_out_slot` pins it on every host.
+  antic supplied the out pointer of a `catch` binding over stack storage it never zeroed.
+  The function that may fail then read whatever the frame held. No value of v2 is torn
+  down by `=`, so such a read has no teardown behind it any more.
 - `trap_table` reads the two labels with `table[._]run:` and `table[._]main:`. Each host
   spells them its own way: `table.run:` on ELF, `_table.run:` on Mach-O and
   `_A5table_run:` on COFF, which writes the last segment of a dotted name after an `_`.

@@ -28,13 +28,8 @@ import anti.io;
 
 pub class Purse
 {
-	coins: [8]int,
+	coins: [8]int = [0; 8],
 	count: int = 0,
-
-	pub fn new() -> Purse
-	{
-		return Purse { coins: [0; 8], count: 0 };
-	}
 
 	pub fn add(self, coin: int)
 	{
@@ -65,13 +60,11 @@ fn largest(a: int, b: int) -> int
 	return b;
 }
 
-fn filled(n: int) -> Purse
+fn fill(p: *Purse, n: int)
 {
-	let p = Purse.new();
 	for i in 0..n {
 		p.add(i + 1);
 	}
-	return p;
 }
 
 tests
@@ -79,14 +72,16 @@ tests
 	fn total_adds_every_coin()
 	{
 		io.println("four coins");
-		let p = filled(4);
+		let p = Purse { };
+		fill(&p, 4);
 		let t = p.total();
 		assert(t == 10);
 	}
 
 	fn sum_stops_at_n()
 	{
-		let p = filled(4);
+		let p = Purse { };
+		fill(&p, 4);
 		assert(p.count == 4);
 		let first_two = p.sum(2);
 		assert(first_two == 3);
@@ -103,7 +98,7 @@ tests
 The rules of the block follow.
 
 - Every `fn` of `tests` is a test. It takes no parameters and returns nothing, and its name is the name the report prints. The tests of a module run in the order the block writes them.
-- A helper of the tests is a private function of the module, as `filled` is. It takes any parameters and returns any type.
+- A helper of the tests is a private function of the module, as `fill` is. It takes any parameters and returns any type.
 - The block sees every private item of its module. `sum_stops_at_n` reads the private field `count` and calls the private function `sum` of `Purse`. `largest` is private to the module, and its test calls it. A class of another module keeps its private members to itself.
 - A test states what it expects with `assert`. A condition that calls a function is the warning `assert-call`, so a test binds the result to a local first, as `t`, `first_two` and `m` above.
 - A test calls another test as it calls any function of the module.

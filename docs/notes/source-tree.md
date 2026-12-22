@@ -82,7 +82,7 @@ The lexer, the parser, the syntax tree, the checked types and the checker.
 | `src/antic/sema_pattern.c` | The methods of `str`, `[]byte` and a match that become calls of `anti.regex` and `anti.text`, the groups of a literal as fields, the pattern literal with its checks, and `Regex.compile`. |
 | `src/antic/sema_stmt.c` | Checks statements and function bodies, and walks the functions a worker reaches. |
 | `src/antic/sema_thread.c` | The atomic operations. |
-| `src/antic/sema_value.c` | The value rules: what owns something, what moves, and the copies that `=`, `let`, a literal and a call refuse. |
+| `src/antic/sema_value.c` | The value rules: which class value needs a teardown, and the refusal of a class value where `=`, `let`, a literal, a call or a type would copy one. |
 | `src/antic/types.c` | Builds and interns the checked types of a compilation, answers the predicates on them, declares the types of `anti.lang` the compiler knows, names types and measures how deep values nest. |
 | `src/antic/types.h` | The interface of `types.c`, with the names of the library modules the compiler knows. |
 | `src/antic/warnings.c` | The one table of warning and safety-check names, the application of `allow`, and the promotion of warnings to errors. |
@@ -117,7 +117,7 @@ and the pass over the whole program.
 | `src/antic/lower_hash.c` | The default hash of a value and the `hash` of a class. |
 | `src/antic/lower_interface.c` | A pointer to an interface: its conversion, its tables and the parts of a call through it. |
 | `src/antic/lower_lowerer.h` | The state of lowering and the functions its files share, each under the file that defines it. |
-| `src/antic/lower_owning.c` | The one teardown, copy and clear of a value, the destroy and copy of a class, and the preparation of a new object. |
+| `src/antic/lower_owning.c` | The one teardown and clear of a value, the teardown of a class, and the preparation of a new object. |
 | `src/antic/lower_pattern.c` | Pattern literals and the constructor that compiles them. |
 | `src/antic/lower_place.c` | Places and addresses, the type an access reads memory as, constant data and `here`. |
 | `src/antic/lower_stmt.c` | Statements, loops, `switch`, the exit actions of a block and the slots of a function. |
@@ -320,8 +320,8 @@ reads as well says so in its row.
 | `src/rt/license_stub.c` | The empty licence text and version of a bundled static library. |
 | `src/rt/lock.c` | The locks and the lock orders of a dev build. |
 | `src/rt/lock.h` | The calls of `lock.c`, which `thread.Locked<T>` will make. |
-| `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end and `anti_rt_grow`. |
-| `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and delete, destroy, dup and give. |
+| `src/rt/mem.c` | Aligned memory for `anti.mem`, the out-of-memory end. |
+| `src/rt/object.c` | The C behind `anti.lang.Object`: the functions of the root, the walk that writes JSON and text, and `delete`. |
 | `src/rt/object.h` | The layout of descriptors, field records and tables, and the calls of `object.c`. |
 | `src/rt/patterns.c` | The run-time side of `anti.regex`: literals, messages, searches, groups, replace, patch and stops. |
 | `src/rt/platform.h` | What the runtime asks of the system, apart from the clocks, the error texts and the kept block. |
@@ -812,7 +812,7 @@ Each runner runs as `cmake -P`, and its header names the values it takes.
 | `tests/runners/run_thread_checks.cmake` | Runs the cases of `tests/traps/thread.anti`: what `anti.thread` refuses, reports and gives back at run time. |
 | `tests/runners/run_trace.cmake` | Runs a program and matches its output against pattern files. |
 | `tests/runners/run_trap.cmake` | Builds a program that must stop and compares its message. |
-| `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode, and of the copy of a holder in `trap_table_copy`. |
+| `tests/runners/run_trap_table.cmake` | Checks the trap of an unset table entry per build mode. |
 | `tests/runners/run_unicode_paths.cmake` | Runs antic and anti with names outside ASCII. |
 | `tests/runners/run_unit_messages.cmake` | Runs one group of the unit tests and compares its standard error with a file. |
 | `tests/runners/run_unwind.cmake` | Compares the Windows unwind data of a program with an expected file. |

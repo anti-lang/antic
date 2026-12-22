@@ -1373,7 +1373,7 @@ define hidden void @texts.label.0(i64 %p0.0, i64 %p0.1, ptr noundef %p1) #0 {
 ...
   store ptr @texts.1, ptr %t4, align 8
 ...
-  store i64 4, ptr %v7, align 8
+  store i64 4, ptr %v15, align 8
 ...
   call void (i64, i64, i64, i64) @anti.lang.Format.text(i64 %v9, i64 %v11, i64 %v13, i64 %v15)
   %v16 = load ptr, ptr %t3, align 8
@@ -1476,7 +1476,7 @@ The compiler compiles every literal while it checks the module. A malformed lite
 | `s.split(r, limit)` | an iterator over the pieces between the matches |
 | `s.replace(r, with, limit)` | a new text with each match replaced by the template `with` |
 
-`limit` takes that many matches from the start, or from the end when it is below zero, and 0 takes every match. `to_slice()` collects an iterator into a slice in new memory. A template names groups with `$1` and `${name}`, and `$$` writes one `$`.
+`limit` takes that many matches from the start, or from the end when it is below zero, and 0 takes every match. Both iterators are structs that a `for` walks. A template names groups with `$1` and `${name}`, and `$$` writes one `$`.
 
 A `?Match` behaves as a `?*T` does, an optional of [chapter 7]({{% relref "07-optionals" %}}). It stands alone as a condition, in `if`, `while`, `&&`, `||` and `!`, and `if let` and `let ... else` bind the match. A match has the fields `all`, `pre` and `post`, the texts of the match and of what stands before and after it, and `count`, the number of groups. `m.group(n)` and `m.took_part(n)` read a group by number. For a literal a group is a field as well: `m.1` by its number and `m.year` by its name.
 
@@ -1512,9 +1512,13 @@ fn main() -> int
 		n += 1;
 	}
 	say(text.format(f"numbers {n}"));
-	let parts = line.split(re",\s*").to_slice();
-	say(text.format(f"parts {parts.len}, last {parts[2]}"));
-	free(parts.ptr);
+	let parts = 0;
+	let last = "";
+	for part in line.split(re",\s*") {
+		parts += 1;
+		last = part;
+	}
+	say(text.format(f"parts {parts}, last {last}"));
 	say("2026-09-23".replace(re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)", "${d}/${m}/${y}"));
 	let raw = x"00 FF 61 62";
 	if let b = raw.matches(re"\xFFa") {
@@ -1541,7 +1545,7 @@ compiled 2026
 Regex 8, Match 96, ?Match 104
 ```
 
-`replace` and `to_slice` give new memory, which `say` and `free(parts.ptr)` give back. The pieces of `split` are slices of `line` and own nothing. The handler that yields `none` turns a failure of the compiled pattern into no match.
+`replace` gives new memory, which `say` gives back. The pieces of `split` are slices of `line` and own nothing. The handler that yields `none` turns a failure of the compiled pattern into no match.
 
 The checker refuses each of the following.
 
@@ -1784,7 +1788,7 @@ Where it lives: `src/antic/pattern.c` compiles a literal in the checker with PCR
 | a literal at a use | one load of its global |
 | a search, a test, a step of `find_all` or `split` | one call into the runtime and PCRE2, and two blocks of the heap that the search frees before it returns: the match data of PCRE2 and its frames, at least 20 KiB |
 | reading a group other than `all` | one more search, with the same two blocks |
-| `replace`, `to_slice` | the result in new memory, which the program frees |
+| `replace` | the result in new memory, which the program frees |
 | `patch` with a byte sequence | one call into the runtime and no allocation. The data changes in place |
 | `patch` with a pattern | one call, one walk of the matches by PCRE2 with the two blocks of a search, and one block of the places of the writes, all freed before it returns |
 | `Regex.compile` | one compile by PCRE2 and the same three blocks as a literal. No form of the language gives them back, and `--memory-checks` reports them as a leak |

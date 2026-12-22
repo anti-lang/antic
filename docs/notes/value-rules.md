@@ -72,9 +72,6 @@ should alter may move.
   cleared, since the first stored zero there. The count of live blocks then
   stays right while `destruct` of the outer class runs twice. Give that class
   a `destruct` that counts its calls.
-- A copy of an `own` field inside a class copy runs no constructor. A test
-  copies with `dup` of a value of a type parameter. It adds the blocks it
-  knows the copy made by hand, with a comment that says so.
 - Run the new test on the compiler before the change. A test that passes
   there cannot fail, and its count is the wrong one.
 - A program that uses `may fail` or `catch` names a class of `anti.lang`, which
@@ -84,17 +81,11 @@ should alter may move.
 
 ## Traps
 
-- `sema_needs_teardown` of `sema_value.c` is the one rule of what owns
-  something. Every teardown of lowering asks it and goes through
-  `lower_destroy_owned` of `lower_owning.c`. A new form of ownership goes
-  there, and the refusal of `=`, the moves and the teardown follow it.
-- A destructuring `let` holds the value in a hidden symbol and gives each part
-  to a name. Only the names are torn down. `lower_let_value` checks
-  `name_count` in both of its paths.
-- The base of `anti.collection` moves elements as bytes through tuple locals,
-  in `take_place` and the destructuring of its callers. A new teardown of
-  tuples or structs reaches that code, and `std_collection_parts` finds a
-  double teardown there.
+- `sema_needs_teardown` of `sema_value.c` is the one rule of which
+  value has a teardown, and a value of a class alone has one [M-1]. Every teardown of lowering asks it and goes through
+  `lower_destroy_owned` of `lower_owning.c`. `sema_refuse_class_copy` and
+  `sema_refuse_class_part` refuse a class value that would be copied or
+  held by another type [M-2].
 - A copy of a generic checks again only the nodes whose type holds a type
   parameter. A mark set on the generic node keeps its meaning in every copy.
   The tree of a library file must carry it.

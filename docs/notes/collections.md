@@ -6,17 +6,47 @@ runtime and `anti.collection`. `docs/decisions.md` holds what a reader of
 the language or a user of the library can observe, under "Generics and
 collections".
 
-- `struct constraint_ref` of `ast.h` carries the type arguments of a generic interface. `constraint_list` of `parser_decl.c` reads them with `parser_type_args`, and `parser_type_params` counts its list among the open ones, so `>>` closes both. `add_constraint` of `sema_generic.c` makes the copy with `sema_copy_of`. `resolve_params` sets `signature` and `within` for it, so the arguments may name the parameters of the generic or of its class.
-- `walk_iface` knows the two interfaces of walking by the module and the name of their generic, `COLLECTION_MODULE`, `COLLECTION_ITERABLE` and `COLLECTION_ITERATOR` of `types.h`. A constraint of one adds the hooks that `for` needs to the parameter, `iter` or `next` with `value`, so the hook bits the library file carries already say it. `meets_iface` asks `walks_as` for a type that is no parameter, which reads the result of `iter` and then of `value` through `hook_result`, a lent pointer as what it points at. `sema_param_iterate` gives the argument of the interface as the element.
-- `sema_iterate` of `sema_expr.c` takes a `*C` of a type parameter as it takes a `C`, and `walked_param` of `sema_copies.c` reads such a walk again in each copy.
-- The members of `Collection<T>`, `Indexed<T>` and `EntryTable<E>` that a class below in another module needs are `pub`, since a private member stays in its module. `method_call` types the receiver of an inherited function with `sema_member_type_in`, which takes the copy of the declaring generic in the chain of the receiver.
-- `direct_callee` of `sema_copies.c` redirects a callee `T.f` as it redirects a name. A static call on a copy of a generic class then calls the function of that copy.
-- The variable of a range gets `loops` one level inside its loop in `sema_stmt.c`. A move of it inside the body is then no move that the loop repeats.
-- `lower_class_descriptor` of `lower_desc.c` writes the two items after `versions`, `RT_DESCRIPTOR_ITEM_COUNT` of `src/antic/rt_abi.h` in all, and `class_type_args` writes one field record per parameter of a copy. The offset of a record is `size_of` the argument, the type id and the descriptor follow the rules of a field, and an array reaches the descriptor of its element. A constant argument has type id none.
-- `src/rt/object.c` finds the record with `anti_rt_type_arg`, at depth 1, where `Collection<T>` sits below the root. `show_value` writes the text of `to_text` beside `put_value`, which writes JSON. A class goes through the `to_text` and the `serialize` entries of its own table.
-- `Collection<T>` keeps no storage of its own. `room` zeroes what it takes, `moved` carries the elements into new room as bytes, and `close_gap` closes a removal with `memmove` and zeroes the slot it leaves. `copy_element` gives `dup(*p)`, a copy that owns a copy of what the element owns, and `destroy_element` runs `destroy(p)`. Each copy of the collection compiles both for its element type. A local of `T` in a copy is torn down at the end of its block, so an element leaves the room only by a move, as `take_place` does with the tuple it returns.
-- The shared functions test an element through `lend_place`, with a closure that keeps the answer in a captured `bool`. `to_text` and `serialize` work on copies.
-- `Indexed<T>` holds the storage of `List` and `Copies`, the elements side by side in `items` with room for `capacity`. `take_place` closes a gap with `close_gap`, `resize` carries the elements into new room with `moved`, and `copy_into` gives the bytes of a `dup` new room.
-- `Copies<T>` is the collection `find_all` fills, an `Indexed<T>` with `add`. Its iterator, as that of every class over `Indexed<T>` that lends, is `IndexedWalk<T>`, which holds the room, the count and the watch that `walk` gives it, since it holds them apart from the collection.
-- A lent element whose key changes takes one of two paths, by an entry under "Generics and collections" in `docs/decisions.md`. A hashed table puts a key into a bucket by its hash, so the keys of a `Map` never change in place. `lend_entry` of `map.anti` copies the key before the lend and puts the copy back after a change that leaves a key not `==` to it, and a change of the value stays. The element of a set is its key, so a `Set` lends a copy and drops the change, which keeps the same rule without a copy put back.
-- The tests: `std_collection_parts` and `std_collection_parts_dev`, `error_walk_interfaces`, `check_collection_changed`, `program_generic_static` in both modes, and the constraint of `tests/fmt/loose.anti`.
+- `struct constraint_ref` of `ast.h` carries the type arguments of a generic
+  interface. `constraint_list` of `parser_decl.c` reads them with
+  `parser_type_args`, and `parser_type_params` counts its list among the open
+  ones, so `>>` closes both. `add_constraint` of `sema_generic.c` makes the
+  copy with `sema_copy_of`. `resolve_params` sets `signature` and `within` for
+  it, so the arguments may name the parameters of the generic or of its class.
+- `sema_iterate` of `sema_expr.c` takes a `*C` of a type parameter as it takes
+  a `C`, and `walked_param` of `sema_copies.c` reads such a walk again in each
+  copy.
+- `direct_callee` of `sema_copies.c` redirects a callee `T.f` as it redirects
+  a name. A static call on a copy of a generic class then calls the function
+  of that copy.
+- `lower_class_descriptor` of `lower_desc.c` writes the two items after
+  `versions`, `RT_DESCRIPTOR_ITEM_COUNT` of `src/antic/rt_abi.h` in all.
+  `class_type_args` writes one field record per parameter of a copy. The
+  offset of a record is `size_of` the argument. The type id and the descriptor
+  follow the rules of a field, and an array reaches the descriptor of its
+  element. A constant argument has type id none.
+- `src/rt/object.c` finds the record with `anti_rt_type_arg`. `show_value`
+  writes the text of `to_text` beside `put_value`, which writes JSON. A class
+  goes through the `to_text` and the `serialize` entries of its own table.
+
+## The module `anti.collection`
+
+- `List<T>`, `Map<K, V>` and `Set<T>` are three classes without a base of
+  their own. The base `Collection<T>` of v1, `Indexed<T>`, `EntryTable<E>` and
+  the interfaces of walking are gone, by `LIB-14` of `docs/v2-spec.md`.
+- A collection copies a value in and out as bytes [M-1] and tears nothing
+  down but its own room. A `List<*Node>` holds pointers, and the program
+  deletes the objects before the list goes.
+- `room_for` gives the memory of `n` elements and ends the program when there
+  is none. `List.grow` doubles the room and carries the elements as bytes.
+- `Table<E>` is the struct behind `Map` and `Set`, and the `DESIGN` comment
+  above it holds its shape. `position` takes the test of a key as a closure,
+  so one function serves the entry of a map and the element of a set.
+- An iterator is a struct: `ListWalk<T>`, `ListRefs<T>`, `MapWalk<K, V>`,
+  `MapKeys<K, V>`, `MapValues<K, V>` and `SetWalk<T>`. Its `next` gives a
+  `?T`, and that of `refs` a `?*T`. Each holds a `lang.Watch` of the changes
+  of its collection, as `docs/notes/iteration.md` describes.
+- The functions that store into a collection stand by name in
+  `sema_escape.c`, which refuses a reference to a local stored in one that
+  outlives it. Step B8 gives them the word `keep` instead.
+- The tests: `std_collection_list`, `std_map` and `std_set` with their siblings
+  of `tests/std/`, and `check_list_changed` with its siblings for the watch.

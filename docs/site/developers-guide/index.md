@@ -36,7 +36,7 @@ Every feature section has five parts, in this order.
 8. [Structs and enums]({{% relref "08-structs-enums" %}}): Structs and their layout, `packed` and `align`, unions and bitfields. Enums and the constant expressions of their values, the default `==` and hash.
 9. [Classes]({{% relref "09-classes" %}}): Classes and the object in memory, `construct` and `destruct`, fields, methods and dispatch through interfaces. Constants and their bare names, operators and the language hooks, descriptors and JSON.
 10. [Generics]({{% relref "10-generics" %}}): Generic functions and classes, constraints, inference through the base classes, and one copy per use. Generics of library files, what can be generic, and the size of the code.
-11. [Ownership]({{% relref "11-ownership" %}}): `own`, `for x in &e`, moves, teardown, temporaries, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
+11. [Ownership]({{% relref "11-ownership" %}}): `own`, values and class values, teardown, the rules at a call, the safety check `escaping-local`, and what the checker refuses.
 12. [Memory]({{% relref "12-memory" %}}): Pointers, slices and views, the aliasing of views, the bounds checks of each mode, `anti.mem`, `Allocator` and `ArenaAllocator`, `alloc` and `free`, and `--memory-checks`.
 13. [Threads]({{% relref "13-threads" %}}): `worker fn`, `anti.thread`, and what the checker refuses.
 

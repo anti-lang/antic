@@ -22,7 +22,7 @@ Java and C++ throw an exception, which leaves the function and every caller unti
 
 `may fail` after the result marks a function that can fail. Such a function leaves on one of two channels. `return v;` leaves with its result. `fail e;` leaves with an error, a `*Error`, and gives no result.
 
-`fail "text";` is `fail lang.Error.new(0, "text");`. `fail` takes any other `str` as well, as `fail f"no file {path}";` or `fail reason;`. That error has code 0 too and owns a copy of the text, so the bytes it came from may be freed or changed before the error is read. `Error` is a class of `anti.lang`, and a file names it `lang.Error`. It holds a `code`, a `message`, the error that caused it and the position of its first `fail`. `Error.new(code, message)` makes one, and `Error.wrap(code, message, cause)` makes one that takes over the error below it. A program declares a class of its own that inherits `lang.Error` and adds fields, and a handler tests for it with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
+`fail "text";` is `fail lang.Error.new(0, "text");`. `fail` takes any other `str` as well, as `fail f"no file {path}";` or `fail reason;`. That error has code 0 too and owns a copy of the text, so the bytes it came from may be freed or changed before the error is read. `Error` is a class of `anti.lang`, and a file names it `lang.Error`. It holds a `code`, a `message`, the error that caused it and the position of its first `fail`. `Error.new(code, message)` makes one, and its `cause` field takes the error below it. A program declares a class of its own that inherits `lang.Error` and adds fields, and a handler tests for it with `as?`. [Chapter 9]({{% relref "09-classes" %}}) describes classes, inheritance and `as?`.
 
 A call of a function that may fail is handled where it stands. The next section holds the forms: `try` forwards the error, and `catch` handles it. A call with neither is refused.
 
@@ -89,7 +89,7 @@ sizes: Error 128, Odd 136, *Error 8
 
 `quarter(6)` fails in its second call of `half`, with 3. The `Odd` travels through `quarter` to the handler in `report`, which reads its fields and gives -1 in place of the result.
 
-An error made by `Error.new` or `Error.wrap` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that owns the text, which the `f"..."` writes straight into the memory of the error. The error frees what it owns when it is deleted.
+An error made by `Error.new` does not own its message. `message` is a `str` that points at a literal, or at memory the program keeps alive as long as the error. `fail "literal"` makes such an error over the bytes of the literal. `fail` of any other `str` makes an error that owns a copy of the text, and `fail f"..."` makes one that owns the text, which the `f"..."` writes straight into the memory of the error. The error frees what it owns when it is deleted.
 
 `anti.error` adds four parts to the convention.
 
@@ -386,9 +386,9 @@ A call that may fail stands in four places: as a statement, as the value of a `l
 
 A handler that ends with `yield none;` counts a failure as `none`, where the result can be `none`.
 
-The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. So does passing it to an `own` parameter, as `Error.wrap` does with its cause, and so does `delete(e)`. The handler names the error no more after either. The name of the error ends with the handler.
+The error a handler binds is deleted at every exit of the handler. `fail e;` takes it away first by handing it to the caller. The error is lent to the handler, so `delete(e)`, `return e` and storing `e` are refused. The name of the error ends with the handler.
 
-`yield v` gives the value as `let` gives a variable its value. A fresh value and an `own` parameter move into the result. An existing value that owns something, such as a local of a class with an `own` field, is refused with the message of `=`, since the local would stay a second owner.
+`yield v` gives the value as `let` gives a variable its value. No call gives a class value, so `v` is a plain value or a pointer.
 
 `catch fatal` ends the whole program, in a worker as well, and no `defer` runs.
 
@@ -424,7 +424,7 @@ fn both(n: int) -> int may fail
 fn wrapped(n: int) -> int may fail
 {
 	let h = half(n) catch e {
-		fail lang.Error.wrap(9, "wrapped", e);
+		fail lang.Error.new(9 + e.code, "wrapped");
 	};
 	return h;
 }
@@ -461,7 +461,7 @@ fn main() -> int
 b 7, c 8, d true, s 5, w 9, total 1004
 ```
 
-In `three` the first call adds 4, the second fails, and the third never runs. `wrapped` moves the error into a new one with code 9, which the handler in `main` reads.
+In `three` the first call adds 4, the second fails, and the third never runs. `wrapped` answers the error with a new one of code 9, which the handler in `main` reads.
 
 The checker refuses each of the following.
 
@@ -563,42 +563,7 @@ fn caller() -> int
 }
 ```
 
-```anti refused
-//! error: `Key` has `own` fields, and `=` does not copy it
-class Leaf
-{
-	pub n: int = 0,
-}
-
-class Key
-{
-	pub n: int = 0,
-	pub own leaf: ?*Leaf = none,
-}
-
-fn key(n: int) -> Key
-{
-	return Key { n: n, leaf: alloc Leaf { n: n } };
-}
-
-fn failing(n: int) -> Key may fail
-{
-	if n > 0 {
-		fail "refused";
-	}
-	return key(n);
-}
-
-fn caller()
-{
-	let a = key(1);
-	let b = failing(1) catch e {
-		yield a;
-	};
-}
-```
-
-The sixth is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
+The last is the warning `shadowed-catch`, which a release build refuses. The last section of this chapter describes warnings.
 
 ### How antic builds it
 
@@ -716,7 +681,7 @@ For a C programmer:
 For a C++ programmer:
 
 - A handler cannot rethrow with a bare statement. `fail e;` hands the same error on, with its origin unchanged.
-- `Error.wrap` takes the error over as its cause. The handler does not delete it then, and the new error deletes it later.
+- An error owns the one in its `cause` field and deletes it with itself. The error a handler binds is deleted by the handler, so it is no cause of another error.
 - A handler does not follow a call in the middle of an expression. The call is bound with `let` first.
 
 ## Error origins and stack traces
@@ -752,7 +717,11 @@ fn half(n: int) -> int may fail
 fn load(n: int) -> int may fail
 {
 	let h = half(n) catch e {
-		fail lang.Error.wrap(2, "cannot load", e);
+		let below = lang.Error.new(e.code, "odd");
+		below.at = e.at;
+		let w = lang.Error.new(2, "cannot load");
+		w.cause = below;
+		fail w;
 	};
 	return h;
 }
@@ -770,9 +739,9 @@ fn main() -> int
 ```
 
 ```text output
-origin.anti:14:3: error 2: cannot load
-  caused by: origin.anti:7:3: odd
-at 14:3 in origin.load
+origin.anti:19:3: error 2: cannot load
+  caused by: origin.anti:8:3: odd
+at 19:3 in origin.load
 sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 ```
 
@@ -781,7 +750,7 @@ The page builds this program in release mode, so the text holds two origins and 
 A dev build of the same program, made with `anti run` on macos-arm64, prints the trace of the outer error after the causes. The addresses differ per run, and the path of the first module is shortened here.
 
 ```text
-main.anti:15:3: error 2: cannot load
+main.anti:19:3: error 2: cannot load
   caused by: main.anti:8:3: odd
 module 0 823e53a59f5364714242c3e349f7ab966c09a195209bd80a3c09a18e9733f9bc 0x0000000100dd4000 dist/macos-arm64/dev/origin
 module 1 - 0x000000018a9d8000 /usr/lib/dyld

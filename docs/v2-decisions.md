@@ -387,6 +387,44 @@ each, until Eddie reviews them.
   may not is refused for every pointer, with "cannot convert `?*Derived` to `*Base`,
   since it may be `none`, take the pointer with `if let`". The rules name no
   conversion there, and `*T` never holds `none`.
+- `[provisional]` `M-2`: the refusal of a type that would hold a class value
+  reads "a struct holds no class value, and `Key` is one", with "a union", "a
+  tuple" or "a `?T`" in the first place. A generic given a class reads "`List`
+  copies `T`, so `Key` is no type argument of it" until step B9 builds `G-7`.
+  `thread.Locked` takes a class by its name until then, by `K-7`.
+  Reason: the rules refuse the forms and give no message.
+- `[provisional]` `M-2`: `[v; n]` of a class whose value has a teardown is
+  refused until step D13, and heap room of class values is filled by
+  `alloc [n]T` of that step. Reason: the repeat of v1 copied the value.
+- `[provisional]` `S-19`: `for x in &e` over a collection or an iterator is
+  refused, "`for x in &e` walks an array or a slice, and `W` gives its
+  elements through `operator fn next`". Reason: the rule names an array and a
+  slice alone, and a collection has a function such as `refs`.
+- `[provisional]` `S-19`: a tuple pattern over an iterator that gives a
+  pointer to a tuple is refused. Reason: the pattern takes apart a value, and
+  the rule gives the pointer form to `&e` alone.
+- `[provisional]` `S-20`: `operator fn iter` gives an iterator or a pointer to
+  one. Reason: a type that is its own iterator gives `self`.
+- `[provisional]` `E-7`: `delete(e)` of the error a `catch` binds is refused
+  with "the handler deletes `e` itself". Reason: the handler deletes it at
+  every exit, so a second `delete` would free it twice.
+- `[provisional]` `E-9`: `lang.Error.wrap` is gone, and a program sets
+  the `own` field `cause` of an error it makes. Reason: `wrap` took the error
+  over through an `own` parameter, and `E-8` names no such function.
+- `[provisional]` `C-20`: a plain function named `hash` of a body is reached
+  by the call `x.hash()` before the default hash, T741. Reason: a call by name
+  takes the member the program wrote.
+- `[provisional]` `LIB-14`: the functions that store into a collection stand
+  by name in the check of a reference to a local, until step B8 declares
+  `keep`. Reason: the check would lose the stores otherwise.
+- `[provisional]` `LIB-14`: the collections have no `delete_all`, and no
+  `delete` takes a slice or a `str`, until the steps L4 and D13. The `own`
+  mark stays on pointers and slices of today. Reason: the value model needs
+  none of them.
+- `[provisional]` `anti.graphics`: a window, a texture and a font are structs
+  with `close` and `unload`, and the state of the window stays until the
+  program ends. Reason: a struct has no teardown, and a class value cannot be
+  returned by the function that opens it.
 - `[provisional]` `W-1`, `S-14`: inside an `f"..."` a name keeps the type that a
   test around the literal gave it, as `if p != none { io.println(f"{*p}"); }`
   needs. Reason: the literal reads the variable where its frame stands, and the

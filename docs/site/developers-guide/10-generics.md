@@ -22,7 +22,7 @@ Java checks a generic against its bounds and erases the type parameters. One cla
 
 A function, a struct, a class and an interface take type parameters between `<` and `>` after the name.
 
-- `fn largest<T: lt>(own a: T, own b: T) -> T` has one type parameter with a constraint, which the next section covers.
+- `fn largest<T: lt>(a: T, b: T) -> T` has one type parameter with a constraint, which the next section covers.
 - `struct Pair<A, B> { first: A, second: B }` has two.
 - `struct Ring<T> { items: [4]T, head: int }` holds an array of its parameter. The length is a constant of the program, since a type parameter takes a type alone.
 - `class Cell<T>` and `interface Source<T>` follow the same form, and a class implements a generic interface as `class Countdown implements Source<int>`.
@@ -42,13 +42,13 @@ Two uses with the same arguments are one type, in every module. A generic that n
 
 A union takes no type parameters. A struct holds the generic field where a union would.
 
-A value of a type parameter moves. A parameter that the function keeps, returns or passes on is marked `own`, and `dup(x)` copies one, which is the one place `dup` stands. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
+A value of a type parameter copies as its bytes, on `let`, `=`, `return` and at a call, as any value does. No type argument is a class value, since that copy is refused, so a generic over objects takes a pointer: `Pair<*Node, int>`. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule and its reason.
 
 ```anti
 //! name: gen
 import anti.io;
 
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -184,7 +184,7 @@ class Letters implements Source<char>
 	}
 }
 
-fn sum<T: add>(s: *Steps<T>, own zero: T) -> T
+fn sum<T: add>(s: *Steps<T>, zero: T) -> T
 {
 	let total = zero;
 	let v = s.next();
@@ -299,7 +299,7 @@ fn bytes() -> int
 
 ```anti refused
 //! error: `largest` takes 1 type argument, found 2
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -315,7 +315,7 @@ fn pick() -> int
 
 ```anti refused
 //! error: expected `int`, found a float literal
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -346,11 +346,18 @@ struct Ring<T, N: int> { items: [4]T, head: int }
 ```
 
 ```anti refused
-//! error: `a` belongs to the caller and does not move. Mark it `own` to take it over, or copy it with `dup(a)`
+//! error: `keep` copies `T`, so `Meter` is no type argument of it
+class Meter { pub n: int = 0, }
+
 fn keep<T>(a: T) -> T
 {
-	let b = a;
-	return b;
+	return a;
+}
+
+fn main() -> int
+{
+	let m = Meter { };
+	return keep(m).n;
 }
 ```
 
@@ -437,7 +444,7 @@ For a C++ programmer:
 
 - The body is checked where the generic is written, against its constraints. An error in it does not wait for an instantiation.
 - No specialisation and no overloading by type argument exist. One generic has one body.
-- A parameter of type `T` is not copied on `let` or `return`. It moves, and `own` or `dup` says which is meant.
+- A `T` is copied as its bytes. No copy constructor of a type argument runs, and none is moved.
 
 ## Constraints
 
@@ -451,12 +458,12 @@ A constraint after `:` states what the generic needs from a type argument. The b
 
 | Constraint | What the body may write | Met by |
 |---|---|---|
-| none | store, copy with `dup`, move, pass on, `size_of(T)` | every type |
+| none | store, copy, pass on, `size_of(T)` | every type |
 | `lt`, `eq` | `a < b` and its derived comparisons, `a == b` | a type with that operator, built in or by `operator fn` |
 | `add`, `sub`, `mul`, `div`, `neg` | the operator | the same |
 | `hash` | `x.hash()` | every type with a hash |
 | `iter`, `index` | `for x in c`, `c[i]` | a type with that hook |
-| an interface, `S: Shape` | the functions of the interface on a `*S` | a class or a struct that implements it |
+| an interface, `S: Shape` | the functions of the interface on an `S` | a pointer to a class or a struct that implements it |
 | `Float` | the arithmetic operators, `a < b`, `a == b` and `as` to the other width | `f32` and `f64` alone |
 | `A + B` | what both give | a type that meets both |
 
@@ -498,7 +505,7 @@ class Square implements Shape
 	}
 }
 
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -506,7 +513,7 @@ fn largest<T: lt>(own a: T, own b: T) -> T
 	return a;
 }
 
-fn capped<T: add + lt>(own a: T, own b: T, own top: T) -> T
+fn capped<T: add + lt>(a: T, b: T, top: T) -> T
 {
 	let sum = a + b;
 	if top < sum {
@@ -525,7 +532,7 @@ fn same<T: eq + lt>(a: T, b: T) -> bool
 	return a == b || !(a < b) && !(b < a);
 }
 
-fn area_of<S: Shape>(s: *S) -> int
+fn area_of<S: Shape>(s: S) -> int
 {
 	return s.area();
 }
@@ -554,7 +561,7 @@ The checker refuses each of the following.
 
 ```anti refused
 //! error: `largest` uses `<` on `T`, which its constraints do not give. Add `lt` to them
-fn largest<T>(own a: T, own b: T) -> T
+fn largest<T>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -565,7 +572,7 @@ fn largest<T>(own a: T, own b: T) -> T
 
 ```anti refused
 //! error: `Point` has no `lt`, which `largest` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -604,7 +611,7 @@ fn count_of<T>(a: T) -> int
 ```
 
 ```anti refused
-//! error: `Other` has no `Shape`, which `area_of` needs for `S`
+//! error: `*Other` has no `Shape`, which `area_of` needs for `S`
 interface Shape
 {
 	fn area(self) -> int;
@@ -617,7 +624,7 @@ class Square implements Shape
 
 class Other { pub x: int = 0, }
 
-fn area_of<S: Shape>(s: *S) -> int
+fn area_of<S: Shape>(s: S) -> int
 {
 	return s.area();
 }
@@ -666,18 +673,18 @@ b0:
     %2 = slt i8 %0, %1
     branch %2, b1, b2
 ...
-fn cons.area_of<cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 {
+fn cons.area_of<*cons.Square>(%0: ptr nonnull deref(size_of cons.Square)) -> i64 {
 b0:
     %1 = load ptr %0 !table
-    %2 = mul i64 6, size_of ptr
+    %2 = mul i64 5, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
-    %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 6
+    %5 = call i64 %4 via @cons.fn.0(%0) table @cons.Square.descriptor:written 5
 ```
 
 - In `largest<cons.Money>` the `<` of the body is a direct call of `cons.Money.lt`, the `operator fn` of the struct. No table of operators is passed, and nothing is looked up at run time.
 - In `largest<int>` the same `<` is the instruction `slt`.
-- In `area_of<cons.Square>` the constraint is an interface. The copy calls `area` of the type itself. A `*Square` may point at an object of a class below `Square`, so the call goes through the table of the class, as every call on a `*Square` does. A release build binds the call when no class below replaces the function. For a struct the call is direct.
+- In `area_of<*cons.Square>` the constraint is an interface. The copy calls `area` of the type itself. A `*Square` may point at an object of a class below `Square`, so the call goes through the table of the class, as every call on a `*Square` does. A release build binds the call when no class below replaces the function. For a struct the call is direct.
 
 The three constraint forms therefore cost a direct call, an instruction, or a dispatch, and the form of the type argument decides which.
 
@@ -697,15 +704,15 @@ Where it lives: `sema_meets_hook` and `sema_meets_param` of `src/antic/sema_gene
 The choice among the constraints:
 
 - An operator constraint, `T: lt` or `T: add`, costs an instruction for a built-in type. For a struct or a class it costs a direct call of the `operator fn`, with no dispatch. It is the form for arithmetic and comparison over many types.
-- An interface constraint, `S: Shape`, makes a copy per type that calls the function of that type, as `area_of<cons.Square>` shows. A result or a second parameter of type `S` keeps the type as well, which a plain `*Shape` loses.
-- No constraint at all gives a container that stores, moves and measures its values. Every collection of [chapter 16]({{% relref "16-collections" %}}) starts there and adds `eq`, `hash` or `lt` where an operation needs it.
+- An interface constraint, `S: Shape`, makes a copy per type that calls the function of that type, as `area_of<*cons.Square>` shows. A result or a second parameter of type `S` keeps the type as well, which a plain `*Shape` loses.
+- No constraint at all gives a container that stores, copies and measures its values. Every collection of [chapter 16]({{% relref "16-collections" %}}) starts there and adds `eq`, `hash` or `lt` where an operation needs it.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A constraint names an operator, `T: lt`, where Java names an interface with a method. `a < b` is then written on values of `T`.
-- An interface constraint, `S: Shape`, takes a pointer to the type itself. The copy calls the functions of that type, and makes no pointer to the interface.
+- An interface constraint, `S: Shape`, takes a pointer to the type as its type argument, `area_of<*Square>`. The copy calls the functions of that type, and makes no pointer to the interface.
 
 For a C programmer:
 
@@ -806,7 +813,7 @@ The checker refuses each of the following.
 
 ```anti refused
 //! error: `export` takes a function, a struct, a union, an enum or a constant, and `id` is generic
-export fn id<T>(own a: T) -> T
+export fn id<T>(a: T) -> T
 {
 	return a;
 }
@@ -868,7 +875,7 @@ define weak_odr hidden noundef i64 @copies.pick$3cint$3e(i64 %p0.0, i64 %p0.1, i
 define weak_odr hidden noundef zeroext i8 @copies.pick$3cbyte$3e(i64 %p0.0, i64 %p0.1, i64 noundef %p1) #0 {
 ```
 
-Each copy is `weak_odr` in a dev object. Two modules that both use `pick<int>` each compile it. The linker keeps one definition of the name, as it does for an inline function of C++. `$2a` is the `*` of the pointer type. The dev object of this program holds 22 functions with a type argument in their name. They are 4 copies of `pick`, 3 of `Slot.get`, and 5 functions the compiler writes for each of the 3 copies of `Slot`.
+Each copy is `weak_odr` in a dev object. Two modules that both use `pick<int>` each compile it. The linker keeps one definition of the name, as it does for an inline function of C++. `$2a` is the `*` of the pointer type. The dev object of this program holds 13 functions with a type argument in their name. They are 4 copies of `pick`, 3 of `Slot.get`, and 2 functions the compiler writes for each of the 3 copies of `Slot`.
 
 A release build runs `merge_copies` in the whole-program pass. It compares every pair of copies, instruction by instruction, and lets the earlier one serve the calls of the later one. It repeats until nothing changes, since a merge can make two callers identical.
 
@@ -906,7 +913,7 @@ movq 0x8(%rdi), %rax
 retq
 ```
 
-The release object holds 9 functions with a type argument in their name, against 22 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
+The release object holds 3 functions with a type argument in their name, against 13 in the dev object. No copy of `pick` is among them: after the merge, `opt` inlined the three that were left into their callers. The functions of `Slot` stay, because the tables hold their addresses.
 
 `Slot<*Person>.get` and `Slot<int>.get` are the same two machine instructions and stay two functions. The merge works on the IR of antic, where a pointer and an `i64` are two types. The link of lld runs with `--icf=safe`, or `/OPT:SAFEICF` for a Windows target, which folds identical machine code of functions whose address nothing compares. A link with `--linker platform` folds nothing.
 
@@ -917,9 +924,9 @@ Where it lives: `llvm_emit_linkage` of `src/antic/llvm_emit_call.c` writes `weak
 | Cost | Dev | Release |
 |---|---|---|
 | Copies of a generic function | one per distinct set of arguments, in every object that uses it | one per set in the program, less the merged ones |
-| Functions per copy of a class | its own, and `destroy`, `copy` and `init` | the same, less what is merged or never reached |
+| Functions per copy of a class | its own, and `destroy` and `init` | the same, less what is merged or never reached |
 | Read-only data per copy of a class | one table, one descriptor, its field list | the same |
-| Copies in this program | 22 functions | 9 functions |
+| Copies in this program | 13 functions | 3 functions |
 | Copies over two pointer types | two | one |
 | Run-time cost of a merged copy | none | none, the calls are direct |
 | Work of the build | every copy is checked and compiled | the same, and the pass over all pairs of copies |
@@ -971,7 +978,7 @@ class Stack<T>
 	head: ?*Node<T> = none,
 	pub count: int = 0,
 
-	pub fn push(self, own v: T)
+	pub fn push(self, v: T)
 	{
 		self.head = alloc Node<T> { value: v, next: self.head };
 		self.count += 1;
@@ -1002,7 +1009,7 @@ class Tally<T: add>
 
 	fn construct(self, start: T)
 	{
-		self.total = dup(start);
+		self.total = start;
 	}
 
 	pub fn add(self, v: T)
@@ -1018,14 +1025,14 @@ class Tally<T: add>
 
 fn total<T: add>(chunk: []T, zero: T) -> T
 {
-	let sum = dup(zero);
+	let sum = zero;
 	for x in chunk {
 		sum = sum + x;
 	}
 	return sum;
 }
 
-fn checked<T: lt>(own v: T, low: T) -> T may fail
+fn checked<T: lt>(v: T, low: T) -> T may fail
 {
 	if v < low {
 		fail "below the lower bound";
@@ -1080,7 +1087,7 @@ worker fn count<T>(chunk: []T) -> int
 
 ```anti refused
 //! error: `checked` may fail and its error is not handled
-fn checked<T: lt>(own v: T, low: T) -> T may fail
+fn checked<T: lt>(v: T, low: T) -> T may fail
 {
 	if v < low {
 		fail "below the lower bound";
@@ -1171,7 +1178,7 @@ fn clamp(n: int) -> int
 	return n;
 }
 
-pub fn largest<T: lt>(own a: T, own b: T) -> T
+pub fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;

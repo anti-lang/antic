@@ -22,126 +22,103 @@ A collection is a generic class of the standard library that owns its elements. 
 
 `List<T>` of `anti.collection` is a sequence in one block that holds its elements by value.
 
-`List<T>.new()` makes an empty list. `new(capacity, from)` takes room for `capacity` elements in one allocation and takes every block from the `Allocator` `from`. Both arguments are optional, and the default allocator is `mem.LibcAllocator`. Every growing collection of this chapter is made this way.
+`let l = List<int> { };` makes an empty list and allocates nothing. Every growing collection of this chapter is made this way, and takes its memory from the C allocator.
 
-A collection is a class value. It lives in a variable, a field or another collection, and its teardown runs at the end of its block. The teardown tears down every element and gives the block back. A function takes a collection by pointer, `l: *List<int>`.
-
-Every collection has the operations of its base `Collection<T>`.
+A collection is a class value. It lives in a `let` or a field of a class and stays there, and its teardown runs at the end of its block. The teardown gives back the memory of the collection. The elements are values, so nothing runs for them, and what a pointer among them points at stays with the program. A function takes a collection by pointer, `l: *List<int>`.
 
 | Operation | Result |
 |---|---|
-| `c.count` | the number of elements, a public field that the module of the collection alone writes |
-| `c.is_empty()` | whether the count is 0 |
-| `c.find_all(test)` | a `Copies<T>`, a collection of copies of every element `test` accepts |
-| `c.find_first(test)` | a `?T`, a copy of the first match |
-| `c.find_one(test)` | a copy of the one match. It fails with `NotOne` unless exactly one element matches |
-| `c.update_all(test, change)` | runs `change` on every match in place and gives their number |
-| `c.update_first(test, change)` | the same for the first match, and gives a `bool` |
-| `c.update_one(test, change)` | the same for the one match, and fails with `NotOne` otherwise |
-| `c.remove_all(test)` | removes every match and gives their number |
-| `c.remove_first(test)` | removes the first match and gives it as a `?T` |
-| `c.remove_one(test)` | removes the one match and gives it, and fails with `NotOne` otherwise |
-| `c.clear()` | removes every element |
-| `c.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `free(s.ptr)` |
-| `c.serialize(out)` | the elements as JSON into a `text.Builder` |
-| `for x in c` | a walk of the elements |
-
-`test` is a `fn(T) -> bool` and receives a copy of the element. `change` is a `fn(*T)` and receives a pointer to the element.
-
-A list adds the operations of a sequence.
-
-| Operation | Result |
-|---|---|
-| `l.push(x)` | adds `x` at the end. The list owns it from then on |
+| `l.push(x)` | adds `x` at the end |
 | `l.pop()` | takes the last element off, a `?T` |
-| `l.insert(i, x)` | puts `x` before the element at `i`. `i` may be `count` |
-| `l.remove_at(i)` | takes the element at `i` out and gives it |
+| `l.insert(i, x)` | puts `x` before the element at `i`. `i` may be `len()` |
+| `l.remove(i)` | takes the element at `i` out and gives it |
 | `l[i]` | a copy of the element at `i` |
-| `l[i] = x` | replaces the element at `i` and tears the old one down |
-| `l.get(i)`, `l.first()`, `l.last()` | a `?T`, which is `none` outside the list |
-| `l.read(i, f)`, `l.modify(i, f)` | lend the element at `i` to `f`, and give `false` outside the list |
-| `l.lend_slice(f)` | lends the whole block to `f` as one `[]T` |
-| `l.reverse()` | reverses the order in place |
-| `l.filter(test)` | a new list of copies of the matches |
-| `collection.map(&l, f)` | a new list of what `f` gives for each element |
-| `collection.sort(&l)` | sorts in place, smallest first. `T` needs `<` and `==` |
-| `collection.sort_by(&l, key)`, `l.sort_with(less)` | sort by a key and by a comparison |
-| `l.reserve(n)` | room for `n` more elements in one allocation |
-| `l.shrink()` | gives back the room past the last element |
+| `l[i] = x`, `l.set(i, x)` | replaces the element at `i` |
+| `l.get(i)` | a `?T`, which is `none` outside the list |
+| `l.len()` | the number of elements |
+| `l.items()` | the elements in place, a `[]T` that is valid until the next change |
+| `l.refs()` | an iterator of the addresses of the elements |
+| `l.clear()` | removes every element and keeps the room |
+| `l.to_text()` | the elements as text, `[1, 2, 3]`, in memory the program frees with `free(s.ptr)` |
+| `l.serialize(out)` | the elements as JSON into a `text.Builder` |
+| `for x in l` | a walk of the elements |
 
-`sort`, `sort_by` and `map` are generic functions of the module `anti.collection` that take the list first, `collection.sort(&l)`. A call infers their type arguments from the arguments. An anonymous function passed to `sort_by` or `map` therefore names the types of its parameters, `collection.map(&l, fn(n: int) -> str { ... })`, or the call names the type arguments, `collection.map<int, str>(&l, fn(n) -> str { ... })`. The type of `n` then comes from `fn(T) -> U` with `T` known.
-
-Without either, the checker refuses the call.
-
-```anti refused
-//! error: `n` needs a type, which an anonymous function takes from a parameter of function type
-import anti.collection.{List};
-
-fn labels(l: *List<int>)
-{
-	let m = collection.map(l, fn(n) -> str { return "x"; });
-}
-```
+`collection.sort(s)` and `collection.sort_by(s, less)` sort a slice in place. The slice of a list is `l.items()`.
 
 ```anti
 //! name: lists
 import anti.io;
 import anti.collection.{List};
 
+struct Point
+{
+	x: int,
+	y: int,
+}
+
 fn show(label: str, l: *List<int>)
 {
 	let t = l.to_text();
-	io.println(f"{label}: {t}, count {l.count}");
+	io.println(f"{label}: {t}, {l.len()} elements");
 	free(t.ptr);
 }
 
 fn main() -> int
 {
-	let l = List<int>.new();
+	let l = List<int> { };
 	for i in 0..5 {
 		l.push(i * i);
 	}
 	show("pushed", &l);
 	l.insert(1, 100);
-	let gone = l.remove_at(3);
+	let gone = l.remove(3);
 	l[0] = 7;
 	show("changed", &l);
 	let last = l.pop() ?? -1;
 	let far = l.get(99) ?? -1;
 	io.println(f"removed {gone}, popped {last}, get(99) {far}, l[1] {l[1]}");
 
-	collection.sort(&l);
+	collection.sort(l.items());
 	show("sorted", &l);
-	let even = l.filter(fn(x) {
-		return x % 2 == 0;
-	});
+	let even = List<int> { };
+	for x in l {
+		if x % 2 == 0 {
+			even.push(x);
+		}
+	}
 	show("even", &even);
 
-	io.println(f"size of a list: {size_of(List<int>)}");
+	let points = List<Point> { };
+	points.push(Point { x: 1, y: 2 });
+	points.push(Point { x: 3, y: 4 });
+	for p in points.refs() {
+		p.x *= 10;
+	}
+	io.println(f"x of the points: {points[0].x} {points[1].x}, size of a list: {size_of(List<int>)}");
 	return 0;
 }
 ```
 
 ```text output
-pushed: [0, 1, 4, 9, 16], count 5
-changed: [7, 100, 1, 9, 16], count 5
+pushed: [0, 1, 4, 9, 16], 5 elements
+changed: [7, 100, 1, 9, 16], 5 elements
 removed 4, popped 16, get(99) -1, l[1] 100
-sorted: [1, 7, 9, 100], count 4
-even: [100], count 1
-size of a list: 112
+sorted: [1, 7, 9, 100], 4 elements
+even: [100], 1 elements
+x of the points: 10 30, size of a list: 104
 ```
 
-Reading gives a copy. `l[i]`, `get`, `first` and `last` copy the element, so a change to the result does not reach the list. A change in place goes through `modify`, an update form, or `for x in &l`.
+Reading gives a copy. `l[i]` and `get` copy the element, so a change to the result does not reach the list. A change in place goes through `refs()`, `items()` or `l[i] = x`.
 
 The checker refuses the following.
 
 ```anti refused
-//! error: `List<int>` has a `destruct`, and `=` does not copy it
+//! error: a class value cannot be copied, pass `&x`
 import anti.collection.{List};
 
 fn twice()
 {
-	let a = List<int>.new();
+	let a = List<int> { };
 	let b = a;
 }
 ```
@@ -158,7 +135,7 @@ fn inside(l: *List<int>) -> *int
 }
 ```
 
-`l[0]` is a call that gives a copy, and a copy has no address. No operation of a list gives a pointer that outlives a call.
+`l[0]` is a call that gives a copy, and a copy has no address. `&l.items()[0]` is the address in the block, which the next growth frees.
 
 ```anti refused
 //! error: `P` has no `lt`, which `sort` needs for `T`. A struct or a class has no default order and declares `operator fn lt`
@@ -171,39 +148,31 @@ struct P
 
 fn order(l: *List<P>)
 {
-	collection.sort(l);
+	collection.sort(l.items());
 }
 ```
 
 ```anti refused
-//! error: `x` is a copy of each element of `l`. Walk with `&l` to change the elements
+//! error: `List` copies `T`, so `Key` is no type argument of it
 import anti.collection.{List};
 
-fn zero(l: *List<int>)
+class Key
 {
-	for x in l {
-		x = 0;
-	}
+	pub tag: int = 0,
+}
+
+fn keys() -> int
+{
+	let l = List<Key> { };
+	return l.len();
 }
 ```
 
-An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. A release build checks nothing there, as for an array. `get`, `first` and `last` test the index in every build and give `none`.
+A list of objects holds pointers, `List<*Key>`.
 
-`count` is a public field that the module of the collection alone writes. Every other module reads it, and the checker refuses `=`, a compound assignment and `&` of it there.
+An index outside the list stops a dev build with `index out of bounds: index 5, length 2`. A release build checks nothing there, as for an array. `get` tests the index in every build and gives `none`.
 
-```anti refused
-//! error: `count` of `List<int>` is read-only outside its module
-import anti.collection.{List};
-
-fn empty(l: *List<int>)
-{
-	l.count = 0;
-}
-```
-
-A class of the program that inherits a collection writes its own `count`. The module of each class from the receiver up to `Collection<T>` counts as the module of the collection.
-
-A collection of plain pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. Its teardown frees its block and deletes no object. A pointer passed to `push`, or to any `own` parameter of a collection, moves there, since it holds a pointer. The program keeps a second pointer to delete the object with.
+A collection of pointers, such as `List<*Key>`, holds the pointers and owns none of the objects. Its teardown frees its block and deletes no object.
 
 ```anti
 //! name: pointers
@@ -224,15 +193,14 @@ fn main() -> int
 {
 	let a = Key { tag: 1 };
 	let b = alloc Key { tag: 2 };
-	let kept = b;
 	{
-		let keys = List<*Key>.new();
+		let keys = List<*Key> { };
 		keys.push(&a);
 		keys.push(b);
-		io.println(f"{keys.count} pointers of {size_of(*Key)} bytes each");
+		io.println(f"{keys.len()} pointers of {size_of(*Key)} bytes each");
 	}
 	io.println("the list is gone");
-	delete(kept);
+	delete(b);
 	return 0;
 }
 ```
@@ -244,9 +212,7 @@ destruct Key 2
 destruct Key 1
 ```
 
-`b` moved into the list, which tears it down, and the program uses the name no more. `own` stands in no type argument, so `List<own *Key>` does not parse. A list whose elements own their objects holds class values, `List<Key>`, and tears each down.
-
-An `own` argument of a function of a collection is stored in it. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local that ends before the collection does.
+A function of a collection stores its argument. The safety check `escaping-local` of [chapter 11]({{% relref "11-ownership" %}}) therefore refuses a reference to a local that ends before the collection does.
 
 ```anti refused
 //! error: a reference to `n` is stored into the collection `all`
@@ -259,142 +225,51 @@ fn fill(all: *List<*int>)
 }
 ```
 
-`serialize` writes the elements as a JSON array, `[1,2]`. `deserialize` of a collection is not built: `Object.deserialize` reads an object of a class, and gives `none` for that text.
-
-```anti
-//! name: reread
-import anti.io;
-import anti.text;
-import anti.mem;
-import anti.collection.{List};
-
-fn main() -> int
-{
-	let l = List<int>.new();
-	l.push(1);
-	l.push(2);
-	let b = text.Builder.new();
-	l.serialize(&b);
-	let back = Object.deserialize(b.text(), mem.LibcAllocator.shared());
-	io.println(f"{b.text()} reads back as none: {back == none}");
-	return 0;
-}
-```
-
-```text output
-[1,2] reads back as none: true
-```
+`serialize` writes the elements as a JSON array, `[1,2]`. `deserialize` of a collection is not built.
 
 ### How antic builds it
 
-`List<T>` inherits `Indexed<T>`, which inherits `Collection<T>`. A `List<int>` is one object of 112 bytes.
+A `List<int>` is one object of 104 bytes.
 
-| Offset | Field | Class |
-|---:|---|---|
-| 0 | the pointer to the table of the class | `Object` |
-| 8 | `count` | `Collection<T>` |
-| 16 | `from`, the allocator | `Collection<T>` |
-| 24 | `changes`, a count of 8 bytes and the `SourceLocation` of the last change of the size or the room, 64 bytes | `Collection<T>` |
-| 96 | `items`, the block | `Indexed<T>` |
-| 104 | `capacity` | `Indexed<T>` |
+| Offset | Field |
+|---:|---|
+| 0 | the pointer to the table of the class |
+| 8 | the block |
+| 16 | the number of elements |
+| 24 | the number of elements the block has room for |
+| 32 | the changes: a count of 8 bytes and the `SourceLocation` of the last change, 64 bytes |
 
 The element at position `i` stands in slot `i` of the block.
 
-The block grows when `count` reaches `capacity` and another element comes. The new capacity is the old one doubled, starting from 8. `resize` allocates the new block, zeroes it, copies the elements with `memcpy` and frees the old block.
-
-The program below counts the allocations of a list through an allocator of its own.
-
-```anti
-//! name: growth
-import anti.io;
-import anti.mem;
-import anti.collection.{List};
-
-class Counting inherits mem.Allocator
-{
-	pub taken: int = 0,
-	pub last: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.taken += 1;
-		self.last = size;
-		return mem.LibcAllocator.shared().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		mem.LibcAllocator.shared().free(p);
-	}
-}
-
-fn main() -> int
-{
-	let c = Counting { };
-	let l = List<int>.new(0, &c);
-	let seen = 0;
-	for i in 0..100 {
-		l.push(i);
-		if c.taken != seen {
-			seen = c.taken;
-			io.println(f"push {i + 1}: allocation {c.taken} of {c.last} bytes");
-		}
-	}
-	l.shrink();
-	io.println(f"shrink: allocation {c.taken} of {c.last} bytes");
-
-	seen = c.taken;
-	let r = List<int>.new(100, &c);
-	for i in 0..100 {
-		r.push(i);
-	}
-	io.println(f"new(100): {c.taken - seen} allocation for 100 pushes");
-	return 0;
-}
-```
-
-```text output
-push 1: allocation 1 of 64 bytes
-push 9: allocation 2 of 128 bytes
-push 17: allocation 3 of 256 bytes
-push 33: allocation 4 of 512 bytes
-push 65: allocation 5 of 1024 bytes
-shrink: allocation 6 of 800 bytes
-new(100): 1 allocation for 100 pushes
-```
-
-A hundred pushes into an empty list allocate five times. `new(100)` and `reserve(100)` allocate once.
+The block grows when it is full and another element comes. The new room is the old one doubled, starting from 8. `grow` allocates the new block, copies the elements with `memmove` and frees the old block. A hundred pushes into an empty list allocate five times.
 
 `push` of the copy for `int` in a release build:
 
 ```llvm excerpt=lists target=linux-x86_64 mode=release
 define internal void @"anti.collection.List$3cint$3e.push"(ptr
 b0:
-  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 8
+  %v1 = getelementptr inbounds nuw i8, ptr %p0, i64 16
   %v3 = load i64, ptr %v1, align 8
-  %v5 = getelementptr inbounds nuw i8, ptr %p0, i64 104
+  %v5 = getelementptr inbounds nuw i8, ptr %p0, i64 24
   %v7 = load i64, ptr %v5, align 8
   %v10 = icmp eq i64 %v3, %v7
 ...
-  tail call fastcc void @"anti.collection.Indexed$3cint$3e.resize"(
-...
   store i64 %p1, ptr %v33, align 8
 ...
-  %v10.i = getelementptr inbounds nuw i8, ptr %p0, i64 24
+  %v45 = getelementptr inbounds nuw i8, ptr %p0, i64 32
 ...
-  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(64) %v20.i, ptr noundef nonnull align 8 dereferenceable(64) %p2, i64 64, i1 false)
+  call void @llvm.memcpy.p0.p0.i64(ptr noundef nonnull align 1 dereferenceable(64) %v7.i, ptr noundef nonnull align 8 dereferenceable(64) %p2, i64 64, i1 false)
 ```
 
 - The symbol is the copy of the class for `int`. `$3c` and `$3e` are the escaped brackets, as [chapter 10]({{% relref "10-generics" %}}) describes.
-- The two loads read `count` at offset 8 and `capacity` at offset 104, and the compare decides whether the block grows.
-- The call of `resize` takes the new block of the growth and moves the elements. It stands behind the compare, so a `push` with room makes no call for it.
+- The two loads read the number of elements at offset 16 and the room at offset 24, and the compare decides whether the block grows. The growth stands behind the compare, so a `push` with room makes no call for it.
 - The `store` writes the element into its slot.
-- The address at offset 24 is the count of `changes`, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
-- The `memcpy` of 64 bytes writes the place of the call into `changes`. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
+- The address at offset 32 is the count of the changes, which the function raises by one. A walk compares that count, as "Walking a collection" describes.
+- The `memcpy` of 64 bytes writes the place of the call into the changes. The third parameter `%p2` is the hidden argument `at: SourceLocation = here` of `push`, passed by address.
 
-Between the growth and the store, the function tests `items` against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `let items = self.items else { lang.missing(); };`.
+Between the growth and the store, the function tests the block against null and ends the program through `Error.fatal` when it is null. The test stands in both modes, since the source writes `let data = self.data else { lang.missing(); };`.
 
-Where it lives: `List<T>` of `src/std/anti/collection.anti`, beside `Indexed<T>` with `grow`, `resize` and `take_place`, and `Collection<T>` with `grown`, `room`, `moved` and `close_gap`. Each of these members is private to the module.
+Where it lives: `List<T>` of `src/std/anti/collection.anti`, with `grow` and `note_change`, which are private to the module.
 
 ### What it costs
 
@@ -402,50 +277,44 @@ The counts are the same in dev and in release, apart from the checks of the last
 
 | Cost | Count |
 |---|---|
-| `size_of(List<int>)` | 112 |
-| Bytes per element | `size_of(T)`, in one block of `capacity` elements |
+| `size_of(List<int>)` | 104 |
+| Bytes per element | `size_of(T)`, in one block with room for up to twice the elements |
 | Heap allocations | none for an empty collection. One per growth, and the old block is freed |
-| Growth | from 8 elements by doubling. The block holds between `count` and twice `count` elements after it grew |
 | `push` with room | one compare, one null test, one store, two adds and a copy of 64 bytes for the place of the call |
 | `pop` | no element moves |
-| `insert(i, x)` and `remove_at(i)` of a list | one `memmove` of the `count - i` elements behind |
-| `l[i]`, `get`, `first`, `last` | one copy of the element as `dup` makes it |
-| `sort`, `sort_by`, `sort_with` | no allocation. The sort is stable and merges in place |
-| `find`, `update` and `remove` forms | one walk, and one call of `test` through a function value per element |
-| `remove_all` of a list | one `memmove` per element removed |
-| `clear` of a list of `n` elements | `n` removals from the front, which move `n (n - 1) / 2` elements in all |
-| Calls into the runtime | `anti_rt_mem_alloc` and `anti_rt_mem_free` on a growth, through `alloc` and `free` of the default allocator. `to_text` and `serialize` call `anti_rt_element_text` and `anti_rt_element_serialize` per element |
+| `insert(i, x)` and `remove(i)` | one `memmove` of the elements behind `i` |
+| `l[i]` and `get` | one copy of the bytes of the element |
+| `items()` and `refs()` | no copy of an element |
+| `sort` and `sort_by` | no allocation. The sort is stable and merges in place |
+| `clear` | two stores. The room stays |
+| Calls into the runtime | none but `to_text` and `serialize`, which call `anti_rt_element_text` and `anti_rt_element_serialize` per element. A growth calls `anti_rt_alloc_aligned` |
 | Atomic operations and locks | none |
-| Index check of `l[i]` and `remove_at(i)` | dev mode. `--no-checks` drops it and `--checks` keeps it in a release build |
+| Index check of `l[i]` and `remove(i)` | dev mode. `--no-checks` drops it and `--checks` keeps it in a release build |
 | Overflow checks of the arithmetic inside | dev mode, under the same two options |
-| Copies of code | one copy of `List<T>`, `Indexed<T>` and `Collection<T>` per element type. The three classes have 60 functions for `List<int>` in the dev module of `growth`, and 39 in its release module after opt |
+| Copies of code | one copy of `List<T>` per element type |
 
 The checks follow the build that compiles the program, since a copy of a generic is compiled with the module that uses it.
 
-A list of 200,000 elements that is cleared with `clear` moves about 20 billion elements. A loop of `pop` moves none.
-
-A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc(T, n)` has no header of 112 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
+A list reads by position and adds at the end. A removal at the front moves every element behind it. An array `[N]T` or a slice from `alloc(T, n)` has no header of 104 bytes, no record of changes and no walk check. A buffer whose size never changes needs none of them.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A `List<Point>` holds the points themselves and no references. `l[i]` gives a copy, and a change to the copy is lost.
-- `l.count` is a field and no call. Reading it is one load, and the checker refuses a write outside the module of the list.
 - A `List<*Key>` holds references and frees none of the objects. No collector frees them either.
 - A `for` over a list that the body changes stops a dev build with a message. A release build goes on over the new state.
 
 For a C programmer:
 
-- No pointer into the block leaves the list. `lend_slice` lends the block for one call, for C.
+- The slice of `items()` and the pointers of `refs()` point into the block. A `push` that grows the list frees that block.
 - A release build does not check `l[i]`. `get(i)` checks in every build.
 - `free(t.ptr)` is the program's job for the text of `to_text`. The list frees its own block.
 
 For a C++ programmer:
 
 - `auto b = a;` has no counterpart. `let b = a;` is refused.
-- `l[i]` is no reference. `l[i].x = 1` changes a copy, and `l.modify(i, f)` changes the element.
-- `clear` of a long list is quadratic. `shrink` after `clear`, or a new list, is the release of the room.
+- `l[i]` is no reference. `l[i].x = 1` changes a copy, and a walk of `l.refs()` changes the elements.
 - Growth moves every element, and no element address is stable.
 
 ## Map
@@ -460,107 +329,67 @@ For a C++ programmer:
 
 | Operation | Result |
 |---|---|
-| `Map<K, V>.new(capacity, from)` | an empty map. Both arguments are optional |
+| `Map<K, V> { }` | an empty map |
 | `m.get(k)` | a `?V`, a copy of the value under `k` |
-| `m.contains(k)` | whether the map holds `k` |
+| `m.has(k)` | whether the map holds `k` |
 | `m.set(k, v)` | writes `v` under `k` and replaces the value there |
-| `m.add(k, v)` | writes `v` when the map does not hold `k`. Gives `false` and changes nothing when it does |
 | `m.remove(k)` | removes the entry and gives its value as a `?V` |
-| `m.update(k, change)` | runs `change` on the value in place, and gives `false` without the key |
-| `m.read(k, f)`, `m.modify(k, f)` | lend the value under `k` to `f` |
-| `m.keys()`, `m.values()` | an iterator over copies of the keys, and one that lends the values |
-| `m.capacity()` | the number of entries the room holds before it grows |
-| `m.reserve(n)`, `m.shrink()` | room for `n` more entries in one allocation, and the room without the unused part |
-| `for (k, v) in m` | a walk of the entries |
+| `m.len()` | the number of entries |
+| `m.clear()` | removes every entry and keeps the room |
+| `m.keys()`, `m.values()` | iterators over copies of the keys and of the values |
+| `m.to_text()`, `m.serialize(out)` | as for a list |
+| `for (k, v) in m` | a walk of the entries, as copies |
 
-A map has the operations of `Collection<T>` as well, whose element is the tuple `(K, V)`. `set` and `add` copy the key and take the value itself. A map has no `[]`.
-
-A key never changes in place. The forms that lend a whole entry put back a key that the function replaced.
+A map has no `[]`. A value changes by `set`.
 
 A key that is removed and added again goes to the end of the order. A replaced value keeps its place.
 
 ```anti
 //! name: maps
 import anti.io;
-import anti.mem;
 import anti.collection.{Map};
-
-class Counting inherits mem.Allocator
-{
-	pub taken: int = 0,
-	pub last: int = 0,
-
-	concrete fn alloc(self, size: int, align: int) -> ?*byte
-	{
-		self.taken += 1;
-		self.last = size;
-		return mem.LibcAllocator.shared().alloc(size, align);
-	}
-
-	concrete fn free(self, p: ?*byte)
-	{
-		mem.LibcAllocator.shared().free(p);
-	}
-}
 
 fn main() -> int
 {
-	let ages = Map<str, int>.new();
+	let ages = Map<str, int> { };
 	ages.set("Ann", 41);
 	ages.set("Bob", 29);
 	ages.set("Cy", 35);
 	ages.set("Ann", 42);
-	let added = ages.add("Bob", 1);
 	let bob = ages.remove("Bob") ?? -1;
 	ages.set("Bob", 30);
-	ages.update("Cy", fn(v) {
-		*v += 1;
-	});
 	let t = ages.to_text();
 	let dee = ages.get("Dee") ?? -1;
-	let cy = ages.contains("Cy");
-	io.println(f"{t}, add gave {added}, removed {bob}, Dee {dee}, has Cy {cy}");
+	let cy = ages.has("Cy");
+	io.println(f"{t}, removed {bob}, Dee {dee}, has Cy {cy}");
 	free(t.ptr);
 	for (name, age) in ages {
 		io.println(f"{name} is {age}");
 	}
 
-	let c = Counting { };
-	let squares = Map<int, int>.new(0, &c);
-	let seen = 0;
+	let squares = Map<int, int> { };
 	for i in 0..100 {
 		squares.set(i, i * i);
-		if c.taken != seen {
-			seen = c.taken;
-			io.println(f"set {i + 1}: {c.last} bytes, capacity {squares.capacity()}");
-		}
 	}
 	let sum = 0;
 	for k in squares.keys() {
 		sum += k;
 	}
 	let nine = squares.get(9) ?? -1;
-	io.println(f"keys add up to {sum}, 9 squared is {nine}, count {squares.count}");
+	io.println(f"keys add up to {sum}, 9 squared is {nine}, {squares.len()} entries");
 	io.println(f"size of a map: {size_of(Map<int, int>)}");
 	return 0;
 }
 ```
 
 ```text output
-{"Ann": 42, "Cy": 36, "Bob": 30}, add gave false, removed 29, Dee -1, has Cy true
+{"Ann": 42, "Cy": 35, "Bob": 30}, removed 29, Dee -1, has Cy true
 Ann is 42
-Cy is 36
+Cy is 35
 Bob is 30
-set 1: 448 bytes, capacity 8
-set 9: 896 bytes, capacity 16
-set 17: 1792 bytes, capacity 32
-set 33: 3584 bytes, capacity 64
-set 65: 7168 bytes, capacity 128
-keys add up to 4950, 9 squared is 81, count 100
-size of a map: 160
+keys add up to 4950, 9 squared is 81, 100 entries
+size of a map: 144
 ```
-
-`for (k, v) in m` gives a copy of the key and a copy of the value. `for (k, v) in &m` gives a copy of the key and lends the value, so `*v += 1` changes the map.
 
 The checker refuses the following.
 
@@ -576,7 +405,7 @@ union C
 
 fn make()
 {
-	let m = Map<C, int>.new();
+	let m = Map<C, int> { };
 }
 ```
 
@@ -588,30 +417,18 @@ import anti.collection.{Map};
 
 fn make()
 {
-	let m = Map<int>.new();
+	let m = Map<int> { };
 }
 ```
 
 ```anti refused
-//! error: `v` is a copy of each element of `m`. Walk with `&m` to change the elements
+//! error: `v` is a copy that the iterator of `m` gives, so a change reaches no element
 import anti.collection.{Map};
 
 fn zero(m: *Map<str, int>)
 {
 	for (k, v) in m {
 		v = 0;
-	}
-}
-```
-
-```anti refused
-//! error: `k` is a copy that the iterator of `m` gives, so a change reaches no element
-import anti.collection.{Map};
-
-fn rename(m: *Map<str, int>)
-{
-	for (k, v) in &m {
-		k = "x";
 	}
 }
 ```
@@ -628,53 +445,25 @@ fn same(l: *List<int>, m: *Map<int, int>) -> bool
 
 ### How antic builds it
 
-A `Map<K, V>` inherits `EntryTable<(K, V)>`. Its room is one block from the allocator, so `new(capacity)` and `reserve(n)` allocate once. The block holds three arrays one after the other.
+A `Map<K, V>` holds a table of its entries. The room of the table is three blocks.
 
-| Part | Contents | Bytes |
+| Block | Contents | Bytes |
 |---|---|---|
-| Entries | the tuples `(K, V)` in the order they were added | `capacity * size_of((K, V))` |
-| Hashes | the marked hash of each entry, or 0 for a removed one | `capacity * 8` |
-| Buckets | two words per bucket: the marked hash and the position of the entry | `buckets * 16` |
+| Entries | the keys with their values, in the order they were added | the room times `size_of((K, V))` |
+| Hashes | the marked hash of each entry, or 0 for a removed one | the room times 8 |
+| Buckets | two words per bucket: the marked hash and the position of the entry | the buckets times 16 |
 
-The number of buckets is a power of two, at least 16 and at least twice the capacity. A `Map<int, int>` of capacity 8 is 128 + 64 + 256 bytes, the 448 of the output. A lookup probes the buckets from `hash & (buckets - 1)` in steps of one and compares the stored hash before it compares the key. A walk reads the entries in order and passes over the removed ones.
+The first room holds 8 entries. The number of buckets is a power of two, at least 16 and at least twice the room. A lookup probes the buckets from `hash & (buckets - 1)` in steps of one and compares the stored hash before it compares the key. A walk reads the entries in order and passes over the removed ones.
 
 A removed entry keeps its position with a hash of 0, and its bucket is marked removed. No other entry moves, so the order stays. The room is rebuilt when it is full. It is rebuilt in the same size when a quarter of it holds removed entries, and in twice the size otherwise.
 
-A marked hash is the hash of the key mixed with the seed of the map, with the top bit set. The top bit keeps it apart from 0, an empty bucket, and from 1, a removed one. The map reads the seed once, when it is made.
+A marked hash is the hash of the key mixed with the seed of the map, with the top bit set. The top bit keeps it apart from 0, an empty bucket, and from 1, a removed one. The map reads the seed once, when it takes its first room.
 
-The object of a map is 160 bytes: the 96 bytes of `Collection<T>` and eight fields of 8 bytes. They are the entries, the hashes, the count of entries written, the seed, the block, the buckets, the capacity and the count of buckets.
+The object of a map is 144 bytes: the table pointer, eight fields of 8 bytes and the 72 bytes of the changes.
 
-`get` of a `Map<int, int>` calls `find`, which opt kept as one function of the copy:
+A lookup mixes three times: the key, the seed, and the two together. That is six multiplies for an `int` key. The test of a bucket compares the marked hash, and only a bucket with an equal one reaches the compare of the keys. An empty bucket ends the probe.
 
-```llvm excerpt=maps target=linux-x86_64 mode=release
-@"anti.collection.Map$3cint$2c$20int$3e.find"(ptr
-b0:
-  %v4 = lshr i64 %p1, 33
-  %v7 = xor i64 %v4, %p1
-  %v9 = mul i64 %v7, -49064778989728563
-...
-  %v8.i = or i64 %v46.i.i, -9223372036854775808
-...
-  %v23.i = add i64 %v21.i, -1
-  %t13.01.i = and i64 %v23.i, %v8.i
-...
-  %v56.i = icmp eq i64 %v378.i, %v8.i
-...
-  %v86.i = add i64 %t13.06.i, 1
-  %t13.0.i = and i64 %v86.i, %v23.i
-...
-  %v39.not.i = icmp eq i64 %v37.i, 0
-```
-
-- The shift, the `xor` and the multiply open the hash of the `int` key, written inline. "Hashing and its seed" below holds the whole function.
-- The `or` sets the top bit, which makes the marked hash.
-- `add -1` turns the count of buckets into the mask, and the `and` is the first bucket of the probe.
-- The compare with the marked hash is the test of a bucket. Only a bucket with an equal hash reaches the compare of the keys.
-- The `add` of 1 and the `and` step to the next bucket, and the compare with 0 ends the probe at an empty bucket.
-
-The function mixes three times: the key, the seed, and the two together. That is six multiplies for a lookup of an `int` key, and no call.
-
-Where it lives: `Map<K, V>` of `src/std/anti/collection.anti`. `EntryTable<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
+Where it lives: `Map<K, V>` of `src/std/anti/collection.anti`. `Table<E>` holds `position`, `append`, `place`, `forget`, `make_room` and `rebuild`. `seeded` of `src/std/anti/lang.anti` mixes a hash with a seed.
 
 ### What it costs
 
@@ -682,35 +471,19 @@ The counts are the same in dev and in release, apart from the checks of dev mode
 
 | Cost | Count |
 |---|---|
-| `size_of(Map<int, int>)` | 160 |
-| Bytes per entry of capacity | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
-| Heap allocations | none for an empty map. One block per growth, and the old one is freed. No allocation per entry |
-| Growth | by doubling, from a capacity of 8. Every entry moves into the new block, in its order |
-| `get`, `contains`, `set`, `add`, `remove`, `update` | one hash of the key, one mix with the seed, one probe |
+| `size_of(Map<int, int>)` | 144 |
+| Bytes per entry of room | `size_of((K, V))` and 8, and at least 32 for its two buckets. 56 for `Map<int, int>` |
+| Heap allocations | none for an empty map. Three blocks per growth, and the old ones are freed. No allocation per entry |
+| Growth | by doubling, from a room of 8. Every entry moves into the new block, in its order |
+| `get`, `has`, `set`, `remove` | one hash of the key, one mix with the seed, one probe |
 | The probe | one compare of 8 bytes per bucket passed, and one compare of the keys per bucket with an equal hash |
-| `set` and `add` of a new key | a second probe for a free bucket, a copy of the key as `dup` makes it, and a copy of 64 bytes for the place of the call |
+| `set` of a new key | a second probe for a free bucket, a copy of the key and the value, and a copy of 64 bytes for the place of the call |
 | `remove` | marks the entry and its bucket. No entry moves |
 | A walk | every entry written, removed ones included |
-| Calls into the runtime | `anti_rt_hash_seed` when a map is made, and `anti_rt_hash_bytes` per hash of a `str` key |
-| Atomic operations | one load, inside `anti_rt_hash_seed`, when a map is made |
+| Calls into the runtime | `anti_rt_hash_seed` at the first room, and `anti_rt_hash_bytes` per hash of a `str` key |
+| Atomic operations | one load, inside `anti_rt_hash_seed` |
 | Locks | none |
-| Copies of code | one copy of the map, its table and `Collection<T>` per pair of `K` and `V` |
-
-`tests/bench/map_work.anti` fills a `Map<int, int>` with 100,000 keys, answers 500,000 lookups and removes 50,000 keys, 20 times over. `tests/bench/map_work.c` is the same program in C with a table laid out and grown the same way.
-
-| Program | C twin | Anti |
-|---|---:|---:|
-| `map_work` | 127.9 ms | 137.8 ms |
-
-| Condition | Value |
-|---|---|
-| Machine | Apple M4 Pro, 14 cores, 64 GB, macOS 26.6 |
-| Target | macos-arm64 |
-| Commit | `1fb19e61`, where `map_work` filled the `HashMap` that v2 does not have |
-| Mode | release, linked with full LTO. The C twin is built by the pinned clang at `-O2` |
-| Command | `cmake --build build/host --target bench`, which runs `tests/runners/run_bench.cmake` |
-| Runs | the median of 5 runs of each program |
-| Load | another job ran on the machine during the run |
+| Copies of code | one copy of the map and its table per pair of `K` and `V` |
 
 A walk passes over every entry ever written, removed ones included, until the next rebuild. It gives the same order on every run, which a program that writes its output or a test needs.
 
@@ -719,20 +492,19 @@ A walk passes over every entry ever written, removed ones included, until the ne
 For a Java programmer:
 
 - `m.get(k)` gives a `?V` and never a null reference. `m.get(k) ?? 0` names the value for a missing key.
-- `set` is `put`, and `add` is `putIfAbsent`. `add` gives a `bool` and not the old value.
+- `set` is `put` and gives nothing back.
 - A `Map` keeps the order of insertion, as `LinkedHashMap` does.
 
 For a C programmer:
 
 - A `str` key is copied as a view of two words. The map does not copy the bytes, so the text must outlive the entry.
-- The value `get` gives is a copy. `update` and `modify` change the value in place.
+- The value `get` gives is a copy, and `set` writes it back.
 
 For a C++ programmer:
 
 - No `operator[]` exists, and no lookup inserts a default value.
-- No pointer and no reference to an entry is stable. A growth moves every entry, and `read` and `modify` lend an entry for one call.
-- `==` of two maps compares the entries whatever their order.
-- `m.count` is a field, and `m.capacity()` is a call.
+- No pointer and no reference to an entry leaves the map. A growth moves every entry.
+- `==` of two maps compares the two objects by identity.
 
 ## Set
 
@@ -746,17 +518,13 @@ For a C++ programmer:
 
 | Operation | Result |
 |---|---|
-| `Set<T>.new(capacity, from)` | an empty set. Both arguments are optional |
+| `Set<T> { }` | an empty set |
 | `s.add(x)` | adds `x` and gives `true`. Gives `false` when the set holds it already |
 | `s.remove(x)` | removes `x`, and gives `false` when the set does not hold it |
-| `s.contains(x)` | whether the set holds `x` |
-| `a.union(b)`, `a.intersect(b)`, `a.minus(b)` | a new set of the elements in either, in both, and in `a` alone |
-| `a.is_subset(b)` | whether `b` holds every element of `a` |
-| `s.capacity()`, `s.reserve(n)`, `s.shrink()` | as for a map |
+| `s.has(x)` | whether the set holds `x` |
+| `s.len()`, `s.clear()`, `s.to_text()`, `s.serialize(out)` | as for a map |
 
-A set has the operations of `Collection<T>` as well. The element type needs `==` and `hash`.
-
-An element of a set never changes in place. The update forms and the forms that lend an element lend a copy, and the set drops the change. A walk gives copies.
+The element type needs `==` and `hash`. A walk gives copies, and an element of a set never changes in place.
 
 ```anti
 //! name: sets
@@ -765,26 +533,25 @@ import anti.collection.{Set};
 
 fn main() -> int
 {
-	let a = Set<str>.new();
+	let a = Set<str> { };
 	a.add("red");
 	a.add("green");
 	a.add("blue");
 	let twice = a.add("red");
-	let b = Set<str>.new();
+	let b = Set<str> { };
 	b.add("blue");
 	b.add("black");
-	let both = a.intersect(b);
-	let all = a.union(b);
-	let rest = a.minus(b);
-	let t1 = both.to_text();
-	let t2 = all.to_text();
-	let t3 = rest.to_text();
-	io.println(f"add again {twice}, both {t1}, all {t2}, rest {t3}, subset {both.is_subset(a)}");
-	free(t1.ptr);
-	free(t2.ptr);
-	free(t3.ptr);
+	let both = Set<str> { };
+	for x in a {
+		if b.has(x) {
+			both.add(x);
+		}
+	}
+	let t = both.to_text();
+	io.println(f"add again {twice}, in both {t}");
+	free(t.ptr);
 
-	let h = Set<int>.new();
+	let h = Set<int> { };
 	for i in 0..10 {
 		h.add(i % 4);
 	}
@@ -793,7 +560,7 @@ fn main() -> int
 	for x in h {
 		sum += x;
 	}
-	io.println(f"set of {h.count}, sum {sum}, removed {gone}, has 3 {h.contains(3)}");
+	io.println(f"set of {h.len()}, sum {sum}, removed {gone}, has 3 {h.has(3)}");
 
 	io.println(f"size of a set: {size_of(Set<int>)}");
 	return 0;
@@ -801,28 +568,28 @@ fn main() -> int
 ```
 
 ```text output
-add again false, both ["blue"], all ["red", "green", "blue", "black"], rest ["red", "green"], subset true
+add again false, in both ["blue"]
 set of 3, sum 3, removed true, has 3 false
-size of a set: 160
+size of a set: 144
 ```
 
 The checker refuses the following.
 
 ```anti refused
-//! error: `for x in &e` takes each element in place, and the `operator fn value` of `SetWalk<int>` gives a copy of `int`
+//! error: `x` is a copy that the iterator of `s` gives, so a change reaches no element
 import anti.collection.{Set};
 
 fn zero(s: *Set<int>)
 {
-	for x in &s {
-		*x = 0;
+	for x in s {
+		x = 0;
 	}
 }
 ```
 
 ### How antic builds it
 
-A `Set<T>` inherits `EntryTable<T>`. It has the block, the growth and the probe of a map, with the element in the place of the tuple.
+A `Set<T>` has the blocks, the growth and the probe of a map, with the element in the place of the key and its value.
 
 Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the map.
 
@@ -830,12 +597,11 @@ Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the 
 
 | Cost | Count |
 |---|---|
-| `size_of(Set<int>)` | 160 |
-| Bytes per element of capacity | `size_of(T)` and 8, and at least 32 for its two buckets |
-| `add`, `remove`, `contains` | one hash, one mix with the seed, one probe |
-| `union`, `intersect`, `minus` | one new set and one lookup per element |
-| Heap allocations | one block per growth |
-| Atomic operations and locks | one atomic load when a set is made, for the seed |
+| `size_of(Set<int>)` | 144 |
+| Bytes per element of room | `size_of(T)` and 8, and at least 32 for its two buckets |
+| `add`, `remove`, `has` | one hash, one mix with the seed, one probe |
+| Heap allocations | three blocks per growth |
+| Atomic operations and locks | one atomic load at the first room, for the seed |
 | Checks | none of its own. The checks of dev mode stand in the arithmetic, under `--checks` and `--no-checks` |
 | Copies of code | one copy per element type |
 
@@ -843,7 +609,7 @@ Where it lives: `Set<T>` of `src/std/anti/collection.anti`, on the table of the 
 
 For a Java programmer:
 
-- `union`, `intersect` and `minus` give a new set. Neither operand changes, where `addAll` and `retainAll` change the receiver.
+- No operation combines two sets. A walk of one with `has` of the other does it, as the example shows.
 
 For a C programmer:
 
@@ -851,8 +617,8 @@ For a C programmer:
 
 For a C++ programmer:
 
-- `update_all` of a set compiles and changes nothing, since the set lends a copy. `remove` and `add` replace an element.
-- `==` of two `Set<T>` values ignores the order, although a walk has one.
+- `remove` and `add` replace an element.
+- `==` of two `Set<T>` values compares the two objects by identity.
 
 ## Walking a collection
 
@@ -867,29 +633,20 @@ For a C++ programmer:
 | Form | What the body receives |
 |---|---|
 | `for x in c` | a copy of each element. The body may not assign to `x` |
-| `for x in &c` | a pointer to each element |
+| `for p in l.refs()` | the address of each element of a list |
 | `for (k, v) in m` | a copy of each key and of each value of a map |
-| `for (k, v) in &m` | a copy of each key, and a pointer to each value |
-| `for k in m.keys()`, `for v in m.values()` | copies of the keys, and the values |
+| `for k in m.keys()`, `for v in m.values()` | copies of the keys, and of the values |
 
-A collection lends an element when a change in place cannot break it.
+A type is walked through two hooks. `operator fn iter` gives an iterator. `operator fn next` of the iterator gives the next element as a `?T`, or its address as a `?*T`, and `none` after the last. A type with `next` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. An iterator is a struct, since `iter` returns it by value.
 
-| Collection | `for x in c` | `for x in &c` |
-|---|---|---|
-| `List`, `Copies` | a copy | a lent `*T` |
-| `Map` | a copy of `(K, V)` | the key as a copy and the value as a lent `*V` |
-| `Set` | a copy | refused |
+A `for` binds what `next` gives inside its `?`. `for x in &c` is refused over a collection and an iterator, since the iterator itself says whether it gives a copy or an address.
 
-A type is walked through three hooks. `operator fn iter` gives an iterator. `operator fn next` moves an iterator on and gives `false` after the last element. `operator fn value` gives the element the iterator stands at. A type with `next` and `value` is an iterator, and a `for` over a type with `iter` walks the iterator it gives. `it.to_slice()` collects what is left of any iterator into a slice on the heap, which the program frees with `free(s.ptr)`.
-
-`Iterable<T>` and `Iterator<T>` of `anti.collection` are the constraints of a generic function that takes any collection or any iterator of an element type.
-
-A dev build stops the program when the size of a collection changes while a `for` walks it, and when `reserve` or `shrink` moves its room. The message names the loop and the place of the change: `` `l` was changed while `for` walked it: changed at app.anti:10 ``. The remove forms of the collection remove while they walk. A release build makes no such test.
+A dev build stops the program when a collection changes while a `for` walks it. The message names the loop and the place of the change: `` `l` was changed while `for` walked it: changed at app.anti:10 ``. A release build makes no such test.
 
 ```anti
 //! name: walks
 import anti.io;
-import anti.collection.{Iterable, List, Map, Set};
+import anti.collection.{List, Map, Set};
 
 struct Countdown
 {
@@ -900,25 +657,39 @@ struct Countdown
 		return *self;
 	}
 
-	operator fn next(self) -> bool
+	operator fn next(self) -> ?int
 	{
+		if self.left == 0 {
+			return none;
+		}
 		self.left -= 1;
-		return self.left >= 0;
-	}
-
-	operator fn value(self) -> int
-	{
 		return self.left;
 	}
 }
 
-fn total<C: Iterable<int>>(c: *C) -> int
+class Row
 {
-	let sum = 0;
-	for x in c {
-		sum += x;
+	cells: [3]int = [0; 3],
+
+	operator fn iter(self) -> Cells
+	{
+		return Cells { row: self };
 	}
-	return sum;
+}
+
+struct Cells
+{
+	row: *Row,
+	at: int = 0,
+
+	operator fn next(self) -> ?*int
+	{
+		if self.at == 3 {
+			return none;
+		}
+		self.at += 1;
+		return &self.row.cells[self.at - 1];
+	}
 }
 
 fn sum(l: *List<int>) -> int
@@ -932,48 +703,59 @@ fn sum(l: *List<int>) -> int
 
 fn main() -> int
 {
-	let l = List<int>.new();
+	let l = List<int> { };
 	for i in 1..5 {
 		l.push(i);
 	}
-	for x in &l {
-		*x *= 10;
+	for p in l.refs() {
+		*p *= 10;
 	}
-	let s = Set<int>.new();
+	let s = Set<int> { };
 	s.add(5);
 	s.add(6);
-	io.println(f"list {total(&l)}, set {total(&s)}, sum {sum(&l)}");
+	let in_set = 0;
+	for x in s {
+		in_set += x;
+	}
+	io.println(f"list {sum(&l)}, set {in_set}");
 
-	let stock = Map<str, int>.new();
+	let stock = Map<str, int> { };
 	stock.set("nuts", 3);
 	stock.set("bolts", 8);
-	for (name, n) in &stock {
-		*n += 1;
-	}
 	for (name, n) in stock {
 		io.println(f"{name}: {n}");
 	}
 
+	let row = Row { };
+	for c in row {
+		*c += 2;
+	}
+	let cells = 0;
+	for c in row {
+		cells += *c;
+	}
 	let down = Countdown { left: 3 };
 	for n in down {
 		io.println(f"countdown {n}");
 	}
-	let all = Countdown { left: 4 }.iter().to_slice();
-	io.println(f"to_slice gave {all.len} elements, the first {all[0]}");
-	free(all.ptr);
+	let it = Countdown { left: 4 }.iter();
+	let first = it.next() ?? -1;
+	io.println(f"cells {cells}, next gave {first}");
 	return 0;
 }
 ```
 
 ```text output
-list 100, set 11, sum 100
-nuts: 4
-bolts: 9
+list 100, set 11
+nuts: 3
+bolts: 8
 countdown 2
 countdown 1
 countdown 0
-to_slice gave 4 elements, the first 3
+cells 6, next gave 3
 ```
+
+`Row` gives an iterator of addresses, so `*c += 2` reaches its cells. `it` stays usable after its first `next`, which is the form for a walk that a program takes step by step.
 
 The checker refuses the following.
 
@@ -1003,109 +785,88 @@ fn each(s: S)
 ```
 
 ```anti refused
-//! error: `List<str>` has no `Iterable<int>`, which `total` needs for `C`
-import anti.collection.{Iterable, List};
+//! error: `for x in &e` walks an array or a slice, and `*List<int>` gives its elements through `operator fn next`
+import anti.collection.{List};
 
-fn total<C: Iterable<int>>(c: *C) -> int
+fn zero(l: *List<int>)
 {
-	return 0;
-}
-
-fn words(l: *List<str>) -> int
-{
-	return total(l);
+	for x in &l {
+		*x = 0;
+	}
 }
 ```
 
 ### How antic builds it
 
-The checker turns `for x in c` into three calls: `c.iter()` once before the loop, `next()` in the test and `value()` at the head of the body. The iterator is a hidden local of the frame, and no walk of a collection allocates.
+The checker turns `for x in c` into two calls: `c.iter()` once before the loop, and `next()` before each turn. The iterator is a hidden local of the frame, and no walk of a collection allocates.
 
-The iterator of a list is an `IndexedWalk<T>` of 48 bytes. It holds the block and the count of the list as they were when the loop began, a position, and a `Watch`. A `Watch` is a pointer to the `changes` of the collection and the count of changes it saw when the walk began.
+The iterator of a list is a `ListWalk<T>` of 40 bytes. It holds a `Watch`, the elements of the list as a slice, as they were when the loop began, and a position. A `Watch` is a pointer to the changes of the collection and the count of changes it saw when the walk began.
 
-Every operation that changes the size of a collection raises the count in `changes` and writes its place there. In a dev build the test of the loop compares the two counts before each `next()`.
+Every operation that changes the size of a collection raises the count of its changes and writes its place there. In a dev build the test of the loop compares the two counts before each `next()`.
 
 ```llvm excerpt=walks target=linux-x86_64 mode=dev
-define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(112) %p0)
+define hidden noundef i64 @walks.sum(ptr noundef nonnull dereferenceable(104) %p0)
 ...
-  %v21 = icmp ne i64 %v19, %v20
+  %v17 = icmp ne i64 %v15, %v16
 ...
-  %v26 = call ptr (ptr) @anti.collection.IndexedWalk$3cint$3e.value(ptr %v25)
-...
-  call void (ptr, ptr) %v40(ptr sret([48 x i8]) align 8 %a0, ptr %v41)
+  call void (ptr, ptr) %v34(ptr sret([40 x i8]) align 8 %a0, ptr %v35)
 ...
   call void (ptr, i64, ptr, i64, i64) @anti_rt_walk_changed(ptr
 ...
-  %v77 = call range(i8 0, 2) i8 (ptr) @anti.collection.IndexedWalk$3cint$3e.next(ptr %v76)
-```
-
-- The compare is the walk check. Its operands are the count in `changes` of the list and the count in the `Watch` of the iterator.
-- The call of `value` gives the lent pointer to the element, which the loop reads into `x`.
-- The indirect call is `iter`, dispatched through the table of the list. It writes the 48 bytes of the iterator into the frame.
-- `anti_rt_walk_changed` prints the message and ends the program. Its arguments are the text that names the loop and the file and the line of the last change.
-- The call of `next` moves the position on.
-
-A release build drops the compare and the call of `anti_rt_walk_changed`, with the other checks of dev mode. The whole-program pass replaces the dispatch of `iter` by a direct call, and opt inlines the three functions into the loop. `sum` of the example is gone from the release module, inlined into `main`.
-
-`value` of the iterator in a release build:
-
-```llvm excerpt=walks target=linux-x86_64 mode=release
-define internal noundef ptr @"anti.collection.IndexedWalk$3cint$3e.value"(ptr
+  %v65 = call { i64, i64 } (ptr) @anti.collection.ListWalk$3cint$3e.next(ptr %v64)
 ...
-  %v10 = getelementptr inbounds nuw i8, ptr %p0, i64 40
-  %v12 = load i64, ptr %v10, align 8
-  %v15 = shl i64 %v12, 3
-  %v18 = getelementptr i8, ptr %v3, i64 %v15
+  %v76 = icmp ne i8 %v75, 0
 ```
 
-- The load reads the position, which stands at offset 40 of the iterator.
-- The shift by 3 turns the position into the offset of an `int`, and the last line is the address in the block.
+- The first compare is the walk check. Its operands are the count of the list and the count in the `Watch` of the iterator.
+- The indirect call is `iter`, dispatched through the table of the list. It writes the 40 bytes of the iterator into the frame.
+- `anti_rt_walk_changed` prints the message and ends the program. Its arguments are the text that names the loop and the file and the line of the last change.
+- The call of `next` gives a `?int` in two registers, and the last compare tests its flag.
+
+A release build drops the compare and the call of `anti_rt_walk_changed`, with the other checks of dev mode. The whole-program pass replaces the dispatch of `iter` by a direct call, and opt inlines the two functions into the loop.
 
 A walk of a `Map` steps over the entries in order and passes over the removed ones.
 
-`to_slice` writes each value into memory from `anti_rt_grow`, which is `realloc` of the C library.
-
-Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `IndexedWalk<T>` and `MapWalk` stand in `src/std/anti/collection.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
+Where it lives: `sema_iterate` and `watch_changes` of `src/antic/sema_expr.c`, `lower_for_hooks` and `walk_check` of `src/antic/lower_stmt.c`, and `anti_rt_walk_changed` of `src/rt/check.c`. `ListWalk<T>` and `MapWalk<K, V>` stand in `src/std/anti/collection.anti`. `Changes` and `Watch` stand in `src/std/anti/lang.anti`.
 
 ### What it costs
 
 | Cost | Dev | Release |
 |---|---|---|
-| Bytes of the iterator of a list, in the frame | 48 | 48, or none after inlining |
-| Bytes of `changes` in every collection | 72 | 72 |
-| Heap allocations of a walk | none for a plain collection | the same |
-| Calls per element | `next()` and `value()` | none after inlining |
+| Bytes of the iterator of a list, in the frame | 40 | 40, or none after inlining |
+| Bytes of the changes in every collection | 72 | 72 |
+| Heap allocations of a walk | none | the same |
+| Calls per element | `next()` | none after inlining |
 | The call of `iter` | one dispatch through the table | one direct call, or none after inlining |
 | The walk check | one compare per turn | none |
-| `for x in c` | one copy of the element per turn, as `dup` makes it | the same |
-| `for x in &c` | no copy | no copy |
+| `for x in c` | one copy of the element per turn | the same |
+| `for p in l.refs()` | no copy | no copy |
 | Every `push`, `pop`, `add` and `remove` | one add, and a copy of 64 bytes for the place of the change | the same |
-| `to_slice` | one `realloc` per growth of the slice | the same |
 | Atomic operations and locks | none | none |
 
 `--no-checks` drops the walk check from a dev build, and `--checks` keeps it in a release build. Without it, a loop over a collection that the body grows reads the block the list had when the loop began. That block is freed by the growth.
 
 The record of the changes is paid in every build, since the fields and the stores stand in the library code. A release build writes the place of each change and never reads it.
 
-`for x in &c` copies nothing and lends each element. `for x in c` copies each element, and is the form for an element the body keeps or a collection that lends nothing. A loop `for i in 0..l.count` that reads `l[i]` calls `index` per turn, copies the element and checks the index in dev mode. `lend_slice` gives the whole block of a list as one `[]T` for one call, which a loop over a slice reads.
+`refs()` copies nothing and is the form for elements of many bytes. A loop `for i in 0..l.len()` that reads `l[i]` calls `index` per turn, copies the element and checks the index in dev mode. `items()` gives the whole block of a list as one `[]T`, which a loop over a slice reads.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - A release build has no `ConcurrentModificationException`. The check is a tool of dev mode.
-- The check sees a change of the size and a move of the room by `reserve` or `shrink`. `l[i] = x` inside a `for` over `l` is neither and passes.
-- `for x in c` copies each element. For a struct of 200 bytes that is 200 bytes per turn, and `for x in &c` copies nothing.
+- The check sees every operation that adds or removes. `l[i] = x` inside a `for` over `l` passes.
+- `for x in c` copies each element. For a struct of 200 bytes that is 200 bytes per turn, and `refs()` copies nothing.
 
 For a C programmer:
 
-- The loop has no index. `for i, x in s` exists for a slice and an array, and `lend_slice` gives a list as a slice.
-- The pointer of `for x in &c` is valid for one turn. The checker refuses to store it.
+- The loop has no index. `for i, x in s` exists for a slice and an array, and `items()` gives a list as a slice.
+- An address that `refs()` gives points into the block and is valid until the list changes.
 
 For a C++ programmer:
 
-- No `begin()` and `end()` pair exists. An iterator knows its own end, and `next()` gives `false` there.
-- A `for` over a set never lends. The element is the key of its slot, and a change would move it.
+- No `begin()` and `end()` pair exists. An iterator knows its own end, and `next()` gives `none` there.
+- A `for` over a set gives copies. The element is the key of its slot, and a change would move it.
 
 ## Hashing and its seed
 
@@ -1125,9 +886,9 @@ Every Java object has `hashCode()`, an `int` of 32 bits, and `String.hashCode()`
 | A `?T` | the flag, then the value |
 | A class value | what its `operator fn hash` gives |
 
-A struct replaces the default with `operator fn hash(self) -> u64` in its body. Two values that are equal must hash alike. A struct that gives `eq` therefore has no default hash, and a type of the program that is a key gives both. A class has a hash only when it gives `operator fn hash`, and so has a collection none. A slice and a union have none either, and neither has a value with such a part.
+A struct replaces the default with `operator fn hash(self) -> u64` in its body. Two values that are equal must hash alike. A struct that gives `eq` therefore has no default hash, and a type of the program that is a key gives both. A class has a hash only when it gives `operator fn hash`, and a collection has none. A slice and a union have none either, and neither has a value with such a part.
 
-The hashing collections do not use `x.hash()` as it is. Each mixes it with a seed, a `u64` that the runtime draws from the random source of the system when the program starts. `lang.hash_seed()` gives the seed. A collection reads it once, when it is made.
+The hashing collections do not use `x.hash()` as it is. Each mixes it with a seed, a `u64` that the runtime draws from the random source of the system when the program starts. `lang.hash_seed()` gives the seed. A collection reads it once, when it takes its first room.
 
 The option `--anti.hash_seed=<n>` of every program fixes the seed. A test that needs the same buckets on every run passes it. [Chapter 15]({{% relref "15-runtime-options" %}}) holds the options of the runtime.
 
@@ -1176,11 +937,11 @@ fn main() -> int
 
 	let a = Name { text: "ann", shown: "Ann" };
 	let b = Name { text: "ann", shown: "ANN" };
-	let seen = Map<Name, int>.new();
+	let seen = Map<Name, int> { };
 	seen.set(a, 1);
 	seen.set(b, 2);
 	let found = seen.get(a) ?? 0;
-	io.println(f"two names with one key: count {seen.count}, value {found}");
+	io.println(f"two names with one key: count {seen.len()}, value {found}");
 	return 0;
 }
 ```
@@ -1209,18 +970,23 @@ struct S
 ```
 
 ```anti refused
-//! error: `K` has no `eq`, which `Map` needs for `K`
+//! error: `K` has no `hash`, which `Map` needs for `K`
 import anti.collection.{Map};
 
-class K
+struct K
 {
-	pub n: int = 0,
+	n: int,
+
+	operator fn eq(self, o: K) -> bool
+	{
+		return self.n == o.n;
+	}
 }
 
 fn counts() -> int
 {
-	let m = Map<K, int>.new();
-	return m.count;
+	let m = Map<K, int> { };
+	return m.len();
 }
 ```
 
@@ -1273,7 +1039,7 @@ antic writes the default hash at the place of `x.hash()` in both modes, so the c
 | The hash of a `str` of `n` bytes | one call of `anti_rt_hash_bytes`, and two mixes per 8 bytes |
 | `operator fn hash` of a type | one call |
 | The seed of a program | 8 bytes, drawn once at start |
-| Reading the seed | one call of `anti_rt_hash_seed` with one atomic load, when a hashing collection is made |
+| Reading the seed | one call of `anti_rt_hash_seed` with one atomic load, when a hashing collection takes its first room |
 | A lookup in a hashing collection | the hash of the key and two more mixes for the seed |
 | Heap allocations | none |
 | Locks | none |
@@ -1287,7 +1053,7 @@ The default hash is the choice for a type whose `==` is the default, since the t
 For a Java programmer:
 
 - A hash is 64 bits and unsigned. `x.hash()` is no `int`.
-- A class has no hash of its identity and none of its fields. A class that is a key gives `operator fn eq` and `operator fn hash`.
+- A class has no hash of its identity and none of its fields, and no class value is a key. A pointer to an object is one, by its address.
 - A struct with an `operator fn eq` and no `operator fn hash` has no hash, and the checker refuses it as a key.
 
 For a C programmer:
@@ -1313,9 +1079,7 @@ Java compares references with `==` and values with a function of the class, and 
 
 `<` is built in for the numbers, `char` and `str`. A struct and a class have no default order. `operator fn lt(self, o: S) -> bool` gives a struct `<`, and a class takes `o: *C`, and `>`, `<=` and `>=` follow from it.
 
-`sort` asks for `lt` on the element and `sort_by` on the key, `T: lt`.
-
-`sort` of a list is stable: elements that are equal under `<` keep their order.
+`sort` asks for `lt` on the element, and `sort_by` takes a function `less` in its place. Both are stable: elements that are equal keep their order.
 
 ```anti
 //! name: orders
@@ -1340,9 +1104,9 @@ export struct Version
 fn newest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
-		return dup(b);
+		return b;
 	}
-	return dup(a);
+	return a;
 }
 
 export fn same(a: *Version, b: *Version) -> bool
@@ -1357,18 +1121,18 @@ export fn before(a: *Version, b: *Version) -> bool
 
 fn main() -> int
 {
-	let l = List<Version>.new();
+	let l = List<Version> { };
 	l.push(Version { major: 2, minor: 1 });
 	l.push(Version { major: 1, minor: 9 });
 	l.push(Version { major: 2, minor: 0 });
-	collection.sort(&l);
-	let low = l.first() ?? Version { major: 0, minor: 0 };
+	collection.sort(l.items());
+	let low = l.get(0) ?? Version { major: 0, minor: 0 };
 	let top = newest(l[0], l[2]);
 	let line = text.format(f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}");
 	io.println(line);
 	free(line.ptr);
-	collection.sort_by<Version, int>(&l, fn(v) {
-		return v.minor;
+	collection.sort_by(l.items(), fn(v: Version, w: Version) -> bool {
+		return v.minor < w.minor;
 	});
 	let t = "";
 	for v in l {
@@ -1383,11 +1147,9 @@ fn main() -> int
 	free(line.ptr);
 	free(t.ptr);
 
-	let a = Map<str, int>.new();
-	let b = Map<str, int>.new();
-	line = text.format(f"two empty maps equal: {a == b}, a map and itself: {a == a}");
-	io.println(line);
-	free(line.ptr);
+	let a = Map<str, int> { };
+	let b = Map<str, int> { };
+	io.println(f"two empty maps equal: {a == b}, a map and itself: {a == a}");
 	return 0;
 }
 ```
@@ -1502,9 +1264,9 @@ define internal noundef zeroext range(i8 0, 2) i8 @before(ptr
 - The three compares are `major` equal, `major` less and `minor` less.
 - `minor` is read only when the two `major` fields are equal.
 
-`sort_with` sorts runs of 20 elements by insertion and merges runs that double in length. Each merge works in place by rotations, so the sort takes no second block.
+`sort_by` sorts runs of 20 elements by insertion and merges runs that double in length. Each merge works in place by rotations, so the sort takes no second block. `sort` is `sort_by` with the `<` of the element.
 
-Where it lives: `sema_equals` and `sema_has_default` of `src/antic/sema_hash.c`, and `src/antic/lower_eq.c`. `sort_stable` stands in `src/std/anti/collection.anti`.
+Where it lives: `sema_equals` and `sema_has_default` of `src/antic/sema_hash.c`, and `src/antic/lower_eq.c`. `sort` and `sort_by` stand in `src/std/anti/collection.anti`.
 
 ### What it costs
 
@@ -1519,14 +1281,14 @@ Where it lives: `sema_equals` and `sema_has_default` of `src/antic/sema_hash.c`,
 
 `==` and `<` insert no check in either mode.
 
-`sort` of a type with `operator fn lt` calls `lt` once per compare, or inlines it. `sort_by(key)` calls `key` twice per compare, each on a copy of an element, and suits a key that is one field. `sort_with(less)` calls `less` once per compare with two pointers and copies nothing, the form for an element of many bytes. The default `==` compares every field. An `operator fn eq` compares the parts that make the value, and a key of a map that carries data beside its key declares one, as `Name` of "Hashing and its seed" does.
+`sort` of a type with `operator fn lt` calls `lt` once per compare, or inlines it. `sort_by(s, less)` calls `less` once per compare, with a copy of each element. A slice of pointers sorts elements of many bytes with less copying. The default `==` compares every field. An `operator fn eq` compares the parts that make the value, and a key of a map that carries data beside its key declares one, as `Name` of "Hashing and its seed" does.
 
 ### Pitfalls
 
 For a Java programmer:
 
 - `==` on two structs compares the fields. Two class values and two pointers compare as addresses, unless the class gives `eq`.
-- `sort_by` and `sort_with` of a list take the key or the comparison, as a `Comparator` gives it.
+- `sort_by` takes the comparison as a function that says whether its first argument comes first.
 - A collection compares by identity. A program that compares the elements of two lists walks them.
 
 For a C programmer:
@@ -1542,27 +1304,17 @@ For a C++ programmer:
 
 ## The cost of each operation
 
-The table holds every plain collection of `anti.collection`. A count that holds on average over a run of operations is marked "amortized". `n` is the count of elements.
+The table holds every collection of `anti.collection`. A count that holds on average over a run of operations is marked "amortized". `n` is the count of elements.
 
 | Collection | Layout | Growth | Read | Add | Remove | Walk |
 |---|---|---|---|---|---|---|
-| `List<T>` | one block of `T` | doubles from 8 and copies the block | `l[i]`: one copy | `push`: 1 store, amortized. `insert(i)`: moves `n - i` | `pop`: none moved. `remove_at(i)`: moves `n - i` | in order |
-| `Map<K, V>` | one block: entries, hashes, buckets | doubles from 8 and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, 1 append, amortized | marks the entry, none moved | insertion order |
+| `List<T>` | one block of `T` | doubles from 8 and copies the block | `l[i]`: one copy | `push`: 1 store, amortized. `insert(i)`: moves `n - i` | `pop`: none moved. `remove(i)`: moves `n - i` | in order |
+| `Map<K, V>` | three blocks: entries, hashes, buckets | doubles from 8 and rebuilds | 1 hash, 1 probe | 1 hash, 1 probe, 1 append, amortized | marks the entry, none moved | insertion order |
 | `Set<T>` | as `Map` | as `Map` | 1 hash, 1 probe | as `Map` | as `Map` | insertion order |
-
-The operations of `Collection<T>` cost the same walk on every collection.
 
 | Operation | Work | Allocations |
 |---|---|---|
-| `is_empty`, `count` | one load | none |
-| `find_first`, `update_first`, `remove_first` | a walk up to the first match, one call of `test` per element | none |
-| `find_one`, `update_one`, `remove_one` | a walk of all elements, since a second match fails | none, or one `NotOne` error |
-| `find_all` | a walk of all elements, and a copy of each match | the growth of a `Copies<T>` |
-| `update_all` | a walk of all elements | none |
-| `remove_all` | a walk of all elements. A `List` moves the tail per removal | none |
-| `clear` | one removal per element. A `List` of `n` moves `n (n - 1) / 2` elements | none. The room stays until `shrink` |
-| `to_text`, `serialize` | a walk, a copy of each element and one call of the runtime per element | the growth of the text |
-| `==` | a walk of both, or a lookup per entry for a map and a set | none |
-| `hash` | a walk and the hash of each element | none |
-
-The one time of this chapter is that of `map_work` under "Map". `tests/bench` holds no program for the other collections, so their costs stand as counts.
+| `len` | one load | none |
+| `clear` | a list: two stores. A map and a set: the buckets are zeroed | none. The room stays |
+| `to_text`, `serialize` | a walk and one call of the runtime per element | the growth of the text |
+| `==` | one compare of two addresses | none |

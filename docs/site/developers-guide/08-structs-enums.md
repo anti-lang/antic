@@ -29,7 +29,7 @@ A struct declares fields, then functions and constants. Each field is a name and
 - A struct holds another struct inline. A struct that holds itself is refused, and a pointer to itself is an ordinary field, as `next: ?*Node` is.
 - A struct of another module is named with its module, `geo.Rect { x: 0.0, y: 0.0, w: 1.0, h: 1.0 }`.
 
-A struct is a value. `let copy = r;` copies every byte, an argument of struct type is a copy, and a result is a copy. A function that changes the struct of its caller takes a `*Rect`. A struct that owns something, such as one with a collection inside, follows the value rules of [chapter 11]({{% relref "11-ownership" %}}) and is not copied by `=`.
+A struct is a value. `let copy = r;` copies every byte, an argument of struct type is a copy, and a result is a copy. A function that changes the struct of its caller takes a `*Rect`. A struct holds no class value, so none holds a collection. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule.
 
 `r.area()` calls a function of the body of `Rect` with `&r`. A free function of the module is called as `area(&r)`, never as `r.area()`.
 

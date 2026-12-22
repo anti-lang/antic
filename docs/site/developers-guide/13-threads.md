@@ -215,12 +215,12 @@ fn run()
 The operations of `Atomic<T>` name functions of `src/rt/atomic.c`, with the address, the width and the value. The emitter writes a call of one as the atomic instruction of LLVM, so a release build holds no call.
 
 ```llvm excerpt=counters target=linux-x86_64 mode=release
-  %v8.i = getelementptr inbounds nuw i8, ptr %p0, i64 8
-  %v13.i = atomicrmw add ptr %v8.i, i64 1 seq_cst, align 8
-  ret i64 %v13.i
+  %v4.i = getelementptr inbounds nuw i8, ptr %p0, i64 8
+  %v9.i = atomicrmw add ptr %v4.i, i64 1 seq_cst, align 8
+  ret i64 %v9.i
 ...
-  %v23.i = cmpxchg ptr %v15.i, i64 0, i64 1 seq_cst seq_cst, align 8
-  %v24.i = extractvalue { i64, i1 } %v23.i, 1
+  %v15.i = cmpxchg ptr %v7.i, i64 0, i64 1 seq_cst seq_cst, align 8
+  %v16.i = extractvalue { i64, i1 } %v15.i, 1
 ```
 
 - The word stands at offset 8 of an `Atomic<int>`, after the table pointer. `atomicrmw add` adds 1 and gives the value before.

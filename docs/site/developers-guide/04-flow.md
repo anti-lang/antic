@@ -328,7 +328,7 @@ A range is `lo..hi`. It starts at `lo` and stops before `hi`. Both bounds have o
 
 `by k` sets the step, and `k` is a constant expression. `by -k` visits the values that `by k` visits, in reverse order: `0..10 by -3` gives 9, 6, 3 and 0. A range never computes a value past its ends, so a range that ends at the largest value of its type stops as any other does.
 
-`for x in e` walks a slice, an array, a collection or an iterator, and `x` is a copy of each element. `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a collection is, such as the key and the value of a map.
+`for x in e` walks a slice, an array, a collection or an iterator. Over a slice or an array `x` is a copy of each element, and `for x in &e` gives `x` as a pointer to each element in its place, for one turn. `for i, x in e` gives the index and the element of a slice or an array. `for (k, v) in m` takes apart the tuple that each element of a map is, such as the key and the value of a map.
 
 The variable of a `for` is read-only and ends with the loop.
 
@@ -364,7 +364,7 @@ fn say(line: str)
 
 fn main() -> int
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	for i in 0..10 by 3 {
 		b.append_int(i);
 		b.append(" ");
@@ -386,11 +386,11 @@ fn main() -> int
 		say(text.format(f"{i}: {x}"));
 	}
 
-	let numbers = List<int>.new();
+	let numbers = List<int> { };
 	numbers.push(3);
 	numbers.push(4);
 	say(text.format(f"sum_to {sum_to(5)}, total_of {total_of(&numbers)}"));
-	say(text.format(f"iterator {size_of(collection.IndexedWalk<int>)} bytes"));
+	say(text.format(f"iterator {size_of(collection.ListWalk<int>)} bytes"));
 	return 0;
 }
 ```
@@ -401,14 +401,14 @@ fn main() -> int
 1: 5
 2: 10
 sum_to 10, total_of 7
-iterator 48 bytes
+iterator 40 bytes
 ```
 
-`List<int>` of the example is the growing sequence of `anti.collection`, which [chapter 16]({{% relref "16-collections" %}}) describes. A collection is any type with `operator fn iter(self)`, which gives a new iterator on each call. An iterator is any type with `operator fn next(self) -> bool` and `operator fn value(self) -> T`. `for x in c` calls `iter` once, then `next` before each turn and `value` at the head of each turn. `for x in it` walks an iterator in its place. A type of the program takes part by declaring the three hooks, and "Walking a collection" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) shows one.
+`List<int>` of the example is the growing sequence of `anti.collection`, which [chapter 16]({{% relref "16-collections" %}}) describes. A collection is any type with `operator fn iter(self)`, which gives a new iterator on each call. An iterator is any type with `operator fn next(self) -> ?T`, whose `none` ends the walk. `for x in c` calls `iter` once and then `next` before each turn. `for x in it` walks an iterator in its place. A type of the program takes part by declaring the two hooks, and "Walking a collection" of [chapter 16]({{% relref "16-collections#walking-a-collection" %}}) shows one.
 
-`for x in e` copies each element, and the loop tears the copy down at the end of each turn, on every exit of the body. `for x in &e` copies nothing. Over a collection it binds what the `value` of the iterator returns, a `lent *T` for a list, as a plain pointer.
+`x` is what `next` gives inside its `?`: a copy for a `?T` and a pointer for a `?*T`. `for x in &e` stands over a slice or an array alone, since an iterator says by itself what it gives.
 
-A collection must not change its size while a loop walks it. A dev build stops the program when it does, with a message that names the collection, the loop and the place of the change. `remove_all(test)` of a collection removes elements while it walks.
+A collection must not change its size while a loop walks it. A dev build stops the program when it does, with a message that names the collection, the loop and the place of the change.
 
 The checker refuses each of the following.
 
@@ -531,37 +531,38 @@ retq
 
 A loop over a slice or an array reads the pointer and the length once and indexes with a counter. It has no bounds check, since the counter stays below the length it was read from. Each turn copies one element.
 
-A loop over a collection is the three calls.
+A loop over a collection is the calls of `iter` and `next`.
 
 ```ir excerpt=loops target=linux-x86_64 mode=release
 fn loops.total_of(%0: ptr nonnull deref(size_of anti.collection.List<int>)) -> i64 {
 b0:
-    %2 = slot anti.collection.IndexedWalk<int>
+    %2 = slot anti.collection.ListWalk<int>
+    %8 = slot ?int
 ...
-    memcopy %2, %7, anti.collection.IndexedWalk<int>
+    memcopy %2, %7, anti.collection.ListWalk<int>
     jump b1
 b1:
 ...
-    %14 = ne i8 %10, %13
-    branch %14, b4, b5
+    branch %13, b4, b5
 b2:
-    %31 = call ptr @anti.collection.IndexedWalk<int>.value(%2)
-    %32 = load i64 %31 !type i64
+    %30 = load i64 %8
 ...
-    call void @anti_rt_walk_changed(%15, 56, %19, %24, %29)
+    call void @anti_rt_walk_changed(%14, 56, %17, %21, %25)
     unreachable
 b5:
-    %30 = call i8 @anti.collection.IndexedWalk<int>.next(%2)
-    branch %30, b2, b3
+    %26 = call agg @anti.collection.ListWalk<int>.next(%2)
+    memcopy %8, %26, ?int
+...
+    branch %29, b2, b3
 ```
 
-`%2` is the iterator, a slot of the frame of 64 bytes. `b0` calls `iter` through the table of the list, since `items` is a pointer, and copies its result into the slot. A dev build also tests the table pointer before that call, which [chapter 9]({{% relref "09-classes" %}}) describes. `b1` is the test of each turn. It loads the pointer to the `Changes` of the list and compares two counts. One is the count of changes now, and the other the count when the walk began. When they differ, the block `b4` calls `anti_rt_walk_changed`, which prints the message and ends the program. `b5` calls `next`, and `b2` calls `value` and loads the element through the pointer it returns.
+`%2` is the iterator, a slot of the frame of 40 bytes, and `%8` takes what `next` gives. `b0` calls `iter` through the table of the list, since `items` is a pointer, and copies its result into the slot. A dev build also tests the table pointer before that call, which [chapter 9]({{% relref "09-classes" %}}) describes. `b1` is the test of each turn. It loads the pointer to the `Changes` of the list and compares two counts. One is the count of changes now, and the other the count when the walk began. When they differ, the block `b4` calls `anti_rt_walk_changed`, which prints the message and ends the program. `b5` calls `next` and leaves the loop when the flag of its `?int` is 0, and `b2` reads the element.
 
 The iterator of a list holds a `Watch`, which is a pointer to the `Changes` of the list and the count at the start. "Walking a collection" of [chapter 16]({{% relref "16-collections" %}}) describes both, and what every change of a collection stores. An iterator without a field of type `Watch` gets no such test.
 
-A release build drops `b4` and the compare before it. `next` and `value` are ordinary functions of the module, and `opt` inlines them where its threshold allows.
+A release build drops `b4` and the compare before it. `next` is an ordinary function of the module, and `opt` inlines it where its threshold allows.
 
-Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/sema_stmt.c`, and `sema_iterate` of `src/antic/sema_expr.c` for the hooks. `lower_for`, `range_start` and `range_step` of `src/antic/lower_stmt.c` write a range and a slice loop, and `lower_for_hooks` and `walk_check` a collection loop. `anti_rt_walk_changed` is in `src/rt/check.c`. `Changes` and `Watch` are in `src/std/anti/lang.anti`, and `IndexedWalk` in `src/std/anti/collection.anti`.
+Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/sema_stmt.c`, and `sema_iterate` of `src/antic/sema_expr.c` for the hooks. `lower_for`, `range_start` and `range_step` of `src/antic/lower_stmt.c` write a range and a slice loop, and `lower_for_hooks` and `walk_check` a collection loop. `anti_rt_walk_changed` is in `src/rt/check.c`. `Changes` and `Watch` are in `src/std/anti/lang.anti`, and `ListWalk` in `src/std/anti/collection.anti`.
 
 ### What it costs
 
@@ -571,13 +572,13 @@ Where it lives: `check_for`, `check_step` and the read-only rule of `src/antic/s
 | A range loop, per turn | one subtract, one compare, one add | at most that, and none where `opt` finds a closed form or vectorizes |
 | A slice or array loop, per turn | one compare, one add, one copy of the element | the same or less |
 | A collection loop, before the first turn | one call of `iter`, one copy of the iterator into the frame | the same, inlined where `opt` chooses |
-| A collection loop, per turn | three loads and one compare of the change counts, one call of `next`, one call of `value`, one copy of the element | `next` and `value`, with no compare of the counts |
+| A collection loop, per turn | three loads and one compare of the change counts, one call of `next`, one copy of its `?T` | `next`, with no compare of the counts |
 | `for x in &e`, per turn | no copy of the element | no copy |
 | Heap allocations | 0 | 0 |
 | Locks and atomic operations | 0 | 0 |
 | Checks inserted | the change check of a collection loop | none |
 
-The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `IndexedWalk<int>` of 48 bytes that the last line of the program prints.
+The iterator lives in the frame of the function that holds the loop. For a `List<int>` it is the `ListWalk<int>` of 40 bytes that the last line of the program prints.
 
 `--no-checks` drops the change check from a dev build, and `--checks` keeps it in a release build. Without it, a loop over a list that grows in the body reads through a pointer into memory the list has freed.
 
@@ -589,7 +590,7 @@ For a Java programmer:
 
 - `0..10` stops before 10, and `by -1` walks the same ten values down from 9. It does not start at 10.
 - A change of a collection inside its loop stops a dev build, as `ConcurrentModificationException` does. A release build carries no such test.
-- `for x in items` gives a copy of a struct. A change of the copy is refused, and `for x in &items` reaches the element.
+- `for x in items` gives a copy of a struct. A change of the copy is refused. `for x in &items` reaches the element of a slice or an array, and `for x in list.refs()` the one of a `List`.
 
 For a C programmer:
 
@@ -600,8 +601,8 @@ For a C programmer:
 
 For a C++ programmer:
 
-- `for x in items` copies, as `for (auto x : items)` does. `for x in &items` is `for (auto& x : items)`.
-- An iterator is one object with `next` and `value`. No pair of `begin` and `end` exists, and no iterator is compared with another.
+- `for x in items` copies, as `for (auto x : items)` does. Over a slice or an array `for x in &items` is `for (auto& x : items)`.
+- An iterator is one struct with `next`. No pair of `begin` and `end` exists, and no iterator is compared with another.
 - An iterator is not invalidated without notice in a dev build. The program stops at the next turn.
 
 ## switch
@@ -1302,8 +1303,6 @@ fn run(n: int) -> int
 	return n;
 }
 ```
-
-A local that a `defer` names cannot move into an `own` parameter, since the deferred statement would read it after the move. [Chapter 11]({{% relref "11-ownership" %}}) shows that refusal.
 
 ### How antic builds it
 

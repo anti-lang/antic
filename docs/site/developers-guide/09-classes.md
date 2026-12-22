@@ -29,10 +29,10 @@ A Java object lives on the heap behind a reference. It starts with a header of 1
 
 A class is used as a value or behind a pointer, and the program chooses.
 
-- `Circle { r: 2.0 }` is a value. As a local it lives in the frame, and as a field it lies inline in its owner. The literal names fields of the whole chain in any order, and defaults fill the rest. Outside the class it names `pub` fields only.
+- `Circle { r: 2.0 }` makes a class value where it stands. In a `let` it lives in the frame, as a field of a class it lies inline in its owner, and as an element it lies in its array. It stays there: it is never copied, passed or returned, and `&c` hands it on. The literal names fields of the whole chain in any order, and defaults fill the rest. Outside the class it names `pub` fields only.
 - `alloc Circle { r: 2.0 }` makes the object on the heap and gives a `*Circle`. `delete(p)` tears it down and frees it. Nothing frees a heap object but `delete`.
 - `&c` is a `*Circle`. It converts to `*Shape` and to `*Object` without a cast and without a change of the address, since the base lies at offset 0.
-- A value never converts. A `Circle` is no `Shape`, and `c.super` is its base part.
+- A value never converts. A `Circle` is no `Shape`, and `&c.super` points at its base part.
 
 A pointer to a class says what the object is at run time.
 
@@ -40,7 +40,7 @@ A pointer to a class says what the object is at run time.
 - A pointer to an interface takes `as?` as well. A struct behind it gives `none`.
 - `as` goes to a base and never down. `p as *Box` on a `*Shape` is refused, and the message names `as? *Box`.
 - `==` on two class pointers compares the identity of the objects.
-- `p.type_name()` gives the name of the class. Every class has the five functions of `Object`: `type_name`, `to_text`, `serialize`, `copy` and `destruct`.
+- `p.type_name()` gives the name of the class. Every class has the four functions of `Object`: `type_name`, `to_text`, `serialize` and `destruct`.
 
 ```anti
 //! name: objects
@@ -96,7 +96,7 @@ pub fn radius(c: *Circle) -> f32
 	return c.r;
 }
 
-pub fn drop(own c: *Circle)
+pub fn drop(c: *Circle)
 {
 	delete(c);
 }
@@ -183,9 +183,10 @@ class Base { protected x: int = 0, }
 //! error: the literal of `Point` misses the field `x`
 class Point { pub x: int, pub y: int = 0, }
 
-fn origin() -> Point
+fn origin() -> int
 {
-	return Point { };
+	let p = Point { };
+	return p.y;
 }
 ```
 
@@ -202,9 +203,10 @@ class Base { pub x: int = 0, }
 
 class Derived inherits Base { pub y: int = 0, }
 
-fn slice(d: Derived) -> Base
+fn slice(d: *Derived) -> int
 {
-	return d;
+	let b: Base = *d;
+	return b.x;
 }
 ```
 
@@ -254,14 +256,14 @@ define hidden noundef i64 @objects.main() noinline #0 {
 ...
   store ptr @objects.Circle.table$3awritten, ptr
 ...
-<{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy, ptr @objects.Circle.copy,
+<{ ptr @objects.Circle.descriptor$3awritten, ptr @anti_lang_Object_type_name, ptr @anti_lang_Object_to_text, ptr @anti_lang_Object_serialize, ptr @objects.Circle.destroy,
 ```
 
-The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 8 pointers.
+The last line is cut from the global `@objects.Circle.table$3awritten`, the table `objects.Circle.table:written` with its `:` escaped, which holds 7 pointers.
 
 - Entry 0 points at the descriptor of the class, which the section on descriptors describes.
-- Entries 1 to 5 are the five functions of `Object`. `destroy` and `copy` are functions the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
-- Entries 6 and 7, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
+- Entries 1 to 4 are the four functions of `Object`. `destroy` is the teardown that the compiler writes for each class. `type_name`, `to_text` and `serialize` are the root's, in the runtime.
+- Entries 5 and 6, at the end of the line, are `Circle.area` and `Shape.move`, the `pub` functions of the chain in the order of their declaration.
 
 `%s0` is the local `c`, 40 bytes in the frame of `main`. A class value is its bytes, with no header before them and no allocation, and the literal stores the same table pointer into it.
 
@@ -301,7 +303,7 @@ Where it lives: `lower_class_record` and `table_of` of `src/antic/lower_desc.c` 
 | Cost | Dev | Release |
 |---|---|---|
 | Bytes of an object | 8 for the table pointer, then the fields of the chain in C layout: `Dot` 8, `Circle` 40 | the same |
-| Bytes per class in read-only data | a table of 8 bytes per entry, 8 entries before the first `pub` function, and a descriptor | the same |
+| Bytes per class in read-only data | a table of 8 bytes per entry, 5 entries before the first `pub` function, and a descriptor | the same |
 | A class value as a local or a field | no allocation, one store of the table pointer, one store per field | the same |
 | `alloc T { }` | one `malloc`, one test, the same stores | the same |
 | `delete(p)` | one call of `anti_rt_delete` | the same |
@@ -354,7 +356,7 @@ The choice between a class and the other forms:
 
 For a Java programmer:
 
-- `let c = Circle { };` is a value in the frame. `let d = c;` copies it, and the two do not share state. `alloc` gives the object that a Java reference would name.
+- `let c = Circle { };` is a value in the frame. `let d = c;` is refused, and `let d = &c;` names the same object. `alloc` gives the object that a Java reference would name.
 - Nothing collects a heap object. Each `alloc` has one `delete`.
 - An object has 8 bytes before its fields, the table pointer, and no lock word and no hash.
 
@@ -365,7 +367,7 @@ For a C programmer:
 
 For a C++ programmer:
 
-- A class value passed where its base is expected is refused. Nothing slices.
+- A class value is never passed or copied, so nothing slices.
 - Every class has a table, also one with no `pub` function. A type without behaviour is a struct.
 - `==` on two class pointers compares the objects by identity, and no class changes that.
 
@@ -469,7 +471,7 @@ pub fn meter(start: int) -> *Meter
 	return alloc Meter(start);
 }
 
-pub fn end(own m: *Meter)
+pub fn end(m: *Meter)
 {
 	delete(m);
 }
@@ -643,7 +645,7 @@ b0:
     call void @build.Meter.construct(%1, %0)
     ret ptr %1
 }
-fn build.end(%0: ptr nonnull deref(size_of build.Meter) own) {
+fn build.end(%0: ptr nonnull deref(size_of build.Meter)) {
 b0:
     %1 = addr @build.Meter.descriptor:written
     call void @anti_rt_delete(%0, %1)
@@ -674,7 +676,7 @@ b0:
 
 The same function serves a local. At the end of the block of `scoped`, the compiler calls the teardown of `n` with no free at the end.
 
-Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field`, `lower_destroy_owned` and `lower_class_copy` of `src/antic/lower_owning.c` write the functions `destroy` and `copy` of each class and the teardown of locals. `anti_rt_delete_from` and `anti_rt_destroy_from` of `src/rt/object.c`.
+Where it lives: `lower_run_construct` of `src/antic/lower_class.c` calls the chain of `construct`. `teardown_field` and `lower_destroy_owned` of `src/antic/lower_owning.c` write the teardown of each class and of locals. `anti_rt_delete_from` and `anti_rt_destroy_from` of `src/rt/object.c`.
 
 ### What it costs
 
@@ -696,7 +698,7 @@ The choice among the forms that make and end an object:
 
 - A literal with defaults runs no function of the class. It costs the stores of the fields.
 - A `construct` without parameters runs after every literal and every `alloc`, one direct call per class of the chain that declares one. It suits an invariant that every object needs.
-- `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which calls the literal or the constructor and returns the value.
+- `Circle(args)` with a `construct` that takes them is the one constructor of the class. A second way to make an object is a static function with a name, which returns the pointer of an `alloc`.
 - `destruct` runs for every value of the class, at `delete` or at the end of a block. A cleanup that belongs to one place in one function, and not to every value, is a `defer` of [chapter 4]({{% relref "04-flow" %}}).
 
 ### Pitfalls
@@ -716,7 +718,7 @@ For a C++ programmer:
 
 - A failed `construct` runs the destructor of each base whose `construct` completed and tears down the fields already set, as in C++. The destructor of the failing class itself does not run. A `defer` with a flag releases what the failing path holds in a local.
 - The teardown runs `destruct` of the class and its bases first and the fields after them. C++ destroys the members of a class before its bases.
-- No copy constructor exists. `=` copies a class value that owns nothing and is refused for one that owns something.
+- No copy constructor and no move constructor exist. A class value is never copied. A thing that is copied is a struct.
 
 ## Fields and methods
 
@@ -813,9 +815,9 @@ pub class Circle inherits Shape
 		return self.r * self.r;
 	}
 
-	pub fn unit() -> Circle
+	pub fn unit() -> *Circle
 	{
-		return Circle { r: Shape.UNIT };
+		return alloc Circle { r: Shape.UNIT };
 	}
 }
 
@@ -874,7 +876,8 @@ fn main() -> int
 	let b = Box { w: 3.0, h: 4.0 };
 	let u = Up { };
 	let first = advance(&u);
-	io.println(f"area {any_area(&c)} {any_area(&b)} {circle_area(&c)}, scaled {c.scaled()} {c.scaled()}, twice {twice(&b)}, step {first} {advance(&u)}");
+	io.println(f"area {any_area(c)} {any_area(&b)} {circle_area(c)}, scaled {c.scaled()} {c.scaled()}, twice {twice(&b)}, step {first} {advance(&u)}");
+	delete(c);
 	return 0;
 }
 ```
@@ -967,10 +970,10 @@ b1:
     call void @anti_rt_table_unset(%3, 5)
     unreachable
 b2:
-    %4 = mul i64 6, size_of ptr
+    %4 = mul i64 5, size_of ptr
     %5 = ptradd %1, %4
     %6 = load ptr %5 !entry
-    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.Shape.descriptor:written 6
+    %7 = call f32 %6 via @calls.fn.0(%0) table @calls.Shape.descriptor:written 5
     ret f32 %7
 }
 fn calls.twice(%0: ptr nonnull deref(size_of calls.Shape)) -> f32 {
@@ -982,7 +985,7 @@ b0:
 
 - `load ptr %0 !table` reads the table pointer from the object.
 - The compare with 0 and the block `b1` are the dev check of the last section.
-- `6 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the five functions of the root come before it.
+- `5 * size_of ptr` is the offset of the entry. `area` is the first `pub` function of the chain. The descriptor and the four functions of the root come before it.
 - `load ptr %5 !entry` reads the function, and the call passes the object as `self`. The words after the arguments record the class and the slot for the whole-program pass.
 
 `twice` calls the private function `doubled`. It is one direct call in dev mode too, with no load.
@@ -993,7 +996,7 @@ A release build runs the whole-program pass over the IR of every module. A call 
 <calls.any_area>:
 ...
 movq (%rdi), %rax
-jmpq *0x30(%rax)
+jmpq *0x28(%rax)
 ...
 <calls.twice>:
 vmovss 0x8(%rdi), %xmm0
@@ -1012,7 +1015,7 @@ movq %rax, 0x8(%rdi)
 retq
 ```
 
-- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x30`, which is 6 times 8. The call is the last thing the function does, so it is a jump.
+- `any_area` keeps its dispatch, since `Circle` and `Box` both fill `area`. It loads the table and calls through the entry at `0x28`, which is 5 times 8. The call is the last thing the function does, so it is a jump.
 - `twice` has the body of `doubled` in place.
 - `circle_area` calls `area` on a `*Circle`. No class below `Circle` replaces it, so the call is direct, and `opt` inlines `area` and the private `square` into three instructions.
 - `advance` calls `step` on a `*Counter`, an abstract class. `Up` is the only class of the program that fills `step`, so the pass binds the call to `Up.step`, and the increment stands in place.
@@ -1247,14 +1250,14 @@ b0:
     ret i64 %7
 ...
     %1 = load ptr %0 !table
-    %2 = mul i64 10, size_of ptr
+    %2 = mul i64 9, size_of ptr
     %3 = ptradd %1, %2
     %4 = load ptr %3 !entry
     store ptr %0, %5
 ```
 
 - `render` loads the object and the table, and calls entry 2 of the table with the object. The function that it reaches is `Circle.draw` itself. No code stands between the two.
-- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 10 here.
+- `rank_of_circle` makes a pointer to an interface from a `*Circle`. The object may be of a class below `Circle`, so its own table names the table for `Named`, at entry 9 here.
 - For a struct the table is a constant, since a struct has no type below it.
 
 Each type has one table per interface it implements.
@@ -1274,7 +1277,7 @@ Entry 0 of such a table is the teardown of the type, which `delete` calls, or nu
 testb $0x1, %dl
 je
 movq (%rdi), %rax
-movq 0x48(%rax), %rax
+movq 0x40(%rax), %rax
 jmpq *0x10(%rax)
 leaq
 movq %rsi, %rdi
@@ -1335,7 +1338,7 @@ pub class Disc implements Shape
 	}
 }
 
-fn area_of<S: Shape>(s: *S) -> int
+fn area_of<S: Shape>(s: S) -> int
 {
 	return s.area();
 }
@@ -1370,7 +1373,7 @@ retq
 testb $0x1, %dl
 cmovneq %rsi, %rdi
 movq (%rdi), %rax
-movq 0x38(%rax), %rax
+movq 0x30(%rax), %rax
 jmpq *0x10(%rax)
 ...
 <routes.by_class>:
@@ -1380,7 +1383,7 @@ retq
 ```
 
 - `by_face` is the interface call: the load of the table and the jump through entry 2. Before it stands the conversion, which loads the table of the class and its entry for `Shape`.
-- `by_copy` calls the copy `area_of<Square>`, which `opt` inlined. The copy knows its type and calls `Square.area` as `by_class` does.
+- `by_copy` calls the copy `area_of<*Square>`, which `opt` inlined. The copy knows its type and calls `Square.area` as `by_class` does.
 - `by_class` calls `area` on a `*Square`. No class below `Square` replaces it, so the call is direct and the body stands in place.
 
 The choice among the forms that call one of a set of implementations:
@@ -1495,7 +1498,7 @@ export struct Money
 	}
 }
 
-fn largest<T: lt>(own a: T, own b: T) -> T
+fn largest<T: lt>(a: T, b: T) -> T
 {
 	if a < b {
 		return b;
@@ -1792,7 +1795,7 @@ retq
 
 `pay` is one instruction: the call of `add` on the struct is inlined and the two values travel in registers. `sum` has `Vec2.add` inlined too. It reads the four fields and adds them, and no `Vec2` is left.
 
-The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class, entry 6, the first `pub` function of `Board`.
+The brackets of a type with the hooks are calls in the same way. An `operator fn` of a class body is `pub`, so `b[(2, 2)]` on a `*Board` is a call through the table of the class, entry 5, the first `pub` function of `Board`.
 
 ```ir excerpt=cells target=linux-x86_64 mode=release
 fn cells.corner(%0: ptr nonnull deref(size_of cells.Board)) -> i64 {
@@ -1802,13 +1805,13 @@ b0:
     %2 = ptradd %1, offset_of (int, int)._1
     store i64 2, %2
     %3 = load ptr %0 !table
-    %4 = mul i64 6, size_of ptr
+    %4 = mul i64 5, size_of ptr
     %5 = ptradd %3, %4
     %6 = load ptr %5 !entry
-    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 6
+    %7 = call i64 %6 via @cells.fn.0(%0, %1) table @cells.Board.descriptor:written 5
 ```
 
-The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 7, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
+The call passes the object and the tuple. `b[(0, 2)] = v` in `put` is the call of entry 6, `set_index`, with the tuple and the value after it. `Board` is the one class of the program that fills both entries, so a release build binds the two calls and inlines them.
 
 ```llvm excerpt=cells target=linux-x86_64 mode=release keep=functions
 define hidden noundef i64 @cells.corner(
@@ -1904,10 +1907,10 @@ fn main() -> int
 {
 	let obj = alloc Circle { r: 2.5 };
 	defer delete(obj);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	obj.serialize(&b);
 	io.println(b.text());
-	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
+	let arena = mem.ArenaAllocator(mem.LibcAllocator.shared(), 4096);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let circle = back as? *Circle else { return 1; };
 	io.println(f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}");

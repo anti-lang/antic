@@ -64,9 +64,9 @@ A function body draws its statements from the constructs of
   `none`
 - `may fail` with `catch e`, `catch`, a handler that yields `none`, `try` and
   `fail`
-- ownership: a move into an `own` parameter, an owning field, `alloc` and
-  `delete` and a resource returned by value, each torn down on every exit of
-  its block
+- ownership: an `own` field, `alloc` and `delete`, a function that deletes
+  the object it is given and one that returns a new one
+- a class value torn down on every exit of its block
 - closures that read and change the locals they capture
 - `defer` at the end of a block
 - `thread.parallel` over a slice, `thread.start` over a tuple, and an

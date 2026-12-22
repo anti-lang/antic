@@ -425,7 +425,7 @@ The value comes back in `rax` and the flag in `rdx`. The function has no branch:
 
 A C header writes a `?T` as `struct anti_opt_<T>` with the fields `value` and `has`, `struct anti_opt_int` for a `?int`.
 
-A `?T` of a class value that owns something is torn down only when its flag is set. [Chapter 11]({{% relref "11-ownership" %}}) describes teardown.
+A `?T` holds no class value, so it is copied as its bytes and has no teardown. [Chapter 11]({{% relref "11-ownership" %}}) gives the rule.
 
 Where it lives: `TYPE_OPTIONAL` and `types_with_none` of `src/antic/types.c` make the type, and `src/antic/layout.c` lays it out as a struct. `lower_optional_flag` and `lower_set_optional` of `src/antic/lower.c` read and write the flag. `src/antic/header.c` writes the C struct.
 

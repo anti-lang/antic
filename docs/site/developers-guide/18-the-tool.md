@@ -72,7 +72,7 @@ export fn same_c(a: ?*byte, b: ?*byte) -> bool
 
 fn main() -> int
 {
-	let b = Builder.new();
+	let b = Builder { };
 	b.append("one");
 	b.append(" two");
 	let whole = b.text();
@@ -317,12 +317,12 @@ Visibility exists in the checker alone. A private function has the same symbol a
 ...
 define hidden void @visible.Counter.bump(ptr noundef nonnull dereferenceable(24) %p0, i64 noundef %p1)
 ...
-ptr @visible.Counter.copy, ptr @visible.Counter.add, ptr @visible.Counter.probed }>
+ptr @visible.Counter.destroy, ptr @visible.Counter.add, ptr @visible.Counter.probed }>
 ```
 
 - `add` calls `bump` by its symbol, with `self` and the step as the two arguments. No load of the table precedes the call.
 - `bump` is `hidden`, as every function of the module is.
-- The table of `Counter` ends with `add` and `probed` after the five functions of `Object`. It has 8 entries, and none is `bump`.
+- The table of `Counter` ends with `add` and `probed` after the four functions of `Object`. It has 7 entries, and none is `bump`.
 
 The interface in the library file of a module carries its `pub` items and the `pub` functions of each class. It carries the name alone of each private function of a class, so a message names it as private. A generic carries every function of its body, private ones included, since a module that makes a copy compiles them. The IR of the file holds the body of every function, for the release build that compiles the whole program. The C header of `--lib` declares the exported items alone.
 
@@ -379,7 +379,7 @@ A library file serves every target. Its IR holds no size and no offset, only sym
 The interface in the file carries what another module may name, and what the checker of that module needs:
 
 - every `pub` item, with its type as the source spells it, so `anti doc` writes `f64` where the source writes `f64`;
-- the parameter names of each function, its defaults, its `own` parameters and its `may fail` flag;
+- the parameter names of each function, its defaults and its `may fail` flag;
 - the value of each constant, and the default of each field, a function it names included;
 - each class with its `pub` functions, its constants, and the name alone of each private function;
 - the checked tree of each generic function and type, with every function of its body;
