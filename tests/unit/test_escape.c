@@ -252,6 +252,84 @@ static void more_than_one_place(void)
            "\n  if c { p = &a; } if p != none { p.q = &x; } }");
 }
 
+/* A function that has the address of a local may put a pointer of its own
+   into it, so a store through what the local holds may leave the function.
+   Each case points the local at `a` after the call. */
+#define SHARED(items, make, then) \
+    items "\nfn f(c: bool) { let x = 1; let a = H { q: none };\n" \
+          "  " make " if c { " then " = &a; }\n" \
+          "  if let p = " then " { p.q = &x; } }"
+#define SHARED_ITEMS \
+    "struct H { q: ?*int }\nlet gh: ?*H = none;\n" \
+    "fn setp(c: *?*H) { *c = gh; }"
+
+static void put_by_a_call(void)
+{
+    refuses(SHARED(SHARED_ITEMS, "let t: ?*H = none; setp(&t);", "t"), 6, 24,
+            X_ENDS("24"));
+    refuses(SHARED(SHARED_ITEMS " struct S { h: ?*H, n: int }\n"
+                   "fn setq(s: *S) { s.h = gh; }",
+                   "let t = S { h: none, n: 1 }; setq(&t);", "t.h"), 7, 26,
+            X_ENDS("25"));
+    refuses(SHARED(SHARED_ITEMS " class M { pub h: ?*H = none,\n"
+                   "  pub fn go(self) { self.h = gh; } }",
+                   "let m = M { }; m.go();", "m.h"), 7, 26, X_ENDS("25"));
+    refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
+                   "  fn construct(self) { self.h = gh; } }",
+                   "let m = K { };", "m.h"), 7, 26, X_ENDS("25"));
+    /* The object of a field, and that of the class above. */
+    refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
+                   "  fn construct(self) { self.h = gh; } }\n"
+                   "class E { pub k: K = K { }, }",
+                   "let m = E { };", "m.k.h"), 8, 28, X_ENDS("26"));
+    refuses(SHARED(SHARED_ITEMS " class K { pub h: ?*H = none,\n"
+                   "  fn construct(self) { self.h = gh; } }\n"
+                   "class E inherits K { }",
+                   "let m = E { };", "m.h"), 8, 26, X_ENDS("26"));
+    /* The address was given before the last `=`, and a later call uses it. */
+    refuses(SHARED(SHARED_ITEMS,
+                   "let t: ?*H = none; let p = &t; t = none; setp(p);", "t"),
+            6, 24, X_ENDS("24"));
+    /* A literal and a `defer` see every `=` of the function. */
+    checks(SHARED(SHARED_ITEMS " fn run(g: fn()) { g(); }",
+                  "let t: ?*H = none; run(fn() { setp(&t); });", "t"),
+           "5:38: " HOLDS("t", "&a") "\n6:24: " X_ENDS("24") "\n");
+    checks(SHARED(SHARED_ITEMS, "let t: ?*H = none; { defer setp(&t); }",
+                  "t"),
+           "5:35: " HOLDS("t", "&a") "\n6:24: " X_ENDS("24") "\n");
+    refuses(SHARED(SHARED_ITEMS " struct O { h: ?*H,\n"
+                   "  operator fn eq(self, b: O) -> bool { self.h = gh;\n"
+                   "    return true; } }",
+                   "let t = O { h: none }; let u = t == t;", "t.h"), 8, 26,
+            X_ENDS("26"));
+    refuses(SHARED(SHARED_ITEMS " class I { pub h: ?*H = none,\n"
+                   "  operator fn next(self) -> ?int { self.h = gh;\n"
+                   "    return none; } }",
+                   "let t = I { }; for v in t { }", "t.h"), 8, 26,
+            X_ENDS("26"));
+    refuses(SHARED(SHARED_ITEMS,
+                   "let t: [2]?*H = [none, none]; for e in &t { setp(e); }",
+                   "t[0]"), 6, 27, X_ENDS("24"));
+    refuses(SHARED_ITEMS "\nfn f(c: bool) { let x = 1; let a = H { q: none };\n"
+            "  let t: (?*H, int) = (none, 1); setp(&t.0);\n"
+            "  if c { t.0 = &a; } let (p, n) = t;\n"
+            "  if let q = p { q.q = &x; } }", 7, 24, X_ENDS("25"));
+    /* The parts keep their origins otherwise. */
+    passes("struct H { q: ?*int }\nstruct S { h: ?*H, p: ?*int }\n"
+           "fn look(s: *S) { }\n"
+           "fn f(p: *int) -> int { let s = S { h: none, p: none };\n"
+           "  look(&s); let t = S { h: none, p: p }; seen = none;\n"
+           "  if t.h == none { return 1; } return 2; }");
+    passes("struct H { q: ?*int }\nstruct S { a: ?*int, b: ?*int }\n"
+           "fn look(s: *S) { }\nfn f(p: *int) { let s = S { a: p, b: none };\n"
+           "  look(&s); seen = s.b; }");
+    /* A union has one place for all its fields. */
+    refuses("struct H { q: ?*int }\nunion U { a: ?*H, b: ?*H }\n"
+            "fn f() -> ?*H { let a = H { q: none }; let u = U { a: &a };\n"
+            "  return u.b; }", 4, 10,
+            "`&a` refers to the local `a`, which ends at line 22");
+}
+
 /* A value goes from local to local, one step per turn of a loop. */
 static void through_the_turns(void)
 {
@@ -317,6 +395,11 @@ static void other_exits(void)
     passes("class D { pub n: int = 0,\n"
            "  fn construct(keep self, n: int) { seen = &self.n; } }\n"
            "fn f() -> *D { return alloc D(5); }");
+    /* The object of a field lies in the memory of `alloc` as well. */
+    passes("class D { pub n: int = 0,\n"
+           "  fn construct(keep self) { seen = &self.n; } }\n"
+           "class O { pub d: D = D { }, }\n"
+           "fn f() -> *O { return alloc O { d: D { } }; }");
     refuses("class D { pub n: int = 0,\n"
             "  fn destruct(keep self) { seen = &self.n; } }", 2, 6,
             "`destruct` keeps no `self`, since the object ends with it");
@@ -383,6 +466,7 @@ void test_escape(void)
     carries();
     passed_alone();
     more_than_one_place();
+    put_by_a_call();
     through_the_turns();
     out_of_order();
     behind_a_pointer();

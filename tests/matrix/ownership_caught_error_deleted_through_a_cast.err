@@ -1,0 +1,2 @@
+ownership_caught_error_deleted_through_a_cast.anti:18:10: error: the handler deletes `e` itself
+ownership_caught_error_deleted_through_a_cast.anti:26:11: error: the handler deletes `e` itself

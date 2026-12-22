@@ -1,0 +1,34 @@
+//! The handler deletes the error it binds, so no `delete` of a cast of it
+//! stands in the block.
+
+import anti.lang;
+
+class Refused inherits Error
+{
+}
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn cast()
+{
+	failing() catch e {
+		delete(e as *lang.Error);
+	};
+}
+
+fn checked()
+{
+	failing() catch e {
+		if let x = e as? *Refused {
+			delete(x);
+		}
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}

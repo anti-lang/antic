@@ -466,6 +466,13 @@ each, until Eddie reviews them.
 - `[provisional]` `M-12`: a place that a pointer reaches lies outside the
   scope of every local, the memory of `alloc` in the same function included.
   Reason: the check cannot follow where that memory ends.
+- `[provisional]` `M-12`: a pointer read from a local may lead outside every
+  local where the program gives the address of that local or of a part of it:
+  by `&`, a slice, the `self` of a call, the operand of a hook or `for x in
+  &e`. So may one read from an object whose `construct` runs. A store of a
+  local reference through that pointer is refused in the whole function.
+  Reason: the function that has the address may put any pointer into the local,
+  at the call or later, and its body is not read.
 - `[provisional]` `M-12`: a `return` in a function literal is refused for a
   reference to a local of the function around it, as for one of its own. The
   rule speaks of the function of the local, which the literal does not leave.
@@ -488,6 +495,11 @@ each, until Eddie reviews them.
 - `[provisional]` `E-7`: an argument at a `keep` parameter that is the error a
   `catch` binds is refused as a store of it is: "`e` outlives its `catch`".
   Reason: the rule refuses the store and gives no text.
+- `[provisional]` `E-7`: `fail` hands on the error by its name alone. `fail e as
+  *Error;` and `fail x;` of an `if let x = e as? *T` are refused with "`e`
+  outlives its `catch`", and `delete` of either with "the handler deletes `e`
+  itself". Reason: the rule names `fail e;`, and the handler deletes the object
+  at every other exit.
 - `[provisional]` `LIB-14`: the collections have no `delete_all` until step
   L4, and the `own` mark stays on pointers and slices of today. Reason: the
   value model needs neither.

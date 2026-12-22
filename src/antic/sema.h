@@ -85,6 +85,11 @@ struct symbol {
     const struct const_value *value; /* SYMBOL_CONST */
     enum eval_state state;          /* SYMBOL_CONST */
     bool address_taken;             /* SYMBOL_LOCAL, SYMBOL_PARAM */
+    /* The address of the variable or of a part of it is a value of the
+       program: by `&`, a slice, the `self` of a call or the operand of a
+       hook. A capture and the needs of the lowering set address_taken
+       alone. */
+    bool address_given;
     bool read_only;                 /* the variable of a `for` */
     /* Set for `for x in e`. The variable is a copy of each element of
        e, and this holds the source of e. Empty for every other one. */

@@ -1255,6 +1255,7 @@ static struct type *for_over_element(struct checker *c, struct stmt *s)
     } else if (!sema_is_error(over)) {
         element = over->element;
         if (s->as.for_loop.by_pointer) {
+            sema_mark_address_given(s->as.for_loop.over);
             element = types_pointer(c->types, element);
         } else if (sema_refuse_class_value(c, s->as.for_loop.over->pos,
                                            element)) {

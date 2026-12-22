@@ -60,19 +60,37 @@ const struct struct_field *sema_bitfield_of(const struct expr *e)
     return f != NULL && f->bits != 0 ? f : NULL;
 }
 
-void sema_mark_address_taken(struct expr *e)
+/* The variable whose own memory the place e lies in, or NULL. */
+static struct symbol *root_of(struct expr *e)
 {
     while (e->kind == EXPR_INDEX || e->kind == EXPR_FIELD) {
         struct expr *base = e->kind == EXPR_INDEX ? e->as.index.base
                                                   : e->as.field.base;
         if (base->type->kind == TYPE_POINTER ||
             base->type->kind == TYPE_SLICE) {
-            return;
+            return NULL;
         }
         e = base;
     }
-    if (e->kind == EXPR_NAME && e->symbol != NULL) {
-        e->symbol->address_taken = true;
+    return e->kind == EXPR_NAME ? e->symbol : NULL;
+}
+
+void sema_mark_address_taken(struct expr *e)
+{
+    struct symbol *sym = root_of(e);
+
+    if (sym != NULL) {
+        sym->address_taken = true;
+        sym->address_given = true;
+    }
+}
+
+void sema_mark_address_given(struct expr *e)
+{
+    struct symbol *sym = root_of(e);
+
+    if (sym != NULL) {
+        sym->address_given = true;
     }
 }
 

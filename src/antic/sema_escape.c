@@ -68,6 +68,7 @@ struct escape_local {
     int ends;                       /* the line of the closing brace */
     int loops;                      /* the loops around the declaration */
     bool loose;                     /* see is_loose */
+    bool shared;                    /* see held_in */
     struct origin value;
     /* The parts of the value that have an origin, valid when parted is
        true. A part the list does not name has none then. value stays the
@@ -245,6 +246,7 @@ static size_t declare(struct escape_walk *w, const struct symbol *sym,
     r->ends = ends;
     r->loops = w->looped;
     r->loose = is_loose(w, sym);
+    r->shared = sym != NULL && sym->address_given;
     return w->count++;
 }
 
@@ -470,6 +472,20 @@ static const struct type *under_none(const struct type *t)
     return t != NULL && t->kind == TYPE_OPTIONAL ? t->element : t;
 }
 
+/* The origin o of the value of r or of a part of it, as a statement reads it.
+   DESIGN: a function that has the address of a local may put any pointer
+   into it, and no `=` of this body shows it. The address may have been
+   given earlier and used by a later call, so it counts for the whole body.
+   A `construct` has the address of the object it makes. A pointer read from
+   such a local may therefore lead outside every local, a part that no
+   record names included. The parts keep their origins otherwise, so a lent
+   one does not spread. */
+static struct origin held_in(const struct escape_local *r, struct origin o)
+{
+    o.elsewhere = o.elsewhere || r->shared;
+    return o;
+}
+
 /* The origin of a part of the value of r that no record follows. DESIGN:
    a part read from an aggregate parameter is not derived from it, as a
    pointer read from a field through one is not, by `M-14`. That leaves one
@@ -481,7 +497,7 @@ static const struct type *under_none(const struct type *t)
 static struct origin part_of_whole(const struct escape_walk *w,
                                    const struct escape_local *r)
 {
-    struct origin o = r->value;
+    struct origin o = held_in(r, r->value);
 
     if (o.lent > 0 &&
         !is_view(under_none(w->locals[o.lent - 1].symbol->type))) {
@@ -589,7 +605,7 @@ static struct origin part_value(const struct escape_walk *w,
 
     if (r != NULL && r->parted && part_key_of(w, e, &key)) {
         const struct escape_part *part = find_part(r, &key);
-        return part != NULL ? part->value : no_origin;
+        return held_in(r, part != NULL ? part->value : no_origin);
     }
     return r != NULL ? part_of_whole(w, r) : value_of(w, base);
 }
@@ -825,6 +841,49 @@ static struct origin call_value(const struct escape_walk *w,
     return y.value;
 }
 
+/* The class whose `construct` runs when a value of the class t is made: t, a
+   class above it or the class of a field inside it. NULL where there is
+   none. keeping asks for one that keeps its `self`. met holds the classes
+   met in this walk. */
+static const struct type *constructs(const struct type *t, bool keeping,
+                                     struct ptr_set *met)
+{
+    const struct type *found;
+    size_t i;
+
+    while (t != NULL && t->kind == TYPE_ARRAY) {
+        t = t->element;
+    }
+    for (; t != NULL && t->kind == TYPE_CLASS && ptr_set_add(met, t);
+         t = t->base) {
+        for (i = 0; i < t->member_count; i++) {
+            if (sema_name_is(&t->members[i]->name, "construct") &&
+                (!keeping || sema_keeps(t->members[i]->symbol, 0))) {
+                return t;
+            }
+        }
+        for (i = 0; i < t->field_count; i++) {
+            found = t->fields[i].type != t->base
+                        ? constructs(t->fields[i].type, keeping, met)
+                        : NULL;
+            if (found != NULL) {
+                return found;
+            }
+        }
+    }
+    return NULL;
+}
+
+/* The answer of constructs in a walk of its own. */
+static const struct type *constructed(const struct type *t, bool keeping)
+{
+    struct ptr_set met = {0};
+    const struct type *found = constructs(t, keeping, &met);
+
+    ptr_set_free(&met);
+    return found;
+}
+
 /* The join of the origins of a list of values. */
 static struct origin list_value(const struct escape_walk *w,
                                 struct expr *const *list, size_t count)
@@ -854,7 +913,7 @@ static struct origin value_of(const struct escape_walk *w,
     switch (e->kind) {
     case EXPR_NAME:
         r = find(w, e->symbol);
-        return r != NULL ? r->value : other_place();
+        return r != NULL ? held_in(r, r->value) : other_place();
     case EXPR_NONE:
         return no_origin;
     case EXPR_UNARY:
@@ -913,6 +972,7 @@ static struct origin value_of(const struct escape_walk *w,
         for (i = 0; i < e->as.struct_lit.field_count; i++) {
             o = join(w, o, value_of(w, e->as.struct_lit.fields[i].value));
         }
+        o.elsewhere = o.elsewhere || constructed(e->type, false) != NULL;
         return o;
     case EXPR_SLICE_LIT:
         for (i = 0; i < e->as.slice_lit.field_count; i++) {
@@ -1095,12 +1155,19 @@ static void take_value(struct escape_walk *w, size_t at,
         return;
     }
     case EXPR_STRUCT_LIT:
+        /* The fields of a union lie in one place. */
+        if (value->type != NULL && value->type->is_union) {
+            return;
+        }
         for (i = 0; i < value->as.struct_lit.field_count; i++) {
             key.field = value->as.struct_lit.fields[i].name;
             set_part(&w->locals[at], &key,
                      value_of(w, value->as.struct_lit.fields[i].value));
         }
         w->locals[at].parted = true;
+        if (constructed(value->type, false) != NULL) {
+            w->locals[at].shared = true;
+        }
         return;
     case EXPR_NAME:
         from = find(w, value->symbol);
@@ -1111,6 +1178,7 @@ static void take_value(struct escape_walk *w, size_t at,
             set_part(&w->locals[at], &from->parts[i].key,
                      from->parts[i].value);
         }
+        w->locals[at].shared = w->locals[at].shared || from->shared;
         w->locals[at].parted = true;
         return;
     default:
@@ -1401,46 +1469,15 @@ static struct origin held_by(const struct escape_walk *w,
     return read_through(w, o);
 }
 
-/* The class whose `construct` keeps its `self` when a value of the class t
-   is made: t, a class above it or the class of a field inside it. NULL
-   where there is none. met holds the classes met in this walk. */
-static const struct type *keeps_itself(const struct type *t,
-                                       struct ptr_set *met)
-{
-    const struct type *found;
-    size_t i;
-
-    for (; t != NULL && t->kind == TYPE_CLASS && ptr_set_add(met, t);
-         t = t->base) {
-        for (i = 0; i < t->member_count; i++) {
-            if (sema_name_is(&t->members[i]->name, "construct") &&
-                sema_keeps(t->members[i]->symbol, 0)) {
-                return t;
-            }
-        }
-        for (i = 0; i < t->field_count; i++) {
-            found = t->fields[i].type != t->base
-                        ? keeps_itself(t->fields[i].type, met)
-                        : NULL;
-            if (found != NULL) {
-                return found;
-            }
-        }
-    }
-    return NULL;
-}
-
 /* Refuse e, an object of the class t that `T(args)` or `T { }` makes in
    place, when a `construct` keeps its `self`. The object is a local, and
    `self` a reference to it. Memory of `alloc` is none. */
 static void check_made(struct escape_walk *w, const struct expr *e,
                        const struct type *t)
 {
-    struct ptr_set met = {0};
     const struct type *keeper =
-        e != w->allocated && !w->quiet ? keeps_itself(t, &met) : NULL;
+        e != w->allocated && !w->quiet ? constructed(t, true) : NULL;
 
-    ptr_set_free(&met);
     if (keeper != NULL) {
         sema_check_at(w->c, NAME_ESCAPING_LOCAL, e->pos,
                       "`%s.construct` keeps `self`, so `alloc` makes the "
@@ -1544,6 +1581,29 @@ static void walk_list(struct escape_walk *w, struct expr *const *list,
     }
 }
 
+/* Whether the value of origin o is derived from the error that a `catch`
+   binds, which its handler deletes. */
+static bool of_caught(const struct escape_walk *w, struct origin o)
+{
+    return o.lent > 0 && w->locals[o.lent - 1].symbol->caught;
+}
+
+/* Refuse the `delete` of operand where it is the error that a `catch`
+   binds under another type. The checker refuses the name itself. */
+static void check_delete(struct escape_walk *w, const struct expr *operand)
+{
+    struct origin o = value_of(w, operand);
+    const struct name *n;
+
+    if (w->quiet || !of_caught(w, o) || operand->type == NULL ||
+        operand->type->kind != TYPE_POINTER) {
+        return;
+    }
+    n = &w->locals[o.lent - 1].symbol->name;
+    sema_error_at(w->c, operand->pos, "the handler deletes `%.*s` itself",
+                  (int)n->length, n->text);
+}
+
 /* DESIGN: a call that the compiler wrote is no argument of the program, so
    the calls of a format literal, of the hooks of a loop and of the default
    equality and hash are walked for their parts alone. */
@@ -1560,12 +1620,23 @@ static bool visit_expr(void *data, const struct expr *e)
         check_made(w, e, e->as.call.builds);
         walk_handler(w, &e->as.call.handler);
         return false;
+    case EXPR_OBJECT:
+        check_delete(w, e->as.object.operand);
+        return true;
     case EXPR_ALLOC:
         w->allocated = e->as.alloc.value;
         return true;
     case EXPR_STRUCT_LIT:
         check_made(w, e, e->type);
-        return true;
+        /* The objects of the fields of an object of `alloc` lie in its
+           memory. */
+        for (i = 0; e == w->allocated && i < e->as.struct_lit.field_count;
+             i++) {
+            w->allocated = e->as.struct_lit.fields[i].value;
+            walk_expr(w, e->as.struct_lit.fields[i].value);
+            w->allocated = e;
+        }
+        return e != w->allocated;
     case EXPR_BINARY:
         walk_expr(w, e->as.binary.left);
         walk_expr(w, e->as.binary.right);
@@ -1612,7 +1683,7 @@ static struct origin taken_part(const struct escape_walk *w,
     key.numbered = true;
     key.number = i;
     part = find_part(r, &key);
-    return part != NULL ? part->value : no_origin;
+    return held_in(r, part != NULL ? part->value : no_origin);
 }
 
 /* Declare the names a `let` binds, each with the origin of its part of the
@@ -1762,17 +1833,12 @@ static void walk_for(struct escape_walk *w, const struct stmt *s)
     leave_loop(w);
 }
 
-/* Whether the value of origin o is derived from the error that a `catch`
-   binds, which its handler deletes. */
-static bool of_caught(const struct escape_walk *w, struct origin o)
-{
-    return o.lent > 0 && w->locals[o.lent - 1].symbol->caught;
-}
-
 /* The value e leaves its function through a `return` or a `fail`. DESIGN: a
    function literal leaves to the function that calls it, which may hand the
    value on to any place. So it gives no reference to a local of the function
-   around it either. */
+   around it either. `fail e;` hands on the error of a `catch` by its name
+   alone, by `E-7`: the handler deletes the error at every other exit, that
+   of `fail e as *Error` among them. */
 static void walk_leaving(struct escape_walk *w, const struct expr *e,
                          bool fails)
 {
@@ -1782,7 +1848,8 @@ static void walk_leaving(struct escape_walk *w, const struct expr *e,
     o = value_of(w, e);
     if (o.count > 0) {
         refuse_local(w, e->pos, deepest(w, o));
-    } else if (!fails && of_caught(w, o)) {
+    } else if (of_caught(w, o) && !(fails && e->kind == EXPR_NAME &&
+                                    e->symbol != NULL && e->symbol->caught)) {
         refuse_lent(w, e->pos, o, NULL);
     }
 }

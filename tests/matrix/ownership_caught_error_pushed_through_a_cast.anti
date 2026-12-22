@@ -1,0 +1,22 @@
+//! The handler deletes the error it binds, and `e as *Error` is the same
+//! object, so no list takes it.
+
+import anti.collection.{List};
+import anti.lang;
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn store(l: *List<*lang.Error>)
+{
+	failing() catch e {
+		l.push(e as *lang.Error);
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}

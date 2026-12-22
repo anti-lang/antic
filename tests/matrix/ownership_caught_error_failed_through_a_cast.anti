@@ -1,0 +1,35 @@
+//! `fail e;` hands on the error a handler binds by its name alone. The handler
+//! deletes it where a cast of it leaves through `fail`.
+
+import anti.lang;
+
+class Refused inherits Error
+{
+}
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn cast() may fail
+{
+	failing() catch e {
+		fail e as *lang.Error;
+	};
+}
+
+fn checked() may fail
+{
+	failing() catch e {
+		if let x = e as? *Refused {
+			fail x;
+		}
+		fail e;
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}

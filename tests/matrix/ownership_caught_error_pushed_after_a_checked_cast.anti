@@ -1,0 +1,28 @@
+//! The handler deletes the error it binds, and what `if let` takes out of `e
+//! as? *T` is the same object, so no list takes it.
+
+import anti.collection.{List};
+import anti.lang;
+
+class Refused inherits Error
+{
+}
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn store(l: *List<*Refused>)
+{
+	failing() catch e {
+		if let x = e as? *Refused {
+			l.push(x);
+		}
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}

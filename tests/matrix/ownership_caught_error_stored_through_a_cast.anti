@@ -1,0 +1,26 @@
+//! The handler deletes the error it binds, and `e as *Error` is the same
+//! object, so no field takes it.
+
+import anti.lang;
+
+class Held
+{
+	pub e: ?*lang.Error = none,
+}
+
+fn failing() may fail
+{
+	fail "refused";
+}
+
+fn store(h: *Held)
+{
+	failing() catch e {
+		h.e = e as *lang.Error;
+	};
+}
+
+fn main() -> int
+{
+	return 0;
+}

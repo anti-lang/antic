@@ -881,7 +881,7 @@ The safety check `escaping-local` follows one function at a time and refuses wha
 - Passed to a parameter marked `keep`, as the value of `push` of a `List` is.
 - Passed inside another value. A struct that holds a reference, or a pointer to such a struct, goes to no function. Its parts are passed alone.
 
-A pointer that may lead to one of several places counts as leading to all of them. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
+A pointer that may lead to one of several places counts as leading to all of them. A pointer read from a local whose address the function gives away, by `&`, a slice or a call on it, may lead anywhere, so no reference is stored through it. A local that a `defer` or a function literal names holds what any `=` of the function gives it. An object whose `construct` has `keep self` is made by `alloc`.
 
 The message names the reference, its local and the line where the local ends.
 

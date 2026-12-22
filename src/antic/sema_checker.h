@@ -419,6 +419,9 @@ bool sema_refuse_worker_variable(struct checker *c, struct pos pos,
                                  const struct name *name);
 const struct struct_field *sema_bitfield_of(const struct expr *e);
 void sema_mark_address_taken(struct expr *e);
+/* The same for a walk by pointer over the array e, which needs no place of
+   its own for the lowering. */
+void sema_mark_address_given(struct expr *e);
 bool sema_spell(struct text *out, const struct expr *e);
 struct type *sema_usable_pointer(struct checker *c, const struct expr *e,
                                  struct type *t);
