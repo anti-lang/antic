@@ -372,3 +372,7 @@ each, until Eddie reviews them.
   the body is checked once. A conversion to a base is refused with it, since the
   body does not know its `T`. A pointer to a built-in type or to a struct still
   converts to `*T`, and the allocation of a container needs the first.
+- `[provisional]` `T-12`, `T-13`: `as` from a pointer that may be `none` to one that
+  may not is refused for every pointer, with "cannot convert `?*Derived` to `*Base`,
+  since it may be `none`, take the pointer with `if let`". The rules name no
+  conversion there, and `*T` never holds `none`.
