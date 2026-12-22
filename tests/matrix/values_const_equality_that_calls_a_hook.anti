@@ -1,0 +1,25 @@
+//! `==` of two constants of a struct with a field whose type gives `eq` calls
+//! that hook, and a call is no constant expression.
+
+struct Part
+{
+	n: int,
+
+	operator fn eq(self, o: Part) -> bool
+	{
+		return true;
+	}
+}
+
+struct Whole
+{
+	part: Part,
+}
+
+const W: Whole = Whole { part: Part { n: 1 } };
+const SAME: bool = W == W;
+
+fn main() -> int
+{
+	return 0;
+}

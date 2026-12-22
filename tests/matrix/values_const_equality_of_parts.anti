@@ -1,0 +1,45 @@
+//! `==` and `!=` of two constants of a type of parts compare the parts: tuples,
+//! structs, arrays and a `?T`, nested ones and a NaN among them.
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+struct Pair
+{
+	n: int,
+	s: str,
+}
+
+struct Outer
+{
+	pair: Pair,
+	rows: [2](int, f64),
+	maybe: ?int,
+}
+
+const NAN: f64 = 0.0 / 0.0;
+const P: Pair = Pair { n: 1, s: "x" };
+const A: Outer = Outer { pair: P, rows: [(1, 1.5), (2, 2.5)], maybe: 3 };
+const B: Outer = Outer { pair: P, rows: [(1, 1.5), (2, 2.5)], maybe: none };
+const TUPLE_SAME: bool = (1, "a") == (1, "a");
+const TUPLE_OTHER: bool = (1, "a") == (1, "b");
+const TUPLE_NOT: bool = (1, 2) != (1, 2);
+const STRUCT_SAME: bool = P == Pair { n: 1, s: "x" };
+const STRUCT_OTHER: bool = P == Pair { n: 2, s: "x" };
+const ARRAY_SAME: bool = [1, 2] == [1, 2];
+const ARRAY_NOT: bool = [1, 2] != [1, 3];
+const NESTED_SAME: bool = A == A;
+const NESTED_OTHER: bool = A == B;
+const NAN_SAME: bool = (1, NAN) == (1, NAN);
+const ZEROS: bool = (0.0, 1) == (-0.0, 1);
+
+fn main() -> int
+{
+	printf("tuple %d %d %d\n".ptr, TUPLE_SAME as c.int, TUPLE_OTHER as c.int, TUPLE_NOT as c.int);
+	printf("struct %d %d\n".ptr, STRUCT_SAME as c.int, STRUCT_OTHER as c.int);
+	printf("array %d %d\n".ptr, ARRAY_SAME as c.int, ARRAY_NOT as c.int);
+	printf("nested %d %d\n".ptr, NESTED_SAME as c.int, NESTED_OTHER as c.int);
+	printf("float %d %d\n".ptr, NAN_SAME as c.int, ZEROS as c.int);
+	return 0;
+}

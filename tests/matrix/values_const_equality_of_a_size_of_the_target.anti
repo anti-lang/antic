@@ -1,0 +1,9 @@
+//! `==` of two constant tuples with a part from `size_of`, which has no value
+//! before the target is known.
+
+const SAME: bool = (size_of(int), 1) == (8, 1);
+
+fn main() -> int
+{
+	return 0;
+}

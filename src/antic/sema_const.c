@@ -710,6 +710,37 @@ static void const_compare(enum token_kind op, const struct const_value *a,
     }
 }
 
+/* Whether the constants a and b hold equal parts, into equal, as the
+   default `==` compares them. Gives false where a part has no value before
+   the target is known. */
+static bool const_same(const struct const_value *a,
+                       const struct const_value *b, bool *equal)
+{
+    struct const_value out;
+    size_t i;
+
+    if (a->kind == CONST_SYMBOLIC || b->kind == CONST_SYMBOLIC ||
+        a->kind == CONST_REPEAT || b->kind == CONST_REPEAT) {
+        return false;
+    }
+    if ((a->kind != CONST_ARRAY && a->kind != CONST_STRUCT) ||
+        b->kind != a->kind) {
+        const_compare(TOKEN_EQ, a, b, false, &out);
+        *equal = out.as.boolean;
+        return true;
+    }
+    *equal = true;
+    for (i = 0; i < a->as.aggregate.count; i++) {
+        bool part;
+        if (!const_same(&a->as.aggregate.items[i], &b->as.aggregate.items[i],
+                        &part)) {
+            return false;
+        }
+        *equal = *equal && part;
+    }
+    return true;
+}
+
 /* The integer operation op of the constants a and b, whose operands have
    type operand, into out before it wraps. */
 static void const_integer(enum token_kind op, const struct type *operand,
@@ -1041,6 +1072,21 @@ static bool const_binary(struct checker *c, struct expr *e,
     }
     if (reports_undefined(c, e, e->type, &a, &b, true)) {
         return false;
+    }
+    /* The default `==` of a type of parts. A part with a hook of its own
+       makes a call. */
+    if (e->as.binary.equals) {
+        bool equal;
+        if (e->as.binary.eq_count > 0) {
+            return fail_const(c, e, "a call");
+        }
+        if (!const_same(&a, &b, &equal)) {
+            return fail_const(c, e, "`==` on a value from `size_of`");
+        }
+        out->kind = CONST_BOOL;
+        out->type = e->type;
+        out->as.boolean = equal == (op == TOKEN_EQ);
+        return true;
     }
     if (a.kind == CONST_SYMBOLIC || b.kind == CONST_SYMBOLIC) {
         out->type = e->type;
