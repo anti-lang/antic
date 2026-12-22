@@ -36,6 +36,9 @@ it shows the whole form.
   thread wait for the process to end. The function that `open` takes must
   therefore not wait for another thread, which may never come back. This
   holds for the job of L6 and its worker as well.
+- That function takes no lock that another thread may hold while it calls `get`
+  or `take`, such as the one of a `thread.Locked`. The other thread would wait
+  with the lock and the exit would never end.
 - An object that another thread still uses at exit is freed under it. The library
   does not wait for that thread.
 - A close may open a handle, which closes next. One that always opens another

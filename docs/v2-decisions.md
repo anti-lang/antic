@@ -213,6 +213,6 @@ each, until Eddie reviews them.
   alone.
 - `[provisional]` `LIB-3`, `E-6`, `K-10`: once the exit closes the handles, an
   operation on a stale handle on any other thread waits for the process to end
-  and does not abort. The thread that closes still aborts. Reason: the exit made
-  the handle stale and not the program, and the process ends with the status it
-  was given.
+  and does not abort, one on a handle that was stale before the exit included.
+  The thread that closes still aborts. Reason: the exit made the handle stale and
+  not the program, and the process ends with the status it was given.

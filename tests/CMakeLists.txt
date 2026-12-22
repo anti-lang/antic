@@ -2226,7 +2226,11 @@ set(handles_memory ON)
 if(ANTIC_HOST_TARGET STREQUAL "windows-arm64")
     set(handles_memory OFF)
 endif()
-antic_dev_inputs(std_objects std_fixtures io lang)
+antic_dev_imports(handles_modules "${CMAKE_CURRENT_SOURCE_DIR}/traps/handles.anti")
+foreach(module IN LISTS handles_modules)
+    antic_dev_object(${module})
+endforeach()
+antic_dev_inputs(std_objects std_fixtures ${handles_modules})
 list(JOIN std_objects "," std_objects)
 add_test(NAME handles_stale
     COMMAND "${CMAKE_COMMAND}"

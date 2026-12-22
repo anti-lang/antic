@@ -270,6 +270,10 @@ int anti_rt_thread_start(void (*body)(void));
    where the system keeps them elsewhere. Only macOS has one. */
 const void *anti_rt_thread_block(void);
 
+/* A number of the calling thread that no other running thread has. It
+   makes no thread-local variable, so it takes no memory. */
+uint64_t anti_rt_thread_number(void);
+
 /* The processors the machine that runs the program has online, at
    least 1. */
 int64_t anti_rt_processors(void);

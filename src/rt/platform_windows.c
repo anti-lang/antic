@@ -203,6 +203,11 @@ const void *anti_rt_thread_block(void)
     return NULL;
 }
 
+uint64_t anti_rt_thread_number(void)
+{
+    return GetCurrentThreadId();
+}
+
 int64_t anti_rt_processors(void)
 {
     DWORD n = GetActiveProcessorCount(ALL_PROCESSOR_GROUPS);

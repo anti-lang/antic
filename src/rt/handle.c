@@ -58,9 +58,17 @@ static int64_t closed = NONE;   /* the closed entry that opens next */
 static bool registered;         /* whether close_all runs at exit */
 static bool exiting;            /* whether close_all ever began */
 
-/* Whether the calling thread is the one that runs close_all. No lock
-   guards it, since each thread reads its own. */
-static _Thread_local bool closes;
+/* The number of the thread that runs close_all, once exiting is set.
+
+   DESIGN: the table holds it and no thread-local variable does. The first
+   access of one takes a block of the heap where the system keeps them
+   there, and the leak check would report the block of a thread that is
+   neither the one of main nor a worker of the pool, such as the one that
+   runs the functions of the signals. Two threads that exit at once run
+   close_all one after the other, since it registers again at its end
+   alone. The later one is then the thread that closes, and the earlier
+   one may wait, as the process ends with the later one. */
+static uint64_t closer;
 
 /* The nanoseconds of one wait of a thread that the exit outruns. */
 #define EXIT_WAIT 1000000000
@@ -103,9 +111,8 @@ static _Noreturn void stale(const unsigned char *operation, int64_t length)
                        text != NULL ? (const char *)text : "");
 }
 
-/* What a call does whose handle names no open entry of its kind. exits
-   says whether the exit had begun when the call looked. The caller holds no
-   lock.
+/* What a call does whose handle names no open entry of its kind. The
+   caller holds the lock, which this gives back.
 
    DESIGN: an exit closes the handles while other threads still run, so a
    handle that was right a moment ago is stale on them, and no fault of the
@@ -115,10 +122,12 @@ static _Noreturn void stale(const unsigned char *operation, int64_t length)
    handle that was stale before the exit, since the table keeps no record
    of why an entry closed. The thread that closes is the one the process
    waits for, so a stale handle there ends the program as ever. */
-static _Noreturn void refuse(bool exits, const unsigned char *operation,
-                             int64_t length)
+static _Noreturn void refuse(const unsigned char *operation, int64_t length)
 {
-    if (exits && !closes) {
+    bool waits = exiting && closer != anti_rt_thread_number();
+
+    anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
+    if (waits) {
         for (;;) {
             anti_rt_sleep(EXIT_WAIT);
         }
@@ -169,10 +178,10 @@ static void close_all(void)
 {
     struct entry e;
 
-    closes = true;
     for (;;) {
         anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
         exiting = true;
+        closer = anti_rt_thread_number();
         if (newest == NONE) {
             registered = false;
             anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
@@ -243,19 +252,15 @@ void *anti_rt_handle_get(const void *kind, int64_t index,
                          int64_t operation_length)
 {
     const struct entry *e;
-    void *value = NULL;
-    bool exits;
+    void *value;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
-    exits = exiting;
     e = find(kind, index, generation);
-    if (e != NULL) {
-        value = e->value;
-    }
-    anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     if (e == NULL) {
-        refuse(exits, operation, operation_length);
+        refuse(operation, operation_length);
     }
+    value = e->value;
+    anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     return value;
 }
 
@@ -264,18 +269,14 @@ void *anti_rt_handle_take(const void *kind, int64_t index,
                           int64_t operation_length)
 {
     struct entry *e;
-    void *value = NULL;
-    bool exits;
+    void *value;
 
     anti_rt_lock_hold(ANTI_RT_LOCK_HANDLES);
-    exits = exiting;
     e = find(kind, index, generation);
-    if (e != NULL) {
-        value = close_entry(e);
-    }
-    anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     if (e == NULL) {
-        refuse(exits, operation, operation_length);
+        refuse(operation, operation_length);
     }
+    value = close_entry(e);
+    anti_rt_lock_release(ANTI_RT_LOCK_HANDLES);
     return value;
 }

@@ -234,6 +234,11 @@ const void *anti_rt_thread_block(void)
 }
 #endif
 
+uint64_t anti_rt_thread_number(void)
+{
+    return (uint64_t)(uintptr_t)pthread_self();
+}
+
 static void *thread_main(void *start)
 {
     void (*body)(void) = ((struct start *)start)->body;

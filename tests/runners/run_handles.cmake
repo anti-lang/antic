@@ -67,9 +67,19 @@ foreach(build IN LISTS builds)
         set(report "anti: a `Task` was never joined\n"
                    "anti: a `Reel` was never closed\n")
         string(CONCAT report ${report})
+        set(report ERR "${report}")
     endif()
     program_expect("${build} open_at_exit" COMMAND "${WORK}/${build}" open
-                   STATUS 3 OUT "open\nend\nclose hall\n" ERR "${report}")
+                   STATUS 3 OUT "open\nend\nclose hall\n" ${report})
     program_expect("${build} closed_all" COMMAND "${WORK}/${build}" closed_all
                    STATUS 3 OUT "closed_all\nclose hall\nend\n")
+    # The thread of the signals is neither the one of main nor a worker of the
+    # pool. It ends the program with a handle open, and it uses a handle that
+    # the exit of main closes. The memory checks report no block of it.
+    program_expect("${build} exit_in_a_handler" COMMAND "${WORK}/${build}"
+                   exit_in_a_handler STATUS 3
+                   OUT "exit_in_a_handler\nclose hall\n")
+    program_expect("${build} used_in_a_handler" COMMAND "${WORK}/${build}"
+                   used_in_a_handler STATUS 3
+                   OUT "used_in_a_handler\nclose desk\nclose hall\n")
 endforeach()
