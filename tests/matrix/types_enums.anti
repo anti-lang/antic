@@ -116,7 +116,7 @@ fn values_and_bases()
 		Back.Q as c_int, Back.R as c_int);
 	printf("constant expressions %d %d %d\n".ptr, Calc.First as c_int,
 		Calc.Second as c_int, Calc.Third as c_int);
-	printf("base by an alias %d %lld\n".ptr, Wide.B as c_int,
+	printf("base of 16 bits %d %lld\n".ptr, Wide.B as c_int,
 		size_of(Wide));
 	printf("base c_long %d\n".ptr, CLong.B as c_int);
 	printf("constant declared later %d %d\n".ptr, Later.A as c_int,

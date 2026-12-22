@@ -7,7 +7,7 @@ i64 -9223372036854775807 9223372036854775807
 one number twice 3 3 4 1
 a value below the one before 5 2 3
 constant expressions 20 161 162
-base by an alias 300 2
+base of 16 bits 300 2
 base c_long 1
 constant declared later 7 8
 value of another enum 6 7

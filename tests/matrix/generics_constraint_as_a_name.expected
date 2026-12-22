@@ -1,5 +1,7 @@
 exit 0
-function 8
+parameter 8
+constant 4
+struct 3
 type parameter 5
 method 7
 interfaces 506

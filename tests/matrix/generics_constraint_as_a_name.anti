@@ -1,5 +1,5 @@
 //! `constraint`, `Number` and `Ordered` are ordinary names. `constraint` names
-//! a constant, a type, a field, a function, a parameter, a local and a type
+//! a struct, a field, a method, a parameter, a constant, a local and a type
 //! parameter, and `Number` and `Ordered` name interfaces of the module that
 //! constrain a parameter.
 
@@ -15,6 +15,11 @@ fn line(s: str)
 struct Rule
 {
 	constraint: int,
+}
+
+struct constraint
+{
+	n: int,
 }
 
 abstract class Number
@@ -49,7 +54,7 @@ class Step
 	}
 }
 
-fn constraint(constraint: int) -> int
+fn twice(constraint: int) -> int
 {
 	return constraint * 2;
 }
@@ -64,9 +69,18 @@ fn both<T: Number + Ordered>(t: *T) -> int
 	return t.whole() * 100 + t.place();
 }
 
+fn four() -> int
+{
+	const constraint: int = 4;
+	return constraint;
+}
+
 fn main() -> int
 {
-	line(f"function {constraint(4)}");
+	line(f"parameter {twice(4)}");
+	line(f"constant {four()}");
+	let c = constraint { n: 3 };
+	line(f"struct {c.n}");
 	line(f"type parameter {held(2, 3)}");
 	let step = Step { n: 5 };
 	line(f"method {step.constraint()}");

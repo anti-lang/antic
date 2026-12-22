@@ -204,10 +204,9 @@ struct sema_inputs {
 bool sema_check(struct module *module, const struct sema_inputs *in,
                 bool program);
 
-/* Take the generics out of a checked module. That is every generic item,
-   every `type`, and every function of a class body
-   with type parameters of its own. The passes after the checker compile
-   what remains. */
+/* Take the generics out of a checked module. That is every generic item
+   and every function of a class body with type parameters of its own. The
+   passes after the checker compile what remains. */
 void sema_strip_generics(struct module *module, struct arena *arena);
 
 /* Whether control never goes on to the statement after s, by the rules

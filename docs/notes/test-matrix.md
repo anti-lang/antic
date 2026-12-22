@@ -848,7 +848,7 @@ themselves. `tests/matrix/` holds its sources under the names `types_*`.
   and an Anti source print the size, the alignment and the bytes of a
   field for the same types, so the layout of `size_of` is the C layout of
   the host. `abi/probe` held structs, unions and bitfields before.
-- 103 sources are refusals of one message each. They hold what `as`
+- The 276 sources with an `.err` file are refusals of one message each. They hold what `as`
   and `const` refuse, the words `packed` and `align` where they do not
   stand, the types and widths of a bitfield, the values and bases of an
   enum, and every pattern that the checker refuses.
@@ -1469,8 +1469,8 @@ The refusals at the boundary, `error_modules_*`, one message each:
 - A private item, fourteen kinds. They are a constant, a function, a
   generic function and an `extern fn`. A struct as a literal and as a
   type, a generic struct, a union and an enum follow. A class as a literal
-  and as a base, an interface in a constraint and a name of a direct
-  import complete them. A private module variable makes the
+  and as a base, an interface after `implements` and in a constraint, and
+  a name of a direct import complete them. A private module variable makes the
   fifteenth, and the interface is T087.
 - The members of a class of a library: six refusals
   `error_modules_member_*`. They hold a private field and function, in a

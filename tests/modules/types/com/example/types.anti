@@ -1,8 +1,8 @@
 //! The types of the area types in a library module: a packed struct, an aligned
-//! one, a struct of bitfields, a union, an enum over a base, an alias, a
-//! generic packed struct, and functions with and without `keep` before a
-//! parameter. The client reads each across the module boundary, and the library
-//! file carries their layout words.
+//! one, a struct of bitfields, a union, an enum over a base, a generic packed
+//! struct, and functions with and without `keep` before a parameter. The client
+//! reads each across the module boundary, and the library file carries their
+//! layout words.
 
 pub packed struct Odd
 {

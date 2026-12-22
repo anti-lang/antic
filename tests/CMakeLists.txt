@@ -3172,9 +3172,8 @@ antic_modules_test(flow
     WORK "${CMAKE_CURRENT_BINARY_DIR}/flow")
 
 # The types of the area types in a library module: a packed struct, an
-# aligned one, bitfields, a union, an enum over a base, two
-# aliases, a generic packed struct and the mark `keep` of a
-# parameter. The client reads, writes and measures each across the
+# aligned one, bitfields, a union, an enum over a base, a
+# generic packed struct and the mark `keep` of a parameter. The client reads, writes and measures each across the
 # module boundary. docs/notes/test-matrix.md names the cells.
 antic_modules_test(types
     ROOT "${CMAKE_CURRENT_SOURCE_DIR}/modules/types"

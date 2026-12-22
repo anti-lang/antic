@@ -647,7 +647,7 @@ static bool angle_type(struct angles *a, size_t *at)
 
 /* Whether the name at the token index at stands where a type does:
    after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `inherits`,
-   the `=` of a `type` item, `size_of(` or `alloc(`. */
+   `size_of(` or `alloc(`. */
 static bool type_position(const struct angles *a, size_t at)
 {
     enum token_kind before;

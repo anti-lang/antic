@@ -1520,7 +1520,7 @@ The choice among the forms of a library that serves many types:
 
 - A generic in a library costs each user a copy and nothing at run time. It suits containers and algorithms whose speed depends on the type.
 - A function of the library over an interface pointer is compiled once, into the library, and every user calls the same code through the table. It suits behaviour whose cost lies in the work and not in the call.
-- A library for C exports functions over the types it chose, since C sees no generic. The `export class` of a library holds its list in a private field.
+- A library for C exports functions over the types it chose, since C sees no generic.
 
 ### Pitfalls
 

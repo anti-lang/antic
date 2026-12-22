@@ -828,8 +828,8 @@ struct module {
     /* Set by the driver on a build past the front end: the checker
        makes a compiled copy for every use of a generic. */
     bool compile_copies;
-    /* The items sema_strip_generics took out: the generics and every
-       `type`. The interface of the module carries them. */
+    /* The generics, which sema_strip_generics took out. The interface of
+       the module carries them. */
     struct item **stripped;
     size_t stripped_count;
 };
