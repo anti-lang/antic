@@ -41,6 +41,7 @@ _Static_assert(ITEM_VAR == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPEX_OPTIONAL == 7, "raise ANTL_VERSION, then update this");
 _Static_assert(TYPE_NAME_COUNT == 30, "raise ANTL_VERSION, then update this");
 _Static_assert(HANDLE_TRY == 3, "raise ANTL_VERSION, then update this");
+_Static_assert(THREAD_CALL_WITH == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(VIS_PUB == 1, "raise ANTL_VERSION, then update this");
 _Static_assert(FN_CONCRETE == 2, "raise ANTL_VERSION, then update this");
 _Static_assert(EVAL_DONE == 2, "raise ANTL_VERSION, then update this");
@@ -880,6 +881,7 @@ static void io_call(struct io *io, struct expr *e)
     io_cexpr(io, &e->as.call.pattern);
     io_bool(io, &e->as.call.hashes);
     io_exprs(io, &e->as.call.hash_calls, &e->as.call.hash_count);
+    IO_ENUM(io, e->as.call.thread, THREAD_CALL_WITH);
     array = e->as.call.copy_args;
     io_count(io, &array, &e->as.call.copy_count,
              sizeof *e->as.call.copy_args, W_REF);

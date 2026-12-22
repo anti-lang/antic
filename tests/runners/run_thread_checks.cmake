@@ -21,12 +21,20 @@ file(REMOVE_RECURSE "${WORK}")
 file(MAKE_DIRECTORY "${WORK}")
 string(REPLACE "," ";" objects "${STD_OBJECTS}")
 set(source "${ROOT}/traps/thread.anti")
-antic_program("${WORK}/release" "${source}")
-antic_program("${WORK}/dev" "${source}" --dev ${objects})
+set(library "${ROOT}/traps/thread_lib.anti")
+set(program "${source}" -I "${WORK}")
+file(MAKE_DIRECTORY "${WORK}/traps")
+antic_build(-c --runtime "${RUNTIME}" -I "${ROOT}"
+            -o "${WORK}/traps/thread_lib.antl" "${library}")
+antic_build(--dev --runtime "${RUNTIME}" -I "${ROOT}"
+            -o "${WORK}/thread_lib" "${library}")
+antic_program("${WORK}/release" ${program})
+list(APPEND objects "${WORK}/thread_lib.o")
+antic_program("${WORK}/dev" ${program} --dev ${objects})
 set(builds release dev)
 set(checked dev)
 if(MEMORY)
-    antic_program("${WORK}/memory" "${source}" --dev --memory-checks ${objects})
+    antic_program("${WORK}/memory" ${program} --dev --memory-checks ${objects})
     list(APPEND builds memory)
     list(APPEND checked memory)
 endif()
@@ -50,13 +58,25 @@ function(ends case out line)
 endfunction()
 
 # [K-4].
-stops(size "" "[^\n]*thread.anti:50: a chunk of `parallel` holds 1 element or more: value 0\n")
+stops(size "" "[^\n]*thread.anti:54: a chunk of `parallel` holds 1 element or more: value 0\n")
 program_expect("release size" COMMAND "${WORK}/release" size STATUS 3
                OUT "size\n3 1\nend\n")
 
 # [K-7].
 stops(held ""
-      "trap: the lock is held by this thread at [^\n]*thread.anti:67:4\n${frames}")
+      "trap: the lock is held by this thread at [^\n]*thread.anti:71:4\n${frames}")
+
+# [K-4], [K-7] and [K-11] in the copies of generics that a library file
+# holds. The checks stand in the library, whose lines the texts name.
+stops(size_in_a_library "" "[^\n]*thread_lib.anti:10: a chunk of `parallel` holds 1 element or more: value 0\n")
+stops(held_in_a_library ""
+      "trap: the lock is held by this thread at [^\n]*thread_lib.anti:20:3\n${frames}")
+foreach(build IN LISTS checked)
+    program_expect("${build} orders_in_a_library"
+                   COMMAND "${WORK}/${build}" orders_in_a_library
+                   STATUS 3 OUT "orders_in_a_library\nend\n"
+                   ERR_MATCH "^anti: the lock of `inner` taken after `outer` at [^\n]*thread_lib.anti:28, and before it at [^\n]*thread_lib.anti:28\n$")
+endforeach()
 
 # [K-8].
 stops(closed "" "trap: `send` on a closed channel\n${frames}")
@@ -78,7 +98,7 @@ endforeach()
 foreach(build IN LISTS checked)
     program_expect("${build} orders" COMMAND "${WORK}/${build}" orders
                    STATUS 3 OUT "orders\nend\n"
-                   ERR_MATCH "^anti: the lock of `queue` taken after `stats` at [^\n]*thread.anti:74, and before it at [^\n]*thread.anti:29\n$")
+                   ERR_MATCH "^anti: the lock of `queue` taken after `stats` at [^\n]*thread.anti:80, and before it at [^\n]*thread.anti:33\n$")
 endforeach()
 program_expect("release orders" COMMAND "${WORK}/release" orders STATUS 3
                OUT "orders\nend\n")

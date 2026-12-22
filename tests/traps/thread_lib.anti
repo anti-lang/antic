@@ -1,0 +1,30 @@
+//! Generics that call `anti.thread` from a library file. The checks of a dev
+//! build hold in the copies that another module makes of them, by K-4, K-7 and
+//! K-11. `tests/runners/run_thread_checks.cmake` reads the lines.
+
+import anti.thread;
+
+/// The number of chunks of `size` elements that `work` ran over.
+pub fn chunks<T>(items: []T, size: int, work: worker fn([]T) -> int) -> int
+{
+	let parts = thread.parallel(items, size, work);
+	let count = parts.len;
+	free(parts.ptr);
+	return count;
+}
+
+/// Take a lock that this thread holds.
+pub fn twice<T>(at: *thread.Locked<T>)
+{
+	at.with(fn(a) {
+		at.with(fn(b) { });
+	});
+}
+
+/// Take `inner` while `outer` is held.
+pub fn both<T>(outer: *thread.Locked<T>, inner: *thread.Locked<T>)
+{
+	outer.with(fn(a) {
+		inner.with(fn(b) { });
+	});
+}
