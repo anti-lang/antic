@@ -25,8 +25,8 @@ fn atomics()
 	let a = alloc thread.Atomic<int> { };
 	defer delete(a);
 	a.store(5);
-	say(f"{a.add(3)} {a.sub(1)} {a.swap(40)} {a.load()}");
-	say(f"{a.compare_swap(7, 1)} {a.compare_swap(40, 2)} {a.load()}");
+	say(text.format(f"{a.add(3)} {a.sub(1)} {a.swap(40)} {a.load()}"));
+	say(text.format(f"{a.compare_swap(7, 1)} {a.compare_swap(40, 2)} {a.load()}"));
 }
 
 /// A sum past the range of the type wraps.
@@ -35,18 +35,18 @@ fn widths()
 	let a = alloc thread.Atomic<u8> { };
 	defer delete(a);
 	a.store(250);
-	put(f"{a.add(10)} {a.load()}");
+	put(text.format(f"{a.add(10)} {a.load()}"));
 	let b = alloc thread.Atomic<i16> { };
 	defer delete(b);
 	b.store(-32768);
-	put(f" {b.sub(1)} {b.load()}");
+	put(text.format(f" {b.sub(1)} {b.load()}"));
 	let c = alloc thread.Atomic<u32> { };
 	defer delete(c);
-	put(f" {c.sub(1)} {c.load()} {c.compare_swap(4294967295, 9)}");
+	put(text.format(f" {c.sub(1)} {c.load()} {c.compare_swap(4294967295, 9)}"));
 	let d = alloc thread.Atomic<u64> { };
 	defer delete(d);
 	d.store(18446744073709551615);
-	say(f" {d.add(2)} {d.load()}");
+	say(text.format(f" {d.add(2)} {d.load()}"));
 }
 
 worker fn bump(hits: *thread.Atomic<u16>) -> int
@@ -78,7 +78,7 @@ fn shared_atomics()
 	let second = thread.start(highest, (top, 20));
 	first.join();
 	second.join();
-	say(f"{hits.load()} {top.load()}");
+	say(text.format(f"{hits.load()} {top.load()}"));
 }
 
 struct Totals
@@ -128,7 +128,7 @@ fn locks()
 	let other = thread.start(tally, totals);
 	tally(totals);
 	other.join();
-	totals.with(fn(t) { say(f"{t.count} {t.sum}"); });
+	totals.with(fn(t) { say(text.format(f"{t.count} {t.sum}")); });
 	let queue = alloc thread.Locked<List<int>> { };
 	defer delete(queue);
 	let low = thread.start(fill, (queue, 0));
@@ -140,13 +140,13 @@ fn locks()
 	let names = alloc thread.Locked<Map<int, int>> { };
 	defer delete(names);
 	thread.start(name_them, names).join();
-	names.with(fn(m) { say(f"{sum} {m.get(1) ?? 0}"); });
+	names.with(fn(m) { say(text.format(f"{sum} {m.get(1) ?? 0}")); });
 	let seen = alloc thread.Locked<Set<int>> { };
 	defer delete(seen);
 	let here_too = thread.start(note_them, (seen, 0));
 	note_them((seen, 25));
 	here_too.join();
-	seen.with(fn(s) { say(f"{s.count}"); });
+	seen.with(fn(s) { say(text.format(f"{s.count}")); });
 }
 
 struct Reading
@@ -170,15 +170,15 @@ fn channels()
 	defer delete(c);
 	c.send(1);
 	c.send(2);
-	put(f"{c.recv() ?? -1}");
+	put(text.format(f"{c.recv() ?? -1}"));
 	c.send(3);
 	c.send(4);
 	c.close();
 	c.close();
 	for i in 0..3 {
-		if let v = c.recv() { put(f" {v}"); }
+		if let v = c.recv() { put(text.format(f" {v}")); }
 	}
-	say(f" {c.recv() ?? -1}");
+	say(text.format(f" {c.recv() ?? -1}"));
 	let readings = alloc thread.Channel<Reading>(4);
 	defer delete(readings);
 	let sender = thread.start(send_all, readings);
@@ -189,7 +189,7 @@ fn channels()
 		if r.sensor == next { next += 1; }
 		sum += r.value;
 	}
-	say(f"{next} {sum} {sender.join()}");
+	say(text.format(f"{next} {sum} {sender.join()}"));
 }
 
 /// Two workers that answer each other through two channels.
@@ -218,7 +218,7 @@ fn answers()
 		if let v = answer.recv() { sum += v ?? 0; }
 	}
 	ask.close();
-	say(f"{sum} {job.join()}");
+	say(text.format(f"{sum} {job.join()}"));
 }
 
 fn main() -> int

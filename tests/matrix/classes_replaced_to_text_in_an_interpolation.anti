@@ -1,14 +1,12 @@
 //! `f"..."` writes a class value and a pointer to one with their `to_text`,
-//! which a class replaces with a text of its own, and a width pads it as it
-//! pads a `str`.
+//! which a class replaces with a text of its own.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 class Money
@@ -29,6 +27,6 @@ fn main() -> int
 	let m = Money { cents: 250 };
 	let d = Money { cents: -5 };
 	let p = &d;
-	say(f"[{m}] [{p}] [{m:>7}] [{d:<6}]");
+	say(f"[{m}] [{p}] [{d}]");
 	return 0;
 }

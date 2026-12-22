@@ -42,7 +42,7 @@ fn main() -> int
 	}
 	printf(" read %d\n".ptr, read as c.int);
 	for n in 20..23 {
-		let s = f"{n}";
+		let s = text.format(f"{n}");
 		switch s {
 			"20" => printf("twenty\n".ptr),
 			"22" => printf("twenty-two\n".ptr),

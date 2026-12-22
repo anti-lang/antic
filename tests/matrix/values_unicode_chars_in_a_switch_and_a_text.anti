@@ -3,12 +3,12 @@
 //! as UTF-8.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn kind(c: char) -> str
@@ -35,7 +35,7 @@ fn main() -> int
 	for c in cs {
 		say(f"{c} {c as u32} {kind(c)}");
 	}
-	let s = f"{cs[1]}{cs[2]}";
+	let s = text.format(f"{cs[1]}{cs[2]}");
 	say(f"{s.len} {text.char_count(s)}");
 	free(s.ptr);
 	return 0;

@@ -35,10 +35,10 @@ fn main() -> int
 	bytes("br", br"\x");
 	bytes("br #", br#"""#);
 	bytes("x", x"00 AB");
-	let f1 = f"n is {n}";
-	let f2 = f#"n is "{n}""#;
-	let f3 = rf"\{n}";
-	let f4 = rf#"\"{n}""#;
+	let f1 = text.format(f"n is {n}");
+	let f2 = text.format(f#"n is "{n}""#);
+	let f3 = text.format(rf"\{n}");
+	let f4 = text.format(rf#"\"{n}""#);
 	say("f", f1);
 	say("f #", f2);
 	say("rf", f3);

@@ -2,12 +2,11 @@
 //! loops, for an `int` and an `f64` copy, and `none` after both loops.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn find_pair<T: add + eq>(xs: []T, target: T) -> ?(int, int)

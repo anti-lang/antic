@@ -3,18 +3,18 @@
 //! the function returned.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn check(n: int) may fail
 {
 	if n > 10 {
-		let msg = f"value {n} is above 10";
+		let msg = text.format(f"value {n} is above 10");
 		defer free(msg.ptr);
 		fail msg;
 	}

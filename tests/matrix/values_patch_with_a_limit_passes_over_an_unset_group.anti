@@ -2,13 +2,13 @@
 //! no part is no place, so a limit of 1 and one of -1 each patch one group.
 
 import anti.io;
+import anti.lang;
 import anti.regex;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn patched(input: str, limit: int)

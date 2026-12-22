@@ -53,17 +53,17 @@ fn main(args: []str) -> int
 	anti_rt_trace_frame(at + 1, &raw);
 	let named = lang.Frame { address: 0, function: "", file: "", line: 0 };
 	anti_rt_trace_symbolize(&raw, &named);
-	let module = f"{raw.module}";
-	let id = f"{raw.build_id}";
-	let function = f"{named.function}";
-	line(f"loaded {loaded(at)}, module {module.len > 0}");
-	line(f"build id {id}, function {function}");
+	let module = text.format(f"{raw.module}");
+	let id = text.format(f"{raw.build_id}");
+	let function = text.format(f"{named.function}");
+	line(text.format(f"loaded {loaded(at)}, module {module.len > 0}"));
+	line(text.format(f"build id {id}, function {function}"));
 	let closed = dlclose(handle);
-	line(f"closed {closed == 0}, loaded {loaded(at)}");
-	line(f"module the same {text.equal(module, raw.module)}");
-	line(f"build id the same {text.equal(id, raw.build_id)}");
-	line(f"function the same {text.equal(function, named.function)}");
+	line(text.format(f"closed {closed == 0}, loaded {loaded(at)}"));
+	line(text.format(f"module the same {text.equal(module, raw.module)}"));
+	line(text.format(f"build id the same {text.equal(id, raw.build_id)}"));
+	line(text.format(f"function the same {text.equal(function, named.function)}"));
 	let whole = anti_rt_trace_text(&raw, 1);
-	line(f"the text names the build id {strstr(whole, id.ptr) != none}");
+	line(text.format(f"the text names the build id {strstr(whole, id.ptr) != none}"));
 	return 0;
 }

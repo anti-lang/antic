@@ -5,7 +5,6 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
 class Spin
 {
@@ -29,9 +28,7 @@ class Spin
 
 fn say(n: int)
 {
-	let s = f"{n}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"{n}");
 }
 
 fn main() -> int

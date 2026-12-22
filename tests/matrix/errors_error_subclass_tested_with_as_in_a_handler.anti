@@ -4,17 +4,15 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
 class ParseError inherits lang.Error
 {
 	pub line: int = 0,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn parse(s: str, line: int) -> int may fail

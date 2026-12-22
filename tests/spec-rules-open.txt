@@ -131,7 +131,6 @@ R-6
 R-7
 
 # Format values, Sink and Text
-W-1
 W-4
 W-5
 

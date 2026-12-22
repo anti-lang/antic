@@ -2,7 +2,7 @@
 //! from owned arguments, called with and without type arguments.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 class Labeled<T>
 {
@@ -25,10 +25,9 @@ class Labeled<T>
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

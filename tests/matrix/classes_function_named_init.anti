@@ -3,7 +3,6 @@
 //! every class, and the name of the class's own function is no other.
 
 import anti.io;
-import anti.text;
 
 class Counter
 {
@@ -22,8 +21,6 @@ fn main() -> int
 	let a = c.init();
 	let b = p.init();
 	delete(p);
-	let s = f"init of a value: {a}, of a pointer: {b}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"init of a value: {a}, of a pointer: {b}");
 	return 0;
 }

@@ -78,7 +78,7 @@ fn main() -> int
 	let whole = b.text();
 	let x = "a";
 	let y = "b";
-	let line = f"{whole}: same {same(whole, whole)}, equal {equal(x, y)}";
+	let line = text.format(f"{whole}: same {same(whole, whole)}, equal {equal(x, y)}");
 	out.println(line);
 	free(line.ptr);
 	return 0;
@@ -233,7 +233,6 @@ The program below holds a private function, a private field that a function of t
 ```anti
 //! name: visible
 import anti.io;
-import anti.text;
 
 pub class Counter
 {
@@ -270,9 +269,7 @@ fn main() -> int
 	let c = alloc Double { };
 	c.add();
 	c.twice();
-	let line = f"count {c.count}, probed {c.probed()}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"count {c.count}, probed {c.probed()}");
 	delete(c);
 	return 0;
 }

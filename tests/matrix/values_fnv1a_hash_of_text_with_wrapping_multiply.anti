@@ -2,12 +2,11 @@
 //! C: `^` with the byte widened to `u32` and `*%` by the prime, written in hex.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn fnv1a(s: str) -> u32

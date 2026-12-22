@@ -25,7 +25,7 @@ fn main() -> int
 	let t: (int, int) = (1, 2, 3);
 	let a = [missing_element, 1];
 	let k = missing_operand as int;
-	let f = f"{missing_part}";
+	let f = text.format(f"{missing_part}");
 	let p: ?*int = none;
 	let g = try p;
 	return 0;

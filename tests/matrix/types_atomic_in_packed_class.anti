@@ -5,7 +5,7 @@
 //! atomic access.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 import anti.thread;
 
 packed struct Record align(16)
@@ -41,10 +41,9 @@ worker fn gather(at: *thread.Locked<int>) -> int
 }
 
 /// Write the text `s`, and give its memory back.
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 /// Whether the address of `p` is a multiple of 8.

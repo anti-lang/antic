@@ -2,12 +2,11 @@
 //! derived class of the module and through its chain.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 class Account

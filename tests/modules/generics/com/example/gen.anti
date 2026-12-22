@@ -278,7 +278,7 @@ pub fn first<T>(items: []T) -> T may fail
 /// A label with a count.
 pub fn label<T>(items: []T, name: str) -> str
 {
-	return f"{name}: {items.len}";
+	return text.format(f"{name}: {items.len}");
 }
 
 /// The last value, or `none` for an empty slice.

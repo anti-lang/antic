@@ -3,12 +3,11 @@
 //! a `str` and whose `else` returns `none`.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn lookup(k: int) -> ?str

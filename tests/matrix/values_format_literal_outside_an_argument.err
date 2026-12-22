@@ -1,0 +1,8 @@
+values_format_literal_outside_an_argument.anti:13:19: error: `f"..."` is not a constant expression
+values_format_literal_outside_an_argument.anti:22:9: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:28:26: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:29:15: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:30:5: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:31:16: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:33:9: error: an `f"..."` stands as an argument at a parameter of type `Format`
+values_format_literal_outside_an_argument.anti:37:17: error: an `f"..."` stands as an argument at a parameter of type `Format`

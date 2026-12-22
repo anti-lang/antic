@@ -4,7 +4,6 @@
 //! arm of a `switch`.
 
 import anti.io;
-import anti.text;
 
 /// The half of an even n, and a failure for an odd one.
 fn half(n: int) -> int may fail
@@ -33,9 +32,7 @@ fn in_a_let()
 	let a = (half(3)) catch e {
 		yield 7;
 	};
-	let s = f"let {a}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"let {a}");
 }
 
 fn in_a_destructuring_let()
@@ -43,9 +40,7 @@ fn in_a_destructuring_let()
 	let (a, b) = (halves(3)) catch e {
 		yield (8, 9);
 	};
-	let s = f"destructuring let {a} {b}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"destructuring let {a} {b}");
 }
 
 fn in_an_assignment()
@@ -54,9 +49,7 @@ fn in_an_assignment()
 	a = (half(3)) catch e {
 		yield 10;
 	};
-	let s = f"assignment {a}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"assignment {a}");
 }
 
 fn as_a_statement()

@@ -38,7 +38,6 @@ A pointer parameter or a slice parameter without `own` borrows what the caller p
 ```anti
 //! name: owners
 import anti.io;
-import anti.text;
 
 pub let live: int = 0;
 
@@ -108,16 +107,10 @@ fn main() -> int
 	brighten(s, 3);
 	each(s, fn(p) { brighten(p, 1); });
 	let shadow = s.shadow else { return 1; };
-	let line = f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {live}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Sprite {size_of(Sprite)}, *Sprite {size_of(*Sprite)}, []byte {size_of([]byte)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sum {sum(s.pixels)}, shadow {sum(shadow.pixels)}, live {live}");
+	io.println(f"sizes: Sprite {size_of(Sprite)}, *Sprite {size_of(*Sprite)}, []byte {size_of([]byte)}");
 	drop(s);
-	line = f"live {live}, atlas {atlas.id}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"live {live}, atlas {atlas.id}");
 	return 0;
 }
 ```
@@ -158,7 +151,6 @@ class Sprite
 ```anti
 //! name: chain
 import anti.io;
-import anti.text;
 
 class Node
 {
@@ -208,9 +200,7 @@ fn main() -> int
 		c.push_front(i);
 	}
 	let first = c.pop_front() else { return 1; };
-	let line = f"popped {first.value}, {c.count()} left, its next none: {first.next == none}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"popped {first.value}, {c.count()} left, its next none: {first.next == none}");
 	delete(first);
 	return 0;
 }
@@ -354,7 +344,6 @@ What moves at an `own` parameter follows the type. A value that owns something m
 ```anti
 //! name: moves
 import anti.io;
-import anti.text;
 
 class Box
 {
@@ -370,9 +359,7 @@ class Box
 
 	fn destruct(self)
 	{
-		let line = f"  destruct {self.n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"  destruct {self.n}");
 	}
 }
 
@@ -405,16 +392,12 @@ fn main() -> int
 	let b = Box.make(2);
 	let c = pass(b);
 	let k = 5;
-	let line = f"n {n}, c {c.n} {*c.data}, next {next(k)} of {k}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"n {n}, c {c.n} {*c.data}, next {next(k)} of {k}");
 	let cell = alloc(int, 1) else { return 1; };
 	let p = alloc Box { data: cell, n: 4 };
 	io.println("end(p)");
 	end(p);
-	line = f"sizes: Box {size_of(Box)}, *Box {size_of(*Box)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sizes: Box {size_of(Box)}, *Box {size_of(*Box)}");
 	io.println("end of main");
 	return 0;
 }
@@ -448,9 +431,7 @@ class Box
 
 	fn destruct(self)
 	{
-		let line = f"  destruct {self.n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"  destruct {self.n}");
 	}
 }
 
@@ -705,7 +686,7 @@ The LLVM module shows the same three steps.
   call void @llvm.memcpy.p0.p0.i64(ptr %v18, ptr %v19, i64 24, i1 false)
   %v20 = load ptr, ptr %t0, align 8
   store ptr null, ptr %v20, align 8
-  %v21 = load ptr, ptr %t8, align 8
+  %v21 = load ptr, ptr %t7, align 8
   %v22 = call i64 (ptr) @moves.consume(ptr byval([24 x i8]) align 8 %v21)
 ```
 
@@ -848,7 +829,6 @@ A temporary that goes to an `own` parameter, into a `let`, into a field or out b
 ```anti
 //! name: teardown
 import anti.io;
-import anti.text;
 
 class Res
 {
@@ -856,9 +836,7 @@ class Res
 
 	fn destruct(self)
 	{
-		let line = f"  destruct {self.n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"  destruct {self.n}");
 	}
 }
 
@@ -922,9 +900,7 @@ fn main() -> int
 	let k = alloc Res { n: 8 };
 	delete(k);
 	delete(h);
-	let line = f"sizes: Res {size_of(Res)}, Pair {size_of(Pair)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sizes: Res {size_of(Res)}, Pair {size_of(Pair)}");
 	io.println("end of main");
 	return n - 22;
 }
@@ -1216,7 +1192,6 @@ The object of a call, `self`, is a pointer to the object. A function of a class 
 ```anti
 //! name: calls
 import anti.io;
-import anti.text;
 
 class Box
 {
@@ -1225,9 +1200,7 @@ class Box
 
 	fn destruct(self)
 	{
-		let line = f"  destruct {self.n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"  destruct {self.n}");
 	}
 }
 
@@ -1271,9 +1244,7 @@ fn main() -> int
 	let seen = look(a);
 	bump(&a);
 	grow(&a);
-	let line = f"look {seen}, a.n {a.n}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"look {seen}, a.n {a.n}");
 	io.println("consume(a)");
 	let n = consume(a);
 	io.println("consume of a literal");
@@ -1401,13 +1372,13 @@ The difference between the plain and the `own` parameter is in the code around t
 
 ```ir excerpt=calls target=linux-x86_64 mode=dev
     %6 = call i64 @calls.look(%0)
-    %7 = copy i64 %6
+    store i64 %6, %1
     call void @calls.bump(%0)
     call void @calls.grow(%0)
 ...
-    memcopy %26, %0, calls.Box
+    memcopy %18, %0, calls.Box
     store ptr 0, %0
-    %27 = call i64 @calls.consume(%26)
+    %19 = call i64 @calls.consume(%18)
 ```
 
 `%0` is the slot of `a`. `look` receives its bytes and `bump` its address, and the IR of antic writes both as `%0`. The call of `consume` has the copy and the store of a move.
@@ -1496,7 +1467,6 @@ The message names the local, the line where it ends and the place.
 ```anti
 //! name: refs
 import anti.io;
-import anti.text;
 
 class Counter
 {
@@ -1547,9 +1517,7 @@ fn main() -> int
 	let c = Counter { };
 	let after = bump(&c, 5);
 	let p = h.p else { return 1; };
-	let line = f"x {*p}, squares {total(nums[0..4])}, counter {after}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"x {*p}, squares {total(nums[0..4])}, counter {after}");
 	return 0;
 }
 ```
@@ -1678,7 +1646,6 @@ An `own` field that one path deletes and another keeps loses its old object on t
 ```anti
 //! name: halfdead
 import anti.io;
-import anti.text;
 
 class Node
 {
@@ -1686,9 +1653,7 @@ class Node
 
 	fn destruct(self)
 	{
-		let line = f"  destruct {self.n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"  destruct {self.n}");
 	}
 }
 

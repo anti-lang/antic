@@ -3,7 +3,7 @@
 //! interface, with its type argument written out.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 abstract class Source<T>
 {
@@ -45,10 +45,9 @@ class Words inherits Source<str>
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn drain<T>(s: *Source<T>) -> int

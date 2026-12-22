@@ -78,9 +78,9 @@ fn main() -> int
 	let l7 = nothing as f.X;
 	let l8 = nothing as H.X;
 	let ip = &n;
-	let fp = f"{ip}";
-	let fe = f"{n:e}";
-	let ff = f"{n:f}";
+	let fp = text.format(f"{ip}");
+	let fe = text.format(f"{n:e}");
+	let ff = text.format(f"{n:f}");
 	let k = K { };
 	let lm = nope.X { };
 	let lf = f { };

@@ -1,12 +1,11 @@
 //! A field of a class may carry a contextual word of a field as its name,
 //! `own`, and `mutable` and `transient`, which are ordinary names.
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 class Holder

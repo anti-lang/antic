@@ -6,13 +6,12 @@
 //! or changes before the query opens.
 import anti.graphics;
 import anti.io;
-import anti.text;
+import anti.lang;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 // Start `w` and print whether it opened or the text of its failure.

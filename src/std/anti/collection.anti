@@ -89,9 +89,9 @@ pub class NotOne inherits lang.Error
 		let e = alloc NotOne { count: count };
 		let message = "";
 		if count == 0 {
-			message = f"`{form}` found no element where it needs exactly one";
+			message = text.format(f"`{form}` found no element where it needs exactly one");
 		} else {
-			message = f"`{form}` found {count} elements where it needs exactly one";
+			message = text.format(f"`{form}` found {count} elements where it needs exactly one");
 		}
 		/* DESIGN: the error keeps a copy of its message that it owns, and
 		   the copy that `dup` makes of it takes bytes of its own, through
@@ -379,7 +379,7 @@ pub abstract class Collection<T>
 	{
 		let name = self.type_name();
 		let e = lang.Error.new(0,
-			f"`{form}` of `{name}` was given a place that holds no element");
+			text.format(f"`{form}` of `{name}` was given a place that holds no element"));
 		e.fatal();
 	}
 

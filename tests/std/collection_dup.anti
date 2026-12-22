@@ -12,6 +12,7 @@ import anti.c;
 import anti.collection.{Copies, List, Map, Set};
 import anti.lang;
 import anti.mem;
+import anti.text;
 
 extern fn printf(format: ?*byte, ...) -> c.int;
 extern fn anti_lang_Object_copy(object: ?*byte, to: ?*byte);
@@ -127,7 +128,7 @@ class Every
 	/// The counts of the collections, in the order of the fields.
 	pub fn counts(self) -> str
 	{
-		return f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count}";
+		return text.format(f"{self.list.count} {self.map.count} {self.set.count} {self.copies.count}");
 	}
 }
 
@@ -183,18 +184,18 @@ fn every()
 		let e = Every.of(3, &counting);
 		{
 			let other = twin(e);
-			show(f"copy:     {other.counts()}");
+			show(text.format(f"copy:     {other.counts()}"));
 			other.list.push(Item.of(9));
 			other.map.set("nine", Item.of(9));
 			other.set.add(Item.of(9));
 			e.copies.add(Item.of(9));
-			show(f"original: {e.counts()}");
-			show(f"copy:     {other.counts()}");
-			show(f#"map: {number(other.map.get("nine"))} {number(e.map.get("nine"))} {number(other.map.get("one"))}"#);
+			show(text.format(f"original: {e.counts()}"));
+			show(text.format(f"copy:     {other.counts()}"));
+			show(text.format(f#"map: {number(other.map.get("nine"))} {number(e.map.get("nine"))} {number(other.map.get("one"))}"#));
 		}
-		show(f"after the copy: {e.counts()}");
+		show(text.format(f"after the copy: {e.counts()}"));
 	}
-	show(f"every: {live} blocks alive, {counting.held} blocks of room held");
+	show(text.format(f"every: {live} blocks alive, {counting.held} blocks of room held"));
 }
 
 fn boxes()
@@ -210,9 +211,9 @@ fn boxes()
 		}
 		let other = twin(b);
 		b.set.clear();
-		show(f"box: {number(other.list.pop())} {other.set.count} {b.set.count}");
+		show(text.format(f"box: {number(other.list.pop())} {other.set.count} {b.set.count}"));
 	}
-	show(f"boxes: {live} blocks alive");
+	show(text.format(f"boxes: {live} blocks alive"));
 }
 
 fn main() -> int

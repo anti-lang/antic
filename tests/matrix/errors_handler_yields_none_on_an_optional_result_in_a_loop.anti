@@ -2,12 +2,12 @@
 //! a `?int`, and `??` then gives the fallback, the shape of a `TryParse` of C#.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn parse_opt(s: str) -> ?int may fail

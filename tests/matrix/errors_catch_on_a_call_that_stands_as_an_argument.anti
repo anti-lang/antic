@@ -19,7 +19,7 @@ fn main() -> int
 	let c = twice(text.parse_int("x") catch {
 		yield 50;
 	});
-	let s = f#"{text.parse_int("6") catch fatal}"#;
+	let s = text.format(f#"{text.parse_int("6") catch fatal}"#);
 	io.println(s);
 	free(s.ptr);
 	return a + b + c;

@@ -4,12 +4,11 @@
 //! closure captures for a plain parameter, and memory the function allocated.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 struct Holder

@@ -36,7 +36,7 @@ fn main() -> int
 {
 	/* The same bytes at two addresses. */
 	let part = "lo";
-	let word = f"hel{part}";
+	let word = text.format(f"hel{part}");
 	show("apart", word.ptr != "hello".ptr);
 	show("eq", word == "hello");
 	show("ne", word != "hello");

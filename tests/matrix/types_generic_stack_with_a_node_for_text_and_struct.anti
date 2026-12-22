@@ -3,7 +3,7 @@
 //! frees the nodes left, and `top` takes a function value.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Point
 {
@@ -64,10 +64,9 @@ class Stack<T>
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

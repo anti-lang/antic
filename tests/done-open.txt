@@ -150,7 +150,6 @@ R-1 generic
 R-1 dev_release
 
 # Format values, Sink, Text
-W-1 generic
 
 # JSON save and load
 J-1 libfile

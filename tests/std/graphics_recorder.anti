@@ -87,32 +87,32 @@ fn main() -> int
 	let font = graphics.Font.load("font.ttf", 32) catch e {
 		e.fatal();
 	};
-	line(f"texture {t.width} by {t.height}, font of {font.size} pixels");
+	line(text.format(f"texture {t.width} by {t.height}, font of {font.size} pixels"));
 	let n = 0;
 	for f in w.frames() {
 		n += 1;
-		line(f"frame {n} at {w.time():.4f}, the record holds {r.len()} calls");
-		line(f"  bounds {round(f.bounds.x)} {round(f.bounds.y)} {round(f.bounds.width)} {round(f.bounds.height)}, pixel {round(f.pixel * 1080.0)} / 1080");
+		line(text.format(f"frame {n} at {w.time():.4f}, the record holds {r.len()} calls"));
+		line(text.format(f"  bounds {round(f.bounds.x)} {round(f.bounds.y)} {round(f.bounds.width)} {round(f.bounds.height)}, pixel {round(f.pixel * 1080.0)} / 1080"));
 		draw(&w, f, &t, &font);
 	}
-	line(f"{n} frames of {round(w.frame_time() * 60.0)} / 60 s, {w.fps()} per second");
-	line(f"mouse ({w.mouse().x}, {w.mouse().y}), wheel {w.mouse_wheel()}, touch ({w.touch(0).x}, {w.touch(0).y})");
-	line(f"keys {w.key_pressed(graphics.Key.F)} {w.key_down(graphics.Key.ESCAPE)} {w.key_released(graphics.Key.SPACE)}");
-	line(f"buttons {w.mouse_pressed(graphics.Mouse.LEFT)} {w.mouse_down(graphics.Mouse.RIGHT)} {w.mouse_released(graphics.Mouse.MIDDLE)} {w.gamepad_button_down(0, graphics.Pad.A)}");
-	line(f"the last frame holds {r.len()} calls");
+	line(text.format(f"{n} frames of {round(w.frame_time() * 60.0)} / 60 s, {w.fps()} per second"));
+	line(text.format(f"mouse ({w.mouse().x}, {w.mouse().y}), wheel {w.mouse_wheel()}, touch ({w.touch(0).x}, {w.touch(0).y})"));
+	line(text.format(f"keys {w.key_pressed(graphics.Key.F)} {w.key_down(graphics.Key.ESCAPE)} {w.key_released(graphics.Key.SPACE)}"));
+	line(text.format(f"buttons {w.mouse_pressed(graphics.Mouse.LEFT)} {w.mouse_down(graphics.Mouse.RIGHT)} {w.mouse_released(graphics.Mouse.MIDDLE)} {w.gamepad_button_down(0, graphics.Pad.A)}"));
+	line(text.format(f"the last frame holds {r.len()} calls"));
 	for i in 0..r.len() {
 		let c = r.call(i);
 		let b = text.Builder.new();
-		put(&b, f"  {name(c.shape)} size {round(c.size)} colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}");
+		put(&b, text.format(f"  {name(c.shape)} size {round(c.size)} colour {c.color.r} {c.color.g} {c.color.b} {c.color.a}"));
 		for k in 0..c.count {
-			put(&b, f" ({round(c.points[k].x)}, {round(c.points[k].y)})");
+			put(&b, text.format(f" ({round(c.points[k].x)}, {round(c.points[k].y)})"));
 		}
 		io.println(b.text());
 	}
-	line(f"squares {r.count(graphics.Shape.Square)}, texts {r.count(graphics.Shape.Text)}, textures {r.count(graphics.Shape.Texture)}");
+	line(text.format(f"squares {r.count(graphics.Shape.Square)}, texts {r.count(graphics.Shape.Text)}, textures {r.count(graphics.Shape.Texture)}"));
 	let again = w.say().add("x").add_float(1.5).add(" ").add_int(-3).text();
-	line(f"say: {again}");
+	line(text.format(f"say: {again}"));
 	r.reset();
-	line(f"after reset: {r.len()} calls, {r.count(graphics.Shape.Square)} squares");
+	line(text.format(f"after reset: {r.len()} calls, {r.count(graphics.Shape.Square)} squares"));
 	return 0;
 }

@@ -5,14 +5,14 @@
 //! the worker before it joins.
 import anti.graphics;
 import anti.io;
+import anti.lang;
 import anti.text;
 import anti.thread;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 worker fn elsewhere(started: *thread.Channel<int>) -> int

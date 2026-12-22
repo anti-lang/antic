@@ -2,7 +2,7 @@
 //! arguments, and a nested copy holds the other.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Pair<A, B>
 {
@@ -10,10 +10,9 @@ struct Pair<A, B>
 	second: B,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

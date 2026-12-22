@@ -2,7 +2,6 @@
 //! `compare_swap` until its value stands or a larger one does.
 
 import anti.io;
-import anti.text;
 import anti.thread;
 
 struct Scan
@@ -40,9 +39,7 @@ fn main() -> int
 		scans[i].first = i;
 	}
 	let parts = thread.parallel(scans[0..6], 1, scan);
-	let s = f"{parts.len} {best.load()}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"{parts.len} {best.load()}");
 	free(parts.ptr);
 	delete(best);
 	return 0;

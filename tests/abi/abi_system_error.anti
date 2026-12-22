@@ -38,17 +38,17 @@ fn report(name: str, own e: *error.SystemError, was: str)
 fn main() -> int
 {
 	let a = made(2, false);
-	let a_was = f"{a.message}";
+	let a_was = text.format(f"{a.message}");
 	let b = made(13, false);
-	let b_was = f"{b.message}";
+	let b_was = text.format(f"{b.message}");
 	let c = made(9001, false);
-	let c_was = f"{c.message}";
+	let c_was = text.format(f"{c.message}");
 	let d = made(9002, false);
-	let d_was = f"{d.message}";
+	let d_was = text.format(f"{d.message}");
 	let e = made(2, true);
-	let e_was = f"{e.message}";
+	let e_was = text.format(f"{e.message}");
 	let f = made(5, true);
-	let f_was = f"{f.message}";
+	let f_was = text.format(f"{f.message}");
 	report("errno 2", a, a_was);
 	report("errno 13", b, b_was);
 	report("errno 9001", c, c_was);

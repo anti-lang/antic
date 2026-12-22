@@ -2,12 +2,11 @@
 //! parameter, and its arms change three locals the closure captures.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn each(xs: []int, f: fn(int))

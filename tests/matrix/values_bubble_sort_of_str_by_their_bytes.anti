@@ -2,12 +2,12 @@
 //! so capitals come first, and `==` that compares the text.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int
@@ -25,7 +25,7 @@ fn main() -> int
 	for w in words {
 		say(f"{w}");
 	}
-	let joined = f"{words[0]}{words[2]}";
+	let joined = text.format(f"{words[0]}{words[2]}");
 	if joined == "Appleapple" {
 		say(f"equal text");
 	}

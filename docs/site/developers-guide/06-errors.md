@@ -31,7 +31,6 @@ A function fails by its marking alone. One that returns `*Error` or `?*Error` wi
 ```anti
 //! name: errs
 import anti.io;
-import anti.text;
 
 class Odd inherits lang.Error
 {
@@ -63,14 +62,10 @@ fn quarter(n: int) -> int may fail
 fn report(n: int)
 {
 	let q = quarter(n) catch e {
-		let line = f"quarter({n}) failed: code {e.code}, {e.message}, odd {e as? *Odd != none}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"quarter({n}) failed: code {e.code}, {e.message}, odd {e as? *Odd != none}");
 		yield -1;
 	};
-	let line = f"quarter({n}) = {q}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"quarter({n}) = {q}");
 }
 
 fn main() -> int
@@ -78,9 +73,7 @@ fn main() -> int
 	report(12);
 	report(6);
 	report(-4);
-	let line = f"sizes: Error {size_of(lang.Error)}, Odd {size_of(Odd)}, *Error {size_of(*lang.Error)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sizes: Error {size_of(lang.Error)}, Odd {size_of(Odd)}, *Error {size_of(*lang.Error)}");
 	return 0;
 }
 ```
@@ -109,7 +102,6 @@ An error made by `Error.new` or `Error.wrap` does not own its message. `message`
 //! name: syserr
 import anti.io;
 import anti.lang;
-import anti.text;
 import anti.error;
 
 extern fn fopen(path: ?*byte, mode: ?*byte) -> ?*byte;
@@ -131,16 +123,12 @@ fn main() -> int
 		if let s = system {
 			number = s.errno;
 		}
-		let line = f"code {e.code}, errno {number}, a SystemError {system != none}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"code {e.code}, errno {number}, a SystemError {system != none}");
 		yield none;
 	};
 	let nothing: ?*lang.Error = none;
 	error.check(nothing);
-	let line = f"sizes: SystemError {size_of(error.SystemError)}, Error {size_of(lang.Error)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sizes: SystemError {size_of(error.SystemError)}, Error {size_of(lang.Error)}");
 	return 0;
 }
 ```
@@ -409,7 +397,6 @@ The error a handler binds is deleted at every exit of the handler. `fail e;` tak
 ```anti
 //! name: hnd
 import anti.io;
-import anti.text;
 
 fn half(n: int) -> int may fail
 {
@@ -463,9 +450,7 @@ fn main() -> int
 		total += 1000;
 	};
 	half(1) catch { };
-	let line = f"b {b}, c {c}, d {d == none}, s {s}, w {w}, total {total}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"b {b}, c {c}, d {d == none}, s {s}, w {w}, total {total}");
 	return 0;
 }
 ```
@@ -737,7 +722,6 @@ A trace holds raw frames: an address, and the module it lies in with its build i
 ```anti
 //! name: origin
 import anti.io;
-import anti.text;
 
 fn half(n: int) -> int may fail
 {
@@ -759,22 +743,18 @@ fn main() -> int
 {
 	let v = load(3) catch e {
 		io.println(e.text());
-		let line = f"at {e.at.line}:{e.at.column} in {e.at.function}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"at {e.at.line}:{e.at.column} in {e.at.function}");
 		yield 0;
 	};
-	let line = f"sizes: SourceLocation {size_of(lang.SourceLocation)}, StackTrace {size_of(lang.StackTrace)}, RawFrame {size_of(lang.RawFrame)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sizes: SourceLocation {size_of(lang.SourceLocation)}, StackTrace {size_of(lang.StackTrace)}, RawFrame {size_of(lang.RawFrame)}");
 	return v;
 }
 ```
 
 ```text output
-origin.anti:15:3: error 2: cannot load
-  caused by: origin.anti:8:3: odd
-at 15:3 in origin.load
+origin.anti:14:3: error 2: cannot load
+  caused by: origin.anti:7:3: odd
+at 14:3 in origin.load
 sizes: SourceLocation 64, StackTrace 40, RawFrame 48
 ```
 
@@ -978,7 +958,6 @@ Four options of antic override the mode. `--checks` keeps the checks in a releas
 ```anti
 //! name: asr
 import anti.io;
-import anti.text;
 
 export fn checked(n: int) -> int
 {
@@ -989,9 +968,7 @@ export fn checked(n: int) -> int
 
 fn main() -> int
 {
-	let line = f"checked {checked(-5)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"checked {checked(-5)}");
 	return 0;
 }
 ```
@@ -1157,7 +1134,6 @@ The word is contextual. Before a statement, `allow(...)` followed by `;` or by m
 ```anti
 //! name: clauses
 import anti.io;
-import anti.text;
 
 fn close_it(n: int) may fail
 	allow(never-fails, "an implementation of the contract may fail")
@@ -1178,9 +1154,7 @@ fn reuse(e: int) -> int
 
 fn main() -> int
 {
-	let line = f"reuse {reuse(4)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"reuse {reuse(4)}");
 	return 0;
 }
 ```

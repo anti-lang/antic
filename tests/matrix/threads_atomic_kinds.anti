@@ -16,8 +16,8 @@ fn say(s: str)
 }
 
 /// Runs the operations on an `Atomic<T>` that starts at the default of `T`.
-/// `text` writes a value of `T`.
-fn each<T>(name: str, one: T, high: T, text: fn(T) -> str)
+/// `shown` writes a value of `T`.
+fn each<T>(name: str, one: T, high: T, shown: fn(T) -> str)
 {
 	let a = thread.Atomic<T> { };
 	let first = a.load();
@@ -29,28 +29,28 @@ fn each<T>(name: str, one: T, high: T, text: fn(T) -> str)
 	let refused = a.compare_swap(high, high);
 	io.print(name);
 	io.print(" ");
-	say(text(first));
-	say(text(swapped));
-	say(text(added));
-	say(text(wrapped));
-	say(f"{taken} {refused}");
-	let last = text(a.load());
+	say(shown(first));
+	say(shown(swapped));
+	say(shown(added));
+	say(shown(wrapped));
+	say(text.format(f"{taken} {refused}"));
+	let last = shown(a.load());
 	io.println(last);
 	free(last.ptr);
 }
 
 fn main() -> int
 {
-	each<i8>("i8", 1, 127, fn(v) { return f"{v}"; });
-	each<i16>("i16", 1, 32767, fn(v) { return f"{v}"; });
-	each<i32>("i32", 1, 2147483647, fn(v) { return f"{v}"; });
-	each<i64>("i64", 1, 9223372036854775807, fn(v) { return f"{v}"; });
-	each<int>("int", 1, 9223372036854775807, fn(v) { return f"{v}"; });
-	each<u8>("u8", 1, 255, fn(v) { return f"{v}"; });
-	each<u16>("u16", 1, 65535, fn(v) { return f"{v}"; });
-	each<u32>("u32", 1, 4294967295, fn(v) { return f"{v}"; });
-	each<u64>("u64", 1, 18446744073709551615, fn(v) { return f"{v}"; });
-	each<u64>("uint", 1, 18446744073709551615, fn(v) { return f"{v}"; });
-	each<byte>("byte", 1, 255, fn(v) { return f"{v}"; });
+	each<i8>("i8", 1, 127, fn(v) { return text.format(f"{v}"); });
+	each<i16>("i16", 1, 32767, fn(v) { return text.format(f"{v}"); });
+	each<i32>("i32", 1, 2147483647, fn(v) { return text.format(f"{v}"); });
+	each<i64>("i64", 1, 9223372036854775807, fn(v) { return text.format(f"{v}"); });
+	each<int>("int", 1, 9223372036854775807, fn(v) { return text.format(f"{v}"); });
+	each<u8>("u8", 1, 255, fn(v) { return text.format(f"{v}"); });
+	each<u16>("u16", 1, 65535, fn(v) { return text.format(f"{v}"); });
+	each<u32>("u32", 1, 4294967295, fn(v) { return text.format(f"{v}"); });
+	each<u64>("u64", 1, 18446744073709551615, fn(v) { return text.format(f"{v}"); });
+	each<u64>("uint", 1, 18446744073709551615, fn(v) { return text.format(f"{v}"); });
+	each<byte>("byte", 1, 255, fn(v) { return text.format(f"{v}"); });
 	return 0;
 }

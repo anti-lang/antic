@@ -5,13 +5,12 @@
 //! answers before the window opens, and the window has no size until then.
 import anti.graphics;
 import anti.io;
-import anti.text;
+import anti.lang;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 // Open `w`, draw one frame and print the sizes it reports.

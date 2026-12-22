@@ -3,7 +3,7 @@
 //! and a packed struct follows C layout.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 packed struct Wire
 {
@@ -15,10 +15,9 @@ const WORD: int = size_of(i64);
 const N: int = WORD * 4;
 const LAST: int = N - 1;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

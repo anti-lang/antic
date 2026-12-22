@@ -3,7 +3,7 @@
 //! the body moves `p` on.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Node
 {
@@ -11,10 +11,9 @@ struct Node
 	next: ?*Node,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

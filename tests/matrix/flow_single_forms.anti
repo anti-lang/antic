@@ -114,7 +114,7 @@ fn main() -> int
 	let marked: ?fn(keep fn(int) -> int) -> int = none;
 	let plain: ?fn(?fn(int) -> int) -> int = none;
 	let third = 1.0 / 3.0;
-	let digits = f"{third:.12}";
+	let digits = text.format(f"{third:.12}");
 	printf("fields %d %d\n".ptr, counter.n as c.int, (counter.link == none) as c.int);
 	printf("abstract %d\n".ptr, square.area() as c.int);
 	printf("marks %d %d %d\n".ptr, kept(twice) as c.int, (marked == none) as c.int, (plain == none) as c.int);

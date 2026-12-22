@@ -99,18 +99,18 @@ fn format_part(args: []str) -> int
 	let u16_high: u16 = 65535;
 	let u32_high: u32 = 4294967295;
 	let u64_high: u64 = 18446744073709551615;
-	put(f"signed {i8_low} {i16_low} {i32_low} {i64_low}");
-	put(f"unsigned {u8_high} {u16_high} {u32_high} {u64_high}");
-	put(f"hex {i8_low:x} {u8_high:X} {u64_high:x} {i64_low:x}");
-	put(f"binary {u8_high:b} {i8_low:b}");
+	put(text.format(f"signed {i8_low} {i16_low} {i32_low} {i64_low}"));
+	put(text.format(f"unsigned {u8_high} {u16_high} {u32_high} {u64_high}"));
+	put(text.format(f"hex {i8_low:x} {u8_high:X} {u64_high:x} {i64_low:x}"));
+	put(text.format(f"binary {u8_high:b} {i8_low:b}"));
 	let tenth32: f32 = 0.1;
 	let half: f32 = 0.5;
-	put(f"float {0.1 * one} {tenth32} {1.0e15 * one} {1.0e16 * one}");
-	put(f"small {1.0e-4 * one} {1.0e-5 * one} {half}");
-	put(f"special {zero / zero} {one / zero} {-one / zero} {-0.0 * one}");
-	put(f"fixed {2.5 * one:.0f} {3.5 * one:.0f} {0.125 * one:.2f}");
+	put(text.format(f"float {0.1 * one} {tenth32} {1.0e15 * one} {1.0e16 * one}"));
+	put(text.format(f"small {1.0e-4 * one} {1.0e-5 * one} {half}"));
+	put(text.format(f"special {zero / zero} {one / zero} {-one / zero} {-0.0 * one}"));
+	put(text.format(f"fixed {2.5 * one:.0f} {3.5 * one:.0f} {0.125 * one:.2f}"));
 	let word = "text";
-	put(f"other {one == 1.0} {'é'} {word:>6}|");
+	put(text.format(f"other {one == 1.0} {'é'} {word:>6}|"));
 	return 0;
 }
 

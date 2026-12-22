@@ -49,7 +49,7 @@ fn b(v: bool) -> c.int
 
 fn main() -> int
 {
-	let ab = f"ab";
+	let ab = text.format(f"ab");
 	let a = plain(2, "ab", 4, 5);
 	let same = plain(2, ab, 4, 5);
 	let at = plain(3, "ab", 4, 5);

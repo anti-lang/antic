@@ -24,14 +24,14 @@ fn twin<T>(x: *T) -> T
 
 fn main() -> int
 {
-	let s = f"hi {3}";
+	let s = text.format(f"hi {3}");
 	let e = alloc Mine { };
 	e.keep(s);
 	free(s.ptr);
 	e.code = 1;
 	let d = twin(e);
 	delete(e);
-	let filler = f"zzzzz {9}";
+	let filler = text.format(f"zzzzz {9}");
 	io.println(d.message);
 	free(filler.ptr);
 	return 0;

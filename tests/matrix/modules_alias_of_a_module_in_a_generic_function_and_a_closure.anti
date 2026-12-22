@@ -2,12 +2,12 @@
 //! inside a generic function and inside a closure in it.
 
 import anti.io;
+import anti.lang;
 import anti.text as t;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn joined<T>(xs: []T, f: fn(T) -> str) -> str

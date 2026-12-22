@@ -3,12 +3,13 @@
 //! named. Two recorders show which of them each call reached.
 import anti.graphics;
 import anti.io;
+import anti.lang;
+import anti.text;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn show(when: str, a: *graphics.Recorder, b: *graphics.Recorder)
@@ -31,7 +32,7 @@ fn switch_inside(a: *graphics.Recorder, b: *graphics.Recorder, next: *graphics.R
 		if n == 2 {
 			graphics.set_display(next);
 		}
-		let when = f"frame {n}";
+		let when = text.format(f"frame {n}");
 		show(when, a, b);
 		free(when.ptr);
 	}

@@ -254,7 +254,6 @@ The program below reads one element of a slice in `pick` and sums a slice in `to
 ```anti
 //! name: kept
 import anti.io;
-import anti.text;
 
 export fn pick(p: *int, n: int, i: int) -> int
 {
@@ -275,9 +274,7 @@ export fn total(p: *int, n: int) -> int
 fn main() -> int
 {
 	let a: [4]int = [3, 5, 8, 13];
-	let line = f"pick {pick(&a[0], 4, 2)}, total {total(&a[0], 4)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"pick {pick(&a[0], 4, 2)}, total {total(&a[0], 4)}");
 	return 0;
 }
 ```

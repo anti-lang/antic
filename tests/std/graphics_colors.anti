@@ -4,14 +4,13 @@
 //! `ColorBrightness` give. No window opens.
 import anti.graphics.{PINK, SKYBLUE};
 import anti.io;
+import anti.lang;
 import anti.raylib;
-import anti.text;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn same(name: str, c: graphics.Color, r: raylib.Color)

@@ -1017,8 +1017,6 @@ fn main() -> int
 		math.RAD2DEG_F64);
 	let widened = math.PI as f64;
 	let wider = math.PI_F64 != widened;
-	let line = f"PI_F64 holds more digits than PI {wider}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"PI_F64 holds more digits than PI {wider}");
 	return 0;
 }

@@ -4,17 +4,15 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
 class SyntaxError inherits lang.Error
 {
 	pub at_byte: int = 0,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn group(s: str, i: int) -> (int, int) may fail

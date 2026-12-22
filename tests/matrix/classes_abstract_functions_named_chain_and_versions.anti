@@ -38,7 +38,7 @@ fn report(s: *Shape) -> int
 fn main() -> int
 {
 	let q = alloc Square { };
-	let s = f"chain, versions and area: {report(q)}";
+	let s = text.format(f"chain, versions and area: {report(q)}");
 	delete(q);
 	io.println(s);
 	free(s.ptr);

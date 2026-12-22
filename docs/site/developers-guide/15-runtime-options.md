@@ -37,13 +37,10 @@ The runtime refuses each of the following with a message on standard error and t
 ```anti
 //! name: settings
 import anti.io;
-import anti.text;
 
 fn main(args: []str) -> int
 {
-	let line = f"{args.len - 1} arguments";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{args.len - 1} arguments");
 	return 0;
 }
 ```

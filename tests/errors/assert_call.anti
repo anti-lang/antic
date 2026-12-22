@@ -44,7 +44,7 @@ fn main() -> int
 	assert(1 == 1);
 	assert((alloc Node { value: 1 }).value == 1);
 	assert(shared.load() == 0);
-	assert(f"a{k}".len == 2);
+	assert(text.format(f"a{k}").len == 2);
 	assert(Count { at: 0, end: 2 }.to_slice().len == 2);
 	return 0;
 }

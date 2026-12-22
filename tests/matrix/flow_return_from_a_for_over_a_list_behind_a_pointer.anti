@@ -4,7 +4,7 @@
 
 import anti.collection.{List};
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Point
 {
@@ -12,10 +12,9 @@ struct Point
 	y: int,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn first_in(ps: *List<Point>, q: int) -> ?Point

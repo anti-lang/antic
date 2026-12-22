@@ -47,7 +47,6 @@ A value of a type parameter moves. A parameter that the function keeps, returns 
 ```anti
 //! name: gen
 import anti.io;
-import anti.text;
 
 fn largest<T: lt>(own a: T, own b: T) -> T
 {
@@ -127,12 +126,8 @@ fn main() -> int
 	let m = largest(3, 7);
 	let f = largest<f64>(2.5, 1.5);
 	let less = m < 9 && 2 > 1;
-	let line = f"largest {m} {f} {largest_int(3, 7)}, first {first(r.items[0..4])}, pair {p.first} {p.second} {q.second} {at.second}, cell {c.get()}, drain {drain(&down)}, less {less}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8> {size_of(Ring<u8>)}, Ring<int> {size_of(Ring<int>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"largest {m} {f} {largest_int(3, 7)}, first {first(r.items[0..4])}, pair {p.first} {p.second} {q.second} {at.second}, cell {c.get()}, drain {drain(&down)}, less {less}");
+	io.println(f"sizes: Pair<int, str> {size_of(Pair<int, str>)}, Pair<f32, f32> {size_of(Pair<f32, f32>)}, Pair<u8, bool> {size_of(Pair<u8, bool>)}, Ring<u8> {size_of(Ring<u8>)}, Ring<int> {size_of(Ring<int>)}, Cell<f64> {size_of(Cell<f64>)}, Cell<u8> {size_of(Cell<u8>)}");
 	return 0;
 }
 ```
@@ -148,7 +143,6 @@ Inference through the base classes follows `inherits` up the chain. `Longer` bel
 ```anti
 //! name: bases
 import anti.io;
-import anti.text;
 
 abstract class Steps<T>
 {
@@ -215,9 +209,7 @@ fn main() -> int
 	let c = Countdown { };
 	let l = Longer { left: 4 };
 	let w = Letters { };
-	let line = f"sum {sum(&c, 0)} {sum(&l, 0)}, count {count<char>(&w)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"sum {sum(&c, 0)} {sum(&l, 0)}, count {count<char>(&w)}");
 	return 0;
 }
 ```
@@ -473,7 +465,6 @@ The checker checks twice. The body is checked against the constraints where the 
 ```anti
 //! name: cons
 import anti.io;
-import anti.text;
 
 struct Money
 {
@@ -549,9 +540,7 @@ fn main() -> int
 	let sq = Square { side: 3 };
 	let texts = same("a", "b");
 	let words = bytes("text");
-	let line = f"largest {largest(3, 7)} {m.cents}, capped {capped(4, 5, 100)} {c.cents}, mean {mean(3.0, 4.0, 2.0)} {mean(7, 2, 2)}, same {same(2, 2)} {texts}, area {area_of(&sq)}, bytes {bytes(1 as u8)} {bytes(m)} {words}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"largest {largest(3, 7)} {m.cents}, capped {capped(4, 5, 100)} {c.cents}, mean {mean(3.0, 4.0, 2.0)} {mean(7, 2, 2)}, same {same(2, 2)} {texts}, area {area_of(&sq)}, bytes {bytes(1 as u8)} {bytes(m)} {words}");
 	return 0;
 }
 ```
@@ -747,7 +736,6 @@ Every use of a generic with concrete arguments has a compiled copy, and two uses
 ```anti
 //! name: copies
 import anti.io;
-import anti.text;
 
 export struct Person { age: int }
 
@@ -802,9 +790,7 @@ fn main() -> int
 	defer delete(so);
 	let si = alloc Slot<int> { value: 9 };
 	defer delete(si);
-	let line = f"picked {oldest(people[0..1])} {largest(orders[0..1])} {first(numbers[0..1])} {small(bytes[0..2])}, slots {sp.get().age} {so.get().total} {si.get()}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"picked {oldest(people[0..1])} {largest(orders[0..1])} {first(numbers[0..1])} {small(bytes[0..2])}, slots {sp.get().age} {so.get().total} {si.get()}");
 	return 0;
 }
 ```
@@ -893,15 +879,15 @@ fn copies.largest(%0: agg []*copies.Order) -> i64 {
 b0:
     %1 = call ptr @copies.pick<*copies.Person>(%0, 0)
 ...
-    %54 = call ptr @copies.Slot<*copies.Person>.get(%6)
-...
-    %58 = call ptr @copies.Slot<*copies.Person>.get(%7)
-...
-    %62 = call i64 @copies.Slot<int>.get(%8)
-...
 fn copies.pick<*copies.Person>(%0: agg []*copies.Person, %1: i64) -> ptr {
 ...
 fn copies.pick<int>(%0: agg []int, %1: i64) -> i64 {
+...
+    %50 = call ptr @copies.Slot<*copies.Person>.get(%49)
+...
+    %55 = call ptr @copies.Slot<*copies.Person>.get(%54)
+...
+    %60 = call i64 @copies.Slot<int>.get(%59)
 ```
 
 - `largest` now calls `pick<*copies.Person>` with its slice of `*Order`. The copy over `*Order` is gone from the module.
@@ -975,7 +961,6 @@ The generic forms combine with the other features of the language.
 //! name: forms
 import anti.io;
 import anti.lang;
-import anti.text;
 
 struct Node<T> { value: T, next: ?*Node<T> }
 
@@ -1065,9 +1050,7 @@ fn main() -> int
 	let second = total(numbers[4..8], 0);
 	let ok = checked(3, 0) catch fatal;
 	let low = checked(2.5, 4.0) catch e { yield -1.0; };
-	let line = f"count {s.count}, top {s.top(0, half)} {empty.top(-2, half)}, tally {t.read()}, halves {first} {second}, checked {ok} {low}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"count {s.count}, top {s.top(0, half)} {empty.top(-2, half)}, tally {t.read()}, halves {first} {second}, checked {ok} {low}");
 	return 0;
 }
 ```
@@ -1120,13 +1103,13 @@ type forms.Tally<int> = struct { super: anti.lang.Object, total: i64 }
 ...
 type forms.Node<int> = struct { value: i64, next: ptr }
 ...
-    %74 = call f64 @forms.Stack<int>.top(%0, 0, %71, %73)
-...
 fn forms.Stack<int>.top(%0: ptr nonnull deref(size_of forms.Stack<int>), %1: i64, %2: ptr, %3: ptr) -> f64 {
 ...
 fn forms.checked<int>(%0: i64, %1: i64, %2: ptr nonnull deref(size_of i64)) -> ptr {
 ...
 fn forms.checked<f64>(%0: f64, %1: f64, %2: ptr nonnull deref(size_of f64)) -> ptr {
+...
+    %30 = call f64 @forms.Stack<int>.top(%2, 0, %27, %29)
 ```
 
 - `forms.Node<int>` is the copy of `Node` that `Stack<int>` names, with `value` an `i64`. A `Stack<str>` would name a `Node<str>` with a `str`.

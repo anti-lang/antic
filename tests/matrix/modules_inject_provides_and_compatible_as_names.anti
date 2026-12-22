@@ -6,10 +6,9 @@ import anti.io;
 import anti.lang;
 import anti.text as provides;
 
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 const inject: int = 1;

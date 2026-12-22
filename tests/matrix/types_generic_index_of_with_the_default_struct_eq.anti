@@ -2,7 +2,7 @@
 //! `==`, over a slice of `str` and over a slice of tuples.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Point
 {
@@ -10,10 +10,9 @@ struct Point
 	y: int,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn index_of<T: eq>(xs: []T, x: T) -> ?int

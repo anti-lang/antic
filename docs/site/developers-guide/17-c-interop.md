@@ -93,15 +93,9 @@ fn main() -> int
 	qsort(&numbers[0] as ?*byte, 5, 4, by_value);
 	let missing = getenv("ANTI_GUIDE_UNSET".ptr) == none;
 	let made = text.from_c(&room[0]);
-	let line = f"strlen {n}, abs {d}, snprintf wrote {wrote}: {made}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sorted {numbers[0]} {numbers[1]} {numbers[2]} {numbers[3]} {numbers[4]}, unset variable is none: {missing}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: c.char {size_of(c.char)}, c.short {size_of(c.short)}, c.int {size_of(c.int)}, c.longlong {size_of(c.longlong)}, c.size_t {size_of(c.size_t)}, c.float {size_of(c.float)}, c.double {size_of(c.double)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"strlen {n}, abs {d}, snprintf wrote {wrote}: {made}");
+	io.println(f"sorted {numbers[0]} {numbers[1]} {numbers[2]} {numbers[3]} {numbers[4]}, unset variable is none: {missing}");
+	io.println(f"sizes: c.char {size_of(c.char)}, c.short {size_of(c.short)}, c.int {size_of(c.int)}, c.longlong {size_of(c.longlong)}, c.size_t {size_of(c.size_t)}, c.float {size_of(c.float)}, c.double {size_of(c.double)}");
 	return 0;
 }
 ```

@@ -3,6 +3,7 @@
 //! forms of a failing call allows.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
 struct Totals
@@ -10,10 +11,9 @@ struct Totals
 	last: int,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

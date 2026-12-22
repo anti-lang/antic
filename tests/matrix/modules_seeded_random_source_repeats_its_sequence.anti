@@ -2,13 +2,12 @@
 //! again, and every value stays in the range asked for.
 
 import anti.io;
+import anti.lang;
 import anti.random;
-import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

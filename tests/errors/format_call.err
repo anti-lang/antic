@@ -1,2 +1,2 @@
-format_call.anti:10:10: error: cannot call `str`
-format_call.anti:11:10: error: cannot call `str`
+format_call.anti:9:10: error: an `f"..."` stands as an argument at a parameter of type `Format`
+format_call.anti:10:10: error: an `f"..."` stands as an argument at a parameter of type `Format`

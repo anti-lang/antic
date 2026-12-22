@@ -5,14 +5,11 @@
 
 import anti.graphics;
 import anti.io;
-import anti.text;
 
 fn main() -> int
 {
 	let c = graphics.fade(graphics.PINK, 0.5);
 	let d = graphics.lerp(graphics.PINK, graphics.LIME, 1.0);
-	let s = f"PINK at half: {c.r} {c.g} {c.b} {c.a}, PINK to LIME: {d.r} {d.g} {d.b}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"PINK at half: {c.r} {c.g} {c.b} {c.a}, PINK to LIME: {d.r} {d.g} {d.b}");
 	return 0;
 }

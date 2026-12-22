@@ -4,7 +4,6 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
 enum Two
 {
@@ -30,9 +29,7 @@ class Box
 
 fn say(n: int)
 {
-	let s = f"{n}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"{n}");
 }
 
 fn main() -> int

@@ -1,0 +1,39 @@
+//! An `f"..."` stands as an argument at a parameter of type `Format` alone. It
+//! is no value of a `let`, a field, an element, a result, an operand, the
+//! subject of a `switch`, a `str` argument or a part of another `f"..."`. A
+//! constant takes no text that is built at run time. [W-1]
+
+import anti.io;
+
+struct Line
+{
+	text: str,
+}
+
+const NAME: str = f"a";
+
+fn takes(s: str) -> int
+{
+	return s.len;
+}
+
+fn given(n: int) -> str
+{
+	return f"{n}";
+}
+
+fn main() -> int
+{
+	let n = 2;
+	let line = Line { text: f"{n}" };
+	let lines = [f"{n}"];
+	if f"{n}" == "2" {
+		return takes(f"{n}");
+	}
+	switch f"{n}" {
+		"2" => { return 1; },
+		else => { return 2; },
+	}
+	io.println(f#"{f"{n}"}"#);
+	return line.text.len + lines.len;
+}

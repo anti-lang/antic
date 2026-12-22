@@ -1578,43 +1578,6 @@ static struct expr *format_closure(struct checker *c, struct expr *e)
     return closure;
 }
 
-/* DESIGN: an `f"..."` outside the place of a `Format` gives heap text, as it
-   did before step L2, through a call of `anti.text.format`. The checker
-   writes it until the programs of tests/ call `text.format` themselves.
-   W-1 then refuses the literal there. */
-static struct type *check_format_text(struct checker *c, struct expr *e)
-{
-    static const struct name module = {TEXT_MODULE, sizeof TEXT_MODULE - 1};
-    struct symbol *fn;
-    struct expr *literal;
-    struct expr *callee;
-
-    if (c->ctx.function == NULL) {
-        sema_error_at(c, e->pos, "%s is not a constant expression",
-                      sema_format_name(e));
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    if (sema_find_library(c, &module) == NULL) {
-        sema_error_at(c, e->pos, "an `f\"...\"` stands as an argument at a "
-                      "parameter of type `" LANG_FORMAT "`");
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    fn = sema_std_function(c, e->pos, "an `f\"...\"` calls", &module,
-                           TEXT_FORMAT, 1);
-    if (fn == NULL || !types_is_format(fn->type->params[0])) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    literal = arena_alloc(c->arena, sizeof *literal);
-    *literal = *e;
-    callee = format_callee(c, e->pos, fn);
-    if (sema_is_error(sema_check_expr(c, literal, fn->type->params[0]))) {
-        return sema_builtin(c, TYPE_ERROR);
-    }
-    *e = *format_call(c, callee, &literal, 1);
-    e->type = fn->type->result;
-    return e->type;
-}
-
 /* The type of an `f"..."` where the program expects expected. */
 static struct type *check_format(struct checker *c, struct expr *e,
                                  struct type *expected)
@@ -1627,7 +1590,14 @@ static struct type *check_format(struct checker *c, struct expr *e,
         return check_format_body(c, e);
     }
     if (expected == NULL || !types_is_format(expected)) {
-        return check_format_text(c, e);
+        if (c->ctx.function == NULL) {
+            sema_error_at(c, e->pos, "%s is not a constant expression",
+                          sema_format_name(e));
+        } else {
+            sema_error_at(c, e->pos, "an `f\"...\"` stands as an argument at a "
+                          "parameter of type `" LANG_FORMAT "`");
+        }
+        return sema_builtin(c, TYPE_ERROR);
     }
     /* The code takes the sink first, as every function of `Format` that
        writes a part does. The closure takes the sink and finds its

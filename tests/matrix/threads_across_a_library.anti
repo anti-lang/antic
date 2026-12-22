@@ -3,14 +3,13 @@
 // done: K-1 libfile generic
 
 import anti.io;
-import anti.text;
+import anti.lang;
 import anti.thread;
 import matrix.threads_across_a_library_lib.{Shared, each, first, work};
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 worker fn square(chunk: []i32) -> f64

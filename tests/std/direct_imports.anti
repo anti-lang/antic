@@ -30,9 +30,7 @@ fn main() -> int
 		println(e.message);
 		return 2;
 	};
-	let shown = f"{n}";
-	io.println(shown);
-	free(shown.ptr);
+	io.println(f"{n}");
 	let ages = Map<str, int>.new();
 	ages.set("Ann", 41);
 	let seen = collection.Map<str, bool>.new();

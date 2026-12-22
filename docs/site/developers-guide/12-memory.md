@@ -76,7 +76,6 @@ fn address(n: int) -> *int
 ```anti
 //! name: ptrs
 import anti.io;
-import anti.text;
 
 export struct Point { x: int, y: int }
 
@@ -130,12 +129,8 @@ fn main() -> int
 	raw[3] = 9;
 	let last = &raw[3];
 	let same = last == &raw[3];
-	let line = f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(raw, 0)} {at(raw, 3)}, same {same}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: *int {size_of(*int)}, ?*int {size_of(?*int)}, *Point {size_of(*Point)}, Point {size_of(Point)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"n {n}, corner.y {corner.y}, nums[2] {nums[2]}, h {h.x} {h.y}, raw {at(raw, 0)} {at(raw, 3)}, same {same}");
+	io.println(f"sizes: *int {size_of(*int)}, ?*int {size_of(?*int)}, *Point {size_of(*Point)}, Point {size_of(Point)}");
 	free(raw);
 	drop(h);
 	return 0;
@@ -388,7 +383,6 @@ Rules say which two accesses may refer to the same memory once a view exists. A 
 ```anti
 //! name: slices
 import anti.io;
-import anti.text;
 
 export struct Pixel { r: u8, g: u8, b: u8, a: u8 }
 
@@ -444,26 +438,18 @@ fn main() -> int
 	let mid = all[1..4];
 	mid[0] = 20;
 	double_all(mid);
-	let line = f"nums {nums[0]} {nums[1]} {nums[2]} {nums[3]} {nums[4]}, copy[0] {copy[0]}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"nums {nums[0]} {nums[1]} {nums[2]} {nums[3]} {nums[4]}, copy[0] {copy[0]}");
 	let weighted = 0;
 	for i, x in mid {
 		weighted += i * x;
 	}
-	line = f"len {all.len} {mid.len} {nums.len}, sum {sum(&nums[0], 5)}, inner {inner(&nums[0], 5)}, weighted {weighted}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"len {all.len} {mid.len} {nums.len}, sum {sum(&nums[0], 5)}, inner {inner(&nums[0], 5)}, weighted {weighted}");
 	let one: f32 = 1.0;
 	let px = Pixel { r: 1, g: 2, b: 3, a: 4 };
 	let bytes = &px as *byte;
 	let word = &px as *u32;
-	line = f"bits {bits(&one):x}, bytes {bytes[0]} {bytes[3]}, word {*word:x}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: []int {size_of([]int)}, [5]int {size_of([5]int)}, Pixel {size_of(Pixel)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"bits {bits(&one):x}, bytes {bytes[0]} {bytes[3]}, word {*word:x}");
+	io.println(f"sizes: []int {size_of([]int)}, [5]int {size_of([5]int)}, Pixel {size_of(Pixel)}");
 	return 0;
 }
 ```
@@ -705,7 +691,6 @@ The checker refuses a constant index below zero or past the end of a fixed array
 ```anti
 //! name: proved
 import anti.io;
-import anti.text;
 
 export fn first_above(p: *int, n: int, limit: int) -> int
 {
@@ -721,9 +706,7 @@ export fn first_above(p: *int, n: int, limit: int) -> int
 fn main() -> int
 {
 	let nums: [4]int = [1, 5, 9, 2];
-	let line = f"first above 4: {first_above(&nums[0], 4, 4)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"first above 4: {first_above(&nums[0], 4, 4)}");
 	return 0;
 }
 ```
@@ -739,7 +722,6 @@ With a limit of 10 no element is above it, and the loop reaches `xs[4]`. A dev b
 ```anti
 //! name: bounds
 import anti.io;
-import anti.text;
 
 export fn pick(p: *int, n: int, i: int) -> int
 {
@@ -777,9 +759,7 @@ fn main() -> int
 {
 	let nums: [4]int = [1, 2, 3, 4];
 	let name = "anti";
-	let line = f"pick {pick(&nums[0], 4, 3)}, fixed {fixed(2)}, raw {raw(&nums[0], 1)}, total {total(&nums[0], 4)}, letter {letter(name, 0)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"pick {pick(&nums[0], 4, 3)}, fixed {fixed(2)}, raw {raw(&nums[0], 1)}, total {total(&nums[0], 4)}, letter {letter(name, 0)}");
 	return 0;
 }
 ```
@@ -1022,18 +1002,12 @@ fn main() -> int
 {
 	let counting = Counting { };
 	let one = point(&counting, 1);
-	let line = f"one {one.x}, live {counting.live}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"one {one.x}, live {counting.live}");
 	counting.free(one as ?*byte);
 	let t = tag(&counting, 7);
-	line = f"tag {t.id}, live {counting.live}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"tag {t.id}, live {counting.live}");
 	delete(t, &counting);
-	line = f"after delete: live {counting.live}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"after delete: live {counting.live}");
 
 	let arena = mem.ArenaAllocator.new(&counting, 4096);
 	let sum = 0;
@@ -1041,25 +1015,17 @@ fn main() -> int
 		let p = point(&arena, i);
 		sum += p.x;
 	}
-	line = f"100 points: sum {sum}, blocks taken {counting.taken - 2}, live {counting.live}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"100 points: sum {sum}, blocks taken {counting.taken - 2}, live {counting.live}");
 	let big = arena.alloc(8000, 8) else { return 1; };
 	let wide = arena.alloc(64, 64) else { return 1; };
-	line = f"after two more: live {counting.live}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"after two more: live {counting.live}");
 	let b = text.Builder.new();
 	b.append("text in a block");
 	let s = b.take_in(&arena);
 	io.println(s);
 	arena.free_all();
-	line = f"after free_all: live {counting.live}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: ArenaAllocator {size_of(mem.ArenaAllocator)}, *Allocator {size_of(*mem.Allocator)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"after free_all: live {counting.live}");
+	io.println(f"sizes: ArenaAllocator {size_of(mem.ArenaAllocator)}, *Allocator {size_of(*mem.Allocator)}");
 	return 0;
 }
 ```
@@ -1321,7 +1287,6 @@ The option has three limits.
 ```anti
 //! name: checked
 import anti.io;
-import anti.text;
 
 export fn read(p: *int, i: int) -> int
 {
@@ -1345,9 +1310,7 @@ fn main() -> int
 	for i in 0..4 {
 		write(p, i, i * i);
 	}
-	let line = f"read {read(p, 3)}, local {local(2)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"read {read(p, 3)}, local {local(2)}");
 	free(p);
 	return 0;
 }

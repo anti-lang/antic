@@ -3,6 +3,7 @@
 //! K-4, K-5, K-7, K-8, K-10 and K-11.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 import anti.thread;
 import traps.thread_lib;
@@ -14,10 +15,9 @@ struct Pair
 	started: *thread.Channel<int>,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 worker fn length(chunk: []int) -> int

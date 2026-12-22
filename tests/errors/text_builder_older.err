@@ -1,1 +1,0 @@
-text_builder_older.anti:8:10: error: an `f"..."` calls `anti.text.format`, which this `anti.text` lacks

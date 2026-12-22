@@ -4,14 +4,14 @@
 //! right angle above it. The tree of every level has one square per node.
 import anti.graphics.{LIME, PINK, xy};
 import anti.io;
+import anti.lang;
 import anti.math;
 import anti.text;
 
 // Print the text of an f"..." and free it.
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 // Add the text of an f"..." to b and free it.
@@ -93,9 +93,9 @@ fn show(r: *graphics.Recorder, a: f32)
 	for i in 0..r.len() {
 		let c = r.call(i);
 		let b = text.Builder.new();
-		put(&b, f"  {c.color.r} {c.color.g} {c.color.b}");
+		put(&b, text.format(f"  {c.color.r} {c.color.g} {c.color.b}"));
 		for k in 0..4 {
-			put(&b, f" ({round(c.points[k].x)}, {round(c.points[k].y)})");
+			put(&b, text.format(f" ({round(c.points[k].x)}, {round(c.points[k].y)})"));
 		}
 		io.println(b.text());
 	}

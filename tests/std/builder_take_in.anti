@@ -132,7 +132,7 @@ fn main() -> int
 		(kept.holds(a.ptr) && kept.holds(r.ptr) && kept.holds(c.ptr))
 		as c.int);
 
-	let plain = f"{n}";
+	let plain = text.format(f"{n}");
 	printf("plain: %s, kept %d\n".ptr, plain.ptr,
 		kept.holds(plain.ptr) as c.int);
 	free(plain.ptr);

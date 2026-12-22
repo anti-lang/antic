@@ -2,7 +2,7 @@
 //! built from its values as integers, tested with `&` in parentheses.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 enum Perm: u8
 {
@@ -12,10 +12,9 @@ enum Perm: u8
 	All = Read | Write | Exec,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

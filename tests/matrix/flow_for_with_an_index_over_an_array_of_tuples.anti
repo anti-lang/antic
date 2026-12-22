@@ -2,12 +2,11 @@
 //! elements as `p.0` and `p.1`, and the loop finds the largest value.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

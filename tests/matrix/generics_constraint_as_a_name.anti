@@ -4,12 +4,11 @@
 //! constrain a parameter.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn line(s: str)
+fn line(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 struct Rule

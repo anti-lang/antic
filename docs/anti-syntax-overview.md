@@ -1643,9 +1643,7 @@ import anti.io;
 import anti.text;
 
 let n = text.parse_int("42") catch fatal;
-let s = f"{n} items";
-io.println(s);
-free(s.ptr);
+io.println(f"{n} items");
 ```
 
 ```anti

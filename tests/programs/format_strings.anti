@@ -5,6 +5,7 @@
 
 import anti.c;
 import anti.io;
+import anti.lang;
 import anti.text;
 
 class Point
@@ -14,7 +15,7 @@ class Point
 
 	concrete fn to_text(self) -> str
 	{
-		return f"({self.x}, {self.y})";
+		return text.format(f"({self.x}, {self.y})");
 	}
 }
 
@@ -23,14 +24,13 @@ class Point
 fn tick(counter: *int, label: str) -> str
 {
 	*counter += 1;
-	return f"{label}{*counter}";
+	return text.format(f"{label}{*counter}");
 }
 
 /// Print `s` and give its memory back, which every `f"..."` makes anew.
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 enum Level: i8 { Lowest = -128, Low = -128, Middle = 0, High = 12, Higher = 120 }
@@ -77,7 +77,7 @@ fn main() -> int
 	/* The values are computed from left to right, each once */
 	let count = 0;
 	say(f#"{tick(&count, "a")} {tick(&count, "b")} {tick(&count, "c")}"#);
-	say(f#"outer {f"<{name}>"} {"quoted"} {count * 10}"#);
+	say(f#"outer <{name}> {"quoted"} {count * 10}"#);
 
 	/* An enum writes the name of its value, the first of two for one value,
 	   and the number of a value that no name has, which release mode lets
@@ -93,10 +93,10 @@ fn main() -> int
 	for i in 0..3 {
 		say(f"row {i:>2}: {i * i:03}");
 	}
-	let lines = f"two
-lines {n}";
+	let lines = text.format(f"two
+lines {n}");
 	io.println(lines);
-	let empty = f"";
+	let empty = text.format(f"");
 	say(f"empty {empty.len}, lines {lines.len}");
 	free(empty.ptr);
 	free(lines.ptr);

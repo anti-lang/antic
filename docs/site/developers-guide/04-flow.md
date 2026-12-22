@@ -37,7 +37,7 @@ A name declared in a block ends with the block. The condition of a `while` there
 ```anti
 //! name: branch
 import anti.io;
-import anti.text;
+import anti.lang;
 
 export fn sign(x: int) -> int
 {
@@ -79,10 +79,9 @@ export fn length(p: ?*int) -> int
 	return 0;
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int
@@ -243,7 +242,7 @@ b0:
   br i1 %v1.not, label %common.ret, label %b3
 ...
 b3:                                               ; preds = %b0
-  %v9 = load i64, ptr %p0, align 8, !tbaa !26
+  %v9 = load i64, ptr %p0, align 8, !tbaa !13
   %spec.select = tail call i64 @llvm.smax.i64(i64 %v9, i64 0)
   br label %common.ret
 ```
@@ -384,14 +383,14 @@ fn main() -> int
 		*p += 1;
 	}
 	for i, x in squares {
-		say(f"{i}: {x}");
+		say(text.format(f"{i}: {x}"));
 	}
 
 	let numbers = List<int>.new();
 	numbers.push(3);
 	numbers.push(4);
-	say(f"sum_to {sum_to(5)}, total_of {total_of(&numbers)}");
-	say(f"iterator {size_of(collection.IndexedWalk<int>)} bytes");
+	say(text.format(f"sum_to {sum_to(5)}, total_of {total_of(&numbers)}"));
+	say(text.format(f"iterator {size_of(collection.IndexedWalk<int>)} bytes"));
 	return 0;
 }
 ```
@@ -624,6 +623,7 @@ A `switch` on an enum without `else` names every value of the enum. A `switch` o
 ```anti
 //! name: arms
 import anti.io;
+import anti.lang;
 import anti.text;
 
 enum Kind { Circle, Square, Rect }
@@ -667,10 +667,9 @@ fn corners(k: Kind) -> int
 	return n;
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int
@@ -947,6 +946,7 @@ Anti has no labels and no `goto`. An outer loop is left through a flag that its 
 ```anti
 //! name: jumps
 import anti.io;
+import anti.lang;
 import anti.text;
 
 export fn first_negative(p: *int, n: int) -> int
@@ -962,10 +962,9 @@ export fn first_negative(p: *int, n: int) -> int
 	return at;
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int
@@ -1163,7 +1162,6 @@ A local of a class type with a `destruct` is torn down at the end of its block. 
 ```anti
 //! name: exits
 import anti.io;
-import anti.text;
 
 fn step(name: str, ok: bool) may fail
 {
@@ -1194,9 +1192,7 @@ fn order() -> int
 {
 	let n = 1;
 	defer {
-		let line = f"deferred, n is {n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"deferred, n is {n}");
 	}
 	{
 		defer io.println("inner block ends");
@@ -1213,9 +1209,7 @@ fn main() -> int
 	build(false) catch { };
 	io.println("--");
 	let n = order();
-	let line = f"order gave {n}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"order gave {n}");
 	return 0;
 }
 ```
@@ -1247,7 +1241,6 @@ The first call of `build` succeeds, and the `defer` with the flag prints nothing
 ```anti
 //! name: results
 import anti.io;
-import anti.text;
 
 struct Pair { a: int, b: int }
 
@@ -1268,9 +1261,7 @@ fn aggregate() -> Pair
 fn main() -> int
 {
 	let p = aggregate();
-	let line = f"scalar {scalar()}, aggregate {p.a}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"scalar {scalar()}, aggregate {p.a}");
 	return 0;
 }
 ```
@@ -1424,6 +1415,7 @@ A `break` or a `continue` ends the path of a handler and of the `else` of a `let
 ```anti
 //! name: ends
 import anti.io;
+import anti.lang;
 import anti.text;
 
 export enum Dir { North, East, South, West }
@@ -1499,10 +1491,9 @@ fn stop(code: int) -> never
 	io.exit(code);
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int

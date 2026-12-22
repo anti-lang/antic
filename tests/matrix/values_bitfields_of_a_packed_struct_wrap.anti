@@ -2,7 +2,7 @@
 //! width, and the struct takes three bytes.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 packed struct Header
 {
@@ -11,10 +11,9 @@ packed struct Header
 	len: u16,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

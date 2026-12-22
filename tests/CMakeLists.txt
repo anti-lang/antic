@@ -4392,7 +4392,6 @@ foreach(case
         "regex_patch_bytes_older||"
         "regex_patch_older||"
         "regex_split_damaged||"
-        "text_builder_older|text_older|text"
         "text_equal_older|text_older|text"
         "text_equal_three|text_equal_three|text"
         "text_equal_int_first|text_equal_int_first|text"

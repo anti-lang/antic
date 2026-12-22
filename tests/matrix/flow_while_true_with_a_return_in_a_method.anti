@@ -2,7 +2,7 @@
 //! `return` alone, so the function needs no `return` after the loop.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 class Collatz
 {
@@ -26,10 +26,9 @@ class Collatz
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

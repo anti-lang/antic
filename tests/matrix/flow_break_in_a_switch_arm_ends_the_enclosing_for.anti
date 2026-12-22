@@ -3,14 +3,13 @@
 //! `break` as the end of the `switch`. Anti has no `break` of a `switch`.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 enum Kind { Add, Skip, Stop }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

@@ -44,7 +44,6 @@ The program of this chapter has one function per difference between the levels.
 ```anti
 //! name: levels
 import anti.io;
-import anti.text;
 import anti.thread;
 
 export fn blend(a: f64, b: f64, t: f64) -> f64
@@ -64,9 +63,7 @@ fn main() -> int
 	let two = thread.start(tick, ticks);
 	let before = one.join() + two.join();
 	let mid = blend(2.0, 4.0, 0.5);
-	let line = f"ticks {ticks.load()} after {before}, mid {mid}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"ticks {ticks.load()} after {before}, mid {mid}");
 	delete(ticks);
 	return 0;
 }

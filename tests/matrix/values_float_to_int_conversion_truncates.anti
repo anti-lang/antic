@@ -2,12 +2,11 @@
 //! `as` from `int` to `f32` rounds to the nearest float.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

@@ -4,6 +4,7 @@
 //! `expr` leave their `while true` from the `else` of a `switch`.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
 struct Parser
@@ -12,10 +13,9 @@ struct Parser
 	at: int,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn peek(p: *Parser) -> char

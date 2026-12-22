@@ -3,14 +3,13 @@
 
 import anti.collection.{Map};
 import anti.io;
-import anti.text;
+import anti.lang;
 
 enum Color { Red, Green, Blue }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

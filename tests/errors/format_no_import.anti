@@ -1,4 +1,4 @@
-//! An `f"..."` as the value of a `let`, in a module without `anti.text`.
+//! An `f"..."` as the value of a `let`, in a module that imports nothing.
 
 fn main() -> int
 {

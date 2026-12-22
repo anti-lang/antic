@@ -45,7 +45,6 @@ A pointer to a class says what the object is at run time.
 ```anti
 //! name: objects
 import anti.io;
-import anti.text;
 
 pub abstract class Shape
 {
@@ -116,12 +115,8 @@ fn main() -> int
 	let again = s as? *Circle;
 	let maybe = s as? *Box;
 	c.move(1.0, 1.0);
-	let line = f"area {c.area()} {b.area()} {s.area()}, x {c.x}, r {radius(p)}, same {s == again}, is_box {is_box(s)} {is_box(&b)}, maybe {maybe == none}, name {s.type_name()}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Dot {size_of(Dot)}, Circle {size_of(Circle)}, Box {size_of(Box)}, *Circle {size_of(*Circle)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"area {c.area()} {b.area()} {s.area()}, x {c.x}, r {radius(p)}, same {s == again}, is_box {is_box(s)} {is_box(&b)}, maybe {maybe == none}, name {s.type_name()}");
+	io.println(f"sizes: Dot {size_of(Dot)}, Circle {size_of(Circle)}, Box {size_of(Box)}, *Circle {size_of(*Circle)}");
 	drop(p);
 	return 0;
 }
@@ -405,7 +400,6 @@ A local of a class whose chain declares `destruct` or owns something is torn dow
 //! name: build
 import anti.io;
 import anti.lang;
-import anti.text;
 
 class Base
 {
@@ -428,9 +422,7 @@ class Part
 
 	fn destruct(self)
 	{
-		let line = f"destruct Part {self.tag}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"destruct Part {self.tag}");
 	}
 }
 
@@ -496,9 +488,7 @@ fn main() -> int
 	scoped();
 	io.println("--");
 	let bad = alloc Named("") catch e {
-		let line = f"failed: {e.message}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"failed: {e.message}");
 		return 0;
 	};
 	delete(bad);
@@ -790,7 +780,6 @@ fn drive(c: *Car) -> int
 ```anti
 //! name: calls
 import anti.io;
-import anti.text;
 
 pub abstract class Shape
 {
@@ -885,9 +874,7 @@ fn main() -> int
 	let b = Box { w: 3.0, h: 4.0 };
 	let u = Up { };
 	let first = advance(&u);
-	let line = f"area {any_area(&c)} {any_area(&b)} {circle_area(&c)}, scaled {c.scaled()} {c.scaled()}, twice {twice(&b)}, step {first} {advance(&u)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"area {any_area(&c)} {any_area(&b)} {circle_area(&c)}, scaled {c.scaled()} {c.scaled()}, twice {twice(&b)}, step {first} {advance(&u)}");
 	return 0;
 }
 ```
@@ -1096,7 +1083,6 @@ A pointer to an interface has no element: `*d`, `d[i]` and `free(d)` are refused
 ```anti
 //! name: faces
 import anti.io;
-import anti.text;
 
 pub interface Drawable
 {
@@ -1175,12 +1161,8 @@ fn main() -> int
 	let s = Square { side: 3 };
 	let d: *Drawable = &c;
 	let e: *Drawable = &c;
-	let line = f"render {render(d)} {either(&c, &s, false)}, rank {rank_of_circle(&c)}, direct {c.draw()}, above {d.above(1)} {d.above(5)}, same {d == e}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: pointer {size_of(*Drawable)}, Circle {size_of(Circle)}, Square {size_of(Square)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"render {render(d)} {either(&c, &s, false)}, rank {rank_of_circle(&c)}, direct {c.draw()}, above {d.above(1)} {d.above(5)}, same {d == e}");
+	io.println(f"sizes: pointer {size_of(*Drawable)}, Circle {size_of(Circle)}, Square {size_of(Square)}");
 	return 0;
 }
 ```
@@ -1550,9 +1532,7 @@ fn main() -> int
 	let u = Token { id: 1 };
 	let total = pay(Money { cents: 150 }, Money { cents: 275 });
 	let top = largest(Money { cents: 5 }, Money { cents: 9 });
-	let line = f"c {c.x} {c.y}, d {d.x} {d.y}, sum {sum(&a, &b)}, same {same(&a, &b)} {a == a}, order {a < b} {a >= b} {a.lt(b)}, names {n == m} {n != m} {n.hash() == m.hash()}, pointers {&n == &m}, tokens {t == t} {t == u}, money {total.cents} {top.cents}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"c {c.x} {c.y}, d {d.x} {d.y}, sum {sum(&a, &b)}, same {same(&a, &b)} {a == a}, order {a < b} {a >= b} {a.lt(b)}, names {n == m} {n != m} {n.hash() == m.hash()}, pointers {&n == &m}, tokens {t == t} {t == u}, money {total.cents} {top.cents}");
 	return 0;
 }
 ```
@@ -1652,7 +1632,6 @@ operator fn eq(a: Money, b: Money) -> bool { return a.cents == b.cents; }
 ```anti
 //! name: cells
 import anti.io;
-import anti.text;
 
 pub class Board
 {
@@ -1700,9 +1679,7 @@ fn main() -> int
 	b[(2, 2)] = b[(1, 1)] + 1;
 	put(&b, 9);
 	let p = Pair { a: 7, b: 8 };
-	let line = f"centre {b[(1, 1)]}, corner {corner(&b)}, low left {b[(0, 2)]}, pair {p[0]} {p[1]}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"centre {b[(1, 1)]}, corner {corner(&b)}, low left {b[(0, 2)]}, pair {p[0]} {p[1]}");
 	return 0;
 }
 ```
@@ -1933,9 +1910,7 @@ fn main() -> int
 	let arena = mem.ArenaAllocator.new(mem.LibcAllocator.shared(), 4096);
 	let back: ?*Object = Object.deserialize(b.text(), &arena);
 	let circle = back as? *Circle else { return 1; };
-	let line = f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"read back a {circle.type_name()}, r {circle.r}, same object {obj == back}");
 	delete(circle, &arena);
 	arena.free_all();
 	return 0;

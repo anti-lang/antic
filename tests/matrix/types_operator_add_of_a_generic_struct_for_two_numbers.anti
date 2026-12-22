@@ -2,7 +2,7 @@
 //! add`, used for `int` and `f32` in a sum of three operands.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 struct Vec2<T: add>
 {
@@ -15,10 +15,9 @@ struct Vec2<T: add>
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

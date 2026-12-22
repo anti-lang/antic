@@ -4,12 +4,10 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn first<T>(xs: []T) -> T may fail

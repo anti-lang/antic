@@ -2,7 +2,7 @@
 //! programmer from C writes, and a write of the integer gives the float back.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 union Bits
 {
@@ -10,10 +10,9 @@ union Bits
 	u: u32,
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

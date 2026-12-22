@@ -2,7 +2,6 @@
 //! argument name.
 
 import anti.io;
-import anti.text;
 
 struct type
 {
@@ -23,8 +22,6 @@ fn main() -> int
 {
 	let t = type { n: 3 };
 	let b = Box<type> { v: t };
-	let s = f"{read(&t)} {b.v.n}";
-	io.println(s);
-	free(s.ptr);
+	io.println(f"{read(&t)} {b.v.n}");
 	return 0;
 }

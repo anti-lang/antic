@@ -63,7 +63,6 @@ Narrowing reaches a name and nothing else. A field such as `n.next` keeps its de
 ```anti
 //! name: nodes
 import anti.io;
-import anti.text;
 
 struct Node { value: int, next: ?*Node }
 
@@ -108,12 +107,8 @@ fn main() -> int
 	let b = Node { value: 2, next: &c };
 	let a = Node { value: 1, next: &b };
 	let at = Point { x: 7, y: 8 };
-	let line = f"length {length(&a)} {length(none)}, second {second(&a)} {second(&c)}, origin_or {origin_or(&at)} {origin_or(none)}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: *Node {size_of(*Node)}, ?*Node {size_of(?*Node)}, Node {size_of(Node)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"length {length(&a)} {length(none)}, second {second(&a)} {second(&c)}, origin_or {origin_or(&at)} {origin_or(none)}");
+	io.println(f"sizes: *Node {size_of(*Node)}, ?*Node {size_of(?*Node)}, Node {size_of(Node)}");
 	return 0;
 }
 ```
@@ -188,7 +183,7 @@ The parameter of `x_of` is a `*Point`. It is `nonnull` and `dereferenceable(16)`
 A test of `none` is a compare of the pointer with null, and a narrowed name is the same pointer.
 
 ```llvm excerpt=nodes target=linux-x86_64 mode=release
-define internal noundef i64 @origin_or(ptr nofree noundef readonly captures(address_is_null) %p0) #4 {
+define internal noundef i64 @origin_or(ptr nofree noundef readonly captures(address_is_null) %p0) #3 {
 b0:
   %v1 = icmp eq ptr %p0, null
   br i1 %v1, label %common.ret, label %b2
@@ -279,7 +274,6 @@ No `as` converts to an optional value: `n as ?int` is refused, and its message n
 ```anti
 //! name: opts
 import anti.io;
-import anti.text;
 
 export struct Point { x: int, y: int }
 
@@ -315,12 +309,8 @@ fn main() -> int
 	if c != none {
 		cx = c.x;
 	}
-	let line = f"got {got}, b none {b == none}, same {same}, equal {equal}, cx {cx}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: ?int {size_of(?int)}, ?bool {size_of(?bool)}, ?u8 {size_of(?u8)}, ?f32 {size_of(?f32)}, ?Point {size_of(?Point)}, ?str {size_of(?str)}, ??int {size_of(??int)}, ?*Point {size_of(?*Point)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"got {got}, b none {b == none}, same {same}, equal {equal}, cx {cx}");
+	io.println(f"sizes: ?int {size_of(?int)}, ?bool {size_of(?bool)}, ?u8 {size_of(?u8)}, ?f32 {size_of(?f32)}, ?Point {size_of(?Point)}, ?str {size_of(?str)}, ??int {size_of(??int)}, ?*Point {size_of(?*Point)}");
 	return 0;
 }
 ```
@@ -333,7 +323,6 @@ sizes: ?int 16, ?bool 2, ?u8 2, ?f32 8, ?Point 24, ?str 24, ??int 24, ?*Point 8
 ```anti
 //! name: twice
 import anti.io;
-import anti.text;
 
 fn inner(n: int) -> ?int
 {
@@ -357,9 +346,7 @@ fn main() -> int
 	let x: ?int = outer(5) ?? fallback;
 	let y: ?int = outer(-5) ?? fallback;
 	let z: ?int = outer(0) ?? fallback;
-	let line = f"{x ?? -1} {y ?? -1} {z ?? -1}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{x ?? -1} {y ?? -1} {z ?? -1}");
 	return 0;
 }
 ```
@@ -513,7 +500,6 @@ Three forms read a `?*T` or a `?T`. Each evaluates the optional once.
 ```anti
 //! name: rd
 import anti.io;
-import anti.text;
 
 struct Point { x: int, y: int }
 
@@ -556,12 +542,8 @@ fn main() -> int
 	let h = find(1) else {
 		return 1;
 	};
-	let line = f"a {a}, b {b}, c {c.x}, h {h}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sum {sum(1, 1)} {sum(2, 1)} {sum(2, 2)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"a {a}, b {b}, c {c.x}, h {h}");
+	io.println(f"sum {sum(1, 1)} {sum(2, 1)} {sum(2, 2)}");
 	return 0;
 }
 ```

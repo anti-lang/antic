@@ -1,6 +1,6 @@
 //! A format value handed to a function of a library file, made inside one and
 //! inside a generic that this module copies. [W-3]
-// done: W-1 libfile
+// done: W-1 libfile generic
 
 import anti.io;
 import anti.text;

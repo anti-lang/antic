@@ -3,14 +3,13 @@
 //! `else` and holds a nested `switch` on a `char`.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 enum State { Idle, Running, Paused, Done }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn step(s: State, c: char) -> State

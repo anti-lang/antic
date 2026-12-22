@@ -528,9 +528,7 @@ struct type *types_object(struct types *types);
    the table of the runtime. */
 #define LANG_HANDLE "Handle"
 
-/* `text.format` gives the text of an `f"..."` as heap text. */
 #define TEXT_MODULE "anti.text"
-#define TEXT_FORMAT "format"
 /* A `switch` on a `str` compares the value with each arm by this
    function of the same module. */
 #define TEXT_EQUAL "equal"

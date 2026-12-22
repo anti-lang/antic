@@ -5,6 +5,6 @@ import anti.text;
 fn main() -> int
 {
 	let n = 1;
-	let text = f"{nope}";
+	let text = text.format(f"{nope}");
 	return 0;
 }

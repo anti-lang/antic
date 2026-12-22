@@ -3,7 +3,7 @@
 //! it.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 interface Shape
 {
@@ -31,10 +31,9 @@ class Strip implements Shape
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn total<T: Shape>(xs: []T) -> f64

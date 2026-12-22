@@ -105,7 +105,7 @@ fn main() -> int
 		calls += r.len();
 	}
 	let allocations = count_allocations;
-	line(f"hooks installed: {installed != 0}");
-	line(f"{r.drawn} frames, {calls} calls, {allocations} allocations");
+	line(text.format(f"hooks installed: {installed != 0}"));
+	line(text.format(f"{r.drawn} frames, {calls} calls, {allocations} allocations"));
 	return 0;
 }

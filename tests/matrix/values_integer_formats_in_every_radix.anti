@@ -2,12 +2,11 @@
 //! negative value in hex and with zeros, and the top of `u64`.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

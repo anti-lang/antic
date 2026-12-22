@@ -213,13 +213,10 @@ The program prints `size_of` of each type. The numbers hold on all six targets.
 ```anti
 //! name: sizes
 import anti.io;
-import anti.text;
 
 fn show(name: str, bytes: int)
 {
-	let line = f"{name:<10}{bytes:>5}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{name:<10}{bytes:>5}");
 }
 
 fn main() -> int
@@ -266,7 +263,7 @@ char          4
 
 `size_of` is folded at compile time and costs nothing at run time. The integer section below shows the range check of a narrowing `as`.
 
-The `f"..."` of `show` formats its values into a text in new memory, which `free(line.ptr)` gives back. Most programs of the guide print that way, and "Text and bytes" below describes the form.
+The `f"..."` of `show` is written straight to the standard output, with no text in memory. The programs of the guide print that way, and "Text and bytes" below describes the form.
 
 The width of an integer is a choice of memory. `int` is the type of every length and index: `s.len`, `xs.len` and the variable of `for i in 0..n` are each an `int`. A count or an index kept in an `int` therefore needs no `as`. A narrower type pays where many values stand side by side, as the last two lines of the program show: `[1000]i32` takes half the bytes of `[1000]int`. Each use of a narrow value beside an `int` costs one `as`, and a narrowing `as` carries a range check in dev mode. `byte` holds raw data and `char` one code point. A text is a `str` of UTF-8, one to four bytes per character, where an array of `char` takes four for every one.
 
@@ -353,7 +350,6 @@ The program below uses a module constant, a block constant and a hidden name.
 ```anti
 //! name: consts
 import anti.io;
-import anti.text;
 
 const LIMIT: int = 64;
 const GREETING: str = "tea";
@@ -373,9 +369,7 @@ fn main() -> int
 		let n = GREETING;
 		io.println(n);
 	}
-	let line = f"{n}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{n}");
 	return 0;
 }
 ```
@@ -549,7 +543,6 @@ An assignment is a statement and gives no value. Anti has no `?:`, no `++` and n
 ```anti
 //! name: order
 import anti.io;
-import anti.text;
 
 fn side(name: str, v: int) -> int
 {
@@ -577,9 +570,7 @@ fn main(args: []str) -> int
 	let shift = one << 2 + 3;
 	let low = -7 / (one + 1);
 	let flag = true as int;
-	let line = f"n {n}, d {d}, xs[1] {xs[1]}, shift {shift}, low {low}, flag {flag}, both {both(one, 0)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"n {n}, d {d}, xs[1] {xs[1]}, shift {shift}, low {low}, flag {flag}, both {both(one, 0)}");
 	return 0;
 }
 ```
@@ -779,7 +770,6 @@ The program runs each case in release mode.
 ```anti
 //! name: ints
 import anti.io;
-import anti.text;
 
 export fn checked(a: int, b: int) -> int
 {
@@ -803,9 +793,7 @@ export fn narrow(a: int) -> i16
 
 fn show(name: str, value: int)
 {
-	let line = f"{name} = {value}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{name} = {value}");
 }
 
 fn main(args: []str) -> int
@@ -1010,7 +998,6 @@ The operators are `+ - * /`, unary `-` and the six comparisons. `%` takes no flo
 ```anti
 //! name: floats
 import anti.io;
-import anti.text;
 
 export fn scale(x: f64, y: f64) -> f64
 {
@@ -1249,10 +1236,9 @@ fn label(n: int) -> str
 	return text.format(f"n = {n}");
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main(args: []str) -> int
@@ -1516,7 +1502,7 @@ fn main() -> int
 {
 	let line = "on 2026-09-23, 7, 8";
 	if let d = line.matches(re"(?<year>\d{4})-(?<month>\d\d)") {
-		say(f"{d.year} / {d.month}, all {d.all}, pre {d.pre}|, groups {d.count}");
+		say(text.format(f"{d.year} / {d.month}, all {d.all}, pre {d.pre}|, groups {d.count}"));
 	}
 	if line.matches(re"\d") {
 		io.println("has a digit");
@@ -1525,21 +1511,21 @@ fn main() -> int
 	for x in line.find_all(re"\d+") {
 		n += 1;
 	}
-	say(f"numbers {n}");
+	say(text.format(f"numbers {n}"));
 	let parts = line.split(re",\s*").to_slice();
-	say(f"parts {parts.len}, last {parts[2]}");
+	say(text.format(f"parts {parts.len}, last {parts[2]}"));
 	free(parts.ptr);
 	say("2026-09-23".replace(re"(?<y>\d{4})-(?<m>\d\d)-(?<d>\d\d)", "${d}/${m}/${y}"));
 	let raw = x"00 FF 61 62";
 	if let b = raw.matches(re"\xFFa") {
-		say(f"bytes found {b.all.len} at {b.pre.len}");
+		say(text.format(f"bytes found {b.all.len} at {b.pre.len}"));
 	}
 	let r = Regex.compile(r"\d+") catch fatal;
 	let k = line.matches(r) catch { yield none; };
 	if let hit = k {
-		say(f"compiled {hit.all}");
+		say(text.format(f"compiled {hit.all}"));
 	}
-	say(f"Regex {size_of(Regex)}, Match {size_of(Match)}, ?Match {size_of(?Match)}");
+	say(text.format(f"Regex {size_of(Regex)}, Match {size_of(Match)}, ?Match {size_of(?Match)}"));
 	return 0;
 }
 ```
@@ -1604,13 +1590,13 @@ PCRE2 backtracks through every way to split a text between two nested repeats su
 ```anti
 //! name: patches
 import anti.io;
+import anti.lang;
 import anti.regex;
 import anti.text;
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int
@@ -1723,11 +1709,12 @@ This is its constructor in release mode, and the start of `main`.
 ```llvm excerpt=tested target=linux-x86_64 mode=release
 define internal noundef i64 @tested.main() #3 {
 b0:
+  %s1.i = alloca [288 x i8], align 8
   %a1.sroa.0.0.copyload = load i64, ptr @tested.pattern.0, align 8
   %0 = inttoptr i64 %a1.sroa.0.0.copyload to ptr
   %v13.i = tail call i64 @anti_rt_regex_test(ptr %0, ptr nonnull @tested.0, i64 7)
 ...
-define internal void @"tested.patterns.start$3awritten"() #1 {
+define internal void @"tested.patterns.start$3awritten"() #0 {
 b0:
   %v1 = tail call ptr @anti_rt_regex_literal(ptr nonnull @tested.1, i64 3)
   store ptr %v1, ptr @tested.pattern.0, align 8
@@ -1737,6 +1724,7 @@ b0:
 
 Line by line:
 
+- `%s1.i` is the room in which `println` collects its line.
 - `load ... @tested.pattern.0` reads the pointer of the compiled pattern from the global of the literal.
 - `anti_rt_regex_test` searches the 7 bytes of `"on 2026"` at `@tested.0`. A match that stands as a condition alone needs no groups, so the checker calls `matched_literal` of `anti.regex`, which `opt` inlined, and that calls the test of the runtime.
 - `@"tested.patterns.start$3awritten"` is the constructor, which `@llvm.global_ctors` of the module names. It compiles the 3 bytes of `\d+` at `@tested.1` and stores the pointer.
@@ -1845,7 +1833,7 @@ Two tuples of one type compare with `==` when every element has `==`. A tuple ha
 ```anti
 //! name: pairs
 import anti.io;
-import anti.text;
+import anti.lang;
 
 export fn min_max(a: int, b: int) -> (int, int)
 {
@@ -1855,10 +1843,9 @@ export fn min_max(a: int, b: int) -> (int, int)
 	return (b, a);
 }
 
-fn say(line: str)
+fn say(line: lang.Format)
 {
 	io.println(line);
-	free(line.ptr);
 }
 
 fn main() -> int

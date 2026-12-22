@@ -60,7 +60,7 @@ class Item
 
 	concrete fn to_text(self) -> str
 	{
-		return f"{self.value()}";
+		return text.format(f"{self.value()}");
 	}
 
 	fn destruct(self)
@@ -130,14 +130,14 @@ fn owners()
 		let a = Owner.of(2);
 		let b = Owner.of(2);
 		let c = Owner.of(3);
-		show(f"owner: {a == a} {a == b} {c.items.count}");
+		show(text.format(f"owner: {a == a} {a == b} {c.items.count}"));
 		let out = text.Builder.new();
 		a.serialize(&out);
 		show(out.take());
 		b.items.push(Item.of(7));
-		show(f"after push: {b.items.count}");
+		show(text.format(f"after push: {b.items.count}"));
 	}
-	show(f"owners: {live} blocks alive");
+	show(text.format(f"owners: {live} blocks alive"));
 }
 
 fn boxes()
@@ -149,14 +149,14 @@ fn boxes()
 		a.seen.add(Item.of(2));
 		b.items.push(Item.of(1));
 		b.seen.add(Item.of(2));
-		show(f"box: {a.items.count} {a.seen.count}");
+		show(text.format(f"box: {a.items.count} {a.seen.count}"));
 		b.items.push(Item.of(3));
-		show(f"box after push: {b.items.count}");
+		show(text.format(f"box after push: {b.items.count}"));
 		let numbers = Box<int> { items: List<int>.new(), seen: Set<int>.new() };
 		numbers.items.push(4);
-		show(f"box of int: {numbers.items.count}");
+		show(text.format(f"box of int: {numbers.items.count}"));
 	}
-	show(f"boxes: {live} blocks alive");
+	show(text.format(f"boxes: {live} blocks alive"));
 }
 
 fn holders()
@@ -166,9 +166,9 @@ fn holders()
 		let b = Holder { items: List<Item>.new() };
 		a.items.push(Item.of(1));
 		b.items.push(Item.of(1));
-		show(f"holder: {a.items[0] == b.items[0]}");
+		show(text.format(f"holder: {a.items[0] == b.items[0]}"));
 	}
-	show(f"holders: {live} blocks alive");
+	show(text.format(f"holders: {live} blocks alive"));
 }
 
 fn main() -> int

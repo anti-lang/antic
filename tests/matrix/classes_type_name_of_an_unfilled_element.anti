@@ -2,7 +2,6 @@
 //! filled yet has a zero table. `type_name` dispatches nothing, and gives the
 //! empty text there, and the name of the class once the element holds a value.
 import anti.io;
-import anti.text;
 
 class Tag
 {
@@ -15,9 +14,7 @@ fn main() -> int
 		return 1;
 	};
 	tags[1] = Tag { label: "two" };
-	let line = f"[{tags[0].type_name()}] [{tags[1].type_name()}]";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"[{tags[0].type_name()}] [{tags[1].type_name()}]");
 	free(tags);
 	return 0;
 }

@@ -14,7 +14,7 @@ fn main() -> int
 	let s: ?[]int = []int { ptr: none, len: 0 };
 	let r: ?[2]int = [7; 2];
 	let n = 4;
-	let t: ?str = f"n {n}";
+	let t: ?str = text.format(f"n {n}");
 	if let x = b {
 		printf("bytes %d\n".ptr, x.len as c.int);
 	}

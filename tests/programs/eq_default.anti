@@ -155,7 +155,7 @@ fn main() -> int
 		b(one == four), b(nan == nan), b(one.hash() == two.hash()));
 	seen.n = 0;
 	printf("stops %d %d\n".ptr, b(one == five), seen.n as c.int);
-	let made = f"{12}";
+	let made = text.format(f"{12}");
 	let x = Label { text: made, size: 1 };
 	let y = Label { text: "12", size: 1 };
 	let z = Label { text: "21", size: 1 };

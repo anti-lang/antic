@@ -2,12 +2,11 @@
 //! default, and `Class.NAME` reaches it in the body and from outside.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 class History

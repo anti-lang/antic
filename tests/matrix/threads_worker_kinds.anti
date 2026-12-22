@@ -3,13 +3,12 @@
 //! `start` and one for `parallel`, which give what they took back.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 import anti.thread;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 struct Point

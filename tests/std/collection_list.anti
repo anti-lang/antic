@@ -132,17 +132,17 @@ fn ends()
 	l.push(2);
 	l.push(3);
 	let top = l.pop() ?? -1;
-	show(f"push and pop: {top} {l.to_text()} count {l.count}");
+	show(text.format(f"push and pop: {top} {l.to_text()} count {l.count}"));
 	l.insert(0, 10);
 	l.insert(1, 20);
 	l.insert(l.count, 30);
-	show(f"insert: {l.to_text()}");
+	show(text.format(f"insert: {l.to_text()}"));
 	let gone = l.remove_at(1);
 	let front = l.remove_at(0);
-	show(f"remove_at: {gone} {front} {l.to_text()}");
+	show(text.format(f"remove_at: {gone} {front} {l.to_text()}"));
 	l[0] = 7;
 	l[l.count - 1] = l[0] + 1;
-	show(f"index: {l[0]} {l[1]} {l.to_text()}");
+	show(text.format(f"index: {l[0]} {l[1]} {l.to_text()}"));
 	let inside = l.get(1) ?? -1;
 	let outside = l.get(5) ?? -1;
 	let below = l.get(-1) ?? -1;
@@ -165,7 +165,7 @@ fn lending()
 	let missed = l.modify(4, fn(p) {
 		*p = 0;
 	});
-	show(f"read and modify: {read} {seen} {modified} {missed} {l.to_text()}");
+	show(text.format(f"read and modify: {read} {seen} {modified} {missed} {l.to_text()}"));
 	let total = 0;
 	l.lend_slice(fn(s) {
 		for x in s {
@@ -173,7 +173,7 @@ fn lending()
 		}
 		s[1] = -2;
 	});
-	show(f"lend_slice: {total} {l.to_text()}");
+	show(text.format(f"lend_slice: {total} {l.to_text()}"));
 	for p in &l {
 		*p += 1;
 	}
@@ -181,7 +181,7 @@ fn lending()
 	for x in l {
 		sum += x;
 	}
-	show(f"walks: {l.to_text()} sum {sum}");
+	show(text.format(f"walks: {l.to_text()} sum {sum}"));
 }
 
 fn sorting()
@@ -192,7 +192,7 @@ fn sorting()
 		l.push(given[i]);
 	}
 	sort(&l);
-	show(f"sort: {l.to_text()}");
+	show(text.format(f"sort: {l.to_text()}"));
 	let big = List<int>.new();
 	let seed = 12345;
 	for i in 0..1000 {
@@ -206,7 +206,7 @@ fn sorting()
 			ordered = false;
 		}
 	}
-	show(f"sort of 1000: {ordered} {big.count}");
+	show(text.format(f"sort of 1000: {ordered} {big.count}"));
 	let people = List<Person>.new();
 	people.push(Person { name: "Cleo", age: 30 });
 	people.push(Person { name: "Ann", age: 41 });
@@ -226,22 +226,22 @@ fn sorting()
 	let names = map(&people, fn(p: Person) -> str {
 		return p.name;
 	});
-	show(f"sort_by name: {names.to_text()}");
+	show(text.format(f"sort_by name: {names.to_text()}"));
 	let words = List<str>.new();
 	words.push("pear");
 	words.push("apple");
 	words.push("fig");
 	sort(&words);
-	show(f"sort of str: {words.to_text()}");
+	show(text.format(f"sort of str: {words.to_text()}"));
 	l.reverse();
-	show(f"reverse: {l.to_text()}");
+	show(text.format(f"reverse: {l.to_text()}"));
 	let one = List<int>.new();
 	one.push(1);
 	one.reverse();
 	let none_at_all = List<int>.new();
 	none_at_all.reverse();
 	sort(&none_at_all);
-	show(f"reverse of one and none: {one.to_text()} {none_at_all.to_text()}");
+	show(text.format(f"reverse of one and none: {one.to_text()} {none_at_all.to_text()}"));
 }
 
 fn reshaping()
@@ -260,8 +260,8 @@ fn reshaping()
 	let evens = l.filter(fn(x) {
 		return x % 2 == 0;
 	});
-	show(f"map: {halves.to_text()} {doubled.to_text()} {texts.to_text()}");
-	show(f"filter: {evens.to_text()} of {l.to_text()}");
+	show(text.format(f"map: {halves.to_text()} {doubled.to_text()} {texts.to_text()}"));
+	show(text.format(f"filter: {evens.to_text()} of {l.to_text()}"));
 	let counting = Counting { };
 	{
 		let kept = l.filter(fn(x) {
@@ -330,7 +330,7 @@ fn shared() may fail
 	let one = try l.find_one(fn(x) {
 		return x == 4;
 	});
-	show(f"find: {evens.count} {first} {one}");
+	show(text.format(f"find: {evens.count} {first} {one}"));
 	let n = l.update_all(fn(x) {
 		return x % 2 == 1;
 	}, fn(p) {
@@ -346,7 +346,7 @@ fn shared() may fail
 	}, fn(p) {
 		*p = 400;
 	});
-	show(f"update: {n} {hit} {l.to_text()}");
+	show(text.format(f"update: {n} {hit} {l.to_text()}"));
 	let removed = l.remove_all(fn(x) {
 		return x >= 100;
 	});
@@ -356,7 +356,7 @@ fn shared() may fail
 	let last = try l.remove_one(fn(x) {
 		return x == 50;
 	});
-	show(f"remove: {removed} {gone} {last} {l.to_text()}");
+	show(text.format(f"remove: {removed} {gone} {last} {l.to_text()}"));
 	let many = l.find_one(fn(x) {
 		return x > 0;
 	}) catch e {
@@ -369,7 +369,7 @@ fn shared() may fail
 	let a = numbers(3);
 	let b = numbers(3);
 	let c = numbers(4);
-	show(f"eq: {a == a} {a == b} {a != c}");
+	show(text.format(f"eq: {a == a} {a == b} {a != c}"));
 	let words = List<str>.new();
 	words.push("Ann");
 	words.push("Bob");
@@ -384,9 +384,9 @@ fn shared() may fail
 		p.push(30);
 	});
 	let mine = rows[0];
-	show(f"list of lists: {mine.to_text()} {rows.count}");
+	show(text.format(f"list of lists: {mine.to_text()} {rows.count}"));
 	l.clear();
-	show(f"clear: {l.count} {l.is_empty()} {l.to_text()}");
+	show(text.format(f"clear: {l.count} {l.is_empty()} {l.to_text()}"));
 }
 
 fn owned()
@@ -398,7 +398,7 @@ fn owned()
 		tags.push(Tag.of(2));
 		tags.push(Tag.of(3));
 		tags.insert(1, Tag.of(4));
-		show(f"tags: {tags.to_text()} torn {torn - before}");
+		show(text.format(f"tags: {tags.to_text()} torn {torn - before}"));
 		tags[0] = Tag.of(5);
 		printf("replaced, torn %d\n".ptr, (torn - before) as c.int);
 		{

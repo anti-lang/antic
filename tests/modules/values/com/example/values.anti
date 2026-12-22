@@ -156,8 +156,8 @@ pub fn gen_literal_hex<T>(n: int) -> int
 pub fn run_format(n: int) -> int
 {
 	let acc = 0;
-	let s = f"n={n:>4}";
-	let raw = rf"\d{n}";
+	let s = text.format(f"n={n:>4}");
+	let raw = text.format(rf"\d{n}");
 	acc += s.len * 10 + raw.len + n;
 	free(s.ptr);
 	free(raw.ptr);
@@ -168,8 +168,8 @@ pub fn run_format(n: int) -> int
 pub fn gen_format<T>(n: int) -> int
 {
 	let acc = size_of(T) as int;
-	let s = f"n={n:>4}";
-	let raw = rf"\d{n}";
+	let s = text.format(f"n={n:>4}");
+	let raw = text.format(rf"\d{n}");
 	acc += s.len * 10 + raw.len + n;
 	free(s.ptr);
 	free(raw.ptr);

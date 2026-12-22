@@ -5,7 +5,6 @@
 
 import anti.io;
 import anti.lang;
-import anti.text;
 
 abstract class Store
 {
@@ -31,10 +30,9 @@ class ReadOnly inherits Store
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn save(s: *Store, key: str) -> int

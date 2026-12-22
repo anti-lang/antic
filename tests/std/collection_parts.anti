@@ -212,7 +212,7 @@ fn failures()
 		printf("%.*s\n".ptr, e.message.len as c.int, e.message.ptr);
 		yield -1;
 	};
-	show(f"unchanged {gone}: {b.count}");
+	show(text.format(f"unchanged {gone}: {b.count}"));
 }
 
 fn updates()
@@ -241,7 +241,7 @@ fn updates()
 	}, fn(p) {
 		*p = 400;
 	}) catch fatal;
-	show(f"update: {n} {hit} {miss} {b.to_text()}");
+	show(text.format(f"update: {n} {hit} {miss} {b.to_text()}"));
 	let removed = b.remove_all(fn(x) {
 		return x >= 100;
 	});
@@ -251,13 +251,13 @@ fn updates()
 	let one = b.remove_one(fn(x) {
 		return x == 50;
 	}) catch fatal;
-	show(f"remove: {removed} {first} {one} {b.count}");
+	show(text.format(f"remove: {removed} {first} {one} {b.count}"));
 	for p in &b {
 		*p += 1;
 	}
 	show(b.to_text());
 	b.clear();
-	show(f"clear: {b.count} {b.is_empty()}");
+	show(text.format(f"clear: {b.count} {b.is_empty()}"));
 }
 
 fn texts()

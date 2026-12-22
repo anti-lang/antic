@@ -38,7 +38,6 @@ A struct is a value. `let copy = r;` copies every byte, an argument of struct ty
 ```anti
 //! name: callfield
 import anti.io;
-import anti.text;
 
 struct Counter { step: fn(int) -> int, n: int }
 
@@ -55,9 +54,7 @@ fn twice(x: int) -> int
 fn main() -> int
 {
 	let c = Counter { step: twice, n: 1 };
-	let line = f"field {c.step(5)}, function {step(&c, 5)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"field {c.step(5)}, function {step(&c, 5)}");
 	return 0;
 }
 ```
@@ -95,7 +92,6 @@ fn main() -> int
 ```anti
 //! name: rects
 import anti.io;
-import anti.text;
 
 export struct Rect { x: f32, y: f32, w: f32, h: f32 }
 
@@ -149,12 +145,8 @@ fn main() -> int
 	let m = Mixed { tag: 1, count: 2, flag: true, total: 3, last: 4 };
 	let n = Mixed { tag: 0, count: 0, flag: false, total: 0, last: 0 };
 	put(&n, &m);
-	let line = f"area {area(&r)} {area(&wide)} {area(&copy)}, same {same(&a, &b)} {a != l.to}, hash {key(&a) == key(&b)}, total {total(&n)}, to {l.to.x}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Rect {size_of(Rect)}, Mixed {size_of(Mixed)}, Point {size_of(Point)}, Line {size_of(Line)}, Node {size_of(Node)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"area {area(&r)} {area(&wide)} {area(&copy)}, same {same(&a, &b)} {a != l.to}, hash {key(&a) == key(&b)}, total {total(&n)}, to {l.to.x}");
+	io.println(f"sizes: Rect {size_of(Rect)}, Mixed {size_of(Mixed)}, Point {size_of(Point)}, Line {size_of(Line)}, Node {size_of(Node)}");
 	return 0;
 }
 ```
@@ -392,7 +384,6 @@ A packed struct inside another struct keeps its alignment of 1, so `Pair` below 
 ```anti
 //! name: wire
 import anti.io;
-import anti.text;
 
 export struct Loose { tag: u8, count: u32, flag: u8, total: u64 }
 
@@ -427,12 +418,8 @@ fn main() -> int
 	bump(&c);
 	let at = &t.total;
 	*at = 5;
-	let line = f"totals {loose_total(&l)} {tight_total(&t)}, hits {c.hits}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Loose {size_of(Loose)}, Tight {size_of(Tight)}, Cell {size_of(Cell)}, Frame {size_of(Frame)}, Pair {size_of(Pair)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"totals {loose_total(&l)} {tight_total(&t)}, hits {c.hits}");
+	io.println(f"sizes: Loose {size_of(Loose)}, Tight {size_of(Tight)}, Cell {size_of(Cell)}, Frame {size_of(Frame)}, Pair {size_of(Pair)}");
 	return 0;
 }
 ```
@@ -566,7 +553,6 @@ A union holds fields alone, so `w.low()` names no function of it and is refused 
 ```anti
 //! name: wordeq
 import anti.io;
-import anti.text;
 
 union Word { whole: u64, halves: [2]u32 }
 
@@ -587,9 +573,7 @@ fn main() -> int
 	let b = Word { halves: [5, 0] };
 	let c = Cell { w: a, n: 1 };
 	let d = Cell { w: b, n: 1 };
-	let line = f"words {a.whole == b.whole}, cells {c == d}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"words {a.whole == b.whole}, cells {c == d}");
 	return 0;
 }
 ```
@@ -612,7 +596,6 @@ A bitfield is a field with a width in bits after its type, `kind: u8 : 4`. The t
 ```anti
 //! name: bits
 import anti.io;
-import anti.text;
 
 export struct Header { kind: u8 : 4, mode: u8 : 4, _: u32 : 0, length: u32 }
 
@@ -652,12 +635,8 @@ fn main() -> int
 	let before = mid(&b);
 	set_mid(&b, -11);
 	let w = Word { whole: 0x0000000100000002 };
-	let line = f"kind {h.kind}, mode {h.mode}, mid {before} {mid(&b)}, high {b.high}, halves {w.halves[0]} {high_half(&w)}, byte {w.small[0]}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Header {size_of(Header)}, Bits {size_of(Bits)}, Wide {wide_size()}, Word {size_of(Word)}, Odd {size_of(Odd)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"kind {h.kind}, mode {h.mode}, mid {before} {mid(&b)}, high {b.high}, halves {w.halves[0]} {high_half(&w)}, byte {w.small[0]}");
+	io.println(f"sizes: Header {size_of(Header)}, Bits {size_of(Bits)}, Wide {wide_size()}, Word {size_of(Word)}, Odd {size_of(Odd)}");
 	return 0;
 }
 ```
@@ -874,7 +853,6 @@ An enum body takes functions and constants after its values. A function there ta
 ```anti
 //! name: speeds
 import anti.io;
-import anti.text;
 
 enum Empty { }
 
@@ -899,9 +877,7 @@ enum Speed
 fn main() -> int
 {
 	let s = Speed.Slow;
-	let line = f"empty {size_of(Empty)}, same {Code.Ok == Code.Success}, rank {s.rank()}, limit {Speed.LIMIT}, speed {size_of(Speed)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"empty {size_of(Empty)}, same {Code.Ok == Code.Success}, rank {s.rank()}, limit {Speed.LIMIT}, speed {size_of(Speed)}");
 	return 0;
 }
 ```
@@ -945,12 +921,8 @@ fn main() -> int
 	let k = next(Kind.Square);
 	let m = mode_of(3);
 	let l = Level.Mid;
-	let line = f"kind {k as int}, mode {m as int}, writes {writes(m)} {writes(Mode.Read)}, level {l as int} {Level.High as int}, same {k == Kind.Empty}, hash {k.hash() == Kind.Empty.hash()}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Kind {size_of(Kind)}, Mode {size_of(Mode)}, Level {size_of(Level)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"kind {k as int}, mode {m as int}, writes {writes(m)} {writes(Mode.Read)}, level {l as int} {Level.High as int}, same {k == Kind.Empty}, hash {k.hash() == Kind.Empty.hash()}");
+	io.println(f"sizes: Kind {size_of(Kind)}, Mode {size_of(Mode)}, Level {size_of(Level)}");
 	return 0;
 }
 ```

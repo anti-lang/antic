@@ -43,7 +43,6 @@ Two words mark a parameter. `own` takes the argument over, and the caller no lon
 ```anti
 //! name: decl
 import anti.io;
-import anti.text;
 
 struct Point { x: int, y: int }
 
@@ -106,16 +105,10 @@ fn main() -> int
 	widen(&b);
 	let items = [7, 8, 9];
 	let heap = alloc Point { x: 5, y: 6 };
-	let line = f"area {area(3, 4)}, clamp {clamp(120, 0, 100)}, p.x {p.x}, q.x {q.x}, width {width(b)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"area {area(3, 4)}, clamp {clamp(120, 0, 100)}, p.x {p.x}, q.x {q.x}, width {width(b)}");
 	let eaten = consume(heap);
-	line = f"first {first(items[0..3])}, consume {eaten}, twice {twice(30)}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Point {size_of(Point)}, Box {size_of(Box)}, []int {size_of([]int)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"first {first(items[0..3])}, consume {eaten}, twice {twice(30)}");
+	io.println(f"sizes: Point {size_of(Point)}, Box {size_of(Box)}, []int {size_of([]int)}");
 	return 0;
 }
 ```
@@ -235,7 +228,7 @@ A release build compiles the whole program into one module, and every function t
 ```llvm excerpt=decl target=linux-x86_64 mode=release
 define internal noundef range(i64 0, 201) i64 @twice(i64 noundef %p0) #1 {
 ...
-define internal noundef i64 @decl.main() #6 {
+define internal noundef i64 @decl.main() #3 {
 ```
 
 Only two functions of the example are left. `opt` inlined `area`, `clamp`, `moved`, `widen`, `width`, `first` and `consume` into `main` and removed them, which `internal` allows. `twice` stays, since C may call it. `opt` also found that its result lies between 0 and 200, the `range` on its result.
@@ -315,7 +308,6 @@ A default belongs to the function and not to its type. A call through a function
 ```anti
 //! name: dflt
 import anti.io;
-import anti.text;
 
 const BASE: int = 10;
 
@@ -326,9 +318,7 @@ fn scaled(n: int, by: int = 2, plus: int = BASE * 2) -> int
 
 fn trace(what: str, at: lang.SourceLocation = here)
 {
-	let line = f"{at.file}:{at.line}:{at.column} in {at.function} of {at.module}: {what}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{at.file}:{at.line}:{at.column} in {at.function} of {at.module}: {what}");
 }
 
 fn checked(n: int, at: lang.SourceLocation = here) -> int
@@ -346,25 +336,21 @@ export fn caller(n: int) -> int
 
 fn main() -> int
 {
-	let line = f"scaled {scaled(4)} {scaled(4, 3)} {scaled(4, 3, 1)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"scaled {scaled(4)} {scaled(4, 3)} {scaled(4, 3, 1)}");
 	trace("direct");
 	let n = checked(-1);
 	let where = here;
 	trace("passed on", where);
-	line = f"size_of(SourceLocation) {size_of(lang.SourceLocation)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"size_of(SourceLocation) {size_of(lang.SourceLocation)}");
 	return 0;
 }
 ```
 
 ```text output
 scaled 28 32 13
-dflt.anti:32:2 in dflt.main of dflt: direct
-dflt.anti:33:10 in dflt.main of dflt: negative
-dflt.anti:34:14 in dflt.main of dflt: passed on
+dflt.anti:27:2 in dflt.main of dflt: direct
+dflt.anti:28:10 in dflt.main of dflt: negative
+dflt.anti:29:14 in dflt.main of dflt: passed on
 size_of(SourceLocation) 64
 ```
 
@@ -517,7 +503,6 @@ A call of such a function ends the path it stands on, as a `return` does. The ch
 //! name: nev
 import anti.c;
 import anti.io;
-import anti.text;
 
 extern fn exit(status: c.int) -> never;
 
@@ -537,9 +522,7 @@ export fn half(n: int) -> int
 
 fn main() -> int
 {
-	let line = f"half {half(8)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"half {half(8)}");
 	return 0;
 }
 ```
@@ -679,7 +662,6 @@ The three conventions differ in how a struct travels.
 ```anti
 //! name: conv
 import anti.io;
-import anti.text;
 
 export struct Point { x: int, y: int }
 
@@ -746,12 +728,8 @@ fn main() -> int
 	let c = Counter { };
 	let h = half(8) catch { yield -1; };
 	let n = count(items[0..3], "ab");
-	let line = f"flip {p.x} {p.y}, dot {d}, grow {b.high.x}, count {n}, add {c.add(4)}, half {h}, apply {apply(21, double)}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: Point {size_of(Point)}, Vec2 {size_of(Vec2)}, Box {size_of(Box)}, Counter {size_of(Counter)}, str {size_of(str)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"flip {p.x} {p.y}, dot {d}, grow {b.high.x}, count {n}, add {c.add(4)}, half {h}, apply {apply(21, double)}");
+	io.println(f"sizes: Point {size_of(Point)}, Vec2 {size_of(Vec2)}, Box {size_of(Box)}, Counter {size_of(Counter)}, str {size_of(str)}");
 	return 0;
 }
 ```
@@ -893,7 +871,6 @@ Three kinds of function are never inlined.
 ```anti
 //! name: inl
 import anti.io;
-import anti.text;
 
 fn square(n: int) -> int
 {
@@ -907,9 +884,7 @@ export fn hyp2(a: int, b: int) -> int
 
 fn main() -> int
 {
-	let line = f"hyp2 {hyp2(3, 4)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"hyp2 {hyp2(3, 4)}");
 	return 0;
 }
 ```
@@ -1044,7 +1019,6 @@ A captured `?*T` or `?fn` keeps its declared type in the body, since the closure
 ```anti
 //! name: clo
 import anti.io;
-import anti.text;
 
 fn each(items: []int, f: fn(int))
 {
@@ -1075,9 +1049,7 @@ fn fold(items: []int, start: int, f: fn(int, int) -> int) -> int
 
 fn show(n: int)
 {
-	let line = f"item {n}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"item {n}");
 }
 
 fn main() -> int
@@ -1094,9 +1066,7 @@ fn main() -> int
 	};
 	each(s, test);
 	let sum = fold(s, 0, fn(a, b) -> int { return a + b; });
-	let line = f"even {count_even(s)}, above {above}, sum {sum}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"even {count_even(s)}, above {above}, sum {sum}");
 	return 0;
 }
 ```
@@ -1290,14 +1260,14 @@ A named function such as `show` is passed with a context of null. The callee pas
 A release build often removes all of it. The release module of this example holds one function of the program, `clo.main`. `opt` inlined `each`, `count_even`, `fold`, `show` and the three anonymous functions into it, which leaves no indirect call and no context.
 
 ```llvm excerpt=clo target=linux-x86_64 mode=release
-define internal noundef i64 @clo.main() #6 {
+define internal noundef i64 @clo.main() #3 {
 ...
-  call void @anti.text.Builder.append_int(ptr %s2.i, i64 3, i64 10, i8 zeroext 0, i64 0, i8 zeroext 1, i8 zeroext 0)
+  call fastcc void @anti.lang.Format.whole(ptr nonnull dereferenceable(8) %v4.i.i, i64 3)
 ...
-  call void @anti.text.Builder.append_int(ptr %s2.i, i64 4, i64 10, i8 zeroext 0, i64 0, i8 zeroext 1, i8 zeroext 0)
+  call fastcc void @anti.lang.Format.whole(ptr nonnull dereferenceable(8) %v4.i.i, i64 4)
 ```
 
-The two calls of `append_int` are `each(s[0..2], show)`. The loop of `each` and the call through the function value are gone. Each call of `show` stands in `main` with its element as a constant, 3 and then 4.
+The two calls of `Format.whole`, which writes a number, are `each(s[0..2], show)`. The loop of `each` and the call through the function value are gone. Each call of `show` stands in `main` with its element as a constant, 3 and then 4.
 
 Where it lives: `sema_check_anonymous`, `sema_capture` and `sema_check_closure_lifetime` of `src/antic/sema_closure.c` check a closure. `lower_closure` and `lower_anonymous_function` of `src/antic/lower_function.c` write the context and the function. `lower_add_param` of `src/antic/lower.c` splits a function parameter into its two words.
 
@@ -1440,20 +1410,14 @@ fn main() -> int
 		if let c = op.check {
 			ok = c(-1);
 		}
-		let line = f"{op.name}: {op.run(6, 7)}, checked {ok}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"{op.name}: {op.run(6, 7)}, checked {ok}");
 	}
 	let f = pick("mul");
 	let h: fn(int) -> int may fail = half;
 	let r = h(10) catch { yield -1; };
 	let same = f == mul;
-	let line = f"pick {f(3, 4)}, call_it {call_it(add, 3, 4)}, half {r}, same {same}";
-	io.println(line);
-	free(line.ptr);
-	line = f"sizes: fn {size_of(fn(int, int) -> int)}, ?fn {size_of(?fn(int) -> bool)}, Op {size_of(Op)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"pick {f(3, 4)}, call_it {call_it(add, 3, 4)}, half {r}, same {same}");
+	io.println(f"sizes: fn {size_of(fn(int, int) -> int)}, ?fn {size_of(?fn(int) -> bool)}, Op {size_of(Op)}");
 	return 0;
 }
 ```
@@ -1520,7 +1484,7 @@ A call through a value of one word is an indirect call with the arguments of the
 ```llvm excerpt=fnval target=linux-x86_64 mode=release
 define internal noundef i64 @call_it(ptr nofree noundef readonly captures(none) %p0, ptr noundef %p1, i64 noundef %p2, i64 noundef %p3) #0 {
 b0:
-  %v10.i = tail call noundef i64 %p0(i64 %p2, i64 %p3, ptr %p1) #5, !inline_history !18
+  %v10.i = tail call noundef i64 %p0(i64 %p2, i64 %p3, ptr %p1) #4, !inline_history !13
   ret i64 %v10.i
 }
 ```
@@ -1614,7 +1578,6 @@ The warning names the call alone. Its receiver and its arguments still run, so a
 ```anti
 //! name: quiet
 import anti.io;
-import anti.text;
 
 struct Key { id: int, name: str }
 
@@ -1636,9 +1599,7 @@ fn main() -> int
 	twice(4);
 	let k = Key { id: 7, name: "seven" };
 	let same = k.hash() == k.hash();
-	let line = f"spin {spin(3)}, same {same}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"spin {spin(3)}, same {same}");
 	return 0;
 }
 ```

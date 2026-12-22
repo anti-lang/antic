@@ -2,17 +2,17 @@
 //! two equal tuples hash alike, built from a literal and from a text.
 
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int
 {
-	let s = f"a{1}";
+	let s = text.format(f"a{1}");
 	let t1 = (1, "a1");
 	let t2 = (1, s);
 	let t3 = (2, "a1");

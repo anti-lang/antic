@@ -2,12 +2,11 @@
 //! the dividend, as in C, for `int`, `i8` and `i32` operands.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

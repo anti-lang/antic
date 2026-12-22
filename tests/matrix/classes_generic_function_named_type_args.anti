@@ -19,7 +19,7 @@ fn main() -> int
 {
 	let b = Box<int> { v: 1 };
 	let p = alloc Box<int> { v: 2 };
-	let s = f"type_args: {b.type_args()} {p.type_args()}";
+	let s = text.format(f"type_args: {b.type_args()} {p.type_args()}");
 	delete(p);
 	io.println(s);
 	free(s.ptr);

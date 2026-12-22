@@ -2,7 +2,7 @@
 //! its body called on a value, for two element types. [T-7]
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 const ROOM: int = 3;
 
@@ -28,10 +28,9 @@ struct Ring<T>
 	}
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

@@ -142,7 +142,7 @@ fn items(label: str, s: *Set<int>)
 	let out = text.Builder.new();
 	out.append(label);
 	for x in s {
-		out.append(f" {x}");
+		out.append(text.format(f" {x}"));
 	}
 	show(out.take());
 }
@@ -150,7 +150,7 @@ fn items(label: str, s: *Set<int>)
 fn members()
 {
 	let s = Set<int>.new();
-	show(f"empty: {s.count} {s.is_empty()}");
+	show(text.format(f"empty: {s.count} {s.is_empty()}"));
 	let first = s.add(3);
 	s.add(1);
 	s.add(4);
@@ -162,7 +162,7 @@ fn members()
 	let lacks = s.contains(7);
 	let removed = s.remove(4);
 	let missing = s.remove(4);
-	show(f"add {first} {again}, contains {has} {lacks}, remove {removed} {missing}");
+	show(text.format(f"add {first} {again}, contains {has} {lacks}, remove {removed} {missing}"));
 	s.add(4);
 	s.add(2);
 	items("insertion order:", &s);
@@ -212,11 +212,11 @@ fn operations()
 	let outside = b.is_subset(a);
 	let nothing = empty.is_subset(small);
 	let itself = a.is_subset(a);
-	show(f"is_subset: {inside} {outside} {nothing} {itself}");
+	show(text.format(f"is_subset: {inside} {outside} {nothing} {itself}"));
 	let none_left = small.minus(a);
 	let none_common = empty.intersect(a);
 	let only_a = empty.union(a);
-	show(f"empty results: {none_left.count} {none_common.count} {only_a.count}");
+	show(text.format(f"empty results: {none_left.count} {none_common.count} {only_a.count}"));
 }
 
 fn criteria() may fail
@@ -235,13 +235,13 @@ fn criteria() may fail
 	let one = try s.find_one(fn(x) {
 		return x == 7;
 	});
-	show(f"first {first}, one {one}");
+	show(text.format(f"first {first}, one {one}"));
 	let n = s.update_all(fn(x) {
 		return true;
 	}, fn(p) {
 		*p = 0;
 	});
-	show(f"update_all {n}: elements never change in place");
+	show(text.format(f"update_all {n}: elements never change in place"));
 	items("unchanged:", &s);
 	let removed = s.remove_all(fn(x) {
 		return x % 3 == 0;
@@ -252,12 +252,12 @@ fn criteria() may fail
 	let only = try s.remove_one(fn(x) {
 		return x == 1;
 	});
-	show(f"remove {removed} {taken} {only}");
+	show(text.format(f"remove {removed} {taken} {only}"));
 	items("left:", &s);
 	s.add(3);
 	items("order kept:", &s);
 	s.clear();
-	show(f"clear: {s.count} {s.is_empty()}");
+	show(text.format(f"clear: {s.count} {s.is_empty()}"));
 	s.add(7);
 	items("after clear:", &s);
 }
@@ -270,19 +270,19 @@ fn room()
 		for i in 0..100 {
 			s.add(i);
 		}
-		show(f"made with room: {counting.allocs} allocation, capacity {s.capacity()}");
+		show(text.format(f"made with room: {counting.allocs} allocation, capacity {s.capacity()}"));
 		s.add(100);
-		show(f"past it: {counting.allocs} allocations");
+		show(text.format(f"past it: {counting.allocs} allocations"));
 	}
-	show(f"after the block: {counting.frees} frees");
+	show(text.format(f"after the block: {counting.frees} frees"));
 	let s = Set<int>.new(0, &counting);
 	s.add(1);
-	show(f"small start: capacity {s.capacity()}");
+	show(text.format(f"small start: capacity {s.capacity()}"));
 	let before = counting.allocs;
 	s.reserve(50);
-	show(f"reserve: capacity {s.capacity()} in {counting.allocs - before} allocation");
+	show(text.format(f"reserve: capacity {s.capacity()} in {counting.allocs - before} allocation"));
 	s.shrink();
-	show(f"shrink: capacity {s.capacity()}");
+	show(text.format(f"shrink: capacity {s.capacity()}"));
 	let c = s.union(Set<int>.new());
 	c.add(2);
 	items("copy:", &c);
@@ -299,21 +299,21 @@ fn owned()
 		s.add(Id.of(1));
 		s.add(Id.of(2));
 		let refused = s.add(Id.of(1));
-		show(f"refused add {refused}: {live} blocks");
+		show(text.format(f"refused add {refused}: {live} blocks"));
 		let two = Id.of(2);
 		let gone = s.remove(two);
-		show(f"removed {gone}: {live} blocks");
+		show(text.format(f"removed {gone}: {live} blocks"));
 		let other = Set<Id>.new();
 		other.add(Id.of(1));
 		other.add(Id.of(3));
 		let common = s.intersect(other);
 		let only = s.minus(other);
-		show(f"intersect {common.count}, minus {only.count}: {live} blocks");
+		show(text.format(f"intersect {common.count}, minus {only.count}: {live} blocks"));
 		for x in s {
-			show(f"walk {x.value()}");
+			show(text.format(f"walk {x.value()}"));
 		}
 	}
-	show(f"after the block: {live} blocks");
+	show(text.format(f"after the block: {live} blocks"));
 }
 
 /// Twenty thousand additions and removals over 700 elements that own memory.
@@ -339,10 +339,10 @@ fn churn()
 			total += 1;
 		}
 		let beyond = live - s.count;
-		show(f"churn: {s.count} elements, {total} walked, {beyond} blocks beyond them");
+		show(text.format(f"churn: {s.count} elements, {total} walked, {beyond} blocks beyond them"));
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after churn: {live} blocks, {room} blocks of room");
+	show(text.format(f"after churn: {live} blocks, {room} blocks of room"));
 }
 
 fn main() -> int

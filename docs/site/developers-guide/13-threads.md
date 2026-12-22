@@ -36,7 +36,6 @@ A slice, a `str`, a pointer to anything else, a class, a function and a handle m
 ```anti
 //! name: workers
 import anti.io;
-import anti.text;
 import anti.thread;
 
 worker fn sum(chunk: []int) -> int
@@ -63,9 +62,7 @@ fn main() -> int
 	let numbers = [1, 2, 3, 4, 5, 6, 7];
 	let parts = thread.parallel(numbers[0..7], 3, sum);
 	let job = thread.start(power, (3, 4));
-	let line = f"{parts.len} chunks: {parts[0]} {parts[1]} {parts[2]}, a job: {job.join()}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{parts.len} chunks: {parts[0]} {parts[1]} {parts[2]}, a job: {job.join()}");
 	free(parts.ptr);
 	return 0;
 }
@@ -153,7 +150,6 @@ Every operation is sequentially consistent, and no form names a weaker order. `a
 ```anti
 //! name: counters
 import anti.io;
-import anti.text;
 import anti.thread;
 
 worker fn bump(hits: *thread.Atomic<int>) -> int
@@ -186,18 +182,14 @@ fn main() -> int
 	let second = thread.start(claim, hits).join();
 	let before = thread.start(bump, hits).join();
 	let after = thread.start(read, hits).join();
-	let line = f"claims {first} {second}, add gives {before} and leaves {after}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"claims {first} {second}, add gives {before} and leaves {after}");
 	delete(hits);
 
 	let total = alloc thread.Atomic<int> { };
 	let one = thread.start(tally, total);
 	let two = thread.start(tally, total);
 	let done = one.join() + two.join();
-	line = f"{total.load()} of {done}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{total.load()} of {done}");
 	delete(total);
 	return 0;
 }
@@ -302,7 +294,6 @@ Where it lives: `atomic_call` of `src/antic/llvm_emit_call.c` and `src/rt/atomic
 //! name: queue
 import anti.collection.{List};
 import anti.io;
-import anti.text;
 import anti.thread;
 
 worker fn square(ends: (*thread.Channel<int>, *thread.Locked<List<int>>)) -> int
@@ -335,9 +326,7 @@ fn main() -> int
 			sum += n;
 		}
 	});
-	let line = f"{count} squares, sum {sum}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{count} squares, sum {sum}");
 	delete(done);
 	delete(work);
 	return 0;

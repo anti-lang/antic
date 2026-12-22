@@ -3,12 +3,12 @@
 
 import anti.c;
 import anti.io;
+import anti.lang;
 import anti.text;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 export fn checksum(data: ?*byte, n: c.int) -> c.uint

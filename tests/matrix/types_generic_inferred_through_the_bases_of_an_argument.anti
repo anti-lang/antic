@@ -6,7 +6,7 @@
 //! body of a generic class, one line per form.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 
 abstract class Source<T>
 {
@@ -64,10 +64,9 @@ fn maybe<T>(s: ?*Source<T>, own other: T) -> T
 	return other;
 }
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

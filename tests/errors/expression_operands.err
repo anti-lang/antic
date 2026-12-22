@@ -5,5 +5,5 @@ expression_operands.anti:24:21: error: expected `int`, found `str`
 expression_operands.anti:25:22: error: expected `(int, int)`, found `(int, int, int)`
 expression_operands.anti:26:11: error: unknown name `missing_element`
 expression_operands.anti:27:10: error: unknown name `missing_operand`
-expression_operands.anti:28:13: error: unknown name `missing_part`
+expression_operands.anti:28:25: error: unknown name `missing_part`
 expression_operands.anti:30:10: error: `try` forwards an error, and a value that may be `none` has none: use `let ... else` or `??`

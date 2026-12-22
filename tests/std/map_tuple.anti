@@ -108,7 +108,7 @@ fn entries_of(label: str, m: *Map<(int, int), Owned>)
 	let out = text.Builder.new();
 	out.append(label);
 	for (k, v) in &*m {
-		out.append(f" ({k.0}, {k.1})={v.value()}");
+		out.append(text.format(f" ({k.0}, {k.1})={v.value()}"));
 	}
 	show(out.take());
 }
@@ -127,24 +127,24 @@ fn lookups()
 		let added = m.add((5, 6), Owned.of(56));
 		let again = m.add((2, 1), Owned.of(-1));
 		entries_of("set:", &m);
-		show(f"add: {added} {again}, count {m.count}, {live} blocks");
+		show(text.format(f"add: {added} {again}, count {m.count}, {live} blocks"));
 		let a = m.get((2, 1)) ?? Owned.of(-1);
 		let b = m.get((4, 3)) ?? Owned.of(-1);
 		let has = m.contains((3, 4));
 		let lacks = m.contains((4, 3));
-		show(f"get: {a.value()} {b.value()}, contains: {has} {lacks}");
+		show(text.format(f"get: {a.value()} {b.value()}, contains: {has} {lacks}"));
 		let gone = m.remove((1, 2)) ?? Owned.of(-1);
 		let missing = m.remove((1, 2)) ?? Owned.of(-1);
-		show(f"remove: {gone.value()} {missing.value()}, count {m.count}");
+		show(text.format(f"remove: {gone.value()} {missing.value()}, count {m.count}"));
 		let hit = m.update((3, 4), fn(p) {
 			let n = p.n else { stop(); };
 			n[0] = 340;
 		});
 		entries_of("update:", &m);
-		show(f"update {hit}: {live} blocks");
+		show(text.format(f"update {hit}: {live} blocks"));
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after lookups: {live} blocks, {room} blocks of room");
+	show(text.format(f"after lookups: {live} blocks, {room} blocks of room"));
 }
 
 /// A copy of a value of a type parameter: the `copy` of the map.
@@ -164,9 +164,9 @@ fn copies()
 		c.set((0, 1), Owned.of(2));
 		entries_of("original:", &m);
 		entries_of("copy:", &c);
-		show(f"copies: {live} blocks");
+		show(text.format(f"copies: {live} blocks"));
 	}
-	show(f"after copies: {live} blocks");
+	show(text.format(f"after copies: {live} blocks"));
 }
 
 /// Twenty thousand sets and removals over the 690 keys `(i % 30, i % 23)`, with
@@ -197,10 +197,10 @@ fn churn()
 			}
 		}
 		let beyond = live - m.count;
-		show(f"churn: {m.count} entries, {total} walked, {found} found, {beyond} blocks beyond them");
+		show(text.format(f"churn: {m.count} entries, {total} walked, {found} found, {beyond} blocks beyond them"));
 	}
 	let room = counting.allocs - counting.frees;
-	show(f"after churn: {live} blocks, {room} blocks of room");
+	show(text.format(f"after churn: {live} blocks, {room} blocks of room"));
 }
 
 fn main() -> int

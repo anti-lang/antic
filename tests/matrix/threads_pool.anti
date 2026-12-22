@@ -52,7 +52,7 @@ fn example()
 	let done = job.join();
 	let total = 0;
 	for n in parts { total += n; }
-	say(f"{total} {hits.load()} {done}");
+	say(text.format(f"{total} {hits.load()} {done}"));
 }
 
 /// The lengths of the chunks: a last one that is shorter, one chunk for all,
@@ -63,13 +63,13 @@ fn chunks()
 	for size in [3, 7, 100, 1] {
 		let parts = thread.parallel(data[0..data.len], size, length);
 		defer free(parts.ptr);
-		put(f"{size}:");
-		for n in parts { put(f" {n}"); }
+		put(text.format(f"{size}:"));
+		for n in parts { put(text.format(f" {n}")); }
 		io.println("");
 	}
 	let none_at_all = thread.parallel(data[0..0], 2, length);
 	defer free(none_at_all.ptr);
-	say(f"empty: {none_at_all.len}");
+	say(text.format(f"empty: {none_at_all.len}"));
 }
 
 struct Span
@@ -97,7 +97,7 @@ fn structs()
 	let data = [2.5, -1.0, 8.0, 0.5, 3.0];
 	let parts = thread.parallel(data[0..data.len], 2, span);
 	defer free(parts.ptr);
-	for p in parts { say(f"{p.low} {p.high} {p.seen ?? 0}"); }
+	for p in parts { say(text.format(f"{p.low} {p.high} {p.seen ?? 0}")); }
 }
 
 worker fn turn(at: (int, Side)) -> (Side, bool)
@@ -120,12 +120,12 @@ worker fn corners(at: [3]char) -> [2]char
 fn results()
 {
 	let turned = thread.start(turn, (3, Side.left)).join();
-	say(f"{turned.0 == Side.right} {turned.1}");
+	say(text.format(f"{turned.0 == Side.right} {turned.1}"));
 	let even = thread.start(half, 8);
 	let odd = thread.start(half, 9);
-	say(f"{even.join() ?? -1} {odd.join() ?? -1}");
+	say(text.format(f"{even.join() ?? -1} {odd.join() ?? -1}"));
 	let ends = thread.start(corners, ['a', 'b', 'c']).join();
-	say(f"{ends[0]}{ends[1]}");
+	say(text.format(f"{ends[0]}{ends[1]}"));
 }
 
 worker fn deeper(depth: int) -> int
@@ -146,11 +146,11 @@ worker fn nested(chunk: []int) -> int
 /// A job that starts a job, down to the last, and a chunk that splits itself.
 fn workers_of_workers()
 {
-	say(f"{thread.start(deeper, 20).join()}");
+	say(text.format(f"{thread.start(deeper, 20).join()}"));
 	let data = [1, 2, 3, 4, 5, 6];
 	let parts = thread.parallel(data[0..data.len], 4, nested);
 	defer free(parts.ptr);
-	for n in parts { say(f"{n}"); }
+	for n in parts { say(text.format(f"{n}")); }
 }
 
 /// The worker as a value, which a plain call runs on the thread of the caller.
@@ -163,7 +163,7 @@ fn values()
 {
 	let task = Task { work: deeper };
 	let plain: fn(int) -> int = deeper;
-	say(f"{thread.start(task.work, 3).join()} {plain(4)} {deeper(5)}");
+	say(text.format(f"{thread.start(task.work, 3).join()} {plain(4)} {deeper(5)}"));
 }
 
 /// Many jobs at once, joined in the order opposite to their start.
@@ -175,7 +175,7 @@ fn many()
 	for i in 0..32 { jobs[i] = thread.start(count, hits); }
 	let total = 0;
 	for i in 0..32 { total += jobs[31 - i].join(); }
-	say(f"{total} {hits.load()}");
+	say(text.format(f"{total} {hits.load()}"));
 }
 
 fn main() -> int

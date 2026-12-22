@@ -8,10 +8,10 @@ import anti.text;
 
 fn same(name: str, written: str, read: str)
 {
-	let line = f"{name}: the value as i64";
+	let line = text.format(f"{name}: the value as i64");
 	if !text.equal(written, read) {
 		free(line.ptr);
-		line = f"{name}: {written} where i64 writes {read}";
+		line = text.format(f"{name}: {written} where i64 writes {read}");
 	}
 	io.println(line);
 	free(line.ptr);
@@ -24,7 +24,7 @@ fn main() -> int
 	let bits: u32 = 0xFFFFFFFF;
 	let w = bits as c.wchar;
 	let wide = w as i64;
-	same("decimal", f"{w}", f"{wide}");
-	same("hex", f"{w:x}", f"{wide:x}");
+	same("decimal", text.format(f"{w}"), text.format(f"{wide}"));
+	same("hex", text.format(f"{w:x}"), text.format(f"{wide:x}"));
 	return 0;
 }

@@ -2,13 +2,12 @@
 //! and `between` two readings, with `now` read twice in order.
 
 import anti.io;
-import anti.text;
+import anti.lang;
 import anti.time;
 
-fn say(s: str)
+fn say(s: lang.Format)
 {
 	io.println(s);
-	free(s.ptr);
 }
 
 fn main() -> int

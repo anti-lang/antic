@@ -26,8 +26,8 @@ fn b(v: bool) -> c.int
 
 fn main() -> int
 {
-	let one = f"ada";
-	let two = f"ada";
+	let one = text.format(f"ada");
+	let two = text.format(f"ada");
 	let a = alloc Named { name: one, count: 1 };
 	let c = alloc Named { name: two, count: 1 };
 	let d = alloc Named { name: "bob", count: 1 };

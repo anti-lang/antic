@@ -91,9 +91,7 @@ import anti.collection.{List};
 fn show(label: str, l: *List<int>)
 {
 	let t = l.to_text();
-	let line = f"{label}: {t}, count {l.count}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{label}: {t}, count {l.count}");
 	free(t.ptr);
 }
 
@@ -110,9 +108,7 @@ fn main() -> int
 	show("changed", &l);
 	let last = l.pop() ?? -1;
 	let far = l.get(99) ?? -1;
-	let line = f"removed {gone}, popped {last}, get(99) {far}, l[1] {l[1]}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"removed {gone}, popped {last}, get(99) {far}, l[1] {l[1]}");
 
 	collection.sort(&l);
 	show("sorted", &l);
@@ -121,9 +117,7 @@ fn main() -> int
 	});
 	show("even", &even);
 
-	line = f"size of a list: {size_of(List<int>)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"size of a list: {size_of(List<int>)}");
 	return 0;
 }
 ```
@@ -222,9 +216,7 @@ class Key
 
 	fn destruct(self)
 	{
-		let line = f"destruct Key {self.tag}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"destruct Key {self.tag}");
 	}
 }
 
@@ -237,9 +229,7 @@ fn main() -> int
 		let keys = List<*Key>.new();
 		keys.push(&a);
 		keys.push(b);
-		let line = f"{keys.count} pointers of {size_of(*Key)} bytes each";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"{keys.count} pointers of {size_of(*Key)} bytes each");
 	}
 	io.println("the list is gone");
 	delete(kept);
@@ -286,9 +276,7 @@ fn main() -> int
 	let b = text.Builder.new();
 	l.serialize(&b);
 	let back = Object.deserialize(b.text(), mem.LibcAllocator.shared());
-	let line = f"{b.text()} reads back as none: {back == none}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{b.text()} reads back as none: {back == none}");
 	return 0;
 }
 ```
@@ -349,24 +337,18 @@ fn main() -> int
 		l.push(i);
 		if c.taken != seen {
 			seen = c.taken;
-			let line = f"push {i + 1}: allocation {c.taken} of {c.last} bytes";
-			io.println(line);
-			free(line.ptr);
+			io.println(f"push {i + 1}: allocation {c.taken} of {c.last} bytes");
 		}
 	}
 	l.shrink();
-	let line = f"shrink: allocation {c.taken} of {c.last} bytes";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"shrink: allocation {c.taken} of {c.last} bytes");
 
 	seen = c.taken;
 	let r = List<int>.new(100, &c);
 	for i in 0..100 {
 		r.push(i);
 	}
-	line = f"new(100): {c.taken - seen} allocation for 100 pushes";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"new(100): {c.taken - seen} allocation for 100 pushes");
 	return 0;
 }
 ```
@@ -537,14 +519,10 @@ fn main() -> int
 	let t = ages.to_text();
 	let dee = ages.get("Dee") ?? -1;
 	let cy = ages.contains("Cy");
-	let line = f"{t}, add gave {added}, removed {bob}, Dee {dee}, has Cy {cy}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"{t}, add gave {added}, removed {bob}, Dee {dee}, has Cy {cy}");
 	free(t.ptr);
 	for (name, age) in ages {
-		line = f"{name} is {age}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"{name} is {age}");
 	}
 
 	let c = Counting { };
@@ -554,9 +532,7 @@ fn main() -> int
 		squares.set(i, i * i);
 		if c.taken != seen {
 			seen = c.taken;
-			line = f"set {i + 1}: {c.last} bytes, capacity {squares.capacity()}";
-			io.println(line);
-			free(line.ptr);
+			io.println(f"set {i + 1}: {c.last} bytes, capacity {squares.capacity()}");
 		}
 	}
 	let sum = 0;
@@ -564,12 +540,8 @@ fn main() -> int
 		sum += k;
 	}
 	let nine = squares.get(9) ?? -1;
-	line = f"keys add up to {sum}, 9 squared is {nine}, count {squares.count}";
-	io.println(line);
-	free(line.ptr);
-	line = f"size of a map: {size_of(Map<int, int>)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"keys add up to {sum}, 9 squared is {nine}, count {squares.count}");
+	io.println(f"size of a map: {size_of(Map<int, int>)}");
 	return 0;
 }
 ```
@@ -807,9 +779,7 @@ fn main() -> int
 	let t1 = both.to_text();
 	let t2 = all.to_text();
 	let t3 = rest.to_text();
-	let line = f"add again {twice}, both {t1}, all {t2}, rest {t3}, subset {both.is_subset(a)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"add again {twice}, both {t1}, all {t2}, rest {t3}, subset {both.is_subset(a)}");
 	free(t1.ptr);
 	free(t2.ptr);
 	free(t3.ptr);
@@ -823,13 +793,9 @@ fn main() -> int
 	for x in h {
 		sum += x;
 	}
-	line = f"set of {h.count}, sum {sum}, removed {gone}, has 3 {h.contains(3)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"set of {h.count}, sum {sum}, removed {gone}, has 3 {h.contains(3)}");
 
-	line = f"size of a set: {size_of(Set<int>)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"size of a set: {size_of(Set<int>)}");
 	return 0;
 }
 ```
@@ -976,9 +942,7 @@ fn main() -> int
 	let s = Set<int>.new();
 	s.add(5);
 	s.add(6);
-	let line = f"list {total(&l)}, set {total(&s)}, sum {sum(&l)}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"list {total(&l)}, set {total(&s)}, sum {sum(&l)}");
 
 	let stock = Map<str, int>.new();
 	stock.set("nuts", 3);
@@ -987,21 +951,15 @@ fn main() -> int
 		*n += 1;
 	}
 	for (name, n) in stock {
-		line = f"{name}: {n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"{name}: {n}");
 	}
 
 	let down = Countdown { left: 3 };
 	for n in down {
-		line = f"countdown {n}";
-		io.println(line);
-		free(line.ptr);
+		io.println(f"countdown {n}");
 	}
 	let all = Countdown { left: 4 }.iter().to_slice();
-	line = f"to_slice gave {all.len} elements, the first {all[0]}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"to_slice gave {all.len} elements, the first {all[0]}");
 	free(all.ptr);
 	return 0;
 }
@@ -1213,12 +1171,8 @@ fn main() -> int
 	let q = Point { x: 3, y: 4 };
 	let same = p.hash() == q.hash();
 	let tuple = (3, 4).hash() == p.hash();
-	let line = f"equal points hash alike: {same}, a tuple of the same parts: {tuple}";
-	io.println(line);
-	free(line.ptr);
-	line = f"7.hash() is {7.hash()}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"equal points hash alike: {same}, a tuple of the same parts: {tuple}");
+	io.println(f"7.hash() is {7.hash()}");
 
 	let a = Name { text: "ann", shown: "Ann" };
 	let b = Name { text: "ann", shown: "ANN" };
@@ -1226,9 +1180,7 @@ fn main() -> int
 	seen.set(a, 1);
 	seen.set(b, 2);
 	let found = seen.get(a) ?? 0;
-	line = f"two names with one key: count {seen.count}, value {found}";
-	io.println(line);
-	free(line.ptr);
+	io.println(f"two names with one key: count {seen.count}, value {found}");
 	return 0;
 }
 ```
@@ -1369,6 +1321,7 @@ Java compares references with `==` and values with a function of the class, and 
 //! name: orders
 import anti.io;
 import anti.collection.{List, Map};
+import anti.text;
 
 export struct Version
 {
@@ -1411,7 +1364,7 @@ fn main() -> int
 	collection.sort(&l);
 	let low = l.first() ?? Version { major: 0, minor: 0 };
 	let top = newest(l[0], l[2]);
-	let line = f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}";
+	let line = text.format(f"lowest {low.major}.{low.minor}, newest {top.major}.{top.minor}");
 	io.println(line);
 	free(line.ptr);
 	collection.sort_by<Version, int>(&l, fn(v) {
@@ -1419,20 +1372,20 @@ fn main() -> int
 	});
 	let t = "";
 	for v in l {
-		line = f"{t} {v.major}.{v.minor}";
+		line = text.format(f"{t} {v.major}.{v.minor}");
 		if t.len > 0 {
 			free(t.ptr);
 		}
 		t = line;
 	}
-	line = f"by minor:{t}";
+	line = text.format(f"by minor:{t}");
 	io.println(line);
 	free(line.ptr);
 	free(t.ptr);
 
 	let a = Map<str, int>.new();
 	let b = Map<str, int>.new();
-	line = f"two empty maps equal: {a == b}, a map and itself: {a == a}";
+	line = text.format(f"two empty maps equal: {a == b}, a map and itself: {a == a}");
 	io.println(line);
 	free(line.ptr);
 	return 0;

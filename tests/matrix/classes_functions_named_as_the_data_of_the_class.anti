@@ -35,7 +35,7 @@ fn main() -> int
 {
 	let c = Counter { };
 	let p = alloc Counter { n: 5 };
-	let s = f"descriptor: {c.descriptor()} {p.descriptor()}, fields: {c.fields()} {p.fields()}, functions: {c.functions()} {p.functions()}, ancestors: {c.ancestors()} {p.ancestors()}";
+	let s = text.format(f"descriptor: {c.descriptor()} {p.descriptor()}, fields: {c.fields()} {p.fields()}, functions: {c.functions()} {p.functions()}, ancestors: {c.ancestors()} {p.ancestors()}");
 	delete(p);
 	io.println(s);
 	free(s.ptr);
