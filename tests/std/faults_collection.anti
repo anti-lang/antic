@@ -1,0 +1,21 @@
+//! M-5: a collection that finds no memory for its room stops the program.
+//! `has`, `get` and `remove` of a map and a set that hold nothing ask for none,
+//! so the room of the list is the first that a collection takes. A case of
+//! `faults_collection.faults` refuses it, through the variable `ANTI_FAULT` of
+//! `src/rt/fault.h`.
+import anti.collection.{List, Map, Set};
+import anti.io;
+
+fn main() -> int
+{
+	let m = Map<int, int> { };
+	let s = Set<int> { };
+	if m.has(1) || m.get(1) != none || m.remove(1) != none || s.has(1) || s.remove(1) {
+		return 1;
+	}
+	io.println("empty");
+	let l = List<int> { };
+	l.push(4);
+	io.println("pushed");
+	return 0;
+}

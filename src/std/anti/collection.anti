@@ -867,6 +867,9 @@ pub class Map<K: eq + hash, V>
 	/// The position of the key `k`, or -1.
 	fn find(self, k: K) -> int
 	{
+		if self.entries.count == 0 {
+			return -1;
+		}
 		return self.entries.position(self.entries.marked(k.hash()), fn(e) {
 			return e.0 == k;
 		});
@@ -1021,6 +1024,9 @@ pub class Set<T: eq + hash>
 	/// The position of `v`, or -1.
 	fn find(self, v: T) -> int
 	{
+		if self.entries.count == 0 {
+			return -1;
+		}
 		return self.entries.position(self.entries.marked(v.hash()), fn(e) {
 			return *e == v;
 		});

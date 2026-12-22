@@ -24,7 +24,6 @@ extern fn anti_rt_mem_free(p: ?*byte);
 extern fn anti_rt_atomic_load(address: ?*byte, width: int) -> int;
 extern fn anti_rt_atomic_compare_swap(address: ?*byte, width: int,
 	expected: int, desired: int) -> bool;
-extern fn memcpy(to: ?*byte, from: ?*byte, count: c.size_t) -> ?*byte;
 
 /// The largest `int`, which the bytes of a block never pass.
 const LARGEST: int = 0x7FFFFFFFFFFFFFFF;

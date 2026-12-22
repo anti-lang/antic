@@ -372,32 +372,12 @@ pub class Error
 		anti_rt_exit(1);
 	}
 
-	/// Take a copy of `message` that this error owns, ended by a NUL as the
-	/// text of a literal is. When the memory for it runs out, the program stops
-	/// with a message. An error takes its text once, before `text` forms it: a
-	/// call on an error that owns its message or has formed its text stops the
-	/// program.
-	pub fn keep(self, message: str)
-	{
-		/* DESIGN: public, for an error class whose `construct` forms its
-		   message. It frees nothing, so the bytes of `message`
-		   and of `text` that a program still holds stay valid. A second
-		   call would have to free them or leak them, so it stops the
-		   program instead, as `missing` does. */
-		if self.kept != none || self.text_cache != none {
-			Error.new(1, "`keep` gives an error its text once, before `text` forms it")
-				.fatal();
-		}
-		self.own_text(message);
-	}
-
 	/// Take a copy of `message` that this error owns, ended by a NUL, for an
 	/// error that owns no bytes yet.
 	fn own_text(self, message: str)
 	{
 		/* DESIGN: private, so it has no entry in the table and no class below
-		   replaces it. `keep` is public and a class below may replace it, so
-		   `of_copy` calls this one. */
+		   replaces it. */
 		let size = with_nul(message.len);
 		let room = alloc(byte, size) else {
 			anti_rt_out_of_memory(size);

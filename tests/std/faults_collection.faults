@@ -1,0 +1,4 @@
+# The case of faults_collection.anti: a name and the value of ANTI_FAULT,
+# see tests/CMakeLists.txt. alloc counts the memory of the runtime after
+# the start, and the room of the list is the fifth.
+push_memory alloc:5:ENOMEM

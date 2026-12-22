@@ -450,7 +450,7 @@ test program_(index|optional|nullable|inline) values
 # The programs of tests/std/ and what checks a module of the library.
 test std_args std-args
 test std_(faults_start|runtime_edges|signals) rt-start std-os
-test std_(collection|set|map) std-collection
+test std_(collection|set|map|faults_collection) std-collection
 test handles_ rt-handle
 test thread_ threads rt-handle
 test std_(serialize|deserialize|faults_registry|registry|object|stale) rt-object std-lang
