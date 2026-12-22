@@ -32,12 +32,11 @@ A comparison with `none` narrows a local or a parameter of type `?*T`.
 - In a `while p != none do { }`, `p` is narrowed in the body.
 - An assignment to the name ends the narrowing.
 
-Five things may change the name where the order of the text does not show it, so a check says nothing about it there.
+Four things may change the name where the order of the text does not show it, so a check says nothing about it there.
 
 - A closure of the function assigns the name. A check never narrows it.
 - The function takes its address, as in `f(&p)` for a C function that fills `p`. A check never narrows it.
-- The body or the condition of a loop assigns the name. A check before the loop does not reach into it, and `while p != none do { }` checks it each turn.
-- The handler of a call inside the condition assigns the name, as in `if p != none && (risky() catch e { p = none; yield 1; }) == 1 { }`. The condition does not narrow it.
+- The body of a loop assigns the name. A check before the loop does not reach into it, and `while p != none do { }` checks it each turn.
 - A statement below a `defer` assigns the name. The `defer` reads it unchecked.
 
 `if let` reads such a name. It binds the value to a name of its own, which nothing else changes:

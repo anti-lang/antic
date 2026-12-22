@@ -1410,7 +1410,7 @@ The checker reads the form of the last statement of a block, never the values. T
 - A `switch` through every arm and its `else`. Without an `else` it ends the path on an enum alone, where it names every value.
 - `while true do { }` whose body holds no `break` of its own. The condition is the literal `true`.
 
-A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Inside the handler of a call in the condition of a `while` they belong to that loop: `break` leaves it, and `continue` tests the condition again. The bounds and the step of a `for` run once before its first turn, so a `break` in a handler there belongs to the loop around the `for`, and is refused without one.
+A `break` or a `continue` ends the path of a handler and of the `else` of a `let`, since both leave the statement. Each belongs to the innermost loop around the statement of the call. No handler stands in the condition of a `while` or in the bounds of a `for`, where a failing call is refused.
 
 ```anti
 //! name: ends

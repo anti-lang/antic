@@ -1077,7 +1077,7 @@ let m = n else { return 1; };
 let k = n ?? &default_node;
 ```
 
-The check narrows a name alone, and an assignment to the name ends the narrowing. A loop ends it before its first turn for a name that its body or the condition of its `while` assigns, a condition does not narrow a name that a handler inside it assigns, and a `defer` reads a name that a later statement assigns as declared. A check does not narrow a name that a closure of the function assigns or whose address the function takes, so the code reads it through `if let`. A field such as `n.next` stays a `?*T` after its test, so the code binds it to a name first, with `let m = n.next else { }` or `if let`:
+The check narrows a name alone, and an assignment to the name ends the narrowing. A loop ends it before its first turn for a name that its body assigns, and a `defer` reads a name that a later statement assigns as declared. A check does not narrow a name that a closure of the function assigns or whose address the function takes, so the code reads it through `if let`. A field such as `n.next` stays a `?*T` after its test, so the code binds it to a name first, with `let m = n.next else { }` or `if let`:
 
 ```anti refused
 //! error: `n.next` may be `none`, check it or use `?*T`
