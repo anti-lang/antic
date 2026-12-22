@@ -429,17 +429,11 @@ static bool descends_or_copies(const struct type *a, const struct type *b);
 static bool level_allows(const struct checker *c, enum visibility vis,
                          const struct type *declared_in)
 {
-    const struct item *named = sema_named_function(c);
-
     if (vis == VIS_PUB || declared_in == NULL) {
         return true;
     }
-    if (named != NULL && named->home_module != NULL) {
-        return strlen(named->home_module) == declared_in->module.length &&
-               memcmp(named->home_module, declared_in->module.text,
-                      declared_in->module.length) == 0;
-    }
-    return types_same_name(&declared_in->module, &c->module_name);
+    return sema_checks_as_part_of(c, declared_in->module.text,
+                                  declared_in->module.length);
 }
 
 void sema_refuse_hidden(struct checker *c, struct pos pos,

@@ -20,6 +20,23 @@ const struct item *sema_named_function(const struct checker *c)
     return it;
 }
 
+/* Whether what is checked now is checked as part of the module whose path
+   is the length bytes of text. A copy of a generic of a library is checked
+   as part of the module of its generic, which the home of the function
+   names, and anything else as part of the module the checker reads. */
+bool sema_checks_as_part_of(const struct checker *c, const char *text,
+                            size_t length)
+{
+    const struct item *named = sema_named_function(c);
+
+    if (named != NULL && named->home_module != NULL) {
+        return strlen(named->home_module) == length &&
+               memcmp(named->home_module, text, length) == 0;
+    }
+    return c->module_name.length == length &&
+           memcmp(c->module_name.text, text, length) == 0;
+}
+
 /* Add sym to the captures of the anonymous function it, unless it is
    there already.
    DESIGN: the list lives in the arena, as the item does. A copy of a

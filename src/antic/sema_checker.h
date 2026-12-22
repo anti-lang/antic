@@ -635,6 +635,8 @@ struct type *sema_declared_result(struct checker *c);
 
 /* sema_closure.c */
 const struct item *sema_named_function(const struct checker *c);
+bool sema_checks_as_part_of(const struct checker *c, const char *text,
+                            size_t length);
 void sema_capture(struct checker *c, struct symbol *sym);
 void sema_refuse_worker_closure(struct checker *c, const struct expr *arg,
                                 const struct type *param);

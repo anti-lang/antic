@@ -620,6 +620,11 @@ const struct item *types_primary_member(const struct type *t,
     return NULL;
 }
 
+bool types_in_table(const struct item *m)
+{
+    return m->vis == VIS_PUB || m->contract != FN_PLAIN;
+}
+
 const struct type *types_member_level(const struct type *t,
                                       const struct item *m)
 {

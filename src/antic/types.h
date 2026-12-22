@@ -571,6 +571,9 @@ enum body_table types_body_table(const struct type *t, const struct item *m);
    declares the name outside the table of an interface. */
 const struct item *types_primary_member(const struct type *t,
                                         const struct name *name);
+/* Whether the function m stands in the table of its class: a public one,
+   and one of a contract at either level, by C-4 of docs/v2-spec.md. */
+bool types_in_table(const struct item *m);
 /* The level of the chain of t that declares the member m, or NULL. */
 const struct type *types_member_level(const struct type *t,
                                       const struct item *m);

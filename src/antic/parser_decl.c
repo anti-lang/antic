@@ -8,6 +8,7 @@
 #include <string.h>
 
 #include "parser_parser.h"
+#include "types.h"
 
 /* DESIGN: `keep` is a contextual word before a parameter of function
    type, in a parameter list and in the list of a function type. The mark
@@ -403,9 +404,7 @@ static struct item *member_level(struct parser *p, const struct item *owner)
        abstract function keeps the level it is written with, and a
        `concrete fn` takes that of the function it replaces, by C-7,
        which the checker writes. One an operator calls is public. */
-    if (m->contract != FN_PLAIN) {
-        m->pub = true;
-    }
+    m->pub = types_in_table(m);
     if (m->is_operator) {
         m->pub = true;
         m->vis = VIS_PUB;

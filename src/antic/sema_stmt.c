@@ -1994,7 +1994,6 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
     const struct type *owner;
     const struct type *home;
     const struct struct_field *f;
-    const struct item *named = sema_named_function(c);
 
     if (target->kind != EXPR_FIELD ||
         !sema_name_is(&target->as.field.name, COLLECTION_COUNT)) {
@@ -2025,9 +2024,8 @@ bool sema_refuse_count_write(struct checker *c, const struct expr *target,
         !sema_name_is(&home->name, COLLECTION_BASE)) {
         return false;
     }
-    if (named != NULL && named->home_module != NULL
-            ? strcmp(named->home_module, COLLECTION_MODULE) == 0
-            : sema_name_is(&c->module_name, COLLECTION_MODULE)) {
+    if (sema_checks_as_part_of(c, COLLECTION_MODULE,
+                               strlen(COLLECTION_MODULE))) {
         return false;
     }
     sema_error_at(c, pos, "`" COLLECTION_COUNT "` of `%s` is read-only "

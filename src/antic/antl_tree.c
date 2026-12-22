@@ -1304,9 +1304,7 @@ static void read_extern_fn(struct reader *r, struct symbol *sym,
     it->is_abstract = (flags >> 5 & 1) != 0;
     it->never = (flags >> 6 & 1) != 0;
     it->vis = (enum visibility)antl_get_u8(r);
-    /* A function of a contract stands in the table at either level,
-       by C-4, as parser_decl.c writes it. */
-    it->pub = it->vis == VIS_PUB || it->contract != FN_PLAIN;
+    it->pub = types_in_table(it);
     if ((flags & 3) > FN_CONCRETE || flags > 127 || it->vis > VIS_PUB) {
         antl_damaged(r);
     }
