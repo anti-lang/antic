@@ -53,7 +53,7 @@ fn compare(what: str, ours: rl.Image, theirs: rl.Image)
 // The text `part` written `count` times.
 fn many(part: str, count: int) -> str
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	for i in 0..count {
 		b.append(part);
 	}

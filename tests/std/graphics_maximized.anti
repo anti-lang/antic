@@ -2,7 +2,8 @@
 //! the Mac alone. The field asks for it, or the program asks raylib itself. In
 //! each case the render size of raylib is the framebuffer that the system gives
 //! the window, at the first frame and at a later one, with and without HiDPI
-//! and for a window that the user may not resize.
+//! and for a window that the user may not resize. A restored window has the
+//! size that its fields ask for, two thirds of the monitor.
 // [LIB-21]
 import anti.c;
 import anti.graphics;
@@ -50,13 +51,23 @@ fn show(what: str, made: graphics.Window)
 	let wide = w.screen_width() * 10 > w.monitor_width() * 9;
 	io.println(f"{what}, highdpi {made.highdpi}, resizable {made.resizable}: sizes agree {first} {later}, as wide as the monitor {wide}");
 	io.println(f"  maximized {rl.IsWindowState(MAXIMIZED)}, resizable {rl.IsWindowState(RESIZABLE)}, hidden {rl.IsWindowHidden()}");
+	// raylib restores a resizable window alone.
+	rl.SetWindowState(RESIZABLE);
+	rl.ClearWindowState(MAXIMIZED);
+	let own = w.screen_width() == w.monitor_width() * 2 / 3
+		&& w.screen_height() == w.monitor_height() * 2 / 3;
+	io.println(f"  restored to the size of its fields {own}");
 	w.close();
 }
 
-// Open a window for each pair of the two flags.
+// Open a window for each pair of the two flags, by the field or by the flag of
+// the program, which `show` takes away.
 fn four(what: str, maximized: bool)
 {
 	for i in 0..4 {
+		if !maximized {
+			rl.SetConfigFlags(MAXIMIZED);
+		}
 		show(what, graphics.Window { maximized: maximized, highdpi: i < 2, resizable: i % 2 == 0 });
 	}
 }
@@ -70,7 +81,6 @@ fn main() -> int
 	asked.monitor_width();
 	show("the field after a query", asked);
 	show("neither", graphics.Window { });
-	rl.SetConfigFlags(MAXIMIZED);
 	four("the program", false);
 	return 0;
 }

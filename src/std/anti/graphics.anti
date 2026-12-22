@@ -746,13 +746,22 @@ class WindowState
 		title_kept = copy;
 		let wanted = self.flags | self.given;
 		if (wanted & FULLSCREEN) == 0 {
-			// raylib took those of the program too early.
+			// raylib took those of the program too early. It shows a window
+			// that it switches to or from `borderless`, so that window is
+			// transparent until it has its size.
+			let shows = (self.given & BORDERLESS) != 0;
+			if shows {
+				rl.SetWindowOpacity(0.0);
+			}
 			clear_flags(self.given & LATE);
 			self.place(width, height);
 			if (wanted & BORDERLESS) != 0 {
 				rl.SetWindowState(BORDERLESS as c.uint);
 			} else if (wanted & MAXIMIZED) != 0 {
 				maximize();
+			}
+			if shows {
+				rl.SetWindowOpacity(1.0);
 			}
 		}
 		if (self.given & HIDDEN) == 0 {

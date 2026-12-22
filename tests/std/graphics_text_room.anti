@@ -34,7 +34,7 @@ fn main() -> int
 {
 	rl.SetTraceLogLevel(rl.TraceLogLevel.LOG_ERROR as c.int);
 	rl.SetConfigFlags(rl.ConfigFlags.FLAG_WINDOW_HIDDEN as c.uint);
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	for i in 0..200 {
 		b.append("a\u{e9}bc ");
 	}
