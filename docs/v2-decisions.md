@@ -477,6 +477,11 @@ each, until Eddie reviews them.
   at the call or later, and its body is not read. One refusal is false: `for e
   in &t { (*e).q = &x; }` over an array of pointers to locals that outlive the
   store. `for e in t { e.q = &x; }` and `t[i].q = &x;` pass.
+- `[provisional]` `M-12`: the check measures how long a local lives by its
+  block, not by its place in it. The `destruct` of a class local and a `defer`
+  that stand before the declaration of a local run after its teardown. A
+  reference to it that they read passes, T841. Reason: the rules speak of the
+  block. A cure would order the class locals of one block by their declaration.
 - `[provisional]` `M-12`: a `return` in a function literal is refused for a
   reference to a local of the function around it, as for one of its own. The
   rule speaks of the function of the local, which the literal does not leave.

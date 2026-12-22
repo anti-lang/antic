@@ -1,0 +1,55 @@
+//! A class local and a `defer` that stand before the declaration of another
+//! local read it when the block ends. `M-12` measures by the block, so antic
+//! takes both, and each reads the value the program gave.
+
+import anti.io;
+
+class Count
+{
+	pub n: int = 5,
+	pub ended: bool = false,
+
+	fn destruct(self)
+	{
+		self.n = -1;
+		self.ended = true;
+	}
+}
+
+class Holder
+{
+	pub m: ?*Count = none,
+
+	fn destruct(self)
+	{
+		if let m = self.m {
+			io.println(f"destruct {m.n}");
+		}
+	}
+}
+
+fn read_by_a_destruct()
+{
+	let h = Holder { };
+	let c = Count { };
+	h.m = &c;
+}
+
+fn read_by_a_defer()
+{
+	let m: ?*Count = none;
+	defer {
+		if let k = m {
+			io.println(f"defer {k.n}");
+		}
+	}
+	let c = Count { };
+	m = &c;
+}
+
+fn main() -> int
+{
+	read_by_a_destruct();
+	read_by_a_defer();
+	return 0;
+}
