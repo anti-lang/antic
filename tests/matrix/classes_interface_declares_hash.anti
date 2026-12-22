@@ -1,0 +1,72 @@
+//! An interface may declare a function with the name of a hook. A call of it
+//! through a pointer reaches the function of the type, `hash` as every other.
+//! Without one, `hash` of the pointer hashes the address of the object. [C-16]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Keyed
+{
+	fn hash(self) -> u64;
+	fn eq(self, other: int) -> bool;
+	fn lt(self, other: int) -> bool;
+	fn index(self, at: int) -> int;
+}
+
+interface Plain
+{
+	fn get(self) -> int;
+}
+
+class Key implements Keyed, Plain
+{
+	pub n: int = 0,
+
+	pub fn hash(self) -> u64
+	{
+		return 40 + (self.n as u64);
+	}
+
+	pub fn eq(self, other: int) -> bool
+	{
+		return self.n == other;
+	}
+
+	pub fn lt(self, other: int) -> bool
+	{
+		return self.n < other;
+	}
+
+	pub fn index(self, at: int) -> int
+	{
+		return self.n * at;
+	}
+
+	pub fn get(self) -> int
+	{
+		return self.n;
+	}
+}
+
+fn hash_of<T: Keyed>(k: *T) -> u64
+{
+	return k.hash();
+}
+
+fn main() -> int
+{
+	let key = Key { n: 2 };
+	let twin = Key { n: 2 };
+	let k: *Keyed = &key;
+	printf("hash %d %d\n".ptr, k.hash() as c.int, hash_of(&key) as c.int);
+	printf("eq %d %d\n".ptr, k.eq(2) as c.int, k.eq(3) as c.int);
+	printf("lt %d %d\n".ptr, k.lt(2) as c.int, k.lt(3) as c.int);
+	printf("index %d\n".ptr, k.index(5) as c.int);
+	let p: *Plain = &key;
+	let q: *Plain = &key;
+	let r: *Plain = &twin;
+	printf("address %d %d\n".ptr, (p.hash() == q.hash()) as c.int,
+		(p.hash() == r.hash()) as c.int);
+	return 0;
+}

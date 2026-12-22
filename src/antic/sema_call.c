@@ -1553,6 +1553,21 @@ static bool type_callee(struct checker *c, struct type *owner,
     return false;
 }
 
+/* Whether the pointer t reaches a function name through an interface: the
+   one it points to, or one that constrains the type parameter it points
+   to. */
+static bool interface_gives(const struct type *t, const struct name *name)
+{
+    if (t->kind != TYPE_POINTER) {
+        return false;
+    }
+    if (t->element->kind == TYPE_PARAM) {
+        return sema_param_iface(t->element, name) != NULL;
+    }
+    return t->element->kind == TYPE_INTERFACE &&
+           sema_find_member(t->element, name) != NULL;
+}
+
 /* `v.f(args)` on a value: a function of its type, a hook, or a function
    pointer in field f. */
 static bool method_callee(struct checker *c, struct expr *e,
@@ -1570,8 +1585,11 @@ static bool method_callee(struct checker *c, struct expr *e,
         return true;
     }
     /* `x.hash()` on a type without a function of that name is its
-       default hash, and on a type parameter the hook. */
+       default hash, and on a type parameter the hook. An interface that
+       declares a `hash` has it as any other function, by `C-16` of
+       docs/v2-spec.md. */
     if (e->as.call.arg_count == 0 &&
+        !interface_gives(base, &callee->as.field.name) &&
         sema_name_is(&callee->as.field.name, LANG_HOOK_HASH) &&
         (base->kind == TYPE_PARAM || sema_struct_of(base) == NULL ||
          types_find_field(sema_struct_of(base),
