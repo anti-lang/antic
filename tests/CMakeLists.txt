@@ -6869,6 +6869,12 @@ add_expect_test(fmt_minus_of_a_minus STATUS 0
     COMMAND "$<TARGET_FILE:anti>" fmt --check
             "${CMAKE_CURRENT_SOURCE_DIR}/fmt/minus_of_a_minus.anti")
 
+# T713: `*pa < *pb, *pa > *pb` is two comparisons, as the parser reads it.
+add_expect_test(fmt_comparisons_of_pointed_values STATUS 0
+    PATTERN "^$"
+    COMMAND "$<TARGET_FILE:anti>" fmt --check
+            "${CMAKE_CURRENT_SOURCE_DIR}/fmt/comparisons_of_pointed_values.anti")
+
 # A type argument in an expression whose array type has a length of more
 # than one token. The source is in the canonical form, and fmt_canonical
 # passes over it until `anti fmt` agrees: finding T453 of

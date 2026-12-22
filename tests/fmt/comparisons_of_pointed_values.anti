@@ -1,0 +1,32 @@
+//! Two comparisons in one list, whose first operand is a pointed value and
+//! whose names and signs read as a list of type arguments, beside the lists of
+//! type arguments that stand after a `*`.
+
+class List<T>
+{
+	pub first: T,
+}
+
+fn show(less: bool, more: bool)
+{
+}
+
+fn compare(pa: *int, pb: *int, b: int, c: int)
+{
+	show(*pa < *pb, *pa > *pb);
+	show(*pa < b, c > -b);
+	show(*pa < b, c > 1);
+	show(b * *pa < b, c > self.first);
+}
+
+fn first(a: *List<int>, f: fn(*List<int>, int) -> *List<int>) -> *List<int>
+{
+	let pair: (*List<int>, int) = (a, 1);
+	let raw = a as ?*byte as *List<int>;
+	return f(pair.0, pair.1);
+}
+
+fn failing(a: *List<int>) -> *List<int> may fail
+{
+	return a;
+}

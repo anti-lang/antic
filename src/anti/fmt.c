@@ -639,12 +639,42 @@ static bool angle_type(struct angles *a, size_t *at)
     return ok;
 }
 
+/* Whether the token at begins an operand. No such token follows a type. */
+static bool begins_operand(const struct angles *a, size_t at)
+{
+    switch (angle_kind(a, at)) {
+    case TOKEN_IDENT:
+        return !angle_word(a, at, "may");
+    case TOKEN_INT:
+    case TOKEN_FLOAT:
+    case TOKEN_CHAR:
+    case TOKEN_STRING:
+    case TOKEN_BYTES:
+    case TOKEN_FORMAT:
+    case TOKEN_TRUE:
+    case TOKEN_FALSE:
+    case TOKEN_NONE:
+    case TOKEN_SELF:
+    case TOKEN_SIZE_OF:
+    case TOKEN_STAR:
+    case TOKEN_MINUS:
+    case TOKEN_AMP:
+    case TOKEN_TILDE:
+    case TOKEN_BANG:
+        return true;
+    default:
+        return false;
+    }
+}
+
 /* Whether the name at the token index at stands where a type does:
    after `:`, `->`, a pointer, a bracket, `alloc`, `as`, `is`, `inherits`,
-   `size_of(` or `alloc(`. */
-static bool type_position(const struct angles *a, size_t at)
+   `size_of(` or `alloc(`. end is the token after the list that follows
+   the name. */
+static bool type_position(const struct angles *a, size_t at, size_t end)
 {
     enum token_kind before;
+    size_t first;
 
     if (at >= 2 && angle_kind(a, at - 1) == TOKEN_DOT &&
         angle_kind(a, at - 2) == TOKEN_IDENT) {
@@ -655,9 +685,24 @@ static bool type_position(const struct angles *a, size_t at)
     }
     before = angle_kind(a, at - 1);
     switch (before) {
+    /* A `*` also reads through a pointer, so `*p < b, c > d` in a list is
+       two comparisons, by T713 of docs/audit/tests-findings.md. After a
+       word or a sign that a type follows it makes a pointer type. */
+    case TOKEN_STAR:
+        first = at - 1;
+        while (first > 0 && angle_kind(a, first - 1) == TOKEN_STAR) {
+            first--;
+        }
+        switch (first > 0 ? angle_kind(a, first - 1) : TOKEN_EOF) {
+        case TOKEN_COLON:
+        case TOKEN_ARROW:
+        case TOKEN_AS:
+            return true;
+        default:
+            return !begins_operand(a, end);
+        }
     case TOKEN_COLON:
     case TOKEN_ARROW:
-    case TOKEN_STAR:
     case TOKEN_QUESTION_STAR:
     case TOKEN_QUESTION:
     case TOKEN_RBRACKET:
@@ -711,7 +756,7 @@ static void mark_angles(struct piece_list *l, const char *src)
             continue;
         }
         after = angle_kind(&a, end);
-        if (declaration || type_position(&a, i - 1) ||
+        if (declaration || type_position(&a, i - 1, end) ||
             after == TOKEN_LPAREN || after == TOKEN_DOT ||
             after == TOKEN_LBRACE) {
             size_t k;

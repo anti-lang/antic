@@ -91,7 +91,7 @@ fn main() -> int
 	let pa: *Base = &a;
 	let pb: *Base = &b;
 	let pc: *Base = &c;
-	show("through *Base", *pa == *pb, *pa != *pc, *pa<*pc, *pa> * pc);
+	show("through *Base", *pa == *pb, *pa != *pc, *pa < *pc, *pa > *pc);
 	show("by name", pa.eq(pb), a.eq(&b), pa.lt(pc), a.lt(&c));
 	show("mixed", a == plain, plain == b, plain < c, c > plain);
 	printf("hash %d %d %d %d\n".ptr, a.hash() as c.int, pa.hash() as c.int, (*pa).hash() as c.int,
