@@ -1,6 +1,6 @@
 //! `Object.deserialize` gives an `own` field the text it reads, and an `own`
-//! slice of texts each of its elements, so `delete` of the object frees them.
-//! A text it refuses frees them the same way, and `destruct` still reads the
+//! slice of texts each of its elements, so `delete` of the object frees them. A
+//! text it refuses frees them the same way, and `destruct` still reads the
 //! name. A list and a map keep what `construct` put in them. [M-8]
 import anti.collection.{List, Map};
 import anti.io;

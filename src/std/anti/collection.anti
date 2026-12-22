@@ -11,10 +11,9 @@
 //! pointers holds the addresses and never deletes what they point at. An `own`
 //! field of a class is the one place that does: its teardown deletes each
 //! element that is a pointer, a slice or a `str`, last to first, and then frees
-//! the storage. Of a map it deletes each key and each value.
-//! `List<int> { }` makes an empty list. A collection is a class value, so it
-//! lives in a `let` or in a field and passes as `&l`. The end of its block
-//! frees its memory.
+//! the storage. Of a map it deletes each key and each value. `List<int> { }`
+//! makes an empty list. A collection is a class value, so it lives in a `let`
+//! or in a field and passes as `&l`. The end of its block frees its memory.
 //!
 //! Each collection counts its changes. A `for` over one that changed stops a
 //! dev build, which names the line of the change.
@@ -896,7 +895,8 @@ pub class Map<K: eq + hash, V>
 		});
 	}
 
-	/// Delete each value and each key that `delete` takes, as `delete_elements` of a list.
+	/// Delete each value and each key that `delete` takes, as `delete_elements`
+	/// of a list.
 	fn delete_elements(self)
 	{
 		let i = self.entries.before(self.entries.used);

@@ -3,8 +3,8 @@
 //! helper that takes a pointer to the base, and through an interface. `as?` and
 //! `type_name` see the base as well. The replaced functions read an `own` text,
 //! an inline class field and an `own` list, which would be gone. The same holds
-//! after a `construct` that fails, for a base with an abstract function and
-//! for one in a library file.
+//! after a `construct` that fails, for a base with an abstract function and for
+//! one in a library file.
 
 import anti.c;
 import anti.collection.{List};
