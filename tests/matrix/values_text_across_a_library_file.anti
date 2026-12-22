@@ -33,7 +33,7 @@ fn main() -> int
 	let up: *far.Shape = &square;
 	let box = far.Box<i16> { price: m };
 	io.println(f"{m} {shape} {square} {up} {box}");
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	let near = Here { n: 7 };
 	far.marked(&b, &near);
 	far.marked(&b, &m);

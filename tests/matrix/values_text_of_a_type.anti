@@ -71,7 +71,7 @@ fn corner(x: int) -> Spot
 /// Print `t` through the table of its type.
 fn show(name: str, t: *lang.Text)
 {
-	let b = text.Builder.new();
+	let b = text.Builder { };
 	t.to_text(&b);
 	io.println(f"{name}: {b.text()}");
 }
