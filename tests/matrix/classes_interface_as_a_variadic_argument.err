@@ -1,0 +1,1 @@
+classes_interface_as_a_variadic_argument.anti:27:21: error: a variadic argument has type i32, u32, int, u64, c.long, c.ulong, f64 or a pointer, found `*Drawable`

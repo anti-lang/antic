@@ -172,6 +172,10 @@ static const struct type *no_c_type(const struct type *t)
     case TYPE_OPTIONAL:
         return t;
     case TYPE_POINTER:
+        if (types_is_interface_pointer(t)) {
+            return t;
+        }
+        return no_c_type(t->element);
     case TYPE_ARRAY:
         return no_c_type(t->element);
     case TYPE_FN:
@@ -185,7 +189,8 @@ static const struct type *no_c_type(const struct type *t)
 }
 
 /* DESIGN: an `extern fn` takes C types alone, by decision 26 and R126
-   of "Rules of 2026-10-13". A `str`, a slice, a tuple and a `?T` are
+   of "Rules of 2026-10-13". A `str`, a slice, a tuple, a `?T` and
+   a pointer to an interface, two words of which C knows neither, are
    refused in its signature and in the callbacks and pointers there. A
    `str` names `?*c.char`, what C takes for a text. `char` stays a 32-bit
    integer. A function of the runtime is the one exception, since its C

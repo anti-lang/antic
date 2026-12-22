@@ -1,0 +1,1 @@
+classes_interface_in_an_extern_result.anti:9:21: error: the result of `extern fn give` is a `?*Drawable`, which C cannot represent

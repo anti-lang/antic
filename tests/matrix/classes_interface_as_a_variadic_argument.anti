@@ -1,0 +1,29 @@
+//! C reads one word for a pointer, so a pointer to an interface is no variadic
+//! argument. [C-15]
+
+import anti.c;
+
+extern fn printf(format: ?*byte, ...) -> c.int;
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+struct Dot implements Drawable
+{
+	at: int,
+
+	pub fn draw(self) -> int
+	{
+		return self.at;
+	}
+}
+
+fn main() -> int
+{
+	let dot = Dot { at: 1 };
+	let d: *Drawable = &dot;
+	printf("%p\n".ptr, d);
+	return 0;
+}

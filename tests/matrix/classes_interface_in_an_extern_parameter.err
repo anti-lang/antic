@@ -1,0 +1,1 @@
+classes_interface_in_an_extern_parameter.anti:9:16: error: the parameter `d` of `extern fn take` is a `?*Drawable`, which C cannot represent

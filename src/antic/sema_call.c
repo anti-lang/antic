@@ -916,7 +916,8 @@ static bool method_call(struct checker *c, struct expr *call)
 /* DESIGN: a variadic argument is a type C passes as it is: an integer
    of 32 or 64 bits, `c.long` and `c.ulong` among them, an `f64` or a
    pointer. C promotes a smaller integer and an `f32`, so those take
-   `as`, by R128 of "Rules of 2026-10-13". */
+   `as`, by R128 of "Rules of 2026-10-13". A pointer to an interface is two
+   words, which C reads as no argument. */
 static bool variadic_ok(const struct type *t)
 {
     switch (t->kind) {
@@ -927,8 +928,9 @@ static bool variadic_ok(const struct type *t)
     case TYPE_CLONG:
     case TYPE_CULONG:
     case TYPE_F64:
-    case TYPE_POINTER:
         return true;
+    case TYPE_POINTER:
+        return !types_is_interface_pointer(t);
     default:
         return false;
     }

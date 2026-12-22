@@ -1,0 +1,14 @@
+//! A callback of an `extern fn` holds no pointer to an interface, since C has
+//! none. [C-15]
+
+interface Drawable
+{
+	fn draw(self) -> int;
+}
+
+extern fn each(f: ?fn(?*Drawable));
+
+fn main() -> int
+{
+	return 0;
+}

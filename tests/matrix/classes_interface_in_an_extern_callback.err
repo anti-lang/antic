@@ -1,0 +1,1 @@
+classes_interface_in_an_extern_callback.anti:9:16: error: the parameter `f` of `extern fn each` holds a `?*Drawable`, which C cannot represent
